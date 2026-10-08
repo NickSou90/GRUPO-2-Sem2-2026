@@ -8,7 +8,7 @@
 		<version>4.1.1</version>
 		<relativePath/> <!-- lookup parent from repository -->
 	</parent>
-	<groupId>com.grupo_2_Sem2_2026</groupId>
+	<groupId>com.grupo2_sem2_2026</groupId>
 	<artifactId>medisync</artifactId>
 	<version>0.0.1-SNAPSHOT</version>
 	<name/>
@@ -27,7 +27,7 @@
 		<url/>
 	</scm>
 	<properties>
-		<java.version>25</java.version>
+		<java.version>21</java.version>
 	</properties>
 	<dependencies>
 		<dependency>

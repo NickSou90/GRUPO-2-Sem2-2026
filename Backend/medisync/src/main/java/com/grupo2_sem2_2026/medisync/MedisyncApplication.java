@@ -1,4 +1,4 @@
-package com.grupo_2_Sem2_2026.medisync;
+package com.grupo2_sem2_2026.medisync;
 
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
