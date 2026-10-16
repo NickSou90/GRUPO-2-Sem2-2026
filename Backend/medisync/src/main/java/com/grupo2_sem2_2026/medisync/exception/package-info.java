@@ -1,8 +1,17 @@
 /**
- * Excepciones de dominio de MediSync.
+ * Excepciones de dominio de MediSync (firmas.md, §1 a §11).
  *
- * <p>Solo se incluyen las ya nombradas en la documentación de diseño
- * (Documento de Diseño §2.1.1 y Diagramas de Secuencia). Otras se agregan
- * cuando las firmas de servicios lo requieran y las necesiten.</p>
+ * <p><b>Estructura (día 0):</b> bases por subsistema — {@code AuthException},
+ * {@code UsuarioException}, {@code ReservaException}, {@code TurnoException},
+ * {@code HistoriaClinicaException}, {@code CatalogoException} — de las que
+ * cuelgan las específicas de cada servicio; y compartidas que no se
+ * re-parentan a ninguna base porque las lanzan varios subsistemas
+ * ({@code DatosInvalidosException}, {@code AccesoNoAutorizadoException},
+ * {@code ArchivoInvalidoException}, {@code TurnoInexistenteException},
+ * {@code EspecialidadInexistenteException}, {@code PacienteInexistenteException},
+ * {@code TokenInvalidoException}, {@code TokenExpiradoException}).</p>
+ *
+ * <p>Un {@code @ControllerAdvice} global las mapea a respuestas HTTP con
+ * mensajes descriptivos (RNF-09).</p>
  */
 package com.grupo2_sem2_2026.medisync.exception;
