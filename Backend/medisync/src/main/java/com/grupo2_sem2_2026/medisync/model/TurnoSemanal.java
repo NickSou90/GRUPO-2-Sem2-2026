@@ -11,7 +11,7 @@ import java.time.LocalTime;
  * Turno de atención semanal (Modelo de Dominio Final.drawio.xml · tabla turno_semanal).
  *
  * <p>Se configura con día/horario, cantidad de cupos y consultorio; puede
- * suspenderse temporal o permanentemente (EstadoSuspension/TipoSuspension, CU de
+ * suspenderse temporal o permanentemente (EstadoTurno/TipoSuspension, CU de
  * suspensión: el sistema calcula la fecha de vigor respetando reservas confirmadas).</p>
  *
  * <p>Relaciones (medico, especialidad, consultorio, funcionario que publica) quedan
@@ -31,8 +31,8 @@ public class TurnoSemanal {
 
     private int cantidadCupos;
 
-    /** Estado de disponibilidad compacto (HABILITADO / suspendido T o P). */
-    private EstadoSuspension estadoTurno;
+    /** Estado de disponibilidad (DISPONIBLE / suspendido temporal o permanente). */
+    private EstadoTurno estadoTurno;
 
     /** Fecha a partir de la cual la suspensión entra en vigor (null si no suspendido). */
     private LocalDate fechaSuspension;
