@@ -10,6 +10,5 @@ package com.grupo2_sem2_2026.medisync.model;
 public enum EstadoPase {
     HABILITADO,
     EN_USO,
-    CONSUMIDO,
-    VENCIDO
+    CONSUMIDO
 }

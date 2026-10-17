@@ -7,8 +7,7 @@ package com.grupo2_sem2_2026.medisync.model;
  * CANCELADA cuando el paciente cancela dentro del plazo (RF-09).
  */
 public enum EstadoReserva {
-    RESERVADA,
-    CANCELADA,
-    EMITIDA,
-    ATENDIDA
+    RESERVADO,
+    CANCELADO,
+    EMITIDO
 }
