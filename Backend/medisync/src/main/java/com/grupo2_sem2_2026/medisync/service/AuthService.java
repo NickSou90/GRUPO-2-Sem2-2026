@@ -7,7 +7,13 @@ import com.grupo2_sem2_2026.medisync.dto.SesionDTO;
 import com.grupo2_sem2_2026.medisync.exception.TokenExpiradoException;
 import com.grupo2_sem2_2026.medisync.exception.TokenInvalidoException;
 import com.grupo2_sem2_2026.medisync.model.CanalAcceso;
+import com.grupo2_sem2_2026.medisync.model.Perfil;
+import java.nio.charset.StandardCharsets;
+import java.util.Base64;
 import org.springframework.stereotype.Service;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 
 /**
  * Autenticación y credenciales (RF-01 a RF-04, activación de RF-27): el backend
@@ -73,14 +79,111 @@ public class AuthService {
     }
 
     /**
+     * Claim del JWT que trae el perfil del usuario (STUB sprint 1): nombre
+     * asumido — se confirma en el sprint 2 (CU 1.1) con un payload real de
+     * P4; si el claim no llega, el stub usa el default
+     * {@link Perfil#FUNCIONARIO}.
+     */
+    public static final String CLAIM_PERFIL = "perfil";
+
+    /**
+     * STUB sprint 1 — mapper de JSON compartido entre llamadas: Jackson 3
+     * {@code ObjectMapper} es inmutable y thread-safe en lectura; tolera
+     * claims extra (revisión del día 0: antes se construía uno por request).
+     */
+    private static final ObjectMapper JSON_MAPPER = new ObjectMapper();
+
+    /**
      * Soporte a la API REST — Validación de sesión: valida el JWT de Supabase
      * (firma y expiración) y determina el rol; invocado por el filtro de
      * seguridad en cada request.
+     *
+     * <p><b>STUB sprint 1 (día 0):</b> decodifica el payload base64url SIN
+     * verificar la firma — decisión explícita y temporal del plan del día 0;
+     * el sprint 2 la elimina. Los dos pasos del sprint 2 (CU 1.1), con
+     * delegación real prevista en
+     * {@link com.grupo2_sem2_2026.medisync.integration.SupabaseAuthIntegration#validarToken(String)}:</p>
+     * <ol>
+     *   <li>verificar la firma contra el JWKS de Supabase (colabora P4);</li>
+     *   <li>verificar la revocación del token y refrescar el claim de perfil.</li>
+     * </ol>
+     * <p>Supuestos del stub (a confirmar en CU 1.1):</p>
+     * <ul>
+     *   <li>claim del perfil: nombre asumido {@value #CLAIM_PERFIL}; si no
+     *   llega se asume {@link Perfil#FUNCIONARIO} (el sprint 2 cambia esto,
+     *   cuando la revocación/refresh del claim pasa a validar contra
+     *   Supabase);</li>
+     *   <li>sin claim {@code exp} se trata como vencido (el payload fabricado
+     *   de las pruebas siempre incluye {@code exp});</li>
+     *   <li>el token llega como el header completo ({@code Bearer <token>}) y
+     *   se acepta tanto un JWT de 3 partes (se decodifica la 2ª, el payload)
+     *   como un payload base64url único.</li>
+     * </ul>
      *
      * @throws TokenInvalidoException token malformado, revocado o de cuenta dada de baja (RN-09)
      * @throws TokenExpiradoException  token vencido
      */
     public SesionDTO validarSesion(String token) {
-        throw new UnsupportedOperationException("Sprint 1 — Validación de sesión (soporte API REST)");
+        // STUB sprint1 — sin verificación de firma; sprint 2 (CU 1.1) reemplaza este
+        // cuerpo por la delegación real en SupabaseAuthIntegration.validarToken.
+        if (token == null || !token.startsWith("Bearer ")) {
+            throw new TokenInvalidoException("Formato de token inválido: se requiere 'Bearer <token>'.");
+        }
+        String cuerpo = token.substring("Bearer ".length()).trim();
+        if (cuerpo.isBlank()) {
+            throw new TokenInvalidoException("Formato de token inválido: se requiere 'Bearer <token>'.");
+        }
+        // STUB sprint1 — JWT de 3 partes: se decodifica la 2ª (payload); una sola parte: se decodifica entera.
+        String[] partes = cuerpo.split("\\.");
+        String payloadBase64;
+        if (partes.length == 3) {
+            payloadBase64 = partes[1];
+        } else if (partes.length == 1) {
+            payloadBase64 = partes[0];
+        } else {
+            throw new TokenInvalidoException("El token provisto no tiene un formato decodificable.");
+        }
+        String json;
+        try {
+            json = new String(Base64.getUrlDecoder().decode(payloadBase64), StandardCharsets.UTF_8);
+        } catch (IllegalArgumentException base64Invalido) {
+            throw new TokenInvalidoException("El token provisto no tiene un formato decodificable.");
+        }
+        JsonNode claims;
+        try {
+            // STUB sprint1 — Jackson 3 (ya viene con Boot 4); ver JSON_MAPPER.
+            claims = JSON_MAPPER.readTree(json);
+        } catch (JacksonException payloadIlegible) {
+            throw new TokenInvalidoException("El token provisto no tiene un formato decodificable.");
+        }
+        if (claims == null || !claims.isObject()) {
+            throw new TokenInvalidoException("El token provisto no tiene un formato decodificable.");
+        }
+        // STUB sprint1 — primer check de negocio: exp (segundos epoch); sin claim exp se asume vencido.
+        JsonNode expiracion = claims.path("exp");
+        if (expiracion.isMissingNode() || expiracion.asLong() <= System.currentTimeMillis() / 1000L) {
+            throw new TokenExpiradoException("El token de sesión está vencido.");
+        }
+        JsonNode claimPerfil = claims.path(CLAIM_PERFIL);
+        // STUB sprint1 — default FUNCIONARIO si el claim no llega; el sprint 2 cambia esto (revocación/refresh del claim).
+        String perfilTexto = claimPerfil.stringValue("");
+        Perfil perfil = Perfil.FUNCIONARIO;
+        if (!perfilTexto.isBlank()) {
+            try {
+                perfil = Perfil.valueOf(perfilTexto);
+            } catch (IllegalArgumentException perfilDesconocido) {
+                throw new TokenInvalidoException("El perfil indicado en el token no es válido.");
+            }
+        }
+        JsonNode usuarioId = claims.path("sub");
+        JsonNode correo = claims.path("email");
+        JsonNode nombre = claims.path("name");
+        // STUB sprint1 — accessToken: el token crudo (sin el prefijo "Bearer "; ya extraído una
+        // vez al inicio del método); sprint 2 delega en SupabaseAuthIntegration.
+        return new SesionDTO(cuerpo, null,
+                usuarioId.stringValue(null),
+                correo.stringValue(null),
+                nombre.stringValue(null),
+                perfil);
     }
 }
