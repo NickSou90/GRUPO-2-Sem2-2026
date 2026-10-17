@@ -1,6 +1,16 @@
 package com.grupo2_sem2_2026.medisync.model;
 
 import jakarta.persistence.Entity;
+import jakarta.persistence.Column;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
+import jakarta.persistence.FetchType;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
+import jakarta.persistence.Table;
 import lombok.Getter;
 import lombok.Setter;
 
@@ -13,17 +23,35 @@ import java.time.LocalDate;
  * exige pase previo (Especialidad.requierePase). Ciclo de vida:
  * HABILITADO → EN_USO → CONSUMIDO (EstadoPase).</p>
  *
- * <p>Referencias (consulta, paciente, especialidad) son FKs en tabla pase
- * (id_consulta, id_paciente, id_especialidad) — mapeo pendiente.</p>
+ * <p>Consulta, paciente y especialidad se relacionan mediante las FKs
+ * {@code id_consulta}, {@code id_paciente} e {@code id_especialidad}.</p>
  */
 @Entity
+@Table(name = "pase")
 @Getter
 @Setter
 public class Pase {
 
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
+    /** Columna fecha_validez; el contrato DTO conserva el nombre fechaVencimiento. */
+    @Column(name = "fecha_validez", nullable = false)
     private LocalDate fechaValidez;
 
+    @Enumerated(EnumType.STRING)
     private EstadoPase estado;
+
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "id_paciente", nullable = false)
+    private Paciente paciente;
+
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "id_especialidad", nullable = false)
+    private Especialidad especialidad;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "id_consulta")
+    private Consulta consulta;
 }

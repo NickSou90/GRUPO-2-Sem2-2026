@@ -8,11 +8,20 @@ import com.grupo2_sem2_2026.medisync.dto.RegistroPacienteResponse;
 import com.grupo2_sem2_2026.medisync.dto.ReporteImportacionDTO;
 import com.grupo2_sem2_2026.medisync.dto.UsuarioDTO;
 import com.grupo2_sem2_2026.medisync.dto.UsuarioFiltro;
+import com.grupo2_sem2_2026.medisync.exception.CuentaYaRegistradaException;
+import com.grupo2_sem2_2026.medisync.exception.DatosInvalidosException;
+import com.grupo2_sem2_2026.medisync.exception.PacienteInexistenteException;
+import com.grupo2_sem2_2026.medisync.integration.SupabaseAuthIntegration;
+import com.grupo2_sem2_2026.medisync.model.Paciente;
 import com.grupo2_sem2_2026.medisync.model.TipoBaja;
+import com.grupo2_sem2_2026.medisync.repository.PacienteRepository;
+import com.grupo2_sem2_2026.medisync.repository.UsuarioRepository;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
+
+import java.util.regex.Pattern;
 
 /**
  * Cuentas y perfiles de usuario (RF-05, RF-07, RF-27, RF-33, RF-34): edición de
@@ -21,6 +30,23 @@ import org.springframework.web.multipart.MultipartFile;
  */
 @Service
 public class UsuarioService {
+
+    private static final Pattern CI_PATTERN = Pattern.compile("\\d{7,8}");
+    private static final Pattern EMAIL_PATTERN = Pattern.compile("^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$");
+
+    private final PacienteRepository pacienteRepository;
+    private final UsuarioRepository usuarioRepository;
+    private final SupabaseAuthIntegration supabaseAuthIntegration;
+
+    public UsuarioService(
+            PacienteRepository pacienteRepository,
+            UsuarioRepository usuarioRepository,
+            SupabaseAuthIntegration supabaseAuthIntegration
+    ) {
+        this.pacienteRepository = pacienteRepository;
+        this.usuarioRepository = usuarioRepository;
+        this.supabaseAuthIntegration = supabaseAuthIntegration;
+    }
 
     /** Soporte RF-05 — datos del perfil del usuario autenticado (precarga del formulario). */
     public PerfilDTO obtenerPerfil(String token) {
@@ -37,16 +63,65 @@ public class UsuarioService {
     }
 
     /**
-     * RF-07 — CU 2.1 Registro de Paciente (crítico): valida la cédula contra el
+     * RF-07 — CU 2.1 Registro de Paciente (crítico): valida la CI contra el
      * padrón y crea la cuenta; los datos personales provienen del padrón (RN-10),
      * no del request.
      *
      * @throws DatosInvalidosException     Flujo Alt. 1 — campos inválidos o incompletos
-     * @throws PacienteNoEnPadronException Flujo Alt. 2 — RN-10, no figura en la institución
+     * @throws PacienteInexistenteException Flujo Alt. 2 — no figura en el padrón
      * @throws CuentaYaRegistradaException Flujo Alt. 3 — ya existe cuenta para ese paciente
      */
     public RegistroPacienteResponse registrarPaciente(RegistroPacienteRequest request) {
-        throw new UnsupportedOperationException("Sprint 1 — CU 2.1 Registro de Paciente (RF-07)");
+        if (request == null) {
+            throw new DatosInvalidosException("Los datos de registro son obligatorios.");
+        }
+
+        String ci = request.cedula() == null ? null : request.cedula().trim();
+        String email = request.email() == null ? null : request.email().trim();
+        String password = request.password();
+        validarDatosRegistro(ci, email, password);
+
+        Paciente paciente = pacienteRepository.buscarPorCi(ci)
+                .orElseThrow(() -> new PacienteInexistenteException(
+                        "La cédula no corresponde a un paciente del padrón."
+                ));
+        // El padrón y la cuenta comparten la entidad Usuario: registrado evita
+        // considerar al propio registro del padrón como una cuenta duplicada por CI.
+        if (paciente.isRegistrado()) {
+            throw new CuentaYaRegistradaException("El paciente ya tiene una cuenta registrada.");
+        }
+        if (usuarioRepository.existsByEmail(email)) {
+            throw new CuentaYaRegistradaException("El correo ya está asociado a una cuenta.");
+        }
+
+        supabaseAuthIntegration.registrarCuenta(email, password);
+
+        paciente.setCorreo(email);
+        paciente.setActivo(true);
+        paciente.setRegistrado(true);
+        Paciente pacienteRegistrado = usuarioRepository.save(paciente);
+        if (pacienteRegistrado == null || pacienteRegistrado.getId() == null) {
+            throw new IllegalStateException("No se pudo persistir el registro del paciente.");
+        }
+
+        return new RegistroPacienteResponse(
+                pacienteRegistrado.getId(),
+                pacienteRegistrado.getNombre(),
+                pacienteRegistrado.getApellido(),
+                pacienteRegistrado.getCorreo()
+        );
+    }
+
+    private void validarDatosRegistro(String ci, String email, String password) {
+        if (ci == null || !CI_PATTERN.matcher(ci).matches()) {
+            throw new DatosInvalidosException("La cédula debe contener 7 u 8 dígitos.");
+        }
+        if (email == null || email.length() > 254 || !EMAIL_PATTERN.matcher(email).matches()) {
+            throw new DatosInvalidosException("El correo electrónico no es válido.");
+        }
+        if (password == null || password.isBlank()) {
+            throw new DatosInvalidosException("La contraseña es obligatoria.");
+        }
     }
 
     /**
