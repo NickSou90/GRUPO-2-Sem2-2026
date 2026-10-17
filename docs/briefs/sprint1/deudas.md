@@ -1,0 +1,199 @@
+# Deudas técnicas — Sprint 1 backend
+
+Registro de decisiones diferidas durante la redacción e integración del sprint. Cada entrada
+indica contexto, motivo del diferimiento y criterio de cierre. Formato tomado de
+`Docs EJEMPLO/briefs/deudas.md`.
+
+**Regla general:** el código del checkout `dia0/integracion` es la verdad operativa; firmas.md
+es la documentación viva. Si el grupo alinea una divergencia, se hace en UN PR de contratos
+(código + firmas.md + briefs juntos), nunca patch aislado.
+
+## D-001 — Enum `EstadoReserva` desalineado con firmas.md (abierta)
+
+- **Fecha**: 2026-10-16. **Origen**: reconciliación Informe 011/firmas.md v2 vs código (`dia0/integracion`).
+- **Estado**: abierta.
+- **Contexto**: firmas.md v2 (tras Informe 012) registra
+  `EstadoReserva {RESERVADO, EMITIDO, CANCELADO}`; el código
+  `model/EstadoReserva.java` implementa `{RESERVADA, CANCELADA, EMITIDA, ATENDIDA}`, donde
+  `ATENDIDA` cubre RF-16 (registrar consulta cierra el ciclo). Los briefs del sprint 1 usan
+  el del código (regla: conflicto → el repositorio gana).
+- **Motivo del diferimiento**: cambiar el enum a mitad de sprint toca los 3 flujos del ciclo
+  (2.2, 4.2, 4.3) y quedaría sin demo tiempo para re-test.
+- **Criterio de cierre**: PR de contratos único que elija la versión definitiva
+  (recomendado: el del código, actualizar firmas.md v3) y verifique
+  `ReservaDTO.estado` en los 3 flujos con test.
+
+## D-002 — Nombre del repositorio de reservas (abierta)
+
+- **Fecha**: 2026-10-16. **Origen**: Informe 011 §6.2 + Informe 010 §5.1 vs código.
+- **Estado**: abierta.
+- **Contexto**: firmas.md y los informe 010/011 llaman al repositorio
+  `ReservaOrdenRepository` (modelo `ReservaOrden`); el código mantiene
+  `repository/ReservaRepository.java` sobre la entidad `ReservaOrden`. Los briefs dicen
+  `ReservaRepository`.
+- **Motivo del diferimiento**: renombrar la interfaz hoy rompe el check-out de las 3
+  personas que la tocan (P4 dueño, P1 extensor, P3 lectora).
+- **Criterio de cierre**: decisión del grupo; si renombra, PR de contratos que actualice
+  código + firmas.md + los 4 briefs en un solo merge (día 7 o sprint 2).
+
+## D-003 — `FallaServicioAuthException` vs `FallaServicioAutenticacionException` (abierta)
+
+- **Fecha**: 2026-10-16. **Origen**: firmas.md v2 vs `exception/FallaServicioAuthException.java` |
+  pareja del renombre D1 de los informes 008/009 (`AutentificacionService` → `AuthService`).
+- **Estado**: abierta.
+- **Contexto**: el código conserva la versión corta; firmas.md la larga. Impacto mínimo
+  (es la excepción de la familia `UsuarioException` usada en 2.1/3.3 cuando Supabase falla).
+- **Criterio de cierre**: unificar en el PR de contratos de D-001/D-002 (mismo batch).
+
+## D-004 — Flyway vs DDL manual en Supabase (abierta — decide Daniel, día 0; ver `BRIEF_Daniel.md`)
+
+- **Fecha**: 2026-10-16. **Origen**: redacción de briefs; el repo NO tiene ninguna SQL ni
+  la dependencia en `pom.xml`, y las tablas del Modelo de Datos (§3.2) no existen aún.
+- **Estado**: abierta.
+- **Contexto**: migrar entidades JPA con `ddl-auto` automático en Supabase es frágil en
+  producción y no deja historial; Flyway da `V1__init.sql` reproducible y abre el camino a
+  seeds de demo.
+- **Criterio de cierre**: si se adopta Flyway → pom + `db/migration/V1__init.sql` en el
+  sprint, deuda cerrada; si se descarta → registrar `ddl-auto: validate/create-drop` elegido
+  + DDL manual ejecutado a mano (reproducibilidad pendiente en sprint 2).
+
+## D-005 — `PacienteService` sin métodos (abierta — se resuelve con CU 3.2, sprint 2)
+
+- **Fecha**: 2026-10-16. **Origen**: decisión D2 de informes 008/009.
+- **Estado**: abierta.
+- **Contexto**: la clase `service/PacienteService.java` existe vacía con javadoc pendiente;
+  el `darAltaPaciente` de sprint 2 vive hoy en `CatalogoService` (firmas.md). El informe 011
+  nombra dueño tentativo de 3.2 a P2, quien deberá resolver si se elimina `PacienteService`
+  o se muda ahí el CU.
+- **Criterio de cierre**: al asignar CU 3.2 en el plan del sprint 2.
+
+## D-006 — Nomenclatura de query params de paginación (abierta — decide P2 día 1)
+
+- **Fecha**: 2026-10-16. **Origen**: informe 006 (`?page=&size=&sort=`) vs informe 003
+  (`?pagina=&tamano=&orden=`), con el wrapper `PagedResponse<T>` cerrado por el día 0.
+- **Estado**: abierta.
+- **Contexto**: los listados del sprint (usuarios, especialidades, consultorios, turnos,
+  reservas) necesitan una sola convención; el frontend depende de ella.
+- **Criterio de cierre**: decidir el día 1 y anotarlo en `PLAN.md` §8; si queda la versión
+  en inglés (recomendada, es la del `Pageable` de Spring), no cambia nada de código.
+
+## D-007 — Validación criptográfica y ciclo de vida del token Supabase (abierta — sprint 2, CU 1.1)
+
+- **Fecha**: 2026-10-17. **Origen**: Informe 014; stub temporal de `AuthService.validarSesion`.
+- **Estado**: abierta.
+- **Contexto**: el stub decodifica el payload base64url sin verificar la firma. Para producción,
+  debe delegar la validación real a `SupabaseAuthIntegration.validarToken`, verificar la firma
+  contra JWKS de Supabase y resolver la revocación/refresh del claim.
+- **Motivo del diferimiento**: el brief acota el día 0 a un stub sin verificación criptográfica;
+  la integración real corresponde al sprint 2/CU 1.1 y requiere coordinación con el entorno de P4.
+- **Criterio de cierre**: implementar la verificación contra JWKS y el tratamiento de revocación/
+  refresh en CU 1.1; agregar tests con tokens válidos, firma inválida, vencimiento y revocación,
+  y dejar el flujo de producción sin decodificación no verificada.
+
+## D-008 — Claim real de perfil en el JWT (abierta — sprint 2, CU 1.1)
+
+- **Fecha**: 2026-10-17. **Origen**: Informe 014; claim asumido en el stub `validarSesion`.
+- **Estado**: abierta.
+- **Contexto**: `AuthService.CLAIM_PERFIL` se fijó temporalmente a `perfil`; si falta, el stub
+  asigna `FUNCIONARIO`. El claim no-string también cae silenciosamente a ese default.
+- **Motivo del diferimiento**: el nombre y la forma del claim deben confirmarse contra el payload
+  real de Supabase cuando P4 disponga del entorno/token.
+- **Criterio de cierre**: P4 aporta un payload real y, en sprint 2/CU 1.1, se confirma y documenta
+  el claim; ajustar la constante y el tratamiento de tipo/default, con tests para claim válido,
+  ausente y de tipo incorrecto.
+
+## D-009 — Arranque con datasource real y suite completa verde (abierta — Daniel)
+
+- **Fecha**: 2026-10-17. **Origen**: Informe 014; verificación de `./mvnw test` y criterio de arranque del brief.
+- **Estado**: abierta.
+- **Contexto**: no se ejecutó el arranque completo con datasource. La suite terminó con
+  `29 run, 1 error`: `MedisyncApplicationTests.contextLoads` falla por datasource ausente,
+  problema preexistente previsto en el plan del día 0.
+- **Motivo del diferimiento**: la configuración y disponibilidad del datasource pertenecen al
+  trabajo de Daniel; los tests de seguridad y errores se ejecutaron sin base de datos.
+- **Criterio de cierre**: con datasource real configurado, completar el arranque de la aplicación
+  y ejecutar `./mvnw test` hasta obtener `Failures: 0, Errors: 0, Skipped: 0` en toda la suite.
+
+## D-010 — Prueba con token real de Supabase (abierta — P4, día 1+)
+
+- **Fecha**: 2026-10-17. **Origen**: Informe 014; pruebas del stub con payloads Bearer fabricados.
+- **Estado**: abierta.
+- **Contexto**: la matriz de roles y la decodificación se probaron con tokens/payloads fabricados;
+  no se verificó un token de una cuenta real de Supabase.
+- **Motivo del diferimiento**: el token y entorno de pruebas de Supabase corresponden a la
+  integración de P4 y la aceptación del brief permite payloads fabricados para el día 0.
+- **Criterio de cierre**: P4 ejecuta una prueba con token real del entorno Supabase; documentar
+  claims observados y resultado de validación, sin conservar secretos ni tokens en el repositorio.
+
+## D-011 — Confirmación de roles por ruta (abierta — revisión de P2)
+
+- **Fecha**: 2026-10-17. **Origen**: Informe 014; matriz de Informe 006 y plan §5a.
+- **Estado**: abierta.
+- **Contexto**: `WebSecurityConfig` implementa la matriz declarada para rutas y roles, incluidos
+  los patrones específicos de `identificadorOrden`, `/turnos/mios` y `/usuarios/internos`.
+  Los roles concretos quedan sujetos a confirmación del dueño de los módulos.
+- **Motivo del diferimiento**: P2 conoce las reglas operativas de `CatalogoService` y
+  `UsuarioService`; el brief asigna la revisión de roles al PR, no la bloquea antes de implementarlos.
+- **Criterio de cierre**: P2 revisa la matriz completa del PR y deja aprobación o cambios por ruta;
+  si hay ajustes, actualizar `WebSecurityConfig` y sus tests en ese mismo PR.
+
+## D-012 — Prefijo de API `/api` vs `/api/v1` (abierta — decide P2, día 1)
+
+- **Fecha**: 2026-10-17. **Origen**: Informe 014; divergencia del contrato documentada en informes 003/006 y briefs.
+- **Estado**: abierta.
+- **Contexto**: la configuración actual usa `/api` mediante `WebSecurityConfig.API_PREFIX`;
+  queda por confirmar si el contrato debe versionarse como `/api/v1`.
+- **Motivo del diferimiento**: la decisión del prefijo quedó asignada a P2 para el día 1 y no bloquea
+  el cierre técnico del día 0.
+- **Criterio de cierre**: P2 registra la decisión en el contrato/PLAN; si se adopta `/api/v1`, cambiar
+  únicamente `WebSecurityConfig.API_PREFIX` y verificar los matchers con los tests de seguridad.
+
+## D-013 — Validación HTTP 422 vs 400 (abierta — Grupo, PR de contratos)
+
+- **Fecha**: 2026-10-17. **Origen**: Informe 014; Informe 006 frente al brief de Matías y plan §7.
+- **Estado**: abierta.
+- **Contexto**: Informe 006 especifica 422 para validación; el brief y el plan más recientes especifican
+  400. `GlobalExceptionHandler` implementa 400.
+- **Motivo del diferimiento**: la resolución afecta el contrato común y debe alinearse en un PR que
+  actualice implementación y documentación en conjunto.
+- **Criterio de cierre**: el Grupo decide y registra un único status en el PR de contratos; actualizar
+  el handler, tests y documentación de API para que todos reflejen la misma decisión.
+
+## D-014 — Javadoc obsoleto de `CatalogoController` (abierta — P2, sprint 1)
+
+- **Fecha**: 2026-10-17. **Origen**: Informe 014; ruta antigua detectada al cotejar el brief y el plan.
+- **Estado**: abierta.
+- **Contexto**: el javadoc de `CatalogoController` menciona `/api/altaMasiva/*`, mientras que el
+  contrato vigente usa `/api/imports/{tipo}`.
+- **Motivo del diferimiento**: el controller pertenece a su dueño, P2; el trabajo del día 0 no modifica
+  controllers de casos de uso.
+- **Criterio de cierre**: P2 actualiza el javadoc para documentar `/api/imports/{tipo}` y revisa que
+  no permanezcan referencias a `/api/altaMasiva/*` en ese controller.
+
+## D-015 — Mapeos de excepciones de framework adicionales (abierta — bajo solicitud por PR)
+
+- **Fecha**: 2026-10-17. **Origen**: Informe 014; revisión de cobertura de `GlobalExceptionHandler`.
+- **Estado**: abierta.
+- **Contexto**: errores de framework como 405, 415, 412 y parámetros faltantes todavía pueden caer
+  al catch-all 500 en lugar de tener un `ProblemDetail` específico.
+- **Motivo del diferimiento**: el brief prioriza las excepciones de negocio, `@Valid`, JSON malformado
+  y ruta inexistente; ampliar el contrato para estos casos depende de la necesidad de los consumidores.
+- **Criterio de cierre**: si P2/P1/P4 solicita el mapeo en un PR, extender `ResponseEntityExceptionHandler`,
+  añadir tests por status y verificar para cada caso el status y content-type `application/problem+json`.
+
+## D-016 — Convención de lanzar solo excepciones concretas (abierta — convención del equipo)
+
+- **Fecha**: 2026-10-17. **Origen**: Informe 014; seis bases de subsistema no mapeadas directamente.
+- **Estado**: abierta.
+- **Contexto**: las 34 excepciones concretas tienen mapeos explícitos; si un service lanza una de las
+  seis clases base del subsistema directamente, la respuesta será el catch-all 500.
+- **Motivo del diferimiento**: el handler no debe inferir status de negocio desde una excepción base
+  ambigua; corresponde a los servicios lanzar sus excepciones concretas y al equipo sostener esa convención.
+- **Criterio de cierre**: documentar la convención en las guías de equipo y verificar en el próximo PR
+  de services que no se lancen clases base directamente; reemplazar esos lanzamientos por la clase
+  concreta adecuada y agregar/ajustar tests del mapeo.
+
+---
+
+Ninguna deuda bloquea la redacción de los briefs: los 4 están escritos con el código
+vigente y citan la deuda pertinente cuando corresponde.
