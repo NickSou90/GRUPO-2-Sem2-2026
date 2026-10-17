@@ -6,16 +6,39 @@ import com.grupo2_sem2_2026.medisync.dto.OtorgarPaseRequest;
 import com.grupo2_sem2_2026.medisync.dto.PaseDTO;
 import com.grupo2_sem2_2026.medisync.dto.ReservaDTO;
 import com.grupo2_sem2_2026.medisync.dto.ReservaRequest;
+import com.grupo2_sem2_2026.medisync.dto.SesionDTO;
 import com.grupo2_sem2_2026.medisync.exception.AccesoNoAutorizadoException;
 import com.grupo2_sem2_2026.medisync.exception.CancelacionFueraDePlazoException;
+import com.grupo2_sem2_2026.medisync.exception.CapacidadTurnoAgotadaException;
 import com.grupo2_sem2_2026.medisync.exception.DatosInvalidosException;
 import com.grupo2_sem2_2026.medisync.exception.EspecialidadInexistenteException;
+import com.grupo2_sem2_2026.medisync.exception.PaseRequeridoException;
 import com.grupo2_sem2_2026.medisync.exception.PacienteInexistenteException;
+import com.grupo2_sem2_2026.medisync.exception.ReservaNoPermitidaException;
 import com.grupo2_sem2_2026.medisync.exception.ReservaInexistenteException;
+import com.grupo2_sem2_2026.medisync.exception.TurnoInexistenteException;
 import com.grupo2_sem2_2026.medisync.exception.VigenciaPaseInvalidaException;
+import com.grupo2_sem2_2026.medisync.model.DiaSemana;
+import com.grupo2_sem2_2026.medisync.model.EstadoPase;
+import com.grupo2_sem2_2026.medisync.model.EstadoReserva;
+import com.grupo2_sem2_2026.medisync.model.EstadoTurno;
+import com.grupo2_sem2_2026.medisync.model.Paciente;
+import com.grupo2_sem2_2026.medisync.model.Pase;
+import com.grupo2_sem2_2026.medisync.model.Perfil;
+import com.grupo2_sem2_2026.medisync.model.ReservaOrden;
+import com.grupo2_sem2_2026.medisync.model.TurnoSemanal;
+import com.grupo2_sem2_2026.medisync.model.Usuario;
+import com.grupo2_sem2_2026.medisync.repository.PaseRepository;
+import com.grupo2_sem2_2026.medisync.repository.ReservaRepository;
+import com.grupo2_sem2_2026.medisync.repository.UsuarioRepository;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.time.LocalDate;
+import java.time.ZoneId;
+import java.util.UUID;
 
 /**
  * Ciclo de vida de la orden de consulta (RF-08 a RF-11, RF-17, RF-23): reserva,
@@ -24,6 +47,25 @@ import org.springframework.stereotype.Service;
  */
 @Service
 public class ReservaService {
+
+    private static final ZoneId ZONA_MONTEVIDEO = ZoneId.of("America/Montevideo");
+
+    private final AuthService authService;
+    private final UsuarioRepository usuarioRepository;
+    private final ReservaRepository reservaRepository;
+    private final PaseRepository paseRepository;
+
+    public ReservaService(
+            AuthService authService,
+            UsuarioRepository usuarioRepository,
+            ReservaRepository reservaRepository,
+            PaseRepository paseRepository
+    ) {
+        this.authService = authService;
+        this.usuarioRepository = usuarioRepository;
+        this.reservaRepository = reservaRepository;
+        this.paseRepository = paseRepository;
+    }
 
     /**
      * RF-08 — CU 2.2 Reservar Orden (crítico): registra la reserva en el turno,
@@ -37,8 +79,107 @@ public class ReservaService {
      *
      * RN-14: al reservar, el pase pasa a estado EN_USO.
      */
+    @Transactional
     public ReservaDTO reservarOrden(String token, ReservaRequest request) {
-        throw new UnsupportedOperationException("Sprint 1 — CU 2.2 Reservar Orden (RF-08)");
+        if (request == null || request.turnoId() == null || request.fecha() == null) {
+            throw new DatosInvalidosException("El turno y la fecha son obligatorios.");
+        }
+
+        SesionDTO sesion = authService.validarSesion(token);
+        if (sesion == null || sesion.perfil() != Perfil.PACIENTE) {
+            throw new ReservaNoPermitidaException("Solo un paciente autenticado puede reservar.");
+        }
+        Long usuarioId;
+        try {
+            usuarioId = Long.valueOf(sesion.usuarioId());
+        } catch (NumberFormatException exception) {
+            throw new ReservaNoPermitidaException("La sesión no identifica un paciente válido.");
+        }
+        Usuario usuario = usuarioRepository.findById(usuarioId)
+                .orElseThrow(() -> new ReservaNoPermitidaException(
+                        "La sesión no identifica un paciente válido."
+                ));
+        if (!(usuario instanceof Paciente paciente) || !paciente.isRegistrado() || !paciente.isActivo()) {
+            throw new ReservaNoPermitidaException("Solo un paciente con cuenta activa puede reservar.");
+        }
+
+        TurnoSemanal turno = reservaRepository.bloquearTurnoParaReserva(request.turnoId())
+                .orElseThrow(() -> new TurnoInexistenteException("El turno solicitado no existe."));
+        validarDisponibilidad(turno, request.fecha());
+        if (turno.getEspecialidad() == null || turno.getMedico() == null) {
+            throw new TurnoInexistenteException("El turno no tiene médico y especialidad configurados.");
+        }
+
+        long reservasActivas = reservaRepository.contarReservasActivas(turno.getId(), request.fecha());
+        if (reservasActivas >= turno.getCantidadCupos()) {
+            throw new CapacidadTurnoAgotadaException("El turno no tiene cupos disponibles para esa fecha.");
+        }
+
+        Pase pase = null;
+        if (turno.getEspecialidad().isRequierePase()) {
+            pase = paseRepository.buscarPaseHabilitado(
+                            paciente.getId(),
+                            turno.getEspecialidad().getId(),
+                            request.fecha()
+                    )
+                    .orElseThrow(() -> new PaseRequeridoException(
+                            "La especialidad requiere un pase habilitado y vigente."
+                    ));
+            pase.setEstado(EstadoPase.EN_USO);
+        }
+
+        int numero = reservaRepository.obtenerUltimoNumero(turno.getId(), request.fecha()) + 1;
+        ReservaOrden reserva = new ReservaOrden();
+        reserva.setFecha(request.fecha());
+        reserva.setHora(turno.getHoraInicio());
+        reserva.setNumero(numero);
+        reserva.setIdentificadorOrden(UUID.randomUUID().toString());
+        reserva.setEstado(EstadoReserva.RESERVADO);
+        reserva.setPaciente(paciente);
+        reserva.setTurno(turno);
+        reserva.setPase(pase);
+
+        if (pase != null) {
+            paseRepository.save(pase);
+        }
+        ReservaOrden guardada = reservaRepository.save(reserva);
+        return convertirReserva(guardada);
+    }
+
+    private void validarDisponibilidad(TurnoSemanal turno, LocalDate fecha) {
+        LocalDate hoy = LocalDate.now(ZONA_MONTEVIDEO);
+        if (fecha.isBefore(hoy)
+                || turno.getEstadoTurno() != EstadoTurno.HABILITADO
+                || (turno.getFechaSuspension() != null && !fecha.isBefore(turno.getFechaSuspension()))
+                || turno.getDia() != convertirDia(fecha)) {
+            throw new TurnoInexistenteException("El turno no está disponible para la fecha indicada.");
+        }
+    }
+
+    private DiaSemana convertirDia(LocalDate fecha) {
+        return switch (fecha.getDayOfWeek()) {
+            case MONDAY -> DiaSemana.LUNES;
+            case TUESDAY -> DiaSemana.MARTES;
+            case WEDNESDAY -> DiaSemana.MIERCOLES;
+            case THURSDAY -> DiaSemana.JUEVES;
+            case FRIDAY -> DiaSemana.VIERNES;
+            case SATURDAY -> DiaSemana.SABADO;
+            case SUNDAY -> DiaSemana.DOMINGO;
+        };
+    }
+
+    private ReservaDTO convertirReserva(ReservaOrden reserva) {
+        return new ReservaDTO(
+                reserva.getId(),
+                reserva.getIdentificadorOrden(),
+                reserva.getPaciente().getId(),
+                reserva.getTurno().getMedico().getId(),
+                reserva.getTurno().getEspecialidad().getId(),
+                reserva.getTurno().getId(),
+                reserva.getFecha(),
+                reserva.getNumero(),
+                reserva.getEstado()
+        );
     }
 
     /**
