@@ -1,0 +1,118 @@
+import 'package:flutter/material.dart';
+
+abstract final class AppTheme {
+  // Valores compartidos, tomados de src/styles.css del mockup.
+  static const fondo = Color(0xFFF5F8FB);
+  static const superficie = Color(0xFFFFFFFF);
+  static const borde = Color(0xFFDCE5EF);
+  static const texto = Color(0xFF19314F);
+  static const textoSecundario = Color(0xFF607797);
+  static const primario = Color(0xFF1764BE);
+  static const primarioSuave = Color(0xFFEDF3FB);
+  static const informacion = Color(0xFF007B8C);
+  static const exito = Color(0xFF198754);
+
+  static const espacioXs = 4.0;
+  static const espacioSm = 8.0;
+  static const espacioMd = 16.0;
+  static const espacioLg = 24.0;
+  static const espacioXl = 32.0;
+  static const radio = 10.0;
+  static const radioCampo = 8.0;
+  static const anchoContenido = 1168.0;
+  static const anchoFormulario = 420.0;
+  static const anchoNavegacionExtendida = 800.0;
+
+  static ThemeData get claro {
+    final colores = ColorScheme.fromSeed(seedColor: primario).copyWith(
+      primary: primario,
+      onPrimary: superficie,
+      primaryContainer: primarioSuave,
+      onPrimaryContainer: texto,
+      secondary: informacion,
+      surface: superficie,
+      onSurface: texto,
+      onSurfaceVariant: textoSecundario,
+      outline: borde,
+      outlineVariant: borde,
+    );
+    final base = ThemeData(useMaterial3: true, colorScheme: colores);
+    final forma = RoundedRectangleBorder(
+      borderRadius: BorderRadius.circular(radio),
+    );
+    final bordeCampo = OutlineInputBorder(
+      borderRadius: BorderRadius.circular(radioCampo),
+      borderSide: const BorderSide(color: borde),
+    );
+
+    return base.copyWith(
+      scaffoldBackgroundColor: fondo,
+      textTheme: base.textTheme.copyWith(
+        headlineLarge: const TextStyle(
+          fontSize: 32,
+          fontWeight: FontWeight.w700,
+          color: texto,
+          letterSpacing: -0.8,
+        ),
+        titleLarge: const TextStyle(
+          fontSize: 18,
+          fontWeight: FontWeight.w600,
+          color: texto,
+        ),
+        bodyLarge: const TextStyle(fontSize: 16, color: texto, height: 1.6),
+        bodyMedium: const TextStyle(
+          fontSize: 14,
+          color: textoSecundario,
+          height: 1.6,
+        ),
+      ),
+      appBarTheme: const AppBarTheme(
+        backgroundColor: superficie,
+        foregroundColor: texto,
+        surfaceTintColor: Colors.transparent,
+        elevation: 0,
+        scrolledUnderElevation: 0,
+        centerTitle: false,
+      ),
+      cardTheme: CardThemeData(
+        color: superficie,
+        elevation: 0,
+        margin: EdgeInsets.zero,
+        shape: forma.copyWith(side: const BorderSide(color: borde)),
+      ),
+      filledButtonTheme: FilledButtonThemeData(
+        style: FilledButton.styleFrom(
+          minimumSize: const Size(48, 48),
+          padding: const EdgeInsets.symmetric(
+            horizontal: espacioLg,
+            vertical: espacioMd,
+          ),
+          shape: forma,
+        ),
+      ),
+      textButtonTheme: TextButtonThemeData(
+        style: TextButton.styleFrom(
+          minimumSize: const Size(48, 48),
+          shape: forma,
+        ),
+      ),
+      inputDecorationTheme: InputDecorationTheme(
+        filled: true,
+        fillColor: superficie,
+        border: bordeCampo,
+        enabledBorder: bordeCampo,
+        focusedBorder: bordeCampo.copyWith(
+          borderSide: const BorderSide(color: primario, width: 2),
+        ),
+        errorBorder: bordeCampo.copyWith(
+          borderSide: BorderSide(color: colores.error),
+        ),
+        focusedErrorBorder: bordeCampo.copyWith(
+          borderSide: BorderSide(color: colores.error, width: 2),
+        ),
+        contentPadding: const EdgeInsets.all(espacioMd),
+      ),
+      dividerTheme: const DividerThemeData(color: borde, thickness: 1),
+    );
+  }
+}
