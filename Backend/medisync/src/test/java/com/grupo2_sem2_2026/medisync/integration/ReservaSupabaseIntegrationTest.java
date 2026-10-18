@@ -1,0 +1,345 @@
+package com.grupo2_sem2_2026.medisync.integration;
+
+import com.grupo2_sem2_2026.medisync.dto.ReservaDTO;
+import com.grupo2_sem2_2026.medisync.dto.ReservaRequest;
+import com.grupo2_sem2_2026.medisync.dto.SesionDTO;
+import com.grupo2_sem2_2026.medisync.exception.CapacidadTurnoAgotadaException;
+import com.grupo2_sem2_2026.medisync.exception.DatosInvalidosException;
+import com.grupo2_sem2_2026.medisync.exception.PaseRequeridoException;
+import com.grupo2_sem2_2026.medisync.exception.ReservaNoPermitidaException;
+import com.grupo2_sem2_2026.medisync.exception.TurnoInexistenteException;
+import com.grupo2_sem2_2026.medisync.model.EstadoReserva;
+import com.grupo2_sem2_2026.medisync.model.Paciente;
+import com.grupo2_sem2_2026.medisync.model.Perfil;
+import com.grupo2_sem2_2026.medisync.model.ReservaOrden;
+import com.grupo2_sem2_2026.medisync.repository.ReservaRepository;
+import com.grupo2_sem2_2026.medisync.repository.UsuarioRepository;
+import com.grupo2_sem2_2026.medisync.service.AuthService;
+import com.grupo2_sem2_2026.medisync.service.ReservaService;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.condition.EnabledIfSystemProperty;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.TransactionTemplate;
+
+import java.time.LocalDate;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertInstanceOf;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.Mockito.when;
+
+@SpringBootTest
+@EnabledIfSystemProperty(named = "medisync.integration", matches = "true")
+class ReservaSupabaseIntegrationTest {
+
+    private static final String TOKEN_PRUEBA = "token-reserva-integracion";
+
+    @Autowired
+    private ReservaService reservaService;
+
+    @Autowired
+    private UsuarioRepository usuarioRepository;
+
+    @Autowired
+    private ReservaRepository reservaRepository;
+
+    @Autowired
+    private JdbcTemplate jdbcTemplate;
+
+    private TransactionTemplate transactionTemplate;
+
+    @MockitoBean
+    private AuthService authService;
+
+    @Value("${medisync.integration.paciente-id}")
+    private Long pacienteId;
+
+    @Value("${medisync.integration.turno-id}")
+    private Long turnoId;
+
+    @Value("${medisync.integration.fecha}")
+    private LocalDate fecha;
+
+    @Autowired
+    void configureTransactionTemplate(PlatformTransactionManager transactionManager) {
+        transactionTemplate = new TransactionTemplate(transactionManager);
+    }
+
+    @Test
+    void reservaTurnoEnPostgresYDejaLaReservaPersistida() {
+        long reservasAntes = contarReservasDelTurno();
+        when(authService.validarSesion(TOKEN_PRUEBA)).thenReturn(new SesionDTO(
+                TOKEN_PRUEBA,
+                null,
+                pacienteId.toString(),
+                null,
+                null,
+                Perfil.PACIENTE
+        ));
+
+        ReservaDTO response = reservaService.reservarOrden(
+                TOKEN_PRUEBA,
+                new ReservaRequest(turnoId, fecha)
+        );
+
+        Paciente paciente = assertInstanceOf(
+                Paciente.class,
+                usuarioRepository.findById(pacienteId).orElseThrow()
+        );
+        ReservaOrden reservada = reservaRepository.findById(response.id()).orElseThrow();
+
+        assertTrue(paciente.isActivo());
+        assertTrue(paciente.isRegistrado());
+        assertEquals(pacienteId, response.pacienteId());
+        assertEquals(turnoId, response.turnoId());
+        assertEquals(fecha, response.fecha());
+        assertTrue(response.numeroEnTurno() > 0);
+        assertEquals(EstadoReserva.RESERVADO, response.estado());
+        assertEquals(pacienteId, reservada.getPaciente().getId());
+        assertEquals(turnoId, reservada.getTurno().getId());
+        assertEquals(EstadoReserva.RESERVADO, reservada.getEstado());
+        assertNull(reservada.getPase());
+        assertEquals(reservasAntes + 1, contarReservasDelTurno());
+    }
+
+    @Test
+    void rechazaDiaQueNoCoincideSinEscribirUnaReserva() {
+        long reservasAntes = contarReservasDelTurno();
+        autenticarPacienteDePrueba();
+
+        assertThrows(TurnoInexistenteException.class, () -> reservaService.reservarOrden(
+                TOKEN_PRUEBA,
+                new ReservaRequest(turnoId, fecha.plusDays(1))
+        ));
+
+        assertEquals(reservasAntes, contarReservasDelTurno());
+    }
+
+    @Test
+    void rechazaTurnoInexistenteSinEscribirUnaReserva() {
+        autenticarPacienteDePrueba();
+
+        assertRechazoSinReserva(
+                TurnoInexistenteException.class,
+                new ReservaRequest(-1L, fecha),
+                () -> {}
+        );
+    }
+
+    @Test
+    void rechazaFechaPasadaSinEscribirUnaReserva() {
+        autenticarPacienteDePrueba();
+
+        assertRechazoSinReserva(
+                TurnoInexistenteException.class,
+                new ReservaRequest(turnoId, fecha.minusWeeks(1)),
+                () -> {}
+        );
+    }
+
+    @Test
+    void rechazaTurnoSuspendidoSinEscribirUnaReserva() {
+        autenticarPacienteDePrueba();
+
+        assertRechazoSinReserva(
+                TurnoInexistenteException.class,
+                new ReservaRequest(turnoId, fecha),
+                () -> jdbcTemplate.update(
+                        "update public.turno_semanal set estado = 'SUSPENDIDO_TEMPORAL' where id = ?",
+                        turnoId
+                )
+        );
+    }
+
+    @Test
+    void rechazaFechaDesdeLaSuspensionSinEscribirUnaReserva() {
+        autenticarPacienteDePrueba();
+
+        assertRechazoSinReserva(
+                TurnoInexistenteException.class,
+                new ReservaRequest(turnoId, fecha),
+                () -> jdbcTemplate.update(
+                        "update public.turno_semanal set fecha_suspension = ? where id = ?",
+                        fecha,
+                        turnoId
+                )
+        );
+    }
+
+    @Test
+    void rechazaCuandoNoQuedanCuposSinEscribirUnaReserva() {
+        autenticarPacienteDePrueba();
+
+        assertRechazoSinReserva(
+                CapacidadTurnoAgotadaException.class,
+                new ReservaRequest(turnoId, fecha),
+                () -> jdbcTemplate.update(
+                        """
+                        update public.turno_semanal
+                        set cantidad_cupos = (
+                            select count(*) from public.reserva_orden
+                            where id_turno = ? and fecha = ? and estado = 'RESERVADO'
+                        )
+                        where id = ?
+                        """,
+                        turnoId,
+                        fecha,
+                        turnoId
+                )
+        );
+    }
+
+    @Test
+    void rechazaEspecialidadQueRequierePaseSinPaseVigente() {
+        autenticarPacienteDePrueba();
+
+        assertRechazoSinReserva(
+                PaseRequeridoException.class,
+                new ReservaRequest(turnoId, fecha),
+                () -> jdbcTemplate.update(
+                        """
+                        update public.especialidad
+                        set requiere_pase = true
+                        where id = (
+                            select id_especialidad from public.turno_semanal where id = ?
+                        )
+                        """,
+                        turnoId
+                )
+        );
+    }
+
+    @Test
+    void rechazaPacienteInactivoSinEscribirUnaReserva() {
+        autenticarPacienteDePrueba();
+
+        assertRechazoSinReserva(
+                ReservaNoPermitidaException.class,
+                new ReservaRequest(turnoId, fecha),
+                () -> jdbcTemplate.update(
+                        "update public.usuario set activo = false where id = ?",
+                        pacienteId
+                )
+        );
+    }
+
+    @Test
+    void rechazaPacienteNoRegistradoSinEscribirUnaReserva() {
+        autenticarPacienteDePrueba();
+
+        assertRechazoSinReserva(
+                ReservaNoPermitidaException.class,
+                new ReservaRequest(turnoId, fecha),
+                () -> jdbcTemplate.update(
+                        "update public.paciente set registrado = false where id = ?",
+                        pacienteId
+                )
+        );
+    }
+
+    @Test
+    void rechazaSesionDeOtroPerfilSinEscribirUnaReserva() {
+        autenticarSesion(pacienteId.toString(), Perfil.MEDICO);
+
+        assertRechazoSinReserva(
+                ReservaNoPermitidaException.class,
+                new ReservaRequest(turnoId, fecha),
+                () -> {}
+        );
+    }
+
+    @Test
+    void rechazaSesionSinUsuarioLocalSinEscribirUnaReserva() {
+        autenticarSesion(Long.toString(Long.MAX_VALUE), Perfil.PACIENTE);
+
+        assertRechazoSinReserva(
+                ReservaNoPermitidaException.class,
+                new ReservaRequest(turnoId, fecha),
+                () -> {}
+        );
+    }
+
+    @Test
+    void rechazaSesionQueApuntaAUnFuncionarioSinEscribirUnaReserva() {
+        Long funcionarioId = jdbcTemplate.queryForObject(
+                "select id_funcionario from public.turno_semanal where id = ?",
+                Long.class,
+                turnoId
+        );
+        autenticarSesion(funcionarioId.toString(), Perfil.PACIENTE);
+
+        assertRechazoSinReserva(
+                ReservaNoPermitidaException.class,
+                new ReservaRequest(turnoId, fecha),
+                () -> {}
+        );
+    }
+
+    @Test
+    void rechazaSolicitudIncompletaSinEscribirUnaReserva() {
+        autenticarPacienteDePrueba();
+
+        assertRechazoSinReserva(DatosInvalidosException.class, null, () -> {});
+        assertRechazoSinReserva(
+                DatosInvalidosException.class,
+                new ReservaRequest(null, fecha),
+                () -> {}
+        );
+        assertRechazoSinReserva(
+                DatosInvalidosException.class,
+                new ReservaRequest(turnoId, null),
+                () -> {}
+        );
+    }
+
+    private void autenticarPacienteDePrueba() {
+        autenticarSesion(pacienteId.toString(), Perfil.PACIENTE);
+    }
+
+    private void autenticarSesion(String usuarioId, Perfil perfil) {
+        when(authService.validarSesion(TOKEN_PRUEBA)).thenReturn(new SesionDTO(
+                TOKEN_PRUEBA,
+                null,
+                usuarioId,
+                null,
+                null,
+                perfil
+        ));
+    }
+
+    private long contarReservasDelTurno() {
+        Long count = jdbcTemplate.queryForObject(
+                "select count(*) from public.reserva_orden where id_turno = ? and fecha = ?",
+                Long.class,
+                turnoId,
+                fecha
+        );
+        return count == null ? 0 : count;
+    }
+
+    private void assertRechazoSinReserva(
+            Class<? extends RuntimeException> exceptionType,
+            ReservaRequest request,
+            Runnable prepararFixture
+    ) {
+        transactionTemplate.executeWithoutResult(status -> {
+            long reservasAntes = contarReservasDelTurno();
+            prepararFixture.run();
+
+            assertThrows(
+                    exceptionType,
+                    () -> reservaService.reservarOrden(TOKEN_PRUEBA, request)
+            );
+
+            assertEquals(reservasAntes, contarReservasDelTurno());
+            status.setRollbackOnly();
+        });
+    }
+}

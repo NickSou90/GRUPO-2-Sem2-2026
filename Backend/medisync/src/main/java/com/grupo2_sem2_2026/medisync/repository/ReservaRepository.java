@@ -45,15 +45,12 @@ public interface ReservaRepository extends JpaRepository<ReservaOrden, Long> {
             """)
     int obtenerUltimoNumero(@Param("turnoId") Long turnoId, @Param("fecha") LocalDate fecha);
 
-    /**
-     * QUERY method day-0 (JPA derive). Consumen: CU 4.3 (P1) y CU 5.2 (P4) —
-     * recupera la orden por su identificador para avanzar su ciclo de vida.
-     */
-    Optional<ReservaOrden> buscarPorIdentificadorOrden(String identificadorOrden);
-
-    /**
-     * QUERY method day-0 (JPA derive). Consumen: CU 4.2 (P3) y CU 4.3 (P1) —
-     * reservas confirmadas del turno (preview + confirm de la suspensión).
-     */
-    List<ReservaOrden> buscarReservasConfirmadasPorTurno(Long turnoId);
+    /** Reservas no canceladas asociadas al turno. */
+    @Query("""
+            select r
+            from ReservaOrden r
+            where r.turno.id = :turnoId
+              and r.estado <> com.grupo2_sem2_2026.medisync.model.EstadoReserva.CANCELADO
+            """)
+    List<ReservaOrden> buscarReservasConfirmadasPorTurno(@Param("turnoId") Long turnoId);
 }
