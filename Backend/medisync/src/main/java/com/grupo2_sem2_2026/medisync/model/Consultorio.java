@@ -27,4 +27,7 @@ public class Consultorio {
 
     @Column(nullable = false)
     private int numero;
+
+    @Column(columnDefinition = "character varying")
+    private String ubicacion;
 }

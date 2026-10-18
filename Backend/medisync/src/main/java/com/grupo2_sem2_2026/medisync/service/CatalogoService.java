@@ -15,10 +15,23 @@ import com.grupo2_sem2_2026.medisync.exception.DatosInvalidosException;
 import com.grupo2_sem2_2026.medisync.exception.EspecialidadDuplicadaException;
 import com.grupo2_sem2_2026.medisync.exception.EspecialidadInexistenteException;
 import com.grupo2_sem2_2026.medisync.exception.PacienteDuplicadoException;
+import com.grupo2_sem2_2026.medisync.model.Consultorio;
+import com.grupo2_sem2_2026.medisync.model.DireccionOrden;
+import com.grupo2_sem2_2026.medisync.model.Especialidad;
+import com.grupo2_sem2_2026.medisync.repository.ConsultorioRepository;
+import com.grupo2_sem2_2026.medisync.repository.EspecialidadRepository;
+import jakarta.persistence.criteria.Predicate;
 import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
+
+import java.util.ArrayList;
+import java.util.List;
 
 /**
  * Datos base del sistema (RF-25 a RF-31): especialidades médicas, pacientes del
@@ -28,14 +41,51 @@ import org.springframework.web.multipart.MultipartFile;
 @Service
 public class CatalogoService {
 
+    private final EspecialidadRepository especialidadRepository;
+    private final ConsultorioRepository consultorioRepository;
+
+    public CatalogoService(EspecialidadRepository especialidadRepository,
+                           ConsultorioRepository consultorioRepository) {
+        this.especialidadRepository = especialidadRepository;
+        this.consultorioRepository = consultorioRepository;
+    }
+
     /**
      * RF-25 — CU 3.1 Alta de Especialidad, individual (crítico).
      *
      * @throws EspecialidadDuplicadaException Flujo Alt. B — ya existe con ese nombre
      */
+    @Transactional
     public EspecialidadDTO darAltaEspecialidad(AltaEspecialidadRequest request)
             throws DatosInvalidosException, EspecialidadDuplicadaException {
-        throw new UnsupportedOperationException("Sprint 1 — CU 3.1 Alta de Especialidades (RF-25)");
+        if (request == null) {
+            throw new DatosInvalidosException("El request de alta de especialidad no puede ser nulo");
+        }
+        if (request.nombre() == null || request.nombre().trim().isEmpty()) {
+            throw new DatosInvalidosException("El nombre de la especialidad es obligatorio");
+        }
+        String nombreNormalizado = request.nombre().trim();
+        if (nombreNormalizado.length() > 100) {
+            throw new DatosInvalidosException("El nombre de la especialidad no puede superar los 100 caracteres");
+        }
+
+        if (especialidadRepository.existsByNombre(nombreNormalizado)) {
+            throw new EspecialidadDuplicadaException("Ya existe una especialidad con el nombre: " + nombreNormalizado);
+        }
+
+        Especialidad especialidad = new Especialidad();
+        especialidad.setNombre(nombreNormalizado);
+        especialidad.setDescripcion(request.descripcion() != null ? request.descripcion().trim() : null);
+        especialidad.setRequierePase(request.requierePase());
+
+        Especialidad guardada = especialidadRepository.save(especialidad);
+
+        return new EspecialidadDTO(
+                guardada.getId(),
+                guardada.getNombre(),
+                guardada.getDescripcion(),
+                guardada.isRequierePase()
+        );
     }
 
     /**
@@ -60,8 +110,45 @@ public class CatalogoService {
 
     /** RF-30 + RF-18 (parte 2) — Listado de especialidades con filtro por nombre
      *  e indicación de pase, con ordenamiento y paginación. */
+    @Transactional(readOnly = true)
     public Page<EspecialidadDTO> listarEspecialidades(EspecialidadFiltro filtro, Pageable pageable) {
-        throw new UnsupportedOperationException("Sprint 1 — RF-30 / RF-18");
+        Pageable resolucionPageable = pageable != null ? pageable : PageRequest.of(0, 20);
+
+        if (filtro != null && filtro.orden() != null) {
+            Sort.Direction direccion = filtro.orden() == DireccionOrden.DESC ? Sort.Direction.DESC : Sort.Direction.ASC;
+            resolucionPageable = PageRequest.of(
+                    resolucionPageable.getPageNumber(),
+                    resolucionPageable.getPageSize(),
+                    Sort.by(direccion, "nombre")
+            );
+        }
+
+        Specification<Especialidad> spec = (root, query, cb) -> {
+            List<Predicate> predicates = new ArrayList<>();
+
+            if (filtro != null) {
+                if (filtro.nombre() != null && !filtro.nombre().trim().isEmpty()) {
+                    predicates.add(cb.like(
+                            cb.lower(root.get("nombre")),
+                            "%" + filtro.nombre().trim().toLowerCase() + "%"
+                    ));
+                }
+                if (filtro.requierePase() != null) {
+                    predicates.add(cb.equal(root.get("requierePase"), filtro.requierePase()));
+                }
+            }
+
+            return cb.and(predicates.toArray(new Predicate[0]));
+        };
+
+        Page<Especialidad> pagina = especialidadRepository.findAll(spec, resolucionPageable);
+
+        return pagina.map(e -> new EspecialidadDTO(
+                e.getId(),
+                e.getNombre(),
+                e.getDescripcion(),
+                e.isRequierePase()
+        ));
     }
 
     /**
@@ -87,11 +174,43 @@ public class CatalogoService {
     /**
      * RF-28 — CU 3.4 Alta de Consultorio, individual (crítico).
      *
-     * @throws ConsultorioDuplicadoException Flujo Alt. B — mismo número
+     * @throws ConsultorioDuplicadoException Flujo Alt. B — mismo número y piso
      */
+    @Transactional
     public ConsultorioDTO darAltaConsultorio(AltaConsultorioRequest request)
             throws DatosInvalidosException, ConsultorioDuplicadoException {
-        throw new UnsupportedOperationException("Sprint 1 — CU 3.4 Alta de Consultorios (RF-28)");
+        if (request == null) {
+            throw new DatosInvalidosException("El request de alta de consultorio no puede ser nulo");
+        }
+        if (request.numero() <= 0) {
+            throw new DatosInvalidosException("El número de consultorio debe ser un entero positivo");
+        }
+        if (request.piso() < 0) {
+            throw new DatosInvalidosException("El piso del consultorio no puede ser negativo");
+        }
+        if (request.ubicacion() != null && request.ubicacion().trim().length() > 100) {
+            throw new DatosInvalidosException("La ubicación no puede superar los 100 caracteres");
+        }
+
+        if (consultorioRepository.existsByNumeroAndPiso(request.numero(), request.piso())) {
+            throw new ConsultorioDuplicadoException(
+                    "Ya existe un consultorio con el número " + request.numero() + " en el piso " + request.piso()
+            );
+        }
+
+        Consultorio consultorio = new Consultorio();
+        consultorio.setNumero(request.numero());
+        consultorio.setPiso(request.piso());
+        consultorio.setUbicacion(request.ubicacion() != null ? request.ubicacion().trim() : null);
+
+        Consultorio guardado = consultorioRepository.save(consultorio);
+
+        return new ConsultorioDTO(
+                guardado.getId(),
+                guardado.getNumero(),
+                guardado.getPiso(),
+                guardado.getUbicacion()
+        );
     }
 
     /**
@@ -105,7 +224,44 @@ public class CatalogoService {
     }
 
     /** RF-31 — Listado de consultorios con filtros por piso, ID y número. */
+    @Transactional(readOnly = true)
     public Page<ConsultorioDTO> listarConsultorios(ConsultorioFiltro filtro, Pageable pageable) {
-        throw new UnsupportedOperationException("Sprint 1 — RF-31");
+        Pageable resolucionPageable = pageable != null ? pageable : PageRequest.of(0, 20);
+
+        if (filtro != null && filtro.orden() != null) {
+            Sort.Direction direccion = filtro.orden() == DireccionOrden.DESC ? Sort.Direction.DESC : Sort.Direction.ASC;
+            resolucionPageable = PageRequest.of(
+                    resolucionPageable.getPageNumber(),
+                    resolucionPageable.getPageSize(),
+                    Sort.by(direccion, "numero")
+            );
+        }
+
+        Specification<Consultorio> spec = (root, query, cb) -> {
+            List<Predicate> predicates = new ArrayList<>();
+
+            if (filtro != null) {
+                if (filtro.consultorioId() != null) {
+                    predicates.add(cb.equal(root.get("id"), filtro.consultorioId()));
+                }
+                if (filtro.piso() != null) {
+                    predicates.add(cb.equal(root.get("piso"), filtro.piso()));
+                }
+                if (filtro.numero() != null) {
+                    predicates.add(cb.equal(root.get("numero"), filtro.numero()));
+                }
+            }
+
+            return cb.and(predicates.toArray(new Predicate[0]));
+        };
+
+        Page<Consultorio> pagina = consultorioRepository.findAll(spec, resolucionPageable);
+
+        return pagina.map(c -> new ConsultorioDTO(
+                c.getId(),
+                c.getNumero(),
+                c.getPiso(),
+                c.getUbicacion()
+        ));
     }
 }
