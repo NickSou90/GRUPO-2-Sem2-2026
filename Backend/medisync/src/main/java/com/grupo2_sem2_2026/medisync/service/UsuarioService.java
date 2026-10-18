@@ -94,7 +94,7 @@ public class UsuarioService {
             throw new CuentaYaRegistradaException("El correo ya está asociado a una cuenta.");
         }
 
-        supabaseAuthIntegration.registrarCuenta(email, password);
+        paciente.setAuthId(supabaseAuthIntegration.registrarCuenta(email, password));
 
         paciente.setCorreo(email);
         paciente.setActivo(true);

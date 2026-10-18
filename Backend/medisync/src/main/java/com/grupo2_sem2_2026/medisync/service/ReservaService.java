@@ -38,7 +38,6 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
 import java.time.ZoneId;
-import java.util.UUID;
 
 /**
  * Ciclo de vida de la orden de consulta (RF-08 a RF-11, RF-17, RF-23): reserva,
@@ -69,7 +68,7 @@ public class ReservaService {
 
     /**
      * RF-08 — CU 2.2 Reservar Orden (crítico): registra la reserva en el turno,
-     * asigna número e identificador único de orden. El paciente sale del token
+     * asigna el número de orden. El paciente sale del token
      * (RN-08) y el médico queda implícito en el turno.
      *
      * @throws ReservaNoPermitidaException    RN-08 — cuenta Médico no puede reservar
@@ -133,7 +132,6 @@ public class ReservaService {
         reserva.setFecha(request.fecha());
         reserva.setHora(turno.getHoraInicio());
         reserva.setNumero(numero);
-        reserva.setIdentificadorOrden(UUID.randomUUID().toString());
         reserva.setEstado(EstadoReserva.RESERVADO);
         reserva.setPaciente(paciente);
         reserva.setTurno(turno);
@@ -171,7 +169,6 @@ public class ReservaService {
     private ReservaDTO convertirReserva(ReservaOrden reserva) {
         return new ReservaDTO(
                 reserva.getId(),
-                reserva.getIdentificadorOrden(),
                 reserva.getPaciente().getId(),
                 reserva.getTurno().getMedico().getId(),
                 reserva.getTurno().getEspecialidad().getId(),
@@ -228,13 +225,13 @@ public class ReservaService {
      * RF-23 — CU 4.3 Emitir Orden en ventanilla (crítico): valida presentación
      * del paciente, genera el PDF on-demand y marca la reserva EMITIDA.
      *
-     * @throws OrdenInexistenteException         Flujo Alt. 1 — identificador inválido
+     * @throws OrdenInexistenteException         Flujo Alt. 1 — ID de reserva inválido
      * @throws OrdenFechaInvalidaException       Flujo Alt. 2 — la orden no corresponde al día actual
      * @throws PresentacionFueraDePlazoException Flujo Alt. 3 — RN-06, menos de 15 min de antelación
      *
      * RN-15: si la reserva usaba pase, queda CONSUMIDO definitivamente.
      */
-    public OrdenDTO emitirOrden(String token, String identificadorOrden) {
+    public OrdenDTO emitirOrden(String token, Long reservaId) {
         throw new UnsupportedOperationException("Sprint 1 — CU 4.3 Emitir Orden (RF-23)");
     }
 }
