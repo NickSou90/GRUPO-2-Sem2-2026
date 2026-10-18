@@ -67,15 +67,17 @@ es la documentación viva. Si el grupo alinea una divergencia, se hace en UN PR 
   o se muda ahí el CU.
 - **Criterio de cierre**: al asignar CU 3.2 en el plan del sprint 2.
 
-## D-006 — Nomenclatura de query params de paginación (abierta — decide P2 día 1)
+## D-006 — Nomenclatura de query params de paginación (cerrada — decidida por P2 día 1)
 
-- **Fecha**: 2026-10-16. **Origen**: informe 006 (`?page=&size=&sort=`) vs informe 003
+- **Fecha**: 2026-10-18. **Origen**: informe 006 (`?page=&size=&sort=`) vs informe 003
   (`?pagina=&tamano=&orden=`), con el wrapper `PagedResponse<T>` cerrado por el día 0.
-- **Estado**: abierta.
+- **Estado**: cerrada.
 - **Contexto**: los listados del sprint (usuarios, especialidades, consultorios, turnos,
   reservas) necesitan una sola convención; el frontend depende de ella.
-- **Criterio de cierre**: decidir el día 1 y anotarlo en `PLAN.md` §8; si queda la versión
-  en inglés (recomendada, es la del `Pageable` de Spring), no cambia nada de código.
+- **Resolución**: Se adopta la convención estándar de Spring Data en inglés: `?page=&size=&sort=`.
+  Permite mapeo directo transparente en controllers con `org.springframework.data.domain.Pageable`.
+  La respuesta JSON mantiene el contrato acordado en español según `PagedResponse<T>` (`contenido`, `pagina`, `tamano`, `totalElementos`).
+- **Criterio de cierre**: Decisión registrada en `PLAN.md` §8 y comunicada al equipo.
 
 ## D-007 — Validación criptográfica y ciclo de vida del token Supabase (abierta — sprint 2, CU 1.1)
 
