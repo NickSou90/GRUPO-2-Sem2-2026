@@ -3,14 +3,13 @@ package com.grupo2_sem2_2026.medisync.service;
 import com.grupo2_sem2_2026.medisync.dto.AltaConsultorioRequest;
 import com.grupo2_sem2_2026.medisync.dto.AltaEspecialidadRequest;
 import com.grupo2_sem2_2026.medisync.dto.AltaPacienteRequest;
-import com.grupo2_sem2_2026.medisync.dto.SesionDTO;
 import com.grupo2_sem2_2026.medisync.dto.ConsultorioDTO;
 import com.grupo2_sem2_2026.medisync.dto.ConsultorioFiltro;
 import com.grupo2_sem2_2026.medisync.dto.EspecialidadDTO;
 import com.grupo2_sem2_2026.medisync.dto.EspecialidadFiltro;
-import com.grupo2_sem2_2026.medisync.dto.EsquemaCsv;
 import com.grupo2_sem2_2026.medisync.dto.PacienteDTO;
 import com.grupo2_sem2_2026.medisync.dto.ReporteImportacionDTO;
+import com.grupo2_sem2_2026.medisync.dto.SesionDTO;
 import com.grupo2_sem2_2026.medisync.exception.AccesoNoAutorizadoException;
 import com.grupo2_sem2_2026.medisync.exception.ArchivoInvalidoException;
 import com.grupo2_sem2_2026.medisync.exception.ConsultorioDuplicadoException;
@@ -30,6 +29,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
+import java.util.List;
+
 /**
  * Datos base del sistema (RF-25 a RF-31): especialidades médicas, pacientes del
  * padrón y consultorios. Las altas masivas delegan en CsvImportService (CU 3.6).
@@ -37,13 +38,6 @@ import org.springframework.web.multipart.MultipartFile;
  */
 @Service
 public class CatalogoService {
-
-    private static final EsquemaCsv ESQUEMA_ESPECIALIDADES =
-            new EsquemaCsv("especialidad", java.util.List.of("nombre", "descripcion", "requierePase"));
-    private static final EsquemaCsv ESQUEMA_PACIENTES =
-            new EsquemaCsv("paciente", java.util.List.of("cedula", "nombre", "apellido", "email"));
-    private static final EsquemaCsv ESQUEMA_CONSULTORIOS =
-            new EsquemaCsv("consultorio", java.util.List.of("numero", "piso"));
 
     private final AuthService authService;
     private final EspecialidadRepository especialidadRepository;
@@ -86,7 +80,9 @@ public class CatalogoService {
      */
     public ReporteImportacionDTO importarEspecialidadesCsv(MultipartFile archivoCsv)
             throws ArchivoInvalidoException {
-        return csvImportService.importar(archivoCsv, ESQUEMA_ESPECIALIDADES, procesadorEspecialidadesCsv);
+        return csvImportService.importar(
+                archivoCsv, EsquemasImportacionCsv.ESPECIALIDADES, procesadorEspecialidadesCsv
+        );
     }
 
     /**
@@ -174,7 +170,7 @@ public class CatalogoService {
      */
     public ReporteImportacionDTO importarPacientesCsv(MultipartFile archivoCsv)
             throws ArchivoInvalidoException {
-        return csvImportService.importar(archivoCsv, ESQUEMA_PACIENTES, procesadorPacientesCsv);
+        return csvImportService.importar(archivoCsv, EsquemasImportacionCsv.PACIENTES, procesadorPacientesCsv);
     }
 
     /**
@@ -194,7 +190,9 @@ public class CatalogoService {
      */
     public ReporteImportacionDTO importarConsultoriosCsv(MultipartFile archivoCsv)
             throws ArchivoInvalidoException {
-        return csvImportService.importar(archivoCsv, ESQUEMA_CONSULTORIOS, procesadorConsultoriosCsv);
+        return csvImportService.importar(
+                archivoCsv, EsquemasImportacionCsv.CONSULTORIOS, procesadorConsultoriosCsv
+        );
     }
 
     /** RF-31 — Listado de consultorios con filtros por piso, ID y número. */
