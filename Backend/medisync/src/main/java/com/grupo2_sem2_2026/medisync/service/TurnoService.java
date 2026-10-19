@@ -1,101 +1,446 @@
 package com.grupo2_sem2_2026.medisync.service;
 
 import com.grupo2_sem2_2026.medisync.dto.AltaTurnoRequest;
+import com.grupo2_sem2_2026.medisync.dto.ConsultorioDTO;
+import com.grupo2_sem2_2026.medisync.dto.ConsultorioFiltro;
 import com.grupo2_sem2_2026.medisync.dto.DatosFormularioAltaDTO;
+import com.grupo2_sem2_2026.medisync.dto.EspecialidadDTO;
+import com.grupo2_sem2_2026.medisync.dto.EspecialidadFiltro;
 import com.grupo2_sem2_2026.medisync.dto.FiltroTurnosMedico;
 import com.grupo2_sem2_2026.medisync.dto.ModificacionTurnoRequest;
 import com.grupo2_sem2_2026.medisync.dto.PreviewSuspensionDTO;
 import com.grupo2_sem2_2026.medisync.dto.ReservaDeTurnoDTO;
+import com.grupo2_sem2_2026.medisync.dto.SesionDTO;
 import com.grupo2_sem2_2026.medisync.dto.SuspenderTurnoRequest;
 import com.grupo2_sem2_2026.medisync.dto.TurnoDTO;
+import com.grupo2_sem2_2026.medisync.dto.UsuarioDTO;
 import com.grupo2_sem2_2026.medisync.exception.AccesoNoAutorizadoException;
 import com.grupo2_sem2_2026.medisync.exception.DatosInvalidosException;
 import com.grupo2_sem2_2026.medisync.exception.SolapamientoTurnoException;
 import com.grupo2_sem2_2026.medisync.exception.TurnoInexistenteException;
+import com.grupo2_sem2_2026.medisync.model.Consultorio;
+import com.grupo2_sem2_2026.medisync.model.DiaSemana;
+import com.grupo2_sem2_2026.medisync.model.Especialidad;
+import com.grupo2_sem2_2026.medisync.model.EstadoCuenta;
+import com.grupo2_sem2_2026.medisync.model.EstadoReserva;
+import com.grupo2_sem2_2026.medisync.model.EstadoTurno;
+import com.grupo2_sem2_2026.medisync.model.Funcionario;
+import com.grupo2_sem2_2026.medisync.model.Genero;
+import com.grupo2_sem2_2026.medisync.model.Medico;
+import com.grupo2_sem2_2026.medisync.model.Perfil;
+import com.grupo2_sem2_2026.medisync.model.ReservaOrden;
 import com.grupo2_sem2_2026.medisync.model.TipoSuspension;
+import com.grupo2_sem2_2026.medisync.model.TurnoSemanal;
+import com.grupo2_sem2_2026.medisync.model.Usuario;
+import com.grupo2_sem2_2026.medisync.repository.ConsultorioRepository;
+import com.grupo2_sem2_2026.medisync.repository.EspecialidadRepository;
+import com.grupo2_sem2_2026.medisync.repository.ReservaRepository;
+import com.grupo2_sem2_2026.medisync.repository.TurnoRepository;
+import com.grupo2_sem2_2026.medisync.repository.UsuarioRepository;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
+import java.time.DayOfWeek;
 import java.time.LocalDate;
+import java.time.LocalTime;
+import java.time.ZoneId;
+import java.time.temporal.ChronoUnit;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
+import java.util.Comparator;
+import java.util.HexFormat;
 import java.util.List;
 
 /**
- * Turnos y agenda médica (RF-14, RF-18, RF-20 a RF-22, RF-24): alta, suspensión,
- * habilitación y listados. Reglas: RN-03 (solapamientos), RN-11 (suspensión
- * respeta reservas), RN-12 (rehabilitación de pases).
+ * Turnos y agenda médica: alta, suspensión, habilitación y listados.
  */
 @Service
 public class TurnoService {
 
-    /** RF-20 — CU 4.1 Alta de Turno, pasos 1-2 (crítico): reúne especialidades,
-     *  consultorios y médicos para armar el formulario del alta. */
+    private static final ZoneId ZONA_OPERACIONES = ZoneId.of("America/Montevideo");
+
+    private final AuthService authService;
+    private final CatalogoService catalogoService;
+    private final UsuarioRepository usuarioRepository;
+    private final ConsultorioRepository consultorioRepository;
+    private final EspecialidadRepository especialidadRepository;
+    private final TurnoRepository turnoRepository;
+    private final ReservaRepository reservaRepository;
+
+    public TurnoService(
+            AuthService authService,
+            CatalogoService catalogoService,
+            UsuarioRepository usuarioRepository,
+            ConsultorioRepository consultorioRepository,
+            EspecialidadRepository especialidadRepository,
+            TurnoRepository turnoRepository,
+            ReservaRepository reservaRepository
+    ) {
+        this.authService = authService;
+        this.catalogoService = catalogoService;
+        this.usuarioRepository = usuarioRepository;
+        this.consultorioRepository = consultorioRepository;
+        this.especialidadRepository = especialidadRepository;
+        this.turnoRepository = turnoRepository;
+        this.reservaRepository = reservaRepository;
+    }
+
+    /** RF-20 — reúne especialidades, consultorios y médicos para el formulario. */
     public DatosFormularioAltaDTO obtenerDatosFormularioAlta(String token) {
-        throw new UnsupportedOperationException("Sprint 1 — CU 4.1 Alta de Turno, pasos 1-2 (RF-20)");
+        validarSesion(token, Perfil.FUNCIONARIO);
+        List<EspecialidadDTO> especialidades = catalogoService
+                .listarEspecialidades(new EspecialidadFiltro(null, null, null), Pageable.unpaged())
+                .getContent();
+        List<ConsultorioDTO> consultorios = catalogoService
+                .listarConsultorios(new ConsultorioFiltro(null, null, null, null), Pageable.unpaged())
+                .getContent();
+        List<UsuarioDTO> medicos = usuarioRepository.buscarPorPerfil(Perfil.MEDICO)
+                .stream()
+                .filter(Medico.class::isInstance)
+                .map(Medico.class::cast)
+                .map(this::aUsuarioDTO)
+                .toList();
+        return new DatosFormularioAltaDTO(especialidades, consultorios, medicos);
     }
 
     /**
-     * RF-20 — CU 4.1 Alta de Turno, pasos 3-7 (crítico): registra el turno
-     * semanal y lo marca disponible para reservas.
-     *
-     * @throws SolapamientoTurnoException RN-03 — consultorio ocupado en la franja
-     *                                    o médico con turno superpuesto (indica el conflicto)
+     * RF-20 — registra el turno solo después de validar datos, pertenencia
+     * médico-especialidad y los dos ejes de RN-03.
      */
+    @Transactional
     public TurnoDTO darAltaTurno(String token, AltaTurnoRequest request)
             throws DatosInvalidosException, SolapamientoTurnoException {
-        throw new UnsupportedOperationException("Sprint 1 — CU 4.1 Alta de Turno, pasos 3-7 (RF-20)");
+        validarAlta(request);
+        Funcionario funcionario = usuarioAutenticado(token, Perfil.FUNCIONARIO, Funcionario.class);
+        Medico medico = buscarMedico(request.medicoId());
+        Especialidad especialidad = especialidadRepository.findById(request.especialidadId())
+                .orElseThrow(() -> new DatosInvalidosException("La especialidad seleccionada no existe."));
+        Consultorio consultorio = consultorioRepository.findById(request.consultorioId())
+                .orElseThrow(() -> new DatosInvalidosException("El consultorio seleccionado no existe."));
+
+        boolean medicoTieneEspecialidad = medico.getEspecialidades().stream()
+                .anyMatch(asignada -> request.especialidadId().equals(asignada.getId()));
+        if (!medicoTieneEspecialidad) {
+            throw new DatosInvalidosException("La especialidad no está asignada al médico seleccionado.");
+        }
+
+        List<TurnoSemanal> conflictosConsultorio = turnoRepository.buscarSolapadosPorConsultorio(
+                request.consultorioId(), request.diaSemana(), request.horaInicio(), request.horaFin()
+        );
+        List<TurnoSemanal> conflictosMedico = turnoRepository.buscarSolapadosPorMedico(
+                request.medicoId(), request.diaSemana(), request.horaInicio(), request.horaFin()
+        );
+        if (!conflictosConsultorio.isEmpty()) {
+            throw new SolapamientoTurnoException("El consultorio ya está ocupado en ese día y horario.");
+        }
+        if (!conflictosMedico.isEmpty()) {
+            throw new SolapamientoTurnoException("El médico ya tiene un turno asignado en ese día y horario.");
+        }
+
+        TurnoSemanal turno = new TurnoSemanal();
+        turno.setDia(request.diaSemana());
+        turno.setHoraInicio(request.horaInicio());
+        turno.setHoraFin(request.horaFin());
+        turno.setCantidadCupos(request.capacidadMaxima());
+        turno.setMedico(medico);
+        turno.setEspecialidad(especialidad);
+        turno.setConsultorio(consultorio);
+        turno.setFuncionario(funcionario);
+        turno.setEstadoTurno(EstadoTurno.HABILITADO);
+        return aTurnoDTO(turnoRepository.save(turno));
     }
 
-    /**
-     * RF-21 — CU 4.2 Suspender Turno, pasos 4-5 (crítico): identifica las reservas
-     * confirmadas afectadas y calcula la fecha de entrada en vigor respetándolas
-     * (RN-11): sin reservas pendientes → inmediata.
-     */
+    /** RF-21 — previsualiza las reservas afectadas y la fecha resultante de RN-11. */
+    @Transactional(readOnly = true)
     public PreviewSuspensionDTO previsualizarSuspension(String token, Long turnoId, TipoSuspension tipo)
             throws TurnoInexistenteException {
-        throw new UnsupportedOperationException("Sprint 1 — CU 4.2 Suspender Turno, pasos 4-5 (RF-21)");
+        validarSesion(token, Perfil.FUNCIONARIO);
+        if (tipo == null) {
+            throw new DatosInvalidosException("El tipo de suspensión es obligatorio.");
+        }
+        TurnoSemanal turno = buscarTurno(turnoId);
+        List<ReservaOrden> reservas = reservasPendientes(turnoId);
+        List<ReservaDeTurnoDTO> reservasDTO = reservas.stream().map(this::aReservaDTO).toList();
+        return new PreviewSuspensionDTO(
+                aTurnoDTO(turno), tipo, calcularFechaEntradaEnVigor(turno, reservas), reservasDTO,
+                huellaReservas(reservas)
+        );
     }
 
-    /**
-     * RF-21 — CU 4.2 Suspender Turno, pasos 6-7 (crítico): aplica la suspensión
-     * desde la fecha calculada; valida que la fechaEnVigorConfirmada del request
-     * no quede superada por el recálculo con RN-11. Si cancela reservas con pase,
-     * se rehabilitan según RN-12 (sin retroceder la vigencia original).
-     */
+    /** RF-21 — vuelve a consultar reservas y confirma exclusivamente la fecha previsualizada. */
+    @Transactional
     public TurnoDTO suspenderTurno(String token, SuspenderTurnoRequest request)
             throws TurnoInexistenteException {
-        throw new UnsupportedOperationException("Sprint 1 — CU 4.2 Suspender Turno, pasos 6-7 (RF-21)");
+        validarSesion(token, Perfil.FUNCIONARIO);
+        if (request == null || request.turnoId() == null || request.tipo() == null
+                || request.fechaEnVigorConfirmada() == null || request.huellaReservasConfirmadas() == null) {
+            throw new DatosInvalidosException(
+                    "Turno, tipo, fecha confirmada y huella de reservas de la previsualización son obligatorios."
+            );
+        }
+        TurnoSemanal turno = reservaRepository.bloquearTurnoParaReserva(request.turnoId())
+                .orElseThrow(() -> new TurnoInexistenteException("El turno solicitado no existe."));
+        List<ReservaOrden> reservas = reservasPendientes(request.turnoId());
+        if (!huellaReservas(reservas).equals(request.huellaReservasConfirmadas())) {
+            throw new DatosInvalidosException(
+                    "Las reservas cambiaron desde la previsualización. Vuelva a previsualizar la suspensión."
+            );
+        }
+        LocalDate fechaCalculada = calcularFechaEntradaEnVigor(turno, reservas);
+        if (!fechaCalculada.equals(request.fechaEnVigorConfirmada())) {
+            throw new DatosInvalidosException(
+                    "La fecha confirmada no coincide con la fecha de vigencia calculada para las reservas actuales."
+            );
+        }
+
+        turno.setEstadoTurno(request.tipo() == TipoSuspension.TEMPORAL
+                ? EstadoTurno.SUSPENDIDO_TEMPORAL
+                : EstadoTurno.SUSPENDIDO_PERMANENTE);
+        turno.setFechaSuspension(fechaCalculada);
+        return aTurnoDTO(turnoRepository.save(turno));
     }
 
-    /**
-     * RF-22 — Habilitar un turno previamente suspendido, pudiendo modificar día
-     * y/o franja horaria (revalida solapamientos, RN-03).
-     */
+    /** RF-22 — habilita el turno y revalida ambos ejes de RN-03. */
+    @Transactional
     public TurnoDTO habilitarTurno(String token, Long turnoId, ModificacionTurnoRequest cambios)
             throws TurnoInexistenteException, SolapamientoTurnoException {
-        throw new UnsupportedOperationException("Sprint 1 — RF-22");
+        validarSesion(token, Perfil.FUNCIONARIO);
+        if (cambios == null || (cambios.diaSemana() == null && cambios.horaInicio() == null
+                && cambios.horaFin() == null)) {
+            throw new DatosInvalidosException("Debe indicar al menos un cambio para habilitar el turno.");
+        }
+        TurnoSemanal turno = buscarTurno(turnoId);
+        DiaSemana dia = cambios.diaSemana() == null ? turno.getDia() : cambios.diaSemana();
+        LocalTime inicio = cambios.horaInicio() == null ? turno.getHoraInicio() : cambios.horaInicio();
+        LocalTime fin = cambios.horaFin() == null ? turno.getHoraFin() : cambios.horaFin();
+        if (inicio == null || fin == null || !inicio.isBefore(fin)) {
+            throw new DatosInvalidosException("La hora de inicio debe ser anterior a la hora de fin.");
+        }
+
+        boolean cambiaAgenda = dia != turno.getDia()
+                || !inicio.equals(turno.getHoraInicio())
+                || !fin.equals(turno.getHoraFin());
+        if (cambiaAgenda) {
+            if (!turnoRepository.buscarSolapadosPorConsultorioExcluyendoTurno(
+                    turno.getConsultorio().getId(), dia, inicio, fin, turnoId
+            ).isEmpty()) {
+                throw new SolapamientoTurnoException("El consultorio ya está ocupado en ese día y horario.");
+            }
+            if (!turnoRepository.buscarSolapadosPorMedicoExcluyendoTurno(
+                    turno.getMedico().getId(), dia, inicio, fin, turnoId
+            ).isEmpty()) {
+                throw new SolapamientoTurnoException("El médico ya tiene un turno en ese día y horario.");
+            }
+        }
+
+        turno.setDia(dia);
+        turno.setHoraInicio(inicio);
+        turno.setHoraFin(fin);
+        turno.setFechaSuspension(null);
+        turno.setEstadoTurno(EstadoTurno.HABILITADO);
+        return aTurnoDTO(turnoRepository.save(turno));
     }
 
-    /** RF-24 — Listado de turnos filtrado por consultorio (uso de funcionario). */
+    /** RF-24 — listado paginado por consultorio. */
+    @Transactional(readOnly = true)
     public Page<TurnoDTO> listarTurnosPorConsultorio(String token, Long consultorioId, Pageable pageable) {
-        throw new UnsupportedOperationException("Sprint 1 — RF-24");
+        validarSesion(token, null);
+        if (consultorioId == null) {
+            throw new DatosInvalidosException("El identificador del consultorio es obligatorio.");
+        }
+        return turnoRepository.buscarPorConsultorio(consultorioId, pageable).map(this::aTurnoDTO);
     }
 
-    /** RF-18 (parte 1) — Turnos del médico autenticado, con filtro opcional por
-     *  cantidad de reservas. (La parte de especialidades la resuelve
-     *  CatalogoService.listarEspecialidades.) */
+    /** RF-18 — turnos y filtros de reservas del médico autenticado. */
+    @Transactional(readOnly = true)
     public Page<TurnoDTO> listarTurnosDelMedico(String token, FiltroTurnosMedico filtro, Pageable pageable) {
-        throw new UnsupportedOperationException("Sprint 1 — RF-18");
+        SesionDTO sesion = validarSesion(token, Perfil.MEDICO);
+        validarRangoReservas(filtro);
+        Long medicoId = idUsuario(sesion);
+        return turnoRepository.buscarPorMedico(
+                medicoId,
+                filtro == null ? null : filtro.minimoReservas(),
+                filtro == null ? null : filtro.maximoReservas(),
+                EstadoReserva.CANCELADO,
+                pageable
+        ).map(this::aTurnoDTO);
     }
 
-    /**
-     * RF-14 — Pacientes con reserva y/u orden emitida para un turno y fecha dados
-     * (acceso a su historia clínica); solo el médico asignado al turno.
-     *
-     * @throws AccesoNoAutorizadoException el médico no es el asignado al turno
-     */
+    /** RF-14 — devuelve las reservas de la fecha solicitada solo al médico asignado. */
+    @Transactional(readOnly = true)
     public List<ReservaDeTurnoDTO> listarPacientesDelTurno(String token, Long turnoId, LocalDate fecha)
             throws TurnoInexistenteException, AccesoNoAutorizadoException {
-        throw new UnsupportedOperationException("Sprint 1 — RF-14");
+        SesionDTO sesion = authService.validarSesion(token);
+        if (sesion == null || sesion.perfil() == null
+                || (sesion.perfil() != Perfil.MEDICO && sesion.perfil() != Perfil.FUNCIONARIO)) {
+            throw new AccesoNoAutorizadoException("Solo médicos y funcionarios pueden consultar pacientes del turno.");
+        }
+        if (fecha == null) {
+            throw new DatosInvalidosException("La fecha es obligatoria.");
+        }
+        TurnoSemanal turno = buscarTurno(turnoId);
+        if (sesion.perfil() == Perfil.MEDICO && !turno.getMedico().getId().equals(idUsuario(sesion))) {
+            throw new AccesoNoAutorizadoException("Solo el médico asignado al turno puede consultar sus pacientes.");
+        }
+        return reservaRepository.buscarReservasConfirmadasPorTurno(turnoId).stream()
+                .filter(reserva -> reserva.getEstado() != EstadoReserva.CANCELADO)
+                .filter(reserva -> fecha.equals(reserva.getFecha()))
+                .map(this::aReservaDTO)
+                .toList();
+    }
+
+    private void validarAlta(AltaTurnoRequest request) {
+        if (request == null || request.diaSemana() == null || request.horaInicio() == null
+                || request.horaFin() == null || request.medicoId() == null
+                || request.especialidadId() == null || request.consultorioId() == null) {
+            throw new DatosInvalidosException("Todos los datos del turno son obligatorios.");
+        }
+        if (!request.horaInicio().isBefore(request.horaFin())) {
+            throw new DatosInvalidosException("La hora de inicio debe ser anterior a la hora de fin.");
+        }
+        if (request.capacidadMaxima() <= 0) {
+            throw new DatosInvalidosException("La capacidad máxima debe ser positiva.");
+        }
+    }
+
+    private void validarRangoReservas(FiltroTurnosMedico filtro) {
+        if (filtro != null && (filtro.minimoReservas() != null && filtro.minimoReservas() < 0
+                || filtro.maximoReservas() != null && filtro.maximoReservas() < 0
+                || filtro.minimoReservas() != null && filtro.maximoReservas() != null
+                && filtro.minimoReservas() > filtro.maximoReservas())) {
+            throw new DatosInvalidosException("El rango de cantidad de reservas no es válido.");
+        }
+    }
+
+    private SesionDTO validarSesion(String token, Perfil perfilEsperado) {
+        SesionDTO sesion = authService.validarSesion(token);
+        if (sesion == null || sesion.usuarioId() == null
+                || (perfilEsperado != null && sesion.perfil() != perfilEsperado)) {
+            throw new AccesoNoAutorizadoException("La sesión no tiene un perfil autorizado para esta operación.");
+        }
+        return sesion;
+    }
+
+    private <T extends Usuario> T usuarioAutenticado(String token, Perfil perfil, Class<T> tipo) {
+        SesionDTO sesion = validarSesion(token, perfil);
+        Usuario usuario = usuarioRepository.findById(idUsuario(sesion))
+                .orElseThrow(() -> new AccesoNoAutorizadoException("La sesión no corresponde a un usuario activo."));
+        if (!tipo.isInstance(usuario) || !usuario.isActivo()) {
+            throw new AccesoNoAutorizadoException("La sesión no corresponde a un usuario activo del perfil requerido.");
+        }
+        return tipo.cast(usuario);
+    }
+
+    private Long idUsuario(SesionDTO sesion) {
+        try {
+            return Long.valueOf(sesion.usuarioId());
+        } catch (NumberFormatException exception) {
+            throw new AccesoNoAutorizadoException("La sesión no identifica un usuario válido.");
+        }
+    }
+
+    private Medico buscarMedico(Long medicoId) {
+        Usuario usuario = usuarioRepository.findById(medicoId)
+                .orElseThrow(() -> new DatosInvalidosException("El médico seleccionado no existe."));
+        if (!(usuario instanceof Medico medico) || !medico.isActivo()) {
+            throw new DatosInvalidosException("El usuario seleccionado no es un médico activo.");
+        }
+        return medico;
+    }
+
+    private TurnoSemanal buscarTurno(Long turnoId) {
+        if (turnoId == null) {
+            throw new TurnoInexistenteException("El turno solicitado no existe.");
+        }
+        return turnoRepository.findById(turnoId)
+                .orElseThrow(() -> new TurnoInexistenteException("El turno solicitado no existe."));
+    }
+
+    private LocalDate calcularFechaEntradaEnVigor(TurnoSemanal turno, List<ReservaOrden> reservas) {
+        LocalDate hoy = LocalDate.now(ZONA_OPERACIONES);
+        LocalDate ultimaReservaPendiente = reservas.stream()
+                .map(ReservaOrden::getFecha)
+                .filter(fecha -> !fecha.isBefore(hoy))
+                .max(LocalDate::compareTo)
+                .orElse(null);
+        if (ultimaReservaPendiente == null) {
+            return hoy;
+        }
+
+        DayOfWeek diaTurno = diaSemanaJava(turno.getDia());
+        long diasHastaSiguienteTurno = Math.floorMod(
+                diaTurno.getValue() - ultimaReservaPendiente.getDayOfWeek().getValue(), 7
+        );
+        if (diasHastaSiguienteTurno == 0) {
+            diasHastaSiguienteTurno = 7;
+        }
+        LocalDate fechaCandidata = ultimaReservaPendiente.plus(diasHastaSiguienteTurno, ChronoUnit.DAYS);
+        return fechaCandidata;
+    }
+
+    private List<ReservaOrden> reservasPendientes(Long turnoId) {
+        LocalDate hoy = LocalDate.now(ZONA_OPERACIONES);
+        return reservaRepository.buscarReservasConfirmadasPorTurno(turnoId).stream()
+                .filter(reserva -> reserva.getEstado() != EstadoReserva.CANCELADO)
+                .filter(reserva -> !reserva.getFecha().isBefore(hoy))
+                .toList();
+    }
+
+    private String huellaReservas(List<ReservaOrden> reservas) {
+        String contenido = reservas.stream()
+                .sorted(Comparator.comparing(ReservaOrden::getId))
+                .map(reserva -> reserva.getId() + "|" + reserva.getFecha() + "|"
+                        + reserva.getNumero() + "|" + reserva.getEstado().name())
+                .reduce("", (acumulado, reserva) -> acumulado + reserva + "\n");
+        try {
+            byte[] hash = MessageDigest.getInstance("SHA-256")
+                    .digest(contenido.getBytes(StandardCharsets.UTF_8));
+            return HexFormat.of().formatHex(hash);
+        } catch (NoSuchAlgorithmException exception) {
+            throw new IllegalStateException("No está disponible SHA-256 para validar la previsualización.", exception);
+        }
+    }
+
+    private DayOfWeek diaSemanaJava(DiaSemana dia) {
+        return switch (dia) {
+            case LUNES -> DayOfWeek.MONDAY;
+            case MARTES -> DayOfWeek.TUESDAY;
+            case MIERCOLES -> DayOfWeek.WEDNESDAY;
+            case JUEVES -> DayOfWeek.THURSDAY;
+            case VIERNES -> DayOfWeek.FRIDAY;
+            case SABADO -> DayOfWeek.SATURDAY;
+            case DOMINGO -> DayOfWeek.SUNDAY;
+        };
+    }
+
+    private TurnoDTO aTurnoDTO(TurnoSemanal turno) {
+        return new TurnoDTO(
+                turno.getId(), turno.getDia(), turno.getHoraInicio(), turno.getHoraFin(),
+                turno.getMedico().getId(), turno.getEspecialidad().getId(),
+                turno.getConsultorio().getId(), turno.getCantidadCupos(), turno.getEstadoTurno()
+        );
+    }
+
+    private ReservaDeTurnoDTO aReservaDTO(ReservaOrden reserva) {
+        Usuario paciente = reserva.getPaciente();
+        return new ReservaDeTurnoDTO(
+                reserva.getId(), reserva.getNumero(), paciente.getNombre() + " " + paciente.getApellido(),
+                paciente.getDni(), reserva.getEstado(), paciente.getId()
+        );
+    }
+
+    private UsuarioDTO aUsuarioDTO(Medico medico) {
+        Long especialidadId = medico.getEspecialidades().size() == 1
+                ? medico.getEspecialidades().iterator().next().getId()
+                : null;
+        Genero genero = medico.getGenero() == null ? null : Genero.valueOf(medico.getGenero());
+        EstadoCuenta estado = medico.isActivo() ? EstadoCuenta.ACTIVA : EstadoCuenta.DADA_DE_BAJA;
+        return new UsuarioDTO(
+                medico.getId(), medico.getDni(), medico.getNombre(), medico.getApellido(),
+                medico.getCorreo(), genero, medico.getTipo(), estado, especialidadId
+        );
     }
 }

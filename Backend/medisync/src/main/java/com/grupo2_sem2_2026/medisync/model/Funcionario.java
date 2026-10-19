@@ -1,6 +1,7 @@
 package com.grupo2_sem2_2026.medisync.model;
 
 import jakarta.persistence.Entity;
+import jakarta.persistence.Table;
 import lombok.Getter;
 import lombok.Setter;
 
@@ -12,6 +13,7 @@ import lombok.Setter;
  * según los Casos de Uso.</p>
  */
 @Entity
+@Table(name = "funcionario", schema = "public")
 @Getter
 @Setter
 public class Funcionario extends Usuario {

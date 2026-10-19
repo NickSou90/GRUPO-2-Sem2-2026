@@ -66,7 +66,7 @@ class ReservaServiceTest {
     private ReservaService reservaService;
 
     @Test
-    void reservaConCupoAsignaNumeroIdentificadorYEstado() {
+    void reservaConCupoAsignaNumeroYEstado() {
         Paciente paciente = pacienteAutenticado();
         TurnoSemanal turno = turno(4, false);
         when(authService.validarSesion("token")).thenReturn(sesionPaciente());
@@ -90,9 +90,7 @@ class ReservaServiceTest {
         assertEquals(paciente, reservada.getPaciente());
         assertEquals(4, reservada.getNumero());
         assertEquals(EstadoReserva.RESERVADO, reservada.getEstado());
-        assertNotNull(reservada.getIdentificadorOrden());
         assertEquals(73L, response.id());
-        assertEquals(reservada.getIdentificadorOrden(), response.identificadorOrden());
         assertEquals(42L, response.pacienteId());
         assertEquals(9L, response.medicoId());
         assertEquals(3L, response.especialidadId());
@@ -310,6 +308,28 @@ class ReservaServiceTest {
     }
 
     @Test
+    void turnoSuspendidoPermiteReservasAnterioresALaFechaDeVigencia() {
+        TurnoSemanal suspendido = turno(3, false);
+        suspendido.setEstadoTurno(EstadoTurno.SUSPENDIDO_TEMPORAL);
+        suspendido.setFechaSuspension(FECHA_RESERVA.plusWeeks(1));
+        prepararPacienteYTurno(suspendido);
+        when(reservaRepository.contarReservasActivas(18L, FECHA_RESERVA)).thenReturn(0L);
+        when(reservaRepository.obtenerUltimoNumero(18L, FECHA_RESERVA)).thenReturn(0);
+        when(reservaRepository.save(any(ReservaOrden.class))).thenAnswer(invocation -> {
+            ReservaOrden reserva = invocation.getArgument(0);
+            reserva.setId(73L);
+            return reserva;
+        });
+
+        ReservaDTO response = reservaService.reservarOrden(
+                "token", new ReservaRequest(18L, FECHA_RESERVA)
+        );
+
+        assertEquals(EstadoReserva.RESERVADO, response.estado());
+        verify(reservaRepository).save(any(ReservaOrden.class));
+    }
+
+    @Test
     void rechazaTurnoSinMedicoOEspecialidadConfigurados() {
         TurnoSemanal sinMedico = turno(3, false);
         sinMedico.setMedico(null);
@@ -344,7 +364,7 @@ class ReservaServiceTest {
     }
 
     @Test
-    void asignaIdentificadoresDistintosEnReservasSucesivas() {
+    void usaElIdDeBaseDeDatosParaCadaReserva() {
         prepararPacienteYTurno(turno(3, false));
         when(reservaRepository.contarReservasActivas(18L, FECHA_RESERVA)).thenReturn(0L, 1L);
         when(reservaRepository.obtenerUltimoNumero(18L, FECHA_RESERVA)).thenReturn(0, 1);
@@ -357,11 +377,8 @@ class ReservaServiceTest {
         ReservaDTO primera = reservaService.reservarOrden("token", new ReservaRequest(18L, FECHA_RESERVA));
         ReservaDTO segunda = reservaService.reservarOrden("token", new ReservaRequest(18L, FECHA_RESERVA));
 
-        assertNotNull(primera.identificadorOrden());
-        assertNotNull(segunda.identificadorOrden());
-        org.junit.jupiter.api.Assertions.assertNotEquals(
-                primera.identificadorOrden(), segunda.identificadorOrden()
-        );
+        assertEquals(1L, primera.id());
+        assertEquals(2L, segunda.id());
         assertEquals(1, primera.numeroEnTurno());
         assertEquals(2, segunda.numeroEnTurno());
     }

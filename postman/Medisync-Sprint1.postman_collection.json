@@ -1,0 +1,235 @@
+{
+  "info": {
+    "_postman_id": "d31d9f0d-1a35-4f93-95bb-004c6da7c315",
+    "name": "MediSync Sprint 1 - Turnos",
+    "description": "Flujos de turnos P3. Definir baseUrl, funcionarioToken, medicoToken, medicoId, especialidadId y consultorioId en un environment. Ejecutar la previsualización antes de confirmar; la huella enviada detecta cambios en las reservas.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:8080" },
+    { "key": "funcionarioToken", "value": "" },
+    { "key": "medicoToken", "value": "" },
+    { "key": "medicoId", "value": "17" },
+    { "key": "especialidadId", "value": "4" },
+    { "key": "consultorioId", "value": "2" },
+    { "key": "turnId", "value": "" },
+    { "key": "fecha", "value": "2026-10-19" },
+    { "key": "fechaSuspension", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "Datos para el formulario de alta",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Formulario responde 200', function () { pm.response.to.have.status(200); });",
+              "pm.test('Devuelve catálogos y médicos', function () {",
+              "  const body = pm.response.json();",
+              "  pm.expect(body.especialidades).to.be.an('array');",
+              "  pm.expect(body.consultorios).to.be.an('array');",
+              "  pm.expect(body.medicos).to.be.an('array');",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Authorization", "value": "Bearer {{funcionarioToken}}" }],
+        "url": "{{baseUrl}}/api/turnos/formulario-alta"
+      }
+    },
+    {
+      "name": "Alta de turno",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Alta responde 201 Created', function () { pm.response.to.have.status(201); });",
+              "pm.test('Devuelve el turno habilitado', function () {",
+              "  const body = pm.response.json();",
+              "  pm.expect(body.id).to.exist;",
+              "  pm.expect(body.estado).to.eql('HABILITADO');",
+              "  pm.expect(body.diaSemana).to.eql('LUNES');",
+              "  pm.collectionVariables.set('turnId', body.id);",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{funcionarioToken}}" },
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"diaSemana\": \"LUNES\",\n  \"horaInicio\": \"09:00:00\",\n  \"horaFin\": \"12:00:00\",\n  \"medicoId\": {{medicoId}},\n  \"especialidadId\": {{especialidadId}},\n  \"consultorioId\": {{consultorioId}},\n  \"capacidadMaxima\": 12\n}",
+          "options": { "raw": { "language": "json" } }
+        },
+        "url": "{{baseUrl}}/api/turnos"
+      }
+    },
+    {
+      "name": "Listado por consultorio",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Listado responde 200', function () { pm.response.to.have.status(200); });",
+              "pm.test('Devuelve página de turnos', function () {",
+              "  const body = pm.response.json();",
+              "  pm.expect(body.contenido).to.be.an('array');",
+              "  pm.expect(body).to.have.property('totalElementos');",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Authorization", "value": "Bearer {{funcionarioToken}}" }],
+        "url": "{{baseUrl}}/api/turnos?consultorioId={{consultorioId}}&pagina=0&tamano=20&orden=id,asc"
+      }
+    },
+    {
+      "name": "Turnos del médico autenticado",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Listado médico responde 200', function () { pm.response.to.have.status(200); });",
+              "pm.test('Devuelve página de turnos', function () {",
+              "  const body = pm.response.json();",
+              "  pm.expect(body.contenido).to.be.an('array');",
+              "  pm.expect(body).to.have.property('pagina');",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Authorization", "value": "Bearer {{medicoToken}}" }],
+        "url": "{{baseUrl}}/api/turnos/mios?minimoReservas=0&pagina=0&tamano=20&orden=id,asc"
+      }
+    },
+    {
+      "name": "Pacientes del turno y fecha",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Pacientes responde 200', function () { pm.response.to.have.status(200); });",
+              "pm.test('Devuelve lista de reservas', function () { pm.expect(pm.response.json()).to.be.an('array'); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Authorization", "value": "Bearer {{medicoToken}}" }],
+        "url": "{{baseUrl}}/api/turnos/{{turnId}}/pacientes?fecha={{fecha}}"
+      }
+    },
+    {
+      "name": "Previsualizar suspensión",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Preview responde 200', function () { pm.response.to.have.status(200); });",
+              "pm.test('Devuelve fecha y reservas afectadas', function () {",
+              "  const body = pm.response.json();",
+              "  pm.expect(body.tipo).to.eql('TEMPORAL');",
+              "  pm.expect(body.fechaEntradaEnVigor).to.match(/^\\d{4}-\\d{2}-\\d{2}$/);",
+              "  pm.expect(body.reservasAfectadas).to.be.an('array');",
+              "  pm.collectionVariables.set('fechaSuspension', body.fechaEntradaEnVigor);",
+              "  pm.collectionVariables.set('huellaReservasConfirmadas', body.huellaReservasConfirmadas);",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{funcionarioToken}}" },
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": { "mode": "raw", "raw": "\"TEMPORAL\"", "options": { "raw": { "language": "json" } } },
+        "url": "{{baseUrl}}/api/turnos/{{turnId}}/suspension/previsualizar"
+      }
+    },
+    {
+      "name": "Confirmar suspensión",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Confirmación responde 200', function () { pm.response.to.have.status(200); });",
+              "pm.test('Turno queda suspendido temporalmente', function () { pm.expect(pm.response.json().estado).to.eql('SUSPENDIDO_TEMPORAL'); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{funcionarioToken}}" },
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"turnoId\": {{turnId}},\n  \"tipo\": \"TEMPORAL\",\n  \"fechaEnVigorConfirmada\": \"{{fechaSuspension}}\",\n  \"huellaReservasConfirmadas\": \"{{huellaReservasConfirmadas}}\"\n}",
+          "options": { "raw": { "language": "json" } }
+        },
+        "url": "{{baseUrl}}/api/turnos/{{turnId}}/suspension/confirmar"
+      }
+    },
+    {
+      "name": "Habilitar turno",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Habilitación responde 200', function () { pm.response.to.have.status(200); });",
+              "pm.test('Turno vuelve a estar habilitado', function () { pm.expect(pm.response.json().estado).to.eql('HABILITADO'); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{funcionarioToken}}" },
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"diaSemana\": \"MARTES\",\n  \"horaInicio\": \"10:00:00\",\n  \"horaFin\": \"13:00:00\"\n}",
+          "options": { "raw": { "language": "json" } }
+        },
+        "url": "{{baseUrl}}/api/turnos/{{turnId}}/habilitacion"
+      }
+    }
+  ]
+}
