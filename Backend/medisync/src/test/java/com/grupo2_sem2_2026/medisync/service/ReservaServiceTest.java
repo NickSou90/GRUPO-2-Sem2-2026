@@ -23,6 +23,7 @@ import com.grupo2_sem2_2026.medisync.model.TurnoSemanal;
 import com.grupo2_sem2_2026.medisync.model.Usuario;
 import com.grupo2_sem2_2026.medisync.repository.PaseRepository;
 import com.grupo2_sem2_2026.medisync.repository.ReservaRepository;
+import com.grupo2_sem2_2026.medisync.repository.EspecialidadRepository;
 import com.grupo2_sem2_2026.medisync.repository.UsuarioRepository;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -62,6 +63,9 @@ class ReservaServiceTest {
     @Mock
     private PaseRepository paseRepository;
 
+    @Mock
+    private EspecialidadRepository especialidadRepository;
+
     @InjectMocks
     private ReservaService reservaService;
 
@@ -72,6 +76,7 @@ class ReservaServiceTest {
         when(authService.validarSesion("token")).thenReturn(sesionPaciente());
         when(usuarioRepository.findById(42L)).thenReturn(Optional.of(paciente));
         when(reservaRepository.bloquearTurnoParaReserva(18L)).thenReturn(Optional.of(turno));
+        when(especialidadRepository.bloquearPorId(3L)).thenReturn(Optional.of(turno.getEspecialidad()));
         when(reservaRepository.contarReservasActivas(18L, FECHA_RESERVA)).thenReturn(3L);
         when(reservaRepository.obtenerUltimoNumero(18L, FECHA_RESERVA)).thenReturn(3);
         when(reservaRepository.save(any(ReservaOrden.class))).thenAnswer(invocation -> {
@@ -90,6 +95,7 @@ class ReservaServiceTest {
         assertEquals(paciente, reservada.getPaciente());
         assertEquals(4, reservada.getNumero());
         assertEquals(EstadoReserva.RESERVADO, reservada.getEstado());
+        verify(especialidadRepository).bloquearPorId(3L);
         assertEquals(73L, response.id());
         assertEquals(42L, response.pacienteId());
         assertEquals(9L, response.medicoId());
@@ -102,9 +108,11 @@ class ReservaServiceTest {
 
     @Test
     void noGuardaReservaCuandoElCupoEstaAgotado() {
+        TurnoSemanal turno = turno(3, false);
         when(authService.validarSesion("token")).thenReturn(sesionPaciente());
         when(usuarioRepository.findById(42L)).thenReturn(Optional.of(pacienteAutenticado()));
-        when(reservaRepository.bloquearTurnoParaReserva(18L)).thenReturn(Optional.of(turno(3, false)));
+        when(reservaRepository.bloquearTurnoParaReserva(18L)).thenReturn(Optional.of(turno));
+        when(especialidadRepository.bloquearPorId(3L)).thenReturn(Optional.of(turno.getEspecialidad()));
         when(reservaRepository.contarReservasActivas(18L, FECHA_RESERVA)).thenReturn(3L);
 
         assertThrows(CapacidadTurnoAgotadaException.class, () -> reservaService.reservarOrden(
@@ -118,7 +126,9 @@ class ReservaServiceTest {
     void requierePaseVigenteAntesDePersistirReserva() {
         when(authService.validarSesion("token")).thenReturn(sesionPaciente());
         when(usuarioRepository.findById(42L)).thenReturn(Optional.of(pacienteAutenticado()));
-        when(reservaRepository.bloquearTurnoParaReserva(18L)).thenReturn(Optional.of(turno(3, true)));
+        TurnoSemanal turno = turno(3, true);
+        when(reservaRepository.bloquearTurnoParaReserva(18L)).thenReturn(Optional.of(turno));
+        when(especialidadRepository.bloquearPorId(3L)).thenReturn(Optional.of(turno.getEspecialidad()));
         when(reservaRepository.contarReservasActivas(18L, FECHA_RESERVA)).thenReturn(0L);
         when(paseRepository.buscarPaseHabilitado(42L, 3L, FECHA_RESERVA)).thenReturn(Optional.empty());
 
@@ -140,6 +150,7 @@ class ReservaServiceTest {
         when(authService.validarSesion("token")).thenReturn(sesionPaciente());
         when(usuarioRepository.findById(42L)).thenReturn(Optional.of(paciente));
         when(reservaRepository.bloquearTurnoParaReserva(18L)).thenReturn(Optional.of(turno));
+        when(especialidadRepository.bloquearPorId(3L)).thenReturn(Optional.of(turno.getEspecialidad()));
         when(reservaRepository.contarReservasActivas(18L, FECHA_RESERVA)).thenReturn(0L);
         when(reservaRepository.obtenerUltimoNumero(18L, FECHA_RESERVA)).thenReturn(0);
         when(paseRepository.buscarPaseHabilitado(42L, 3L, FECHA_RESERVA))
@@ -327,7 +338,9 @@ class ReservaServiceTest {
 
     @Test
     void noConsultaPaseCuandoLaEspecialidadNoLoRequiere() {
-        prepararPacienteYTurno(turno(3, false));
+        TurnoSemanal turno = turno(3, false);
+        prepararPacienteYTurno(turno);
+        when(especialidadRepository.bloquearPorId(3L)).thenReturn(Optional.of(turno.getEspecialidad()));
         when(reservaRepository.contarReservasActivas(18L, FECHA_RESERVA)).thenReturn(0L);
         when(reservaRepository.obtenerUltimoNumero(18L, FECHA_RESERVA)).thenReturn(0);
         when(reservaRepository.save(any(ReservaOrden.class))).thenAnswer(invocation -> {
@@ -343,7 +356,9 @@ class ReservaServiceTest {
 
     @Test
     void usaElIdDeBaseDeDatosParaCadaReserva() {
-        prepararPacienteYTurno(turno(3, false));
+        TurnoSemanal turno = turno(3, false);
+        prepararPacienteYTurno(turno);
+        when(especialidadRepository.bloquearPorId(3L)).thenReturn(Optional.of(turno.getEspecialidad()));
         when(reservaRepository.contarReservasActivas(18L, FECHA_RESERVA)).thenReturn(0L, 1L);
         when(reservaRepository.obtenerUltimoNumero(18L, FECHA_RESERVA)).thenReturn(0, 1);
         when(reservaRepository.save(any(ReservaOrden.class))).thenAnswer(invocation -> {
