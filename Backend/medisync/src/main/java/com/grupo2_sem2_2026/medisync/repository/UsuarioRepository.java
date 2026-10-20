@@ -3,6 +3,8 @@ package com.grupo2_sem2_2026.medisync.repository;
 import com.grupo2_sem2_2026.medisync.model.Perfil;
 import com.grupo2_sem2_2026.medisync.model.Usuario;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 
 import java.util.List;
 import java.util.Optional;
@@ -17,27 +19,27 @@ import java.util.Optional;
  */
 public interface UsuarioRepository extends JpaRepository<Usuario, Long> {
 
-    /**
-     * QUERY method day-0 (JPA derive). Consumen: CU 2.1 (P4) y CU 3.3 (P2) —
-     * unicidad de CI al registrar paciente / dar de alta usuario (restricción MER).
-     */
-    boolean existsByCi(String ci);
+    /** Unicidad de CI entre cuentas de usuario. */
+    @Query("""
+            select case when count(u) > 0 then true else false end
+            from Usuario u
+            where u.dni = :ci
+            """)
+    boolean existsByCi(@Param("ci") String ci);
 
-    /**
-     * QUERY method day-0 (JPA derive). Consumen: CU 2.1 (P4) y CU 3.3 (P2) —
-     * unicidad de correo en registro y altas (restricción MER).
-     */
-    boolean existsByEmail(String email);
+    /** Unicidad de correo entre cuentas activas, excluyendo filas del padrón sin registro. */
+    @Query("""
+            select case when count(u) > 0 then true else false end
+            from Usuario u
+            where u.correo = :email and u.activo = true
+            """)
+    boolean existsByEmail(@Param("email") String email);
 
-    /**
-     * QUERY method day-0 (JPA derive). Consumen: CU 2.1 (P4), CU 4.3 (P1,
-     * paciente/médico) y CU 5.2 (P4) — identifica al usuario por su CI.
-     */
-    Optional<Usuario> buscarPorCi(String ci);
+    /** Identifica al usuario por su CI. */
+    @Query("select u from Usuario u where u.dni = :ci")
+    Optional<Usuario> buscarPorCi(@Param("ci") String ci);
 
-    /**
-     * QUERY method day-0 (JPA derive). Consumen: CU 4.1 (P3) — usuarios de un
-     * perfil; reemplaza buscarMedicos() del formulario de alta de turno.
-     */
-    List<Usuario> buscarPorPerfil(Perfil perfil);
+    /** Recupera los usuarios por el tipo de usuario definido en la tabla. */
+    @Query("select u from Usuario u where u.tipo = :perfil")
+    List<Usuario> buscarPorPerfil(@Param("perfil") Perfil perfil);
 }

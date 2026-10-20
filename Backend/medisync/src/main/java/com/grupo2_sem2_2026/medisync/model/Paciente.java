@@ -1,6 +1,8 @@
 package com.grupo2_sem2_2026.medisync.model;
 
 import jakarta.persistence.Entity;
+import jakarta.persistence.Column;
+import jakarta.persistence.Table;
 import lombok.Getter;
 import lombok.Setter;
 
@@ -19,10 +21,12 @@ import lombok.Setter;
  * la consulta vía ConsultaRepository.</p>
  */
 @Entity
+@Table(name = "paciente", schema = "public")
 @Getter
 @Setter
 public class Paciente extends Usuario {
 
     /** El paciente completó registro (Modelo de Datos §3.2, tabla paciente). */
+    @Column(nullable = false)
     private boolean registrado;
 }
