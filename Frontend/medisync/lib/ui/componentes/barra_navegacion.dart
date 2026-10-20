@@ -5,19 +5,24 @@ import '../estilos/app_theme.dart';
 class OpcionNavegacion {
   const OpcionNavegacion({
     required this.texto,
-    required this.onSeleccionar,
+    this.onSeleccionar,
     this.seleccionada = false,
   });
 
   final String texto;
-  final VoidCallback onSeleccionar;
+  final VoidCallback? onSeleccionar;
   final bool seleccionada;
 }
 
 class BarraNavegacion extends StatelessWidget implements PreferredSizeWidget {
-  const BarraNavegacion({super.key, this.opciones = const []});
+  const BarraNavegacion({
+    super.key,
+    this.opciones = const [],
+    this.acciones = const [],
+  });
 
   final List<OpcionNavegacion> opciones;
+  final List<Widget> acciones;
 
   @override
   Size get preferredSize => const Size.fromHeight(kToolbarHeight);
@@ -37,6 +42,7 @@ class BarraNavegacion extends StatelessWidget implements PreferredSizeWidget {
             bottom: BorderSide(color: Theme.of(context).dividerColor),
           ),
           actions: [
+            ...acciones,
             if (opciones.isNotEmpty && extendida)
               SizedBox(
                 width: constraints.maxWidth * 0.65,
@@ -69,11 +75,12 @@ class BarraNavegacion extends StatelessWidget implements PreferredSizeWidget {
               PopupMenuButton<int>(
                 tooltip: 'Abrir navegación',
                 icon: const Icon(Icons.menu),
-                onSelected: (index) => opciones[index].onSeleccionar(),
+                onSelected: (index) => opciones[index].onSeleccionar?.call(),
                 itemBuilder: (context) => [
                   for (var index = 0; index < opciones.length; index++)
                     CheckedPopupMenuItem<int>(
                       value: index,
+                      enabled: opciones[index].onSeleccionar != null,
                       checked: opciones[index].seleccionada,
                       child: Text(opciones[index].texto),
                     ),
