@@ -143,6 +143,71 @@ repositorios por constructor. Los repositorios usan servicios y entregan modelos
 de dominio; las vistas no realizan llamadas HTTP. Agregar casos de uso cuando
 la lógica compleja o compartida lo requiera.
 
+## Servicios HTTP
+
+Todo el transporte queda en `lib/data/services/api_client.dart` (paquete
+`http`). Un `ApiClient` recibe el token por constructor (`TokenProvider`;
+hoy `TokenProviderFijo` con `// STUB session` hasta que exista el módulo de
+sesión) y clasifica los errores por código de estado en `api_error.dart`
+(`ProblemDetail` RFC 7807 del backend; el `detail` llega en español y se
+muestra tal cual).
+
+Correr contra el backend local:
+
+```sh
+flutter run --dart-define=API_BASE_URL=http://localhost:8080
+```
+
+Ejemplo en un repositorio:
+
+```dart
+class TurnosRepository {
+  final ApiClient api;
+  TurnosRepository(this.api);
+
+  Future<Map<String, Object?>> formularioAlta() => api.get('/api/turnos/formulario-alta');
+
+  Future<Map<String, Object?>> previsualizarSuspension(int turnoId, String tipo) =>
+      api.post('/api/turnos/$turnoId/suspension/previsualizar', cuerpo: tipo);
+}
+```
+
+Consumo de errores (todas las pantallas muestran igual):
+
+```dart
+try {
+  final resultado = await repositorio.previsualizarSuspension(51, 'TEMPORAL');
+  // armado del estado desde el JSON
+} on ApiError catch (error) {
+  switch (error) {
+    case ErrorDatosInvalidos(:var mensajeDeBackend): // 400
+      mostrarError(mensajeDeBackend);
+    case ErrorNoEncontrado(:var mensajeDeBackend): // 404
+      mostrarError(mensajeDeBackend);
+    case ErrorSesion(): // 401/403
+      navegarASesion();
+    case ErrorConflicto(:var mensajeDeBackend): // 409
+      mostrarError(mensajeDeBackend);
+    case ErrorServidor() || ErrorConexion():
+      mostrarError('Ocurrió un problema, probá de nuevo.');
+  }
+}
+```
+
+Convenciones:
+
+- Las rutas son relativas a la base (`/api/turnos`); los query parameters se
+  pasan en el mapa de `get`, no concatenados a mano.
+- Los POST/PATCH serializan con `Content-Type: application/json`; el cuerpo
+  admite `Map`/`List` o valores primitivos (el preview de suspensión espera
+  la string cruda `"TEMPORAL"`).
+- Sin reintentos automáticos: si un flujo requiere reintentar, se decide en
+  el repositorio o en el ViewModel.
+- Métodos nuevos del cliente (ej. `multipart` para CSV) entran por PR a
+  `api_client.dart`; no se agrega transporte directo en repositorios.
+- En los tests, inyectar un `http.MockClient` por el parámetro `cliente`
+  (referencia: `test/data/services/api_client_test.dart`).
+
 El inicio actual es una pantalla de bienvenida que utiliza el tema y los
 componentes compartidos. Las carpetas con `.gitkeep` reservan las funcionalidades
 del mockup y las capas de datos: todavía no implementan pantallas, autenticación
