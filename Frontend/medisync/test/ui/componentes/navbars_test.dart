@@ -16,14 +16,16 @@ void main() {
       await tester.binding.setSurfaceSize(Size(ancho, 800));
       addTearDown(() => tester.binding.setSurfaceSize(null));
       SeccionAdmin? destino;
+      var cerroSesion = false;
 
       await tester.pumpWidget(
         MaterialApp(
           theme: AppTheme.claro,
           home: Scaffold(
             appBar: NavbarAdmin(
-              seccionActual: SeccionAdmin.consultorios,
+              seccionActual: SeccionAdmin.altaConsultorios,
               onSeleccionar: (seccion) => destino = seccion,
+              onCerrarSesion: () => cerroSesion = true,
             ),
           ),
         ),
@@ -32,45 +34,49 @@ void main() {
       if (ancho < AppTheme.anchoNavegacionExtendida) {
         await tester.tap(find.byTooltip('Abrir navegación'));
         await tester.pumpAndSettle();
-        final opciones = tester.widgetList<CheckedPopupMenuItem<int>>(
-          find.byType(CheckedPopupMenuItem<int>),
-        );
-        expect(opciones.map((opcion) => (opcion.child! as Text).data), [
-          'Inicio',
-          'Usuarios',
-          'Pacientes',
-          'Especialidades',
-          'Consultorios',
-        ]);
-        expect(opciones.where((opcion) => opcion.checked).single.value, 4);
-        await tester.tap(
-          find.widgetWithText(CheckedPopupMenuItem<int>, 'Consultorios'),
-        );
       } else {
-        expect(find.byType(TextButton), findsNWidgets(5));
-        final seleccion = tester.widget<Semantics>(
-          find
-              .ancestor(
-                of: find.text('Consultorios'),
-                matching: find.byType(Semantics),
-              )
-              .first,
-        );
-        expect(seleccion.properties.selected, isTrue);
-        final inicio = tester.widget<Semantics>(
-          find
-              .ancestor(
-                of: find.text('Inicio'),
-                matching: find.byType(Semantics),
-              )
-              .first,
-        );
-        expect(inicio.properties.selected, isFalse);
-        await tester.tap(find.text('Consultorios'));
+        expect(find.byType(MenuBar), findsOneWidget);
+        final logo = tester.getRect(find.text('mediSync'));
+        final inicio = tester.getRect(find.text('Inicio'));
+        final cuenta = tester.getRect(find.text('admin'));
+        expect(inicio.left - logo.right, lessThan(100));
+        expect(inicio.left, lessThan(cuenta.left));
       }
+
+      final altas = find.byKey(const ValueKey('admin-nav-altas'));
+      expect(tester.widget<Semantics>(altas).properties.selected, isTrue);
+      expect(
+        find.byKey(const ValueKey('admin-nav-altaConsultorios')),
+        findsNothing,
+      );
+      await tester.tap(altas);
+      await tester.pumpAndSettle();
+      for (final seccion in [
+        SeccionAdmin.altaPacientes,
+        SeccionAdmin.altaUsuarios,
+        SeccionAdmin.altaEspecialidades,
+        SeccionAdmin.altaConsultorios,
+      ]) {
+        expect(
+          find.byKey(ValueKey('admin-nav-${seccion.name}')).hitTestable(),
+          findsOneWidget,
+        );
+      }
+      final consultorios = find.byKey(
+        const ValueKey('admin-nav-altaConsultorios'),
+      );
+      expect(
+        tester.widget<Semantics>(consultorios).properties.selected,
+        isTrue,
+      );
+      await tester.tap(consultorios);
       await tester.pumpAndSettle();
 
-      expect(destino, SeccionAdmin.consultorios);
+      expect(destino, SeccionAdmin.altaConsultorios);
+      expect(consultorios, findsNothing);
+      expect(find.text('admin'), findsOneWidget);
+      await tester.tap(find.byTooltip('Cerrar sesión'));
+      expect(cerroSesion, isTrue);
       expect(tester.takeException(), isNull);
     });
   }

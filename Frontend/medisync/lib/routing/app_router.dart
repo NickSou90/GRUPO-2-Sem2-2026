@@ -1,12 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
-import '../ui/administrador/inicio/inicio_admin_view.dart';
 import '../ui/compartidas/inicio/inicio_view.dart';
 import '../ui/funcionario/inicio/inicio_funcionario_view.dart';
 import '../ui/medico/inicio/inicio_medico_view.dart';
 import '../ui/paciente/inicio/inicio_paciente_view.dart';
 import 'ruta_app.dart';
+import 'rutas_admin.dart';
 
 GoRouter crearAppRouter({String? ubicacionInicial}) {
   // Agregar aquí las futuras secciones y redirecciones según la sesión.
@@ -33,11 +33,7 @@ GoRouter crearAppRouter({String? ubicacionInicial}) {
         name: RutaApp.funcionario.name,
         builder: (context, state) => const InicioFuncionarioView(),
       ),
-      GoRoute(
-        path: RutaApp.administrador.path,
-        name: RutaApp.administrador.name,
-        builder: (context, state) => const InicioAdminView(),
-      ),
+      crearRutasAdmin(),
     ],
     errorBuilder: (context, state) => Scaffold(
       body: SafeArea(
