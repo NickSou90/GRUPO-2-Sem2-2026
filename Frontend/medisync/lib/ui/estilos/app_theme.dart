@@ -19,9 +19,56 @@ abstract final class AppTheme {
   static const espacioXl = 32.0;
   static const radio = 10.0;
   static const radioCampo = 8.0;
+  static const radioInsignia = 16.0;
   static const anchoContenido = 1168.0;
   static const anchoFormulario = 420.0;
+  static const anchoFormularioAmplio = 820.0;
   static const anchoNavegacionExtendida = 800.0;
+  static const anchoMovil = 600.0;
+
+  // Estilos de texto reutilizables
+  static const migaCategoria = TextStyle(
+    fontSize: 12,
+    fontWeight: FontWeight.w700,
+    color: primario,
+    letterSpacing: 0.5,
+  );
+
+  static const tituloPagina = TextStyle(
+    fontSize: 26,
+    fontWeight: FontWeight.w700,
+    color: texto,
+    letterSpacing: -0.5,
+  );
+
+  static const descripcionPagina = TextStyle(
+    fontSize: 14,
+    color: textoSecundario,
+    height: 1.5,
+  );
+
+  static const tituloSeccion = TextStyle(
+    fontSize: 16,
+    fontWeight: FontWeight.w600,
+    color: texto,
+  );
+
+  static const etiquetaCampo = TextStyle(
+    fontSize: 14,
+    fontWeight: FontWeight.w600,
+    color: texto,
+  );
+
+  static const textoInsignia = TextStyle(
+    fontSize: 12,
+    fontWeight: FontWeight.w600,
+    color: primario,
+  );
+
+  static const textoBoton = TextStyle(
+    fontSize: 14,
+    fontWeight: FontWeight.w600,
+  );
 
   static ThemeData get claro {
     final colores = ColorScheme.fromSeed(seedColor: primario).copyWith(
@@ -40,6 +87,9 @@ abstract final class AppTheme {
     final forma = RoundedRectangleBorder(
       borderRadius: BorderRadius.circular(radio),
     );
+    final formaCampo = RoundedRectangleBorder(
+      borderRadius: BorderRadius.circular(radioCampo),
+    );
     final bordeCampo = OutlineInputBorder(
       borderRadius: BorderRadius.circular(radioCampo),
       borderSide: const BorderSide(color: borde),
@@ -54,17 +104,20 @@ abstract final class AppTheme {
           color: texto,
           letterSpacing: -0.8,
         ),
+        headlineMedium: tituloPagina,
         titleLarge: const TextStyle(
           fontSize: 18,
           fontWeight: FontWeight.w600,
           color: texto,
         ),
+        titleMedium: tituloSeccion,
         bodyLarge: const TextStyle(fontSize: 16, color: texto, height: 1.6),
         bodyMedium: const TextStyle(
           fontSize: 14,
           color: textoSecundario,
           height: 1.6,
         ),
+        labelLarge: etiquetaCampo,
       ),
       appBarTheme: const AppBarTheme(
         backgroundColor: superficie,
@@ -82,12 +135,28 @@ abstract final class AppTheme {
       ),
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
+          backgroundColor: primario,
+          foregroundColor: superficie,
           minimumSize: const Size(48, 48),
           padding: const EdgeInsets.symmetric(
             horizontal: espacioLg,
             vertical: espacioMd,
           ),
-          shape: forma,
+          shape: formaCampo,
+          textStyle: textoBoton,
+        ),
+      ),
+      outlinedButtonTheme: OutlinedButtonThemeData(
+        style: OutlinedButton.styleFrom(
+          foregroundColor: textoSecundario,
+          minimumSize: const Size(48, 48),
+          side: const BorderSide(color: borde),
+          padding: const EdgeInsets.symmetric(
+            horizontal: espacioMd,
+            vertical: espacioMd,
+          ),
+          shape: formaCampo,
+          textStyle: textoBoton,
         ),
       ),
       textButtonTheme: TextButtonThemeData(
@@ -99,6 +168,11 @@ abstract final class AppTheme {
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
         fillColor: superficie,
+        hintStyle: const TextStyle(
+          color: textoSecundario,
+          fontSize: 14,
+          fontWeight: FontWeight.normal,
+        ),
         border: bordeCampo,
         enabledBorder: bordeCampo,
         focusedBorder: bordeCampo.copyWith(
