@@ -6,7 +6,8 @@ Los nombres de carpetas y archivos usan `snake_case`.
 ```text
 lib/
   main.dart                    Punto de entrada
-  app.dart                     Configuración de MaterialApp
+  app.dart                     Configuración de MaterialApp.router
+  routing/                     Rutas y configuración de go_router
   ui/
     estilos/app_theme.dart     Tema y valores visuales compartidos
     componentes/               Widgets reutilizados entre roles
@@ -40,6 +41,39 @@ En `ui/componentes/` están:
 - `Tarjeta`: contenedor con el estilo común y espaciado configurable.
 
 ## Agregar una funcionalidad
+
+### Routing y acceso temporal
+
+Ver la [guía paso a paso de routing](lib/routing/README.md), con el ejemplo
+completo de paciente y los pasos para agregar una ruta nueva.
+
+`routing/ruta_app.dart` define los nombres y paths de las rutas.
+`routing/app_router.dart` asocia cada ruta con una vista; `app.dart` crea y
+libera el router durante el ciclo de vida de la aplicación.
+
+| Ruta | Pantalla |
+| --- | --- |
+| `/` | Inicio público |
+| `/paciente` | Inicio del paciente |
+| `/medico` | Inicio del médico |
+| `/funcionario` | Inicio del funcionario |
+| `/administrador` | Inicio del administrador |
+
+El bloque «Acceso temporal por rol» de `InicioView` tiene cuatro botones para
+explorar estos inicios como usuario genérico, sin crear una sesión. Cada inicio
+está en la carpeta `inicio/` de su rol y permite volver al inicio público.
+Las opciones de las barras cuyas pantallas aún no existen están deshabilitadas.
+
+Se navega por nombre, por ejemplo `context.goNamed(RutaApp.paciente.name)`.
+En web se conserva la estrategia predeterminada con `#`, por ejemplo
+`/#/paciente`, para abrir y recargar las URLs sin configurar reescrituras en
+el servidor. El router también recibe los cambios de URL del navegador.
+
+Para agregar una sección, crear la vista en su rol, registrar el destino en
+`RutaApp` y su `GoRoute` en `app_router.dart`, y conectar el callback de la barra.
+Las futuras subsecciones pueden registrarse como rutas hijas del rol.
+Cuando exista autenticación, agregar las redirecciones por sesión/rol en el
+router y retirar el bloque temporal de `InicioView`.
 
 ### Barras de navegación
 
