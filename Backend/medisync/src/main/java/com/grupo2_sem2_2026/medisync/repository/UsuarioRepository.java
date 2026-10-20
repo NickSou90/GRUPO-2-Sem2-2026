@@ -3,6 +3,7 @@ package com.grupo2_sem2_2026.medisync.repository;
 import com.grupo2_sem2_2026.medisync.model.Perfil;
 import com.grupo2_sem2_2026.medisync.model.Usuario;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
@@ -17,7 +18,7 @@ import java.util.Optional;
  * y un repositorio por subclase duplicaría el acceso a datos sin agregar
  * trazabilidad. Método a método se completa en la pasada de firmas.</p>
  */
-public interface UsuarioRepository extends JpaRepository<Usuario, Long> {
+public interface UsuarioRepository extends JpaRepository<Usuario, Long>, JpaSpecificationExecutor<Usuario> {
 
     /** Unicidad de CI entre cuentas de usuario. */
     @Query("""

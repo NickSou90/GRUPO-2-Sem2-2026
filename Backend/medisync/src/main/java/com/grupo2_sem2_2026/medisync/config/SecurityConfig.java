@@ -13,9 +13,13 @@ public class SecurityConfig {
     @Bean
     SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
         return http
-                .csrf(csrf -> csrf.ignoringRequestMatchers("/api/usuarios/registro-paciente"))
+                .csrf(csrf -> csrf.ignoringRequestMatchers(
+                        "/api/usuarios/registro-paciente",
+                        "/api/auth/activar-cuenta"
+                ))
                 .authorizeHttpRequests(authorize -> authorize
                         .requestMatchers(HttpMethod.POST, "/api/usuarios/registro-paciente").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/api/auth/activar-cuenta").permitAll()
                         .anyRequest().authenticated()
                 )
                 .httpBasic(Customizer.withDefaults())
