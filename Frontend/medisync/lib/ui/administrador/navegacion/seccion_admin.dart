@@ -1,0 +1,68 @@
+import 'package:flutter/material.dart';
+
+import '../../../routing/ruta_app.dart';
+
+enum SeccionAdmin {
+  inicio(
+    texto: 'Inicio',
+    descripcion: 'Módulos y funciones disponibles para administración.',
+    icono: Icons.home_outlined,
+    ruta: RutaApp.administrador,
+  ),
+  altaConsultorios(
+    texto: 'Alta de Consultorios',
+    descripcion: 'Registrá un consultorio indicando su número y el piso en el que se encuentra.',
+    icono: Icons.meeting_room_outlined,
+    ruta: RutaApp.adminAltaConsultorios,
+  ),
+  altaEspecialidades(
+    texto: 'Alta de Especialidades Médicas',
+    descripcion:
+        'Incorpora nuevas especialidades de forma individual o masiva.',
+    icono: Icons.add_box_outlined,
+    ruta: RutaApp.adminAltaEspecialidades,
+  ),
+  altaPacientes(
+    texto: 'Alta de Pacientes',
+    descripcion: 'Incorpora pacientes al padrón para habilitar su registro.',
+    icono: Icons.person_add_alt_outlined,
+    ruta: RutaApp.adminAltaPacientes,
+  ),
+  altaUsuarios(
+    texto: 'Alta de Usuarios',
+    descripcion: 'Crea cuentas para administradores, funcionarios y médicos.',
+    icono: Icons.group_outlined,
+    ruta: RutaApp.adminAltaUsuarios,
+  ),
+  listadoEspecialidades(
+    texto: 'Listado de Especialidades Médicas',
+    descripcion:
+        'Consulta las especialidades y modifica el requisito de pase previo.',
+    icono: Icons.medical_information_outlined,
+    ruta: RutaApp.adminListadoEspecialidades,
+  ),
+  listadoUsuarios(
+    texto: 'Listado de Usuarios',
+    descripcion: 'Consulta las cuentas, filtra por perfil y busca por nombre.',
+    icono: Icons.contacts_outlined,
+    ruta: RutaApp.adminListadoUsuarios,
+  ),
+  novedades(
+    texto: 'Ver novedades',
+    descripcion: 'Consultá los avisos y novedades de la institución.',
+    icono: Icons.campaign_outlined,
+    ruta: RutaApp.adminNovedades,
+  );
+
+  const SeccionAdmin({
+    required this.texto,
+    required this.descripcion,
+    required this.icono,
+    required this.ruta,
+  });
+
+  final String texto;
+  final String descripcion;
+  final IconData icono;
+  final RutaApp ruta;
+}

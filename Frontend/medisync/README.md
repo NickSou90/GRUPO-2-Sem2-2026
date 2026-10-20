@@ -6,7 +6,8 @@ Los nombres de carpetas y archivos usan `snake_case`.
 ```text
 lib/
   main.dart                    Punto de entrada
-  app.dart                     Configuración de MaterialApp
+  app.dart                     Configuración de MaterialApp.router
+  routing/                     Rutas y configuración de go_router
   ui/
     estilos/app_theme.dart     Tema y valores visuales compartidos
     componentes/               Widgets reutilizados entre roles
@@ -40,6 +41,39 @@ En `ui/componentes/` están:
 - `Tarjeta`: contenedor con el estilo común y espaciado configurable.
 
 ## Agregar una funcionalidad
+
+### Routing y acceso temporal
+
+Ver la [guía paso a paso de routing](lib/routing/README.md), con el ejemplo
+completo de paciente y los pasos para agregar una ruta nueva.
+
+`routing/ruta_app.dart` define los nombres y paths de las rutas.
+`routing/app_router.dart` asocia cada ruta con una vista; `app.dart` crea y
+libera el router durante el ciclo de vida de la aplicación.
+
+| Ruta | Pantalla |
+| --- | --- |
+| `/` | Inicio público |
+| `/paciente` | Inicio del paciente |
+| `/medico` | Inicio del médico |
+| `/funcionario` | Inicio del funcionario |
+| `/administrador` | Inicio del administrador |
+
+El bloque «Acceso temporal por rol» de `InicioView` tiene cuatro botones para
+explorar estos inicios como usuario genérico, sin crear una sesión. Cada inicio
+está en la carpeta `inicio/` de su rol y permite volver al inicio público.
+Las opciones de las barras cuyas pantallas aún no existen están deshabilitadas.
+
+Se navega por nombre, por ejemplo `context.goNamed(RutaApp.paciente.name)`.
+En web se conserva la estrategia predeterminada con `#`, por ejemplo
+`/#/paciente`, para abrir y recargar las URLs sin configurar reescrituras en
+el servidor. El router también recibe los cambios de URL del navegador.
+
+Para agregar una sección, crear la vista en su rol, registrar el destino en
+`RutaApp` y su `GoRoute` en `app_router.dart`, y conectar el callback de la barra.
+Las futuras subsecciones pueden registrarse como rutas hijas del rol.
+Cuando exista autenticación, agregar las redirecciones por sesión/rol en el
+router y retirar el bloque temporal de `InicioView`.
 
 ### Barras de navegación
 
@@ -108,6 +142,71 @@ con `ChangeNotifier` cuando haya estado o acciones que manejar e inyectar sus
 repositorios por constructor. Los repositorios usan servicios y entregan modelos
 de dominio; las vistas no realizan llamadas HTTP. Agregar casos de uso cuando
 la lógica compleja o compartida lo requiera.
+
+## Servicios HTTP
+
+Todo el transporte queda en `lib/data/services/api_client.dart` (paquete
+`http`). Un `ApiClient` recibe el token por constructor (`TokenProvider`;
+hoy `TokenProviderFijo` con `// STUB session` hasta que exista el módulo de
+sesión) y clasifica los errores por código de estado en `api_error.dart`
+(`ProblemDetail` RFC 7807 del backend; el `detail` llega en español y se
+muestra tal cual).
+
+Correr contra el backend local:
+
+```sh
+flutter run --dart-define=API_BASE_URL=http://localhost:8080
+```
+
+Ejemplo en un repositorio:
+
+```dart
+class TurnosRepository {
+  final ApiClient api;
+  TurnosRepository(this.api);
+
+  Future<Map<String, Object?>> formularioAlta() => api.get('/api/turnos/formulario-alta');
+
+  Future<Map<String, Object?>> previsualizarSuspension(int turnoId, String tipo) =>
+      api.post('/api/turnos/$turnoId/suspension/previsualizar', cuerpo: tipo);
+}
+```
+
+Consumo de errores (todas las pantallas muestran igual):
+
+```dart
+try {
+  final resultado = await repositorio.previsualizarSuspension(51, 'TEMPORAL');
+  // armado del estado desde el JSON
+} on ApiError catch (error) {
+  switch (error) {
+    case ErrorDatosInvalidos(:var mensajeDeBackend): // 400
+      mostrarError(mensajeDeBackend);
+    case ErrorNoEncontrado(:var mensajeDeBackend): // 404
+      mostrarError(mensajeDeBackend);
+    case ErrorSesion(): // 401/403
+      navegarASesion();
+    case ErrorConflicto(:var mensajeDeBackend): // 409
+      mostrarError(mensajeDeBackend);
+    case ErrorServidor() || ErrorConexion():
+      mostrarError('Ocurrió un problema, probá de nuevo.');
+  }
+}
+```
+
+Convenciones:
+
+- Las rutas son relativas a la base (`/api/turnos`); los query parameters se
+  pasan en el mapa de `get`, no concatenados a mano.
+- Los POST/PATCH serializan con `Content-Type: application/json`; el cuerpo
+  admite `Map`/`List` o valores primitivos (el preview de suspensión espera
+  la string cruda `"TEMPORAL"`).
+- Sin reintentos automáticos: si un flujo requiere reintentar, se decide en
+  el repositorio o en el ViewModel.
+- Métodos nuevos del cliente (ej. `multipart` para CSV) entran por PR a
+  `api_client.dart`; no se agrega transporte directo en repositorios.
+- En los tests, inyectar un `http.MockClient` por el parámetro `cliente`
+  (referencia: `test/data/services/api_client_test.dart`).
 
 El inicio actual es una pantalla de bienvenida que utiliza el tema y los
 componentes compartidos. Las carpetas con `.gitkeep` reservan las funcionalidades
