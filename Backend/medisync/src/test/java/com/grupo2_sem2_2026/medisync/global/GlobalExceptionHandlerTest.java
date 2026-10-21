@@ -12,9 +12,7 @@ import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
-import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
-import com.grupo2_sem2_2026.medisync.service.AuthService;
 
 /**
  * Tests del manejo transversal de errores (día 0) — sin BD y en segundos
@@ -23,11 +21,7 @@ import com.grupo2_sem2_2026.medisync.service.AuthService;
  *
  * <p>{@code addFilters = false}: la cadena de seguridad de la Parte 1 no está
  * importada acá — el objeto de estos tests es el advice, no la seguridad
- * (que tiene sus propios tests en {@code config/SecurityConfigTest}). El
- * {@code @MockitoBean AuthService} existe solo porque el slice @WebMvcTest
- * de Boot 4 escanea los beans de tipo Filter (el JwtAuthFilter de la Parte 1
- * lo necesita en su constructor) — con addFilters=false ese filtro queda
- * inerte: no corre en ningún request de estos tests.</p>
+ * (que tiene sus propios tests en {@code config/SecurityConfigTest}).</p>
  */
 @WebMvcTest(controllers = HandlerTestController.class)
 @AutoConfigureMockMvc(addFilters = false)
@@ -35,9 +29,6 @@ import com.grupo2_sem2_2026.medisync.service.AuthService;
 class GlobalExceptionHandlerTest {
 
     private static final String PREFIJO_TYPE = "https://medisync.com/errors/";
-
-    @MockitoBean
-    private AuthService authService;
 
     @Autowired
     private MockMvc mockMvc;

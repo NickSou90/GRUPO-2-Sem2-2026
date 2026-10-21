@@ -6,6 +6,8 @@ import static org.springframework.test.web.client.match.MockRestRequestMatchers.
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.method;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.requestTo;
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withBadRequest;
+import static org.springframework.test.web.client.response.MockRestResponseCreators.withNoContent;
+import static org.springframework.test.web.client.response.MockRestResponseCreators.withStatus;
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withServerError;
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withSuccess;
 
@@ -31,8 +33,10 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpMethod;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.security.oauth2.jose.jws.SignatureAlgorithm;
+import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.security.oauth2.jwt.NimbusJwtDecoder;
 import org.springframework.test.web.client.MockRestServiceServer;
 import org.springframework.web.client.RestClient;
@@ -47,6 +51,7 @@ class SupabaseAuthIntegrationSinRedTest {
     private static final String BASE_URL = "https://proyecto-prueba.supabase.co";
     private static final String EMISOR = BASE_URL + "/auth/v1";
     private static final String SUB = "2b8e4c1a-9f3d-4a6b-8c7e-1d2f3a4b5c6d";
+    private static final String SESSION_ID = "5f0c2d1e-7a3b-4c9d-8e1f-2a3b4c5d6e7f";
 
     private static RSAKey claveSupabase;
     private static RSAKey claveAjena;
@@ -78,11 +83,12 @@ class SupabaseAuthIntegrationSinRedTest {
     void tokenFirmadoPorSupabaseDevuelveElSubYElCorreo() throws JOSEException {
         String token = firmar(claveSupabase, EMISOR, SupabaseJwtConfig.AUDIENCIA, Instant.now().plus(1, ChronoUnit.HOURS));
 
-        SesionDTO sesion = integracion.validarToken(token);
+        Jwt jwt = integracion.validarToken(token);
 
-        assertThat(sesion.usuarioId()).isEqualTo(SUB);
-        assertThat(sesion.email()).isEqualTo("ana@example.uy");
-        assertThat(sesion.accessToken()).isEqualTo(token);
+        assertThat(jwt.getSubject()).isEqualTo(SUB);
+        assertThat(jwt.getClaimAsString("email")).isEqualTo("ana@example.uy");
+        assertThat(jwt.getClaimAsString("session_id")).isEqualTo(SESSION_ID);
+        assertThat(jwt.getTokenValue()).isEqualTo(token);
     }
 
     @Test
@@ -190,6 +196,37 @@ class SupabaseAuthIntegrationSinRedTest {
                 () -> sinConfigurar.iniciarSesion("ana@example.uy", "Clave-2026"));
     }
 
+    // --- cerrarSesion (RF-02) ------------------------------------------------
+
+    @Test
+    void cerrarSesionRevocaLaSesionDelTokenEnSupabase() {
+        supabase.expect(requestTo(EMISOR + "/logout?scope=local"))
+                .andExpect(method(HttpMethod.POST))
+                .andExpect(header("apikey", "anon-key"))
+                .andExpect(header("Authorization", "Bearer access-jwt"))
+                .andRespond(withNoContent());
+
+        integracion.cerrarSesion("access-jwt");
+
+        supabase.verify();
+    }
+
+    @Test
+    void cerrarUnaSesionYaCerradaNoEsError() {
+        supabase.expect(requestTo(EMISOR + "/logout?scope=local")).andRespond(withStatus(HttpStatus.UNAUTHORIZED));
+
+        integracion.cerrarSesion("access-jwt");
+
+        supabase.verify();
+    }
+
+    @Test
+    void errorInternoAlCerrarSesionLanzaFallaDelServicio() {
+        supabase.expect(requestTo(EMISOR + "/logout?scope=local")).andRespond(withServerError());
+
+        assertThrows(FallaServicioAuthException.class, () -> integracion.cerrarSesion("access-jwt"));
+    }
+
     private static String firmar(RSAKey clave, String emisor, String audiencia, Instant vencimiento)
             throws JOSEException {
         JWTClaimsSet claims = new JWTClaimsSet.Builder()
@@ -198,6 +235,7 @@ class SupabaseAuthIntegrationSinRedTest {
                 .audience(audiencia)
                 .claim("email", "ana@example.uy")
                 .claim("role", "authenticated")
+                .claim("session_id", SESSION_ID)
                 .issueTime(Date.from(vencimiento.minus(1, ChronoUnit.HOURS)))
                 .expirationTime(Date.from(vencimiento))
                 .build();

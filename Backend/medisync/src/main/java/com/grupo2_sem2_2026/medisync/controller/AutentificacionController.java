@@ -11,6 +11,7 @@ import com.grupo2_sem2_2026.medisync.service.AuthService;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -65,13 +66,22 @@ public class AutentificacionController {
     }
 
     /**
-     * GET /api/auth/session — Soporte bootstrap: datos de la sesión del token
+     * POST /api/auth/logout — RF-02 Cerrar sesión: revoca la sesión en
+     * Supabase; el token deja de autenticar desde ese momento.
+     */
+    @PostMapping("/logout")
+    public ResponseEntity<Void> cerrarSesion(@AuthenticationPrincipal SesionDTO sesion) {
+        authService.cerrarSesion(sesion.accessToken());
+        return ResponseEntity.noContent().build();
+    }
+
+    /**
+     * GET /api/auth/session — Soporte bootstrap: datos de la sesión que ya
+     * autenticó la cadena de seguridad (perfil, nombre, id).
      */
     @GetMapping("/session")
-    public ResponseEntity<SesionDTO> obtenerSesion(
-            @RequestHeader(value = "Authorization", required = false) String authorization
-    ) {
-        return ResponseEntity.ok(authService.validarSesion(authorization));
+    public ResponseEntity<SesionDTO> obtenerSesion(@AuthenticationPrincipal SesionDTO sesion) {
+        return ResponseEntity.ok(sesion);
     }
 
     private CanalAcceso canalDeAcceso(String canal) {

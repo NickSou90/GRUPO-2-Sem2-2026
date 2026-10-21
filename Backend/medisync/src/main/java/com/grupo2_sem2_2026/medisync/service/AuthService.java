@@ -16,9 +16,11 @@ import com.grupo2_sem2_2026.medisync.model.CanalAcceso;
 import com.grupo2_sem2_2026.medisync.model.Paciente;
 import com.grupo2_sem2_2026.medisync.model.Perfil;
 import com.grupo2_sem2_2026.medisync.model.Usuario;
+import com.grupo2_sem2_2026.medisync.repository.SesionAuthRepository;
 import com.grupo2_sem2_2026.medisync.repository.UsuarioRepository;
 import java.util.Optional;
 import java.util.UUID;
+import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -36,11 +38,17 @@ public class AuthService {
 
     private static final String PREFIJO_BEARER = "Bearer ";
 
+    /** Claim de Supabase con el id de la sesión (fila de {@code auth.sessions}). */
+    private static final String CLAIM_SESION = "session_id";
+
     private final UsuarioRepository usuarioRepository;
+    private final SesionAuthRepository sesionAuthRepository;
     private final SupabaseAuthIntegration supabaseAuthIntegration;
 
-    public AuthService(UsuarioRepository usuarioRepository, SupabaseAuthIntegration supabaseAuthIntegration) {
+    public AuthService(UsuarioRepository usuarioRepository, SesionAuthRepository sesionAuthRepository,
+                       SupabaseAuthIntegration supabaseAuthIntegration) {
         this.usuarioRepository = usuarioRepository;
+        this.sesionAuthRepository = sesionAuthRepository;
         this.supabaseAuthIntegration = supabaseAuthIntegration;
     }
 
@@ -92,9 +100,17 @@ public class AuthService {
         );
     }
 
-    /** RF-02 — Cerrar sesión: revoca la sesión activa en Supabase Auth. */
+    /**
+     * RF-02 — Cerrar sesión: revoca la sesión activa en Supabase Auth. Desde
+     * ese momento el token deja de autenticar (ver {@link #sesionAutenticada(Jwt)}).
+     *
+     * @param token access token de la sesión autenticada (sin el prefijo {@code Bearer})
+     */
     public void cerrarSesion(String token) {
-        throw new UnsupportedOperationException("Sprint 1 — RF-02");
+        if (token == null || token.isBlank()) {
+            throw new TokenInvalidoException("No hay una sesión para cerrar.");
+        }
+        supabaseAuthIntegration.cerrarSesion(token);
     }
 
     /**
@@ -147,19 +163,51 @@ public class AuthService {
     }
 
     /**
-     * Soporte a la API REST — Validación de sesión: valida el JWT de Supabase
-     * (firma contra el JWKS, emisor, audiencia y expiración) y determina el rol;
-     * invocado por el filtro de seguridad en cada request.
+     * Sesión del usuario a partir de un JWT de Supabase cuya firma, emisor,
+     * audiencia y expiración ya fueron verificados. Es la regla única de
+     * "sesión válida": la usa la cadena de Spring Security en cada request
+     * (SesionJwtAuthenticationConverter) y {@link #validarSesion(String)}.
      *
-     * <p>Recibe el header completo ({@code Bearer <token>}). La sesión devuelta
-     * lleva en {@code usuarioId} el id de la tabla {@code usuario}, que es el
-     * que usan los services; una cuenta dada de baja deja de autenticar aunque
-     * su token no haya vencido (RN-09).</p>
+     * <p>Exige que la sesión de Supabase siga abierta (RF-02: tras cerrar
+     * sesión el token deja de valer aunque no haya vencido) y que la cuenta
+     * exista en {@code usuario}, esté activa (RN-09) y, si es paciente, haya
+     * completado el registro. El {@code usuarioId} devuelto es el id de la
+     * tabla {@code usuario}, que es el que usan los services.</p>
      *
-     * <p>Pendiente (D-007): la revocación de tokens al cerrar sesión (RF-02);
-     * hasta entonces un token emitido vale hasta su {@code exp}.</p>
+     * @throws TokenInvalidoException sesión cerrada o cuenta inexistente, inactiva o sin registro
+     */
+    @Transactional(readOnly = true)
+    public SesionDTO sesionAutenticada(Jwt jwt) {
+        UUID sessionId = comoUuid(jwt.getClaimAsString(CLAIM_SESION));
+        if (sessionId == null || !sesionAuthRepository.existe(sessionId)) {
+            throw new TokenInvalidoException("La sesión fue cerrada o ya no es válida.");
+        }
+        Usuario usuario = Optional.ofNullable(comoUuid(jwt.getSubject()))
+                .flatMap(usuarioRepository::buscarPorAuthId)
+                .filter(Usuario::isActivo)
+                .filter(cuenta -> !(cuenta instanceof Paciente paciente) || paciente.isRegistrado())
+                .orElseThrow(() -> new TokenInvalidoException("La sesión no corresponde a una cuenta activa."));
+
+        return new SesionDTO(
+                jwt.getTokenValue(),
+                null,
+                String.valueOf(usuario.getId()),
+                usuario.getCorreo(),
+                nombreCompleto(usuario),
+                usuario.getTipo()
+        );
+    }
+
+    /**
+     * Validación de sesión a partir del header {@code Authorization} completo
+     * ({@code Bearer <token>}): verifica el JWT y aplica
+     * {@link #sesionAutenticada(Jwt)}.
      *
-     * @throws TokenInvalidoException token malformado, con firma inválida o de cuenta inexistente o dada de baja
+     * <p><b>Transitorio:</b> los services todavía reciben el token y lo
+     * revalidan; en cuanto pasen a recibir la sesión que ya autenticó la
+     * cadena de seguridad, este método se elimina.</p>
+     *
+     * @throws TokenInvalidoException token malformado, con firma inválida, de sesión cerrada o de cuenta no activa
      * @throws TokenExpiradoException  token vencido
      */
     @Transactional(readOnly = true)
@@ -171,31 +219,21 @@ public class AuthService {
         if (jwt.isBlank()) {
             throw new TokenInvalidoException("Formato de token inválido: se requiere 'Bearer <token>'.");
         }
-
-        SesionDTO verificada = supabaseAuthIntegration.validarToken(jwt);
-        Usuario usuario = buscarPorCuentaAuth(verificada.usuarioId())
-                .filter(Usuario::isActivo)
-                .filter(cuenta -> !(cuenta instanceof Paciente paciente) || paciente.isRegistrado())
-                .orElseThrow(() -> new TokenInvalidoException("La sesión no corresponde a una cuenta activa."));
-
-        return new SesionDTO(
-                jwt,
-                null,
-                String.valueOf(usuario.getId()),
-                usuario.getCorreo(),
-                nombreCompleto(usuario),
-                usuario.getTipo()
-        );
+        return sesionAutenticada(supabaseAuthIntegration.validarToken(jwt));
     }
 
     private Optional<Usuario> buscarPorCuentaAuth(String authId) {
-        if (authId == null) {
-            return Optional.empty();
+        return Optional.ofNullable(comoUuid(authId)).flatMap(usuarioRepository::buscarPorAuthId);
+    }
+
+    private static UUID comoUuid(String valor) {
+        if (valor == null) {
+            return null;
         }
         try {
-            return usuarioRepository.buscarPorAuthId(UUID.fromString(authId));
-        } catch (IllegalArgumentException authIdNoEsUuid) {
-            return Optional.empty();
+            return UUID.fromString(valor);
+        } catch (IllegalArgumentException noEsUuid) {
+            return null;
         }
     }
 

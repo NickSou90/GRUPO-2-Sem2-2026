@@ -19,6 +19,7 @@ import com.grupo2_sem2_2026.medisync.model.CanalAcceso;
 import com.grupo2_sem2_2026.medisync.model.Funcionario;
 import com.grupo2_sem2_2026.medisync.model.Paciente;
 import com.grupo2_sem2_2026.medisync.model.Perfil;
+import com.grupo2_sem2_2026.medisync.repository.SesionAuthRepository;
 import com.grupo2_sem2_2026.medisync.repository.UsuarioRepository;
 import java.util.Optional;
 import java.util.UUID;
@@ -40,6 +41,9 @@ class AuthServiceIniciarSesionTest {
 
     @Mock
     private UsuarioRepository usuarioRepository;
+
+    @Mock
+    private SesionAuthRepository sesionAuthRepository;
 
     @Mock
     private SupabaseAuthIntegration supabaseAuthIntegration;

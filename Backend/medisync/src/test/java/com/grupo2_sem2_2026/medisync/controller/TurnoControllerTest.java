@@ -8,7 +8,6 @@ import com.grupo2_sem2_2026.medisync.exception.TurnoInexistenteException;
 import com.grupo2_sem2_2026.medisync.model.DiaSemana;
 import com.grupo2_sem2_2026.medisync.model.EstadoTurno;
 import com.grupo2_sem2_2026.medisync.model.TipoSuspension;
-import com.grupo2_sem2_2026.medisync.service.AuthService;
 import com.grupo2_sem2_2026.medisync.service.TurnoService;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
@@ -39,11 +38,6 @@ class TurnoControllerTest {
 
     @MockitoBean
     private TurnoService turnoService;
-
-    // JwtAuthFilter entra en el slice de @WebMvcTest y depende de AuthService (los filtros están desactivados)
-    @MockitoBean
-    private AuthService authService;
-
     @Test
     void altaResponde201YDelegaEnElServicio() throws Exception {
         when(turnoService.darAltaTurno(any(), any())).thenReturn(turno(51L, EstadoTurno.HABILITADO));

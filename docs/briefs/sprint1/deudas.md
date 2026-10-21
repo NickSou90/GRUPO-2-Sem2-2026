@@ -87,15 +87,16 @@ es la documentación viva. Si el grupo alinea una divergencia, se hace en UN PR 
 - **Criterio de cierre**: Decisión registrada en `PLAN.md` §8 y comunicada al equipo.
 
 
-## D-007 — Validación criptográfica y ciclo de vida del token Supabase (parcial — CU 1.1, 2026-10-21)
+## D-007 — Validación criptográfica y ciclo de vida del token Supabase (cerrada — CU 1.1 + RF-02, 2026-10-21)
 
 - **Fecha**: 2026-10-17. **Origen**: Informe 014; stub temporal de `AuthService.validarSesion`.
-- **Estado**: parcial. Desde el CU 1.1 (2026-10-21) `validarSesion` delega en
-  `SupabaseAuthIntegration.validarToken`, que verifica firma (JWKS, ES256/RS256), emisor, audiencia
-  `authenticated` y expiración (`config/SupabaseJwtConfig`), con tests de token válido, firma ajena,
-  vencido, otro emisor y otra audiencia. Una cuenta dada de baja deja de autenticar aunque el token
-  no haya vencido. **Falta la revocación**: un token emitido vale hasta su `exp`; se resuelve con
-  RF-02 (cerrar sesión).
+- **Estado**: cerrada. La cadena usa el resource server de Spring Security: verifica firma (JWKS,
+  ES256/RS256), emisor, audiencia `authenticated` y expiración (`config/SupabaseJwtConfig`) una sola
+  vez por request, y `SesionJwtAuthenticationConverter` exige que la sesión de Supabase siga abierta
+  (`auth.sessions`, claim `session_id`) y que la cuenta esté activa. `POST /api/auth/logout` (RF-02)
+  revoca la sesión en Supabase y desde ese momento el token deja de autenticar. Tests: token válido,
+  firma ajena, vencido, otro emisor, otra audiencia, sesión cerrada y cuenta dada de baja.
+  **A verificar en el entorno**: que el usuario de la base pueda leer `auth.sessions`.
 - **Contexto**: el stub decodifica el payload base64url sin verificar la firma. Para producción,
   debe delegar la validación real a `SupabaseAuthIntegration.validarToken`, verificar la firma
   contra JWKS de Supabase y resolver la revocación/refresh del claim.

@@ -215,17 +215,50 @@ public class SupabaseAuthIntegration {
     }
 
     /**
+     * Soporte RF-02 — Cerrar sesión: revoca en Supabase la sesión del token
+     * ({@code scope=local}: solo la de este dispositivo). Supabase borra la
+     * sesión y sus refresh tokens; a partir de ahí el access token deja de
+     * autenticar porque su {@code session_id} ya no existe (SesionAuthRepository).
+     *
+     * <p>Es idempotente: si Supabase responde que el token ya no es válido, la
+     * sesión ya estaba cerrada y no se informa error.</p>
+     *
+     * @throws FallaServicioAuthException Supabase no responde o responde de forma inesperada
+     */
+    public void cerrarSesion(String accessToken) {
+        verificarConfiguracion();
+        try {
+            restClient.post()
+                    .uri(authUri("/auth/v1/logout?scope=local"))
+                    .header("apikey", supabaseAnonKey)
+                    .header("Authorization", "Bearer " + accessToken)
+                    .retrieve()
+                    .toBodilessEntity();
+        } catch (RestClientResponseException exception) {
+            int status = exception.getStatusCode().value();
+            if (status == 401 || status == 403 || status == 404) {
+                return;
+            }
+            throw new FallaServicioAuthException(
+                    "Supabase Auth rechazó el cierre de sesión (HTTP " + status + ")."
+            );
+        } catch (RestClientException exception) {
+            throw new FallaServicioAuthException("No fue posible comunicarse con Supabase Auth.");
+        }
+    }
+
+    /**
      * Soporte a AuthService.validarSesion — valida el JWT de Supabase (firma
      * contra el JWKS, emisor, audiencia y expiración; ver SupabaseJwtConfig).
      *
-     * <p>Devuelve el token y, en {@code usuarioId}, el {@code sub} del JWT (el
-     * {@code auth_id} de la cuenta); el perfil lo resuelve AuthService desde la
-     * base, no desde un claim (deuda D-008).</p>
+     * <p>Devuelve el JWT verificado: su {@code sub} es el {@code auth_id} de la
+     * cuenta y su {@code session_id} la sesión de Supabase. El perfil lo
+     * resuelve AuthService desde la base, no desde un claim (deuda D-008).</p>
      *
      * @throws TokenExpiradoException token vencido
      * @throws TokenInvalidoException firma, emisor o audiencia inválidos, o token ilegible
      */
-    public SesionDTO validarToken(String supabaseToken) {
+    public Jwt validarToken(String supabaseToken) {
         Jwt jwt;
         try {
             jwt = supabaseJwtDecoder.decode(supabaseToken);
@@ -240,16 +273,6 @@ public class SupabaseAuthIntegration {
         } catch (JwtException ilegible) {
             throw new TokenInvalidoException("El token de sesión no es válido.");
         }
-        if (jwt.getSubject() == null || jwt.getSubject().isBlank()) {
-            throw new TokenInvalidoException("El token de sesión no identifica a ningún usuario.");
-        }
-        return new SesionDTO(
-                supabaseToken,
-                null,
-                jwt.getSubject(),
-                jwt.getClaimAsString("email"),
-                null,
-                null
-        );
+        return jwt;
     }
 }

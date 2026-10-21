@@ -61,11 +61,18 @@ class AutentificacionControllerTest {
     }
 
     @Test
-    void sessionPasaElHeaderCompletoAValidarSesion() {
-        when(authService.validarSesion("Bearer access-jwt")).thenReturn(SESION);
-
-        var response = autentificacionController.obtenerSesion("Bearer access-jwt");
+    void sessionDevuelveLaSesionYaAutenticadaSinRevalidarElToken() {
+        var response = autentificacionController.obtenerSesion(SESION);
 
         assertEquals(SESION, response.getBody());
+        verify(authService, never()).validarSesion(any());
+    }
+
+    @Test
+    void logoutCierraLaSesionDelTokenAutenticadoYResponde204() {
+        var response = autentificacionController.cerrarSesion(SESION);
+
+        assertEquals(HttpStatus.NO_CONTENT, response.getStatusCode());
+        verify(authService).cerrarSesion("access-jwt");
     }
 }
