@@ -133,6 +133,12 @@ abstract final class AppTheme {
     color: textoSecundario,
   );
 
+  static const textoNavegacion = TextStyle(
+    fontSize: 14,
+    fontWeight: FontWeight.w600,
+    color: primario,
+  );
+
   static const textoInsignia = TextStyle(
     fontSize: 12,
     fontWeight: FontWeight.w600,

@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:medisync/ui/medico/componentes/navbar_medico.dart';
 
 import '../../componentes/tarjeta.dart';
 import '../../estilos/app_theme.dart';
@@ -92,12 +91,7 @@ class _RegistrarConsultaMedicaViewState
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: const NavbarMedico(
-        seccionActual: SeccionMedico.registrarConsulta,
-      ),
-      body: SafeArea(
-        child: LayoutBuilder(
+    return LayoutBuilder(
           builder: (context, constraints) {
             final esMovil = constraints.maxWidth < AppTheme.anchoMovil;
             final paddingResponsivo = EdgeInsets.all(
@@ -317,8 +311,6 @@ class _RegistrarConsultaMedicaViewState
               ),
             );
           },
-        ),
-      ),
     );
   }
 }

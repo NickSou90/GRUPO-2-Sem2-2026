@@ -46,7 +46,7 @@ Este documento contiene las directivas, lineamientos de diseño, convenciones ar
 - **Punto de entrada:** `Frontend/medisync/lib/main.dart` -> `app.dart`
 - **Rutas y Navegación:**
   - `lib/routing/`: Enrutamiento con `go_router`.
-  - `lib/routing/rutas_admin.dart`: Rutas del rol Administrador conectadas mediante `AdminShell`.
+  - `lib/routing/rutas_roles.dart`: Rutas de todos los roles; Administrador usa `AdminShell`.
   - `lib/ui/administrador/navegacion/admin_shell.dart`: Provee la `NavbarAdmin` compartida y el `Scaffold` base.
 - **Vistas Administrativas:** `lib/ui/administrador/`
   - `alta_especialidades/alta_especialidades_view.dart`: Vista de Alta de Especialidades Médicas (modelo de referencia).

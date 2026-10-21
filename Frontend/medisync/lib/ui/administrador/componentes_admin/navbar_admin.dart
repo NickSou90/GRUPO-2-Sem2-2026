@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../componentes/barra_navegacion.dart';
 import '../../estilos/app_theme.dart';
 import '../navegacion/seccion_admin.dart';
 
@@ -10,7 +11,7 @@ class NavbarAdmin extends StatelessWidget implements PreferredSizeWidget {
     super.key,
     this.seccionActual = SeccionAdmin.inicio,
     this.onSeleccionar,
-    this.nombreUsuario = 'admin',
+    this.nombreUsuario = 'Administrador',
     this.onCerrarSesion,
     this.onVerPerfil,
   });
@@ -31,13 +32,14 @@ class NavbarAdmin extends StatelessWidget implements PreferredSizeWidget {
   ButtonStyle _estilo(BuildContext context, bool seleccionada) {
     return TextButton.styleFrom(
       minimumSize: const Size(48, 44),
-      foregroundColor: Theme.of(context).colorScheme.onSurface,
+      foregroundColor: AppTheme.primario,
       backgroundColor: seleccionada
-          ? Theme.of(context).colorScheme.primaryContainer
+          ? AppTheme.primarioSuave
           : null,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(AppTheme.radio),
       ),
+      textStyle: AppTheme.textoNavegacion,
     );
   }
 
@@ -115,16 +117,24 @@ class NavbarAdmin extends StatelessWidget implements PreferredSizeWidget {
   Widget build(BuildContext context) {
     return LayoutBuilder(
       builder: (context, constraints) {
-        final escala = MediaQuery.textScalerOf(context).scale(14) / 14;
-        final extendida = constraints.maxWidth >= 1240 * escala;
+        final extendida =
+            constraints.maxWidth >= 1120 && MediaQuery.textScalerOf(context).scale(14) <= 20;
         final tema = Theme.of(context);
 
-        return AppBar(
-          automaticallyImplyLeading: false,
-          centerTitle: false,
-          titleSpacing: AppTheme.espacioMd,
-          shape: Border(bottom: BorderSide(color: tema.dividerColor)),
-          leading: extendida
+        return BarraNavegacion(
+          opcionesExtendidas: extendida
+              ? MenuBar(
+                  style: const MenuStyle(
+                    elevation: WidgetStatePropertyAll(0),
+                    backgroundColor: WidgetStatePropertyAll(
+                      Colors.transparent,
+                    ),
+                    padding: WidgetStatePropertyAll(EdgeInsets.zero),
+                  ),
+                  children: _opciones(context, extendida: true),
+                )
+              : null,
+          opcionesCompactas: extendida
               ? null
               : MenuAnchor(
                   menuChildren: _opciones(context),
@@ -136,30 +146,7 @@ class NavbarAdmin extends StatelessWidget implements PreferredSizeWidget {
                     icon: const Icon(Icons.menu),
                   ),
                 ),
-          title: extendida
-              ? Row(
-                  children: [
-                    const Text('mediSync'),
-                    const SizedBox(width: AppTheme.espacioLg),
-                    Expanded(
-                      child: Align(
-                        alignment: Alignment.centerLeft,
-                        child: MenuBar(
-                          style: const MenuStyle(
-                            elevation: WidgetStatePropertyAll(0),
-                            backgroundColor: WidgetStatePropertyAll(
-                              Colors.transparent,
-                            ),
-                            padding: WidgetStatePropertyAll(EdgeInsets.zero),
-                          ),
-                          children: _opciones(context, extendida: true),
-                        ),
-                      ),
-                    ),
-                  ],
-                )
-              : const Text('mediSync', overflow: TextOverflow.ellipsis),
-          actions: [
+          acciones: [
             Container(
               padding: const EdgeInsets.only(left: AppTheme.espacioSm),
               margin: const EdgeInsets.only(right: AppTheme.espacioSm),
@@ -169,27 +156,32 @@ class NavbarAdmin extends StatelessWidget implements PreferredSizeWidget {
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  if (constraints.maxWidth >= 600) ...[
-                    CircleAvatar(
-                      radius: 18,
-                      backgroundColor: tema.colorScheme.primaryContainer,
-                      child: const Icon(Icons.person_outline, size: 20),
+                  CircleAvatar(
+                    radius: constraints.maxWidth < 600 ? 16 : 18,
+                    backgroundColor: AppTheme.primarioSuave,
+                    child: const Icon(
+                      Icons.person_outline,
+                      size: 20,
+                      color: AppTheme.primario,
                     ),
-                    const SizedBox(width: AppTheme.espacioSm),
-                  ],
+                  ),
+                  const SizedBox(width: AppTheme.espacioSm),
                   Tooltip(
                     message: 'Ver mi perfil',
                     child: ConstrainedBox(
                       constraints: BoxConstraints(
-                        maxWidth: constraints.maxWidth < 600 ? 100 : 180,
+                        maxWidth: constraints.maxWidth < 600 ? 82 : 180,
                       ),
                       child: TextButton(
                         onPressed: onVerPerfil,
+                        style: TextButton.styleFrom(
+                          foregroundColor: AppTheme.primario,
+                          textStyle: AppTheme.textoNavegacion,
+                        ),
                         child: Text(
                           nombreUsuario,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: tema.textTheme.titleSmall,
                         ),
                       ),
                     ),

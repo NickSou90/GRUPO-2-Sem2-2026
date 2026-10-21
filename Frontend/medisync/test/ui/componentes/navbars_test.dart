@@ -30,18 +30,22 @@ void main() {
           ),
         ),
       );
+      expect(find.byKey(const ValueKey('medisync-logo')), findsOneWidget);
 
       if (ancho < AppTheme.anchoNavegacionExtendida) {
         await tester.tap(find.byTooltip('Abrir navegación'));
         await tester.pumpAndSettle();
       } else {
         expect(find.byType(MenuBar), findsOneWidget);
-        final logo = tester.getRect(find.text('mediSync'));
+        final logo = tester.getRect(
+          find.byKey(const ValueKey('medisync-logo')),
+        );
         final inicio = tester.getRect(find.text('Inicio'));
-        final cuenta = tester.getRect(find.text('admin'));
-        expect(inicio.left - logo.right, lessThan(100));
+        final cuenta = tester.getRect(find.text('Administrador'));
+        expect(logo.left, lessThan(inicio.left));
         expect(inicio.left, lessThan(cuenta.left));
       }
+      expect(find.byIcon(Icons.person_outline), findsOneWidget);
 
       final altas = find.byKey(const ValueKey('admin-nav-altas'));
       expect(tester.widget<Semantics>(altas).properties.selected, isTrue);
@@ -74,7 +78,7 @@ void main() {
 
       expect(destino, SeccionAdmin.altaConsultorios);
       expect(consultorios, findsNothing);
-      expect(find.text('admin'), findsOneWidget);
+      expect(find.text('Administrador'), findsOneWidget);
       await tester.tap(find.byTooltip('Cerrar sesión'));
       expect(cerroSesion, isTrue);
       expect(tester.takeException(), isNull);
@@ -98,6 +102,7 @@ void main() {
           ),
         ),
       );
+      expect(find.byKey(const ValueKey('medisync-logo')), findsOneWidget);
 
       if (ancho < AppTheme.anchoNavegacionExtendida) {
         await tester.tap(find.byTooltip('Abrir navegación'));
@@ -167,6 +172,7 @@ void main() {
           ),
         ),
       );
+      expect(find.byKey(const ValueKey('medisync-logo')), findsOneWidget);
 
       if (ancho < AppTheme.anchoNavegacionExtendida) {
         await tester.tap(find.byTooltip('Abrir navegación'));
@@ -234,6 +240,7 @@ void main() {
           ),
         ),
       );
+      expect(find.byKey(const ValueKey('medisync-logo')), findsOneWidget);
 
       if (ancho < AppTheme.anchoNavegacionExtendida) {
         await tester.tap(find.byTooltip('Abrir navegación'));
@@ -295,6 +302,7 @@ void main() {
         );
 
         expect(find.byType(NavbarPublica), findsOneWidget);
+        expect(find.byKey(const ValueKey('medisync-logo')), findsOneWidget);
         expect(find.byType(NavbarAdmin), findsNothing);
         expect(find.text('Novedades'), findsOneWidget);
         expect(find.text('Iniciar sesión').hitTestable(), findsOneWidget);

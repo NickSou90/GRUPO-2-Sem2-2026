@@ -33,7 +33,7 @@ La estrategia web sigue usando `#`, por ejemplo
 ## Qué pasa al seleccionar una sección
 
 1. La tarjeta o el menú llama a `context.goNamed(seccion.ruta.name)`.
-2. `lib/routing/rutas_admin.dart` resuelve la URL y construye la vista.
+2. `lib/routing/rutas_roles.dart` resuelve la URL y construye la vista.
 3. `AdminShell` recibe la sección resuelta por el router y marca el menú.
 4. Las páginas `NoTransitionPage` reemplazan el contenido sin animaciones.
 
@@ -58,12 +58,12 @@ se obtienen quitando las transiciones de las rutas administrativas.
 - `navegacion/admin_shell.dart`: barra compartida y regreso al inicio público.
 - `inicio/inicio_admin_view.dart`: tarjetas de acceso a los módulos.
 - `componentes_admin/seccion_admin_view.dart`: presentación mínima compartida.
-- `lib/routing/rutas_admin.dart`: registro de vistas y páginas sin transición.
+- `lib/routing/rutas_roles.dart`: registro de vistas y páginas sin transición para todos los roles.
 - `previews.dart`: vistas previas interactivas para móvil y escritorio.
 
 Para agregar un módulo: definir su destino en `RutaApp`, agregar su metadata a
 `SeccionAdmin`, crear la vista stateless y agregar el caso de `_vistaAdmin` en
-`rutas_admin.dart`. La tarjeta aparece automáticamente. En `NavbarAdmin`,
+`rutas_roles.dart`. La tarjeta aparece automáticamente. En `NavbarAdmin`,
 agregar la opción a `_altas` si es un alta o a `_opciones` si es un acceso directo.
 
 ## Verificación

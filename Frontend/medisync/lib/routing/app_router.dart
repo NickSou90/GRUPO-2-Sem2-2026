@@ -4,7 +4,6 @@ import 'package:go_router/go_router.dart';
 import '../ui/compartidas/inicio/inicio_view.dart';
 import '../ui/compartidas/novedades/novedades_view_model.dart';
 import 'ruta_app.dart';
-import 'rutas_admin.dart';
 import 'rutas_roles.dart';
 
 GoRouter crearAppRouter({

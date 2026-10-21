@@ -5,6 +5,7 @@ import 'package:medisync/routing/ruta_app.dart';
 import 'package:medisync/ui/estilos/app_theme.dart';
 import 'package:medisync/ui/funcionario/componentes/navbar_funcionario.dart';
 import 'package:medisync/ui/medico/componentes/navbar_medico.dart';
+import 'package:medisync/ui/medico/registrar_consulta_medica/registrar_consulta_medica_view.dart';
 import 'package:medisync/ui/paciente/componentes/navbar_paciente.dart';
 
 void main() {
@@ -130,4 +131,24 @@ void main() {
       expect(tester.takeException(), isNull);
     });
   }
+
+  testWidgets(
+    'Registrar consulta muestra su vista dentro de la navegación médica',
+    (tester) async {
+      final router = crearAppRouter(
+        ubicacionInicial: RutaApp.medicoRegistrarConsulta.path,
+      );
+      addTearDown(router.dispose);
+      await tester.pumpWidget(
+        MaterialApp.router(theme: AppTheme.claro, routerConfig: router),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.byType(RegistrarConsultaMedicaView), findsOneWidget);
+      expect(find.byType(NavbarMedico), findsOneWidget);
+      expect(find.text('Registrar datos de consulta médica'), findsOneWidget);
+      expect(find.byType(Scaffold), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    },
+  );
 }
