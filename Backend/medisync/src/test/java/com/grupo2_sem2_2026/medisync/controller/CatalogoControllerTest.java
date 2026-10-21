@@ -34,22 +34,22 @@ class CatalogoControllerTest {
         Pageable pageable = Pageable.unpaged();
         EspecialidadFiltro filtro = new EspecialidadFiltro("cardio", true, DireccionOrden.DESC);
         EspecialidadDTO especialidad = new EspecialidadDTO(3L, "Cardiología", "Descripción", true);
-        when(catalogoService.listarEspecialidades("token", filtro, pageable))
+        when(catalogoService.listarEspecialidades(filtro, pageable))
                 .thenReturn(new PageImpl<>(List.of(especialidad)));
 
         var response = catalogoController.listarEspecialidades(
-                "Bearer token", "cardio", true, DireccionOrden.DESC, pageable
+                "cardio", true, DireccionOrden.DESC, pageable
         );
 
         assertEquals(HttpStatus.OK, response.getStatusCode());
         assertEquals(especialidad, response.getBody().contenido().getFirst());
-        verify(catalogoService).listarEspecialidades("token", filtro, pageable);
+        verify(catalogoService).listarEspecialidades(filtro, pageable);
     }
 
     @Test
     void patchPasaElTokenYElNuevoValorYDevuelveLaEspecialidad() {
         EspecialidadDTO especialidad = new EspecialidadDTO(3L, "Cardiología", "Descripción", true);
-        when(catalogoService.configurarPasePrevio("token", 3L, true)).thenReturn(especialidad);
+        when(catalogoService.configurarPasePrevio("Bearer token", 3L, true)).thenReturn(especialidad);
 
         var response = catalogoController.configurarPasePrevio(
                 "Bearer token", 3L, new ConfigurarPasePrevioRequest(true)
@@ -57,20 +57,20 @@ class CatalogoControllerTest {
 
         assertEquals(HttpStatus.OK, response.getStatusCode());
         assertEquals(especialidad, response.getBody());
-        verify(catalogoService).configurarPasePrevio("token", 3L, true);
+        verify(catalogoService).configurarPasePrevio("Bearer token", 3L, true);
     }
 
     @Test
-    void patchAceptaTokenSinPrefijoBearerYPermiteDesactivarElPasePrevio() {
+    void patchPasaElHeaderCompletoYPermiteDesactivarElPasePrevio() {
         EspecialidadDTO especialidad = new EspecialidadDTO(3L, "Cardiología", "Descripción", false);
-        when(catalogoService.configurarPasePrevio("token", 3L, false)).thenReturn(especialidad);
+        when(catalogoService.configurarPasePrevio("Bearer token", 3L, false)).thenReturn(especialidad);
 
         var response = catalogoController.configurarPasePrevio(
-                "token", 3L, new ConfigurarPasePrevioRequest(false)
+                "Bearer token", 3L, new ConfigurarPasePrevioRequest(false)
         );
 
         assertEquals(HttpStatus.OK, response.getStatusCode());
         assertEquals(especialidad, response.getBody());
-        verify(catalogoService).configurarPasePrevio("token", 3L, false);
+        verify(catalogoService).configurarPasePrevio("Bearer token", 3L, false);
     }
 }

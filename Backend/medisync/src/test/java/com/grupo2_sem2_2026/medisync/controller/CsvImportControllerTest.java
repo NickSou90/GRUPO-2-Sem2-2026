@@ -36,7 +36,7 @@ class CsvImportControllerTest {
 
     @Test
     void exponeFormatosCsvEnElOrdenAcordadoSoloAlAdministrador() {
-        when(authService.validarSesion("token")).thenReturn(sesionAdministrador());
+        when(authService.validarSesion("Bearer token")).thenReturn(sesionAdministrador());
 
         var response = csvImportController.listarFormatos("Bearer token");
 
@@ -50,7 +50,7 @@ class CsvImportControllerTest {
 
     @Test
     void rechazaLaImportacionSiElActorNoEsAdministrador() {
-        when(authService.validarSesion("token"))
+        when(authService.validarSesion("Bearer token"))
                 .thenReturn(new SesionDTO("token", null, "10", null, null, Perfil.FUNCIONARIO));
         MockMultipartFile archivo = new MockMultipartFile(
                 "archivo", "especialidades.csv", "text/csv", "nombre,descripcion,requierePase".getBytes()
@@ -64,7 +64,7 @@ class CsvImportControllerTest {
 
     @Test
     void importaConsultoriosYDevuelveElReporte() {
-        when(authService.validarSesion("token")).thenReturn(sesionAdministrador());
+        when(authService.validarSesion("Bearer token")).thenReturn(sesionAdministrador());
         MockMultipartFile archivo = new MockMultipartFile(
                 "archivo", "consultorios.csv", "text/csv", "numero,piso\n12,3".getBytes()
         );

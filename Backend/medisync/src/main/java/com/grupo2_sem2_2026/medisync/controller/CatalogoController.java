@@ -69,15 +69,13 @@ public class CatalogoController {
      */
     @GetMapping("/especialidades")
     public ResponseEntity<PagedResponse<EspecialidadDTO>> listarEspecialidades(
-            @RequestHeader(HttpHeaders.AUTHORIZATION) String authorization,
             @RequestParam(required = false) String nombre,
             @RequestParam(required = false) Boolean requierePase,
             @RequestParam(required = false) DireccionOrden orden,
             Pageable pageable
     ) {
-        String token = extraerToken(authorization);
         EspecialidadFiltro filtro = new EspecialidadFiltro(nombre, requierePase, orden);
-        Page<EspecialidadDTO> pagina = catalogoService.listarEspecialidades(token, filtro, pageable);
+        Page<EspecialidadDTO> pagina = catalogoService.listarEspecialidades(filtro, pageable);
 
         PagedResponse<EspecialidadDTO> response = new PagedResponse<>(
                 pagina.getContent(),
@@ -99,9 +97,8 @@ public class CatalogoController {
             @PathVariable Long id,
             @RequestBody ConfigurarPasePrevioRequest request
     ) {
-        String token = extraerToken(authorization);
         Boolean requierePase = request == null ? null : request.requierePase();
-        return ResponseEntity.ok(catalogoService.configurarPasePrevio(token, id, requierePase));
+        return ResponseEntity.ok(catalogoService.configurarPasePrevio(authorization, id, requierePase));
     }
 
     /**
@@ -172,11 +169,5 @@ public class CatalogoController {
         ProblemDetail problem = ProblemDetail.forStatusAndDetail(status, detail);
         problem.setTitle(title);
         return ResponseEntity.status(status).body(problem);
-    }
-
-    private String extraerToken(String authorization) {
-        return authorization.regionMatches(true, 0, "Bearer ", 0, 7)
-                ? authorization.substring(7).trim()
-                : authorization.trim();
     }
 }

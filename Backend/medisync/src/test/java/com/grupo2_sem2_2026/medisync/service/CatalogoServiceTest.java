@@ -275,30 +275,18 @@ class CatalogoServiceTest {
     }
 
     @Test
-    void listaEspecialidadesConSuIndicadorDePaseParaElAdministrador() {
+    void listaEspecialidadesConSuIndicadorDePaseSinExigirPerfilAdministrador() {
         Especialidad especialidad = especialidad();
-        when(authService.validarSesion("token")).thenReturn(sesionAdministrador());
         when(especialidadRepository.buscar(null, null, Pageable.unpaged(Sort.by(Sort.Direction.ASC, "nombre"))))
                 .thenReturn(new PageImpl<>(List.of(especialidad)));
 
         var response = catalogoService.listarEspecialidades(
-                "token", new EspecialidadFiltro(null, null, DireccionOrden.ASC), Pageable.unpaged()
+                new EspecialidadFiltro(null, null, DireccionOrden.ASC), Pageable.unpaged()
         );
 
         assertEquals(1, response.getTotalElements());
         assertEquals(new EspecialidadDTO(3L, "Cardiología", "Descripción", false), response.getContent().getFirst());
-    }
-
-    @Test
-    void listadoDeEspecialidadesRechazaUsuariosQueNoSonAdministradores() {
-        when(authService.validarSesion("token"))
-                .thenReturn(new SesionDTO("token", null, "42", null, null, Perfil.FUNCIONARIO));
-
-        assertThrows(AccesoNoAutorizadoException.class, () -> catalogoService.listarEspecialidades(
-                "token", null, Pageable.unpaged()
-        ));
-
-        verify(especialidadRepository, never()).buscar(any(), any(), any(Pageable.class));
+        verifyNoInteractions(authService);
     }
 
     private Especialidad especialidad() {

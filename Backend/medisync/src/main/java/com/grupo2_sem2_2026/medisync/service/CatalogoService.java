@@ -151,17 +151,6 @@ public class CatalogoService {
      *  e indicación de pase, con ordenamiento y paginación. */
     @Transactional(readOnly = true)
     public Page<EspecialidadDTO> listarEspecialidades(EspecialidadFiltro filtro, Pageable pageable) {
-        return buscarEspecialidades(filtro, pageable);
-    }
-
-    /** Listado de especialidades para el CU 3.5, disponible al administrador autenticado. */
-    @Transactional(readOnly = true)
-    public Page<EspecialidadDTO> listarEspecialidades(String token, EspecialidadFiltro filtro, Pageable pageable) {
-        validarAdministrador(token);
-        return buscarEspecialidades(filtro, pageable);
-    }
-
-    private Page<EspecialidadDTO> buscarEspecialidades(EspecialidadFiltro filtro, Pageable pageable) {
         EspecialidadFiltro criterios = filtro == null ? new EspecialidadFiltro(null, null, null) : filtro;
         String nombre = criterios.nombre() == null || criterios.nombre().isBlank()
                 ? null
@@ -186,7 +175,7 @@ public class CatalogoService {
         SesionDTO sesion = authService.validarSesion(token);
         if (sesion == null || sesion.perfil() != Perfil.ADMINISTRADOR) {
             throw new AccesoNoAutorizadoException(
-                    "Solo un administrador puede consultar o configurar especialidades."
+                    "Solo un administrador puede configurar el pase previo de una especialidad."
             );
         }
     }
