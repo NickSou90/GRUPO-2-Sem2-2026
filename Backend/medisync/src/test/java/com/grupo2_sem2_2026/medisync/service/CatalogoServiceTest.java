@@ -49,9 +49,6 @@ import static org.mockito.Mockito.when;
 class CatalogoServiceTest {
 
     @Mock
-    private AuthService authService;
-
-    @Mock
     private EspecialidadRepository especialidadRepository;
 
     @Mock
@@ -229,11 +226,10 @@ class CatalogoServiceTest {
     @Test
     void configuraPasePrevioYDevuelveLaEspecialidadActualizada() {
         Especialidad especialidad = especialidad();
-        when(authService.validarSesion("token")).thenReturn(sesionAdministrador());
         when(especialidadRepository.bloquearPorId(3L)).thenReturn(Optional.of(especialidad));
         when(especialidadRepository.save(especialidad)).thenReturn(especialidad);
 
-        EspecialidadDTO response = catalogoService.configurarPasePrevio("token", 3L, true);
+        EspecialidadDTO response = catalogoService.configurarPasePrevio(sesionAdministrador(), 3L, true);
 
         assertEquals(new EspecialidadDTO(3L, "Cardiología", "Descripción", true), response);
         assertEquals(true, especialidad.isRequierePase());
@@ -242,11 +238,10 @@ class CatalogoServiceTest {
 
     @Test
     void rechazaCambiosDeUsuariosQueNoSonAdministradores() {
-        when(authService.validarSesion("token"))
-                .thenReturn(new SesionDTO("token", null, "42", null, null, Perfil.FUNCIONARIO));
+        SesionDTO sesion = new SesionDTO("token", null, "42", null, null, Perfil.FUNCIONARIO);
 
         assertThrows(AccesoNoAutorizadoException.class,
-                () -> catalogoService.configurarPasePrevio("token", 3L, true));
+                () -> catalogoService.configurarPasePrevio(sesion, 3L, true));
 
         verify(especialidadRepository, never()).bloquearPorId(3L);
         verify(especialidadRepository, never()).save(any(Especialidad.class));
@@ -254,10 +249,9 @@ class CatalogoServiceTest {
 
     @Test
     void rechazaUnValorDePasePrevioAusenteSinModificarLaEspecialidad() {
-        when(authService.validarSesion("token")).thenReturn(sesionAdministrador());
 
         assertThrows(DatosInvalidosException.class,
-                () -> catalogoService.configurarPasePrevio("token", 3L, null));
+                () -> catalogoService.configurarPasePrevio(sesionAdministrador(), 3L, null));
 
         verify(especialidadRepository, never()).bloquearPorId(3L);
         verify(especialidadRepository, never()).save(any(Especialidad.class));
@@ -265,11 +259,10 @@ class CatalogoServiceTest {
 
     @Test
     void informaCuandoLaEspecialidadNoExiste() {
-        when(authService.validarSesion("token")).thenReturn(sesionAdministrador());
         when(especialidadRepository.bloquearPorId(3L)).thenReturn(Optional.empty());
 
         assertThrows(EspecialidadInexistenteException.class,
-                () -> catalogoService.configurarPasePrevio("token", 3L, true));
+                () -> catalogoService.configurarPasePrevio(sesionAdministrador(), 3L, true));
 
         verify(especialidadRepository, never()).save(any(Especialidad.class));
     }
@@ -286,7 +279,6 @@ class CatalogoServiceTest {
 
         assertEquals(1, response.getTotalElements());
         assertEquals(new EspecialidadDTO(3L, "Cardiología", "Descripción", false), response.getContent().getFirst());
-        verifyNoInteractions(authService);
     }
 
     private Especialidad especialidad() {

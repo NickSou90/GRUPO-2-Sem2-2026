@@ -6,8 +6,10 @@ import com.grupo2_sem2_2026.medisync.dto.PerfilDTO;
 import com.grupo2_sem2_2026.medisync.dto.RegistroPacienteRequest;
 import com.grupo2_sem2_2026.medisync.dto.RegistroPacienteResponse;
 import com.grupo2_sem2_2026.medisync.dto.ReporteImportacionDTO;
+import com.grupo2_sem2_2026.medisync.dto.SesionDTO;
 import com.grupo2_sem2_2026.medisync.dto.UsuarioDTO;
 import com.grupo2_sem2_2026.medisync.dto.UsuarioFiltro;
+import com.grupo2_sem2_2026.medisync.exception.AccesoNoAutorizadoException;
 import com.grupo2_sem2_2026.medisync.exception.CorreoFueraDeDominioException;
 import com.grupo2_sem2_2026.medisync.exception.CuentaYaRegistradaException;
 import com.grupo2_sem2_2026.medisync.exception.DatosInvalidosException;
@@ -79,54 +81,25 @@ public class UsuarioService {
 
     /** Soporte RF-05 — datos del perfil del usuario autenticado (precarga del formulario). */
     @Transactional(readOnly = true)
-    public PerfilDTO obtenerPerfil(String token) {
-        // En Sprint 1, resolvemos el usuario vía stub o token
-        Usuario usuario = usuarioRepository.findAll().stream()
-                .filter(Usuario::isActivo)
-                .findFirst()
-                .orElse(null);
-
-        if (usuario == null) {
-            return new PerfilDTO("Lucía", "Pérez", "lucia.perez@institucion.uy", "+598 99 123 456", "Av. Rivera 1200", Genero.FEMENINO);
-        }
-
-        Genero gen = null;
-        if (usuario.getGenero() != null) {
-            try {
-                gen = Genero.valueOf(usuario.getGenero().toUpperCase());
-            } catch (IllegalArgumentException ignored) {}
-        }
-
-        return new PerfilDTO(
-                usuario.getNombre(),
-                usuario.getApellido(),
-                usuario.getCorreo(),
-                usuario.getTelefono(),
-                usuario.getDomicilio(),
-                gen
-        );
+    public PerfilDTO obtenerPerfil(SesionDTO sesion) {
+        return aPerfilDTO(usuarioDeLaSesion(sesion));
     }
 
     /**
-     * RF-05 — Editar datos personales del perfil; nunca modifica credenciales.
+     * RF-05 — Editar datos personales del perfil propio; nunca modifica credenciales.
+     *
+     * @param usuarioId id del perfil a editar ({@code PUT /api/usuarios/{id}}); debe ser el de la sesión
+     * @throws AccesoNoAutorizadoException el perfil no es el del usuario autenticado
      */
     @Transactional
-    public PerfilDTO editarPerfil(String token, EditarPerfilRequest request) {
+    public PerfilDTO editarPerfil(SesionDTO sesion, Long usuarioId, EditarPerfilRequest request) {
         if (request == null) {
             throw new DatosInvalidosException("Los datos de perfil no pueden ser nulos.");
         }
-
-        Usuario usuario = usuarioRepository.findAll().stream()
-                .filter(Usuario::isActivo)
-                .findFirst()
-                .orElseGet(() -> {
-                    Funcionario f = new Funcionario();
-                    f.setNombre("Lucía");
-                    f.setApellido("Pérez");
-                    f.setCorreo("lucia.perez@institucion.uy");
-                    f.setDni("45678901");
-                    return f;
-                });
+        Usuario usuario = usuarioDeLaSesion(sesion);
+        if (!usuario.getId().equals(usuarioId)) {
+            throw new AccesoNoAutorizadoException("Solo puede editar su propio perfil.");
+        }
 
         if (request.telefono() != null) {
             usuario.setTelefono(request.telefono().trim());
@@ -137,19 +110,36 @@ public class UsuarioService {
         if (request.genero() != null) {
             usuario.setGenero(request.genero().name());
         }
+        return aPerfilDTO(usuarioRepository.save(usuario));
+    }
 
-        if (usuario.getId() != null) {
-            usuarioRepository.save(usuario);
+    private Usuario usuarioDeLaSesion(SesionDTO sesion) {
+        Long id;
+        try {
+            id = Long.valueOf(sesion.usuarioId());
+        } catch (NumberFormatException | NullPointerException sinId) {
+            throw new AccesoNoAutorizadoException("La sesión no identifica un usuario válido.");
         }
+        return usuarioRepository.findById(id)
+                .orElseThrow(() -> new UsuarioInexistenteException("El usuario de la sesión no existe."));
+    }
 
-        Genero gen = request.genero();
+    private PerfilDTO aPerfilDTO(Usuario usuario) {
+        Genero genero = null;
+        if (usuario.getGenero() != null) {
+            try {
+                genero = Genero.valueOf(usuario.getGenero().toUpperCase());
+            } catch (IllegalArgumentException generoDesconocido) {
+                genero = null;
+            }
+        }
         return new PerfilDTO(
                 usuario.getNombre(),
                 usuario.getApellido(),
                 usuario.getCorreo(),
                 usuario.getTelefono(),
                 usuario.getDomicilio(),
-                gen
+                genero
         );
     }
 

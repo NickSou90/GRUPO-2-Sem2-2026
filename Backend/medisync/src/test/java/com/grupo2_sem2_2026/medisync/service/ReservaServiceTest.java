@@ -7,7 +7,6 @@ import com.grupo2_sem2_2026.medisync.exception.CapacidadTurnoAgotadaException;
 import com.grupo2_sem2_2026.medisync.exception.DatosInvalidosException;
 import com.grupo2_sem2_2026.medisync.exception.PaseRequeridoException;
 import com.grupo2_sem2_2026.medisync.exception.ReservaNoPermitidaException;
-import com.grupo2_sem2_2026.medisync.exception.TokenInvalidoException;
 import com.grupo2_sem2_2026.medisync.exception.TurnoInexistenteException;
 import com.grupo2_sem2_2026.medisync.model.DiaSemana;
 import com.grupo2_sem2_2026.medisync.model.Especialidad;
@@ -52,9 +51,6 @@ class ReservaServiceTest {
             LocalDate.now(ZoneId.of("America/Montevideo")).plusWeeks(1);
 
     @Mock
-    private AuthService authService;
-
-    @Mock
     private UsuarioRepository usuarioRepository;
 
     @Mock
@@ -73,7 +69,6 @@ class ReservaServiceTest {
     void reservaConCupoAsignaNumeroYEstado() {
         Paciente paciente = pacienteAutenticado();
         TurnoSemanal turno = turno(4, false);
-        when(authService.validarSesion("token")).thenReturn(sesionPaciente());
         when(usuarioRepository.findById(42L)).thenReturn(Optional.of(paciente));
         when(reservaRepository.bloquearTurnoParaReserva(18L)).thenReturn(Optional.of(turno));
         when(especialidadRepository.bloquearPorId(3L)).thenReturn(Optional.of(turno.getEspecialidad()));
@@ -86,7 +81,7 @@ class ReservaServiceTest {
         });
 
         ReservaDTO response = reservaService.reservarOrden(
-                "token", new ReservaRequest(18L, FECHA_RESERVA)
+                sesionPaciente(), new ReservaRequest(18L, FECHA_RESERVA)
         );
 
         ArgumentCaptor<ReservaOrden> reservaCaptor = ArgumentCaptor.forClass(ReservaOrden.class);
@@ -109,14 +104,13 @@ class ReservaServiceTest {
     @Test
     void noGuardaReservaCuandoElCupoEstaAgotado() {
         TurnoSemanal turno = turno(3, false);
-        when(authService.validarSesion("token")).thenReturn(sesionPaciente());
         when(usuarioRepository.findById(42L)).thenReturn(Optional.of(pacienteAutenticado()));
         when(reservaRepository.bloquearTurnoParaReserva(18L)).thenReturn(Optional.of(turno));
         when(especialidadRepository.bloquearPorId(3L)).thenReturn(Optional.of(turno.getEspecialidad()));
         when(reservaRepository.contarReservasActivas(18L, FECHA_RESERVA)).thenReturn(3L);
 
         assertThrows(CapacidadTurnoAgotadaException.class, () -> reservaService.reservarOrden(
-                "token", new ReservaRequest(18L, FECHA_RESERVA)
+                sesionPaciente(), new ReservaRequest(18L, FECHA_RESERVA)
         ));
 
         verify(reservaRepository, never()).save(any(ReservaOrden.class));
@@ -124,7 +118,6 @@ class ReservaServiceTest {
 
     @Test
     void requierePaseVigenteAntesDePersistirReserva() {
-        when(authService.validarSesion("token")).thenReturn(sesionPaciente());
         when(usuarioRepository.findById(42L)).thenReturn(Optional.of(pacienteAutenticado()));
         TurnoSemanal turno = turno(3, true);
         when(reservaRepository.bloquearTurnoParaReserva(18L)).thenReturn(Optional.of(turno));
@@ -133,7 +126,7 @@ class ReservaServiceTest {
         when(paseRepository.buscarPaseHabilitado(42L, 3L, FECHA_RESERVA)).thenReturn(Optional.empty());
 
         assertThrows(PaseRequeridoException.class, () -> reservaService.reservarOrden(
-                "token", new ReservaRequest(18L, FECHA_RESERVA)
+                sesionPaciente(), new ReservaRequest(18L, FECHA_RESERVA)
         ));
 
         verify(reservaRepository, never()).save(any(ReservaOrden.class));
@@ -147,7 +140,6 @@ class ReservaServiceTest {
         pase.setId(55L);
         pase.setEstado(EstadoPase.HABILITADO);
         TurnoSemanal turno = turno(3, true);
-        when(authService.validarSesion("token")).thenReturn(sesionPaciente());
         when(usuarioRepository.findById(42L)).thenReturn(Optional.of(paciente));
         when(reservaRepository.bloquearTurnoParaReserva(18L)).thenReturn(Optional.of(turno));
         when(especialidadRepository.bloquearPorId(3L)).thenReturn(Optional.of(turno.getEspecialidad()));
@@ -162,7 +154,7 @@ class ReservaServiceTest {
             return reserva;
         });
 
-        reservaService.reservarOrden("token", new ReservaRequest(18L, FECHA_RESERVA));
+        reservaService.reservarOrden(sesionPaciente(), new ReservaRequest(18L, FECHA_RESERVA));
 
         assertEquals(EstadoPase.EN_USO, pase.getEstado());
         verify(paseRepository).save(pase);
@@ -173,11 +165,10 @@ class ReservaServiceTest {
 
     @Test
     void rechazaSesionQueNoPerteneceAPaciente() {
-        when(authService.validarSesion("token"))
-                .thenReturn(new SesionDTO("token", null, "42", null, null, Perfil.MEDICO));
+        SesionDTO sesion = new SesionDTO("token", null, "42", null, null, Perfil.MEDICO);
 
         assertThrows(ReservaNoPermitidaException.class, () -> reservaService.reservarOrden(
-                "token", new ReservaRequest(18L, FECHA_RESERVA)
+                sesion, new ReservaRequest(18L, FECHA_RESERVA)
         ));
 
         verify(reservaRepository, never()).bloquearTurnoParaReserva(18L);
@@ -185,29 +176,18 @@ class ReservaServiceTest {
 
     @Test
     void rechazaRequestNuloSinValidarSesion() {
-        assertThrows(DatosInvalidosException.class, () -> reservaService.reservarOrden("token", null));
+        assertThrows(DatosInvalidosException.class, () -> reservaService.reservarOrden(sesionPaciente(), null));
 
-        verifyNoInteractions(authService, usuarioRepository, reservaRepository, paseRepository);
+        verifyNoInteractions(usuarioRepository, reservaRepository, paseRepository);
     }
 
     @Test
     void rechazaTurnoOFechaNulosAntesDeValidarSesion() {
         assertThrows(DatosInvalidosException.class, () -> reservaService.reservarOrden(
-                "token", new ReservaRequest(null, FECHA_RESERVA)
+                sesionPaciente(), new ReservaRequest(null, FECHA_RESERVA)
         ));
         assertThrows(DatosInvalidosException.class, () -> reservaService.reservarOrden(
-                "token", new ReservaRequest(18L, null)
-        ));
-
-        verifyNoInteractions(authService, usuarioRepository, reservaRepository, paseRepository);
-    }
-
-    @Test
-    void propagaFallaDeValidacionDelToken() {
-        when(authService.validarSesion("token")).thenThrow(new TokenInvalidoException("Token inválido"));
-
-        assertThrows(TokenInvalidoException.class, () -> reservaService.reservarOrden(
-                "token", new ReservaRequest(18L, FECHA_RESERVA)
+                sesionPaciente(), new ReservaRequest(18L, null)
         ));
 
         verifyNoInteractions(usuarioRepository, reservaRepository, paseRepository);
@@ -215,10 +195,9 @@ class ReservaServiceTest {
 
     @Test
     void rechazaSesionNula() {
-        when(authService.validarSesion("token")).thenReturn(null);
 
         assertThrows(ReservaNoPermitidaException.class, () -> reservaService.reservarOrden(
-                "token", new ReservaRequest(18L, FECHA_RESERVA)
+                null, new ReservaRequest(18L, FECHA_RESERVA)
         ));
 
         verifyNoInteractions(usuarioRepository, reservaRepository, paseRepository);
@@ -226,11 +205,10 @@ class ReservaServiceTest {
 
     @Test
     void rechazaSesionConIdentificadorNoNumerico() {
-        when(authService.validarSesion("token"))
-                .thenReturn(new SesionDTO("token", null, "uid-no-numerico", null, null, Perfil.PACIENTE));
+        SesionDTO sesion = new SesionDTO("token", null, "uid-no-numerico", null, null, Perfil.PACIENTE);
 
         assertThrows(ReservaNoPermitidaException.class, () -> reservaService.reservarOrden(
-                "token", new ReservaRequest(18L, FECHA_RESERVA)
+                sesion, new ReservaRequest(18L, FECHA_RESERVA)
         ));
 
         verifyNoInteractions(usuarioRepository, reservaRepository, paseRepository);
@@ -238,11 +216,10 @@ class ReservaServiceTest {
 
     @Test
     void rechazaSesionSinUsuarioLocal() {
-        when(authService.validarSesion("token")).thenReturn(sesionPaciente());
         when(usuarioRepository.findById(42L)).thenReturn(Optional.empty());
 
         assertThrows(ReservaNoPermitidaException.class, () -> reservaService.reservarOrden(
-                "token", new ReservaRequest(18L, FECHA_RESERVA)
+                sesionPaciente(), new ReservaRequest(18L, FECHA_RESERVA)
         ));
 
         verifyNoInteractions(reservaRepository, paseRepository);
@@ -250,11 +227,10 @@ class ReservaServiceTest {
 
     @Test
     void rechazaUsuarioLocalQueNoEsPaciente() {
-        when(authService.validarSesion("token")).thenReturn(sesionPaciente());
         when(usuarioRepository.findById(42L)).thenReturn(Optional.of(new Usuario()));
 
         assertThrows(ReservaNoPermitidaException.class, () -> reservaService.reservarOrden(
-                "token", new ReservaRequest(18L, FECHA_RESERVA)
+                sesionPaciente(), new ReservaRequest(18L, FECHA_RESERVA)
         ));
 
         verifyNoInteractions(reservaRepository, paseRepository);
@@ -273,12 +249,11 @@ class ReservaServiceTest {
 
     @Test
     void rechazaTurnoInexistente() {
-        when(authService.validarSesion("token")).thenReturn(sesionPaciente());
         when(usuarioRepository.findById(42L)).thenReturn(Optional.of(pacienteAutenticado()));
         when(reservaRepository.bloquearTurnoParaReserva(18L)).thenReturn(Optional.empty());
 
         assertThrows(TurnoInexistenteException.class, () -> reservaService.reservarOrden(
-                "token", new ReservaRequest(18L, FECHA_RESERVA)
+                sesionPaciente(), new ReservaRequest(18L, FECHA_RESERVA)
         ));
 
         verify(reservaRepository, never()).contarReservasActivas(18L, FECHA_RESERVA);
@@ -289,10 +264,10 @@ class ReservaServiceTest {
         prepararPacienteYTurno(turno(3, false));
 
         assertThrows(TurnoInexistenteException.class, () -> reservaService.reservarOrden(
-                "token", new ReservaRequest(18L, FECHA_RESERVA.minusDays(1))
+                sesionPaciente(), new ReservaRequest(18L, FECHA_RESERVA.minusDays(1))
         ));
         assertThrows(TurnoInexistenteException.class, () -> reservaService.reservarOrden(
-                "token", new ReservaRequest(18L, FECHA_RESERVA.plusDays(1))
+                sesionPaciente(), new ReservaRequest(18L, FECHA_RESERVA.plusDays(1))
         ));
 
         verify(reservaRepository, never()).contarReservasActivas(18L, FECHA_RESERVA);
@@ -306,7 +281,7 @@ class ReservaServiceTest {
         prepararPacienteYTurno(suspendido);
 
         assertThrows(TurnoInexistenteException.class, () -> reservaService.reservarOrden(
-                "token", new ReservaRequest(18L, FECHA_RESERVA)
+                sesionPaciente(), new ReservaRequest(18L, FECHA_RESERVA)
         ));
         verify(reservaRepository, never()).contarReservasActivas(18L, FECHA_RESERVA);
 
@@ -314,7 +289,7 @@ class ReservaServiceTest {
         porSuspender.setFechaSuspension(FECHA_RESERVA);
         prepararPacienteYTurno(porSuspender);
         assertThrows(TurnoInexistenteException.class, () -> reservaService.reservarOrden(
-                "token", new ReservaRequest(18L, FECHA_RESERVA)
+                sesionPaciente(), new ReservaRequest(18L, FECHA_RESERVA)
         ));
     }
 
@@ -334,7 +309,7 @@ class ReservaServiceTest {
         });
 
         ReservaDTO response = reservaService.reservarOrden(
-                "token", new ReservaRequest(18L, FECHA_RESERVA)
+                sesionPaciente(), new ReservaRequest(18L, FECHA_RESERVA)
         );
 
         assertEquals(EstadoReserva.RESERVADO, response.estado());
@@ -348,14 +323,14 @@ class ReservaServiceTest {
         prepararPacienteYTurno(sinMedico);
 
         assertThrows(TurnoInexistenteException.class, () -> reservaService.reservarOrden(
-                "token", new ReservaRequest(18L, FECHA_RESERVA)
+                sesionPaciente(), new ReservaRequest(18L, FECHA_RESERVA)
         ));
 
         TurnoSemanal sinEspecialidad = turno(3, false);
         sinEspecialidad.setEspecialidad(null);
         prepararPacienteYTurno(sinEspecialidad);
         assertThrows(TurnoInexistenteException.class, () -> reservaService.reservarOrden(
-                "token", new ReservaRequest(18L, FECHA_RESERVA)
+                sesionPaciente(), new ReservaRequest(18L, FECHA_RESERVA)
         ));
     }
 
@@ -372,7 +347,7 @@ class ReservaServiceTest {
             return reserva;
         });
 
-        reservaService.reservarOrden("token", new ReservaRequest(18L, FECHA_RESERVA));
+        reservaService.reservarOrden(sesionPaciente(), new ReservaRequest(18L, FECHA_RESERVA));
 
         verifyNoInteractions(paseRepository);
     }
@@ -390,8 +365,8 @@ class ReservaServiceTest {
             return reserva;
         });
 
-        ReservaDTO primera = reservaService.reservarOrden("token", new ReservaRequest(18L, FECHA_RESERVA));
-        ReservaDTO segunda = reservaService.reservarOrden("token", new ReservaRequest(18L, FECHA_RESERVA));
+        ReservaDTO primera = reservaService.reservarOrden(sesionPaciente(), new ReservaRequest(18L, FECHA_RESERVA));
+        ReservaDTO segunda = reservaService.reservarOrden(sesionPaciente(), new ReservaRequest(18L, FECHA_RESERVA));
 
         assertEquals(1L, primera.id());
         assertEquals(2L, segunda.id());
@@ -400,18 +375,16 @@ class ReservaServiceTest {
     }
 
     private void assertPacienteNoPuedeReservar(Paciente paciente) {
-        when(authService.validarSesion("token")).thenReturn(sesionPaciente());
         when(usuarioRepository.findById(42L)).thenReturn(Optional.of(paciente));
 
         assertThrows(ReservaNoPermitidaException.class, () -> reservaService.reservarOrden(
-                "token", new ReservaRequest(18L, FECHA_RESERVA)
+                sesionPaciente(), new ReservaRequest(18L, FECHA_RESERVA)
         ));
 
         verify(reservaRepository, never()).bloquearTurnoParaReserva(18L);
     }
 
     private void prepararPacienteYTurno(TurnoSemanal turno) {
-        when(authService.validarSesion("token")).thenReturn(sesionPaciente());
         when(usuarioRepository.findById(42L)).thenReturn(Optional.of(pacienteAutenticado()));
         when(reservaRepository.bloquearTurnoParaReserva(18L)).thenReturn(Optional.of(turno));
     }

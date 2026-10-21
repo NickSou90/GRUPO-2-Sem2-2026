@@ -50,13 +50,10 @@ import static org.mockito.Mockito.when;
 @ExtendWith(MockitoExtension.class)
 class TurnoServiceTest {
 
-    private static final String TOKEN = "token";
     private static final LocalDate FECHA_BASE = LocalDate.now(ZoneId.of("America/Montevideo"))
             .with(TemporalAdjusters.next(DayOfWeek.MONDAY))
             .plusWeeks(2);
 
-    @Mock
-    private AuthService authService;
     @Mock
     private CatalogoService catalogoService;
     @Mock
@@ -86,7 +83,7 @@ class TurnoServiceTest {
             return turno;
         });
 
-        TurnoDTO response = turnoService.darAltaTurno(TOKEN, requestAlta());
+        TurnoDTO response = turnoService.darAltaTurno(sesion(Perfil.FUNCIONARIO, 1L), requestAlta());
 
         assertEquals(51L, response.id());
         assertEquals(EstadoTurno.HABILITADO, response.estado());
@@ -108,7 +105,7 @@ class TurnoServiceTest {
                 LocalTime.of(9, 0), LocalTime.NOON)).thenReturn(List.of(new TurnoSemanal()));
 
         assertThrows(SolapamientoTurnoException.class,
-                () -> turnoService.darAltaTurno(TOKEN, requestAlta()));
+                () -> turnoService.darAltaTurno(sesion(Perfil.FUNCIONARIO, 1L), requestAlta()));
 
         verify(turnoRepository).buscarSolapadosPorConsultorio(
                 2L, DiaSemana.LUNES, LocalTime.of(9, 0), LocalTime.NOON
@@ -123,12 +120,12 @@ class TurnoServiceTest {
     void previewIncluyeReservasYPrimeraFechaLibre() {
         TurnoSemanal turno = turno(51L);
         ReservaOrden reserva = reserva(FECHA_BASE);
-        when(authService.validarSesion(TOKEN)).thenReturn(sesion(Perfil.FUNCIONARIO, 1L));
+        SesionDTO sesion = sesion(Perfil.FUNCIONARIO, 1L);
         when(turnoRepository.findById(51L)).thenReturn(Optional.of(turno));
         when(reservaRepository.buscarReservasConfirmadasPorTurno(51L)).thenReturn(List.of(reserva));
 
         PreviewSuspensionDTO preview = turnoService.previsualizarSuspension(
-                TOKEN, 51L, TipoSuspension.TEMPORAL
+                sesion, 51L, TipoSuspension.TEMPORAL
         );
 
         assertEquals(FECHA_BASE.plusWeeks(1), preview.fechaEntradaEnVigor());
@@ -141,12 +138,12 @@ class TurnoServiceTest {
     @Test
     void previewSinReservasProponeVigenciaInmediata() {
         TurnoSemanal turno = turno(51L);
-        when(authService.validarSesion(TOKEN)).thenReturn(sesion(Perfil.FUNCIONARIO, 1L));
+        SesionDTO sesion = sesion(Perfil.FUNCIONARIO, 1L);
         when(turnoRepository.findById(51L)).thenReturn(Optional.of(turno));
         when(reservaRepository.buscarReservasConfirmadasPorTurno(51L)).thenReturn(List.of());
 
         PreviewSuspensionDTO preview = turnoService.previsualizarSuspension(
-                TOKEN, 51L, TipoSuspension.PERMANENTE
+                sesion, 51L, TipoSuspension.PERMANENTE
         );
 
         assertEquals(LocalDate.now(ZoneId.of("America/Montevideo")), preview.fechaEntradaEnVigor());
@@ -156,7 +153,7 @@ class TurnoServiceTest {
     @Test
     void confirmacionRecalculaLaFechaYGuardaSuspensionTemporal() {
         TurnoSemanal turno = turno(51L);
-        when(authService.validarSesion(TOKEN)).thenReturn(sesion(Perfil.FUNCIONARIO, 1L));
+        SesionDTO sesion = sesion(Perfil.FUNCIONARIO, 1L);
         when(turnoRepository.findById(51L)).thenReturn(Optional.of(turno));
         when(reservaRepository.buscarReservasConfirmadasPorTurno(51L))
                 .thenReturn(List.of(reserva(FECHA_BASE)));
@@ -164,10 +161,10 @@ class TurnoServiceTest {
         when(turnoRepository.save(turno)).thenReturn(turno);
 
         PreviewSuspensionDTO preview = turnoService.previsualizarSuspension(
-                TOKEN, 51L, TipoSuspension.TEMPORAL
+                sesion, 51L, TipoSuspension.TEMPORAL
         );
         TurnoDTO response = turnoService.suspenderTurno(
-                TOKEN, new SuspenderTurnoRequest(
+                sesion, new SuspenderTurnoRequest(
                         51L, TipoSuspension.TEMPORAL, preview.fechaEntradaEnVigor(),
                         preview.huellaReservasConfirmadas()
                 )
@@ -181,17 +178,17 @@ class TurnoServiceTest {
     @Test
     void confirmacionRechazaFechaQueNoCoincideConLaRegla() {
         TurnoSemanal turno = turno(51L);
-        when(authService.validarSesion(TOKEN)).thenReturn(sesion(Perfil.FUNCIONARIO, 1L));
+        SesionDTO sesion = sesion(Perfil.FUNCIONARIO, 1L);
         when(turnoRepository.findById(51L)).thenReturn(Optional.of(turno));
         when(reservaRepository.buscarReservasConfirmadasPorTurno(51L))
                 .thenReturn(List.of(reserva(FECHA_BASE)));
         when(reservaRepository.bloquearTurnoParaReserva(51L)).thenReturn(Optional.of(turno));
         PreviewSuspensionDTO preview = turnoService.previsualizarSuspension(
-                TOKEN, 51L, TipoSuspension.PERMANENTE
+                sesion, 51L, TipoSuspension.PERMANENTE
         );
 
         assertThrows(DatosInvalidosException.class, () -> turnoService.suspenderTurno(
-                TOKEN, new SuspenderTurnoRequest(
+                sesion, new SuspenderTurnoRequest(
                         51L, TipoSuspension.PERMANENTE, FECHA_BASE, preview.huellaReservasConfirmadas()
                 )
         ));
@@ -205,18 +202,18 @@ class TurnoServiceTest {
         ReservaOrden reservaPreview = reserva(FECHA_BASE);
         ReservaOrden reservaActualizada = reserva(FECHA_BASE);
         reservaActualizada.setId(74L);
-        when(authService.validarSesion(TOKEN)).thenReturn(sesion(Perfil.FUNCIONARIO, 1L));
+        SesionDTO sesion = sesion(Perfil.FUNCIONARIO, 1L);
         when(turnoRepository.findById(51L)).thenReturn(Optional.of(turno));
         when(reservaRepository.bloquearTurnoParaReserva(51L)).thenReturn(Optional.of(turno));
         when(reservaRepository.buscarReservasConfirmadasPorTurno(51L))
                 .thenReturn(List.of(reservaPreview))
                 .thenReturn(List.of(reservaActualizada));
         PreviewSuspensionDTO preview = turnoService.previsualizarSuspension(
-                TOKEN, 51L, TipoSuspension.TEMPORAL
+                sesion, 51L, TipoSuspension.TEMPORAL
         );
 
         DatosInvalidosException exception = assertThrows(DatosInvalidosException.class,
-                () -> turnoService.suspenderTurno(TOKEN, new SuspenderTurnoRequest(
+                () -> turnoService.suspenderTurno(sesion, new SuspenderTurnoRequest(
                         51L, TipoSuspension.TEMPORAL, preview.fechaEntradaEnVigor(),
                         preview.huellaReservasConfirmadas()
                 )));
@@ -231,12 +228,12 @@ class TurnoServiceTest {
     @Test
     void funcionarioPuedeConsultarPacientesDelTurno() {
         TurnoSemanal turno = turno(51L);
-        when(authService.validarSesion(TOKEN)).thenReturn(sesion(Perfil.FUNCIONARIO, 1L));
+        SesionDTO sesion = sesion(Perfil.FUNCIONARIO, 1L);
         when(turnoRepository.findById(51L)).thenReturn(Optional.of(turno));
         when(reservaRepository.buscarReservasConfirmadasPorTurno(51L))
                 .thenReturn(List.of(reserva(FECHA_BASE)));
 
-        var pacientes = turnoService.listarPacientesDelTurno(TOKEN, 51L, FECHA_BASE);
+        var pacientes = turnoService.listarPacientesDelTurno(sesion, 51L, FECHA_BASE);
 
         assertEquals(1, pacientes.size());
         assertEquals(90L, pacientes.getFirst().pacienteId());
@@ -245,7 +242,7 @@ class TurnoServiceTest {
     @Test
     void habilitacionExcluyeElMismoTurnoDeLosDosChequeosDeConflicto() {
         TurnoSemanal turno = turno(51L);
-        when(authService.validarSesion(TOKEN)).thenReturn(sesion(Perfil.FUNCIONARIO, 1L));
+        SesionDTO sesion = sesion(Perfil.FUNCIONARIO, 1L);
         when(turnoRepository.findById(51L)).thenReturn(Optional.of(turno));
         when(turnoRepository.buscarSolapadosPorConsultorioExcluyendoTurno(
                 2L, DiaSemana.MARTES, LocalTime.of(10, 0), LocalTime.of(13, 0), 51L
@@ -256,7 +253,7 @@ class TurnoServiceTest {
         when(turnoRepository.save(turno)).thenReturn(turno);
 
         TurnoDTO response = turnoService.habilitarTurno(
-                TOKEN, 51L, new ModificacionTurnoRequest(
+                sesion, 51L, new ModificacionTurnoRequest(
                         DiaSemana.MARTES, LocalTime.of(10, 0), LocalTime.of(13, 0)
                 )
         );
@@ -272,7 +269,7 @@ class TurnoServiceTest {
     }
 
     private void prepararAlta() {
-        when(authService.validarSesion(TOKEN)).thenReturn(sesion(Perfil.FUNCIONARIO, 1L));
+        SesionDTO sesion = sesion(Perfil.FUNCIONARIO, 1L);
         when(usuarioRepository.findById(1L)).thenReturn(Optional.of(funcionario(1L)));
         when(usuarioRepository.findById(17L)).thenReturn(Optional.of(medico(17L)));
         Especialidad especialidad = new Especialidad();

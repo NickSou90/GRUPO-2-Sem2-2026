@@ -16,8 +16,6 @@ import com.grupo2_sem2_2026.medisync.dto.SesionDTO;
 import com.grupo2_sem2_2026.medisync.exception.CredencialesInvalidasException;
 import com.grupo2_sem2_2026.medisync.exception.CuentaNoActivadaException;
 import com.grupo2_sem2_2026.medisync.exception.FallaServicioAuthException;
-import com.grupo2_sem2_2026.medisync.exception.TokenExpiradoException;
-import com.grupo2_sem2_2026.medisync.exception.TokenInvalidoException;
 import com.nimbusds.jose.JOSEException;
 import com.nimbusds.jose.JWSAlgorithm;
 import com.nimbusds.jose.JWSHeader;
@@ -36,15 +34,18 @@ import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.security.oauth2.jose.jws.SignatureAlgorithm;
+import org.springframework.security.oauth2.jwt.BadJwtException;
 import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.security.oauth2.jwt.JwtValidationException;
 import org.springframework.security.oauth2.jwt.NimbusJwtDecoder;
 import org.springframework.test.web.client.MockRestServiceServer;
 import org.springframework.web.client.RestClient;
 
 /**
- * Tests de {@link SupabaseAuthIntegration} para el CU 1.1, sin red: los
- * tokens se firman con una clave RSA generada en el test y Supabase Auth se
- * reemplaza por {@link MockRestServiceServer}.
+ * Tests sin red del CU 1.1 y el RF-02: la verificación del JWT con las reglas
+ * de {@link SupabaseJwtConfig} (tokens firmados con una clave RSA generada en
+ * el test) y las llamadas de {@link SupabaseAuthIntegration} a Supabase Auth,
+ * reemplazado por {@link MockRestServiceServer}.
  */
 class SupabaseAuthIntegrationSinRedTest {
 
@@ -56,6 +57,7 @@ class SupabaseAuthIntegrationSinRedTest {
     private static RSAKey claveSupabase;
     private static RSAKey claveAjena;
 
+    private NimbusJwtDecoder decoder;
     private MockRestServiceServer supabase;
     private SupabaseAuthIntegration integracion;
 
@@ -67,23 +69,23 @@ class SupabaseAuthIntegrationSinRedTest {
 
     @BeforeEach
     void crearIntegracion() throws JOSEException {
-        NimbusJwtDecoder decoder = NimbusJwtDecoder.withPublicKey(claveSupabase.toRSAPublicKey())
+        decoder = NimbusJwtDecoder.withPublicKey(claveSupabase.toRSAPublicKey())
                 .signatureAlgorithm(SignatureAlgorithm.RS256)
                 .build();
         decoder.setJwtValidator(SupabaseJwtConfig.validadorSupabase(BASE_URL));
 
         RestClient.Builder builder = RestClient.builder();
         supabase = MockRestServiceServer.bindTo(builder).build();
-        integracion = new SupabaseAuthIntegration(builder, BASE_URL, "anon-key", decoder);
+        integracion = new SupabaseAuthIntegration(builder, BASE_URL, "anon-key");
     }
 
-    // --- validarToken -------------------------------------------------------
+    // --- verificación del JWT (decoder de SupabaseJwtConfig) ---------------
 
     @Test
     void tokenFirmadoPorSupabaseDevuelveElSubYElCorreo() throws JOSEException {
         String token = firmar(claveSupabase, EMISOR, SupabaseJwtConfig.AUDIENCIA, Instant.now().plus(1, ChronoUnit.HOURS));
 
-        Jwt jwt = integracion.validarToken(token);
+        Jwt jwt = decoder.decode(token);
 
         assertThat(jwt.getSubject()).isEqualTo(SUB);
         assertThat(jwt.getClaimAsString("email")).isEqualTo("ana@example.uy");
@@ -92,37 +94,38 @@ class SupabaseAuthIntegrationSinRedTest {
     }
 
     @Test
-    void tokenVencidoLanzaTokenExpirado() throws JOSEException {
+    void tokenVencidoSeRechazaPorVencimiento() throws JOSEException {
         String token = firmar(claveSupabase, EMISOR, SupabaseJwtConfig.AUDIENCIA, Instant.now().minus(10, ChronoUnit.MINUTES));
 
-        assertThrows(TokenExpiradoException.class, () -> integracion.validarToken(token));
+        JwtValidationException error = assertThrows(JwtValidationException.class, () -> decoder.decode(token));
+        assertThat(error.getMessage()).contains("expired");
     }
 
     @Test
-    void tokenFirmadoConOtraClaveLanzaTokenInvalido() throws JOSEException {
+    void tokenFirmadoConOtraClaveSeRechaza() throws JOSEException {
         String token = firmar(claveAjena, EMISOR, SupabaseJwtConfig.AUDIENCIA, Instant.now().plus(1, ChronoUnit.HOURS));
 
-        assertThrows(TokenInvalidoException.class, () -> integracion.validarToken(token));
+        assertThrows(BadJwtException.class, () -> decoder.decode(token));
     }
 
     @Test
-    void tokenDeOtroProyectoLanzaTokenInvalido() throws JOSEException {
+    void tokenDeOtroProyectoSeRechaza() throws JOSEException {
         String token = firmar(claveSupabase, "https://otro.supabase.co/auth/v1", SupabaseJwtConfig.AUDIENCIA,
                 Instant.now().plus(1, ChronoUnit.HOURS));
 
-        assertThrows(TokenInvalidoException.class, () -> integracion.validarToken(token));
+        assertThrows(BadJwtException.class, () -> decoder.decode(token));
     }
 
     @Test
-    void tokenSinAudienciaDeUsuarioAutenticadoLanzaTokenInvalido() throws JOSEException {
+    void tokenSinAudienciaDeUsuarioAutenticadoSeRechaza() throws JOSEException {
         String token = firmar(claveSupabase, EMISOR, "anon", Instant.now().plus(1, ChronoUnit.HOURS));
 
-        assertThrows(TokenInvalidoException.class, () -> integracion.validarToken(token));
+        assertThrows(BadJwtException.class, () -> decoder.decode(token));
     }
 
     @Test
-    void textoQueNoEsJwtLanzaTokenInvalido() {
-        assertThrows(TokenInvalidoException.class, () -> integracion.validarToken("no-es-un-jwt"));
+    void textoQueNoEsJwtSeRechaza() {
+        assertThrows(BadJwtException.class, () -> decoder.decode("no-es-un-jwt"));
     }
 
     // --- iniciarSesion ------------------------------------------------------
@@ -189,8 +192,7 @@ class SupabaseAuthIntegrationSinRedTest {
 
     @Test
     void sinConfiguracionDeSupabaseLanzaFallaDelServicio() {
-        SupabaseAuthIntegration sinConfigurar = new SupabaseAuthIntegration(RestClient.builder(), "", "",
-                token -> { throw new IllegalStateException("no debería decodificar"); });
+        SupabaseAuthIntegration sinConfigurar = new SupabaseAuthIntegration(RestClient.builder(), "", "");
 
         assertThrows(FallaServicioAuthException.class,
                 () -> sinConfigurar.iniciarSesion("ana@example.uy", "Clave-2026"));

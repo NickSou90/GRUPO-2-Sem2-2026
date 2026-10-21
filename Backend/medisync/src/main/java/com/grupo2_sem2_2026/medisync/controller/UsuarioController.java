@@ -6,6 +6,7 @@ import com.grupo2_sem2_2026.medisync.dto.PagedResponse;
 import com.grupo2_sem2_2026.medisync.dto.PerfilDTO;
 import com.grupo2_sem2_2026.medisync.dto.UsuarioDTO;
 import com.grupo2_sem2_2026.medisync.dto.UsuarioFiltro;
+import com.grupo2_sem2_2026.medisync.dto.SesionDTO;
 import com.grupo2_sem2_2026.medisync.exception.CorreoFueraDeDominioException;
 import com.grupo2_sem2_2026.medisync.exception.DatosInvalidosException;
 import com.grupo2_sem2_2026.medisync.exception.EspecialidadInexistenteException;
@@ -18,10 +19,10 @@ import com.grupo2_sem2_2026.medisync.model.Perfil;
 import com.grupo2_sem2_2026.medisync.service.UsuarioService;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
-import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -29,7 +30,6 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
@@ -94,10 +94,10 @@ public class UsuarioController {
     @PutMapping("/{id}")
     public ResponseEntity<PerfilDTO> editarPerfil(
             @PathVariable Long id,
-            @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = false) String authorization,
+            @AuthenticationPrincipal SesionDTO sesion,
             @RequestBody EditarPerfilRequest request
     ) {
-        return ResponseEntity.ok(usuarioService.editarPerfil(authorization, request));
+        return ResponseEntity.ok(usuarioService.editarPerfil(sesion, id, request));
     }
 
     /**

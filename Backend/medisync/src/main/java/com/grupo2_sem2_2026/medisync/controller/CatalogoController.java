@@ -8,6 +8,7 @@ import com.grupo2_sem2_2026.medisync.dto.ConsultorioFiltro;
 import com.grupo2_sem2_2026.medisync.dto.EspecialidadDTO;
 import com.grupo2_sem2_2026.medisync.dto.EspecialidadFiltro;
 import com.grupo2_sem2_2026.medisync.dto.PagedResponse;
+import com.grupo2_sem2_2026.medisync.dto.SesionDTO;
 import com.grupo2_sem2_2026.medisync.exception.AccesoNoAutorizadoException;
 import com.grupo2_sem2_2026.medisync.exception.ConsultorioDuplicadoException;
 import com.grupo2_sem2_2026.medisync.exception.DatosInvalidosException;
@@ -17,17 +18,16 @@ import com.grupo2_sem2_2026.medisync.model.DireccionOrden;
 import com.grupo2_sem2_2026.medisync.service.CatalogoService;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
-import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
@@ -93,12 +93,12 @@ public class CatalogoController {
      */
     @PatchMapping("/especialidades/{id}/pase-previo")
     public ResponseEntity<EspecialidadDTO> configurarPasePrevio(
-            @RequestHeader(HttpHeaders.AUTHORIZATION) String authorization,
+            @AuthenticationPrincipal SesionDTO sesion,
             @PathVariable Long id,
             @RequestBody ConfigurarPasePrevioRequest request
     ) {
         Boolean requierePase = request == null ? null : request.requierePase();
-        return ResponseEntity.ok(catalogoService.configurarPasePrevio(authorization, id, requierePase));
+        return ResponseEntity.ok(catalogoService.configurarPasePrevio(sesion, id, requierePase));
     }
 
     /**

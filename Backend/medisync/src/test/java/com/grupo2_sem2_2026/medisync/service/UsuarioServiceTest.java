@@ -5,6 +5,8 @@ import com.grupo2_sem2_2026.medisync.dto.EditarPerfilRequest;
 import com.grupo2_sem2_2026.medisync.dto.PerfilDTO;
 import com.grupo2_sem2_2026.medisync.dto.UsuarioDTO;
 import com.grupo2_sem2_2026.medisync.dto.UsuarioFiltro;
+import com.grupo2_sem2_2026.medisync.dto.SesionDTO;
+import com.grupo2_sem2_2026.medisync.exception.AccesoNoAutorizadoException;
 import com.grupo2_sem2_2026.medisync.exception.CorreoFueraDeDominioException;
 import com.grupo2_sem2_2026.medisync.exception.DatosInvalidosException;
 import com.grupo2_sem2_2026.medisync.exception.EspecialidadInexistenteException;
@@ -236,7 +238,45 @@ class UsuarioServiceTest {
     }
 
     @Test
-    void editarPerfil_actualizaDatosPersonales() {
+    void editarPerfil_actualizaLosDatosDelUsuarioDeLaSesion() {
+        Funcionario f = funcionarioDeLaSesion();
+        when(usuarioRepository.findById(1L)).thenReturn(Optional.of(f));
+        when(usuarioRepository.save(f)).thenReturn(f);
+
+        PerfilDTO perfil = usuarioService.editarPerfil(
+                sesionFuncionario(), 1L, new EditarPerfilRequest(" 099123456 ", "Av. Brasil", Genero.FEMENINO));
+
+        assertNotNull(perfil);
+        assertEquals("099123456", perfil.telefono());
+        assertEquals("Av. Brasil", perfil.domicilio());
+        assertEquals(Genero.FEMENINO, perfil.genero());
+        verify(usuarioRepository).save(f);
+    }
+
+    @Test
+    void editarPerfil_deOtroUsuarioLanzaAccesoNoAutorizadoSinGuardar() {
+        when(usuarioRepository.findById(1L)).thenReturn(Optional.of(funcionarioDeLaSesion()));
+
+        assertThrows(AccesoNoAutorizadoException.class, () -> usuarioService.editarPerfil(
+                sesionFuncionario(), 2L, new EditarPerfilRequest("099123456", "Av. Brasil", Genero.FEMENINO)));
+        verify(usuarioRepository, never()).save(any(Usuario.class));
+    }
+
+    @Test
+    void obtenerPerfil_devuelveLosDatosDelUsuarioDeLaSesion() {
+        when(usuarioRepository.findById(1L)).thenReturn(Optional.of(funcionarioDeLaSesion()));
+
+        PerfilDTO perfil = usuarioService.obtenerPerfil(sesionFuncionario());
+
+        assertEquals("Lucía", perfil.nombre());
+        assertEquals("lucia.perez@institucion.uy", perfil.email());
+    }
+
+    private SesionDTO sesionFuncionario() {
+        return new SesionDTO("access-jwt", null, "1", "lucia.perez@institucion.uy", "Lucía Pérez", Perfil.FUNCIONARIO);
+    }
+
+    private Funcionario funcionarioDeLaSesion() {
         Funcionario f = new Funcionario();
         f.setId(1L);
         f.setNombre("Lucía");
@@ -245,16 +285,7 @@ class UsuarioServiceTest {
         f.setTelefono("123");
         f.setDomicilio("Calle 1");
         f.setActivo(true);
-
-        when(usuarioRepository.findAll()).thenReturn(List.of(f));
-        when(usuarioRepository.save(any(Usuario.class))).thenReturn(f);
-
-        PerfilDTO perfil = usuarioService.editarPerfil("token-demo", new EditarPerfilRequest("099123456", "Av. Brasil", Genero.FEMENINO));
-
-        assertNotNull(perfil);
-        assertEquals("099123456", perfil.telefono());
-        assertEquals("Av. Brasil", perfil.domicilio());
-        assertEquals(Genero.FEMENINO, perfil.genero());
+        return f;
     }
 }
 

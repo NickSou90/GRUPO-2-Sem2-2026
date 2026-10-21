@@ -36,8 +36,6 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 public class AuthService {
 
-    private static final String PREFIJO_BEARER = "Bearer ";
-
     /** Claim de Supabase con el id de la sesión (fila de {@code auth.sessions}). */
     private static final String CLAIM_SESION = "session_id";
 
@@ -118,7 +116,7 @@ public class AuthService {
      *
      * @throws PasswordActualIncorrectaException si la contraseña actual no coincide
      */
-    public void cambiarPassword(String token, CambioPasswordRequest request) {
+    public void cambiarPassword(SesionDTO sesion, CambioPasswordRequest request) {
         throw new UnsupportedOperationException("Sprint 1 — RF-03");
     }
 
@@ -166,7 +164,7 @@ public class AuthService {
      * Sesión del usuario a partir de un JWT de Supabase cuya firma, emisor,
      * audiencia y expiración ya fueron verificados. Es la regla única de
      * "sesión válida": la usa la cadena de Spring Security en cada request
-     * (SesionJwtAuthenticationConverter) y {@link #validarSesion(String)}.
+     * (SesionJwtAuthenticationConverter).
      *
      * <p>Exige que la sesión de Supabase siga abierta (RF-02: tras cerrar
      * sesión el token deja de valer aunque no haya vencido) y que la cuenta
@@ -196,30 +194,6 @@ public class AuthService {
                 nombreCompleto(usuario),
                 usuario.getTipo()
         );
-    }
-
-    /**
-     * Validación de sesión a partir del header {@code Authorization} completo
-     * ({@code Bearer <token>}): verifica el JWT y aplica
-     * {@link #sesionAutenticada(Jwt)}.
-     *
-     * <p><b>Transitorio:</b> los services todavía reciben el token y lo
-     * revalidan; en cuanto pasen a recibir la sesión que ya autenticó la
-     * cadena de seguridad, este método se elimina.</p>
-     *
-     * @throws TokenInvalidoException token malformado, con firma inválida, de sesión cerrada o de cuenta no activa
-     * @throws TokenExpiradoException  token vencido
-     */
-    @Transactional(readOnly = true)
-    public SesionDTO validarSesion(String token) {
-        if (token == null || !token.startsWith(PREFIJO_BEARER)) {
-            throw new TokenInvalidoException("Formato de token inválido: se requiere 'Bearer <token>'.");
-        }
-        String jwt = token.substring(PREFIJO_BEARER.length()).trim();
-        if (jwt.isBlank()) {
-            throw new TokenInvalidoException("Formato de token inválido: se requiere 'Bearer <token>'.");
-        }
-        return sesionAutenticada(supabaseAuthIntegration.validarToken(jwt));
     }
 
     private Optional<Usuario> buscarPorCuentaAuth(String authId) {
