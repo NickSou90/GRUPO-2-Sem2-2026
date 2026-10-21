@@ -219,14 +219,23 @@ void main() {
         find.byType(TextFormField).first,
         'Entrada del formulario',
       );
-      await tester.tap(find.text('Carga masiva'));
+      // Todas las vistas usan 'Carga masiva' y 'Alta individual' como etiquetas
+      // de selector (excepto AltaEspecialidades que usa mayúsculas por legado).
+      final textoMasivo = ruta == RutaApp.adminAltaEspecialidades
+          ? 'Carga Masiva'
+          : 'Carga masiva';
+      final textoIndividual = ruta == RutaApp.adminAltaEspecialidades
+          ? 'Alta Individual'
+          : 'Alta individual';
+      await tester.tap(find.text(textoMasivo));
       await tester.pumpAndSettle();
       expect(find.text('Seleccionar archivo CSV'), findsOneWidget);
       expect(find.text('Ningún archivo seleccionado'), findsOneWidget);
-      await tester.tap(find.text('Carga individual'));
+      await tester.tap(find.text(textoIndividual));
       await tester.pumpAndSettle();
       expect(find.text('Entrada del formulario'), findsOneWidget);
-      expect(find.byType(FilledButton), findsNothing);
+      // Todas las vistas de alta usan FilledButton para 'Confirmar alta'.
+      expect(find.byType(FilledButton), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
   }

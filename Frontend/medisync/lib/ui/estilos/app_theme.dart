@@ -11,6 +11,13 @@ abstract final class AppTheme {
   static const primarioSuave = Color(0xFFEDF3FB);
   static const informacion = Color(0xFF007B8C);
   static const exito = Color(0xFF198754);
+  static const peligro = Color(0xFFDC2626);
+  static const fondoControl = Color(0xFFF1F5F9);
+  static const fondoCaja = Color(0xFFF8FAFC);
+  static const textoAtenuado = Color(0xFF94A3B8);
+  static const bordeBotonSecundario = Color(0xFFCBD5E1);
+  static const textoBotonSecundario = Color(0xFF334155);
+  static const trackInactivo = Color(0xFFCBD5E1);
 
   static const espacioXs = 4.0;
   static const espacioSm = 8.0;
@@ -20,11 +27,30 @@ abstract final class AppTheme {
   static const radio = 10.0;
   static const radioCampo = 8.0;
   static const radioInsignia = 16.0;
+  static const radioTarjeta = 16.0;
   static const anchoContenido = 1168.0;
   static const anchoFormulario = 420.0;
   static const anchoFormularioAmplio = 820.0;
+  static const anchoTarjetaModal = 580.0;
   static const anchoNavegacionExtendida = 800.0;
   static const anchoMovil = 600.0;
+
+  // Sombras reutilizables
+  static const sombraTarjeta = [
+    BoxShadow(
+      color: Color(0x0A000000),
+      blurRadius: 16,
+      offset: Offset(0, 4),
+    ),
+  ];
+
+  static const sombraPestanaActiva = [
+    BoxShadow(
+      color: Color(0x0A000000),
+      blurRadius: 4,
+      offset: Offset(0, 1),
+    ),
+  ];
 
   // Estilos de texto reutilizables
   static const migaCategoria = TextStyle(
@@ -39,6 +65,19 @@ abstract final class AppTheme {
     fontWeight: FontWeight.w700,
     color: texto,
     letterSpacing: -0.5,
+  );
+
+  static const tituloTarjetaModal = TextStyle(
+    fontSize: 24,
+    fontWeight: FontWeight.w700,
+    color: texto,
+    letterSpacing: -0.5,
+  );
+
+  static const subtituloTarjetaModal = TextStyle(
+    fontSize: 14,
+    color: textoSecundario,
+    height: 1.4,
   );
 
   static const descripcionPagina = TextStyle(
@@ -57,6 +96,29 @@ abstract final class AppTheme {
     fontSize: 14,
     fontWeight: FontWeight.w600,
     color: texto,
+  );
+
+  static const etiquetaOpcional = TextStyle(
+    fontSize: 12,
+    color: textoAtenuado,
+  );
+
+  static const textoAyudaCampo = TextStyle(
+    fontSize: 12,
+    color: textoSecundario,
+    height: 1.3,
+  );
+
+  static const textoPestanaActiva = TextStyle(
+    fontSize: 14,
+    fontWeight: FontWeight.w600,
+    color: primario,
+  );
+
+  static const textoPestanaInactiva = TextStyle(
+    fontSize: 14,
+    fontWeight: FontWeight.w500,
+    color: textoSecundario,
   );
 
   static const textoInsignia = TextStyle(

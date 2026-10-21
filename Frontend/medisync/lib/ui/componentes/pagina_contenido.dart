@@ -8,11 +8,13 @@ class PaginaContenido extends StatelessWidget {
     required this.titulo,
     required this.child,
     this.descripcion,
+    this.mostrarEncabezado = true,
   });
 
   final String titulo;
   final String? descripcion;
   final Widget child;
+  final bool mostrarEncabezado;
 
   @override
   Widget build(BuildContext context) => Align(
@@ -25,12 +27,14 @@ class PaginaContenido extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text(titulo, style: Theme.of(context).textTheme.headlineLarge),
-            if (descripcion != null) ...[
-              const SizedBox(height: AppTheme.espacioSm),
-              Text(descripcion!),
+            if (mostrarEncabezado) ...[
+              Text(titulo, style: Theme.of(context).textTheme.headlineLarge),
+              if (descripcion != null) ...[
+                const SizedBox(height: AppTheme.espacioSm),
+                Text(descripcion!),
+              ],
+              const SizedBox(height: AppTheme.espacioLg),
             ],
-            const SizedBox(height: AppTheme.espacioLg),
             child,
           ],
         ),
