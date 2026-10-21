@@ -267,6 +267,32 @@ es la documentación viva. Si el grupo alinea una divergencia, se hace en UN PR 
   columna al Modelo de Datos con su migración.
 
 
+## D-021 — `AuthService.activarCuenta` sigue como stub (abierta — P2 + P4)
+
+- **Fecha**: 2026-10-21. **Origen**: resolución de conflictos del PR #11 (P2).
+- **Estado**: abierta.
+- **Contexto**: `activarCuenta` valida formato y reconoce solo los tokens fijos `token-invalido`
+  y `token-expirado`; no activa la cuenta en Supabase ni en `usuario`. Está marcado `// STUB sprint1`.
+- **Motivo del diferimiento**: la activación real necesita el enlace que genera
+  `SupabaseAuthIntegration.crearCuentaSinPassword`, que el brief de P2 deja como stub de segunda
+  tanda hasta que P4 tenga funcionando `registrarCuenta`.
+- **Criterio de cierre**: `crearCuentaSinPassword` real (P4) y `activarCuenta` que consuma ese
+  enlace, defina la contraseña en Supabase y deje la cuenta activa; tests de token válido,
+  inválido/usado y vencido.
+
+## D-022 — Perfil propio resuelto sin el token (abierta — P2, depende de CU 1.1)
+
+- **Fecha**: 2026-10-21. **Origen**: revisión del PR #11 (P2).
+- **Estado**: abierta.
+- **Contexto**: `UsuarioService.obtenerPerfil` y `editarPerfil` ignoran el token y operan sobre el
+  primer usuario activo de la tabla. Con datos reales, un usuario autenticado leería o modificaría
+  el perfil de otro. El brief de P2 pide extraer el usuario de la autenticación y aplicar
+  autorización de pertenencia en `PUT /api/usuarios/{id}`.
+- **Motivo del diferimiento**: identificar al usuario a partir del token requiere el `sub` validado
+  (D-007/D-008, CU 1.1).
+- **Criterio de cierre**: resolver el usuario por `usuario.auth_id` = `sub` del token validado,
+  rechazar con 403 si `{id}` no es el propio y cubrirlo con tests.
+
 ---
 
 Ninguna deuda bloquea la redacción de los briefs: los 4 están escritos con el código
