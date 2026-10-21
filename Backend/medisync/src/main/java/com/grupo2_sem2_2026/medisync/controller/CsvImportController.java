@@ -85,16 +85,10 @@ public class CsvImportController {
     }
 
     private void validarAdministrador(String authorization) {
-        SesionDTO sesion = authService.validarSesion(extraerToken(authorization));
+        SesionDTO sesion = authService.validarSesion(authorization);
         if (sesion == null || sesion.perfil() != Perfil.ADMINISTRADOR) {
             throw new AccesoNoAutorizadoException("Solo un administrador puede importar archivos CSV.");
         }
-    }
-
-    private String extraerToken(String authorization) {
-        return authorization.regionMatches(true, 0, "Bearer ", 0, 7)
-                ? authorization.substring(7).trim()
-                : authorization.trim();
     }
 
     private ResponseEntity<ProblemDetail> problema(HttpStatus status, String title, String detail) {

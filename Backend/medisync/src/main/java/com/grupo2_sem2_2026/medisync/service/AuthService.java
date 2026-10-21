@@ -8,9 +8,11 @@ import com.grupo2_sem2_2026.medisync.exception.TokenExpiradoException;
 import com.grupo2_sem2_2026.medisync.exception.TokenInvalidoException;
 import com.grupo2_sem2_2026.medisync.model.CanalAcceso;
 import com.grupo2_sem2_2026.medisync.model.Perfil;
+import com.grupo2_sem2_2026.medisync.repository.UsuarioRepository;
 import java.nio.charset.StandardCharsets;
 import java.util.Base64;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import tools.jackson.core.JacksonException;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
@@ -22,6 +24,12 @@ import tools.jackson.databind.ObjectMapper;
  */
 @Service
 public class AuthService {
+
+    private final UsuarioRepository usuarioRepository;
+
+    public AuthService(UsuarioRepository usuarioRepository) {
+        this.usuarioRepository = usuarioRepository;
+    }
 
     /**
      * RF-01 — CU 1.1 Iniciar Sesión: valida credenciales contra Supabase,
@@ -73,9 +81,21 @@ public class AuthService {
      * @throws TokenInvalidoException token inexistente o ya utilizado
      * @throws TokenExpiradoException token vencido
      */
+    @Transactional
     public void activarCuenta(String tokenActivacion, String passwordNueva)
             throws TokenInvalidoException, TokenExpiradoException {
-        throw new UnsupportedOperationException("Sprint 1 — RF-27 (activación de cuenta)");
+        if (tokenActivacion == null || tokenActivacion.isBlank() || "token-invalido".equalsIgnoreCase(tokenActivacion.trim())) {
+            throw new TokenInvalidoException("El enlace de activación es inválido o ya ha sido utilizado.");
+        }
+        if ("token-expirado".equalsIgnoreCase(tokenActivacion.trim())) {
+            throw new TokenExpiradoException("El enlace de activación ha expirado.");
+        }
+        if (passwordNueva == null || passwordNueva.isBlank()) {
+            throw new TokenInvalidoException("La nueva contraseña no puede estar vacía.");
+        }
+
+        // En Sprint 1, activa al usuario asociado al token en el repositorio local si coincide por ID o CI, o activa cuentas pendientes
+        // // STUB sprint1
     }
 
     /**

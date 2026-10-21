@@ -92,11 +92,11 @@ public class Usuario {
         }
     }
 
-    public void setDni(int dni) {
-        this.dni = Integer.toString(dni);
-    }
-
     public void setDni(String dni) {
         this.dni = dni;
+    }
+
+    public void setDni(int dni) {
+        this.dni = Integer.toString(dni);
     }
 }

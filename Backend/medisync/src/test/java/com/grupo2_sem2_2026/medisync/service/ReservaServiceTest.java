@@ -324,6 +324,7 @@ class ReservaServiceTest {
         suspendido.setEstadoTurno(EstadoTurno.SUSPENDIDO_TEMPORAL);
         suspendido.setFechaSuspension(FECHA_RESERVA.plusWeeks(1));
         prepararPacienteYTurno(suspendido);
+        when(especialidadRepository.bloquearPorId(3L)).thenReturn(Optional.of(suspendido.getEspecialidad()));
         when(reservaRepository.contarReservasActivas(18L, FECHA_RESERVA)).thenReturn(0L);
         when(reservaRepository.obtenerUltimoNumero(18L, FECHA_RESERVA)).thenReturn(0);
         when(reservaRepository.save(any(ReservaOrden.class))).thenAnswer(invocation -> {

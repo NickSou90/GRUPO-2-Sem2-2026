@@ -1,6 +1,7 @@
 package com.grupo2_sem2_2026.medisync.service;
 
 import com.grupo2_sem2_2026.medisync.dto.DestinatarioDTO;
+import com.grupo2_sem2_2026.medisync.integration.ResendIntegration;
 import com.grupo2_sem2_2026.medisync.model.CanalNotificacion;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
@@ -14,6 +15,12 @@ import org.springframework.stereotype.Service;
 @Service
 public class NotificacionService {
 
+    private final ResendIntegration resendIntegration;
+
+    public NotificacionService(ResendIntegration resendIntegration) {
+        this.resendIntegration = resendIntegration;
+    }
+
     /** RF-16 — Aviso al paciente de que su consulta fue cargada en la historia clínica (3 canales). */
     public void notificarConsultaDisponible(Long pacienteId, Long consultaId) {
         throw new UnsupportedOperationException("Sprint 1 — RF-16 (soporte)");
@@ -21,7 +28,12 @@ public class NotificacionService {
 
     /** RF-27 — Correo con el enlace de activación de un solo uso (cuenta sin contraseña). */
     public void enviarCorreoActivacion(String email, String enlaceActivacion) {
-        throw new UnsupportedOperationException("Sprint 1 — RF-27 (soporte)");
+        String asunto = "Activación de cuenta - MediSync";
+        String enlaceEscapado = enlaceActivacion != null ? enlaceActivacion.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace("\"", "&quot;") : "";
+        String contenidoHtml = "<p>Bienvenido/a a MediSync.</p>"
+                + "<p>Para activar tu cuenta, ingresa al siguiente enlace:</p>"
+                + "<p><a href=\"" + enlaceEscapado + "\">Activar mi cuenta</a></p>";
+        resendIntegration.enviarCorreo(email, asunto, contenidoHtml);
     }
 
     /** RF-04 — Correo con el enlace de recuperación de contraseña. */

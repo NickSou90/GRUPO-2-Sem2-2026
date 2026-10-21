@@ -2,11 +2,13 @@ package com.grupo2_sem2_2026.medisync.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.mockito.Mockito.mock;
 
 import com.grupo2_sem2_2026.medisync.dto.SesionDTO;
 import com.grupo2_sem2_2026.medisync.exception.TokenExpiradoException;
 import com.grupo2_sem2_2026.medisync.exception.TokenInvalidoException;
 import com.grupo2_sem2_2026.medisync.model.Perfil;
+import com.grupo2_sem2_2026.medisync.repository.UsuarioRepository;
 import java.nio.charset.StandardCharsets;
 import java.util.Base64;
 import org.junit.jupiter.api.Test;
@@ -20,7 +22,8 @@ import org.junit.jupiter.api.Test;
  */
 class AuthServiceValidarSesionTest {
 
-    private final AuthService authService = new AuthService();
+    // validarSesion no usa el repositorio; alcanza con un mock vacío
+    private final AuthService authService = new AuthService(mock(UsuarioRepository.class));
 
     @Test
     void tokenNuloEsInvalido() {
