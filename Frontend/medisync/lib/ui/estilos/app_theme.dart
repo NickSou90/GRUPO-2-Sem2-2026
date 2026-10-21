@@ -109,6 +109,18 @@ abstract final class AppTheme {
     height: 1.3,
   );
 
+  static const tituloCargaMasiva = TextStyle(
+    fontSize: 15,
+    fontWeight: FontWeight.w600,
+    color: texto,
+  );
+
+  static const nombreArchivoCarga = TextStyle(
+    fontSize: 13,
+    fontWeight: FontWeight.w500,
+    color: textoSecundario,
+  );
+
   static const textoPestanaActiva = TextStyle(
     fontSize: 14,
     fontWeight: FontWeight.w600,

@@ -2,8 +2,8 @@ import 'package:flutter/material.dart';
 
 import '../../../domain/models/catalogos.dart';
 import '../../estilos/app_theme.dart';
+import '../componentes_admin/formulario_carga_masiva.dart';
 import '../componentes_admin/seccion_admin_view.dart';
-import '../componentes_admin/selector_csv.dart';
 import '../navegacion/seccion_admin.dart';
 
 enum _MetodoRegistroU { individual, masivo }
@@ -95,8 +95,20 @@ class _AltaUsuariosViewState extends State<AltaUsuariosView> {
       padding: const EdgeInsets.all(AppTheme.espacioXs),
       child: Row(
         children: [
-          Expanded(child: _opcionMetodo(_MetodoRegistroU.individual, Icons.add_circle_outline, 'Alta individual')),
-          Expanded(child: _opcionMetodo(_MetodoRegistroU.masivo, Icons.description_outlined, 'Carga masiva')),
+          Expanded(
+            child: _opcionMetodo(
+              _MetodoRegistroU.individual,
+              Icons.add_circle_outline,
+              'Alta individual',
+            ),
+          ),
+          Expanded(
+            child: _opcionMetodo(
+              _MetodoRegistroU.masivo,
+              Icons.description_outlined,
+              'Carga masiva',
+            ),
+          ),
         ],
       ),
     );
@@ -124,9 +136,18 @@ class _AltaUsuariosViewState extends State<AltaUsuariosView> {
           child: Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Icon(icono, size: 18, color: sel ? AppTheme.primario : AppTheme.textoSecundario),
+              Icon(
+                icono,
+                size: 18,
+                color: sel ? AppTheme.primario : AppTheme.textoSecundario,
+              ),
               const SizedBox(width: AppTheme.espacioSm),
-              Text(titulo, style: sel ? AppTheme.textoPestanaActiva : AppTheme.textoPestanaInactiva),
+              Text(
+                titulo,
+                style: sel
+                    ? AppTheme.textoPestanaActiva
+                    : AppTheme.textoPestanaInactiva,
+              ),
             ],
           ),
         ),
@@ -145,7 +166,11 @@ class _AltaUsuariosViewState extends State<AltaUsuariosView> {
     );
 
     // Perfiles disponibles para alta de usuario (excluye paciente, que tiene su propio flujo)
-    const perfilesDisponibles = [Perfil.medico, Perfil.funcionario, Perfil.administrador];
+    const perfilesDisponibles = [
+      Perfil.medico,
+      Perfil.funcionario,
+      Perfil.administrador,
+    ];
 
     return Form(
       key: _formKey,
@@ -169,7 +194,15 @@ class _AltaUsuariosViewState extends State<AltaUsuariosView> {
                       text: const TextSpan(
                         text: 'Nombre ',
                         style: AppTheme.etiquetaCampo,
-                        children: [TextSpan(text: '*', style: TextStyle(color: AppTheme.peligro, fontWeight: FontWeight.bold))],
+                        children: [
+                          TextSpan(
+                            text: '*',
+                            style: TextStyle(
+                              color: AppTheme.peligro,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                        ],
                       ),
                     ),
                     const SizedBox(height: AppTheme.espacioSm),
@@ -177,15 +210,23 @@ class _AltaUsuariosViewState extends State<AltaUsuariosView> {
                       controller: _nombreController,
                       decoration: const InputDecoration(
                         hintText: 'Nombre',
-                        hintStyle: TextStyle(color: AppTheme.textoAtenuado, fontSize: 14),
+                        hintStyle: TextStyle(
+                          color: AppTheme.textoAtenuado,
+                          fontSize: 14,
+                        ),
                         filled: true,
                         fillColor: AppTheme.superficie,
-                        contentPadding: EdgeInsets.symmetric(horizontal: AppTheme.espacioMd - 2, vertical: AppTheme.espacioSm + 4),
+                        contentPadding: EdgeInsets.symmetric(
+                          horizontal: AppTheme.espacioMd - 2,
+                          vertical: AppTheme.espacioSm + 4,
+                        ),
                         border: bordeEstilo,
                         enabledBorder: bordeEstilo,
                         focusedBorder: focusBorde,
                       ),
-                      validator: (v) => (v == null || v.trim().isEmpty) ? 'Obligatorio' : null,
+                      validator: (v) => (v == null || v.trim().isEmpty)
+                          ? 'Obligatorio'
+                          : null,
                     ),
                   ],
                 ),
@@ -199,7 +240,15 @@ class _AltaUsuariosViewState extends State<AltaUsuariosView> {
                       text: const TextSpan(
                         text: 'Apellido ',
                         style: AppTheme.etiquetaCampo,
-                        children: [TextSpan(text: '*', style: TextStyle(color: AppTheme.peligro, fontWeight: FontWeight.bold))],
+                        children: [
+                          TextSpan(
+                            text: '*',
+                            style: TextStyle(
+                              color: AppTheme.peligro,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                        ],
                       ),
                     ),
                     const SizedBox(height: AppTheme.espacioSm),
@@ -207,15 +256,23 @@ class _AltaUsuariosViewState extends State<AltaUsuariosView> {
                       controller: _apellidoController,
                       decoration: const InputDecoration(
                         hintText: 'Apellido',
-                        hintStyle: TextStyle(color: AppTheme.textoAtenuado, fontSize: 14),
+                        hintStyle: TextStyle(
+                          color: AppTheme.textoAtenuado,
+                          fontSize: 14,
+                        ),
                         filled: true,
                         fillColor: AppTheme.superficie,
-                        contentPadding: EdgeInsets.symmetric(horizontal: AppTheme.espacioMd - 2, vertical: AppTheme.espacioSm + 4),
+                        contentPadding: EdgeInsets.symmetric(
+                          horizontal: AppTheme.espacioMd - 2,
+                          vertical: AppTheme.espacioSm + 4,
+                        ),
                         border: bordeEstilo,
                         enabledBorder: bordeEstilo,
                         focusedBorder: focusBorde,
                       ),
-                      validator: (v) => (v == null || v.trim().isEmpty) ? 'Obligatorio' : null,
+                      validator: (v) => (v == null || v.trim().isEmpty)
+                          ? 'Obligatorio'
+                          : null,
                     ),
                   ],
                 ),
@@ -228,7 +285,15 @@ class _AltaUsuariosViewState extends State<AltaUsuariosView> {
             text: const TextSpan(
               text: 'Cédula ',
               style: AppTheme.etiquetaCampo,
-              children: [TextSpan(text: '*', style: TextStyle(color: AppTheme.peligro, fontWeight: FontWeight.bold))],
+              children: [
+                TextSpan(
+                  text: '*',
+                  style: TextStyle(
+                    color: AppTheme.peligro,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+              ],
             ),
           ),
           const SizedBox(height: AppTheme.espacioSm),
@@ -236,16 +301,21 @@ class _AltaUsuariosViewState extends State<AltaUsuariosView> {
             controller: _cedulaController,
             keyboardType: TextInputType.text,
             decoration: const InputDecoration(
-              hintText: '4.321.934-2',
+              hintText: 'Si la cédula es 1.234.567-8, ingresa: 12345678',
               hintStyle: TextStyle(color: AppTheme.textoAtenuado, fontSize: 14),
               filled: true,
               fillColor: AppTheme.superficie,
-              contentPadding: EdgeInsets.symmetric(horizontal: AppTheme.espacioMd - 2, vertical: AppTheme.espacioSm + 4),
+              contentPadding: EdgeInsets.symmetric(
+                horizontal: AppTheme.espacioMd - 2,
+                vertical: AppTheme.espacioSm + 4,
+              ),
               border: bordeEstilo,
               enabledBorder: bordeEstilo,
               focusedBorder: focusBorde,
             ),
-            validator: (v) => (v == null || v.trim().isEmpty) ? 'La cédula es obligatoria' : null,
+            validator: (v) => (v == null || v.trim().isEmpty)
+                ? 'La cédula es obligatoria'
+                : null,
           ),
           const SizedBox(height: AppTheme.espacioMd),
           // Correo electrónico
@@ -253,7 +323,15 @@ class _AltaUsuariosViewState extends State<AltaUsuariosView> {
             text: const TextSpan(
               text: 'Correo electrónico ',
               style: AppTheme.etiquetaCampo,
-              children: [TextSpan(text: '*', style: TextStyle(color: AppTheme.peligro, fontWeight: FontWeight.bold))],
+              children: [
+                TextSpan(
+                  text: '*',
+                  style: TextStyle(
+                    color: AppTheme.peligro,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+              ],
             ),
           ),
           const SizedBox(height: AppTheme.espacioSm),
@@ -265,13 +343,17 @@ class _AltaUsuariosViewState extends State<AltaUsuariosView> {
               hintStyle: TextStyle(color: AppTheme.textoAtenuado, fontSize: 14),
               filled: true,
               fillColor: AppTheme.superficie,
-              contentPadding: EdgeInsets.symmetric(horizontal: AppTheme.espacioMd - 2, vertical: AppTheme.espacioSm + 4),
+              contentPadding: EdgeInsets.symmetric(
+                horizontal: AppTheme.espacioMd - 2,
+                vertical: AppTheme.espacioSm + 4,
+              ),
               border: bordeEstilo,
               enabledBorder: bordeEstilo,
               focusedBorder: focusBorde,
             ),
             validator: (v) {
-              if (v == null || v.trim().isEmpty) return 'El correo es obligatorio';
+              if (v == null || v.trim().isEmpty)
+                return 'El correo es obligatorio';
               if (!v.contains('@')) return 'Ingresá un correo válido';
               return null;
             },
@@ -282,7 +364,15 @@ class _AltaUsuariosViewState extends State<AltaUsuariosView> {
             text: const TextSpan(
               text: 'Perfil del usuario ',
               style: AppTheme.etiquetaCampo,
-              children: [TextSpan(text: '*', style: TextStyle(color: AppTheme.peligro, fontWeight: FontWeight.bold))],
+              children: [
+                TextSpan(
+                  text: '*',
+                  style: TextStyle(
+                    color: AppTheme.peligro,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+              ],
             ),
           ),
           const SizedBox(height: AppTheme.espacioSm),
@@ -316,7 +406,10 @@ class _AltaUsuariosViewState extends State<AltaUsuariosView> {
       borderRadius: BorderRadius.circular(AppTheme.radioCampo),
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 150),
-        padding: const EdgeInsets.symmetric(vertical: AppTheme.espacioSm + 2, horizontal: AppTheme.espacioSm),
+        padding: const EdgeInsets.symmetric(
+          vertical: AppTheme.espacioSm + 2,
+          horizontal: AppTheme.espacioSm,
+        ),
         decoration: BoxDecoration(
           color: sel ? AppTheme.superficie : Colors.transparent,
           borderRadius: BorderRadius.circular(AppTheme.radioCampo),
@@ -328,7 +421,9 @@ class _AltaUsuariosViewState extends State<AltaUsuariosView> {
           child: Text(
             perfil.texto,
             textAlign: TextAlign.center,
-            style: sel ? AppTheme.textoPestanaActiva : AppTheme.textoPestanaInactiva,
+            style: sel
+                ? AppTheme.textoPestanaActiva
+                : AppTheme.textoPestanaInactiva,
           ),
         ),
       ),
@@ -336,62 +431,12 @@ class _AltaUsuariosViewState extends State<AltaUsuariosView> {
   }
 
   Widget _formularioMasivo() {
-    return Container(
-      padding: const EdgeInsets.all(AppTheme.espacioLg - 4),
-      decoration: BoxDecoration(
-        color: AppTheme.fondoCaja,
-        borderRadius: BorderRadius.circular(AppTheme.radio),
-        border: Border.all(color: AppTheme.borde),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.center,
-        children: [
-          const Icon(Icons.upload_file_outlined, size: 44, color: AppTheme.primario),
-          const SizedBox(height: AppTheme.espacioSm + 4),
-          const Text(
-            'Carga masiva mediante archivo CSV',
-            textAlign: TextAlign.center,
-            style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: AppTheme.texto),
-          ),
-          const SizedBox(height: AppTheme.espacioXs + 2),
-          const Text(
-            'El archivo debe incluir las columnas: cedula, nombre, apellido, email, perfil',
-            textAlign: TextAlign.center,
-            style: TextStyle(fontSize: 12, color: AppTheme.textoSecundario),
-          ),
-          const SizedBox(height: AppTheme.espacioMd),
-          OutlinedButton.icon(
-            onPressed: seleccionCsvDisponible
-                ? () => seleccionarCsv((nombre) {
-                    if (mounted) setState(() => _archivoCsv = nombre);
-                  })
-                : null,
-            icon: const Icon(Icons.attach_file, size: 18),
-            label: const Text('Seleccionar archivo CSV'),
-            style: OutlinedButton.styleFrom(
-              foregroundColor: AppTheme.primario,
-              side: const BorderSide(color: AppTheme.primario),
-              padding: const EdgeInsets.symmetric(horizontal: AppTheme.espacioMd, vertical: AppTheme.espacioSm + 4),
-            ),
-          ),
-          const SizedBox(height: AppTheme.espacioSm),
-          Text(
-            _archivoCsv ?? 'Ningún archivo seleccionado',
-            style: TextStyle(
-              fontSize: 13,
-              color: _archivoCsv != null ? AppTheme.exito : AppTheme.textoSecundario,
-              fontWeight: FontWeight.w500,
-            ),
-          ),
-          if (!seleccionCsvDisponible) ...[
-            const SizedBox(height: AppTheme.espacioSm + 2),
-            const Text(
-              'La selección de archivos está disponible en la versión web.',
-              style: TextStyle(fontSize: 12, color: AppTheme.textoSecundario),
-            ),
-          ],
-        ],
-      ),
+    return FormularioCargaMasiva(
+      columnasEsperadas: 'cedula, nombre, apellido, email, perfil',
+      nombreArchivo: _archivoCsv,
+      onArchivoSeleccionado: (nombre) {
+        if (mounted) setState(() => _archivoCsv = nombre);
+      },
     );
   }
 
@@ -403,27 +448,41 @@ class _AltaUsuariosViewState extends State<AltaUsuariosView> {
         backgroundColor: AppTheme.superficie,
         side: const BorderSide(color: AppTheme.bordeBotonSecundario),
         padding: const EdgeInsets.symmetric(vertical: 14),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppTheme.radioCampo)),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(AppTheme.radioCampo),
+        ),
       ),
-      child: const Text('Limpiar', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
+      child: const Text(
+        'Limpiar',
+        style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
+      ),
     );
 
     final botonConfirmar = FilledButton.icon(
       onPressed: _confirmarAlta,
       icon: const Icon(Icons.check, size: 18),
-      label: const Text('Confirmar alta', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
+      label: const Text(
+        'Confirmar alta',
+        style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
+      ),
       style: FilledButton.styleFrom(
         backgroundColor: AppTheme.primario,
         foregroundColor: AppTheme.superficie,
         padding: const EdgeInsets.symmetric(vertical: 14),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppTheme.radioCampo)),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(AppTheme.radioCampo),
+        ),
       ),
     );
 
     if (esCompacto) {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [botonConfirmar, const SizedBox(height: AppTheme.espacioSm + 2), botonLimpiar],
+        children: [
+          botonConfirmar,
+          const SizedBox(height: AppTheme.espacioSm + 2),
+          botonLimpiar,
+        ],
       );
     }
 
@@ -445,11 +504,17 @@ class _AltaUsuariosViewState extends State<AltaUsuariosView> {
         child: LayoutBuilder(
           builder: (context, constraints) {
             final esCompacto = constraints.maxWidth < 420;
-            final paddingH = esCompacto ? AppTheme.espacioMd : AppTheme.espacioXl + 4;
-            final paddingV = esCompacto ? AppTheme.espacioLg - 4 : AppTheme.espacioXl + 4;
+            final paddingH = esCompacto
+                ? AppTheme.espacioMd
+                : AppTheme.espacioXl + 4;
+            final paddingV = esCompacto
+                ? AppTheme.espacioLg - 4
+                : AppTheme.espacioXl + 4;
 
             return ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: AppTheme.anchoTarjetaModal),
+              constraints: const BoxConstraints(
+                maxWidth: AppTheme.anchoTarjetaModal,
+              ),
               child: Container(
                 decoration: BoxDecoration(
                   color: AppTheme.superficie,
@@ -457,12 +522,19 @@ class _AltaUsuariosViewState extends State<AltaUsuariosView> {
                   border: Border.all(color: AppTheme.borde),
                   boxShadow: AppTheme.sombraTarjeta,
                 ),
-                padding: EdgeInsets.symmetric(horizontal: paddingH, vertical: paddingV),
+                padding: EdgeInsets.symmetric(
+                  horizontal: paddingH,
+                  vertical: paddingV,
+                ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    const Text('Alta de Usuarios', textAlign: TextAlign.center, style: AppTheme.tituloTarjetaModal),
+                    const Text(
+                      'Alta de Usuarios',
+                      textAlign: TextAlign.center,
+                      style: AppTheme.tituloTarjetaModal,
+                    ),
                     const SizedBox(height: AppTheme.espacioXs + 2),
                     const Text(
                       'Registra médicos, funcionarios y administradores en el sistema',
@@ -473,6 +545,7 @@ class _AltaUsuariosViewState extends State<AltaUsuariosView> {
                     _selectorMetodo(),
                     const SizedBox(height: AppTheme.espacioLg),
                     IndexedStack(
+                      alignment: Alignment.center,
                       index: _metodo == _MetodoRegistroU.individual ? 0 : 1,
                       children: [_formularioIndividual(), _formularioMasivo()],
                     ),
@@ -482,10 +555,15 @@ class _AltaUsuariosViewState extends State<AltaUsuariosView> {
                     Center(
                       child: TextButton(
                         onPressed: () {},
-                        style: TextButton.styleFrom(foregroundColor: AppTheme.primario),
+                        style: TextButton.styleFrom(
+                          foregroundColor: AppTheme.primario,
+                        ),
                         child: const Text(
                           'Ver listado de usuarios',
-                          style: TextStyle(fontSize: 13, fontWeight: FontWeight.w500),
+                          style: TextStyle(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w500,
+                          ),
                         ),
                       ),
                     ),

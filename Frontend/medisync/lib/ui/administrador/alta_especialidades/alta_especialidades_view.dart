@@ -3,8 +3,8 @@ import 'package:go_router/go_router.dart';
 
 import '../../../routing/ruta_app.dart';
 import '../../estilos/app_theme.dart';
+import '../componentes_admin/formulario_carga_masiva.dart';
 import '../componentes_admin/seccion_admin_view.dart';
-import '../componentes_admin/selector_csv.dart';
 import '../navegacion/seccion_admin.dart';
 
 enum _MetodoRegistro { individual, masivo }
@@ -302,75 +302,12 @@ class _AltaEspecialidadesViewState extends State<AltaEspecialidadesView> {
   }
 
   Widget _formularioMasivo() {
-    return Container(
-      padding: const EdgeInsets.all(AppTheme.espacioLg - 4),
-      decoration: BoxDecoration(
-        color: AppTheme.fondoCaja,
-        borderRadius: BorderRadius.circular(AppTheme.radio),
-        border: Border.all(color: AppTheme.borde),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.center,
-        children: [
-          const Icon(
-            Icons.upload_file_outlined,
-            size: 44,
-            color: AppTheme.primario,
-          ),
-          const SizedBox(height: AppTheme.espacioSm + 4),
-          const Text(
-            'Carga masiva mediante archivo CSV',
-            textAlign: TextAlign.center,
-            style: TextStyle(
-              fontSize: 15,
-              fontWeight: FontWeight.w600,
-              color: AppTheme.texto,
-            ),
-          ),
-          const SizedBox(height: AppTheme.espacioXs + 2),
-          const Text(
-            'El archivo debe incluir las columnas: nombre, descripción, requiere_pase',
-            textAlign: TextAlign.center,
-            style: TextStyle(fontSize: 12, color: AppTheme.textoSecundario),
-          ),
-          const SizedBox(height: AppTheme.espacioMd),
-          OutlinedButton.icon(
-            onPressed: seleccionCsvDisponible
-                ? () => seleccionarCsv((nombre) {
-                    if (mounted) setState(() => _archivoCsv = nombre);
-                  })
-                : null,
-            icon: const Icon(Icons.attach_file, size: 18),
-            label: const Text('Seleccionar archivo CSV'),
-            style: OutlinedButton.styleFrom(
-              foregroundColor: AppTheme.primario,
-              side: const BorderSide(color: AppTheme.primario),
-              padding: const EdgeInsets.symmetric(
-                horizontal: AppTheme.espacioMd,
-                vertical: AppTheme.espacioSm + 4,
-              ),
-            ),
-          ),
-          const SizedBox(height: AppTheme.espacioSm),
-          Text(
-            _archivoCsv ?? 'Ningún archivo seleccionado',
-            style: TextStyle(
-              fontSize: 13,
-              color: _archivoCsv != null
-                  ? AppTheme.exito
-                  : AppTheme.textoSecundario,
-              fontWeight: FontWeight.w500,
-            ),
-          ),
-          if (!seleccionCsvDisponible) ...[
-            const SizedBox(height: AppTheme.espacioSm + 2),
-            const Text(
-              'La selección de archivos está disponible en la versión web.',
-              style: TextStyle(fontSize: 12, color: AppTheme.textoSecundario),
-            ),
-          ],
-        ],
-      ),
+    return FormularioCargaMasiva(
+      columnasEsperadas: 'nombre, descripción, requiere_pase',
+      nombreArchivo: _archivoCsv,
+      onArchivoSeleccionado: (nombre) {
+        if (mounted) setState(() => _archivoCsv = nombre);
+      },
     );
   }
 
@@ -477,6 +414,7 @@ class _AltaEspecialidadesViewState extends State<AltaEspecialidadesView> {
                     _selectorMetodo(),
                     const SizedBox(height: AppTheme.espacioLg),
                     IndexedStack(
+                      alignment: Alignment.center,
                       index: _metodo == _MetodoRegistro.individual ? 0 : 1,
                       children: [
                         _formularioIndividual(),
