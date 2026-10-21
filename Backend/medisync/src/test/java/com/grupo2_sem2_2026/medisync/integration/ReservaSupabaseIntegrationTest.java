@@ -14,7 +14,6 @@ import com.grupo2_sem2_2026.medisync.model.Perfil;
 import com.grupo2_sem2_2026.medisync.model.ReservaOrden;
 import com.grupo2_sem2_2026.medisync.repository.ReservaRepository;
 import com.grupo2_sem2_2026.medisync.repository.UsuarioRepository;
-import com.grupo2_sem2_2026.medisync.service.AuthService;
 import com.grupo2_sem2_2026.medisync.service.ReservaService;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfSystemProperty;
@@ -41,6 +40,9 @@ class ReservaSupabaseIntegrationTest {
 
     private static final String TOKEN_PRUEBA = "token-reserva-integracion";
 
+    /** Sesión con la que el test llama al service (la que autenticaría la cadena de seguridad). */
+    private SesionDTO sesionActual;
+
     @Autowired
     private ReservaService reservaService;
 
@@ -54,9 +56,6 @@ class ReservaSupabaseIntegrationTest {
     private JdbcTemplate jdbcTemplate;
 
     private TransactionTemplate transactionTemplate;
-
-    @MockitoBean
-    private AuthService authService;
 
     @Value("${medisync.integration.paciente-id}")
     private Long pacienteId;
@@ -75,17 +74,10 @@ class ReservaSupabaseIntegrationTest {
     @Test
     void reservaTurnoEnPostgresYDejaLaReservaPersistida() {
         long reservasAntes = contarReservasDelTurno();
-        when(authService.validarSesion(TOKEN_PRUEBA)).thenReturn(new SesionDTO(
-                TOKEN_PRUEBA,
-                null,
-                pacienteId.toString(),
-                null,
-                null,
-                Perfil.PACIENTE
-        ));
+        SesionDTO sesion = new SesionDTO(TOKEN_PRUEBA, null, pacienteId.toString(), null, null, Perfil.PACIENTE);
 
         ReservaDTO response = reservaService.reservarOrden(
-                TOKEN_PRUEBA,
+                sesion,
                 new ReservaRequest(turnoId, fecha)
         );
 
@@ -115,7 +107,7 @@ class ReservaSupabaseIntegrationTest {
         autenticarPacienteDePrueba();
 
         assertThrows(TurnoInexistenteException.class, () -> reservaService.reservarOrden(
-                TOKEN_PRUEBA,
+                sesionActual,
                 new ReservaRequest(turnoId, fecha.plusDays(1))
         ));
 
@@ -304,14 +296,7 @@ class ReservaSupabaseIntegrationTest {
     }
 
     private void autenticarSesion(String usuarioId, Perfil perfil) {
-        when(authService.validarSesion(TOKEN_PRUEBA)).thenReturn(new SesionDTO(
-                TOKEN_PRUEBA,
-                null,
-                usuarioId,
-                null,
-                null,
-                perfil
-        ));
+        sesionActual = new SesionDTO(TOKEN_PRUEBA, null, usuarioId, null, null, perfil);
     }
 
     private long contarReservasDelTurno() {
@@ -335,7 +320,7 @@ class ReservaSupabaseIntegrationTest {
 
             assertThrows(
                     exceptionType,
-                    () -> reservaService.reservarOrden(TOKEN_PRUEBA, request)
+                    () -> reservaService.reservarOrden(sesionActual, request)
             );
 
             assertEquals(reservasAntes, contarReservasDelTurno());

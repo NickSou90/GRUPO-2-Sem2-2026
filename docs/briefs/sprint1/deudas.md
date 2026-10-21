@@ -288,10 +288,12 @@ es la documentación viva. Si el grupo alinea una divergencia, se hace en UN PR 
   enlace, defina la contraseña en Supabase y deje la cuenta activa; tests de token válido,
   inválido/usado y vencido.
 
-## D-022 — Perfil propio resuelto sin el token (abierta — P2, depende de CU 1.1)
+## D-022 — Perfil propio resuelto sin el token (cerrada — 2026-10-21)
 
 - **Fecha**: 2026-10-21. **Origen**: revisión del PR #11 (P2).
-- **Estado**: abierta.
+- **Estado**: cerrada. Los services reciben la `SesionDTO` que autenticó la cadena de seguridad;
+  `obtenerPerfil` y `editarPerfil` operan sobre el usuario de la sesión y `PUT /api/usuarios/{id}`
+  rechaza con `AccesoNoAutorizadoException` si `{id}` no es el propio (tests en `UsuarioServiceTest`).
 - **Contexto**: `UsuarioService.obtenerPerfil` y `editarPerfil` ignoran el token y operan sobre el
   primer usuario activo de la tabla. Con datos reales, un usuario autenticado leería o modificaría
   el perfil de otro. El brief de P2 pide extraer el usuario de la autenticación y aplicar

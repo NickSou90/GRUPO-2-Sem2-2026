@@ -4,7 +4,6 @@ import com.grupo2_sem2_2026.medisync.dto.ReporteImportacionDTO;
 import com.grupo2_sem2_2026.medisync.dto.SesionDTO;
 import com.grupo2_sem2_2026.medisync.exception.AccesoNoAutorizadoException;
 import com.grupo2_sem2_2026.medisync.model.Perfil;
-import com.grupo2_sem2_2026.medisync.service.AuthService;
 import com.grupo2_sem2_2026.medisync.service.CatalogoService;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -28,17 +27,13 @@ class CsvImportControllerTest {
     @Mock
     private CatalogoService catalogoService;
 
-    @Mock
-    private AuthService authService;
-
     @InjectMocks
     private CsvImportController csvImportController;
 
     @Test
     void exponeFormatosCsvEnElOrdenAcordadoSoloAlAdministrador() {
-        when(authService.validarSesion("Bearer token")).thenReturn(sesionAdministrador());
 
-        var response = csvImportController.listarFormatos("Bearer token");
+        var response = csvImportController.listarFormatos(sesionAdministrador());
 
         assertEquals(HttpStatus.OK, response.getStatusCode());
         assertEquals(List.of(
@@ -50,28 +45,26 @@ class CsvImportControllerTest {
 
     @Test
     void rechazaLaImportacionSiElActorNoEsAdministrador() {
-        when(authService.validarSesion("Bearer token"))
-                .thenReturn(new SesionDTO("token", null, "10", null, null, Perfil.FUNCIONARIO));
+        SesionDTO sesion = new SesionDTO("token", null, "10", null, null, Perfil.FUNCIONARIO);
         MockMultipartFile archivo = new MockMultipartFile(
                 "archivo", "especialidades.csv", "text/csv", "nombre,descripcion,requierePase".getBytes()
         );
 
         assertThrows(AccesoNoAutorizadoException.class,
-                () -> csvImportController.importarEspecialidades("Bearer token", archivo));
+                () -> csvImportController.importarEspecialidades(sesion, archivo));
 
         verify(catalogoService, never()).importarEspecialidadesCsv(archivo);
     }
 
     @Test
     void importaConsultoriosYDevuelveElReporte() {
-        when(authService.validarSesion("Bearer token")).thenReturn(sesionAdministrador());
         MockMultipartFile archivo = new MockMultipartFile(
                 "archivo", "consultorios.csv", "text/csv", "numero,piso\n12,3".getBytes()
         );
         ReporteImportacionDTO reporte = new ReporteImportacionDTO(1, 1, List.of());
         when(catalogoService.importarConsultoriosCsv(archivo)).thenReturn(reporte);
 
-        var response = csvImportController.importarConsultorios("Bearer token", archivo);
+        var response = csvImportController.importarConsultorios(sesionAdministrador(), archivo);
 
         assertEquals(HttpStatus.OK, response.getStatusCode());
         assertEquals(reporte, response.getBody());

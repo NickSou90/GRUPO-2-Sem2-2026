@@ -51,20 +51,17 @@ public class ReservaService {
 
     private static final ZoneId ZONA_MONTEVIDEO = ZoneId.of("America/Montevideo");
 
-    private final AuthService authService;
     private final UsuarioRepository usuarioRepository;
     private final ReservaRepository reservaRepository;
     private final PaseRepository paseRepository;
     private final EspecialidadRepository especialidadRepository;
 
     public ReservaService(
-            AuthService authService,
             UsuarioRepository usuarioRepository,
             ReservaRepository reservaRepository,
             PaseRepository paseRepository,
             EspecialidadRepository especialidadRepository
     ) {
-        this.authService = authService;
         this.usuarioRepository = usuarioRepository;
         this.reservaRepository = reservaRepository;
         this.paseRepository = paseRepository;
@@ -73,7 +70,7 @@ public class ReservaService {
 
     /**
      * RF-08 — CU 2.2 Reservar Orden (crítico): registra la reserva en el turno,
-     * asigna el número de orden. El paciente sale del token
+     * asigna el número de orden. El paciente sale de la sesión autenticada
      * (RN-08) y el médico queda implícito en el turno.
      *
      * @throws ReservaNoPermitidaException    RN-08 — cuenta Médico no puede reservar
@@ -84,12 +81,11 @@ public class ReservaService {
      * RN-14: al reservar, el pase pasa a estado EN_USO.
      */
     @Transactional
-    public ReservaDTO reservarOrden(String token, ReservaRequest request) {
+    public ReservaDTO reservarOrden(SesionDTO sesion, ReservaRequest request) {
         if (request == null || request.turnoId() == null || request.fecha() == null) {
             throw new DatosInvalidosException("El turno y la fecha son obligatorios.");
         }
 
-        SesionDTO sesion = authService.validarSesion(token);
         if (sesion == null || sesion.perfil() != Perfil.PACIENTE) {
             throw new ReservaNoPermitidaException("Solo un paciente autenticado puede reservar.");
         }
@@ -199,14 +195,14 @@ public class ReservaService {
      * RN-13: si la reserva usaba pase, se reactiva a HABILITADO sin modificar
      * su fecha de vigencia.
      */
-    public void cancelarReserva(String token, Long reservaId)
+    public void cancelarReserva(SesionDTO sesion, Long reservaId)
             throws ReservaInexistenteException, CancelacionFueraDePlazoException {
         throw new UnsupportedOperationException("Sprint 1 — RF-09");
     }
 
     /** RF-10 — Historial de reservas del paciente: filtros por especialidad y fecha,
      *  ordenamiento y paginación. */
-    public Page<ReservaDTO> listarReservas(String token, FiltroReservasPaciente filtro, Pageable pageable) {
+    public Page<ReservaDTO> listarReservas(SesionDTO sesion, FiltroReservasPaciente filtro, Pageable pageable) {
         throw new UnsupportedOperationException("Sprint 1 — RF-10");
     }
 
@@ -215,7 +211,7 @@ public class ReservaService {
      *
      * @throws AccesoNoAutorizadoException la reserva no pertenece al paciente
      */
-    public ReservaDTO obtenerReserva(String token, Long reservaId)
+    public ReservaDTO obtenerReserva(SesionDTO sesion, Long reservaId)
             throws ReservaInexistenteException, AccesoNoAutorizadoException {
         throw new UnsupportedOperationException("Sprint 1 — RF-11");
     }
@@ -227,7 +223,7 @@ public class ReservaService {
      * @throws VigenciaPaseInvalidaException RN-01 — vencimiento obligatorio, máx. 365 días
      * @throws PacienteInexistenteException  Flujo Alt. 2 — cédula sin paciente asociado
      */
-    public PaseDTO otorgarPase(String token, OtorgarPaseRequest request)
+    public PaseDTO otorgarPase(SesionDTO sesion, OtorgarPaseRequest request)
             throws DatosInvalidosException, PacienteInexistenteException,
                    EspecialidadInexistenteException, VigenciaPaseInvalidaException {
         throw new UnsupportedOperationException("Sprint 2 — CU 5.2 Otorgar Pase (RF-17)");
@@ -243,7 +239,7 @@ public class ReservaService {
      *
      * RN-15: si la reserva usaba pase, queda CONSUMIDO definitivamente.
      */
-    public OrdenDTO emitirOrden(String token, Long reservaId) {
+    public OrdenDTO emitirOrden(SesionDTO sesion, Long reservaId) {
         throw new UnsupportedOperationException("Sprint 1 — CU 4.3 Emitir Orden (RF-23)");
     }
 }

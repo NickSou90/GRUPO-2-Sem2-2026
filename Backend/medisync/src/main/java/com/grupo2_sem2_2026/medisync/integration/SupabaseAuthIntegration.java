@@ -4,15 +4,9 @@ import com.grupo2_sem2_2026.medisync.dto.SesionDTO;
 import com.grupo2_sem2_2026.medisync.exception.CredencialesInvalidasException;
 import com.grupo2_sem2_2026.medisync.exception.CuentaNoActivadaException;
 import com.grupo2_sem2_2026.medisync.exception.FallaServicioAuthException;
-import com.grupo2_sem2_2026.medisync.exception.TokenExpiradoException;
-import com.grupo2_sem2_2026.medisync.exception.TokenInvalidoException;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.http.MediaType;
-import org.springframework.security.oauth2.jwt.Jwt;
-import org.springframework.security.oauth2.jwt.JwtDecoder;
-import org.springframework.security.oauth2.jwt.JwtException;
-import org.springframework.security.oauth2.jwt.JwtValidationException;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientException;
@@ -39,18 +33,15 @@ public class SupabaseAuthIntegration {
     private final RestClient restClient;
     private final String supabaseUrl;
     private final String supabaseAnonKey;
-    private final JwtDecoder supabaseJwtDecoder;
 
     public SupabaseAuthIntegration(
             RestClient.Builder restClientBuilder,
             @Value("${SUPABASE_URL:}") String supabaseUrl,
-            @Value("${SUPABASE_ANON_KEY:}") String supabaseAnonKey,
-            JwtDecoder supabaseJwtDecoder
+            @Value("${SUPABASE_ANON_KEY:}") String supabaseAnonKey
     ) {
         this.restClient = restClientBuilder.build();
         this.supabaseUrl = supabaseUrl;
         this.supabaseAnonKey = supabaseAnonKey;
-        this.supabaseJwtDecoder = supabaseJwtDecoder;
     }
 
     /**
@@ -245,34 +236,5 @@ public class SupabaseAuthIntegration {
         } catch (RestClientException exception) {
             throw new FallaServicioAuthException("No fue posible comunicarse con Supabase Auth.");
         }
-    }
-
-    /**
-     * Soporte a AuthService.validarSesion — valida el JWT de Supabase (firma
-     * contra el JWKS, emisor, audiencia y expiración; ver SupabaseJwtConfig).
-     *
-     * <p>Devuelve el JWT verificado: su {@code sub} es el {@code auth_id} de la
-     * cuenta y su {@code session_id} la sesión de Supabase. El perfil lo
-     * resuelve AuthService desde la base, no desde un claim (deuda D-008).</p>
-     *
-     * @throws TokenExpiradoException token vencido
-     * @throws TokenInvalidoException firma, emisor o audiencia inválidos, o token ilegible
-     */
-    public Jwt validarToken(String supabaseToken) {
-        Jwt jwt;
-        try {
-            jwt = supabaseJwtDecoder.decode(supabaseToken);
-        } catch (JwtValidationException invalido) {
-            boolean vencido = invalido.getErrors().stream()
-                    .anyMatch(error -> error.getDescription() != null
-                            && error.getDescription().toLowerCase().contains("expired"));
-            if (vencido) {
-                throw new TokenExpiradoException("El token de sesión está vencido.");
-            }
-            throw new TokenInvalidoException("El token de sesión no es válido.");
-        } catch (JwtException ilegible) {
-            throw new TokenInvalidoException("El token de sesión no es válido.");
-        }
-        return jwt;
     }
 }

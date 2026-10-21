@@ -18,6 +18,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
@@ -65,7 +66,7 @@ class AutentificacionControllerTest {
         var response = autentificacionController.obtenerSesion(SESION);
 
         assertEquals(SESION, response.getBody());
-        verify(authService, never()).validarSesion(any());
+        verifyNoInteractions(authService);
     }
 
     @Test
