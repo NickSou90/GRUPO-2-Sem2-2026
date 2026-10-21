@@ -87,10 +87,15 @@ es la documentación viva. Si el grupo alinea una divergencia, se hace en UN PR 
 - **Criterio de cierre**: Decisión registrada en `PLAN.md` §8 y comunicada al equipo.
 
 
-## D-007 — Validación criptográfica y ciclo de vida del token Supabase (abierta — sprint 2, CU 1.1)
+## D-007 — Validación criptográfica y ciclo de vida del token Supabase (parcial — CU 1.1, 2026-10-21)
 
 - **Fecha**: 2026-10-17. **Origen**: Informe 014; stub temporal de `AuthService.validarSesion`.
-- **Estado**: abierta.
+- **Estado**: parcial. Desde el CU 1.1 (2026-10-21) `validarSesion` delega en
+  `SupabaseAuthIntegration.validarToken`, que verifica firma (JWKS, ES256/RS256), emisor, audiencia
+  `authenticated` y expiración (`config/SupabaseJwtConfig`), con tests de token válido, firma ajena,
+  vencido, otro emisor y otra audiencia. Una cuenta dada de baja deja de autenticar aunque el token
+  no haya vencido. **Falta la revocación**: un token emitido vale hasta su `exp`; se resuelve con
+  RF-02 (cerrar sesión).
 - **Contexto**: el stub decodifica el payload base64url sin verificar la firma. Para producción,
   debe delegar la validación real a `SupabaseAuthIntegration.validarToken`, verificar la firma
   contra JWKS de Supabase y resolver la revocación/refresh del claim.
@@ -100,10 +105,12 @@ es la documentación viva. Si el grupo alinea una divergencia, se hace en UN PR 
   refresh en CU 1.1; agregar tests con tokens válidos, firma inválida, vencimiento y revocación,
   y dejar el flujo de producción sin decodificación no verificada.
 
-## D-008 — Claim real de perfil en el JWT (abierta — sprint 2, CU 1.1)
+## D-008 — Claim real de perfil en el JWT (cerrada — CU 1.1, 2026-10-21)
 
 - **Fecha**: 2026-10-17. **Origen**: Informe 014; claim asumido en el stub `validarSesion`.
-- **Estado**: abierta.
+- **Estado**: cerrada. El token de Supabase no trae el perfil de MediSync: el perfil y el estado
+  se leen de la tabla `usuario` buscando por `auth_id` = `sub` del JWT. Se eliminó
+  `AuthService.CLAIM_PERFIL` y el default `FUNCIONARIO`.
 - **Contexto**: `AuthService.CLAIM_PERFIL` se fijó temporalmente a `perfil`; si falta, el stub
   asigna `FUNCIONARIO`. El claim no-string también cae silenciosamente a ese default.
 - **Motivo del diferimiento**: el nombre y la forma del claim deben confirmarse contra el payload

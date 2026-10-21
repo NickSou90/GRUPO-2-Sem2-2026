@@ -28,9 +28,9 @@ import tools.jackson.databind.ObjectMapper;
 import tools.jackson.databind.json.JsonMapper;
 
 /**
- * Filtro JWT de la cadena de seguridad (STUB sprint 1 — día 0): resuelve el
+ * Filtro JWT de la cadena de seguridad (CU 1.1): resuelve el
  * token Bearer de cada request vía {@link AuthService#validarSesion(String)}
- * (aún sin verificación de firma) y deja la autenticación en el
+ * (firma verificada contra el JWKS de Supabase) y deja la autenticación en el
  * {@code SecurityContext} con el rol del perfil.
  *
  * <p>Las excepciones lanzadas dentro de un filtro de seguridad NO pasan por
@@ -45,7 +45,7 @@ import tools.jackson.databind.json.JsonMapper;
  * {@code Bearer} valida la sesión y autentica. El principal es el
  * {@link SesionDTO} completo (ver {@code package-info} de este paquete).</p>
  */
-@Component // STUB sprint1 — lo resuelve el escaneo; la config lo registra antes de los filtros de autenticación
+@Component // lo resuelve el escaneo; la config lo registra antes de los filtros de autenticación
 public class JwtAuthFilter extends OncePerRequestFilter {
 
     /**
@@ -89,7 +89,7 @@ public class JwtAuthFilter extends OncePerRequestFilter {
                 "La solicitud no incluye un token Bearer válido.");
             return; // corta la cadena: ya se escribió la respuesta
         }
-        SesionDTO sesion; // STUB sprint1 — validación sin firma; sprint 2 (CU 1.1) con JWKS
+        SesionDTO sesion; // firma, emisor, audiencia y exp verificados en AuthService (CU 1.1)
         try {
             sesion = authService.validarSesion(authorization);
         } catch (TokenInvalidoException e) {
@@ -104,7 +104,7 @@ public class JwtAuthFilter extends OncePerRequestFilter {
                 "No se pudo resolver la sesión con el token provisto.");
             return; // corta la cadena: ya se escribió la respuesta
         }
-        // STUB sprint1 — authority del perfil del token (claim de perfil del stub);
+        // authority del perfil de la cuenta (tabla usuario, no un claim del token);
         // principal: el SesionDTO completo (ver package-info).
         UsernamePasswordAuthenticationToken authentication = new UsernamePasswordAuthenticationToken(
             sesion, null, List.of(new SimpleGrantedAuthority("ROLE_" + sesion.perfil().name())));

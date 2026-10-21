@@ -20,7 +20,7 @@ import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 /**
  * Cadena de seguridad transversal de la API (día 0 — soporte a los CU del
  * sprint 1): REST stateless con JWT Bearer de Supabase, resuelto por
- * {@link JwtAuthFilter} (STUB sprint 1). Sin usuarios en memoria ni
+ * {@link JwtAuthFilter} (CU 1.1). Sin usuarios en memoria ni
  * UserDetailsService — los perfiles viven en el token y en BD
  * ({@code model/Perfil}); el prefijo de rutas y las justificaciones de CSRF /
  * CORS están documentadas en el {@code package-info} de este paquete.
@@ -107,7 +107,7 @@ public class WebSecurityConfig {
                 .requestMatchers(HttpMethod.PATCH, API_PREFIX + "/notificaciones/*/leida").hasRole("PACIENTE")
                 .requestMatchers(HttpMethod.GET, API_PREFIX + "/backups").hasRole("ADMINISTRADOR")
                 .requestMatchers(HttpMethod.POST, API_PREFIX + "/backups").hasRole("ADMINISTRADOR")
-                // auth restantes — session es el bootstrap del frontend (consume el stub)
+                // auth restantes — session es el bootstrap del frontend
                 .requestMatchers(HttpMethod.GET, API_PREFIX + "/auth/session").authenticated()
                 .requestMatchers(HttpMethod.POST, API_PREFIX + "/auth/logout").authenticated()
                 .requestMatchers(HttpMethod.POST, API_PREFIX + "/auth/cambiar-password").authenticated()

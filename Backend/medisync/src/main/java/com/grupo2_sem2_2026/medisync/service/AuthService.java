@@ -4,31 +4,44 @@ import com.grupo2_sem2_2026.medisync.dto.CambioPasswordRequest;
 import com.grupo2_sem2_2026.medisync.dto.LoginRequest;
 import com.grupo2_sem2_2026.medisync.dto.ResetPasswordRequest;
 import com.grupo2_sem2_2026.medisync.dto.SesionDTO;
+import com.grupo2_sem2_2026.medisync.exception.CanalNoPermitidoException;
+import com.grupo2_sem2_2026.medisync.exception.CredencialesInvalidasException;
+import com.grupo2_sem2_2026.medisync.exception.CuentaDadaDeBajaException;
+import com.grupo2_sem2_2026.medisync.exception.CuentaNoActivadaException;
+import com.grupo2_sem2_2026.medisync.exception.DatosInvalidosException;
 import com.grupo2_sem2_2026.medisync.exception.TokenExpiradoException;
 import com.grupo2_sem2_2026.medisync.exception.TokenInvalidoException;
+import com.grupo2_sem2_2026.medisync.integration.SupabaseAuthIntegration;
 import com.grupo2_sem2_2026.medisync.model.CanalAcceso;
+import com.grupo2_sem2_2026.medisync.model.Paciente;
 import com.grupo2_sem2_2026.medisync.model.Perfil;
+import com.grupo2_sem2_2026.medisync.model.Usuario;
 import com.grupo2_sem2_2026.medisync.repository.UsuarioRepository;
-import java.nio.charset.StandardCharsets;
-import java.util.Base64;
+import java.util.Optional;
+import java.util.UUID;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import tools.jackson.core.JacksonException;
-import tools.jackson.databind.JsonNode;
-import tools.jackson.databind.ObjectMapper;
 
 /**
  * Autenticación y credenciales (RF-01 a RF-04, activación de RF-27): el backend
  * no emite tokens propios — delega en Supabase Auth y valida sus tokens para
  * determinar el rol de cada operación.
+ *
+ * <p>El perfil y el estado de la cuenta salen siempre de la tabla
+ * {@code usuario}, buscada por {@code auth_id} (el {@code sub} del JWT): el
+ * token de Supabase no trae el perfil de MediSync (deuda D-008).</p>
  */
 @Service
 public class AuthService {
 
-    private final UsuarioRepository usuarioRepository;
+    private static final String PREFIJO_BEARER = "Bearer ";
 
-    public AuthService(UsuarioRepository usuarioRepository) {
+    private final UsuarioRepository usuarioRepository;
+    private final SupabaseAuthIntegration supabaseAuthIntegration;
+
+    public AuthService(UsuarioRepository usuarioRepository, SupabaseAuthIntegration supabaseAuthIntegration) {
         this.usuarioRepository = usuarioRepository;
+        this.supabaseAuthIntegration = supabaseAuthIntegration;
     }
 
     /**
@@ -40,8 +53,43 @@ public class AuthService {
      * @throws CuentaDadaDeBajaException      Flujo Alt. C — RN-09, derivar a la institución
      * @throws CanalNoPermitidoException      Flujo Alt. D — perfil interno desde la app móvil
      */
+    @Transactional(readOnly = true)
     public SesionDTO iniciarSesion(LoginRequest request, CanalAcceso canal) {
-        throw new UnsupportedOperationException("Sprint 1 — RF-01 (CU 1.1 Iniciar Sesión)");
+        if (request == null || request.email() == null || request.email().isBlank()
+                || request.password() == null || request.password().isBlank()) {
+            throw new DatosInvalidosException("El correo y la contraseña son obligatorios.");
+        }
+
+        // Pasos 4 y 5: Supabase valida las credenciales (Flujos Alt. A y B)
+        SesionDTO sesionSupabase = supabaseAuthIntegration.iniciarSesion(request.email().trim(), request.password());
+
+        // Paso 6: perfil y estado de la cuenta
+        Usuario usuario = buscarPorCuentaAuth(sesionSupabase.usuarioId())
+                .orElseThrow(() -> new CredencialesInvalidasException("El correo o la contraseña son incorrectos."));
+        if (usuario instanceof Paciente paciente && !paciente.isRegistrado()) {
+            throw new CuentaNoActivadaException(
+                    "La cuenta todavía no fue activada. Actívela desde el enlace enviado a su correo."
+            );
+        }
+        if (!usuario.isActivo()) {
+            throw new CuentaDadaDeBajaException(
+                    "La cuenta fue dada de baja. Comuníquese con la institución."
+            );
+        }
+        if (canal == CanalAcceso.MOVIL && usuario.getTipo() != Perfil.PACIENTE) {
+            throw new CanalNoPermitidoException(
+                    "La aplicación móvil es exclusiva para pacientes. Ingrese desde la web."
+            );
+        }
+
+        return new SesionDTO(
+                sesionSupabase.accessToken(),
+                sesionSupabase.refreshToken(),
+                String.valueOf(usuario.getId()),
+                usuario.getCorreo(),
+                nombreCompleto(usuario),
+                usuario.getTipo()
+        );
     }
 
     /** RF-02 — Cerrar sesión: revoca la sesión activa en Supabase Auth. */
@@ -99,111 +147,61 @@ public class AuthService {
     }
 
     /**
-     * Claim del JWT que trae el perfil del usuario (STUB sprint 1): nombre
-     * asumido — se confirma en el sprint 2 (CU 1.1) con un payload real de
-     * P4; si el claim no llega, el stub usa el default
-     * {@link Perfil#FUNCIONARIO}.
-     */
-    public static final String CLAIM_PERFIL = "perfil";
-
-    /**
-     * STUB sprint 1 — mapper de JSON compartido entre llamadas: Jackson 3
-     * {@code ObjectMapper} es inmutable y thread-safe en lectura; tolera
-     * claims extra (revisión del día 0: antes se construía uno por request).
-     */
-    private static final ObjectMapper JSON_MAPPER = new ObjectMapper();
-
-    /**
      * Soporte a la API REST — Validación de sesión: valida el JWT de Supabase
-     * (firma y expiración) y determina el rol; invocado por el filtro de
-     * seguridad en cada request.
+     * (firma contra el JWKS, emisor, audiencia y expiración) y determina el rol;
+     * invocado por el filtro de seguridad en cada request.
      *
-     * <p><b>STUB sprint 1 (día 0):</b> decodifica el payload base64url SIN
-     * verificar la firma — decisión explícita y temporal del plan del día 0;
-     * el sprint 2 la elimina. Los dos pasos del sprint 2 (CU 1.1), con
-     * delegación real prevista en
-     * {@link com.grupo2_sem2_2026.medisync.integration.SupabaseAuthIntegration#validarToken(String)}:</p>
-     * <ol>
-     *   <li>verificar la firma contra el JWKS de Supabase (colabora P4);</li>
-     *   <li>verificar la revocación del token y refrescar el claim de perfil.</li>
-     * </ol>
-     * <p>Supuestos del stub (a confirmar en CU 1.1):</p>
-     * <ul>
-     *   <li>claim del perfil: nombre asumido {@value #CLAIM_PERFIL}; si no
-     *   llega se asume {@link Perfil#FUNCIONARIO} (el sprint 2 cambia esto,
-     *   cuando la revocación/refresh del claim pasa a validar contra
-     *   Supabase);</li>
-     *   <li>sin claim {@code exp} se trata como vencido (el payload fabricado
-     *   de las pruebas siempre incluye {@code exp});</li>
-     *   <li>el token llega como el header completo ({@code Bearer <token>}) y
-     *   se acepta tanto un JWT de 3 partes (se decodifica la 2ª, el payload)
-     *   como un payload base64url único.</li>
-     * </ul>
+     * <p>Recibe el header completo ({@code Bearer <token>}). La sesión devuelta
+     * lleva en {@code usuarioId} el id de la tabla {@code usuario}, que es el
+     * que usan los services; una cuenta dada de baja deja de autenticar aunque
+     * su token no haya vencido (RN-09).</p>
      *
-     * @throws TokenInvalidoException token malformado, revocado o de cuenta dada de baja (RN-09)
+     * <p>Pendiente (D-007): la revocación de tokens al cerrar sesión (RF-02);
+     * hasta entonces un token emitido vale hasta su {@code exp}.</p>
+     *
+     * @throws TokenInvalidoException token malformado, con firma inválida o de cuenta inexistente o dada de baja
      * @throws TokenExpiradoException  token vencido
      */
+    @Transactional(readOnly = true)
     public SesionDTO validarSesion(String token) {
-        // STUB sprint1 — sin verificación de firma; sprint 2 (CU 1.1) reemplaza este
-        // cuerpo por la delegación real en SupabaseAuthIntegration.validarToken.
-        if (token == null || !token.startsWith("Bearer ")) {
+        if (token == null || !token.startsWith(PREFIJO_BEARER)) {
             throw new TokenInvalidoException("Formato de token inválido: se requiere 'Bearer <token>'.");
         }
-        String cuerpo = token.substring("Bearer ".length()).trim();
-        if (cuerpo.isBlank()) {
+        String jwt = token.substring(PREFIJO_BEARER.length()).trim();
+        if (jwt.isBlank()) {
             throw new TokenInvalidoException("Formato de token inválido: se requiere 'Bearer <token>'.");
         }
-        // STUB sprint1 — JWT de 3 partes: se decodifica la 2ª (payload); una sola parte: se decodifica entera.
-        String[] partes = cuerpo.split("\\.");
-        String payloadBase64;
-        if (partes.length == 3) {
-            payloadBase64 = partes[1];
-        } else if (partes.length == 1) {
-            payloadBase64 = partes[0];
-        } else {
-            throw new TokenInvalidoException("El token provisto no tiene un formato decodificable.");
+
+        SesionDTO verificada = supabaseAuthIntegration.validarToken(jwt);
+        Usuario usuario = buscarPorCuentaAuth(verificada.usuarioId())
+                .filter(Usuario::isActivo)
+                .filter(cuenta -> !(cuenta instanceof Paciente paciente) || paciente.isRegistrado())
+                .orElseThrow(() -> new TokenInvalidoException("La sesión no corresponde a una cuenta activa."));
+
+        return new SesionDTO(
+                jwt,
+                null,
+                String.valueOf(usuario.getId()),
+                usuario.getCorreo(),
+                nombreCompleto(usuario),
+                usuario.getTipo()
+        );
+    }
+
+    private Optional<Usuario> buscarPorCuentaAuth(String authId) {
+        if (authId == null) {
+            return Optional.empty();
         }
-        String json;
         try {
-            json = new String(Base64.getUrlDecoder().decode(payloadBase64), StandardCharsets.UTF_8);
-        } catch (IllegalArgumentException base64Invalido) {
-            throw new TokenInvalidoException("El token provisto no tiene un formato decodificable.");
+            return usuarioRepository.buscarPorAuthId(UUID.fromString(authId));
+        } catch (IllegalArgumentException authIdNoEsUuid) {
+            return Optional.empty();
         }
-        JsonNode claims;
-        try {
-            // STUB sprint1 — Jackson 3 (ya viene con Boot 4); ver JSON_MAPPER.
-            claims = JSON_MAPPER.readTree(json);
-        } catch (JacksonException payloadIlegible) {
-            throw new TokenInvalidoException("El token provisto no tiene un formato decodificable.");
-        }
-        if (claims == null || !claims.isObject()) {
-            throw new TokenInvalidoException("El token provisto no tiene un formato decodificable.");
-        }
-        // STUB sprint1 — primer check de negocio: exp (segundos epoch); sin claim exp se asume vencido.
-        JsonNode expiracion = claims.path("exp");
-        if (expiracion.isMissingNode() || expiracion.asLong() <= System.currentTimeMillis() / 1000L) {
-            throw new TokenExpiradoException("El token de sesión está vencido.");
-        }
-        JsonNode claimPerfil = claims.path(CLAIM_PERFIL);
-        // STUB sprint1 — default FUNCIONARIO si el claim no llega; el sprint 2 cambia esto (revocación/refresh del claim).
-        String perfilTexto = claimPerfil.stringValue("");
-        Perfil perfil = Perfil.FUNCIONARIO;
-        if (!perfilTexto.isBlank()) {
-            try {
-                perfil = Perfil.valueOf(perfilTexto);
-            } catch (IllegalArgumentException perfilDesconocido) {
-                throw new TokenInvalidoException("El perfil indicado en el token no es válido.");
-            }
-        }
-        JsonNode usuarioId = claims.path("sub");
-        JsonNode correo = claims.path("email");
-        JsonNode nombre = claims.path("name");
-        // STUB sprint1 — accessToken: el token crudo (sin el prefijo "Bearer "; ya extraído una
-        // vez al inicio del método); sprint 2 delega en SupabaseAuthIntegration.
-        return new SesionDTO(cuerpo, null,
-                usuarioId.stringValue(null),
-                correo.stringValue(null),
-                nombre.stringValue(null),
-                perfil);
+    }
+
+    private String nombreCompleto(Usuario usuario) {
+        String nombre = usuario.getNombre() == null ? "" : usuario.getNombre();
+        String apellido = usuario.getApellido() == null ? "" : usuario.getApellido();
+        return (nombre + " " + apellido).trim();
     }
 }

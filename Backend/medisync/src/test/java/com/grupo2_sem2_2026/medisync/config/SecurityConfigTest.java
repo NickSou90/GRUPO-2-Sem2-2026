@@ -105,7 +105,7 @@ class SecurityConfigTest {
     private static String bearerFabricado(Perfil perfil) {
         String expFuturo = String.valueOf(System.currentTimeMillis() / 1000L + 3600);
         String payload = "{\"exp\": " + expFuturo + ", \"sub\": \"user-1\", \"email\": \"admin@medisync.com\","
-            + " \"name\": \"Admin Prueba\", \"" + AuthService.CLAIM_PERFIL + "\": \"" + perfil.name() + "\"}";
+            + " \"name\": \"Admin Prueba\", \"" + "perfil" + "\": \"" + perfil.name() + "\"}";
         return "Bearer " + base64url("{\"alg\": \"none\", \"typ\": \"JWT\"}")
             + "." + base64url(payload)
             + "." + base64url("firma-falsa-del-stub");

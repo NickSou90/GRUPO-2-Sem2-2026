@@ -9,6 +9,7 @@ import org.springframework.data.repository.query.Param;
 
 import java.util.List;
 import java.util.Optional;
+import java.util.UUID;
 
 /**
  * Acceso a datos de Usuario y de sus subclases (Paciente, Medico,
@@ -35,6 +36,10 @@ public interface UsuarioRepository extends JpaRepository<Usuario, Long>, JpaSpec
             where u.correo = :email and u.activo = true
             """)
     boolean existsByEmail(@Param("email") String email);
+
+    /** Identifica al usuario por su cuenta de Supabase Auth (claim {@code sub} del JWT, CU 1.1). */
+    @Query("select u from Usuario u where u.authId = :authId")
+    Optional<Usuario> buscarPorAuthId(@Param("authId") UUID authId);
 
     /** Identifica al usuario por su CI. */
     @Query("select u from Usuario u where u.dni = :ci")
