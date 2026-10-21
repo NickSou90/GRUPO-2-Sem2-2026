@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import '../ui/administrador/inicio/inicio_admin_view.dart';
 import '../ui/compartidas/inicio/inicio_view.dart';
 import '../ui/funcionario/inicio/inicio_funcionario_view.dart';
+import '../ui/funcionario/suspender_turno/suspender_turno_view.dart';
 import '../ui/medico/inicio/inicio_medico_view.dart';
 import '../ui/paciente/inicio/inicio_paciente_view.dart';
 import 'ruta_app.dart';
@@ -37,6 +38,11 @@ GoRouter crearAppRouter({String? ubicacionInicial}) {
         path: RutaApp.administrador.path,
         name: RutaApp.administrador.name,
         builder: (context, state) => const InicioAdminView(),
+      ),
+      GoRoute(
+        path: RutaApp.funcionarioSuspenderTurno.path,
+        name: RutaApp.funcionarioSuspenderTurno.name,
+        builder: (context, state) => const SuspenderTurnoView(),
       ),
     ],
     errorBuilder: (context, state) => Scaffold(

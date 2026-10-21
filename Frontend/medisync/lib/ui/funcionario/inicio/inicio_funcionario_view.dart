@@ -12,7 +12,21 @@ class InicioFuncionarioView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: const NavbarFuncionario(),
+      appBar: NavbarFuncionario(
+        seccionActual: SeccionFuncionario.inicio,
+        onSeleccionar: (seccion) {
+          switch (seccion) {
+            case SeccionFuncionario.inicio:
+              context.goNamed(RutaApp.funcionario.name);
+            case SeccionFuncionario.altaTurno:
+              break; // Se habilita con el merge del CU 4.1.
+            case SeccionFuncionario.suspenderTurno:
+              context.goNamed(RutaApp.funcionarioSuspenderTurno.name);
+            case SeccionFuncionario.emitirOrden:
+              break; // Fuera del brief F2.
+          }
+        },
+      ),
       body: SafeArea(
         child: Center(
           child: SingleChildScrollView(

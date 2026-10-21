@@ -3,7 +3,8 @@ enum RutaApp {
   paciente('/paciente'),
   medico('/medico'),
   funcionario('/funcionario'),
-  administrador('/administrador');
+  administrador('/administrador'),
+  funcionarioSuspenderTurno('/funcionario/suspender-turno');
 
   const RutaApp(this.path);
 
