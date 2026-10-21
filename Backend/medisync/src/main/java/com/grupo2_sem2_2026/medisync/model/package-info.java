@@ -6,9 +6,8 @@
  * documentan en el Documento de Modelo de Dominio (§2.4 restricciones
  * de estado y §2.5 acotamiento de dominio).</p>
  *
- * <p><b>Alcance del esqueleto:</b> atributos documentados, sin mapeo de
- * columnas ni relaciones técnicas — las referencias entre entidades llegan
- * con el mapeo JPA, donde también se decidirá la estrategia de herencia.</p>
+ * <p>Las entidades JPA mapean las tablas y relaciones del esquema relacional
+ * de MediSync.</p>
  * <p>La historia clínica NO es una entidad: es un concepto calculado
  * (el conjunto de consultas del paciente), tal como lo aclara el Documento
  * de Modelo de Datos §2.2/2.3.8.</p>

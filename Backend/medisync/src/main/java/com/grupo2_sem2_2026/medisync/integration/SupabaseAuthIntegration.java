@@ -12,6 +12,7 @@ import org.springframework.web.client.RestClientResponseException;
 
 import java.net.URI;
 import java.util.Map;
+import java.util.UUID;
 
 /**
  * Puente con el servicio de autenticación externo (Supabase Auth, Documento
@@ -39,7 +40,7 @@ public class SupabaseAuthIntegration {
      * Soporte RF-07 — CU 2.1 Registro de Paciente: crea la cuenta en Supabase
      * con el correo y la contraseña definidos por el paciente.
      */
-    public String registrarCuenta(String email, String password) {
+    public UUID registrarCuenta(String email, String password) {
         if (supabaseUrl.isBlank() || supabaseAnonKey.isBlank()) {
             throw new FallaServicioAuthException(
                     "La integración con Supabase Auth no está configurada."
@@ -72,7 +73,13 @@ public class SupabaseAuthIntegration {
                     "Supabase Auth no devolvió el identificador de la cuenta."
             );
         }
-        return userIdString;
+        try {
+            return UUID.fromString(userIdString);
+        } catch (IllegalArgumentException exception) {
+            throw new FallaServicioAuthException(
+                    "Supabase Auth devolvió un identificador de cuenta inválido."
+            );
+        }
     }
 
     private URI signupUri() {

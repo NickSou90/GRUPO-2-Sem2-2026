@@ -10,6 +10,6 @@ import java.util.Optional;
 /** Acceso al padrón de pacientes para el autorregistro. */
 public interface PacienteRepository extends JpaRepository<Paciente, Long> {
 
-    @Query("select p from Paciente p where p.dni = cast(:ci as integer)")
+    @Query("select p from Paciente p where p.dni = :ci")
     Optional<Paciente> buscarPorCi(@Param("ci") String ci);
 }
