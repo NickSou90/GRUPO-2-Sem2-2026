@@ -22,6 +22,7 @@ const _modulos = [
     ruta: RutaApp.adminListadoEspecialidades,
   ),
   (titulo: 'Listado de Usuarios', ruta: RutaApp.adminListadoUsuarios),
+  (titulo: 'Listado de Consultorios', ruta: RutaApp.adminListadoConsultorios),
   (titulo: 'Ver novedades', ruta: RutaApp.adminNovedades),
 ];
 
@@ -63,7 +64,7 @@ void main() {
           find.descendant(of: contenido, matching: find.text(modulo.titulo)),
           findsOneWidget,
         );
-        expect(find.text('Pantalla en construcción'), findsOneWidget);
+        expect(find.text('Pantalla en construcción'), findsNothing);
         expect(find.byType(Scaffold), findsOneWidget);
         final barra = tester.widget<NavbarAdmin>(find.byType(NavbarAdmin));
         expect(barra.seccionActual.ruta, modulo.ruta);
@@ -75,9 +76,7 @@ void main() {
       });
     }
 
-    testWidgets('Las siete tarjetas y el menú navegan en $ancho', (
-      tester,
-    ) async {
+    testWidgets('Las tarjetas y el menú navegan en $ancho', (tester) async {
       await tester.binding.setSurfaceSize(Size(ancho, 800));
       addTearDown(() => tester.binding.setSurfaceSize(null));
       final router = await _abrirAdmin(tester, RutaApp.administrador.path);
@@ -169,7 +168,7 @@ void main() {
         expect(estadoNuevo.position.pixels, 0);
       } else {
         expect(find.byType(InicioAdminView), findsNothing);
-        expect(find.text('Pantalla en construcción'), findsOneWidget);
+        expect(find.text('Pantalla en construcción'), findsNothing);
       }
     }
     expect(tester.takeException(), isNull);
@@ -179,7 +178,7 @@ void main() {
     tester,
   ) async {
     await _abrirAdmin(tester, '/administrador/alta-usuarios/?origen=directo');
-    expect(find.text('Pantalla en construcción'), findsOneWidget);
+    expect(find.text('Pantalla en construcción'), findsNothing);
     expect(
       tester.widget<NavbarAdmin>(find.byType(NavbarAdmin)).seccionActual,
       SeccionAdmin.altaUsuarios,

@@ -29,7 +29,10 @@ class InicioAdminView extends StatelessWidget {
                 const SizedBox(height: AppTheme.espacioLg),
                 const Text('MÓDULOS Y FUNCIONES DISPONIBLES'),
                 const SizedBox(height: AppTheme.espacioMd),
-                for (final seccion in SeccionAdmin.values.skip(1))
+                for (final seccion
+                    in SeccionAdmin.values
+                        .skip(1)
+                        .where((item) => item != SeccionAdmin.perfil))
                   Padding(
                     padding: const EdgeInsets.only(bottom: AppTheme.espacioMd),
                     child: Card(

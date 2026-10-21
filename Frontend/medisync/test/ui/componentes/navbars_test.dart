@@ -109,13 +109,18 @@ void main() {
           'Inicio',
           'Registrar consulta',
           'Otorgar pase',
+          'Mis turnos',
+          'Novedades',
         ]);
         expect(opciones.where((opcion) => opcion.checked).single.value, 2);
         await tester.tap(
           find.widgetWithText(CheckedPopupMenuItem<int>, 'Otorgar pase'),
         );
       } else {
-        expect(find.byType(TextButton), findsNWidgets(3));
+        expect(
+          find.byType(TextButton),
+          findsNWidgets(SeccionMedico.values.length - 1),
+        );
         final seleccion = tester.widget<Semantics>(
           find
               .ancestor(
@@ -174,13 +179,17 @@ void main() {
           'Alta de turno',
           'Suspender turno',
           'Emitir orden',
+          'Novedades',
         ]);
         expect(opciones.where((opcion) => opcion.checked).single.value, 3);
         await tester.tap(
           find.widgetWithText(CheckedPopupMenuItem<int>, 'Emitir orden'),
         );
       } else {
-        expect(find.byType(TextButton), findsNWidgets(4));
+        expect(
+          find.byType(TextButton),
+          findsNWidgets(SeccionFuncionario.values.length - 1),
+        );
         final seleccion = tester.widget<Semantics>(
           find
               .ancestor(
@@ -236,13 +245,17 @@ void main() {
           'Inicio',
           'Reservar orden',
           'Historia clínica',
+          'Reservas vigentes',
         ]);
         expect(opciones.where((opcion) => opcion.checked).single.value, 2);
         await tester.tap(
           find.widgetWithText(CheckedPopupMenuItem<int>, 'Historia clínica'),
         );
       } else {
-        expect(find.byType(TextButton), findsNWidgets(3));
+        expect(
+          find.byType(TextButton),
+          findsNWidgets(SeccionPaciente.values.length - 1),
+        );
         final seleccion = tester.widget<Semantics>(
           find
               .ancestor(
@@ -353,13 +366,15 @@ void main() {
       );
 
       await tester.scrollUntilVisible(
-        find.text('Tu información de salud'),
+        find.text('No hay novedades institucionales disponibles.'),
         150,
         scrollable: find.byType(Scrollable).first,
       );
       await tester.pumpAndSettle();
       expect(
-        find.text('Tu información de salud').hitTestable(),
+        find
+            .text('No hay novedades institucionales disponibles.')
+            .hitTestable(),
         findsOneWidget,
       );
       await tester.tap(find.text('Registrarse'));
@@ -369,7 +384,9 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byType(Dialog), findsNothing);
       expect(
-        find.text('Tu información de salud').hitTestable(),
+        find
+            .text('No hay novedades institucionales disponibles.')
+            .hitTestable(),
         findsOneWidget,
       );
       expect(tester.takeException(), isNull);

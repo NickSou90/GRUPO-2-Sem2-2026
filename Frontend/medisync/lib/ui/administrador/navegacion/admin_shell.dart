@@ -19,8 +19,8 @@ class AdminShell extends StatelessWidget {
     return Scaffold(
       appBar: NavbarAdmin(
         seccionActual: seccionActual,
-        // TODO: reemplazar 'admin' por el nombre del usuario obtenido al iniciar sesión.
         nombreUsuario: 'admin',
+        onVerPerfil: () => context.goNamed(RutaApp.adminPerfil.name),
         onCerrarSesion: () {
           // Al conectar autenticación, cerrar la sesión real antes de navegar.
           context.goNamed(RutaApp.inicio.name);

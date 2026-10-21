@@ -1,15 +1,20 @@
 import 'package:flutter/material.dart';
 
+import '../../../routing/ruta_app.dart';
 import '../../componentes/barra_navegacion.dart';
+import '../../componentes/acciones_usuario.dart';
 
 enum SeccionPaciente {
-  inicio('Inicio'),
-  reservarOrden('Reservar orden'),
-  historiaClinica('Historia clínica');
+  inicio('Inicio', RutaApp.paciente),
+  reservarOrden('Reservar orden', RutaApp.pacienteReservarOrden),
+  historiaClinica('Historia clínica', RutaApp.pacienteHistoriaClinica),
+  reservasVigentes('Reservas vigentes', RutaApp.pacienteReservasVigentes),
+  perfil('Mi perfil', RutaApp.pacientePerfil);
 
-  const SeccionPaciente(this.texto);
+  const SeccionPaciente(this.texto, this.ruta);
 
   final String texto;
+  final RutaApp ruta;
 }
 
 class NavbarPaciente extends StatelessWidget implements PreferredSizeWidget {
@@ -17,10 +22,14 @@ class NavbarPaciente extends StatelessWidget implements PreferredSizeWidget {
     super.key,
     this.seccionActual = SeccionPaciente.inicio,
     this.onSeleccionar,
+    this.onVerPerfil,
+    this.onVolver,
   });
 
   final SeccionPaciente seccionActual;
   final ValueChanged<SeccionPaciente>? onSeleccionar;
+  final VoidCallback? onVerPerfil;
+  final VoidCallback? onVolver;
 
   @override
   Size get preferredSize => const Size.fromHeight(kToolbarHeight);
@@ -30,8 +39,18 @@ class NavbarPaciente extends StatelessWidget implements PreferredSizeWidget {
     final seleccionar = onSeleccionar;
 
     return BarraNavegacion(
+      acciones: [
+        if (onVerPerfil != null)
+          AccionesUsuario(
+            nombre: 'Paciente',
+            onVerPerfil: onVerPerfil,
+            onVolver: onVolver,
+          ),
+      ],
       opciones: [
-        for (final seccion in SeccionPaciente.values)
+        for (final seccion in SeccionPaciente.values.where(
+          (item) => item != SeccionPaciente.perfil,
+        ))
           OpcionNavegacion(
             texto: seccion.texto,
             seleccionada: seccion == seccionActual,

@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../componentes_admin/seccion_admin_view.dart';
+import '../componentes_admin/alta_admin.dart';
 import '../navegacion/seccion_admin.dart';
 
 class AltaPacientesView extends StatelessWidget {
@@ -8,6 +8,6 @@ class AltaPacientesView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const SeccionAdminView(seccion: SeccionAdmin.altaPacientes);
+    return const AltaAdmin(seccion: SeccionAdmin.altaPacientes);
   }
 }

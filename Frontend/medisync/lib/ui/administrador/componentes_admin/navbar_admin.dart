@@ -12,12 +12,14 @@ class NavbarAdmin extends StatelessWidget implements PreferredSizeWidget {
     this.onSeleccionar,
     this.nombreUsuario = 'admin',
     this.onCerrarSesion,
+    this.onVerPerfil,
   });
 
   final SeccionAdmin seccionActual;
   final ValueChanged<SeccionAdmin>? onSeleccionar;
   final String nombreUsuario;
   final VoidCallback? onCerrarSesion;
+  final VoidCallback? onVerPerfil;
 
   static const _altas = [
     (seccion: SeccionAdmin.altaPacientes, texto: 'Pacientes'),
@@ -39,7 +41,12 @@ class NavbarAdmin extends StatelessWidget implements PreferredSizeWidget {
     );
   }
 
-  Widget _opcion(BuildContext context, SeccionAdmin seccion, String texto) {
+  Widget _opcion(
+    BuildContext context,
+    SeccionAdmin seccion,
+    String texto, {
+    bool conIcono = true,
+  }) {
     final seleccionada = seccion == seccionActual;
     return Semantics(
       key: ValueKey('admin-nav-${seccion.name}'),
@@ -47,24 +54,26 @@ class NavbarAdmin extends StatelessWidget implements PreferredSizeWidget {
       child: MenuItemButton(
         onPressed: onSeleccionar == null ? null : () => onSeleccionar!(seccion),
         style: _estilo(context, seleccionada),
-        leadingIcon: Icon(seccion.icono, size: 20),
+        leadingIcon: conIcono ? Icon(seccion.icono, size: 20) : null,
         child: Text(texto),
       ),
     );
   }
 
-  List<Widget> _opciones(BuildContext context) {
+  List<Widget> _opciones(BuildContext context, {bool extendida = false}) {
     final altaSeleccionada = _altas.any(
       (alta) => alta.seccion == seccionActual,
     );
     return [
-      _opcion(context, SeccionAdmin.inicio, 'Inicio'),
+      _opcion(context, SeccionAdmin.inicio, 'Inicio', conIcono: !extendida),
       Semantics(
         key: const ValueKey('admin-nav-altas'),
         selected: altaSeleccionada,
         child: SubmenuButton(
           style: _estilo(context, altaSeleccionada),
-          leadingIcon: const Icon(Icons.add_circle_outline, size: 20),
+          leadingIcon: extendida
+              ? null
+              : const Icon(Icons.add_circle_outline, size: 20),
           menuChildren: [
             for (final alta in _altas)
               _opcion(context, alta.seccion, alta.texto),
@@ -72,9 +81,30 @@ class NavbarAdmin extends StatelessWidget implements PreferredSizeWidget {
           child: const Text('Altas'),
         ),
       ),
-      _opcion(context, SeccionAdmin.listadoEspecialidades, 'Especialidades'),
-      _opcion(context, SeccionAdmin.listadoUsuarios, 'Usuarios'),
-      _opcion(context, SeccionAdmin.novedades, 'Novedades'),
+      _opcion(
+        context,
+        SeccionAdmin.listadoEspecialidades,
+        'Especialidades',
+        conIcono: !extendida,
+      ),
+      _opcion(
+        context,
+        SeccionAdmin.listadoUsuarios,
+        'Usuarios',
+        conIcono: !extendida,
+      ),
+      _opcion(
+        context,
+        SeccionAdmin.listadoConsultorios,
+        'Consultorios',
+        conIcono: !extendida,
+      ),
+      _opcion(
+        context,
+        SeccionAdmin.novedades,
+        'Novedades',
+        conIcono: !extendida,
+      ),
     ];
   }
 
@@ -86,7 +116,7 @@ class NavbarAdmin extends StatelessWidget implements PreferredSizeWidget {
     return LayoutBuilder(
       builder: (context, constraints) {
         final escala = MediaQuery.textScalerOf(context).scale(14) / 14;
-        final extendida = constraints.maxWidth >= 1120 * escala;
+        final extendida = constraints.maxWidth >= 1240 * escala;
         final tema = Theme.of(context);
 
         return AppBar(
@@ -122,7 +152,7 @@ class NavbarAdmin extends StatelessWidget implements PreferredSizeWidget {
                             ),
                             padding: WidgetStatePropertyAll(EdgeInsets.zero),
                           ),
-                          children: _opciones(context),
+                          children: _opciones(context, extendida: true),
                         ),
                       ),
                     ),
@@ -148,16 +178,19 @@ class NavbarAdmin extends StatelessWidget implements PreferredSizeWidget {
                     const SizedBox(width: AppTheme.espacioSm),
                   ],
                   Tooltip(
-                    message: nombreUsuario,
+                    message: 'Ver mi perfil',
                     child: ConstrainedBox(
                       constraints: BoxConstraints(
                         maxWidth: constraints.maxWidth < 600 ? 100 : 180,
                       ),
-                      child: Text(
-                        nombreUsuario,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: tema.textTheme.titleSmall,
+                      child: TextButton(
+                        onPressed: onVerPerfil,
+                        child: Text(
+                          nombreUsuario,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: tema.textTheme.titleSmall,
+                        ),
                       ),
                     ),
                   ),

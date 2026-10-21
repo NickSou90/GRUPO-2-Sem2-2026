@@ -32,7 +32,7 @@ class BarraNavegacion extends StatelessWidget implements PreferredSizeWidget {
     return LayoutBuilder(
       builder: (context, constraints) {
         final extendida =
-            constraints.maxWidth >= AppTheme.anchoNavegacionExtendida &&
+            constraints.maxWidth >= 1120 &&
             MediaQuery.textScalerOf(context).scale(14) <= 20;
 
         return AppBar(
@@ -42,33 +42,33 @@ class BarraNavegacion extends StatelessWidget implements PreferredSizeWidget {
             bottom: BorderSide(color: Theme.of(context).dividerColor),
           ),
           actions: [
-            ...acciones,
             if (opciones.isNotEmpty && extendida)
               SizedBox(
                 width: constraints.maxWidth * 0.65,
-                child: ListView(
+                child: SingleChildScrollView(
                   scrollDirection: Axis.horizontal,
-                  reverse: true,
                   padding: const EdgeInsets.symmetric(
                     horizontal: AppTheme.espacioMd,
                   ),
-                  children: opciones.reversed.map((opcion) {
-                    return Padding(
-                      padding: const EdgeInsets.all(AppTheme.espacioXs),
-                      child: TextButton(
-                        onPressed: opcion.onSeleccionar,
-                        style: TextButton.styleFrom(
-                          backgroundColor: opcion.seleccionada
-                              ? Theme.of(context).colorScheme.primaryContainer
-                              : null,
+                  child: Row(
+                    children: opciones.map((opcion) {
+                      return Padding(
+                        padding: const EdgeInsets.all(AppTheme.espacioXs),
+                        child: TextButton(
+                          onPressed: opcion.onSeleccionar,
+                          style: TextButton.styleFrom(
+                            backgroundColor: opcion.seleccionada
+                                ? Theme.of(context).colorScheme.primaryContainer
+                                : null,
+                          ),
+                          child: Semantics(
+                            selected: opcion.seleccionada,
+                            child: Text(opcion.texto),
+                          ),
                         ),
-                        child: Semantics(
-                          selected: opcion.seleccionada,
-                          child: Text(opcion.texto),
-                        ),
-                      ),
-                    );
-                  }).toList(),
+                      );
+                    }).toList(),
+                  ),
                 ),
               )
             else if (opciones.isNotEmpty)
@@ -86,6 +86,7 @@ class BarraNavegacion extends StatelessWidget implements PreferredSizeWidget {
                     ),
                 ],
               ),
+            ...acciones,
           ],
         );
       },

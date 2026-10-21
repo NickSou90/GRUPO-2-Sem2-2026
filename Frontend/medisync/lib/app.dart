@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import 'routing/app_router.dart';
 import 'ui/estilos/app_theme.dart';
+import 'ui/compartidas/novedades/novedades_view_model.dart';
 
 class MediSyncApp extends StatefulWidget {
   const MediSyncApp({super.key});
@@ -11,11 +12,13 @@ class MediSyncApp extends StatefulWidget {
 }
 
 class _MediSyncAppState extends State<MediSyncApp> {
-  late final _router = crearAppRouter();
+  final _novedades = NovedadesViewModel();
+  late final _router = crearAppRouter(novedades: _novedades);
 
   @override
   void dispose() {
     _router.dispose();
+    _novedades.dispose();
     super.dispose();
   }
 

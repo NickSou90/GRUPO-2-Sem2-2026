@@ -47,11 +47,23 @@ enum SeccionAdmin {
     icono: Icons.contacts_outlined,
     ruta: RutaApp.adminListadoUsuarios,
   ),
+  listadoConsultorios(
+    texto: 'Listado de Consultorios',
+    descripcion: 'Consultá los consultorios por número y piso.',
+    icono: Icons.meeting_room_outlined,
+    ruta: RutaApp.adminListadoConsultorios,
+  ),
   novedades(
     texto: 'Ver novedades',
     descripcion: 'Consultá los avisos y novedades de la institución.',
     icono: Icons.campaign_outlined,
     ruta: RutaApp.adminNovedades,
+  ),
+  perfil(
+    texto: 'Mi perfil',
+    descripcion: 'Información personal disponible.',
+    icono: Icons.person_outline,
+    ruta: RutaApp.adminPerfil,
   );
 
   const SeccionAdmin({

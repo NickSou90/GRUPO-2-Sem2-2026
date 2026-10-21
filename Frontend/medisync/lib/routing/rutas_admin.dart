@@ -8,11 +8,14 @@ import '../ui/administrador/alta_usuarios/alta_usuarios_view.dart';
 import '../ui/administrador/inicio/inicio_admin_view.dart';
 import '../ui/administrador/listado_especialidades/listado_especialidades_view.dart';
 import '../ui/administrador/listado_usuarios/listado_usuarios_view.dart';
+import '../ui/administrador/listado_consultorios/listado_consultorios_view.dart';
+import '../ui/compartidas/perfil/perfil_view.dart';
+import '../ui/compartidas/novedades/novedades_view_model.dart';
 import '../ui/administrador/navegacion/admin_shell.dart';
 import '../ui/administrador/navegacion/seccion_admin.dart';
 import '../ui/administrador/novedades/novedades_admin_view.dart';
 
-ShellRoute crearRutasAdmin() {
+ShellRoute crearRutasAdmin(NovedadesViewModel novedades) {
   return ShellRoute(
     pageBuilder: (context, state, child) => NoTransitionPage<void>(
       key: state.pageKey,
@@ -31,20 +34,23 @@ ShellRoute crearRutasAdmin() {
           name: seccion.ruta.name,
           pageBuilder: (context, state) => NoTransitionPage<void>(
             key: state.pageKey,
-            child: _vistaAdmin(seccion),
+            child: _vistaAdmin(seccion, novedades),
           ),
         ),
     ],
   );
 }
 
-Widget _vistaAdmin(SeccionAdmin seccion) => switch (seccion) {
-  SeccionAdmin.inicio => const InicioAdminView(),
-  SeccionAdmin.altaConsultorios => const AltaConsultoriosView(),
-  SeccionAdmin.altaEspecialidades => const AltaEspecialidadesView(),
-  SeccionAdmin.altaPacientes => const AltaPacientesView(),
-  SeccionAdmin.altaUsuarios => const AltaUsuariosView(),
-  SeccionAdmin.listadoEspecialidades => const ListadoEspecialidadesView(),
-  SeccionAdmin.listadoUsuarios => const ListadoUsuariosView(),
-  SeccionAdmin.novedades => const NovedadesAdminView(),
-};
+Widget _vistaAdmin(SeccionAdmin seccion, NovedadesViewModel novedades) =>
+    switch (seccion) {
+      SeccionAdmin.inicio => const InicioAdminView(),
+      SeccionAdmin.altaConsultorios => const AltaConsultoriosView(),
+      SeccionAdmin.altaEspecialidades => const AltaEspecialidadesView(),
+      SeccionAdmin.altaPacientes => const AltaPacientesView(),
+      SeccionAdmin.altaUsuarios => const AltaUsuariosView(),
+      SeccionAdmin.listadoEspecialidades => const ListadoEspecialidadesView(),
+      SeccionAdmin.listadoUsuarios => const ListadoUsuariosView(),
+      SeccionAdmin.listadoConsultorios => const ListadoConsultoriosView(),
+      SeccionAdmin.perfil => const PerfilView(),
+      SeccionAdmin.novedades => NovedadesAdminView(modelo: novedades),
+    };

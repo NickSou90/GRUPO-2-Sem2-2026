@@ -62,7 +62,7 @@ void main() {
         await tester.tap(
           destino.ruta == RutaApp.administrador
               ? find.byTooltip('Cerrar sesión')
-              : find.text('Volver al inicio público'),
+              : find.byTooltip('Volver al inicio público'),
         );
         await tester.pumpAndSettle();
         expect(router.routeInformationProvider.value.uri.path, '/');

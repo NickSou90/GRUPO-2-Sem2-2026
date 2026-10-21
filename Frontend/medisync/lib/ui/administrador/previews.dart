@@ -21,6 +21,25 @@ Widget inicioAdminPreview() => const _AdminPreview(ruta: RutaApp.administrador);
 Widget moduloAdminPreview() =>
     const _AdminPreview(ruta: RutaApp.adminAltaConsultorios);
 
+@Preview(name: 'Inicio paciente', group: 'Paciente', size: Size(1280, 900))
+@Preview(
+  name: 'Inicio paciente · móvil',
+  group: 'Paciente',
+  size: Size(320, 800),
+)
+Widget inicioPacientePreview() => const _AdminPreview(ruta: RutaApp.paciente);
+
+@Preview(
+  name: 'Novedades funcionario',
+  group: 'Funcionario',
+  size: Size(564, 800),
+)
+Widget novedadesFuncionarioPreview() =>
+    const _AdminPreview(ruta: RutaApp.funcionarioNovedades);
+
+@Preview(name: 'Turnos médico', group: 'Médico', size: Size(564, 800))
+Widget turnosMedicoPreview() => const _AdminPreview(ruta: RutaApp.medicoTurnos);
+
 class _AdminPreview extends StatefulWidget {
   const _AdminPreview({required this.ruta});
 
