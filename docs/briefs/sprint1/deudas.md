@@ -45,11 +45,15 @@ es la documentación viva. Si el grupo alinea una divergencia, se hace en UN PR 
   (es la excepción de la familia `UsuarioException` usada en 2.1/3.3 cuando Supabase falla).
 - **Criterio de cierre**: unificar en el PR de contratos de D-001/D-002 (mismo batch).
 
-## D-004 — Flyway vs DDL manual en Supabase (abierta — decide Daniel, día 0; ver `BRIEF_Daniel.md`)
+## D-004 — Flyway vs DDL manual en Supabase (cerrada — Daniel, 2026-10-17)
 
 - **Fecha**: 2026-10-16. **Origen**: redacción de briefs; el repo NO tiene ninguna SQL ni
   la dependencia en `pom.xml`, y las tablas del Modelo de Datos (§3.2) no existen aún.
-- **Estado**: abierta.
+- **Estado**: cerrada el 2026-10-17. Se adopta Flyway: `spring-boot-starter-flyway` +
+  `flyway-database-postgresql` en `pom.xml` (en Spring Boot 4 la autoconfiguración de Flyway
+  está en el starter; con `flyway-core` solo no se ejecutan las migraciones),
+  `db/migration/V1__init.sql` y `ddl-auto=validate`. La V1 se aplicó con éxito contra el
+  proyecto Supabase `medisync` (Session pooler, sa-east-1).
 - **Contexto**: migrar entidades JPA con `ddl-auto` automático en Supabase es frágil en
   producción y no deja historial; Flyway da `V1__init.sql` reproducible y abre el camino a
   seeds de demo.
@@ -67,15 +71,17 @@ es la documentación viva. Si el grupo alinea una divergencia, se hace en UN PR 
   o se muda ahí el CU.
 - **Criterio de cierre**: al asignar CU 3.2 en el plan del sprint 2.
 
-## D-006 — Nomenclatura de query params de paginación (abierta — decide P2 día 1)
+## D-006 — Nomenclatura de query params de paginación (cerrada — decidida por P2 día 1)
 
-- **Fecha**: 2026-10-16. **Origen**: informe 006 (`?page=&size=&sort=`) vs informe 003
+- **Fecha**: 2026-10-18. **Origen**: informe 006 (`?page=&size=&sort=`) vs informe 003
   (`?pagina=&tamano=&orden=`), con el wrapper `PagedResponse<T>` cerrado por el día 0.
-- **Estado**: abierta.
+- **Estado**: cerrada.
 - **Contexto**: los listados del sprint (usuarios, especialidades, consultorios, turnos,
   reservas) necesitan una sola convención; el frontend depende de ella.
-- **Criterio de cierre**: decidir el día 1 y anotarlo en `PLAN.md` §8; si queda la versión
-  en inglés (recomendada, es la del `Pageable` de Spring), no cambia nada de código.
+- **Resolución**: Se adopta la convención estándar de Spring Data en inglés: `?page=&size=&sort=`.
+  Permite mapeo directo transparente en controllers con `org.springframework.data.domain.Pageable`.
+  La respuesta JSON mantiene el contrato acordado en español según `PagedResponse<T>` (`contenido`, `pagina`, `tamano`, `totalElementos`).
+- **Criterio de cierre**: Decisión registrada en `PLAN.md` §8 y comunicada al equipo.
 
 ## D-007 — Validación criptográfica y ciclo de vida del token Supabase (abierta — sprint 2, CU 1.1)
 
@@ -113,6 +119,15 @@ es la documentación viva. Si el grupo alinea una divergencia, se hace en UN PR 
   trabajo de Daniel; los tests de seguridad y errores se ejecutaron sin base de datos.
 - **Criterio de cierre**: con datasource real configurado, completar el arranque de la aplicación
   y ejecutar `./mvnw test` hasta obtener `Failures: 0, Errors: 0, Skipped: 0` en toda la suite.
+- **Avance 2026-10-17 (Daniel)**: datasource configurado (variables `DB_URL`, `DB_USER`,
+  `DB_PASSWORD`, leídas de `Backend/medisync/.env` en local). Flyway conecta y aplica la V1.
+  Se eliminó `MedisyncApplicationTests.contextLoads` (decisión de la POC §4.9.8: `mvn test`
+  corre sin BD); `./mvnw test` pasa sin variables de BD. El arranque se detiene después de
+  Flyway porque las entidades de `model/` todavía no declaran `@Id`
+  (`Entity 'Usuario' has no identifier`). Queda abierta hasta que P2/P3/P4 mapeen las
+  entidades y el `validate` de Hibernate pase contra la V1. Ojo: en el código, `Medico` y
+  `Administrador` heredan de `Funcionario`, pero el Modelo de Datos define los cuatro perfiles
+  como disjuntos bajo `Usuario` (V1 lo exige con la FK `(id, tipo)`): hay que corregirlo al mapear.
 
 ## D-010 — Prueba con token real de Supabase (abierta — P4, día 1+)
 
@@ -192,6 +207,57 @@ es la documentación viva. Si el grupo alinea una divergencia, se hace en UN PR 
 - **Criterio de cierre**: documentar la convención en las guías de equipo y verificar en el próximo PR
   de services que no se lancen clases base directamente; reemplazar esos lanzamientos por la clase
   concreta adecuada y agregar/ajustar tests del mapeo.
+
+## D-017 — Columna `usuario.auth_id` fuera del Modelo de Datos (abierta — Daniel, revisión del grupo)
+
+- **Fecha**: 2026-10-17. **Origen**: `V1__init.sql`; arbitraje de esquema de `BRIEF_Daniel.md`.
+- **Estado**: abierta.
+- **Contexto**: el Modelo de Datos §3.2 no tiene cómo vincular un `usuario` con su cuenta de
+  Supabase Auth. V1 agrega `auth_id uuid unique references auth.users(id) on delete set null`,
+  nula para pacientes del padrón que todavía no se registraron (RN-10). La alternativa (vincular
+  por `email`) se rompe si el usuario cambia el correo en Auth.
+- **Motivo del diferimiento**: el brief pide no agregar columnas fuera del §3.2 sin registrarlo;
+  sin esta columna el backend no puede resolver el usuario a partir del `sub` del JWT (D-007, D-008).
+- **Criterio de cierre**: el grupo aprueba la columna y se agrega al §3.2 del Modelo de Datos,
+  o elige otra forma de vínculo y se escribe una migración nueva que la reemplace.
+
+## D-018 — Columna `tipo` en las subtablas de usuario (abierta — Daniel, revisión del grupo)
+
+- **Fecha**: 2026-10-17. **Origen**: `V1__init.sql`.
+- **Estado**: abierta.
+- **Contexto**: para que la base garantice la disyunción del §3.1, cada subtabla (`paciente`,
+  `medico`, `funcionario`, `administrador`) tiene una columna `tipo` con default y CHECK fijos, y
+  su FK es `(id, tipo) → usuario(id, tipo)`. Así un mismo `id` no puede estar en dos subtablas.
+  No se mapea en JPA (la escribe el default).
+- **Motivo del diferimiento**: es una columna técnica que el §3.2 no lista.
+- **Criterio de cierre**: el grupo aprueba el mecanismo y se menciona en el §3.1/§3.2 del Modelo
+  de Datos, o se reemplaza por control en el servicio con una migración nueva.
+
+## D-019 — `TipoSuspension` sin columna en `turno_semanal` (abierta — P3 + Daniel)
+
+- **Fecha**: 2026-10-17. **Origen**: comparación de `model/` y `TurnoService` con el Modelo de Datos.
+- **Estado**: abierta.
+- **Contexto**: `TurnoService.previsualizarSuspension` y `SuspenderTurnoRequest` reciben un
+  `TipoSuspension` (TEMPORAL/PERMANENTE). Con `fecha_suspension` futura el turno sigue
+  `HABILITADO` (RN-11, 2.3.3 restricción 12), pero ni el Modelo de Datos ni `turno_semanal`
+  guardan qué tipo de suspensión se programó, así que el job que aplica la suspensión al llegar
+  la fecha no sabe a qué estado pasarlo.
+- **Motivo del diferimiento**: agregar la columna requiere cambiar el Modelo de Datos.
+- **Criterio de cierre**: el grupo decide (columna `tipo_suspension` nula en `turno_semanal`, u
+  otra solución), se actualiza el Modelo de Datos y se agrega en una migración nueva.
+
+## D-020 — `EstadoCuenta` sin respaldo en el esquema (abierta — P2 + Daniel)
+
+- **Fecha**: 2026-10-17. **Origen**: comparación de `UsuarioDTO` con el Modelo de Datos.
+- **Estado**: abierta.
+- **Contexto**: `UsuarioDTO` expone `EstadoCuenta {PENDIENTE_ACTIVACION, ACTIVA, DADA_DE_BAJA}`;
+  el Modelo de Datos solo tiene `usuario.activo` (y `paciente.registrado`). No hay columna para
+  `PENDIENTE_ACTIVACION`.
+- **Motivo del diferimiento**: puede resolverse sin columna nueva, derivando el estado
+  (`activo = false` → `DADA_DE_BAJA`; `auth_id` nulo o cuenta Auth sin confirmar →
+  `PENDIENTE_ACTIVACION`; resto → `ACTIVA`), pero depende de D-017 y del flujo de activación por correo.
+- **Criterio de cierre**: P2 documenta la regla de derivación en el mapper, o el grupo agrega una
+  columna al Modelo de Datos con su migración.
 
 ---
 

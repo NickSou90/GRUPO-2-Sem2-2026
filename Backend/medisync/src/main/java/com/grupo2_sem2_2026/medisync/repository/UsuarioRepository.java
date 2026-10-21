@@ -23,7 +23,7 @@ public interface UsuarioRepository extends JpaRepository<Usuario, Long> {
     @Query("""
             select case when count(u) > 0 then true else false end
             from Usuario u
-            where u.dni = cast(:ci as integer)
+            where u.dni = :ci
             """)
     boolean existsByCi(@Param("ci") String ci);
 
@@ -36,12 +36,10 @@ public interface UsuarioRepository extends JpaRepository<Usuario, Long> {
     boolean existsByEmail(@Param("email") String email);
 
     /** Identifica al usuario por su CI. */
-    @Query("select u from Usuario u where u.dni = cast(:ci as integer)")
+    @Query("select u from Usuario u where u.dni = :ci")
     Optional<Usuario> buscarPorCi(@Param("ci") String ci);
 
-    /**
-     * QUERY method day-0 (JPA derive). Consumen: CU 4.1 (P3) — usuarios de un
-     * perfil; reemplaza buscarMedicos() del formulario de alta de turno.
-     */
-    List<Usuario> buscarPorPerfil(Perfil perfil);
+    /** Recupera los usuarios por el tipo de usuario definido en la tabla. */
+    @Query("select u from Usuario u where u.tipo = :perfil")
+    List<Usuario> buscarPorPerfil(@Param("perfil") Perfil perfil);
 }
