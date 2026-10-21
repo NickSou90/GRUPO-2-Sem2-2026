@@ -4,16 +4,12 @@ import com.grupo2_sem2_2026.medisync.dto.AltaUsuarioRequest;
 import com.grupo2_sem2_2026.medisync.dto.EditarPerfilRequest;
 import com.grupo2_sem2_2026.medisync.dto.PagedResponse;
 import com.grupo2_sem2_2026.medisync.dto.PerfilDTO;
-import com.grupo2_sem2_2026.medisync.dto.RegistroPacienteRequest;
-import com.grupo2_sem2_2026.medisync.dto.RegistroPacienteResponse;
 import com.grupo2_sem2_2026.medisync.dto.UsuarioDTO;
 import com.grupo2_sem2_2026.medisync.dto.UsuarioFiltro;
 import com.grupo2_sem2_2026.medisync.exception.CorreoFueraDeDominioException;
-import com.grupo2_sem2_2026.medisync.exception.CuentaYaRegistradaException;
 import com.grupo2_sem2_2026.medisync.exception.DatosInvalidosException;
 import com.grupo2_sem2_2026.medisync.exception.EspecialidadInexistenteException;
 import com.grupo2_sem2_2026.medisync.exception.FallaServicioAuthException;
-import com.grupo2_sem2_2026.medisync.exception.PacienteInexistenteException;
 import com.grupo2_sem2_2026.medisync.exception.UsuarioDuplicadoException;
 import com.grupo2_sem2_2026.medisync.exception.UsuarioInexistenteException;
 import com.grupo2_sem2_2026.medisync.model.DireccionOrden;
@@ -52,14 +48,6 @@ public class UsuarioController {
 
     public UsuarioController(UsuarioService usuarioService) {
         this.usuarioService = usuarioService;
-    }
-
-    @PostMapping("/registro-paciente")
-    public ResponseEntity<RegistroPacienteResponse> registrarPaciente(
-            @RequestBody RegistroPacienteRequest request
-    ) {
-        return ResponseEntity.status(HttpStatus.CREATED)
-                .body(usuarioService.registrarPaciente(request));
     }
 
     /**
@@ -109,8 +97,7 @@ public class UsuarioController {
             @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = false) String authorization,
             @RequestBody EditarPerfilRequest request
     ) {
-        String token = extraerToken(authorization);
-        return ResponseEntity.ok(usuarioService.editarPerfil(token, request));
+        return ResponseEntity.ok(usuarioService.editarPerfil(authorization, request));
     }
 
     /**
@@ -120,23 +107,6 @@ public class UsuarioController {
     public ResponseEntity<Void> darBajaUsuario(@PathVariable Long id) {
         usuarioService.darBajaUsuario(id);
         return ResponseEntity.noContent().build();
-    }
-
-    private String extraerToken(String authorization) {
-        if (authorization == null) return "";
-        return authorization.regionMatches(true, 0, "Bearer ", 0, 7)
-                ? authorization.substring(7).trim()
-                : authorization.trim();
-    }
-
-    @ExceptionHandler({PacienteInexistenteException.class, CuentaYaRegistradaException.class})
-    public ResponseEntity<ProblemDetail> ocultarEstadoDeRegistro() {
-        ProblemDetail problem = ProblemDetail.forStatusAndDetail(
-                HttpStatus.BAD_REQUEST,
-                "No fue posible validar los datos de registro."
-        );
-        problem.setTitle("Registro de paciente no completado");
-        return ResponseEntity.badRequest().body(problem);
     }
 
     @ExceptionHandler(DatosInvalidosException.class)
