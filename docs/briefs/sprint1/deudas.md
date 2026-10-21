@@ -293,6 +293,18 @@ es la documentación viva. Si el grupo alinea una divergencia, se hace en UN PR 
 - **Criterio de cierre**: resolver el usuario por `usuario.auth_id` = `sub` del token validado,
   rechazar con 403 si `{id}` no es el propio y cubrirlo con tests.
 
+## D-023 — Columna `consultorio.ubicacion` fuera del Modelo de Datos (abierta — Daniel, revisión del grupo)
+
+- **Fecha**: 2026-10-21. **Origen**: arranque de la aplicación tras el merge del PR #11.
+- **Estado**: abierta.
+- **Contexto**: el CU 3.4 expone `ubicacion` en `AltaConsultorioRequest`/`ConsultorioDTO` y la
+  entidad `Consultorio` la mapea, pero el Documento de Modelo de Datos §3.2 no tiene esa columna.
+  Sin ella, `ddl-auto=validate` impedía arrancar. `V3__consultorio_ubicacion.sql` la agrega como
+  `varchar(100)` opcional (el brief de P2 ya preveía agregarla o registrar la omisión).
+- **Motivo del diferimiento**: el cambio del documento del Drive lo decide el grupo.
+- **Criterio de cierre**: agregar `ubicacion` al Modelo de Datos §3.2 o, si el grupo la descarta,
+  quitarla de la entidad y los DTOs con una migración que elimine la columna.
+
 ---
 
 Ninguna deuda bloquea la redacción de los briefs: los 4 están escritos con el código
