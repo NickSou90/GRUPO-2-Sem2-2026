@@ -7,9 +7,10 @@ import java.util.List;
 
 /**
  * Previsualización de la suspensión de un turno: fecha de entrada en
- * vigor calculada y reservas confirmadas afectadas (RF-21, CU 4.2,
- * pasos 4-5 — TurnoService.previsualizarSuspension, RN-11).
+ * vigor calculada, reservas confirmadas afectadas y su huella de confirmación
+ * (RF-21, CU 4.2, pasos 4-5 — TurnoService.previsualizarSuspension, RN-11).
  */
 public record PreviewSuspensionDTO(TurnoDTO turno, TipoSuspension tipo, LocalDate fechaEntradaEnVigor,
-                                   List<ReservaDeTurnoDTO> reservasAfectadas) {
+                                   List<ReservaDeTurnoDTO> reservasAfectadas,
+                                   String huellaReservasConfirmadas) {
 }

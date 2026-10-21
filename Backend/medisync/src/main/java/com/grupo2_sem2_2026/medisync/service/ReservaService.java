@@ -146,8 +146,10 @@ public class ReservaService {
 
     private void validarDisponibilidad(TurnoSemanal turno, LocalDate fecha) {
         LocalDate hoy = LocalDate.now(ZONA_MONTEVIDEO);
+        boolean suspendidoSinFechaDeVigencia = turno.getEstadoTurno() != EstadoTurno.HABILITADO
+                && turno.getFechaSuspension() == null;
         if (fecha.isBefore(hoy)
-                || turno.getEstadoTurno() != EstadoTurno.HABILITADO
+                || suspendidoSinFechaDeVigencia
                 || (turno.getFechaSuspension() != null && !fecha.isBefore(turno.getFechaSuspension()))
                 || turno.getDia() != convertirDia(fecha)) {
             throw new TurnoInexistenteException("El turno no está disponible para la fecha indicada.");

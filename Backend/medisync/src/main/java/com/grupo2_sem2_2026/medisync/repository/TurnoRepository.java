@@ -1,6 +1,7 @@
 package com.grupo2_sem2_2026.medisync.repository;
 
 import com.grupo2_sem2_2026.medisync.model.DiaSemana;
+import com.grupo2_sem2_2026.medisync.model.EstadoReserva;
 import com.grupo2_sem2_2026.medisync.model.TurnoSemanal;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
@@ -55,5 +56,71 @@ public interface TurnoRepository extends JpaRepository<TurnoSemanal, Long> {
             @Param("dia") DiaSemana dia,
             @Param("desde") LocalTime desde,
             @Param("hasta") LocalTime hasta
+    );
+
+    @Query("""
+            select t
+            from TurnoSemanal t
+            where t.consultorio.id = :consultorioId
+              and t.dia = :dia
+              and t.horaInicio < :hasta
+              and t.horaFin > :desde
+              and t.id <> :turnoId
+            """)
+    List<TurnoSemanal> buscarSolapadosPorConsultorioExcluyendoTurno(
+            @Param("consultorioId") Long consultorioId,
+            @Param("dia") DiaSemana dia,
+            @Param("desde") LocalTime desde,
+            @Param("hasta") LocalTime hasta,
+            @Param("turnoId") Long turnoId
+    );
+
+    @Query("""
+            select t
+            from TurnoSemanal t
+            where t.medico.id = :medicoId
+              and t.dia = :dia
+              and t.horaInicio < :hasta
+              and t.horaFin > :desde
+              and t.id <> :turnoId
+            """)
+    List<TurnoSemanal> buscarSolapadosPorMedicoExcluyendoTurno(
+            @Param("medicoId") Long medicoId,
+            @Param("dia") DiaSemana dia,
+            @Param("desde") LocalTime desde,
+            @Param("hasta") LocalTime hasta,
+            @Param("turnoId") Long turnoId
+    );
+
+    @Query(
+            value = """
+                    select t
+                    from TurnoSemanal t
+                    where t.medico.id = :medicoId
+                      and (:minimo is null or
+                           (select count(r) from ReservaOrden r
+                            where r.turno.id = t.id and r.estado <> :cancelado) >= :minimo)
+                      and (:maximo is null or
+                           (select count(r) from ReservaOrden r
+                            where r.turno.id = t.id and r.estado <> :cancelado) <= :maximo)
+                    """,
+            countQuery = """
+                    select count(t)
+                    from TurnoSemanal t
+                    where t.medico.id = :medicoId
+                      and (:minimo is null or
+                           (select count(r) from ReservaOrden r
+                            where r.turno.id = t.id and r.estado <> :cancelado) >= :minimo)
+                      and (:maximo is null or
+                           (select count(r) from ReservaOrden r
+                            where r.turno.id = t.id and r.estado <> :cancelado) <= :maximo)
+                    """
+    )
+    Page<TurnoSemanal> buscarPorMedico(
+            @Param("medicoId") Long medicoId,
+            @Param("minimo") Integer minimo,
+            @Param("maximo") Integer maximo,
+            @Param("cancelado") EstadoReserva cancelado,
+            Pageable pageable
     );
 }

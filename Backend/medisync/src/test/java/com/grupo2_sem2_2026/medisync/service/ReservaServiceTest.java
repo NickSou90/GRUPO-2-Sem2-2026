@@ -308,6 +308,28 @@ class ReservaServiceTest {
     }
 
     @Test
+    void turnoSuspendidoPermiteReservasAnterioresALaFechaDeVigencia() {
+        TurnoSemanal suspendido = turno(3, false);
+        suspendido.setEstadoTurno(EstadoTurno.SUSPENDIDO_TEMPORAL);
+        suspendido.setFechaSuspension(FECHA_RESERVA.plusWeeks(1));
+        prepararPacienteYTurno(suspendido);
+        when(reservaRepository.contarReservasActivas(18L, FECHA_RESERVA)).thenReturn(0L);
+        when(reservaRepository.obtenerUltimoNumero(18L, FECHA_RESERVA)).thenReturn(0);
+        when(reservaRepository.save(any(ReservaOrden.class))).thenAnswer(invocation -> {
+            ReservaOrden reserva = invocation.getArgument(0);
+            reserva.setId(73L);
+            return reserva;
+        });
+
+        ReservaDTO response = reservaService.reservarOrden(
+                "token", new ReservaRequest(18L, FECHA_RESERVA)
+        );
+
+        assertEquals(EstadoReserva.RESERVADO, response.estado());
+        verify(reservaRepository).save(any(ReservaOrden.class));
+    }
+
+    @Test
     void rechazaTurnoSinMedicoOEspecialidadConfigurados() {
         TurnoSemanal sinMedico = turno(3, false);
         sinMedico.setMedico(null);
