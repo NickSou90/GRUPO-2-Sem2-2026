@@ -1,4 +1,12 @@
 ###
+### SECRETOS
+###
+
+.env
+.env.*
+!.env.example
+
+###
 ### BACK
 ###
 

@@ -19,6 +19,7 @@ import com.grupo2_sem2_2026.medisync.exception.ReservaInexistenteException;
 import com.grupo2_sem2_2026.medisync.exception.TurnoInexistenteException;
 import com.grupo2_sem2_2026.medisync.exception.VigenciaPaseInvalidaException;
 import com.grupo2_sem2_2026.medisync.model.DiaSemana;
+import com.grupo2_sem2_2026.medisync.model.Especialidad;
 import com.grupo2_sem2_2026.medisync.model.EstadoPase;
 import com.grupo2_sem2_2026.medisync.model.EstadoReserva;
 import com.grupo2_sem2_2026.medisync.model.EstadoTurno;
@@ -30,6 +31,7 @@ import com.grupo2_sem2_2026.medisync.model.TurnoSemanal;
 import com.grupo2_sem2_2026.medisync.model.Usuario;
 import com.grupo2_sem2_2026.medisync.repository.PaseRepository;
 import com.grupo2_sem2_2026.medisync.repository.ReservaRepository;
+import com.grupo2_sem2_2026.medisync.repository.EspecialidadRepository;
 import com.grupo2_sem2_2026.medisync.repository.UsuarioRepository;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -53,17 +55,20 @@ public class ReservaService {
     private final UsuarioRepository usuarioRepository;
     private final ReservaRepository reservaRepository;
     private final PaseRepository paseRepository;
+    private final EspecialidadRepository especialidadRepository;
 
     public ReservaService(
             AuthService authService,
             UsuarioRepository usuarioRepository,
             ReservaRepository reservaRepository,
-            PaseRepository paseRepository
+            PaseRepository paseRepository,
+            EspecialidadRepository especialidadRepository
     ) {
         this.authService = authService;
         this.usuarioRepository = usuarioRepository;
         this.reservaRepository = reservaRepository;
         this.paseRepository = paseRepository;
+        this.especialidadRepository = especialidadRepository;
     }
 
     /**
@@ -108,6 +113,11 @@ public class ReservaService {
         if (turno.getEspecialidad() == null || turno.getMedico() == null) {
             throw new TurnoInexistenteException("El turno no tiene médico y especialidad configurados.");
         }
+        Especialidad especialidad = especialidadRepository.bloquearPorId(turno.getEspecialidad().getId())
+                .orElseThrow(() -> new EspecialidadInexistenteException(
+                        "La especialidad del turno ya no existe."
+                ));
+        turno.setEspecialidad(especialidad);
 
         long reservasActivas = reservaRepository.contarReservasActivas(turno.getId(), request.fecha());
         if (reservasActivas >= turno.getCantidadCupos()) {
@@ -115,10 +125,10 @@ public class ReservaService {
         }
 
         Pase pase = null;
-        if (turno.getEspecialidad().isRequierePase()) {
+        if (especialidad.isRequierePase()) {
             pase = paseRepository.buscarPaseHabilitado(
                             paciente.getId(),
-                            turno.getEspecialidad().getId(),
+                            especialidad.getId(),
                             request.fecha()
                     )
                     .orElseThrow(() -> new PaseRequeridoException(
@@ -146,8 +156,10 @@ public class ReservaService {
 
     private void validarDisponibilidad(TurnoSemanal turno, LocalDate fecha) {
         LocalDate hoy = LocalDate.now(ZONA_MONTEVIDEO);
+        boolean suspendidoSinFechaDeVigencia = turno.getEstadoTurno() != EstadoTurno.HABILITADO
+                && turno.getFechaSuspension() == null;
         if (fecha.isBefore(hoy)
-                || turno.getEstadoTurno() != EstadoTurno.HABILITADO
+                || suspendidoSinFechaDeVigencia
                 || (turno.getFechaSuspension() != null && !fecha.isBefore(turno.getFechaSuspension()))
                 || turno.getDia() != convertirDia(fecha)) {
             throw new TurnoInexistenteException("El turno no está disponible para la fecha indicada.");

@@ -6,12 +6,16 @@ import com.grupo2_sem2_2026.medisync.dto.ConsultorioDTO;
 import com.grupo2_sem2_2026.medisync.dto.ConsultorioFiltro;
 import com.grupo2_sem2_2026.medisync.dto.EspecialidadDTO;
 import com.grupo2_sem2_2026.medisync.dto.EspecialidadFiltro;
+import com.grupo2_sem2_2026.medisync.dto.SesionDTO;
+import com.grupo2_sem2_2026.medisync.exception.AccesoNoAutorizadoException;
 import com.grupo2_sem2_2026.medisync.exception.ConsultorioDuplicadoException;
 import com.grupo2_sem2_2026.medisync.exception.DatosInvalidosException;
 import com.grupo2_sem2_2026.medisync.exception.EspecialidadDuplicadaException;
+import com.grupo2_sem2_2026.medisync.exception.EspecialidadInexistenteException;
 import com.grupo2_sem2_2026.medisync.model.Consultorio;
 import com.grupo2_sem2_2026.medisync.model.DireccionOrden;
 import com.grupo2_sem2_2026.medisync.model.Especialidad;
+import com.grupo2_sem2_2026.medisync.model.Perfil;
 import com.grupo2_sem2_2026.medisync.repository.ConsultorioRepository;
 import com.grupo2_sem2_2026.medisync.repository.EspecialidadRepository;
 import org.junit.jupiter.api.Test;
@@ -24,15 +28,18 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.domain.Specification;
 
 import java.util.List;
+import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
@@ -40,6 +47,9 @@ import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
 class CatalogoServiceTest {
+
+    @Mock
+    private AuthService authService;
 
     @Mock
     private EspecialidadRepository especialidadRepository;
@@ -122,7 +132,7 @@ class CatalogoServiceTest {
         esp.setRequierePase(true);
 
         Page<Especialidad> paginaRetornada = new PageImpl<>(List.of(esp), pageable, 1);
-        when(especialidadRepository.findAll(any(Specification.class), any(Pageable.class)))
+        when(especialidadRepository.buscar(eq("Cardio"), eq(true), any(Pageable.class)))
                 .thenReturn(paginaRetornada);
 
         Page<EspecialidadDTO> resultado = catalogoService.listarEspecialidades(filtro, pageable);
@@ -214,6 +224,94 @@ class CatalogoServiceTest {
         assertEquals(4, resultado.getContent().get(0).numero());
         assertEquals(2, resultado.getContent().get(0).piso());
         assertEquals("Ala norte", resultado.getContent().get(0).ubicacion());
+    }
+
+    @Test
+    void configuraPasePrevioYDevuelveLaEspecialidadActualizada() {
+        Especialidad especialidad = especialidad();
+        when(authService.validarSesion("token")).thenReturn(sesionAdministrador());
+        when(especialidadRepository.bloquearPorId(3L)).thenReturn(Optional.of(especialidad));
+        when(especialidadRepository.save(especialidad)).thenReturn(especialidad);
+
+        EspecialidadDTO response = catalogoService.configurarPasePrevio("token", 3L, true);
+
+        assertEquals(new EspecialidadDTO(3L, "Cardiología", "Descripción", true), response);
+        assertEquals(true, especialidad.isRequierePase());
+        verify(especialidadRepository).save(especialidad);
+    }
+
+    @Test
+    void rechazaCambiosDeUsuariosQueNoSonAdministradores() {
+        when(authService.validarSesion("token"))
+                .thenReturn(new SesionDTO("token", null, "42", null, null, Perfil.FUNCIONARIO));
+
+        assertThrows(AccesoNoAutorizadoException.class,
+                () -> catalogoService.configurarPasePrevio("token", 3L, true));
+
+        verify(especialidadRepository, never()).bloquearPorId(3L);
+        verify(especialidadRepository, never()).save(any(Especialidad.class));
+    }
+
+    @Test
+    void rechazaUnValorDePasePrevioAusenteSinModificarLaEspecialidad() {
+        when(authService.validarSesion("token")).thenReturn(sesionAdministrador());
+
+        assertThrows(DatosInvalidosException.class,
+                () -> catalogoService.configurarPasePrevio("token", 3L, null));
+
+        verify(especialidadRepository, never()).bloquearPorId(3L);
+        verify(especialidadRepository, never()).save(any(Especialidad.class));
+    }
+
+    @Test
+    void informaCuandoLaEspecialidadNoExiste() {
+        when(authService.validarSesion("token")).thenReturn(sesionAdministrador());
+        when(especialidadRepository.bloquearPorId(3L)).thenReturn(Optional.empty());
+
+        assertThrows(EspecialidadInexistenteException.class,
+                () -> catalogoService.configurarPasePrevio("token", 3L, true));
+
+        verify(especialidadRepository, never()).save(any(Especialidad.class));
+    }
+
+    @Test
+    void listaEspecialidadesConSuIndicadorDePaseParaElAdministrador() {
+        Especialidad especialidad = especialidad();
+        when(authService.validarSesion("token")).thenReturn(sesionAdministrador());
+        when(especialidadRepository.buscar(null, null, Pageable.unpaged(Sort.by(Sort.Direction.ASC, "nombre"))))
+                .thenReturn(new PageImpl<>(List.of(especialidad)));
+
+        var response = catalogoService.listarEspecialidades(
+                "token", new EspecialidadFiltro(null, null, DireccionOrden.ASC), Pageable.unpaged()
+        );
+
+        assertEquals(1, response.getTotalElements());
+        assertEquals(new EspecialidadDTO(3L, "Cardiología", "Descripción", false), response.getContent().getFirst());
+    }
+
+    @Test
+    void listadoDeEspecialidadesRechazaUsuariosQueNoSonAdministradores() {
+        when(authService.validarSesion("token"))
+                .thenReturn(new SesionDTO("token", null, "42", null, null, Perfil.FUNCIONARIO));
+
+        assertThrows(AccesoNoAutorizadoException.class, () -> catalogoService.listarEspecialidades(
+                "token", null, Pageable.unpaged()
+        ));
+
+        verify(especialidadRepository, never()).buscar(any(), any(), any(Pageable.class));
+    }
+
+    private Especialidad especialidad() {
+        Especialidad especialidad = new Especialidad();
+        especialidad.setId(3L);
+        especialidad.setNombre("Cardiología");
+        especialidad.setDescripcion("Descripción");
+        especialidad.setRequierePase(false);
+        return especialidad;
+    }
+
+    private SesionDTO sesionAdministrador() {
+        return new SesionDTO("token", null, "1", null, null, Perfil.ADMINISTRADOR);
     }
 }
 
