@@ -44,7 +44,6 @@ import java.util.List;
 @Service
 public class CatalogoService {
 
-    private final AuthService authService;
     private final EspecialidadRepository especialidadRepository;
     private final ConsultorioRepository consultorioRepository;
     private final CsvImportService csvImportService;
@@ -53,7 +52,6 @@ public class CatalogoService {
     private final ProcesadorConsultoriosCsv procesadorConsultoriosCsv;
 
     public CatalogoService(
-            AuthService authService,
             EspecialidadRepository especialidadRepository,
             ConsultorioRepository consultorioRepository,
             CsvImportService csvImportService,
@@ -61,7 +59,6 @@ public class CatalogoService {
             ProcesadorPacientesCsv procesadorPacientesCsv,
             ProcesadorConsultoriosCsv procesadorConsultoriosCsv
     ) {
-        this.authService = authService;
         this.especialidadRepository = especialidadRepository;
         this.consultorioRepository = consultorioRepository;
         this.csvImportService = csvImportService;
@@ -126,9 +123,9 @@ public class CatalogoService {
      * aplica solo a reservas nuevas; no afecta las ya realizadas.
      */
     @Transactional
-    public EspecialidadDTO configurarPasePrevio(String token, Long especialidadId, Boolean requierePase)
+    public EspecialidadDTO configurarPasePrevio(SesionDTO sesion, Long especialidadId, Boolean requierePase)
             throws EspecialidadInexistenteException {
-        validarAdministrador(token);
+        validarAdministrador(sesion);
         if (especialidadId == null || requierePase == null) {
             throw new DatosInvalidosException("La especialidad y el nuevo valor de pase previo son obligatorios.");
         }
@@ -171,8 +168,7 @@ public class CatalogoService {
                 ));
     }
 
-    private void validarAdministrador(String token) {
-        SesionDTO sesion = authService.validarSesion(token);
+    private void validarAdministrador(SesionDTO sesion) {
         if (sesion == null || sesion.perfil() != Perfil.ADMINISTRADOR) {
             throw new AccesoNoAutorizadoException(
                     "Solo un administrador puede configurar el pase previo de una especialidad."
