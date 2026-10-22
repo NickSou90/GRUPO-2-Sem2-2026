@@ -19,6 +19,7 @@ import com.grupo2_sem2_2026.medisync.exception.ReservaInexistenteException;
 import com.grupo2_sem2_2026.medisync.exception.TurnoInexistenteException;
 import com.grupo2_sem2_2026.medisync.exception.VigenciaPaseInvalidaException;
 import com.grupo2_sem2_2026.medisync.model.DiaSemana;
+import com.grupo2_sem2_2026.medisync.model.Especialidad;
 import com.grupo2_sem2_2026.medisync.model.EstadoPase;
 import com.grupo2_sem2_2026.medisync.model.EstadoReserva;
 import com.grupo2_sem2_2026.medisync.model.EstadoTurno;
@@ -30,6 +31,7 @@ import com.grupo2_sem2_2026.medisync.model.TurnoSemanal;
 import com.grupo2_sem2_2026.medisync.model.Usuario;
 import com.grupo2_sem2_2026.medisync.repository.PaseRepository;
 import com.grupo2_sem2_2026.medisync.repository.ReservaRepository;
+import com.grupo2_sem2_2026.medisync.repository.EspecialidadRepository;
 import com.grupo2_sem2_2026.medisync.repository.UsuarioRepository;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -38,7 +40,6 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
 import java.time.ZoneId;
-import java.util.UUID;
 
 /**
  * Ciclo de vida de la orden de consulta (RF-08 a RF-11, RF-17, RF-23): reserva,
@@ -54,22 +55,25 @@ public class ReservaService {
     private final UsuarioRepository usuarioRepository;
     private final ReservaRepository reservaRepository;
     private final PaseRepository paseRepository;
+    private final EspecialidadRepository especialidadRepository;
 
     public ReservaService(
             AuthService authService,
             UsuarioRepository usuarioRepository,
             ReservaRepository reservaRepository,
-            PaseRepository paseRepository
+            PaseRepository paseRepository,
+            EspecialidadRepository especialidadRepository
     ) {
         this.authService = authService;
         this.usuarioRepository = usuarioRepository;
         this.reservaRepository = reservaRepository;
         this.paseRepository = paseRepository;
+        this.especialidadRepository = especialidadRepository;
     }
 
     /**
      * RF-08 — CU 2.2 Reservar Orden (crítico): registra la reserva en el turno,
-     * asigna número e identificador único de orden. El paciente sale del token
+     * asigna el número de orden. El paciente sale del token
      * (RN-08) y el médico queda implícito en el turno.
      *
      * @throws ReservaNoPermitidaException    RN-08 — cuenta Médico no puede reservar
@@ -109,6 +113,11 @@ public class ReservaService {
         if (turno.getEspecialidad() == null || turno.getMedico() == null) {
             throw new TurnoInexistenteException("El turno no tiene médico y especialidad configurados.");
         }
+        Especialidad especialidad = especialidadRepository.bloquearPorId(turno.getEspecialidad().getId())
+                .orElseThrow(() -> new EspecialidadInexistenteException(
+                        "La especialidad del turno ya no existe."
+                ));
+        turno.setEspecialidad(especialidad);
 
         long reservasActivas = reservaRepository.contarReservasActivas(turno.getId(), request.fecha());
         if (reservasActivas >= turno.getCantidadCupos()) {
@@ -116,10 +125,10 @@ public class ReservaService {
         }
 
         Pase pase = null;
-        if (turno.getEspecialidad().isRequierePase()) {
+        if (especialidad.isRequierePase()) {
             pase = paseRepository.buscarPaseHabilitado(
                             paciente.getId(),
-                            turno.getEspecialidad().getId(),
+                            especialidad.getId(),
                             request.fecha()
                     )
                     .orElseThrow(() -> new PaseRequeridoException(
@@ -133,7 +142,6 @@ public class ReservaService {
         reserva.setFecha(request.fecha());
         reserva.setHora(turno.getHoraInicio());
         reserva.setNumero(numero);
-        reserva.setIdentificadorOrden(UUID.randomUUID().toString());
         reserva.setEstado(EstadoReserva.RESERVADO);
         reserva.setPaciente(paciente);
         reserva.setTurno(turno);
@@ -148,8 +156,10 @@ public class ReservaService {
 
     private void validarDisponibilidad(TurnoSemanal turno, LocalDate fecha) {
         LocalDate hoy = LocalDate.now(ZONA_MONTEVIDEO);
+        boolean suspendidoSinFechaDeVigencia = turno.getEstadoTurno() != EstadoTurno.HABILITADO
+                && turno.getFechaSuspension() == null;
         if (fecha.isBefore(hoy)
-                || turno.getEstadoTurno() != EstadoTurno.HABILITADO
+                || suspendidoSinFechaDeVigencia
                 || (turno.getFechaSuspension() != null && !fecha.isBefore(turno.getFechaSuspension()))
                 || turno.getDia() != convertirDia(fecha)) {
             throw new TurnoInexistenteException("El turno no está disponible para la fecha indicada.");
@@ -171,7 +181,6 @@ public class ReservaService {
     private ReservaDTO convertirReserva(ReservaOrden reserva) {
         return new ReservaDTO(
                 reserva.getId(),
-                reserva.getIdentificadorOrden(),
                 reserva.getPaciente().getId(),
                 reserva.getTurno().getMedico().getId(),
                 reserva.getTurno().getEspecialidad().getId(),
@@ -228,13 +237,13 @@ public class ReservaService {
      * RF-23 — CU 4.3 Emitir Orden en ventanilla (crítico): valida presentación
      * del paciente, genera el PDF on-demand y marca la reserva EMITIDA.
      *
-     * @throws OrdenInexistenteException         Flujo Alt. 1 — identificador inválido
+     * @throws OrdenInexistenteException         Flujo Alt. 1 — ID de reserva inválido
      * @throws OrdenFechaInvalidaException       Flujo Alt. 2 — la orden no corresponde al día actual
      * @throws PresentacionFueraDePlazoException Flujo Alt. 3 — RN-06, menos de 15 min de antelación
      *
      * RN-15: si la reserva usaba pase, queda CONSUMIDO definitivamente.
      */
-    public OrdenDTO emitirOrden(String token, String identificadorOrden) {
+    public OrdenDTO emitirOrden(String token, Long reservaId) {
         throw new UnsupportedOperationException("Sprint 1 — CU 4.3 Emitir Orden (RF-23)");
     }
 }

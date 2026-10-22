@@ -10,6 +10,7 @@ import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
+import jakarta.persistence.OneToOne;
 import jakarta.persistence.Table;
 import lombok.Getter;
 import lombok.Setter;
@@ -27,7 +28,7 @@ import java.time.LocalDate;
  * {@code id_consulta}, {@code id_paciente} e {@code id_especialidad}.</p>
  */
 @Entity
-@Table(name = "pase")
+@Table(name = "pase", schema = "public")
 @Getter
 @Setter
 public class Pase {
@@ -41,7 +42,8 @@ public class Pase {
     private LocalDate fechaValidez;
 
     @Enumerated(EnumType.STRING)
-    private EstadoPase estado;
+    @Column(nullable = false, columnDefinition = "character varying")
+    private EstadoPase estado = EstadoPase.HABILITADO;
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "id_paciente", nullable = false)
@@ -51,7 +53,7 @@ public class Pase {
     @JoinColumn(name = "id_especialidad", nullable = false)
     private Especialidad especialidad;
 
-    @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "id_consulta")
+    @OneToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "id_consulta", nullable = false, unique = true)
     private Consulta consulta;
 }

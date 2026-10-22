@@ -18,6 +18,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.util.Optional;
+import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -31,6 +32,8 @@ import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
 class RegistroPacienteTest {
+
+    private static final UUID SUPABASE_USER_ID = UUID.fromString("550e8400-e29b-41d4-a716-446655440000");
 
     @Mock
     private PacienteRepository pacienteRepository;
@@ -50,7 +53,7 @@ class RegistroPacienteTest {
         when(pacienteRepository.buscarPorCi("11111111")).thenReturn(Optional.of(paciente));
         when(usuarioRepository.existsByEmail("ana.perez@example.uy")).thenReturn(false);
         when(supabaseAuthIntegration.registrarCuenta("ana.perez@example.uy", "Passw0rd!"))
-                .thenReturn("supabase-user-id");
+                .thenReturn(SUPABASE_USER_ID);
         when(usuarioRepository.save(any(Paciente.class)))
                 .thenAnswer(invocation -> invocation.getArgument(0));
 
@@ -63,6 +66,7 @@ class RegistroPacienteTest {
         verify(supabaseAuthIntegration).registrarCuenta("ana.perez@example.uy", "Passw0rd!");
         assertTrue(pacienteGuardado.getValue().isActivo());
         assertTrue(pacienteGuardado.getValue().isRegistrado());
+        assertEquals(SUPABASE_USER_ID, pacienteGuardado.getValue().getAuthId());
         assertEquals("ana.perez@example.uy", pacienteGuardado.getValue().getCorreo());
         assertEquals(42L, response.usuarioId());
         assertEquals("Ana", response.nombre());
@@ -187,7 +191,7 @@ class RegistroPacienteTest {
         when(pacienteRepository.buscarPorCi("11111111")).thenReturn(Optional.of(paciente));
         when(usuarioRepository.existsByEmail("ana.perez@example.uy")).thenReturn(false);
         when(supabaseAuthIntegration.registrarCuenta("ana.perez@example.uy", "Passw0rd!"))
-                .thenReturn("supabase-user-id");
+                .thenReturn(SUPABASE_USER_ID);
         when(usuarioRepository.save(paciente)).thenReturn(paciente);
 
         RegistroPacienteResponse response = usuarioService.registrarPaciente(
@@ -206,7 +210,7 @@ class RegistroPacienteTest {
         when(pacienteRepository.buscarPorCi("11111111")).thenReturn(Optional.of(paciente));
         when(usuarioRepository.existsByEmail("ana.perez@example.uy")).thenReturn(false);
         when(supabaseAuthIntegration.registrarCuenta("ana.perez@example.uy", "Passw0rd!"))
-                .thenReturn("supabase-user-id");
+                .thenReturn(SUPABASE_USER_ID);
         when(usuarioRepository.save(paciente)).thenReturn(null);
 
         assertThrows(IllegalStateException.class, () -> usuarioService.registrarPaciente(

@@ -3,8 +3,30 @@ enum RutaApp {
   paciente('/paciente'),
   medico('/medico'),
   funcionario('/funcionario'),
+  pacienteReservarOrden('/paciente/reservar-orden'),
+  pacienteHistoriaClinica('/paciente/historia-clinica'),
+  pacienteReservasVigentes('/paciente/reservas-vigentes'),
+  pacientePerfil('/paciente/perfil'),
+  funcionarioAltaTurno('/funcionario/alta-turno'),
+  funcionarioSuspenderTurno('/funcionario/suspender-turno'),
+  funcionarioEmitirOrden('/funcionario/emitir-orden'),
+  funcionarioNovedades('/funcionario/novedades'),
+  funcionarioPerfil('/funcionario/perfil'),
+  medicoRegistrarConsulta('/medico/registrar-consulta'),
+  medicoOtorgarPase('/medico/otorgar-pase'),
+  medicoTurnos('/medico/turnos'),
+  medicoNovedades('/medico/novedades'),
+  medicoPerfil('/medico/perfil'),
   administrador('/administrador'),
-  funcionarioSuspenderTurno('/funcionario/suspender-turno');
+  adminAltaConsultorios('/administrador/alta-consultorios'),
+  adminAltaEspecialidades('/administrador/alta-especialidades'),
+  adminAltaPacientes('/administrador/alta-pacientes'),
+  adminAltaUsuarios('/administrador/alta-usuarios'),
+  adminListadoEspecialidades('/administrador/listado-especialidades'),
+  adminListadoUsuarios('/administrador/listado-usuarios'),
+  adminListadoConsultorios('/administrador/listado-consultorios'),
+  adminNovedades('/administrador/novedades'),
+  adminPerfil('/administrador/perfil');
 
   const RutaApp(this.path);
 

@@ -4,8 +4,12 @@ Esta guía explica cómo se conectan las URLs, las pantallas y las barras de
 navegación. Usa paciente como ejemplo completo y después muestra cómo agregar
 una cuarta sección.
 
-**Los escenarios de esta guía son ejemplos para implementar a futuro.**
-Actualmente existen las rutas de inicio público y los cuatro inicios por rol.
+**Los escenarios de paciente de esta guía son ejemplos para implementar a futuro.**
+Actualmente existen las rutas de inicio público, los cuatro inicios por rol
+y los siete módulos mínimos de administrador. Administrador ya comparte su
+barra entre secciones con `ShellRoute` y usa cambios sin animaciones.
+Ver [navegación de administrador](../ui/administrador/README.md) para el flujo
+implementado, sus URLs y cómo agregar otra pantalla.
 Las vistas de reservar orden, historia clínica y mis reservas que aparecen
 abajo todavía no están implementadas. Este README no las crea ni habilita
 sus botones.
@@ -17,7 +21,8 @@ Todos los paths de archivos se indican desde `Frontend/medisync/`.
 | Archivo | Responsabilidad |
 | --- | --- |
 | `lib/routing/ruta_app.dart` | Define los identificadores y paths de los destinos. |
-| `lib/routing/app_router.dart` | Asocia cada destino con la vista que se debe construir. |
+| `lib/routing/app_router.dart` | Asocia el inicio público con su vista y compone las rutas por rol. |
+| `lib/routing/rutas_roles.dart` | Registra las rutas y barras compartidas de todos los roles, incluido administrador. |
 | `lib/app.dart` | Crea el router, lo conecta a `MaterialApp.router` y lo libera en `dispose`. |
 | `lib/ui/paciente/componentes/navbar_paciente.dart` | Define las opciones del menú y comunica la selección con `onSeleccionar`. |
 | `lib/ui/paciente/inicio/inicio_paciente_view.dart` | Muestra el inicio del paciente; actualmente su barra no recibe `onSeleccionar`. |
@@ -120,7 +125,14 @@ enum RutaApp {
   pacienteHistoriaClinica('/paciente/historia-clinica'),
   medico('/medico'),
   funcionario('/funcionario'),
-  administrador('/administrador');
+  administrador('/administrador'),
+  adminAltaConsultorios('/administrador/alta-consultorios'),
+  adminAltaEspecialidades('/administrador/alta-especialidades'),
+  adminAltaPacientes('/administrador/alta-pacientes'),
+  adminAltaUsuarios('/administrador/alta-usuarios'),
+  adminListadoEspecialidades('/administrador/listado-especialidades'),
+  adminListadoUsuarios('/administrador/listado-usuarios'),
+  adminNovedades('/administrador/novedades');
 
   const RutaApp(this.path);
 
@@ -140,14 +152,15 @@ Después de crear las dos vistas nuevas, el archivo completo
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
-import '../ui/administrador/inicio/inicio_admin_view.dart';
 import '../ui/compartidas/inicio/inicio_view.dart';
 import '../ui/funcionario/inicio/inicio_funcionario_view.dart';
 import '../ui/medico/inicio/inicio_medico_view.dart';
 import '../ui/paciente/historia_clinica/historia_clinica_view.dart';
 import '../ui/paciente/inicio/inicio_paciente_view.dart';
 import '../ui/paciente/reservar_orden/reservar_orden_view.dart';
+import '../ui/compartidas/novedades/novedades_view_model.dart';
 import 'ruta_app.dart';
+import 'rutas_roles.dart';
 
 GoRouter crearAppRouter({String? ubicacionInicial}) {
   return GoRouter(
@@ -185,11 +198,7 @@ GoRouter crearAppRouter({String? ubicacionInicial}) {
         name: RutaApp.funcionario.name,
         builder: (context, state) => const InicioFuncionarioView(),
       ),
-      GoRoute(
-        path: RutaApp.administrador.path,
-        name: RutaApp.administrador.name,
-        builder: (context, state) => const InicioAdminView(),
-      ),
+      crearRutasAdmin(NovedadesViewModel()),
     ],
     errorBuilder: (context, state) => Scaffold(
       body: SafeArea(
@@ -219,8 +228,9 @@ path relativo de la hija.
 Estas rutas hijas colocan su pantalla sobre el inicio del paciente en el
 Navigator. No insertan automáticamente el contenido dentro del `body` del
 inicio ni comparten su barra. Cada vista define su propio `Scaffold`.
-Si más adelante se necesita una barra persistente que envuelva varias
-secciones, se puede organizar ese conjunto con `ShellRoute`.
+Si más adelante paciente necesita una barra persistente que envuelva varias
+secciones, ya cuenta con un `ShellRoute` dentro de `rutas_roles.dart`, al igual
+que los demás roles.
 
 ### 4. Conectar NavbarPaciente desde las vistas
 
