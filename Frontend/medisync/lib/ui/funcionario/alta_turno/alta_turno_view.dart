@@ -2,20 +2,17 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:go_router/go_router.dart';
 
 import '../../../data/repositories/turno_repo.dart';
 import '../../../data/repositories/turno_repo_http.dart';
 import '../../../data/services/api_client.dart';
 import '../../../data/services/token_provider.dart';
 import '../../../domain/models/turno.dart';
-import '../../../routing/ruta_app.dart';
 import '../../componentes/banner_mensaje.dart';
 import '../../componentes/boton_principal.dart';
 import '../../componentes/campo_selector.dart';
 import '../../componentes/tarjeta.dart';
 import '../../estilos/app_theme.dart';
-import '../componentes/navbar_funcionario.dart';
 import 'alta_turno_view_model.dart';
 
 /// Pantalla «Alta de turno» (CU 4.1, actor 📋 Funcionario), según el mock-up
@@ -127,37 +124,21 @@ class _AltaTurnoViewState extends State<AltaTurnoView> {
   /// menús de selección no se conducen cómodamente desde un tester).
   AltaTurnoViewModel get modelo => _modelo;
 
+  /// El shell de funcionario (`rutas_roles.dart`) aporta el `Scaffold` con
+  /// la `NavbarFuncionario` y el `SafeArea`: esta vista es sólo el cuerpo
+  /// del shell (arquitectura de navegación de `origin/Frontend`).
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: NavbarFuncionario(
-        seccionActual: SeccionFuncionario.altaTurno,
-        onSeleccionar: (seccion) {
-          switch (seccion) {
-            case SeccionFuncionario.inicio:
-              context.goNamed(RutaApp.funcionario.name);
-            case SeccionFuncionario.altaTurno:
-              context.goNamed(RutaApp.funcionarioAltaTurno.name);
-            case SeccionFuncionario.suspenderTurno:
-              break; // Se habilita con el merge del CU 4.2.
-            case SeccionFuncionario.emitirOrden:
-              break; // Fuera del brief F2.
-          }
-        },
-      ),
-      body: SafeArea(
-        child: Center(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.all(AppTheme.espacioLg),
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(
-                maxWidth: AppTheme.anchoContenido,
-              ),
-              child: ListenableBuilder(
-                listenable: _modelo,
-                builder: (context, _) => _cuerpo(context),
-              ),
-            ),
+    return Center(
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.all(AppTheme.espacioLg),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(
+            maxWidth: AppTheme.anchoContenido,
+          ),
+          child: ListenableBuilder(
+            listenable: _modelo,
+            builder: (context, _) => _cuerpo(context),
           ),
         ),
       ),

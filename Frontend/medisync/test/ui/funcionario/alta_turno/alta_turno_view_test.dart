@@ -9,7 +9,6 @@ import 'package:medisync/ui/componentes/campo_selector.dart';
 import 'package:medisync/ui/estilos/app_theme.dart';
 import 'package:medisync/ui/funcionario/alta_turno/alta_turno_view.dart';
 import 'package:medisync/ui/funcionario/alta_turno/alta_turno_view_model.dart';
-import 'package:medisync/ui/funcionario/componentes/navbar_funcionario.dart';
 
 /// Repo de prueba: datos de catálogo fijos, resultado del alta configurable
 /// y contadores de llamadas (los tests no hacen red).
@@ -490,22 +489,6 @@ void main() {
       expect(consultorio.items.single.texto, 'Planta baja');
       // Placeholder «Ej.: 12» del mock visible en el campo vacío.
       expect(find.text('Ej.: 12'), findsOneWidget);
-    });
-  });
-
-  group('Alta de turno · barra del rol', () {
-    testWidgets('la barra marca «Alta de turno» como sección activa', (tester) async {
-      final repo = _TurnoRepoDePrueba();
-      await _pumpVista(tester, repo);
-
-      final textoOpcion = find.descendant(
-        of: find.byType(NavbarFuncionario),
-        matching: find.text('Alta de turno'),
-      );
-      final seleccion = tester.widget<Semantics>(
-        find.ancestor(of: textoOpcion, matching: find.byType(Semantics)).first,
-      );
-      expect(seleccion.properties.selected, isTrue);
     });
   });
 }
