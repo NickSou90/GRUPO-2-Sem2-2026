@@ -61,20 +61,21 @@ final turnoJson = <String, Object?>{
   'especialidadId': 4,
   'consultorioId': 2,
   'capacidadMaxima': 12,
-  'estado': 'DISPONIBLE',
+  'estado': 'HABILITADO',
 };
 
 final previewJson = <String, Object?>{
   'turno': turnoJson,
   'tipo': 'TEMPORAL',
   'fechaEntradaEnVigor': '2026-10-26',
+  'huellaReservasConfirmadas': 'huella-de-prueba',
   'reservasAfectadas': [
     {
       'reservaId': 301,
       'numeroEnTurno': 1,
       'nombrePaciente': 'Ana Pérez',
       'cedulaPaciente': '12345678',
-      'estado': 'RESERVADA',
+      'estado': 'RESERVADO',
       'pacienteId': 90,
     },
   ],
@@ -91,20 +92,20 @@ void main() {
 
       final turnos = await repo.listarTurnos(
         especialidadId: 4,
-        estado: EstadoTurno.DISPONIBLE,
+        estado: EstadoTurno.HABILITADO,
         page: 0,
         size: 10,
       );
 
       expect(uri.path, '/api/turnos');
       expect(uri.queryParameters['especialidadId'], '4');
-      expect(uri.queryParameters['estado'], 'DISPONIBLE');
+      expect(uri.queryParameters['estado'], 'HABILITADO');
       expect(uri.queryParameters['page'], '0');
       expect(uri.queryParameters['size'], '10');
       expect(uri.queryParameters.containsKey('consultorioId'), isFalse);
       expect(turnos, hasLength(1));
       expect(turnos.single.id, 51);
-      expect(turnos.single.estado, EstadoTurno.DISPONIBLE);
+      expect(turnos.single.estado, EstadoTurno.HABILITADO);
       expect(turnos.single.franja, '09:00 a 12:00');
     });
 
@@ -167,7 +168,7 @@ void main() {
         reason: 'AltaTurnoRequest no trae ni id ni estado.',
       );
       expect(turno.id, 51);
-      expect(turno.estado, EstadoTurno.DISPONIBLE);
+      expect(turno.estado, EstadoTurno.HABILITADO);
     });
   });
 
@@ -190,12 +191,13 @@ void main() {
       expect(capturada.body, '"TEMPORAL"');
       expect(preview.turno.id, 51);
       expect(preview.tipo, TipoSuspension.TEMPORAL);
+      expect(preview.huellaReservasConfirmadas, 'huella-de-prueba');
       expect(preview.reservasAfectadas.single.nombrePaciente, 'Ana Pérez');
     });
   });
 
   group('TurnoRepoHttp · confirmarSuspension (SuspenderTurnoRequest)', () {
-    test('envía turnoId, tipo y la fecha confirmada del preview', () async {
+    test('envía turnoId, tipo, fecha confirmada y huella del preview', () async {
       late http.Request capturada;
       final repo = TurnoRepoHttp(clienteCon(MockClient((p) async {
         capturada = p;
@@ -206,6 +208,7 @@ void main() {
         turnoId: 51,
         tipo: TipoSuspension.TEMPORAL,
         fechaEnVigorConfirmada: '2026-10-26',
+        huellaReservasConfirmadas: 'huella-de-prueba',
       );
 
       expect(capturada.url.toString(),
@@ -216,14 +219,17 @@ void main() {
           'turnoId': 51,
           'tipo': 'TEMPORAL',
           'fechaEnVigorConfirmada': '2026-10-26',
+          'huellaReservasConfirmadas': 'huella-de-prueba',
         },
+        reason: 'SuspenderTurnoRequest: la huella del preview es obligatoria '
+            '(400 si no coincide con las reservas al confirmar).',
       );
       expect(turno.estado, EstadoTurno.SUSPENDIDO_TEMPORAL);
     });
   });
 
   group('TurnoRepoHttp · habilitarTurno (ModificacionTurnoRequest)', () {
-    test('envía día y franja corregidos y devuelve el turno DISPONIBLE', () async {
+    test('envía día y franja corregidos y devuelve el turno HABILITADO', () async {
       late http.Request capturada;
       final repo = TurnoRepoHttp(clienteCon(MockClient((p) async {
         capturada = p;
@@ -242,7 +248,7 @@ void main() {
         jsonDecode(capturada.body),
         {'diaSemana': 'VIERNES', 'horaInicio': '08:00:00', 'horaFin': '11:00:00'},
       );
-      expect(turno.estado, EstadoTurno.DISPONIBLE);
+      expect(turno.estado, EstadoTurno.HABILITADO);
     });
   });
 

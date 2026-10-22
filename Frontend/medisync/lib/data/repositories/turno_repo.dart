@@ -31,7 +31,7 @@ abstract interface class TurnoRepo {
   /// (catálogos de P2) y la impl mock devuelve datos demo (patrón `turnos.js`).
   Future<DatosFormularioAlta> obtenerDatosFormularioAlta();
 
-  /// `POST /api/turnos` — alta de turno, `201` → `TurnoDTO` (DISPONIBLE).
+  /// `POST /api/turnos` — alta de turno, `201` → `TurnoDTO` (HABILITADO).
   Future<Turno> crearTurno({
     required DiaSemana diaSemana,
     required String horaInicio,
@@ -50,12 +50,14 @@ abstract interface class TurnoRepo {
   });
 
   /// `POST /api/turnos/{id}/suspension/confirmar` — paso 6–7 de CU 4.2.
-  /// SIEMPRE envía la `fechaEntradaEnVigor` que mostró el preview
-  /// (`SuspenderTurnoRequest`); jamás una fecha recalculada por el cliente.
+  /// SIEMPRE envía la `fechaEntradaEnVigor` y la `huellaReservasConfirmadas`
+  /// que mostró el preview (`SuspenderTurnoRequest`: backend rechaza con 400
+  /// si la huella no coincide); jamás una fecha recalculada por el cliente.
   Future<Turno> confirmarSuspension({
     required int turnoId,
     required TipoSuspension tipo,
     required String fechaEnVigorConfirmada,
+    required String huellaReservasConfirmadas,
   });
 
   /// `POST /api/turnos/{id}/habilitacion` — re-habilita con día/franja

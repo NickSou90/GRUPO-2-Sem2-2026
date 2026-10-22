@@ -100,7 +100,7 @@ class _TurnoRepoDePrueba implements TurnoRepo {
           'especialidadId': especialidadId,
           'consultorioId': consultorioId,
           'capacidadMaxima': capacidadMaxima,
-          'estado': 'DISPONIBLE',
+          'estado': 'HABILITADO',
         });
   }
 
@@ -126,6 +126,7 @@ class _TurnoRepoDePrueba implements TurnoRepo {
     required int turnoId,
     required TipoSuspension tipo,
     required String fechaEnVigorConfirmada,
+    required String huellaReservasConfirmadas,
   }) =>
       throw UnimplementedError();
 
@@ -150,7 +151,7 @@ _TurnoRepoDePrueba _repoExitoso() {
     'especialidadId': 2,
     'consultorioId': 10,
     'capacidadMaxima': 8,
-    'estado': 'DISPONIBLE',
+    'estado': 'HABILITADO',
   });
   return repo;
 }

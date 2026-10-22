@@ -14,7 +14,7 @@ void main() {
     'especialidadId': 4,
     'consultorioId': 2,
     'capacidadMaxima': 12,
-    'estado': 'DISPONIBLE',
+    'estado': 'HABILITADO',
   };
 
   group('Enums de transporte · nombres EXACTOS del backend', () {
@@ -30,7 +30,7 @@ void main() {
     });
 
     test('EstadoTurno acepta los tres estados y muestra su etiqueta', () {
-      expect(EstadoTurno.desdeJson('DISPONIBLE'), EstadoTurno.DISPONIBLE);
+      expect(EstadoTurno.desdeJson('HABILITADO'), EstadoTurno.HABILITADO);
       expect(
         EstadoTurno.desdeJson('SUSPENDIDO_TEMPORAL'),
         EstadoTurno.SUSPENDIDO_TEMPORAL,
@@ -51,17 +51,16 @@ void main() {
       expect(TipoSuspension.TEMPORAL.etiqueta, 'Temporal');
     });
 
-    test('EstadoReserva acepta los cuatro estados del código backend', () {
-      expect(EstadoReserva.desdeJson('RESERVADA'), EstadoReserva.RESERVADA);
-      expect(EstadoReserva.desdeJson('CANCELADA'), EstadoReserva.CANCELADA);
-      expect(EstadoReserva.desdeJson('EMITIDA'), EstadoReserva.EMITIDA);
-      expect(EstadoReserva.desdeJson('ATENDIDA'), EstadoReserva.ATENDIDA);
+    test('EstadoReserva acepta los tres estados del código backend', () {
+      expect(EstadoReserva.desdeJson('RESERVADO'), EstadoReserva.RESERVADO);
+      expect(EstadoReserva.desdeJson('CANCELADO'), EstadoReserva.CANCELADO);
+      expect(EstadoReserva.desdeJson('EMITIDO'), EstadoReserva.EMITIDO);
     });
 
     test('Un valor desconocido lanza ArgumentError (no se inventa un valor)', () {
       expect(() => DiaSemana.desdeJson('SÁBADO'), throwsArgumentError);
       expect(() => DiaSemana.desdeJson('DOMINGO '), throwsArgumentError);
-      expect(() => EstadoTurno.desdeJson('HABILITADO'), throwsArgumentError);
+      expect(() => EstadoTurno.desdeJson('DISPONIBLE'), throwsArgumentError);
       expect(() => TipoSuspension.desdeJson('PRORROGA'), throwsArgumentError);
       expect(() => EstadoReserva.desdeJson('CONFIRMADA'), throwsArgumentError);
     });
@@ -79,7 +78,7 @@ void main() {
       expect(turno.especialidadId, 4);
       expect(turno.consultorioId, 2);
       expect(turno.capacidadMaxima, 12);
-      expect(turno.estado, EstadoTurno.DISPONIBLE);
+      expect(turno.estado, EstadoTurno.HABILITADO);
       expect(turno.horaInicioCorta, '09:00');
       expect(turno.horaFinCorta, '12:00');
       expect(turno.franja, '09:00 a 12:00');
@@ -199,18 +198,19 @@ void main() {
   });
 
   group('PreviewSuspension.fromJson · literal del brief (CU 4.2)', () {
-    test('mapea turno, tipo, fecha en vigor y la reserva afectada', () {
+    test('mapea turno, tipo, fecha en vigor, la huella y la reserva afectada', () {
       final preview = PreviewSuspension.fromJson(const {
         'turno': turnoJson,
         'tipo': 'TEMPORAL',
         'fechaEntradaEnVigor': '2026-10-26',
+        'huellaReservasConfirmadas': 'huella-de-prueba',
         'reservasAfectadas': [
           {
             'reservaId': 301,
             'numeroEnTurno': 1,
             'nombrePaciente': 'Ana Pérez',
             'cedulaPaciente': '12345678',
-            'estado': 'RESERVADA',
+            'estado': 'RESERVADO',
             'pacienteId': 90,
           },
         ],
@@ -219,12 +219,13 @@ void main() {
       expect(preview.turno.id, 51);
       expect(preview.tipo, TipoSuspension.TEMPORAL);
       expect(preview.fechaEntradaEnVigor, '2026-10-26');
+      expect(preview.huellaReservasConfirmadas, 'huella-de-prueba');
       final reserva = preview.reservasAfectadas.single;
       expect(reserva.reservaId, 301);
       expect(reserva.numeroEnTurno, 1);
       expect(reserva.nombrePaciente, 'Ana Pérez');
       expect(reserva.cedulaPaciente, '12345678');
-      expect(reserva.estado, EstadoReserva.RESERVADA);
+      expect(reserva.estado, EstadoReserva.RESERVADO);
       expect(reserva.pacienteId, 90);
     });
 
@@ -238,6 +239,7 @@ void main() {
 
       expect(preview.reservasAfectadas, isEmpty);
       expect(preview.tipo, TipoSuspension.PERMANENTE);
+      expect(preview.huellaReservasConfirmadas, isNull);
     });
   });
 }

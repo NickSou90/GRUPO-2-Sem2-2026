@@ -106,7 +106,7 @@ class TurnoRepoHttp implements TurnoRepo {
       },
     );
     // La respuesta 201 es el objeto `TurnoDTO` directo (sin envolver),
-    // con `estado: DISPONIBLE`.
+    // con `estado: HABILITADO`.
     return Turno.fromJson(respuesta);
   }
 
@@ -129,15 +129,18 @@ class TurnoRepoHttp implements TurnoRepo {
     required int turnoId,
     required TipoSuspension tipo,
     required String fechaEnVigorConfirmada,
+    required String huellaReservasConfirmadas,
   }) async {
-    // SIEMPRE envía la `fechaEntradaEnVigor` que mostró el preview
-    // (`SuspenderTurnoRequest`); jamás una fecha recalculada por el cliente.
+    // SIEMPRE envía la `fechaEntradaEnVigor` y la `huellaReservasConfirmadas`
+    // que mostró el preview (`SuspenderTurnoRequest`: 400 si la huella no
+    // coincide); jamás una fecha recalculada por el cliente.
     final respuesta = await _api.post(
       '/api/turnos/$turnoId/suspension/confirmar',
       cuerpo: {
         'turnoId': turnoId,
         'tipo': tipo.name,
         'fechaEnVigorConfirmada': fechaEnVigorConfirmada,
+        'huellaReservasConfirmadas': huellaReservasConfirmadas,
       },
     );
     return Turno.fromJson(respuesta);

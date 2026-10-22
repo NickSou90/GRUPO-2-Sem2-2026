@@ -34,9 +34,9 @@ enum DiaSemana {
   }
 }
 
-/// `EstadoTurno` backend: {DISPONIBLE, SUSPENDIDO_TEMPORAL, SUSPENDIDO_PERMANENTE}.
+/// `EstadoTurno` backend: {HABILITADO, SUSPENDIDO_TEMPORAL, SUSPENDIDO_PERMANENTE}.
 enum EstadoTurno {
-  DISPONIBLE('Disponible'),
+  HABILITADO('Disponible'),
   SUSPENDIDO_TEMPORAL('Suspendido temporalmente'),
   SUSPENDIDO_PERMANENTE('Suspendido permanentemente');
 
