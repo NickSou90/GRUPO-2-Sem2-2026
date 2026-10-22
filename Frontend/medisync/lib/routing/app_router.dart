@@ -1,51 +1,28 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
-import '../ui/administrador/inicio/inicio_admin_view.dart';
 import '../ui/compartidas/inicio/inicio_view.dart';
-import '../ui/funcionario/alta_turno/alta_turno_view.dart';
-import '../ui/funcionario/inicio/inicio_funcionario_view.dart';
-import '../ui/medico/inicio/inicio_medico_view.dart';
-import '../ui/paciente/inicio/inicio_paciente_view.dart';
+import '../ui/compartidas/novedades/novedades_view_model.dart';
 import 'ruta_app.dart';
+import 'rutas_roles.dart';
 
-GoRouter crearAppRouter({String? ubicacionInicial}) {
-  // Agregar aquí las futuras secciones y redirecciones según la sesión.
+GoRouter crearAppRouter({
+  String? ubicacionInicial,
+  NovedadesViewModel? novedades,
+}) {
+  final modeloNovedades = novedades ?? NovedadesViewModel();
   return GoRouter(
     initialLocation: ubicacionInicial,
     routes: [
       GoRoute(
         path: RutaApp.inicio.path,
         name: RutaApp.inicio.name,
-        builder: (context, state) => const InicioView(),
+        builder: (context, state) => InicioView(novedades: modeloNovedades),
       ),
-      GoRoute(
-        path: RutaApp.paciente.path,
-        name: RutaApp.paciente.name,
-        builder: (context, state) => const InicioPacienteView(),
-      ),
-      GoRoute(
-        path: RutaApp.medico.path,
-        name: RutaApp.medico.name,
-        builder: (context, state) => const InicioMedicoView(),
-      ),
-      GoRoute(
-        path: RutaApp.funcionario.path,
-        name: RutaApp.funcionario.name,
-        builder: (context, state) => const InicioFuncionarioView(),
-        routes: [
-          GoRoute(
-            path: 'alta-turno',
-            name: RutaApp.funcionarioAltaTurno.name,
-            builder: (context, state) => const AltaTurnoView(),
-          ),
-        ],
-      ),
-      GoRoute(
-        path: RutaApp.administrador.path,
-        name: RutaApp.administrador.name,
-        builder: (context, state) => const InicioAdminView(),
-      ),
+      crearRutasPaciente(modeloNovedades),
+      crearRutasMedico(modeloNovedades),
+      crearRutasFuncionario(modeloNovedades),
+      crearRutasAdmin(modeloNovedades),
     ],
     errorBuilder: (context, state) => Scaffold(
       body: SafeArea(

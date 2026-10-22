@@ -9,16 +9,27 @@ import com.grupo2_sem2_2026.medisync.dto.EspecialidadDTO;
 import com.grupo2_sem2_2026.medisync.dto.EspecialidadFiltro;
 import com.grupo2_sem2_2026.medisync.dto.PacienteDTO;
 import com.grupo2_sem2_2026.medisync.dto.ReporteImportacionDTO;
+import com.grupo2_sem2_2026.medisync.dto.SesionDTO;
+import com.grupo2_sem2_2026.medisync.exception.AccesoNoAutorizadoException;
 import com.grupo2_sem2_2026.medisync.exception.ArchivoInvalidoException;
 import com.grupo2_sem2_2026.medisync.exception.ConsultorioDuplicadoException;
 import com.grupo2_sem2_2026.medisync.exception.DatosInvalidosException;
 import com.grupo2_sem2_2026.medisync.exception.EspecialidadDuplicadaException;
 import com.grupo2_sem2_2026.medisync.exception.EspecialidadInexistenteException;
 import com.grupo2_sem2_2026.medisync.exception.PacienteDuplicadoException;
+import com.grupo2_sem2_2026.medisync.model.DireccionOrden;
+import com.grupo2_sem2_2026.medisync.model.Especialidad;
+import com.grupo2_sem2_2026.medisync.model.Perfil;
+import com.grupo2_sem2_2026.medisync.repository.EspecialidadRepository;
 import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
+
+import java.util.List;
 
 /**
  * Datos base del sistema (RF-25 a RF-31): especialidades médicas, pacientes del
@@ -27,6 +38,29 @@ import org.springframework.web.multipart.MultipartFile;
  */
 @Service
 public class CatalogoService {
+
+    private final AuthService authService;
+    private final EspecialidadRepository especialidadRepository;
+    private final CsvImportService csvImportService;
+    private final ProcesadorEspecialidadesCsv procesadorEspecialidadesCsv;
+    private final ProcesadorPacientesCsv procesadorPacientesCsv;
+    private final ProcesadorConsultoriosCsv procesadorConsultoriosCsv;
+
+    public CatalogoService(
+            AuthService authService,
+            EspecialidadRepository especialidadRepository,
+            CsvImportService csvImportService,
+            ProcesadorEspecialidadesCsv procesadorEspecialidadesCsv,
+            ProcesadorPacientesCsv procesadorPacientesCsv,
+            ProcesadorConsultoriosCsv procesadorConsultoriosCsv
+    ) {
+        this.authService = authService;
+        this.especialidadRepository = especialidadRepository;
+        this.csvImportService = csvImportService;
+        this.procesadorEspecialidadesCsv = procesadorEspecialidadesCsv;
+        this.procesadorPacientesCsv = procesadorPacientesCsv;
+        this.procesadorConsultoriosCsv = procesadorConsultoriosCsv;
+    }
 
     /**
      * RF-25 — CU 3.1 Alta de Especialidad, individual (crítico).
@@ -46,22 +80,77 @@ public class CatalogoService {
      */
     public ReporteImportacionDTO importarEspecialidadesCsv(MultipartFile archivoCsv)
             throws ArchivoInvalidoException {
-        throw new UnsupportedOperationException("Sprint 1 — CU 3.6 Importación Masiva CSV (RF-25)");
+        return csvImportService.importar(
+                archivoCsv, EsquemasImportacionCsv.ESPECIALIDADES, procesadorEspecialidadesCsv
+        );
     }
 
     /**
      * RF-29 — CU 3.5 Configurar pase previo de una especialidad (crítico):
      * aplica solo a reservas nuevas; no afecta las ya realizadas.
      */
-    public EspecialidadDTO configurarPasePrevio(Long especialidadId, boolean requierePase)
+    @Transactional
+    public EspecialidadDTO configurarPasePrevio(String token, Long especialidadId, Boolean requierePase)
             throws EspecialidadInexistenteException {
-        throw new UnsupportedOperationException("Sprint 1 — CU 3.5 Configurar Pase Previo (RF-29)");
+        validarAdministrador(token);
+        if (especialidadId == null || requierePase == null) {
+            throw new DatosInvalidosException("La especialidad y el nuevo valor de pase previo son obligatorios.");
+        }
+
+        Especialidad especialidad = especialidadRepository.bloquearPorId(especialidadId)
+                .orElseThrow(() -> new EspecialidadInexistenteException(
+                        "La especialidad solicitada no existe."
+                ));
+        especialidad.setRequierePase(requierePase);
+        Especialidad actualizada = especialidadRepository.save(especialidad);
+        return new EspecialidadDTO(
+                actualizada.getId(),
+                actualizada.getNombre(),
+                actualizada.getDescripcion(),
+                actualizada.isRequierePase()
+        );
     }
 
     /** RF-30 + RF-18 (parte 2) — Listado de especialidades con filtro por nombre
      *  e indicación de pase, con ordenamiento y paginación. */
     public Page<EspecialidadDTO> listarEspecialidades(EspecialidadFiltro filtro, Pageable pageable) {
-        throw new UnsupportedOperationException("Sprint 1 — RF-30 / RF-18");
+        return buscarEspecialidades(filtro, pageable);
+    }
+
+    /** Listado de especialidades para el CU 3.5, disponible al administrador autenticado. */
+    public Page<EspecialidadDTO> listarEspecialidades(String token, EspecialidadFiltro filtro, Pageable pageable) {
+        validarAdministrador(token);
+        return buscarEspecialidades(filtro, pageable);
+    }
+
+    private Page<EspecialidadDTO> buscarEspecialidades(EspecialidadFiltro filtro, Pageable pageable) {
+        EspecialidadFiltro criterios = filtro == null ? new EspecialidadFiltro(null, null, null) : filtro;
+        String nombre = criterios.nombre() == null || criterios.nombre().isBlank()
+                ? null
+                : criterios.nombre().trim();
+        Sort.Direction direccion = criterios.orden() == null || criterios.orden() == DireccionOrden.ASC
+                ? Sort.Direction.ASC
+                : Sort.Direction.DESC;
+        Sort ordenNombre = Sort.by(direccion, "nombre");
+        Pageable paginado = pageable == null || pageable.isUnpaged()
+                ? Pageable.unpaged(ordenNombre)
+                : PageRequest.of(pageable.getPageNumber(), pageable.getPageSize(), ordenNombre);
+        return especialidadRepository.buscar(nombre, criterios.requierePase(), paginado)
+                .map(especialidad -> new EspecialidadDTO(
+                        especialidad.getId(),
+                        especialidad.getNombre(),
+                        especialidad.getDescripcion(),
+                        especialidad.isRequierePase()
+                ));
+    }
+
+    private void validarAdministrador(String token) {
+        SesionDTO sesion = authService.validarSesion(token);
+        if (sesion == null || sesion.perfil() != Perfil.ADMINISTRADOR) {
+            throw new AccesoNoAutorizadoException(
+                    "Solo un administrador puede consultar o configurar especialidades."
+            );
+        }
     }
 
     /**
@@ -81,7 +170,7 @@ public class CatalogoService {
      */
     public ReporteImportacionDTO importarPacientesCsv(MultipartFile archivoCsv)
             throws ArchivoInvalidoException {
-        throw new UnsupportedOperationException("Sprint 1 — CU 3.6 Importación Masiva CSV (RF-26)");
+        return csvImportService.importar(archivoCsv, EsquemasImportacionCsv.PACIENTES, procesadorPacientesCsv);
     }
 
     /**
@@ -101,7 +190,9 @@ public class CatalogoService {
      */
     public ReporteImportacionDTO importarConsultoriosCsv(MultipartFile archivoCsv)
             throws ArchivoInvalidoException {
-        throw new UnsupportedOperationException("Sprint 1 — CU 3.6 Importación Masiva CSV (RF-28)");
+        return csvImportService.importar(
+                archivoCsv, EsquemasImportacionCsv.CONSULTORIOS, procesadorConsultoriosCsv
+        );
     }
 
     /** RF-31 — Listado de consultorios con filtros por piso, ID y número. */

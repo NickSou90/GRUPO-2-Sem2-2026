@@ -209,8 +209,10 @@ Branching/codes: 201 creación · 200 OK · 204 sin body · 400 validación (`Da
 - **Errores:** `ProblemDetail` (RFC 7807) con `detail` legible en español (RNF-09) — GlobalExceptionHandler
   de P2.
 - **Paginación:** `PagedResponse<T>(contenido, pagina, tamano, totalElementos)` (D3 firmas.md). Nombres
+
   HTTP de params: cerrada convención en inglés estándar de Spring Data `?page=&size=&sort=` (cierre D-006 por P2).
   Se inyecta directamente `Pageable` en controllers y se mapea la salida a `PagedResponse`.
+
 - **Fechas:** ISO-8601 con zona `America/Montevideo`. IDs: `Long`.
 - **Estados:** `EstadoReserva` del código `{RESERVADA, CANCELADA, EMITIDA, ATENDIDA}` (⚠ D-001), no el
   de firmas.md v2; `EstadoPase {HABILITADO, EN_USO, CONSUMIDO, VENCIDO}`; `EstadoTurno {DISPONIBLE,

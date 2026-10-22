@@ -7,27 +7,14 @@ import '../../estilos/app_theme.dart';
 import '../../paciente/registrarse/registro_view.dart';
 import '../iniciar_sesion/iniciar_sesion_view.dart';
 import '../componentes/navbar_publica.dart';
+import '../novedades/lista_novedades.dart';
+import '../novedades/novedades_view_model.dart';
 
 class InicioView extends StatelessWidget {
-  const InicioView({super.key, this.onSeleccionar});
+  const InicioView({super.key, this.onSeleccionar, this.novedades});
 
   final ValueChanged<SeccionPublica>? onSeleccionar;
-
-  static const _novedades = [
-    (
-      titulo: 'Bienvenido a mediSync',
-      descripcion: 'Tu espacio de gestión de salud.',
-    ),
-    (
-      titulo: 'Reservas desde un solo lugar',
-      descripcion: 'Próximamente podrás consultar la disponibilidad y reservar tus órdenes.',
-    ),
-    (
-      titulo: 'Tu información de salud',
-      descripcion:
-          'Estamos preparando el acceso a tu historia clínica y tus consultas.',
-    ),
-  ];
+  final NovedadesViewModel? novedades;
 
   void _abrirAcceso(BuildContext context, SeccionPublica seccion) {
     final seleccionar = onSeleccionar;
@@ -60,7 +47,7 @@ class InicioView extends StatelessWidget {
             ),
             child: ListView.separated(
               padding: const EdgeInsets.all(AppTheme.espacioLg),
-              itemCount: _novedades.length + 1,
+              itemCount: 2,
               separatorBuilder: (context, index) =>
                   const SizedBox(height: AppTheme.espacioMd),
               itemBuilder: (context, index) {
@@ -71,11 +58,9 @@ class InicioView extends StatelessWidget {
                       Text('Novedades', style: tema.textTheme.headlineLarge),
                       const SizedBox(height: AppTheme.espacioSm),
                       Text(
-                        'Noticias y próximas funcionalidades de mediSync.',
+                        'Noticias de la institución.',
                         style: tema.textTheme.bodyLarge,
                       ),
-                      const SizedBox(height: AppTheme.espacioSm),
-                      const Text('Contenido de ejemplo'),
                       const SizedBox(height: AppTheme.espacioLg),
                       // Acceso temporal: retirar este bloque al conectar la sesión.
                       Tarjeta(
@@ -121,20 +106,7 @@ class InicioView extends StatelessWidget {
                   );
                 }
 
-                final novedad = _novedades[index - 1];
-                return Tarjeta(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(novedad.titulo, style: tema.textTheme.titleLarge),
-                      const SizedBox(height: AppTheme.espacioSm),
-                      Text(
-                        novedad.descripcion,
-                        style: tema.textTheme.bodyLarge,
-                      ),
-                    ],
-                  ),
-                );
+                return ListaNovedades(modelo: novedades);
               },
             ),
           ),

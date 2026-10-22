@@ -59,7 +59,11 @@ void main() {
           destino.ruta.path,
         );
 
-        await tester.tap(find.text('Volver al inicio público'));
+        await tester.tap(
+          destino.ruta == RutaApp.administrador
+              ? find.byTooltip('Cerrar sesión')
+              : find.byTooltip('Volver al inicio público'),
+        );
         await tester.pumpAndSettle();
         expect(router.routeInformationProvider.value.uri.path, '/');
         expect(find.text('Acceso temporal por rol'), findsOneWidget);

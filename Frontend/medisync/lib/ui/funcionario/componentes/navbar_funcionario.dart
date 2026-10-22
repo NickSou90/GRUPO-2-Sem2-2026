@@ -1,16 +1,21 @@
 import 'package:flutter/material.dart';
 
+import '../../../routing/ruta_app.dart';
 import '../../componentes/barra_navegacion.dart';
+import '../../componentes/acciones_usuario.dart';
 
 enum SeccionFuncionario {
-  inicio('Inicio'),
-  altaTurno('Alta de turno'),
-  suspenderTurno('Suspender turno'),
-  emitirOrden('Emitir orden');
+  inicio('Inicio', RutaApp.funcionario),
+  altaTurno('Alta de turno', RutaApp.funcionarioAltaTurno),
+  suspenderTurno('Suspender turno', RutaApp.funcionarioSuspenderTurno),
+  emitirOrden('Emitir orden', RutaApp.funcionarioEmitirOrden),
+  novedades('Novedades', RutaApp.funcionarioNovedades),
+  perfil('Mi perfil', RutaApp.funcionarioPerfil);
 
-  const SeccionFuncionario(this.texto);
+  const SeccionFuncionario(this.texto, this.ruta);
 
   final String texto;
+  final RutaApp ruta;
 }
 
 class NavbarFuncionario extends StatelessWidget implements PreferredSizeWidget {
@@ -18,10 +23,14 @@ class NavbarFuncionario extends StatelessWidget implements PreferredSizeWidget {
     super.key,
     this.seccionActual = SeccionFuncionario.inicio,
     this.onSeleccionar,
+    this.onVerPerfil,
+    this.onVolver,
   });
 
   final SeccionFuncionario seccionActual;
   final ValueChanged<SeccionFuncionario>? onSeleccionar;
+  final VoidCallback? onVerPerfil;
+  final VoidCallback? onVolver;
 
   @override
   Size get preferredSize => const Size.fromHeight(kToolbarHeight);
@@ -31,8 +40,18 @@ class NavbarFuncionario extends StatelessWidget implements PreferredSizeWidget {
     final seleccionar = onSeleccionar;
 
     return BarraNavegacion(
+      acciones: [
+        if (onVerPerfil != null)
+          AccionesUsuario(
+            nombre: 'Funcionario',
+            onVerPerfil: onVerPerfil,
+            onVolver: onVolver,
+          ),
+      ],
       opciones: [
-        for (final seccion in SeccionFuncionario.values)
+        for (final seccion in SeccionFuncionario.values.where(
+          (item) => item != SeccionFuncionario.perfil,
+        ))
           OpcionNavegacion(
             texto: seccion.texto,
             seleccionada: seccion == seccionActual,

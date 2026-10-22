@@ -16,61 +16,71 @@ void main() {
       await tester.binding.setSurfaceSize(Size(ancho, 800));
       addTearDown(() => tester.binding.setSurfaceSize(null));
       SeccionAdmin? destino;
+      var cerroSesion = false;
 
       await tester.pumpWidget(
         MaterialApp(
           theme: AppTheme.claro,
           home: Scaffold(
             appBar: NavbarAdmin(
-              seccionActual: SeccionAdmin.consultorios,
+              seccionActual: SeccionAdmin.altaConsultorios,
               onSeleccionar: (seccion) => destino = seccion,
+              onCerrarSesion: () => cerroSesion = true,
             ),
           ),
         ),
       );
+      expect(find.byKey(const ValueKey('medisync-logo')), findsOneWidget);
 
       if (ancho < AppTheme.anchoNavegacionExtendida) {
         await tester.tap(find.byTooltip('Abrir navegación'));
         await tester.pumpAndSettle();
-        final opciones = tester.widgetList<CheckedPopupMenuItem<int>>(
-          find.byType(CheckedPopupMenuItem<int>),
-        );
-        expect(opciones.map((opcion) => (opcion.child! as Text).data), [
-          'Inicio',
-          'Usuarios',
-          'Pacientes',
-          'Especialidades',
-          'Consultorios',
-        ]);
-        expect(opciones.where((opcion) => opcion.checked).single.value, 4);
-        await tester.tap(
-          find.widgetWithText(CheckedPopupMenuItem<int>, 'Consultorios'),
-        );
       } else {
-        expect(find.byType(TextButton), findsNWidgets(5));
-        final seleccion = tester.widget<Semantics>(
-          find
-              .ancestor(
-                of: find.text('Consultorios'),
-                matching: find.byType(Semantics),
-              )
-              .first,
+        expect(find.byType(MenuBar), findsOneWidget);
+        final logo = tester.getRect(
+          find.byKey(const ValueKey('medisync-logo')),
         );
-        expect(seleccion.properties.selected, isTrue);
-        final inicio = tester.widget<Semantics>(
-          find
-              .ancestor(
-                of: find.text('Inicio'),
-                matching: find.byType(Semantics),
-              )
-              .first,
-        );
-        expect(inicio.properties.selected, isFalse);
-        await tester.tap(find.text('Consultorios'));
+        final inicio = tester.getRect(find.text('Inicio'));
+        final cuenta = tester.getRect(find.text('Administrador'));
+        expect(logo.left, lessThan(inicio.left));
+        expect(inicio.left, lessThan(cuenta.left));
       }
+      expect(find.byIcon(Icons.person_outline), findsOneWidget);
+
+      final altas = find.byKey(const ValueKey('admin-nav-altas'));
+      expect(tester.widget<Semantics>(altas).properties.selected, isTrue);
+      expect(
+        find.byKey(const ValueKey('admin-nav-altaConsultorios')),
+        findsNothing,
+      );
+      await tester.tap(altas);
+      await tester.pumpAndSettle();
+      for (final seccion in [
+        SeccionAdmin.altaPacientes,
+        SeccionAdmin.altaUsuarios,
+        SeccionAdmin.altaEspecialidades,
+        SeccionAdmin.altaConsultorios,
+      ]) {
+        expect(
+          find.byKey(ValueKey('admin-nav-${seccion.name}')).hitTestable(),
+          findsOneWidget,
+        );
+      }
+      final consultorios = find.byKey(
+        const ValueKey('admin-nav-altaConsultorios'),
+      );
+      expect(
+        tester.widget<Semantics>(consultorios).properties.selected,
+        isTrue,
+      );
+      await tester.tap(consultorios);
       await tester.pumpAndSettle();
 
-      expect(destino, SeccionAdmin.consultorios);
+      expect(destino, SeccionAdmin.altaConsultorios);
+      expect(consultorios, findsNothing);
+      expect(find.text('Administrador'), findsOneWidget);
+      await tester.tap(find.byTooltip('Cerrar sesión'));
+      expect(cerroSesion, isTrue);
       expect(tester.takeException(), isNull);
     });
   }
@@ -92,6 +102,7 @@ void main() {
           ),
         ),
       );
+      expect(find.byKey(const ValueKey('medisync-logo')), findsOneWidget);
 
       if (ancho < AppTheme.anchoNavegacionExtendida) {
         await tester.tap(find.byTooltip('Abrir navegación'));
@@ -103,13 +114,18 @@ void main() {
           'Inicio',
           'Registrar consulta',
           'Otorgar pase',
+          'Mis turnos',
+          'Novedades',
         ]);
         expect(opciones.where((opcion) => opcion.checked).single.value, 2);
         await tester.tap(
           find.widgetWithText(CheckedPopupMenuItem<int>, 'Otorgar pase'),
         );
       } else {
-        expect(find.byType(TextButton), findsNWidgets(3));
+        expect(
+          find.byType(TextButton),
+          findsNWidgets(SeccionMedico.values.length - 1),
+        );
         final seleccion = tester.widget<Semantics>(
           find
               .ancestor(
@@ -156,6 +172,7 @@ void main() {
           ),
         ),
       );
+      expect(find.byKey(const ValueKey('medisync-logo')), findsOneWidget);
 
       if (ancho < AppTheme.anchoNavegacionExtendida) {
         await tester.tap(find.byTooltip('Abrir navegación'));
@@ -168,13 +185,17 @@ void main() {
           'Alta de turno',
           'Suspender turno',
           'Emitir orden',
+          'Novedades',
         ]);
         expect(opciones.where((opcion) => opcion.checked).single.value, 3);
         await tester.tap(
           find.widgetWithText(CheckedPopupMenuItem<int>, 'Emitir orden'),
         );
       } else {
-        expect(find.byType(TextButton), findsNWidgets(4));
+        expect(
+          find.byType(TextButton),
+          findsNWidgets(SeccionFuncionario.values.length - 1),
+        );
         final seleccion = tester.widget<Semantics>(
           find
               .ancestor(
@@ -219,6 +240,7 @@ void main() {
           ),
         ),
       );
+      expect(find.byKey(const ValueKey('medisync-logo')), findsOneWidget);
 
       if (ancho < AppTheme.anchoNavegacionExtendida) {
         await tester.tap(find.byTooltip('Abrir navegación'));
@@ -230,13 +252,17 @@ void main() {
           'Inicio',
           'Reservar orden',
           'Historia clínica',
+          'Reservas vigentes',
         ]);
         expect(opciones.where((opcion) => opcion.checked).single.value, 2);
         await tester.tap(
           find.widgetWithText(CheckedPopupMenuItem<int>, 'Historia clínica'),
         );
       } else {
-        expect(find.byType(TextButton), findsNWidgets(3));
+        expect(
+          find.byType(TextButton),
+          findsNWidgets(SeccionPaciente.values.length - 1),
+        );
         final seleccion = tester.widget<Semantics>(
           find
               .ancestor(
@@ -276,6 +302,7 @@ void main() {
         );
 
         expect(find.byType(NavbarPublica), findsOneWidget);
+        expect(find.byKey(const ValueKey('medisync-logo')), findsOneWidget);
         expect(find.byType(NavbarAdmin), findsNothing);
         expect(find.text('Novedades'), findsOneWidget);
         expect(find.text('Iniciar sesión').hitTestable(), findsOneWidget);
@@ -347,13 +374,15 @@ void main() {
       );
 
       await tester.scrollUntilVisible(
-        find.text('Tu información de salud'),
+        find.text('No hay novedades institucionales disponibles.'),
         150,
         scrollable: find.byType(Scrollable).first,
       );
       await tester.pumpAndSettle();
       expect(
-        find.text('Tu información de salud').hitTestable(),
+        find
+            .text('No hay novedades institucionales disponibles.')
+            .hitTestable(),
         findsOneWidget,
       );
       await tester.tap(find.text('Registrarse'));
@@ -363,7 +392,9 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byType(Dialog), findsNothing);
       expect(
-        find.text('Tu información de salud').hitTestable(),
+        find
+            .text('No hay novedades institucionales disponibles.')
+            .hitTestable(),
         findsOneWidget,
       );
       expect(tester.takeException(), isNull);

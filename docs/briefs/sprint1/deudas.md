@@ -45,6 +45,7 @@ es la documentación viva. Si el grupo alinea una divergencia, se hace en UN PR 
   (es la excepción de la familia `UsuarioException` usada en 2.1/3.3 cuando Supabase falla).
 - **Criterio de cierre**: unificar en el PR de contratos de D-001/D-002 (mismo batch).
 
+
 ## D-004 — Flyway vs DDL manual en Supabase (cerrada — Daniel, 2026-10-17)
 
 - **Fecha**: 2026-10-16. **Origen**: redacción de briefs; el repo NO tiene ninguna SQL ni
@@ -54,6 +55,7 @@ es la documentación viva. Si el grupo alinea una divergencia, se hace en UN PR 
   está en el starter; con `flyway-core` solo no se ejecutan las migraciones),
   `db/migration/V1__init.sql` y `ddl-auto=validate`. La V1 se aplicó con éxito contra el
   proyecto Supabase `medisync` (Session pooler, sa-east-1).
+
 - **Contexto**: migrar entidades JPA con `ddl-auto` automático en Supabase es frágil en
   producción y no deja historial; Flyway da `V1__init.sql` reproducible y abre el camino a
   seeds de demo.
@@ -71,6 +73,7 @@ es la documentación viva. Si el grupo alinea una divergencia, se hace en UN PR 
   o se muda ahí el CU.
 - **Criterio de cierre**: al asignar CU 3.2 en el plan del sprint 2.
 
+
 ## D-006 — Nomenclatura de query params de paginación (cerrada — decidida por P2 día 1)
 
 - **Fecha**: 2026-10-18. **Origen**: informe 006 (`?page=&size=&sort=`) vs informe 003
@@ -82,6 +85,7 @@ es la documentación viva. Si el grupo alinea una divergencia, se hace en UN PR 
   Permite mapeo directo transparente en controllers con `org.springframework.data.domain.Pageable`.
   La respuesta JSON mantiene el contrato acordado en español según `PagedResponse<T>` (`contenido`, `pagina`, `tamano`, `totalElementos`).
 - **Criterio de cierre**: Decisión registrada en `PLAN.md` §8 y comunicada al equipo.
+
 
 ## D-007 — Validación criptográfica y ciclo de vida del token Supabase (abierta — sprint 2, CU 1.1)
 
@@ -119,6 +123,7 @@ es la documentación viva. Si el grupo alinea una divergencia, se hace en UN PR 
   trabajo de Daniel; los tests de seguridad y errores se ejecutaron sin base de datos.
 - **Criterio de cierre**: con datasource real configurado, completar el arranque de la aplicación
   y ejecutar `./mvnw test` hasta obtener `Failures: 0, Errors: 0, Skipped: 0` en toda la suite.
+
 - **Avance 2026-10-17 (Daniel)**: datasource configurado (variables `DB_URL`, `DB_USER`,
   `DB_PASSWORD`, leídas de `Backend/medisync/.env` en local). Flyway conecta y aplica la V1.
   Se eliminó `MedisyncApplicationTests.contextLoads` (decisión de la POC §4.9.8: `mvn test`
@@ -128,6 +133,7 @@ es la documentación viva. Si el grupo alinea una divergencia, se hace en UN PR 
   entidades y el `validate` de Hibernate pase contra la V1. Ojo: en el código, `Medico` y
   `Administrador` heredan de `Funcionario`, pero el Modelo de Datos define los cuatro perfiles
   como disjuntos bajo `Usuario` (V1 lo exige con la FK `(id, tipo)`): hay que corregirlo al mapear.
+
 
 ## D-010 — Prueba con token real de Supabase (abierta — P4, día 1+)
 
@@ -208,6 +214,7 @@ es la documentación viva. Si el grupo alinea una divergencia, se hace en UN PR 
   de services que no se lancen clases base directamente; reemplazar esos lanzamientos por la clase
   concreta adecuada y agregar/ajustar tests del mapeo.
 
+
 ## D-017 — Columna `usuario.auth_id` fuera del Modelo de Datos (abierta — Daniel, revisión del grupo)
 
 - **Fecha**: 2026-10-17. **Origen**: `V1__init.sql`; arbitraje de esquema de `BRIEF_Daniel.md`.
@@ -258,6 +265,7 @@ es la documentación viva. Si el grupo alinea una divergencia, se hace en UN PR 
   `PENDIENTE_ACTIVACION`; resto → `ACTIVA`), pero depende de D-017 y del flujo de activación por correo.
 - **Criterio de cierre**: P2 documenta la regla de derivación en el mapper, o el grupo agrega una
   columna al Modelo de Datos con su migración.
+
 
 ---
 

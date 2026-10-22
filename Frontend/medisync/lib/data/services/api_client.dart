@@ -20,7 +20,7 @@ import 'token_provider.dart';
 /// - Header `Authorization: Bearer <token>` en toda llamada; sin token no
 ///   se hace la llamada (lanza [ErrorSesion]).
 /// - Errores `ProblemDetail` RFC 7807 con `detail` en español; se clasifican
-///   por código de estado HTTP (ver [ApiError] y §3 de PLAN_API_CLIENT.md).
+///   por código de estado HTTP (ver [ApiError]).
 ///
 /// Métodos nuevos (p. ej. multipart para CSV) se agregan aquí con un PR;
 /// no se reimplementa transporte en repositorios individuales.

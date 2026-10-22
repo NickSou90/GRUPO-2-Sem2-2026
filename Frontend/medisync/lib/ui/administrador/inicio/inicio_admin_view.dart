@@ -1,48 +1,81 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../../routing/ruta_app.dart';
-import '../../componentes/tarjeta.dart';
 import '../../estilos/app_theme.dart';
-import '../componentes_admin/navbar_admin.dart';
+import '../navegacion/seccion_admin.dart';
 
 class InicioAdminView extends StatelessWidget {
   const InicioAdminView({super.key});
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: const NavbarAdmin(),
-      body: SafeArea(
-        child: Center(
-          child: SingleChildScrollView(
+    final tema = Theme.of(context);
+
+    return Align(
+      alignment: Alignment.topCenter,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: AppTheme.anchoContenido),
+        child: SingleChildScrollView(
+          primary: false,
+          child: Padding(
             padding: const EdgeInsets.all(AppTheme.espacioLg),
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(
-                maxWidth: AppTheme.anchoContenido,
-              ),
-              child: Tarjeta(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Inicio de administrador',
-                      style: Theme.of(context).textTheme.headlineLarge,
-                    ),
-                    const SizedBox(height: AppTheme.espacioMd),
-                    const Text(
-                      'Acceso temporal como usuario genérico. Las funcionalidades de este rol estarán disponibles próximamente.',
-                    ),
-                    const SizedBox(height: AppTheme.espacioLg),
-                    TextButton.icon(
-                      onPressed: () => context.goNamed(RutaApp.inicio.name),
-                      icon: const Icon(Icons.arrow_back),
-                      label: const Text('Volver al inicio público'),
-                    ),
-                  ],
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(
+                  'Inicio de administrador',
+                  style: tema.textTheme.headlineLarge,
                 ),
-              ),
+                const SizedBox(height: AppTheme.espacioLg),
+                const Text('MÓDULOS Y FUNCIONES DISPONIBLES'),
+                const SizedBox(height: AppTheme.espacioMd),
+                for (final seccion
+                    in SeccionAdmin.values
+                        .skip(1)
+                        .where((item) => item != SeccionAdmin.perfil))
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: AppTheme.espacioMd),
+                    child: Card(
+                      clipBehavior: Clip.antiAlias,
+                      child: InkWell(
+                        onTap: () => context.goNamed(seccion.ruta.name),
+                        child: Padding(
+                          padding: const EdgeInsets.all(AppTheme.espacioLg),
+                          child: Row(
+                            children: [
+                              Container(
+                                width: 52,
+                                height: 52,
+                                decoration: BoxDecoration(
+                                  color: tema.colorScheme.secondaryContainer,
+                                  borderRadius: BorderRadius.circular(12),
+                                ),
+                                child: Icon(
+                                  seccion.icono,
+                                  color: tema.colorScheme.primary,
+                                ),
+                              ),
+                              const SizedBox(width: AppTheme.espacioMd),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      seccion.texto,
+                                      style: tema.textTheme.titleMedium,
+                                    ),
+                                    const SizedBox(height: AppTheme.espacioXs),
+                                    Text(seccion.descripcion),
+                                  ],
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+              ],
             ),
           ),
         ),
