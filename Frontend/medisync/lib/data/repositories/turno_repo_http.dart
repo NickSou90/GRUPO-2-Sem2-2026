@@ -61,34 +61,12 @@ class TurnoRepoHttp implements TurnoRepo {
 
   @override
   Future<DatosFormularioAlta> obtenerDatosFormularioAlta() async {
-    // TODO(congelar con P3): la interfaz expone `obtenerDatosFormularioAlta()`
-    // (uno-a-uno con `DatosFormularioAltaDTO`) pero P3 no definió aún la ruta
-    // REST que lo expone. Mientras tanto, PLAN B armado con los catálogos de
-    // P2 — tres llamadas paginadas (D-006, lista en la clave `contenido`):
-    //   - GET /api/especialidades (EspecialidadDTO)
-    //   - GET /api/consultorios   (ConsultorioDTO)
-    //   - GET /api/usuarios       (UsuarioDTO)
-    // Los errores HTTP los lanza [ApiClient]; no se traducen aquí.
-    // Cuando P3 publique la ruta, se reemplaza por una sola llamada.
-    final respuestaEspecialidades = await _api.get('/api/especialidades');
-    final respuestaConsultorios = await _api.get('/api/consultorios');
-    final respuestaUsuarios = await _api.get('/api/usuarios');
-
-    // En memoria quedate SOLO con los usuarios de perfil médico: la clave
-    // `perfil` con valor `MEDICO` (UsuarioDTO del día 0).
-    final usuarios = contenidoDe(respuestaUsuarios);
-    final medicos = usuarios
-        .where((usuario) => usuario['perfil'] == 'MEDICO')
-        .toList(growable: false);
-
-    // El mapeo id/texto y los textos de presentación los fija el contrato
-    // congelado (`DatosFormularioAlta.fromJson`): ubicación del consultorio
-    // o «Consultorio N», y «nombre apellido» del médico con su especialidad.
-    return DatosFormularioAlta.fromJson({
-      'especialidades': contenidoDe(respuestaEspecialidades),
-      'consultorios': contenidoDe(respuestaConsultorios),
-      'medicos': medicos,
-    });
+    // P3 publicó la ruta única (ver TODO más abajo en historial del PLAN B):
+    // `GET /api/turnos/formulario-alta` responde `DatosFormularioAltaDTO` con
+    // las claves `especialidades`/`consultorios`/`medicos`, exactamente el
+    // shape que esperan los tres `fromJson` congelados de `DatosFormularioAlta`.
+    final respuesta = await _api.get('/api/turnos/formulario-alta');
+    return DatosFormularioAlta.fromJson(respuesta);
   }
 
   /// Extrae la lista de ítems del `PagedResponse` (clave `contenido`;

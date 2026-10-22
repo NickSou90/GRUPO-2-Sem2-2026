@@ -246,58 +246,48 @@ void main() {
     });
   });
 
-  group('TurnoRepoHttp · obtenerDatosFormularioAlta (plan B)', () {
-    test('combina especialidades, consultorios y usuarios (perfil MEDICO)',
+  group('TurnoRepoHttp · obtenerDatosFormularioAlta (ruta publicada por P3)', () {
+    test('una sola llamada a /api/turnos/formulario-alta arma los tres catálogos',
         () async {
       final paths = <String>[];
       final repo = TurnoRepoHttp(clienteCon(MockClient((p) async {
         paths.add(p.url.path);
-        final contenido = switch (p.url.path) {
-          '/api/especialidades' => [
-              {'id': 4, 'nombre': 'Terapia', 'requierePase': false},
-            ],
-          '/api/consultorios' => [
-              {'id': 2, 'numero': 3, 'piso': 1, 'ubicacion': 'Planta baja'},
-            ],
-          '/api/usuarios' => [
-              {
-                'id': 17,
-                'nombre': 'Ana',
-                'apellido': 'Pérez',
-                'perfil': 'MEDICO',
-                'especialidadId': 4,
-              },
-              {
-                'id': 90,
-                'nombre': 'Beto',
-                'apellido': 'Sosa',
-                'perfil': 'PACIENTE',
-              },
-            ],
-          _ => <Map<String, Object?>>[],
-        };
-        return respuesta(200, pagina(contenido));
+        return respuesta(200, {
+          'especialidades': [
+            {'id': 4, 'nombre': 'Terapia', 'requierePase': false},
+          ],
+          'consultorios': [
+            {'id': 2, 'numero': 3, 'piso': 1, 'ubicacion': 'Planta baja'},
+          ],
+          'medicos': [
+            {
+              'id': 17,
+              'nombre': 'Ana',
+              'apellido': 'Pérez',
+              'especialidadId': 4,
+            },
+          ],
+        });
       })));
 
       final datos = await repo.obtenerDatosFormularioAlta();
 
-      expect(paths, unorderedEquals(['/api/especialidades', '/api/consultorios', '/api/usuarios']));
+      expect(paths, ['/api/turnos/formulario-alta']);
       expect(datos.especialidades.single.texto, 'Terapia');
       expect(datos.consultorios.single.texto, 'Planta baja');
-      // Solo médicos: el perfil PACIENTE queda fuera.
       expect(datos.medicos.single.texto, 'Ana Pérez');
       expect(datos.medicos.single.especialidadId, 4);
     });
 
     test('consultorio sin ubicación presenta «Consultorio N»', () async {
       final repo = TurnoRepoHttp(clienteCon(MockClient((p) async {
-        final contenido = switch (p.url.path) {
-          '/api/consultorios' => [
-              {'id': 5, 'numero': 7, 'piso': 2},
-            ],
-          _ => <Map<String, Object?>>[],
-        };
-        return respuesta(200, pagina(contenido));
+        return respuesta(200, {
+          'especialidades': <Map<String, Object?>>[],
+          'consultorios': [
+            {'id': 5, 'numero': 7, 'piso': 2},
+          ],
+          'medicos': <Map<String, Object?>>[],
+        });
       })));
 
       final datos = await repo.obtenerDatosFormularioAlta();
