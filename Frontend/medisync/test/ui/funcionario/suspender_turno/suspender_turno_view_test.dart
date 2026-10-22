@@ -36,7 +36,10 @@ Future<FakeTurnoRepo> montarPantalla(
   await tester.binding.setSurfaceSize(const Size(1280, 800));
   addTearDown(() => tester.binding.setSurfaceSize(null));
   await tester.pumpWidget(
-    MaterialApp(theme: AppTheme.claro, home: SuspenderTurnoView(repo: fake)),
+    MaterialApp(
+      theme: AppTheme.claro,
+      home: SuspenderTurnoView(repo: fake),
+    ),
   );
   await tester.pumpAndSettle();
   return fake;
@@ -49,7 +52,7 @@ Future<void> tocar(WidgetTester tester, Finder finder) async {
   await tester.tap(finder);
 }
 
-/// Filtra «ortega» (aísla la tarjeta DISPONIBLE de la Dra. María Ortega) y
+/// Filtra «ortega» (aísla la tarjeta HABILITADO de la Dra. María Ortega) y
 /// abre su diálogo de suspensión; devuelve el finder del `Dialog`.
 Future<Finder> abrirDialogoSuspensionDeOrtega(WidgetTester tester) async {
   await tester.enterText(campoBusqueda, 'ortega');
@@ -103,7 +106,7 @@ void main() {
       findsOneWidget,
     );
 
-    // los 3 badges de estado presentes (6 DISPONIBLE + 1 temporal + 1 perm.)
+    // los 3 badges de estado presentes (6 HABILITADO + 1 temporal + 1 perm.)
     expect(find.text('Disponible'), findsNWidgets(6));
     expect(find.text('Suspendido temporalmente'), findsOneWidget);
     expect(find.text('Suspendido permanentemente'), findsOneWidget);
@@ -193,10 +196,7 @@ void main() {
     // llamó al repo con el turno de la tarjeta y el radio Temporal por
     // DEFECTO (verificado con el argumento capturado)
     expect(fake.llamadasPrevisualizar, 1);
-    expect(
-      fake.argsPrevisualizar,
-      (turnoId: 3, tipo: TipoSuspension.TEMPORAL),
-    );
+    expect(fake.argsPrevisualizar, (turnoId: 3, tipo: TipoSuspension.TEMPORAL));
 
     // sección «Revisar suspensión» con la fecha en vigor es-UY del preview
     expect(
@@ -225,14 +225,14 @@ void main() {
     expect(
       find.descendant(
         of: dialogo,
-        matching: find.text('7 · Romina Oliveira · 4.821.934-2 · Reservada'),
+        matching: find.text('7 · Romina Oliveira · 4.821.934-2 · Reservado'),
       ),
       findsOneWidget,
     );
     expect(
       find.descendant(
         of: dialogo,
-        matching: find.text('1 · Romina Oliveira · 4.821.934-2 · Reservada'),
+        matching: find.text('1 · Romina Oliveira · 4.821.934-2 · Reservado'),
       ),
       findsOneWidget,
     );
@@ -269,7 +269,7 @@ void main() {
     expect(
       find.descendant(
         of: dialogo,
-        matching: find.text('7 · Romina Oliveira · 4.821.934-2 · Reservada'),
+        matching: find.text('7 · Romina Oliveira · 4.821.934-2 · Reservado'),
       ),
       findsNothing,
     );
@@ -290,10 +290,10 @@ void main() {
     await revisarSuspension(tester, dialogo);
 
     expect(fake.llamadasPrevisualizar, 1);
-    expect(
-      fake.argsPrevisualizar,
-      (turnoId: 3, tipo: TipoSuspension.PERMANENTE),
-    );
+    expect(fake.argsPrevisualizar, (
+      turnoId: 3,
+      tipo: TipoSuspension.PERMANENTE,
+    ));
     expect(tester.takeException(), isNull);
   });
 
@@ -326,7 +326,7 @@ void main() {
   });
 
   testWidgets(
-    '«Confirmar suspensión» envía la fecha exacta del preview y refresca',
+    '«Confirmar suspensión» envía la fecha y la huella del preview y refresca',
     (tester) async {
       final fake = await montarPantalla(tester);
       final dialogo = await abrirDialogoSuspensionDeOrtega(tester);
@@ -341,16 +341,15 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      // envió EXACTAMENTE la `fechaEntradaEnVigor` que mostró el preview
+      // envió EXACTAMENTE la `fechaEntradaEnVigor` y la huella que mostró el
+      // preview (huella sintética del fake: 2 reservas + fecha 2026-10-29)
       expect(fake.llamadasConfirmar, 1);
-      expect(
-        fake.argsConfirmar,
-        (
-          turnoId: 3,
-          tipo: TipoSuspension.TEMPORAL,
-          fechaEnVigorConfirmada: '2026-10-29',
-        ),
-      );
+      expect(fake.argsConfirmar, (
+        turnoId: 3,
+        tipo: TipoSuspension.TEMPORAL,
+        fechaEnVigorConfirmada: '2026-10-29',
+        huellaReservasConfirmadas: 'huella-demo-2-2026-10-29',
+      ));
 
       // el diálogo cierra y aparece el banner de éxito del mock-up
       expect(find.byType(Dialog), findsNothing);
@@ -388,7 +387,7 @@ void main() {
       findsNWidgets(6),
     );
 
-    // una tarjeta DISPONIBLE no muestra «Habilitar»
+    // una tarjeta HABILITADO no muestra «Habilitar»
     await tester.enterText(campoBusqueda, 'ortega');
     await tester.pumpAndSettle();
     expect(
@@ -421,10 +420,14 @@ void main() {
       find.descendant(of: dialogo, matching: find.text('Jueves')),
       findsOneWidget,
     );
-    expect(find.descendant(of: dialogo, matching: find.text('14:00')),
-        findsOneWidget);
-    expect(find.descendant(of: dialogo, matching: find.text('18:00')),
-        findsOneWidget);
+    expect(
+      find.descendant(of: dialogo, matching: find.text('14:00')),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(of: dialogo, matching: find.text('18:00')),
+      findsOneWidget,
+    );
 
     await tocar(
       tester,
@@ -437,15 +440,12 @@ void main() {
 
     // confirmó 200 con los valores precargados del turno (franja 'HH:mm:ss')
     expect(fake.llamadasHabilitar, 1);
-    expect(
-      fake.argsHabilitar,
-      (
-        turnoId: 2,
-        diaSemana: DiaSemana.JUEVES,
-        horaInicio: '14:00:00',
-        horaFin: '18:00:00',
-      ),
-    );
+    expect(fake.argsHabilitar, (
+      turnoId: 2,
+      diaSemana: DiaSemana.JUEVES,
+      horaInicio: '14:00:00',
+      horaFin: '18:00:00',
+    ));
 
     // el diálogo cierra y el banner de éxito aparece
     expect(find.byType(Dialog), findsNothing);
@@ -490,15 +490,12 @@ void main() {
 
     // envió el día EDITADO (el 409 llegó después de mandar la franja nueva)
     expect(fake.llamadasHabilitar, 1);
-    expect(
-      fake.argsHabilitar,
-      (
-        turnoId: 2,
-        diaSemana: DiaSemana.LUNES,
-        horaInicio: '14:00:00',
-        horaFin: '18:00:00',
-      ),
-    );
+    expect(fake.argsHabilitar, (
+      turnoId: 2,
+      diaSemana: DiaSemana.LUNES,
+      horaInicio: '14:00:00',
+      horaFin: '18:00:00',
+    ));
 
     // el diálogo PERMANECE ABIERTO con los valores conservados
     expect(find.byType(Dialog), findsOneWidget);
@@ -506,10 +503,14 @@ void main() {
       find.descendant(of: dialogo, matching: find.text('Lunes')),
       findsOneWidget,
     );
-    expect(find.descendant(of: dialogo, matching: find.text('14:00')),
-        findsOneWidget);
-    expect(find.descendant(of: dialogo, matching: find.text('18:00')),
-        findsOneWidget);
+    expect(
+      find.descendant(of: dialogo, matching: find.text('14:00')),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(of: dialogo, matching: find.text('18:00')),
+      findsOneWidget,
+    );
 
     // el `mensajeDeBackend` queda DENTRO del diálogo (banner de error)
     expect(
@@ -551,25 +552,27 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('un 404 en el preview de suspensión cierra el diálogo y recarga',
-      (tester) async {
-    const mensaje = 'No se encontró el turno.';
-    final fake = FakeTurnoRepo()
-      ..erroresPrevisualizar.add(const ErrorNoEncontrado(mensaje));
-    await montarPantalla(tester, repo: fake);
-    final dialogo = await abrirDialogoSuspensionDeOrtega(tester);
-    expect(fake.llamadasListarTurnos, 1); // solo la carga inicial
+  testWidgets(
+    'un 404 en el preview de suspensión cierra el diálogo y recarga',
+    (tester) async {
+      const mensaje = 'No se encontró el turno.';
+      final fake = FakeTurnoRepo()
+        ..erroresPrevisualizar.add(const ErrorNoEncontrado(mensaje));
+      await montarPantalla(tester, repo: fake);
+      final dialogo = await abrirDialogoSuspensionDeOrtega(tester);
+      expect(fake.llamadasListarTurnos, 1); // solo la carga inicial
 
-    await revisarSuspension(tester, dialogo);
+      await revisarSuspension(tester, dialogo);
 
-    expect(fake.llamadasPrevisualizar, 1);
-    // el 404 recargó el listado (carga inicial + refresco)
-    expect(fake.llamadasListarTurnos, 2);
+      expect(fake.llamadasPrevisualizar, 1);
+      // el 404 recargó el listado (carga inicial + refresco)
+      expect(fake.llamadasListarTurnos, 2);
 
-    // el diálogo se cierra y el aviso queda en el banner global
-    expect(find.byType(Dialog), findsNothing);
-    expect(find.text(mensaje), findsOneWidget);
-    expect(find.byType(BannerMensaje), findsOneWidget);
-    expect(tester.takeException(), isNull);
-  });
+      // el diálogo se cierra y el aviso queda en el banner global
+      expect(find.byType(Dialog), findsNothing);
+      expect(find.text(mensaje), findsOneWidget);
+      expect(find.byType(BannerMensaje), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    },
+  );
 }

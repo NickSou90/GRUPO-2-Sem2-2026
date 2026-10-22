@@ -312,13 +312,15 @@ class SuspenderTurnoViewModel extends ChangeNotifier {
     }
   }
 
-  /// Pasos 6–7: confirma con la fecha EXACTA que mostró el preview (jamás
-  /// una recalculada por el cliente) y recarga el listado con el badge
-  /// actualizado. Éxito → banner con el texto del mock-up.
+  /// Pasos 6–7: confirma con la fecha EXACTA y la huella que mostró el
+  /// preview (jamás valores recalculados por el cliente) y recarga el
+  /// listado con el badge actualizado. Éxito → banner con el texto del
+  /// mock-up.
   Future<ResultadoAccion> confirmar({
     required int turnoId,
     required TipoSuspension tipo,
     required String fechaEntradaEnVigor,
+    required String huellaReservasConfirmadas,
   }) async {
     _confirmandoSuspension = true;
     _errorSuspension = null;
@@ -328,6 +330,7 @@ class SuspenderTurnoViewModel extends ChangeNotifier {
         turnoId: turnoId,
         tipo: tipo,
         fechaEnVigorConfirmada: fechaEntradaEnVigor,
+        huellaReservasConfirmadas: huellaReservasConfirmadas,
       );
     } on ApiError catch (error) {
       _confirmandoSuspension = false;

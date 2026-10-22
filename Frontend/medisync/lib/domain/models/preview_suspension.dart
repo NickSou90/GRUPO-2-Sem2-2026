@@ -8,12 +8,11 @@
 
 import 'turno.dart';
 
-/// `EstadoReserva` backend: {RESERVADA, CANCELADA, EMITIDA, ATENDIDA}.
+/// `EstadoReserva` backend: {RESERVADO, CANCELADO, EMITIDO}.
 enum EstadoReserva {
-  RESERVADA('Reservada'),
-  CANCELADA('Cancelada'),
-  EMITIDA('Emitida'),
-  ATENDIDA('Atendida');
+  RESERVADO('Reservado'),
+  CANCELADO('Cancelado'),
+  EMITIDO('Emitido');
 
   const EstadoReserva(this.etiqueta);
 
@@ -63,13 +62,14 @@ class ReservaDeTurno {
 }
 
 /// `PreviewSuspensionDTO` backend: turno, tipo, fechaEntradaEnVigor,
-/// reservasAfectadas.
+/// reservasAfectadas, huellaReservasConfirmadas.
 class PreviewSuspension {
   const PreviewSuspension({
     required this.turno,
     required this.tipo,
     required this.fechaEntradaEnVigor,
     required this.reservasAfectadas,
+    this.huellaReservasConfirmadas,
   });
 
   final Turno turno;
@@ -80,15 +80,22 @@ class PreviewSuspension {
   final String fechaEntradaEnVigor;
   final List<ReservaDeTurno> reservasAfectadas;
 
+  /// Huella de las reservas pendientes que el backend marca en el preview y
+  /// EXIGE reenviar en la confirmación (`SuspenderTurnoRequest`); si las
+  /// reservas cambiaron, la confirmación se rechazó con 400. El mock puede
+  /// omitirla (null): el backend real siempre la envía.
+  final String? huellaReservasConfirmadas;
+
   factory PreviewSuspension.fromJson(Map<String, Object?> json) {
     return PreviewSuspension(
       turno: Turno.fromJson(json['turno']! as Map<String, Object?>),
       tipo: TipoSuspension.desdeJson(json['tipo']! as String),
       fechaEntradaEnVigor: json['fechaEntradaEnVigor']! as String,
       reservasAfectadas: (json['reservasAfectadas'] as List<Object?>)
-              .whereType<Map<String, Object?>>()
-              .map(ReservaDeTurno.fromJson)
-              .toList(),
+          .whereType<Map<String, Object?>>()
+          .map(ReservaDeTurno.fromJson)
+          .toList(),
+      huellaReservasConfirmadas: json['huellaReservasConfirmadas'] as String?,
     );
   }
 }

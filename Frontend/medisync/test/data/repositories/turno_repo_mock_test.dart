@@ -41,18 +41,19 @@ Future<void> suspender(
     turnoId: turnoId,
     tipo: tipo,
     fechaEnVigorConfirmada: preview.fechaEntradaEnVigor,
+    huellaReservasConfirmadas: preview.huellaReservasConfirmadas!,
   );
 }
 
 void main() {
   group('TurnoRepoMock · semilla y catálogos', () {
-    test('semilla con 8 turnos DISPONIBLE y sin suspensión', () async {
+    test('semilla con 8 turnos HABILITADO y sin suspensión', () async {
       final turnos = await nuevoRepo().listarTurnos();
 
       expect(turnos, hasLength(8));
       expect(turnos.map((turno) => turno.id), [1, 2, 3, 4, 5, 6, 7, 8]);
       expect(
-        turnos.every((turno) => turno.estado == EstadoTurno.DISPONIBLE),
+        turnos.every((turno) => turno.estado == EstadoTurno.HABILITADO),
         isTrue,
       );
 
@@ -152,7 +153,7 @@ void main() {
           expect(reserva.nombrePaciente, 'Romina Oliveira');
           expect(reserva.cedulaPaciente, '4.821.934-2');
           expect(reserva.pacienteId, 1);
-          expect(reserva.estado, EstadoReserva.RESERVADA);
+          expect(reserva.estado, EstadoReserva.RESERVADO);
         }
       },
     );
@@ -169,6 +170,8 @@ void main() {
       expect(preview.turno.id, 1);
       expect(preview.tipo, TipoSuspension.TEMPORAL);
       expect(preview.fechaEntradaEnVigor, '2026-10-29');
+      // Huella sintética del demo: determinista (recetas del plan).
+      expect(preview.huellaReservasConfirmadas, 'huella-demo-2-2026-10-29');
     });
 
     test(
@@ -181,6 +184,9 @@ void main() {
 
         expect(preview.reservasAfectadas, isEmpty);
         expect(preview.fechaEntradaEnVigor, '2026-10-20');
+        // Sin reservas: huella del demo con cero reservas (huella vacía del
+        // SHA-256 del backend sobre la lista vacía).
+        expect(preview.huellaReservasConfirmadas, 'huella-demo-0-2026-10-20');
       },
     );
 
@@ -192,7 +198,7 @@ void main() {
       );
 
       final disponibles = await repo.listarTurnos(
-        estado: EstadoTurno.DISPONIBLE,
+        estado: EstadoTurno.HABILITADO,
       );
 
       expect(disponibles, hasLength(8));
@@ -236,7 +242,7 @@ void main() {
       await suspender(repo, turnoId: 1, tipo: TipoSuspension.TEMPORAL);
 
       final disponibles = await repo.listarTurnos(
-        estado: EstadoTurno.DISPONIBLE,
+        estado: EstadoTurno.HABILITADO,
       );
       final suspendidos = await repo.listarTurnos(
         estado: EstadoTurno.SUSPENDIDO_TEMPORAL,
@@ -289,6 +295,7 @@ void main() {
           turnoId: 1,
           tipo: TipoSuspension.TEMPORAL,
           fechaEnVigorConfirmada: '2026-10-29',
+          huellaReservasConfirmadas: 'huella-demo-2-2026-10-29',
         ),
         ErrorDatosInvalidos,
       );
@@ -312,6 +319,7 @@ void main() {
           turnoId: 1,
           tipo: TipoSuspension.TEMPORAL,
           fechaEnVigorConfirmada: '2026-10-29',
+          huellaReservasConfirmadas: 'huella-demo-0-2026-10-20',
         ),
         ErrorDatosInvalidos,
       );
@@ -339,6 +347,7 @@ void main() {
           turnoId: 1,
           tipo: TipoSuspension.TEMPORAL,
           fechaEnVigorConfirmada: '2026-10-20',
+          huellaReservasConfirmadas: 'huella-demo-2-2026-10-29',
         ),
         ErrorDatosInvalidos,
       );
@@ -357,6 +366,7 @@ void main() {
         turnoId: 1,
         tipo: TipoSuspension.TEMPORAL,
         fechaEnVigorConfirmada: previewRepetido.fechaEntradaEnVigor,
+        huellaReservasConfirmadas: previewRepetido.huellaReservasConfirmadas!,
       );
 
       expect(turno.id, 1);
@@ -402,7 +412,7 @@ void main() {
 
   group('TurnoRepoMock · habilitación', () {
     test(
-      'habilitar un suspendido → DISPONIBLE con el día/franja recibidos',
+      'habilitar un suspendido → HABILITADO con el día/franja recibidos',
       () async {
         final repo = nuevoRepo();
         await suspender(repo, turnoId: 1, tipo: TipoSuspension.TEMPORAL);
@@ -415,7 +425,7 @@ void main() {
         );
 
         expect(habilitado.id, 1);
-        expect(habilitado.estado, EstadoTurno.DISPONIBLE);
+        expect(habilitado.estado, EstadoTurno.HABILITADO);
         expect(habilitado.diaSemana, DiaSemana.LUNES);
         expect(habilitado.horaInicio, '10:00:00');
         expect(habilitado.horaFin, '13:00:00');
@@ -427,7 +437,7 @@ void main() {
 
         // El listado refleja el cambio.
         final disponibles = await repo.listarTurnos(
-          estado: EstadoTurno.DISPONIBLE,
+          estado: EstadoTurno.HABILITADO,
         );
         final turno1 = disponibles.singleWhere((turno) => turno.id == 1);
         expect(turno1.diaSemana, DiaSemana.LUNES);
@@ -450,7 +460,7 @@ void main() {
         tipo: TipoSuspension.TEMPORAL,
       );
 
-      expect(preview.turno.estado, EstadoTurno.DISPONIBLE);
+      expect(preview.turno.estado, EstadoTurno.HABILITADO);
       expect(preview.fechaEntradaEnVigor, '2026-10-29');
     });
 
@@ -487,7 +497,7 @@ void main() {
   });
 
   group('TurnoRepoMock · alta en memoria (parte de la interface)', () {
-    test('crearTurno agrega un turno DISPONIBLE con id secuencial', () async {
+    test('crearTurno agrega un turno HABILITADO con id secuencial', () async {
       final repo = nuevoRepo();
 
       final creado = await repo.crearTurno(
@@ -501,7 +511,7 @@ void main() {
       );
 
       expect(creado.id, 9);
-      expect(creado.estado, EstadoTurno.DISPONIBLE);
+      expect(creado.estado, EstadoTurno.HABILITADO);
       expect(creado.diaSemana, DiaSemana.LUNES);
 
       final turnos = await repo.listarTurnos();

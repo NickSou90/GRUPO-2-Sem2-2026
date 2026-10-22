@@ -21,9 +21,8 @@ class BadgeEstadoTurno extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final (fondo, frente) = switch (estado) {
-      EstadoTurno.DISPONIBLE => (const Color(0xFFEDF8F0), AppTheme.exito),
-      EstadoTurno.SUSPENDIDO_TEMPORAL ||
-      EstadoTurno.SUSPENDIDO_PERMANENTE => (
+      EstadoTurno.HABILITADO => (const Color(0xFFEDF8F0), AppTheme.exito),
+      EstadoTurno.SUSPENDIDO_TEMPORAL || EstadoTurno.SUSPENDIDO_PERMANENTE => (
         const Color(0xFFFFF5E5),
         const Color(0xFF80520B),
       ),
@@ -40,10 +39,8 @@ class BadgeEstadoTurno extends StatelessWidget {
       ),
       child: Text(
         estado.etiqueta,
-        style: Theme.of(context).textTheme.labelMedium?.copyWith(
-          fontWeight: FontWeight.w600,
-          color: frente,
-        ),
+        style: Theme.of(context).textTheme.labelMedium
+            ?.copyWith(fontWeight: FontWeight.w600, color: frente),
       ),
     );
   }

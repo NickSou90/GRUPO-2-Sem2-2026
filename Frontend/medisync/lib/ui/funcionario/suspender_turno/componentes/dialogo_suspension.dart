@@ -77,6 +77,10 @@ class _DialogoSuspensionState extends State<DialogoSuspension> {
       turnoId: widget.turno.id,
       tipo: preview.tipo,
       fechaEntradaEnVigor: preview.fechaEntradaEnVigor,
+      // La huella del preview es parte del contrato (`SuspenderTurnoRequest`):
+      // el demo y el backend real siempre la marcan; si algún productor la
+      // omitiera el `!` lo volaría rápido en test, no en producción.
+      huellaReservasConfirmadas: preview.huellaReservasConfirmadas!,
     );
     if (!mounted || resultado == ResultadoAccion.error) {
       return;
@@ -127,9 +131,7 @@ class _DialogoSuspensionState extends State<DialogoSuspension> {
               const SizedBox(height: AppTheme.espacioLg),
               Text(
                 'Tipo de suspensión',
-                style: temas.bodyMedium?.copyWith(
-                  fontWeight: FontWeight.w600,
-                ),
+                style: temas.bodyMedium?.copyWith(fontWeight: FontWeight.w600),
               ),
               RadioGroup<TipoSuspension>(
                 groupValue: viewModel.tipoElegido,
@@ -168,9 +170,7 @@ class _DialogoSuspensionState extends State<DialogoSuspension> {
                 Text(
                   'Entrará en vigor el '
                   '${formatearFechaTurno(preview.fechaEntradaEnVigor)}.',
-                  style: temas.bodyLarge?.copyWith(
-                    fontWeight: FontWeight.w600,
-                  ),
+                  style: temas.bodyLarge?.copyWith(fontWeight: FontWeight.w600),
                 ),
                 const SizedBox(height: AppTheme.espacioSm),
                 Text(

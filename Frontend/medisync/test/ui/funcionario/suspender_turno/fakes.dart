@@ -19,97 +19,97 @@ import 'package:medisync/domain/models/turno.dart';
 
 /// Semilla de turnos del fake: la tabla del plan §6 M2 con la Dra. Laura
 /// Méndez (2) `SUSPENDIDO_TEMPORAL` y el Dr. Andrés Silva (6)
-/// `SUSPENDIDO_PERMANENTE`; el resto `DISPONIBLE`.
+/// `SUSPENDIDO_PERMANENTE`; el resto `HABILITADO`.
 List<Turno> semillaTurnosFake() => const [
-      Turno(
-        id: 1,
-        diaSemana: DiaSemana.MIERCOLES,
-        horaInicio: '09:00:00',
-        horaFin: '12:00:00',
-        medicoId: 1,
-        especialidadId: 1,
-        consultorioId: 3,
-        capacidadMaxima: 12,
-        estado: EstadoTurno.DISPONIBLE,
-      ),
-      Turno(
-        id: 2,
-        diaSemana: DiaSemana.JUEVES,
-        horaInicio: '14:00:00',
-        horaFin: '18:00:00',
-        medicoId: 5,
-        especialidadId: 3,
-        consultorioId: 5,
-        capacidadMaxima: 16,
-        estado: EstadoTurno.SUSPENDIDO_TEMPORAL,
-      ),
-      Turno(
-        id: 3,
-        diaSemana: DiaSemana.VIERNES,
-        horaInicio: '09:00:00',
-        horaFin: '12:00:00',
-        medicoId: 3,
-        especialidadId: 2,
-        consultorioId: 1,
-        capacidadMaxima: 12,
-        estado: EstadoTurno.DISPONIBLE,
-      ),
-      Turno(
-        id: 4,
-        diaSemana: DiaSemana.JUEVES,
-        horaInicio: '08:00:00',
-        horaFin: '12:00:00',
-        medicoId: 2,
-        especialidadId: 1,
-        consultorioId: 2,
-        capacidadMaxima: 16,
-        estado: EstadoTurno.DISPONIBLE,
-      ),
-      Turno(
-        id: 5,
-        diaSemana: DiaSemana.JUEVES,
-        horaInicio: '09:00:00',
-        horaFin: '12:00:00',
-        medicoId: 4,
-        especialidadId: 2,
-        consultorioId: 1,
-        capacidadMaxima: 12,
-        estado: EstadoTurno.DISPONIBLE,
-      ),
-      Turno(
-        id: 6,
-        diaSemana: DiaSemana.VIERNES,
-        horaInicio: '09:00:00',
-        horaFin: '12:00:00',
-        medicoId: 6,
-        especialidadId: 4,
-        consultorioId: 4,
-        capacidadMaxima: 12,
-        estado: EstadoTurno.SUSPENDIDO_PERMANENTE,
-      ),
-      Turno(
-        id: 7,
-        diaSemana: DiaSemana.JUEVES,
-        horaInicio: '09:00:00',
-        horaFin: '12:00:00',
-        medicoId: 7,
-        especialidadId: 5,
-        consultorioId: 6,
-        capacidadMaxima: 12,
-        estado: EstadoTurno.DISPONIBLE,
-      ),
-      Turno(
-        id: 8,
-        diaSemana: DiaSemana.MIERCOLES,
-        horaInicio: '08:00:00',
-        horaFin: '12:00:00',
-        medicoId: 8,
-        especialidadId: 6,
-        consultorioId: 5,
-        capacidadMaxima: 16,
-        estado: EstadoTurno.DISPONIBLE,
-      ),
-    ];
+  Turno(
+    id: 1,
+    diaSemana: DiaSemana.MIERCOLES,
+    horaInicio: '09:00:00',
+    horaFin: '12:00:00',
+    medicoId: 1,
+    especialidadId: 1,
+    consultorioId: 3,
+    capacidadMaxima: 12,
+    estado: EstadoTurno.HABILITADO,
+  ),
+  Turno(
+    id: 2,
+    diaSemana: DiaSemana.JUEVES,
+    horaInicio: '14:00:00',
+    horaFin: '18:00:00',
+    medicoId: 5,
+    especialidadId: 3,
+    consultorioId: 5,
+    capacidadMaxima: 16,
+    estado: EstadoTurno.SUSPENDIDO_TEMPORAL,
+  ),
+  Turno(
+    id: 3,
+    diaSemana: DiaSemana.VIERNES,
+    horaInicio: '09:00:00',
+    horaFin: '12:00:00',
+    medicoId: 3,
+    especialidadId: 2,
+    consultorioId: 1,
+    capacidadMaxima: 12,
+    estado: EstadoTurno.HABILITADO,
+  ),
+  Turno(
+    id: 4,
+    diaSemana: DiaSemana.JUEVES,
+    horaInicio: '08:00:00',
+    horaFin: '12:00:00',
+    medicoId: 2,
+    especialidadId: 1,
+    consultorioId: 2,
+    capacidadMaxima: 16,
+    estado: EstadoTurno.HABILITADO,
+  ),
+  Turno(
+    id: 5,
+    diaSemana: DiaSemana.JUEVES,
+    horaInicio: '09:00:00',
+    horaFin: '12:00:00',
+    medicoId: 4,
+    especialidadId: 2,
+    consultorioId: 1,
+    capacidadMaxima: 12,
+    estado: EstadoTurno.HABILITADO,
+  ),
+  Turno(
+    id: 6,
+    diaSemana: DiaSemana.VIERNES,
+    horaInicio: '09:00:00',
+    horaFin: '12:00:00',
+    medicoId: 6,
+    especialidadId: 4,
+    consultorioId: 4,
+    capacidadMaxima: 12,
+    estado: EstadoTurno.SUSPENDIDO_PERMANENTE,
+  ),
+  Turno(
+    id: 7,
+    diaSemana: DiaSemana.JUEVES,
+    horaInicio: '09:00:00',
+    horaFin: '12:00:00',
+    medicoId: 7,
+    especialidadId: 5,
+    consultorioId: 6,
+    capacidadMaxima: 12,
+    estado: EstadoTurno.HABILITADO,
+  ),
+  Turno(
+    id: 8,
+    diaSemana: DiaSemana.MIERCOLES,
+    horaInicio: '08:00:00',
+    horaFin: '12:00:00',
+    medicoId: 8,
+    especialidadId: 6,
+    consultorioId: 5,
+    capacidadMaxima: 16,
+    estado: EstadoTurno.HABILITADO,
+  ),
+];
 
 /// Reservas confirmadas demo que devuelve el preview por defecto (la paciente
 /// del mock): dos filas para ejercitar el listado del paso 4–5.
@@ -119,7 +119,7 @@ const List<ReservaDeTurno> reservasDemo = [
     numeroEnTurno: 7,
     nombrePaciente: 'Romina Oliveira',
     cedulaPaciente: '4.821.934-2',
-    estado: EstadoReserva.RESERVADA,
+    estado: EstadoReserva.RESERVADO,
     pacienteId: 1,
   ),
   ReservaDeTurno(
@@ -127,14 +127,14 @@ const List<ReservaDeTurno> reservasDemo = [
     numeroEnTurno: 1,
     nombrePaciente: 'Romina Oliveira',
     cedulaPaciente: '4.821.934-2',
-    estado: EstadoReserva.RESERVADA,
+    estado: EstadoReserva.RESERVADO,
     pacienteId: 1,
   ),
 ];
 
 class FakeTurnoRepo implements TurnoRepo {
   FakeTurnoRepo({List<Turno>? turnos})
-      : _turnos = [...turnos ?? semillaTurnosFake()];
+    : _turnos = [...turnos ?? semillaTurnosFake()];
 
   /// Turnos en memoria (mutables): confirmar/habilitar APLICAN su cambio para
   /// que el refresco del listado muestre el badge actualizado, igual que el
@@ -153,11 +153,16 @@ class FakeTurnoRepo implements TurnoRepo {
 
   ({int turnoId, TipoSuspension tipo})? argsPrevisualizar;
 
-  ({int turnoId, TipoSuspension tipo, String fechaEnVigorConfirmada})?
-      argsConfirmar;
+  ({
+    int turnoId,
+    TipoSuspension tipo,
+    String fechaEnVigorConfirmada,
+    String huellaReservasConfirmadas,
+  })?
+  argsConfirmar;
 
   ({int turnoId, DiaSemana diaSemana, String horaInicio, String horaFin})?
-      argsHabilitar;
+  argsHabilitar;
 
   // -- Respuesta del preview configurable -----------------------------------
 
@@ -268,12 +273,15 @@ class FakeTurnoRepo implements TurnoRepo {
       throw erroresPrevisualizar.removeAt(0);
     }
     // El preview devuelve el turno pedido, el tipo ELEGIDO (para ver el radio
-    // en los argumentos capturados) y la fecha/reservas configuradas.
+    // en los argumentos capturados) y la fecha/reservas/huella configuradas
+    // (huella sintética, la misma receta que el demo).
     return PreviewSuspension(
       turno: _turnos.firstWhere((turno) => turno.id == turnoId),
       tipo: tipo,
       fechaEntradaEnVigor: fechaEntradaEnVigor,
       reservasAfectadas: List.of(reservasAfectadas),
+      huellaReservasConfirmadas:
+          'huella-demo-${reservasAfectadas.length}-$fechaEntradaEnVigor',
     );
   }
 
@@ -282,12 +290,14 @@ class FakeTurnoRepo implements TurnoRepo {
     required int turnoId,
     required TipoSuspension tipo,
     required String fechaEnVigorConfirmada,
+    required String huellaReservasConfirmadas,
   }) async {
     llamadasConfirmar++;
     argsConfirmar = (
       turnoId: turnoId,
       tipo: tipo,
       fechaEnVigorConfirmada: fechaEnVigorConfirmada,
+      huellaReservasConfirmadas: huellaReservasConfirmadas,
     );
     if (erroresConfirmar.isNotEmpty) {
       throw erroresConfirmar.removeAt(0);
@@ -324,7 +334,7 @@ class FakeTurnoRepo implements TurnoRepo {
       diaSemana: diaSemana,
       horaInicio: horaInicio,
       horaFin: horaFin,
-      estado: EstadoTurno.DISPONIBLE,
+      estado: EstadoTurno.HABILITADO,
     );
   }
 

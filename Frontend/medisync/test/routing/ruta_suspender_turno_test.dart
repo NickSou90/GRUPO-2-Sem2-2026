@@ -22,7 +22,7 @@ import 'package:medisync/ui/funcionario/componentes/navbar_funcionario.dart';
 import 'package:medisync/ui/funcionario/suspender_turno/suspender_turno_view.dart';
 
 /// El H1 «Suspender turno»: su texto se repite en los botones de las tarjetas
-/// `DISPONIBLE` (sin estilo propio) y en la opción homónima del navbar del
+/// `HABILITADO` (sin estilo propio) y en la opción homónima del navbar del
 /// shell (con `AppTheme.textoNavegacion`), así que el finder se acota a la
 /// vista: en su interior el H1 es el único `Text` estilizado (`headlineLarge`).
 final tituloH1 = find.descendant(

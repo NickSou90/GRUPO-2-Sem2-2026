@@ -34,9 +34,9 @@ enum DiaSemana {
   }
 }
 
-/// `EstadoTurno` backend: {DISPONIBLE, SUSPENDIDO_TEMPORAL, SUSPENDIDO_PERMANENTE}.
+/// `EstadoTurno` backend: {HABILITADO, SUSPENDIDO_TEMPORAL, SUSPENDIDO_PERMANENTE}.
 enum EstadoTurno {
-  DISPONIBLE('Disponible'),
+  HABILITADO('Disponible'),
   SUSPENDIDO_TEMPORAL('Suspendido temporalmente'),
   SUSPENDIDO_PERMANENTE('Suspendido permanentemente');
 
@@ -131,21 +131,21 @@ class Turno {
 
   /// Serialización de alta (`AltaTurnoRequest` del backend).
   Map<String, Object?> toJsonAlta() => {
-        'diaSemana': diaSemana.name,
-        'horaInicio': horaInicio,
-        'horaFin': horaFin,
-        'medicoId': medicoId,
-        'especialidadId': especialidadId,
-        'consultorioId': consultorioId,
-        'capacidadMaxima': capacidadMaxima,
-      };
+    'diaSemana': diaSemana.name,
+    'horaInicio': horaInicio,
+    'horaFin': horaFin,
+    'medicoId': medicoId,
+    'especialidadId': especialidadId,
+    'consultorioId': consultorioId,
+    'capacidadMaxima': capacidadMaxima,
+  };
 
   /// Serialización de habilitación (`ModificacionTurnoRequest` del backend).
   Map<String, Object?> toJsonHabilitacion() => {
-        'diaSemana': diaSemana.name,
-        'horaInicio': horaInicio,
-        'horaFin': horaFin,
-      };
+    'diaSemana': diaSemana.name,
+    'horaInicio': horaInicio,
+    'horaFin': horaFin,
+  };
 }
 
 /// Ítem de los catálogos utilizados en la UI (id + texto de presentación).
@@ -153,7 +153,11 @@ class Turno {
 /// resolver médico y especialidad a partir de sus IDs (el `TurnoDTO` viaja
 /// desnormalizado por ID).
 class Referencia {
-  const Referencia({required this.id, required this.texto, this.especialidadId});
+  const Referencia({
+    required this.id,
+    required this.texto,
+    this.especialidadId,
+  });
 
   final int id;
   final String texto;
@@ -188,8 +192,9 @@ class DatosFormularioAlta {
     final consultorios = _listaDe(json, 'consultorios', (c) {
       final ubicacion = c['ubicacion'] as String?;
       final numero = (c['numero'] as num).toInt();
-      final texto =
-          ubicacion == null || ubicacion.isEmpty ? 'Consultorio $numero' : ubicacion;
+      final texto = ubicacion == null || ubicacion.isEmpty
+          ? 'Consultorio $numero'
+          : ubicacion;
       return Referencia(id: (c['id'] as num).toInt(), texto: texto);
     });
 

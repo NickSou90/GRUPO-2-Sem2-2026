@@ -15,7 +15,7 @@ import 'suspender_turno_view_model.dart';
 /// Pantalla del CU 4.2 «Suspender turno» (mock-up `Suspender_Turno`):
 /// listado de turnos de atención con búsqueda por médico o especialidad,
 /// badge por estado y acceso a la suspensión en dos pasos (turnos
-/// `DISPONIBLE`) y a la habilitación (turnos `SUSPENDIDO_*`).
+/// `HABILITADO`) y a la habilitación (turnos `SUSPENDIDO_*`).
 class SuspenderTurnoView extends StatefulWidget {
   const SuspenderTurnoView({super.key, this.repo});
 

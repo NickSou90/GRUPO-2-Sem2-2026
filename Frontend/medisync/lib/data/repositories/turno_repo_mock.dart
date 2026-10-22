@@ -85,7 +85,7 @@ class TurnoRepoMock implements TurnoRepo {
     _cargarSemilla();
   }
 
-  /// Semilla de `turnos.js`: 8 turnos (todos `DISPONIBLE`, sin suspensión
+  /// Semilla de `turnos.js`: 8 turnos (todos `HABILITADO`, sin suspensión
   /// interna) y 2 reservas confirmadas del turno 1 de la paciente demo.
   void _cargarSemilla() {
     _turnos.addAll([
@@ -98,7 +98,7 @@ class TurnoRepoMock implements TurnoRepo {
         especialidadId: 1,
         consultorioId: 3,
         capacidadMaxima: 12,
-        estado: EstadoTurno.DISPONIBLE,
+        estado: EstadoTurno.HABILITADO,
       ),
       const Turno(
         id: 2,
@@ -109,7 +109,7 @@ class TurnoRepoMock implements TurnoRepo {
         especialidadId: 3,
         consultorioId: 5,
         capacidadMaxima: 16,
-        estado: EstadoTurno.DISPONIBLE,
+        estado: EstadoTurno.HABILITADO,
       ),
       const Turno(
         id: 3,
@@ -120,7 +120,7 @@ class TurnoRepoMock implements TurnoRepo {
         especialidadId: 2,
         consultorioId: 1,
         capacidadMaxima: 12,
-        estado: EstadoTurno.DISPONIBLE,
+        estado: EstadoTurno.HABILITADO,
       ),
       const Turno(
         id: 4,
@@ -131,7 +131,7 @@ class TurnoRepoMock implements TurnoRepo {
         especialidadId: 1,
         consultorioId: 2,
         capacidadMaxima: 16,
-        estado: EstadoTurno.DISPONIBLE,
+        estado: EstadoTurno.HABILITADO,
       ),
       const Turno(
         id: 5,
@@ -142,7 +142,7 @@ class TurnoRepoMock implements TurnoRepo {
         especialidadId: 2,
         consultorioId: 1,
         capacidadMaxima: 12,
-        estado: EstadoTurno.DISPONIBLE,
+        estado: EstadoTurno.HABILITADO,
       ),
       const Turno(
         id: 6,
@@ -153,7 +153,7 @@ class TurnoRepoMock implements TurnoRepo {
         especialidadId: 4,
         consultorioId: 4,
         capacidadMaxima: 12,
-        estado: EstadoTurno.DISPONIBLE,
+        estado: EstadoTurno.HABILITADO,
       ),
       const Turno(
         id: 7,
@@ -164,7 +164,7 @@ class TurnoRepoMock implements TurnoRepo {
         especialidadId: 5,
         consultorioId: 6,
         capacidadMaxima: 12,
-        estado: EstadoTurno.DISPONIBLE,
+        estado: EstadoTurno.HABILITADO,
       ),
       const Turno(
         id: 8,
@@ -175,14 +175,14 @@ class TurnoRepoMock implements TurnoRepo {
         especialidadId: 6,
         consultorioId: 5,
         capacidadMaxima: 16,
-        estado: EstadoTurno.DISPONIBLE,
+        estado: EstadoTurno.HABILITADO,
       ),
     ]);
 
     // Reservas demo (solo turno 1), generadas al construir para que no
     // venzan (misma técnica que `obtenerReservasTurno` del JS): la próxima
     // ocurrencia del MIERCOLES a las 10:30 y esa misma fecha +7 días a las
-    // 09:00 — ambas `RESERVADA` («confirmada» en el vocabulario del mock).
+    // 09:00 — ambas `RESERVADO` («confirmadas» en el vocabulario del mock).
     final fechaReserva1 = _proximaOcurrencia(DiaSemana.MIERCOLES, '10:30');
     _reservas.addAll([
       _ReservaDemo(
@@ -192,7 +192,7 @@ class TurnoRepoMock implements TurnoRepo {
         fechaHora: fechaReserva1,
         nombrePaciente: 'Romina Oliveira',
         cedulaPaciente: '4.821.934-2',
-        estado: EstadoReserva.RESERVADA,
+        estado: EstadoReserva.RESERVADO,
         pacienteId: 1,
       ),
       _ReservaDemo(
@@ -202,7 +202,7 @@ class TurnoRepoMock implements TurnoRepo {
         fechaHora: _conHora(_sumarDias(_soloFecha(fechaReserva1), 7), '09:00'),
         nombrePaciente: 'Romina Oliveira',
         cedulaPaciente: '4.821.934-2',
-        estado: EstadoReserva.RESERVADA,
+        estado: EstadoReserva.RESERVADO,
         pacienteId: 1,
       ),
     ]);
@@ -287,7 +287,7 @@ class TurnoRepoMock implements TurnoRepo {
       especialidadId: especialidadId,
       consultorioId: consultorioId,
       capacidadMaxima: capacidadMaxima,
-      estado: EstadoTurno.DISPONIBLE,
+      estado: EstadoTurno.HABILITADO,
     );
     _turnos.add(turno);
     return turno;
@@ -310,7 +310,13 @@ class TurnoRepoMock implements TurnoRepo {
     required int turnoId,
     required TipoSuspension tipo,
     required String fechaEnVigorConfirmada,
+    required String huellaReservasConfirmadas,
   }) async {
+    // `huellaReservasConfirmadas` viaja en `SuspenderTurnoRequest` al backend
+    // (TurnoService la exige: 400 si no coincide). El demo no produce huellas
+    // (las genera el backend real a partir de las reservas pendientes), así
+    // que se recibe sin validar; la protección equivalente del mock es el
+    // control optimista de la fecha que sigue.
     // Control optimista de `suspenderTurno` (JS): se recalcula AHORA y se
     // compara contra la fecha confirmada (la del preview mostrado). El
     // recálculo puede lanzar 404/400 igual que el preview.
@@ -367,7 +373,7 @@ class TurnoRepoMock implements TurnoRepo {
     }
 
     // `ModificacionTurnoRequest`: día/franja recibidos, el resto igual y
-    // estado `DISPONIBLE` (las horas se guardan tal como se reciben).
+    // estado `HABILITADO` (las horas se guardan tal como se reciben).
     final habilitado = Turno(
       id: turno.id,
       diaSemana: diaSemana,
@@ -377,7 +383,7 @@ class TurnoRepoMock implements TurnoRepo {
       especialidadId: turno.especialidadId,
       consultorioId: turno.consultorioId,
       capacidadMaxima: turno.capacidadMaxima,
-      estado: EstadoTurno.DISPONIBLE,
+      estado: EstadoTurno.HABILITADO,
     );
     _reemplazarTurno(habilitado);
     _suspensiones.remove(turnoId);
@@ -412,7 +418,7 @@ class TurnoRepoMock implements TurnoRepo {
       );
     }
 
-    // 4. Reservas afectadas: del turno, `RESERVADA`, con fecha-hora
+    // 4. Reservas afectadas: del turno, `RESERVADO`, con fecha-hora
     //    posterior o igual a AHORA (incluye las de HOY más tarde), orden
     //    ASCENDENTE por fecha.
     final ahora = _ahora();
@@ -420,7 +426,7 @@ class TurnoRepoMock implements TurnoRepo {
         .where(
           (reserva) =>
               reserva.turnoId == turnoId &&
-              reserva.estado == EstadoReserva.RESERVADA &&
+              reserva.estado == EstadoReserva.RESERVADO &&
               !reserva.fechaHora.isBefore(ahora),
         )
         .toList();
@@ -432,12 +438,18 @@ class TurnoRepoMock implements TurnoRepo {
         ? _hoy()
         : _sumarDias(_soloFecha(reservas.last.fechaHora), 1);
 
-    // 6. Preview con formato `yyyy-MM-dd` (LocalDate del contrato).
+    // 6. Preview con formato `yyyy-MM-dd` (LocalDate del contrato) y la
+    //    huella que la confirmación DEBE reenviar (`SuspenderTurnoRequest`):
+    //    el demo produce una marca sintética determinista — cambia si el
+    //    recálculo cambia la cantidad de reservas o la fecha (como el
+    //    SHA-256 del backend, que rechazaría confirmaciones desactualizadas).
     return PreviewSuspension(
       turno: turno,
       tipo: tipo,
       fechaEntradaEnVigor: _formatoFecha(fechaEnVigor),
       reservasAfectadas: reservas.map(_aReservaDeTurno).toList(),
+      huellaReservasConfirmadas:
+          'huella-demo-${reservas.length}-${_formatoFecha(fechaEnVigor)}',
     );
   }
 

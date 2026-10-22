@@ -37,7 +37,7 @@ class TarjetaTurno extends StatelessWidget {
   /// Texto del consultorio del turno (resuelto por ID).
   final String textoConsultorio;
 
-  /// Abre el diálogo de suspensión (acción de los turnos `DISPONIBLE`).
+  /// Abre el diálogo de suspensión (acción de los turnos `HABILITADO`).
   final ValueChanged<Turno>? onSuspender;
 
   /// Abre el diálogo de habilitación (acción de los `SUSPENDIDO_*`).
@@ -69,15 +69,14 @@ class TarjetaTurno extends StatelessWidget {
             style: temas.bodyMedium,
           ),
           const SizedBox(height: AppTheme.espacioMd),
-          if (turno.estado == EstadoTurno.DISPONIBLE)
+          if (turno.estado == EstadoTurno.HABILITADO)
             OutlinedButton(
               onPressed: onSuspender == null ? null : () => onSuspender!(turno),
               child: const Text('Suspender turno'),
             )
           else
             OutlinedButton(
-              onPressed:
-                  onHabilitar == null ? null : () => onHabilitar!(turno),
+              onPressed: onHabilitar == null ? null : () => onHabilitar!(turno),
               child: const Text('Habilitar'),
             ),
         ],
