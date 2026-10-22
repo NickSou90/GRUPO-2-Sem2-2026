@@ -1,13 +1,27 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 import 'package:medisync/data/repositories/sesion_repo.dart';
 import 'package:medisync/data/services/api_error.dart';
+import 'package:medisync/data/services/sesion_actual.dart';
 import 'package:medisync/domain/models/sesion.dart';
 import 'package:medisync/routing/app_router.dart';
 import 'package:medisync/routing/ruta_app.dart';
 import 'package:medisync/ui/compartidas/iniciar_sesion/componentes/banner_error_sesion.dart';
 import 'package:medisync/ui/compartidas/iniciar_sesion/iniciar_sesion_view.dart';
 import 'package:medisync/ui/estilos/app_theme.dart';
+
+/// Fake del `SesionRepo` que SIEMPRE responde con la sesión configurada
+/// (éxito): para probar el guardado real en `SesionActual` (M3, §7.5).
+class _SesionRepoFijo implements SesionRepo {
+  const _SesionRepoFijo(this._sesionDeRespuesta);
+
+  final Sesion _sesionDeRespuesta;
+
+  @override
+  Future<Sesion> iniciarSesion({required String correo, required String clave}) async =>
+      _sesionDeRespuesta;
+}
 
 /// Fake del `SesionRepo` para tests de la vista: demora configurable y error
 /// configurable. Sin error configurado, lanza fuerte (la prueba no debería
@@ -232,6 +246,94 @@ void main() {
         );
         expect(find.text('Inicio de médico'), findsOneWidget);
         expect(find.text('Bienvenido'), findsNothing);
+        expect(tester.takeException(), isNull);
+      });
+    }
+  });
+
+  // ---- M3: wiring real de la sesión (§7.5) --------------------------------
+  //
+  // `crearAppRouter(sesion: …)` entrega a la vista la sesión del app; acá no
+  // se usa porque entonces el initState elegiría el repo HTTP REAL. Un router
+  // MÍNIMO test-local permite pasar `sesion` + repo fake SIMULTÁNEAMENTE para
+  // probar el guardado real en `SesionActual` y la redirección por perfil.
+  group('IniciarSesionView · M3: guarda la sesión del app y redirige (§7.5)', () {
+    const destinos = {
+      Perfil.PACIENTE: RutaApp.paciente,
+      Perfil.MEDICO: RutaApp.medico,
+      Perfil.FUNCIONARIO: RutaApp.funcionario,
+      Perfil.ADMINISTRADOR: RutaApp.administrador,
+    };
+
+    GoRouter routerDelTest(SesionActual sesionApp, _SesionRepoFijo repo) => GoRouter(
+          initialLocation: RutaApp.iniciarSesion.path,
+          routes: [
+            GoRoute(
+              path: RutaApp.iniciarSesion.path,
+              name: RutaApp.iniciarSesion.name,
+              builder: (context, state) =>
+                  IniciarSesionView(sesion: sesionApp, repositorio: repo),
+            ),
+            for (final destino in destinos.entries)
+              GoRoute(
+                path: destino.value.path,
+                name: destino.value.name,
+                builder: (context, state) => Scaffold(
+                  body: Center(
+                    child: Text('destino-${destino.key.name.toLowerCase()}'),
+                  ),
+                ),
+              ),
+          ],
+        );
+
+    for (final destino in destinos.entries) {
+      testWidgets('éxito → guardar en sesion y navegar a ${destino.value.path}',
+          (tester) async {
+        final sesionApp = SesionActual();
+        addTearDown(sesionApp.dispose);
+        var notificaciones = 0;
+        sesionApp.addListener(() => notificaciones++);
+
+        final sesionEsperada = Sesion(
+          tokenAcceso: 'jwt-acceso-de-prueba',
+          tokenRefresco: null,
+          usuarioId: 'usr-0001',
+          correo: 'usuario.de.prueba@dominio.com',
+          nombreCompleto: 'Usuario de Prueba',
+          perfil: destino.key,
+        );
+        final repo = _SesionRepoFijo(sesionEsperada);
+
+        final router = routerDelTest(sesionApp, repo);
+        addTearDown(router.dispose);
+        await tester.pumpWidget(
+          MaterialApp.router(theme: AppTheme.claro, routerConfig: router),
+        );
+        await tester.pumpAndSettle();
+        expect(find.text('Bienvenido'), findsOneWidget);
+
+        await tester.enterText(
+          find.byType(TextFormField).first,
+          'usuario.de.prueba@dominio.com',
+        );
+        await tester.enterText(find.byType(TextFormField).at(1), 'clave-123');
+        await tester.ensureVisible(find.text('Iniciar Sesión'));
+        await tester.tap(find.text('Iniciar Sesión'));
+        await tester.pumpAndSettle();
+
+        // El éxito guardó la sesión REAL del app (identidad + listener).
+        expect(sesionApp.sesion, same(sesionEsperada));
+        expect(notificaciones, 1);
+        // Redirección por perfil REAL (§8.2).
+        expect(
+          router.routeInformationProvider.value.uri.path,
+          destino.value.path,
+        );
+        expect(
+          find.text('destino-${destino.key.name.toLowerCase()}'),
+          findsOneWidget,
+        );
         expect(tester.takeException(), isNull);
       });
     }
