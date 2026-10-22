@@ -5,7 +5,6 @@ import com.grupo2_sem2_2026.medisync.model.Especialidad;
 import com.grupo2_sem2_2026.medisync.model.Paciente;
 import com.grupo2_sem2_2026.medisync.repository.ConsultorioRepository;
 import com.grupo2_sem2_2026.medisync.repository.EspecialidadRepository;
-import com.grupo2_sem2_2026.medisync.repository.PacienteRepository;
 import com.grupo2_sem2_2026.medisync.repository.UsuarioRepository;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -27,9 +26,6 @@ class ProcesadoresCsvTest {
 
     @Mock
     private EspecialidadRepository especialidadRepository;
-
-    @Mock
-    private PacienteRepository pacienteRepository;
 
     @Mock
     private UsuarioRepository usuarioRepository;
@@ -79,7 +75,7 @@ class ProcesadoresCsvTest {
 
         assertTrue(resultado.aceptada());
         ArgumentCaptor<Paciente> captor = ArgumentCaptor.forClass(Paciente.class);
-        verify(pacienteRepository).saveAndFlush(captor.capture());
+        verify(usuarioRepository).saveAndFlush(captor.capture());
         assertEquals("01234567", captor.getValue().getDni());
         assertFalse(captor.getValue().isRegistrado());
 
