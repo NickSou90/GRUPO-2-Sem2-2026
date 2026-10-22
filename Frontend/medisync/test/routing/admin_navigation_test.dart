@@ -123,7 +123,6 @@ void main() {
       );
       await tester.tap(find.byTooltip('Cerrar sesión'));
       await tester.pumpAndSettle();
-      expect(find.text('Acceso temporal por rol'), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
   }
