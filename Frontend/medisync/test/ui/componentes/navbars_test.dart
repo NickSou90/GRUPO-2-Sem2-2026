@@ -323,6 +323,8 @@ void main() {
       expect(find.byType(TextFormField), findsNWidgets(2));
 
       // La validación local corre y nada cruza a la red (sin resultado demo).
+      // M2: los chips agrandan la tarjeta; a 320px el botón requiere scroll.
+      await tester.ensureVisible(find.text('Iniciar Sesión'));
       await tester.tap(find.text('Iniciar Sesión'));
       await tester.pumpAndSettle();
       expect(find.text('Ingresá un correo válido.'), findsOneWidget);

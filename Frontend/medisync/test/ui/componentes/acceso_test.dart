@@ -24,6 +24,10 @@ void main() {
       expect(campos, findsNWidgets(2));
 
       Future<void> enviar() async {
+        // M2: los chips agrandan la tarjeta; a 320px el botón puede quedar
+        // fuera del viewport y requiere scroll (mismo patrón del test de
+        // Registrarse de este archivo).
+        await tester.ensureVisible(find.text('Iniciar Sesión'));
         await tester.tap(find.text('Iniciar Sesión'));
         await tester.pumpAndSettle();
       }
