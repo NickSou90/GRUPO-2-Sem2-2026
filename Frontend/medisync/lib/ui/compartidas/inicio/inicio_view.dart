@@ -5,7 +5,6 @@ import '../../../routing/ruta_app.dart';
 import '../../componentes/tarjeta.dart';
 import '../../estilos/app_theme.dart';
 import '../../paciente/registrarse/registro_view.dart';
-import '../iniciar_sesion/iniciar_sesion_view.dart';
 import '../componentes/navbar_publica.dart';
 import '../novedades/lista_novedades.dart';
 import '../novedades/novedades_view_model.dart';
@@ -25,7 +24,7 @@ class InicioView extends StatelessWidget {
 
     switch (seccion) {
       case SeccionPublica.iniciarSesion:
-        mostrarIniciarSesion(context);
+        context.goNamed(RutaApp.iniciarSesion.name);
       case SeccionPublica.registrarse:
         mostrarRegistro(context);
     }

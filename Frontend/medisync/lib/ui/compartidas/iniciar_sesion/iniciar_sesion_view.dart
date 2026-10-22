@@ -4,27 +4,22 @@ import '../../componentes/boton_principal.dart';
 import '../../componentes/campo_formulario.dart';
 import '../../componentes/tarjeta.dart';
 import '../../estilos/app_theme.dart';
-import 'iniciar_sesion_view_model.dart';
+import '../../paciente/registrarse/registro_view.dart';
+import 'componentes/banner_error_sesion.dart';
+import 'componentes/cabecera_login.dart';
+import 'componentes/enlaces_ayuda_login.dart';
+import 'textos_iniciar_sesion.dart';
 
-Future<void> mostrarIniciarSesion(BuildContext context) {
-  return showDialog<void>(
-    context: context,
-    builder: (context) => Dialog(
-      backgroundColor: Colors.transparent,
-      elevation: 0,
-      insetPadding: const EdgeInsets.all(AppTheme.espacioMd),
-      constraints: const BoxConstraints(maxWidth: AppTheme.anchoFormulario),
-      child: SingleChildScrollView(
-        child: IniciarSesionView(onCerrar: () => Navigator.of(context).pop()),
-      ),
-    ),
-  );
-}
-
+/// CU 1.1 — página completa de inicio de sesión (mock-up F1, §5.3 del plan).
+///
+/// M1: página visual base con validación local; el submit valida el Form y
+/// TODAVÍA no llama a nada (sin repo, sin red).
+///
+/// Firma final del plan (una para TODA la vida del plan): M2 agrega
+/// `repositorio` (`SesionRepo?`, default `SesionRepoDemo`) y M3 agrega
+/// `sesion` (`SesionActual?`) cuando existan esos tipos.
 class IniciarSesionView extends StatefulWidget {
-  const IniciarSesionView({super.key, this.onCerrar});
-
-  final VoidCallback? onCerrar;
+  const IniciarSesionView({super.key});
 
   @override
   State<IniciarSesionView> createState() => _IniciarSesionViewState();
@@ -32,85 +27,102 @@ class IniciarSesionView extends StatefulWidget {
 
 class _IniciarSesionViewState extends State<IniciarSesionView> {
   final _formKey = GlobalKey<FormState>();
-  final _viewModel = IniciarSesionViewModel();
+
+  /// Reservado M2: banner del `IniciarSesionViewModel` (§8.3). En M1 la
+  /// página nunca setea un error: se muestra solo si no es null.
+  String? _banner;
+
+  static final RegExp _patronCorreo = RegExp(r'^[^\s@]+@[^\s@]+\.[^\s@]+$');
 
   void _enviar() {
+    FocusScope.of(context).unfocus();
     if (_formKey.currentState!.validate()) {
-      FocusScope.of(context).unfocus();
-      _viewModel.simularIngreso();
+      // M2 acá va la llamada al view model: nada cruza a la red todavía.
     }
   }
 
-  @override
-  void dispose() {
-    _viewModel.dispose();
-    super.dispose();
+  String? _validarCorreo(String? valor) {
+    final correo = valor?.trim() ?? '';
+    return _patronCorreo.hasMatch(correo)
+        ? null
+        : TextosIniciarSesion.validacionCorreo;
+  }
+
+  String? _validarClave(String? valor) {
+    return valor == null || valor.isEmpty
+        ? TextosIniciarSesion.validacionClave
+        : null;
+  }
+
+  void _olvidePassword() {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(TextosIniciarSesion.avisoProximamentePassword)),
+    );
+  }
+
+  void _registrarse() {
+    mostrarRegistro(context);
   }
 
   @override
   Widget build(BuildContext context) {
-    return Tarjeta(
-      child: Form(
-        key: _formKey,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    'Iniciar sesión',
-                    style: Theme.of(context).textTheme.titleLarge,
+    return Scaffold(
+      backgroundColor: AppTheme.fondo,
+      body: Center(
+        child: SingleChildScrollView(
+          child: Padding(
+            padding: const EdgeInsets.all(AppTheme.espacioXl),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(
+                maxWidth: AppTheme.anchoFormulario,
+              ),
+              child: Tarjeta(
+                padding: const EdgeInsets.all(AppTheme.espacioLg),
+                child: Form(
+                  key: _formKey,
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      const CabeceraLogin(),
+                      if (_banner != null) ...[
+                        const SizedBox(height: AppTheme.espacioMd),
+                        BannerErrorSesion(mensaje: _banner!),
+                      ],
+                      const SizedBox(height: AppTheme.espacioLg),
+                      CampoFormulario(
+                        etiqueta: TextosIniciarSesion.etiquetaCorreo,
+                        icono: Icons.email_outlined,
+                        keyboardType: TextInputType.emailAddress,
+                        textInputAction: TextInputAction.next,
+                        validator: _validarCorreo,
+                      ),
+                      const SizedBox(height: AppTheme.espacioMd),
+                      CampoFormulario(
+                        etiqueta: TextosIniciarSesion.etiquetaClave,
+                        icono: Icons.lock_outline,
+                        ocultarTexto: true,
+                        textInputAction: TextInputAction.done,
+                        onFieldSubmitted: (_) => _enviar(),
+                        validator: _validarClave,
+                      ),
+                      const SizedBox(height: AppTheme.espacioXs),
+                      EnlacesAyudaLogin(
+                        onOlvidePassword: _olvidePassword,
+                        onRegistrarse: _registrarse,
+                      ),
+                      const SizedBox(height: AppTheme.espacioMd),
+                      BotonPrincipal(
+                        texto: TextosIniciarSesion.accionLogin,
+                        cargando: false,
+                        onPressed: _enviar,
+                      ),
+                    ],
                   ),
                 ),
-                if (widget.onCerrar != null)
-                  IconButton(
-                    tooltip: 'Cerrar',
-                    onPressed: widget.onCerrar,
-                    icon: const Icon(Icons.close),
-                  ),
-              ],
+              ),
             ),
-            const SizedBox(height: AppTheme.espacioSm),
-            const Text('Formulario de demostración. Usá datos ficticios.'),
-            const SizedBox(height: AppTheme.espacioLg),
-            CampoFormulario(
-              etiqueta: 'Correo electrónico',
-              icono: Icons.email_outlined,
-              keyboardType: TextInputType.emailAddress,
-              textInputAction: TextInputAction.next,
-              validator: (valor) =>
-                  RegExp(r'^[^\s@]+@[^\s@]+\.[^\s@]+$')
-                      .hasMatch(valor?.trim() ?? '')
-                  ? null
-                  : 'Ingresá un correo válido.',
-            ),
-            const SizedBox(height: AppTheme.espacioMd),
-            CampoFormulario(
-              etiqueta: 'Contraseña',
-              icono: Icons.lock_outline,
-              ocultarTexto: true,
-              textInputAction: TextInputAction.done,
-              onFieldSubmitted: (_) => _enviar(),
-              validator: (valor) => valor == null || valor.isEmpty
-                  ? 'Ingresá una contraseña.'
-                  : null,
-            ),
-            const SizedBox(height: AppTheme.espacioLg),
-            BotonPrincipal(texto: 'Ingresar', onPressed: _enviar),
-            ListenableBuilder(
-              listenable: _viewModel,
-              builder: (context, _) => _viewModel.enviado
-                  ? const Padding(
-                      padding: EdgeInsets.only(top: AppTheme.espacioMd),
-                      child: Text(
-                        'Inicio de sesión simulado. No se inició una sesión real.',
-                      ),
-                    )
-                  : const SizedBox.shrink(),
-            ),
-          ],
+          ),
         ),
       ),
     );
