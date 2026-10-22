@@ -12,6 +12,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:medisync/data/services/api_error.dart';
 import 'package:medisync/domain/models/turno.dart';
+import 'package:medisync/ui/componentes/banner_mensaje.dart';
 import 'package:medisync/ui/componentes/campo_formulario.dart';
 import 'package:medisync/ui/estilos/app_theme.dart';
 import 'package:medisync/ui/funcionario/suspender_turno/suspender_turno_view.dart';
@@ -547,6 +548,28 @@ void main() {
 
     // la tarjeta sigue suspendida (el fake no cambió su estado)
     expect(find.text('Suspendido temporalmente'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('un 404 en el preview de suspensión cierra el diálogo y recarga',
+      (tester) async {
+    const mensaje = 'No se encontró el turno.';
+    final fake = FakeTurnoRepo()
+      ..erroresPrevisualizar.add(const ErrorNoEncontrado(mensaje));
+    await montarPantalla(tester, repo: fake);
+    final dialogo = await abrirDialogoSuspensionDeOrtega(tester);
+    expect(fake.llamadasListarTurnos, 1); // solo la carga inicial
+
+    await revisarSuspension(tester, dialogo);
+
+    expect(fake.llamadasPrevisualizar, 1);
+    // el 404 recargó el listado (carga inicial + refresco)
+    expect(fake.llamadasListarTurnos, 2);
+
+    // el diálogo se cierra y el aviso queda en el banner global
+    expect(find.byType(Dialog), findsNothing);
+    expect(find.text(mensaje), findsOneWidget);
+    expect(find.byType(BannerMensaje), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 }
