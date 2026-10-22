@@ -3,6 +3,9 @@ import 'package:go_router/go_router.dart';
 
 import '../../../data/repositories/sesion_repo.dart';
 import '../../../data/repositories/sesion_repo_demo.dart';
+import '../../../data/repositories/sesion_repo_http.dart';
+import '../../../data/services/api_client.dart';
+import '../../../data/services/sesion_actual.dart';
 import '../../../domain/models/sesion.dart';
 import '../../../routing/ruta_app.dart';
 import '../../componentes/boton_principal.dart';
@@ -29,13 +32,20 @@ RutaApp rutaInicioDePerfil(Perfil perfil) => switch (perfil) {
 /// CU 1.1 — página completa de inicio de sesión (mock-up F1, §5.3 del plan).
 ///
 /// M2: conectada al [IniciarSesionViewModel] (`ListenableBuilder`): envío con
-/// estado `ingresando`, banner de error demo (§8.3), chips que rellenan el
-/// formulario y redirección por perfil tras el éxito (§8.2, demo).
+/// estado `ingresando`, banner de error, chips que rellenan el formulario y
+/// redirección por perfil tras el éxito (§8.2).
+/// M3: al recibir [sesion] (§7.5) usa el repo real [SesionRepoHttp] (token
+/// vía [TokenProviderSesion]) y guarda la sesión en `SesionActual` antes de
+/// redirigir; sin [sesion] sigue demo (`SesionRepoDemo`).
 class IniciarSesionView extends StatefulWidget {
-  const IniciarSesionView({super.key, this.repositorio});
+  const IniciarSesionView({super.key, this.sesion, this.repositorio});
 
-  /// M3 suma `this.sesion` (`SesionActual?`): la sesión del app se guarda
-  /// tras el login. En M2 el guardado real aún no existe (§6.6 es M3).
+  /// M3: sesión del app (§7.5) guardada tras el login; `null` en tests/demos
+  /// aislados (la vista usa entonces SOLO el repo inyectado/demo).
+  final SesionActual? sesion;
+
+  /// Inyección para tests (fake) y futuras variantes; default = demo (M2),
+  /// real a partir de M3 según `sesion`.
   final SesionRepo? repositorio;
 
   @override
@@ -85,7 +95,12 @@ class _IniciarSesionViewState extends State<IniciarSesionView> {
   void initState() {
     super.initState();
     _modelo = IniciarSesionViewModel(
-      repositorio: widget.repositorio ?? const SesionRepoDemo(),
+      repositorio: widget.repositorio ??
+          (widget.sesion != null
+              ? SesionRepoHttp(
+                  api: ApiClient(tokenProvider: TokenProviderSesion(widget.sesion!)),
+                )
+              : const SesionRepoDemo()),
     );
     _modelo.addListener(_alCambiarModelo);
   }
@@ -105,9 +120,9 @@ class _IniciarSesionViewState extends State<IniciarSesionView> {
     _sesionReflejada = sesion;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
-      // M2: la vista redirige según el perfil (§8.2) sobre el repo demo.
-      // M3 añade acá el guardado real: widget.sesion?.guardar(sesion)
-      // (`SesionActual`, §6.6 — todavía no existe en M2).
+      // §8.2/§7.5: primero se GUARDA la sesión del app (M3; null en tests
+      // aislados) y después se redirige por perfil devuelto por el backend.
+      widget.sesion?.guardar(sesion);
       context.goNamed(rutaInicioDePerfil(sesion.perfil).name);
     });
   }

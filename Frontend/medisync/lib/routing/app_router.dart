@@ -1,15 +1,22 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
+import '../data/services/sesion_actual.dart';
 import '../ui/compartidas/inicio/inicio_view.dart';
 import '../ui/compartidas/novedades/novedades_view_model.dart';
 import 'ruta_app.dart';
 import 'rutas_roles.dart';
 import '../ui/compartidas/iniciar_sesion/iniciar_sesion_view.dart';
 
+/// Construye el router del app.
+///
+/// [sesion] (§7.5 del plan CU 1.1) es la sesión del app que el builder de
+/// iniciar-sesión entrega a `IniciarSesionView`; `null` en tests (la vista
+/// corre demo).
 GoRouter crearAppRouter({
   String? ubicacionInicial,
   NovedadesViewModel? novedades,
+  SesionActual? sesion,
 }) {
   final modeloNovedades = novedades ?? NovedadesViewModel();
   return GoRouter(
@@ -23,9 +30,9 @@ GoRouter crearAppRouter({
       GoRoute(
         path: RutaApp.iniciarSesion.path,
         name: RutaApp.iniciarSesion.name,
-        // M1–M2: IniciarSesionView() (demo aislada).
-        // M3: IniciarSesionView(sesion: sesion) — wiring real de §7.5.
-        builder: (context, state) => IniciarSesionView(),
+        // §7.5 (M3): sesión del app con wiring real; `null` (tests/demo)
+        // → la vista aislada corre con el repo demo.
+        builder: (context, state) => IniciarSesionView(sesion: sesion),
       ),
       crearRutasPaciente(modeloNovedades),
       crearRutasMedico(modeloNovedades),
