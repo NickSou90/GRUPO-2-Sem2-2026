@@ -31,7 +31,6 @@ import com.grupo2_sem2_2026.medisync.model.Perfil;
 import com.grupo2_sem2_2026.medisync.model.TipoBaja;
 import com.grupo2_sem2_2026.medisync.model.Usuario;
 import com.grupo2_sem2_2026.medisync.repository.EspecialidadRepository;
-import com.grupo2_sem2_2026.medisync.repository.PacienteRepository;
 import com.grupo2_sem2_2026.medisync.repository.UsuarioRepository;
 import jakarta.persistence.criteria.Predicate;
 import org.springframework.data.domain.Page;
@@ -59,20 +58,17 @@ public class UsuarioService {
     private static final Pattern EMAIL_PATTERN = Pattern.compile("^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$");
     private static final String DOMINIO_INSTITUCIONAL = "@institucion.uy";
 
-    private final PacienteRepository pacienteRepository;
     private final UsuarioRepository usuarioRepository;
     private final EspecialidadRepository especialidadRepository;
     private final SupabaseAuthIntegration supabaseAuthIntegration;
     private final NotificacionService notificacionService;
 
     public UsuarioService(
-            PacienteRepository pacienteRepository,
             UsuarioRepository usuarioRepository,
             EspecialidadRepository especialidadRepository,
             SupabaseAuthIntegration supabaseAuthIntegration,
             NotificacionService notificacionService
     ) {
-        this.pacienteRepository = pacienteRepository;
         this.usuarioRepository = usuarioRepository;
         this.especialidadRepository = especialidadRepository;
         this.supabaseAuthIntegration = supabaseAuthIntegration;
@@ -156,7 +152,7 @@ public class UsuarioService {
         String password = request.password();
         validarDatosRegistro(ci, email, password);
 
-        Paciente paciente = pacienteRepository.buscarPorCi(ci)
+        Paciente paciente = usuarioRepository.buscarPacientePorCi(ci)
                 .orElseThrow(() -> new PacienteInexistenteException(
                         "La cédula no corresponde a un paciente del padrón."
                 ));
@@ -172,7 +168,7 @@ public class UsuarioService {
         paciente.setCorreo(email);
         paciente.setActivo(true);
         paciente.setRegistrado(true);
-        Paciente pacienteRegistrado = usuarioRepository.save(paciente);
+        Paciente pacienteRegistrado = (Paciente) usuarioRepository.save(paciente);
         if (pacienteRegistrado == null || pacienteRegistrado.getId() == null) {
             throw new IllegalStateException("No se pudo persistir el registro del paciente.");
         }

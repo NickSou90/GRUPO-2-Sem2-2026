@@ -1,5 +1,6 @@
 package com.grupo2_sem2_2026.medisync.repository;
 
+import com.grupo2_sem2_2026.medisync.model.Paciente;
 import com.grupo2_sem2_2026.medisync.model.Perfil;
 import com.grupo2_sem2_2026.medisync.model.Usuario;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -44,6 +45,10 @@ public interface UsuarioRepository extends JpaRepository<Usuario, Long>, JpaSpec
     /** Identifica al usuario por su CI. */
     @Query("select u from Usuario u where u.dni = :ci")
     Optional<Usuario> buscarPorCi(@Param("ci") String ci);
+
+    /** Busca un paciente del padrón por su CI (migrado de PacienteRepository). */
+    @Query("select p from Paciente p where p.dni = :ci")
+    Optional<Paciente> buscarPacientePorCi(@Param("ci") String ci);
 
     /** Recupera los usuarios por el tipo de usuario definido en la tabla. */
     @Query("select u from Usuario u where u.tipo = :perfil")
