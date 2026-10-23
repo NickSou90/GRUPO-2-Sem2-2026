@@ -38,7 +38,10 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Clock;
+import java.time.Duration;
 import java.time.LocalDate;
+import java.time.LocalTime;
 import java.time.ZoneId;
 
 /**
@@ -55,6 +58,12 @@ public class ReservaService {
     private final ReservaRepository reservaRepository;
     private final PaseRepository paseRepository;
     private final EspecialidadRepository especialidadRepository;
+
+    /** Reloj de "ahora" en Montevideo; reemplazable solo desde los tests. */
+    private Clock reloj = Clock.system(ZONA_MONTEVIDEO);
+
+    /** RN-06: anticipación mínima con la que el paciente debe presentarse en ventanilla. */
+    private static final Duration ANTICIPACION_PRESENTACION = Duration.ofMinutes(15);
 
     public ReservaService(
             UsuarioRepository usuarioRepository,
@@ -80,6 +89,10 @@ public class ReservaService {
      *
      * RN-14: al reservar, el pase pasa a estado EN_USO.
      */
+    void setReloj(Clock reloj) {
+        this.reloj = reloj;
+    }
+
     @Transactional
     public ReservaDTO reservarOrden(SesionDTO sesion, ReservaRequest request) {
         if (request == null || request.turnoId() == null || request.fecha() == null) {
@@ -114,6 +127,10 @@ public class ReservaService {
                         "La especialidad del turno ya no existe."
                 ));
         turno.setEspecialidad(especialidad);
+
+        if (reservaRepository.existeReservaActivaDelPaciente(paciente.getId(), turno.getId(), request.fecha())) {
+            throw new ReservaNoPermitidaException("Ya tiene una reserva para ese turno en esa fecha.");
+        }
 
         long reservasActivas = reservaRepository.contarReservasActivas(turno.getId(), request.fecha());
         if (reservasActivas >= turno.getCantidadCupos()) {
@@ -151,7 +168,15 @@ public class ReservaService {
     }
 
     private void validarDisponibilidad(TurnoSemanal turno, LocalDate fecha) {
-        LocalDate hoy = LocalDate.now(ZONA_MONTEVIDEO);
+        LocalDate hoy = LocalDate.now(reloj);
+        // RN-06: para el turno de hoy solo se reserva si todavía se llega a ventanilla
+        // con la anticipación mínima; después la orden ya no podría emitirse.
+        if (fecha.equals(hoy) && !LocalTime.now(reloj)
+                .isBefore(turno.getHoraInicio().minus(ANTICIPACION_PRESENTACION))) {
+            throw new TurnoInexistenteException(
+                    "El turno de hoy ya no admite reservas: no queda tiempo para presentarse en ventanilla."
+            );
+        }
         boolean suspendidoSinFechaDeVigencia = turno.getEstadoTurno() != EstadoTurno.HABILITADO
                 && turno.getFechaSuspension() == null;
         if (fecha.isBefore(hoy)

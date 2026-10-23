@@ -384,6 +384,56 @@ class ReservaServiceTest {
         verify(reservaRepository, never()).bloquearTurnoParaReserva(18L);
     }
 
+    @Test
+    void rechazaSegundaReservaDelMismoPacienteEnElMismoTurnoYFecha() {
+        TurnoSemanal turno = turno(4, false);
+        prepararPacienteYTurno(turno);
+        when(especialidadRepository.bloquearPorId(3L)).thenReturn(Optional.of(turno.getEspecialidad()));
+        when(reservaRepository.existeReservaActivaDelPaciente(42L, 18L, FECHA_RESERVA)).thenReturn(true);
+
+        assertThrows(ReservaNoPermitidaException.class, () -> reservaService.reservarOrden(
+                sesionPaciente(), new ReservaRequest(18L, FECHA_RESERVA)
+        ));
+
+        verify(reservaRepository, never()).save(any(ReservaOrden.class));
+    }
+
+    @Test
+    void rechazaTurnoDeHoySiYaNoLlegaAPresentarseConQuinceMinutos() {
+        LocalDate hoy = LocalDate.of(2026, 10, 20);
+        reservaService.setReloj(relojEn(hoy, java.time.LocalTime.of(8, 46)));
+        TurnoSemanal turno = turno(4, false);
+        turno.setDia(diaSemana(hoy));
+        prepararPacienteYTurno(turno);
+
+        assertThrows(TurnoInexistenteException.class, () -> reservaService.reservarOrden(
+                sesionPaciente(), new ReservaRequest(18L, hoy)
+        ));
+
+        verify(reservaRepository, never()).save(any(ReservaOrden.class));
+    }
+
+    @Test
+    void aceptaTurnoDeHoyConTiempoParaPresentarseEnVentanilla() {
+        LocalDate hoy = LocalDate.of(2026, 10, 20);
+        reservaService.setReloj(relojEn(hoy, java.time.LocalTime.of(8, 44)));
+        TurnoSemanal turno = turno(4, false);
+        turno.setDia(diaSemana(hoy));
+        prepararPacienteYTurno(turno);
+        when(especialidadRepository.bloquearPorId(3L)).thenReturn(Optional.of(turno.getEspecialidad()));
+        when(reservaRepository.save(any(ReservaOrden.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        ReservaDTO response = reservaService.reservarOrden(sesionPaciente(), new ReservaRequest(18L, hoy));
+
+        assertEquals(hoy, response.fecha());
+        assertEquals(1, response.numeroEnTurno());
+    }
+
+    private java.time.Clock relojEn(LocalDate fecha, java.time.LocalTime hora) {
+        ZoneId zona = ZoneId.of("America/Montevideo");
+        return java.time.Clock.fixed(fecha.atTime(hora).atZone(zona).toInstant(), zona);
+    }
+
     private void prepararPacienteYTurno(TurnoSemanal turno) {
         when(usuarioRepository.findById(42L)).thenReturn(Optional.of(pacienteAutenticado()));
         when(reservaRepository.bloquearTurnoParaReserva(18L)).thenReturn(Optional.of(turno));

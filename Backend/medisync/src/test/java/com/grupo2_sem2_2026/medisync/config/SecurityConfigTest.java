@@ -44,7 +44,7 @@ import org.springframework.test.web.servlet.MockMvc;
  * {@code AuthServiceValidarSesionTest}.</p>
  */
 @WebMvcTest(controllers = RutaProtegidaController.class)
-@Import(WebSecurityConfig.class)
+@Import({WebSecurityConfig.class, RutaProtegidaController.class})
 class SecurityConfigTest {
 
     private static final String TOKEN = "jwt-de-prueba";

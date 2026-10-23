@@ -38,6 +38,21 @@ public interface ReservaRepository extends JpaRepository<ReservaOrden, Long> {
             @Param("fecha") LocalDate fecha
     );
 
+    /** CU 2.2: el paciente ya tiene una reserva no cancelada en ese turno y fecha. */
+    @Query("""
+            select case when count(r) > 0 then true else false end
+            from ReservaOrden r
+            where r.paciente.id = :pacienteId
+              and r.turno.id = :turnoId
+              and r.fecha = :fecha
+              and r.estado <> com.grupo2_sem2_2026.medisync.model.EstadoReserva.CANCELADO
+            """)
+    boolean existeReservaActivaDelPaciente(
+            @Param("pacienteId") Long pacienteId,
+            @Param("turnoId") Long turnoId,
+            @Param("fecha") LocalDate fecha
+    );
+
     @Query("""
             select coalesce(max(r.numero), 0)
             from ReservaOrden r

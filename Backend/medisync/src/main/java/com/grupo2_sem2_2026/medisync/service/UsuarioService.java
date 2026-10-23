@@ -33,6 +33,9 @@ import com.grupo2_sem2_2026.medisync.model.Usuario;
 import com.grupo2_sem2_2026.medisync.repository.EspecialidadRepository;
 import com.grupo2_sem2_2026.medisync.repository.UsuarioRepository;
 import jakarta.persistence.criteria.Predicate;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.dao.DataAccessException;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -44,6 +47,7 @@ import org.springframework.web.multipart.MultipartFile;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.UUID;
 import java.util.regex.Pattern;
 
 /**
@@ -53,6 +57,8 @@ import java.util.regex.Pattern;
  */
 @Service
 public class UsuarioService {
+
+    private static final Logger log = LoggerFactory.getLogger(UsuarioService.class);
 
     private static final Pattern CI_PATTERN = Pattern.compile("\\d{7,8}");
     private static final Pattern EMAIL_PATTERN = Pattern.compile("^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$");
@@ -141,35 +147,54 @@ public class UsuarioService {
 
     /**
      * RF-07 — CU 2.1 Registro de Paciente (crítico)
+     *
+     * <p>Transaccional con la fila del padrón bloqueada: serializa registros
+     * concurrentes de la misma cédula. La cuenta de Supabase se crea dentro de la
+     * transacción (con timeout, spring.http.clients.*) y el guardado local se hace
+     * con flush para detectar el fallo antes de devolver; si falla, la cuenta
+     * externa no puede revertirse con la anon key y se deja registrada en el log.</p>
      */
+    @Transactional
     public RegistroPacienteResponse registrarPaciente(RegistroPacienteRequest request) {
         if (request == null) {
             throw new DatosInvalidosException("Los datos de registro son obligatorios.");
         }
 
         String ci = request.cedula() == null ? null : request.cedula().trim();
-        String email = request.email() == null ? null : request.email().trim();
+        // Supabase Auth guarda el correo en minúsculas; se normaliza igual para no divergir
+        String email = request.email() == null ? null : request.email().trim().toLowerCase();
         String password = request.password();
         validarDatosRegistro(ci, email, password);
 
-        Paciente paciente = usuarioRepository.buscarPacientePorCi(ci)
+        Paciente paciente = usuarioRepository.bloquearPacientePorCiParaRegistro(ci)
                 .orElseThrow(() -> new PacienteInexistenteException(
                         "La cédula no corresponde a un paciente del padrón."
                 ));
         if (paciente.isRegistrado()) {
             throw new CuentaYaRegistradaException("El paciente ya tiene una cuenta registrada.");
         }
-        if (usuarioRepository.existsByEmail(email)) {
+        // Se verifica antes de crear la cuenta en Supabase: si el insert local fallara
+        // por el índice único de correo, la cuenta externa quedaría huérfana.
+        if (usuarioRepository.existsByEmailEnOtroUsuario(email, paciente.getId())) {
             throw new CuentaYaRegistradaException("El correo ya está asociado a una cuenta.");
         }
 
-        paciente.setAuthId(supabaseAuthIntegration.registrarCuenta(email, password));
-
+        UUID authId = supabaseAuthIntegration.registrarCuenta(email, password);
+        paciente.setAuthId(authId);
         paciente.setCorreo(email);
         paciente.setActivo(true);
         paciente.setRegistrado(true);
-        Paciente pacienteRegistrado = (Paciente) usuarioRepository.save(paciente);
+        Paciente pacienteRegistrado;
+        try {
+            pacienteRegistrado = (Paciente) usuarioRepository.saveAndFlush(paciente);
+        } catch (DataAccessException exception) {
+            log.error("Registro de paciente id={} no persistido; la cuenta de Supabase Auth {} "
+                    + "quedó creada y debe eliminarse a mano.", paciente.getId(), authId, exception);
+            throw exception;
+        }
         if (pacienteRegistrado == null || pacienteRegistrado.getId() == null) {
+            log.error("Registro de paciente id={} no persistido; la cuenta de Supabase Auth {} "
+                    + "quedó creada y debe eliminarse a mano.", paciente.getId(), authId);
             throw new IllegalStateException("No se pudo persistir el registro del paciente.");
         }
 
