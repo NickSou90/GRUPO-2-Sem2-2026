@@ -73,6 +73,14 @@ public interface UsuarioRepository extends JpaRepository<Usuario, Long>, JpaSpec
     @Query("select p from Paciente p where p.dni = :ci")
     Optional<Paciente> bloquearPacientePorCiParaRegistro(@Param("ci") String ci);
 
+    /**
+     * CU 5.2: busca un paciente por CI bloqueando su fila hasta el fin de la
+     * transacción, para serializar otorgamientos simultáneos de pase al mismo paciente.
+     */
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select p from Paciente p where p.dni = :ci")
+    Optional<Paciente> bloquearPacientePorCi(@Param("ci") String ci);
+
     /** Recupera los usuarios por el tipo de usuario definido en la tabla. */
     @Query("select u from Usuario u where u.tipo = :perfil")
     List<Usuario> buscarPorPerfil(@Param("perfil") Perfil perfil);
