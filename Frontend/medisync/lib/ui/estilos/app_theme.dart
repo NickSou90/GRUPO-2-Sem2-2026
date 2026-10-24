@@ -34,6 +34,8 @@ abstract final class AppTheme {
   static const anchoTarjetaModal = 580.0;
   static const anchoNavegacionExtendida = 800.0;
   static const anchoMovil = 600.0;
+  static const altoListaSeleccion = 240.0;
+  static const grosorBordeSeleccion = 2.0;
 
   // Sombras reutilizables
   static const sombraTarjeta = [
@@ -108,6 +110,9 @@ abstract final class AppTheme {
     color: textoSecundario,
     height: 1.3,
   );
+
+  static const textoErrorCampo = TextStyle(fontSize: 12, color: peligro);
+  static const indicadorObligatorio = TextStyle(color: peligro);
 
   static const tituloCargaMasiva = TextStyle(
     fontSize: 15,

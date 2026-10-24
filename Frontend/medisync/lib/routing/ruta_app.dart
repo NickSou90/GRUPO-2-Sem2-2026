@@ -1,22 +1,30 @@
 enum RutaApp {
   inicio('/'),
+
+  //paciente
   paciente('/paciente'),
-  medico('/medico'),
-  funcionario('/funcionario'),
   pacienteReservarOrden('/paciente/reservar-orden'),
   pacienteHistoriaClinica('/paciente/historia-clinica'),
   pacienteReservasVigentes('/paciente/reservas-vigentes'),
   pacientePerfil('/paciente/perfil'),
+
+  //funcionario
+  funcionario('/funcionario'),
   funcionarioAltaTurno('/funcionario/alta-turno'),
   funcionarioSuspenderTurno('/funcionario/suspender-turno'),
   funcionarioEmitirOrden('/funcionario/emitir-orden'),
   funcionarioNovedades('/funcionario/novedades'),
   funcionarioPerfil('/funcionario/perfil'),
+
+  //medico
+  medico('/medico'),
   medicoRegistrarConsulta('/medico/registrar-consulta'),
   medicoOtorgarPase('/medico/otorgar-pase'),
   medicoTurnos('/medico/turnos'),
   medicoNovedades('/medico/novedades'),
   medicoPerfil('/medico/perfil'),
+
+  //administrador
   administrador('/administrador'),
   adminAltaConsultorios('/administrador/alta-consultorios'),
   adminAltaEspecialidades('/administrador/alta-especialidades'),

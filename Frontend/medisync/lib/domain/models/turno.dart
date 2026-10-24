@@ -153,11 +153,7 @@ class Turno {
 /// resolver médico y especialidad a partir de sus IDs (el `TurnoDTO` viaja
 /// desnormalizado por ID).
 class Referencia {
-  const Referencia({
-    required this.id,
-    required this.texto,
-    this.especialidadId,
-  });
+  const Referencia({required this.id, required this.texto, this.especialidadId});
 
   final int id;
   final String texto;
@@ -192,9 +188,7 @@ class DatosFormularioAlta {
     final consultorios = _listaDe(json, 'consultorios', (c) {
       final ubicacion = c['ubicacion'] as String?;
       final numero = (c['numero'] as num).toInt();
-      final texto = ubicacion == null || ubicacion.isEmpty
-          ? 'Consultorio $numero'
-          : ubicacion;
+      final texto = ubicacion == null || ubicacion.isEmpty ? 'Consultorio $numero' : ubicacion;
       return Referencia(id: (c['id'] as num).toInt(), texto: texto);
     });
 
