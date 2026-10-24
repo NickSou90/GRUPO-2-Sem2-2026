@@ -15,6 +15,7 @@ import '../ui/administrador/novedades/novedades_admin_view.dart';
 import '../ui/compartidas/novedades/novedades_view_model.dart';
 import '../ui/compartidas/perfil/perfil_view.dart';
 import '../ui/componentes/pagina_contenido.dart';
+import '../ui/funcionario/alta_turno/alta_turno_view.dart';
 import '../ui/funcionario/componentes/navbar_funcionario.dart';
 import '../ui/funcionario/inicio/inicio_funcionario_view.dart';
 import '../ui/funcionario/novedades/novedades_funcionario_view.dart';
@@ -110,6 +111,7 @@ ShellRoute crearRutasFuncionario(NovedadesViewModel novedades) => ShellRoute(
         name: seccion.ruta.name,
         builder: (context, state) => switch (seccion) {
           SeccionFuncionario.inicio => const InicioFuncionarioView(),
+          SeccionFuncionario.altaTurno => const AltaTurnoView(),
           SeccionFuncionario.novedades => NovedadesFuncionarioView(
             modelo: novedades,
           ),
