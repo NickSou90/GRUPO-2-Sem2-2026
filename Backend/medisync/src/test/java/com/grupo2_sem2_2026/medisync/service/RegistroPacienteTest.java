@@ -46,11 +46,11 @@ class RegistroPacienteTest {
     @Test
     void registraPacienteDelPadronYDevuelveSusDatos() {
         Paciente paciente = pacienteEnPadron();
-        when(usuarioRepository.buscarPacientePorCi("11111111")).thenReturn(Optional.of(paciente));
-        when(usuarioRepository.existsByEmail("ana.perez@example.uy")).thenReturn(false);
+        when(usuarioRepository.bloquearPacientePorCiParaRegistro("11111111")).thenReturn(Optional.of(paciente));
+        when(usuarioRepository.existsByEmailEnOtroUsuario("ana.perez@example.uy", 42L)).thenReturn(false);
         when(supabaseAuthIntegration.registrarCuenta("ana.perez@example.uy", "Passw0rd!"))
                 .thenReturn(SUPABASE_USER_ID);
-        when(usuarioRepository.save(any(Paciente.class)))
+        when(usuarioRepository.saveAndFlush(any(Paciente.class)))
                 .thenAnswer(invocation -> invocation.getArgument(0));
 
         RegistroPacienteResponse response = usuarioService.registrarPaciente(
@@ -58,7 +58,7 @@ class RegistroPacienteTest {
         );
 
         ArgumentCaptor<Paciente> pacienteGuardado = ArgumentCaptor.forClass(Paciente.class);
-        verify(usuarioRepository).save(pacienteGuardado.capture());
+        verify(usuarioRepository).saveAndFlush(pacienteGuardado.capture());
         verify(supabaseAuthIntegration).registrarCuenta("ana.perez@example.uy", "Passw0rd!");
         assertTrue(pacienteGuardado.getValue().isActivo());
         assertTrue(pacienteGuardado.getValue().isRegistrado());
@@ -72,7 +72,7 @@ class RegistroPacienteTest {
 
     @Test
     void rechazaCiQueNoEstaEnElPadronAntesDeLlamarSupabase() {
-        when(usuarioRepository.buscarPacientePorCi("11111111")).thenReturn(Optional.empty());
+        when(usuarioRepository.bloquearPacientePorCiParaRegistro("11111111")).thenReturn(Optional.empty());
 
         assertThrows(PacienteInexistenteException.class, () -> usuarioService.registrarPaciente(
                 new RegistroPacienteRequest("11111111", "ana.perez@example.uy", "Passw0rd!")
@@ -84,8 +84,8 @@ class RegistroPacienteTest {
 
     @Test
     void rechazaCorreoConCuentaExistente() {
-        when(usuarioRepository.buscarPacientePorCi("11111111")).thenReturn(Optional.of(pacienteEnPadron()));
-        when(usuarioRepository.existsByEmail("ana.perez@example.uy")).thenReturn(true);
+        when(usuarioRepository.bloquearPacientePorCiParaRegistro("11111111")).thenReturn(Optional.of(pacienteEnPadron()));
+        when(usuarioRepository.existsByEmailEnOtroUsuario("ana.perez@example.uy", 42L)).thenReturn(true);
 
         assertThrows(CuentaYaRegistradaException.class, () -> usuarioService.registrarPaciente(
                 new RegistroPacienteRequest("11111111", "ana.perez@example.uy", "Passw0rd!")
@@ -99,7 +99,7 @@ class RegistroPacienteTest {
     void rechazaPacienteQueYaCompletoElRegistro() {
         Paciente paciente = pacienteEnPadron();
         paciente.setRegistrado(true);
-        when(usuarioRepository.buscarPacientePorCi("11111111")).thenReturn(Optional.of(paciente));
+        when(usuarioRepository.bloquearPacientePorCiParaRegistro("11111111")).thenReturn(Optional.of(paciente));
 
         assertThrows(CuentaYaRegistradaException.class, () -> usuarioService.registrarPaciente(
                 new RegistroPacienteRequest("11111111", "ana.perez@example.uy", "Passw0rd!")
@@ -111,8 +111,8 @@ class RegistroPacienteTest {
 
     @Test
     void noPersisteElRegistroLocalSiFallaSupabase() {
-        when(usuarioRepository.buscarPacientePorCi("11111111")).thenReturn(Optional.of(pacienteEnPadron()));
-        when(usuarioRepository.existsByEmail("ana.perez@example.uy")).thenReturn(false);
+        when(usuarioRepository.bloquearPacientePorCiParaRegistro("11111111")).thenReturn(Optional.of(pacienteEnPadron()));
+        when(usuarioRepository.existsByEmailEnOtroUsuario("ana.perez@example.uy", 42L)).thenReturn(false);
         doThrow(new FallaServicioAuthException("Falla de proveedor"))
                 .when(supabaseAuthIntegration)
                 .registrarCuenta("ana.perez@example.uy", "Passw0rd!");
@@ -184,18 +184,18 @@ class RegistroPacienteTest {
     @Test
     void normalizaCiYEmailAntesDeConsultarYGuardar() {
         Paciente paciente = pacienteEnPadron();
-        when(usuarioRepository.buscarPacientePorCi("11111111")).thenReturn(Optional.of(paciente));
-        when(usuarioRepository.existsByEmail("ana.perez@example.uy")).thenReturn(false);
+        when(usuarioRepository.bloquearPacientePorCiParaRegistro("11111111")).thenReturn(Optional.of(paciente));
+        when(usuarioRepository.existsByEmailEnOtroUsuario("ana.perez@example.uy", 42L)).thenReturn(false);
         when(supabaseAuthIntegration.registrarCuenta("ana.perez@example.uy", "Passw0rd!"))
                 .thenReturn(SUPABASE_USER_ID);
-        when(usuarioRepository.save(paciente)).thenReturn(paciente);
+        when(usuarioRepository.saveAndFlush(paciente)).thenReturn(paciente);
 
         RegistroPacienteResponse response = usuarioService.registrarPaciente(
-                new RegistroPacienteRequest(" 11111111 ", " ana.perez@example.uy ", "Passw0rd!")
+                new RegistroPacienteRequest(" 11111111 ", " Ana.Perez@Example.UY ", "Passw0rd!")
         );
 
-        verify(usuarioRepository).buscarPacientePorCi("11111111");
-        verify(usuarioRepository).existsByEmail("ana.perez@example.uy");
+        verify(usuarioRepository).bloquearPacientePorCiParaRegistro("11111111");
+        verify(usuarioRepository).existsByEmailEnOtroUsuario("ana.perez@example.uy", 42L);
         verify(supabaseAuthIntegration).registrarCuenta("ana.perez@example.uy", "Passw0rd!");
         assertEquals("ana.perez@example.uy", response.email());
     }
@@ -203,15 +203,34 @@ class RegistroPacienteTest {
     @Test
     void noGuardaSiElRepositorioNoDevuelvePacientePersistido() {
         Paciente paciente = pacienteEnPadron();
-        when(usuarioRepository.buscarPacientePorCi("11111111")).thenReturn(Optional.of(paciente));
-        when(usuarioRepository.existsByEmail("ana.perez@example.uy")).thenReturn(false);
+        when(usuarioRepository.bloquearPacientePorCiParaRegistro("11111111")).thenReturn(Optional.of(paciente));
+        when(usuarioRepository.existsByEmailEnOtroUsuario("ana.perez@example.uy", 42L)).thenReturn(false);
         when(supabaseAuthIntegration.registrarCuenta("ana.perez@example.uy", "Passw0rd!"))
                 .thenReturn(SUPABASE_USER_ID);
-        when(usuarioRepository.save(paciente)).thenReturn(null);
+        when(usuarioRepository.saveAndFlush(paciente)).thenReturn(null);
 
         assertThrows(IllegalStateException.class, () -> usuarioService.registrarPaciente(
                 new RegistroPacienteRequest("11111111", "ana.perez@example.uy", "Passw0rd!")
         ));
+    }
+
+    @Test
+    void registraConElMismoCorreoCargadoEnElPadronExcluyendoSuPropiaFila() {
+        Paciente paciente = pacienteEnPadron();
+        paciente.setCorreo("ana.perez@example.uy");
+        paciente.setActivo(true);
+        when(usuarioRepository.bloquearPacientePorCiParaRegistro("11111111")).thenReturn(Optional.of(paciente));
+        when(usuarioRepository.existsByEmailEnOtroUsuario("ana.perez@example.uy", 42L)).thenReturn(false);
+        when(supabaseAuthIntegration.registrarCuenta("ana.perez@example.uy", "Passw0rd!"))
+                .thenReturn(SUPABASE_USER_ID);
+        when(usuarioRepository.saveAndFlush(paciente)).thenReturn(paciente);
+
+        RegistroPacienteResponse response = usuarioService.registrarPaciente(
+                new RegistroPacienteRequest("11111111", "ana.perez@example.uy", "Passw0rd!")
+        );
+
+        assertEquals(42L, response.usuarioId());
+        verify(usuarioRepository, never()).existsByEmail(any());
     }
 
     private Paciente pacienteEnPadron() {

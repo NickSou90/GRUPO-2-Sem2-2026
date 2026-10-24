@@ -41,13 +41,16 @@ import java.util.Locale;
 import java.util.Map;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
+import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
+import org.springframework.web.HttpRequestMethodNotSupportedException;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
 
@@ -160,6 +163,25 @@ public class GlobalExceptionHandler {
         log.warn("{}: {}", e.getClass().getSimpleName(), e.getMessage());
         return problema(HttpStatus.BAD_REQUEST, "Solicitud inválida", slug(e.getClass()),
             "El cuerpo de la solicitud no es un JSON válido.", request);
+    }
+
+    /**
+     * 405 Método no permitido: la ruta existe pero no admite ese verbo (por
+     * ejemplo, GET sobre {@code /api/reservas}, que solo acepta POST). Sin este
+     * handler el catch-all lo convertía en un 500 con error en el log.
+     */
+    @ExceptionHandler(HttpRequestMethodNotSupportedException.class)
+    public ResponseEntity<ProblemDetail> metodoNoPermitido(HttpRequestMethodNotSupportedException e,
+            HttpServletRequest request) {
+        log.warn("{}: {}", e.getClass().getSimpleName(), e.getMessage());
+        ProblemDetail problema = problema(HttpStatus.METHOD_NOT_ALLOWED, "Método no permitido",
+            slug(e.getClass()), "El método " + e.getMethod() + " no está permitido para esta ruta.",
+            request);
+        ResponseEntity.BodyBuilder respuesta = ResponseEntity.status(HttpStatus.METHOD_NOT_ALLOWED);
+        if (e.getSupportedHttpMethods() != null) {
+            respuesta.allow(e.getSupportedHttpMethods().toArray(HttpMethod[]::new));
+        }
+        return respuesta.body(problema);
     }
 
     /** 401 No autorizado: credenciales/token inválidos o reglas finas de acceso. */

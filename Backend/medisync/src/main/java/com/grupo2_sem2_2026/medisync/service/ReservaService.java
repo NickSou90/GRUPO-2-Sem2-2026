@@ -10,6 +10,7 @@ import com.grupo2_sem2_2026.medisync.dto.SesionDTO;
 import com.grupo2_sem2_2026.medisync.exception.AccesoNoAutorizadoException;
 import com.grupo2_sem2_2026.medisync.exception.CancelacionFueraDePlazoException;
 import com.grupo2_sem2_2026.medisync.exception.CapacidadTurnoAgotadaException;
+import com.grupo2_sem2_2026.medisync.exception.ConsultaInexistenteException;
 import com.grupo2_sem2_2026.medisync.exception.DatosInvalidosException;
 import com.grupo2_sem2_2026.medisync.exception.EspecialidadInexistenteException;
 import com.grupo2_sem2_2026.medisync.exception.PaseRequeridoException;
@@ -18,27 +19,34 @@ import com.grupo2_sem2_2026.medisync.exception.ReservaNoPermitidaException;
 import com.grupo2_sem2_2026.medisync.exception.ReservaInexistenteException;
 import com.grupo2_sem2_2026.medisync.exception.TurnoInexistenteException;
 import com.grupo2_sem2_2026.medisync.exception.VigenciaPaseInvalidaException;
+import com.grupo2_sem2_2026.medisync.model.Consulta;
 import com.grupo2_sem2_2026.medisync.model.DiaSemana;
 import com.grupo2_sem2_2026.medisync.model.Especialidad;
 import com.grupo2_sem2_2026.medisync.model.EstadoPase;
 import com.grupo2_sem2_2026.medisync.model.EstadoReserva;
 import com.grupo2_sem2_2026.medisync.model.EstadoTurno;
+import com.grupo2_sem2_2026.medisync.model.Medico;
 import com.grupo2_sem2_2026.medisync.model.Paciente;
 import com.grupo2_sem2_2026.medisync.model.Pase;
 import com.grupo2_sem2_2026.medisync.model.Perfil;
 import com.grupo2_sem2_2026.medisync.model.ReservaOrden;
 import com.grupo2_sem2_2026.medisync.model.TurnoSemanal;
 import com.grupo2_sem2_2026.medisync.model.Usuario;
+import com.grupo2_sem2_2026.medisync.repository.ConsultaRepository;
 import com.grupo2_sem2_2026.medisync.repository.PaseRepository;
 import com.grupo2_sem2_2026.medisync.repository.ReservaRepository;
 import com.grupo2_sem2_2026.medisync.repository.EspecialidadRepository;
 import com.grupo2_sem2_2026.medisync.repository.UsuarioRepository;
 import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Clock;
+import java.time.Duration;
 import java.time.LocalDate;
+import java.time.LocalTime;
 import java.time.ZoneId;
 
 /**
@@ -55,17 +63,29 @@ public class ReservaService {
     private final ReservaRepository reservaRepository;
     private final PaseRepository paseRepository;
     private final EspecialidadRepository especialidadRepository;
+    private final ConsultaRepository consultaRepository;
+    private final NotificacionService notificacionService;
+
+    /** Reloj de "ahora" en Montevideo; reemplazable solo desde los tests. */
+    private Clock reloj = Clock.system(ZONA_MONTEVIDEO);
+
+    /** RN-06: anticipación mínima con la que el paciente debe presentarse en ventanilla. */
+    private static final Duration ANTICIPACION_PRESENTACION = Duration.ofMinutes(15);
 
     public ReservaService(
             UsuarioRepository usuarioRepository,
             ReservaRepository reservaRepository,
             PaseRepository paseRepository,
-            EspecialidadRepository especialidadRepository
+            EspecialidadRepository especialidadRepository,
+            ConsultaRepository consultaRepository,
+            NotificacionService notificacionService
     ) {
         this.usuarioRepository = usuarioRepository;
         this.reservaRepository = reservaRepository;
         this.paseRepository = paseRepository;
         this.especialidadRepository = especialidadRepository;
+        this.consultaRepository = consultaRepository;
+        this.notificacionService = notificacionService;
     }
 
     /**
@@ -80,6 +100,10 @@ public class ReservaService {
      *
      * RN-14: al reservar, el pase pasa a estado EN_USO.
      */
+    void setReloj(Clock reloj) {
+        this.reloj = reloj;
+    }
+
     @Transactional
     public ReservaDTO reservarOrden(SesionDTO sesion, ReservaRequest request) {
         if (request == null || request.turnoId() == null || request.fecha() == null) {
@@ -114,6 +138,10 @@ public class ReservaService {
                         "La especialidad del turno ya no existe."
                 ));
         turno.setEspecialidad(especialidad);
+
+        if (reservaRepository.existeReservaActivaDelPaciente(paciente.getId(), turno.getId(), request.fecha())) {
+            throw new ReservaNoPermitidaException("Ya tiene una reserva para ese turno en esa fecha.");
+        }
 
         long reservasActivas = reservaRepository.contarReservasActivas(turno.getId(), request.fecha());
         if (reservasActivas >= turno.getCantidadCupos()) {
@@ -151,7 +179,15 @@ public class ReservaService {
     }
 
     private void validarDisponibilidad(TurnoSemanal turno, LocalDate fecha) {
-        LocalDate hoy = LocalDate.now(ZONA_MONTEVIDEO);
+        LocalDate hoy = LocalDate.now(reloj);
+        // RN-06: para el turno de hoy solo se reserva si todavía se llega a ventanilla
+        // con la anticipación mínima; después la orden ya no podría emitirse.
+        if (fecha.equals(hoy) && !LocalTime.now(reloj)
+                .isBefore(turno.getHoraInicio().minus(ANTICIPACION_PRESENTACION))) {
+            throw new TurnoInexistenteException(
+                    "El turno de hoy ya no admite reservas: no queda tiempo para presentarse en ventanilla."
+            );
+        }
         boolean suspendidoSinFechaDeVigencia = turno.getEstadoTurno() != EstadoTurno.HABILITADO
                 && turno.getFechaSuspension() == null;
         if (fecha.isBefore(hoy)
@@ -216,17 +252,95 @@ public class ReservaService {
         throw new UnsupportedOperationException("Sprint 1 — RF-11");
     }
 
+    /** RN-01: vigencia máxima de un pase. */
+    private static final int VIGENCIA_MAXIMA_PASE_DIAS = 365;
+
     /**
      * RF-17 — CU 5.2 Otorgar Pase (crítico): otorga un pase a otra especialidad
-     * o renueva el de la propia (sprint 2).
+     * o renueva el de la propia. Si el paciente ya tiene un pase habilitado y
+     * vigente para esa especialidad se renueva (nueva fecha de vencimiento) en
+     * lugar de crear un segundo; si no, se crea uno anclado a la consulta más
+     * reciente del paciente con el médico que aún no originó un pase.
      *
      * @throws VigenciaPaseInvalidaException RN-01 — vencimiento obligatorio, máx. 365 días
      * @throws PacienteInexistenteException  Flujo Alt. 2 — cédula sin paciente asociado
+     * @throws DatosInvalidosException       Flujo Alt. 1 — datos faltantes o especialidad inexistente
+     * @throws ConsultaInexistenteException  el paciente no tiene consulta con el médico para anclar el pase
      */
+    @Transactional
     public PaseDTO otorgarPase(SesionDTO sesion, OtorgarPaseRequest request)
             throws DatosInvalidosException, PacienteInexistenteException,
                    EspecialidadInexistenteException, VigenciaPaseInvalidaException {
-        throw new UnsupportedOperationException("Sprint 2 — CU 5.2 Otorgar Pase (RF-17)");
+        Medico medico = medicoDeLaSesion(sesion);
+        if (request == null || request.cedulaPaciente() == null || request.cedulaPaciente().isBlank()
+                || request.especialidadId() == null) {
+            throw new DatosInvalidosException("La cédula del paciente y la especialidad son obligatorias.");
+        }
+
+        Paciente paciente = usuarioRepository.bloquearPacientePorCi(request.cedulaPaciente().trim())
+                .filter(Paciente::isActivo)
+                .orElseThrow(() -> new PacienteInexistenteException(
+                        "No se pudo validar la cédula de identidad del paciente."
+                ));
+        Especialidad especialidad = especialidadRepository.findById(request.especialidadId())
+                .orElseThrow(() -> new DatosInvalidosException("La especialidad indicada no existe."));
+        LocalDate hoy = LocalDate.now(reloj);
+        validarVencimiento(request.fechaVencimiento(), hoy);
+
+        Pase pase = paseRepository.buscarPaseHabilitado(paciente.getId(), especialidad.getId(), hoy)
+                .orElse(null);
+        if (pase == null) {
+            Consulta consulta = consultaRepository
+                    .buscarSinPaseDelMedico(paciente.getId(), medico.getId(), PageRequest.of(0, 1))
+                    .stream().findFirst()
+                    .orElseThrow(() -> new ConsultaInexistenteException(
+                            "Para otorgar un pase el paciente debe tener una consulta registrada con usted."
+                    ));
+            pase = new Pase();
+            pase.setPaciente(paciente);
+            pase.setEspecialidad(especialidad);
+            pase.setConsulta(consulta);
+            pase.setEstado(EstadoPase.HABILITADO);
+        }
+        pase.setFechaValidez(request.fechaVencimiento());
+        Pase guardado = paseRepository.save(pase);
+
+        notificacionService.notificarPaseOtorgado(paciente.getId(), guardado.getId());
+        return new PaseDTO(guardado.getId(), paciente.getId(), especialidad.getId(),
+                guardado.getFechaValidez(), guardado.getEstado());
+    }
+
+    /** RN-01: la fecha es obligatoria, no puede ser pasada ni superar los 365 días desde hoy. */
+    private void validarVencimiento(LocalDate fechaVencimiento, LocalDate hoy) {
+        if (fechaVencimiento == null) {
+            throw new VigenciaPaseInvalidaException("La fecha de vencimiento del pase es obligatoria.");
+        }
+        if (fechaVencimiento.isBefore(hoy)) {
+            throw new VigenciaPaseInvalidaException("La fecha de vencimiento no puede ser anterior a hoy.");
+        }
+        if (fechaVencimiento.isAfter(hoy.plusDays(VIGENCIA_MAXIMA_PASE_DIAS))) {
+            throw new VigenciaPaseInvalidaException(
+                    "La fecha de vencimiento no puede superar los " + VIGENCIA_MAXIMA_PASE_DIAS + " días."
+            );
+        }
+    }
+
+    private Medico medicoDeLaSesion(SesionDTO sesion) {
+        if (sesion == null || sesion.perfil() != Perfil.MEDICO) {
+            throw new AccesoNoAutorizadoException("Solo un médico autenticado puede otorgar pases.");
+        }
+        Long medicoId;
+        try {
+            medicoId = Long.valueOf(sesion.usuarioId());
+        } catch (NumberFormatException exception) {
+            throw new AccesoNoAutorizadoException("La sesión no identifica un médico válido.");
+        }
+        Usuario usuario = usuarioRepository.findById(medicoId)
+                .orElseThrow(() -> new AccesoNoAutorizadoException("La sesión no identifica un médico válido."));
+        if (!(usuario instanceof Medico medico) || !medico.isActivo()) {
+            throw new AccesoNoAutorizadoException("La sesión no corresponde a un médico activo.");
+        }
+        return medico;
     }
 
     /**

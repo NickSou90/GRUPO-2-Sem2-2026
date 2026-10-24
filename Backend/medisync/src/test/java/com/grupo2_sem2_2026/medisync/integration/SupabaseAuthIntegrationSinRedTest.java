@@ -15,6 +15,7 @@ import com.grupo2_sem2_2026.medisync.config.SupabaseJwtConfig;
 import com.grupo2_sem2_2026.medisync.dto.SesionDTO;
 import com.grupo2_sem2_2026.medisync.exception.CredencialesInvalidasException;
 import com.grupo2_sem2_2026.medisync.exception.CuentaNoActivadaException;
+import com.grupo2_sem2_2026.medisync.exception.CuentaYaRegistradaException;
 import com.grupo2_sem2_2026.medisync.exception.FallaServicioAuthException;
 import com.nimbusds.jose.JOSEException;
 import com.nimbusds.jose.JWSAlgorithm;
@@ -227,6 +228,67 @@ class SupabaseAuthIntegrationSinRedTest {
         supabase.expect(requestTo(EMISOR + "/logout?scope=local")).andRespond(withServerError());
 
         assertThrows(FallaServicioAuthException.class, () -> integracion.cerrarSesion("access-jwt"));
+    }
+
+    @Test
+    void registrarCuentaConConfirmacionDeCorreoDevuelveElIdDeLaRaiz() {
+        supabase.expect(requestTo(EMISOR + "/signup"))
+                .andExpect(method(HttpMethod.POST))
+                .andExpect(header("apikey", "anon-key"))
+                .andRespond(withSuccess("""
+                        {"id":"%s","email":"ana@example.uy","confirmation_sent_at":"2026-10-23T00:00:00Z"}
+                        """.formatted(SUB), MediaType.APPLICATION_JSON));
+
+        assertThat(integracion.registrarCuenta("ana@example.uy", "Clave-2026"))
+                .hasToString(SUB);
+        supabase.verify();
+    }
+
+    @Test
+    void registrarCuentaSinConfirmacionDeCorreoDevuelveElIdDelUsuarioDeLaSesion() {
+        supabase.expect(requestTo(EMISOR + "/signup"))
+                .andRespond(withSuccess("""
+                        {"access_token":"access-jwt","refresh_token":"refresh-token","token_type":"bearer",
+                         "user":{"id":"%s","email":"ana@example.uy"}}
+                        """.formatted(SUB), MediaType.APPLICATION_JSON));
+
+        assertThat(integracion.registrarCuenta("ana@example.uy", "Clave-2026"))
+                .hasToString(SUB);
+    }
+
+    @Test
+    void registrarCuentaConCorreoExistenteEnSupabaseLanzaCuentaYaRegistrada() {
+        supabase.expect(requestTo(EMISOR + "/signup"))
+                .andRespond(withStatus(HttpStatus.UNPROCESSABLE_CONTENT)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .body("""
+                                {"code":422,"error_code":"user_already_exists","msg":"User already registered"}
+                                """));
+
+        assertThrows(CuentaYaRegistradaException.class,
+                () -> integracion.registrarCuenta("ana@example.uy", "Clave-2026"));
+    }
+
+    @Test
+    void registrarCuentaConContrasenaRechazadaLanzaFallaDelServicio() {
+        supabase.expect(requestTo(EMISOR + "/signup"))
+                .andRespond(withStatus(HttpStatus.UNPROCESSABLE_CONTENT)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .body("""
+                                {"code":422,"error_code":"weak_password","msg":"Password should be at least 6 characters"}
+                                """));
+
+        assertThrows(FallaServicioAuthException.class,
+                () -> integracion.registrarCuenta("ana@example.uy", "123"));
+    }
+
+    @Test
+    void registrarCuentaSinIdEnLaRespuestaLanzaFallaDelServicio() {
+        supabase.expect(requestTo(EMISOR + "/signup"))
+                .andRespond(withSuccess("{}", MediaType.APPLICATION_JSON));
+
+        assertThrows(FallaServicioAuthException.class,
+                () -> integracion.registrarCuenta("ana@example.uy", "Clave-2026"));
     }
 
     private static String firmar(RSAKey clave, String emisor, String audiencia, Instant vencimiento)

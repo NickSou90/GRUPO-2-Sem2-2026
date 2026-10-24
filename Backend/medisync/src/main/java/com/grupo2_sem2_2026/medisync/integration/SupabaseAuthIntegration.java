@@ -3,7 +3,10 @@ package com.grupo2_sem2_2026.medisync.integration;
 import com.grupo2_sem2_2026.medisync.dto.SesionDTO;
 import com.grupo2_sem2_2026.medisync.exception.CredencialesInvalidasException;
 import com.grupo2_sem2_2026.medisync.exception.CuentaNoActivadaException;
+import com.grupo2_sem2_2026.medisync.exception.CuentaYaRegistradaException;
 import com.grupo2_sem2_2026.medisync.exception.FallaServicioAuthException;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.http.MediaType;
@@ -26,6 +29,8 @@ import java.util.UUID;
  */
 @Component
 public class SupabaseAuthIntegration {
+
+    private static final Logger log = LoggerFactory.getLogger(SupabaseAuthIntegration.class);
 
     /** Lectura del cuerpo de error de Supabase Auth (inmutable y thread-safe). */
     private static final ObjectMapper JSON_MAPPER = new ObjectMapper();
@@ -126,13 +131,16 @@ public class SupabaseAuthIntegration {
     /**
      * Soporte RF-07 — CU 2.1 Registro de Paciente: crea la cuenta en Supabase
      * con el correo y la contraseña definidos por el paciente.
+     *
+     * <p>Supabase responde con el usuario en la raíz si exige confirmar el
+     * correo, o con una sesión que lo trae en {@code user} si la confirmación
+     * está desactivada; se aceptan ambas formas.</p>
+     *
+     * @throws CuentaYaRegistradaException el correo ya tiene cuenta en Supabase Auth
+     * @throws FallaServicioAuthException  Supabase no responde o responde de forma inesperada
      */
     public UUID registrarCuenta(String email, String password) {
-        if (supabaseUrl.isBlank() || supabaseAnonKey.isBlank()) {
-            throw new FallaServicioAuthException(
-                    "La integración con Supabase Auth no está configurada."
-            );
-        }
+        verificarConfiguracion();
 
         Map<String, Object> response;
         try {
@@ -144,10 +152,7 @@ public class SupabaseAuthIntegration {
                     .retrieve()
                     .body(new ParameterizedTypeReference<>() {});
         } catch (RestClientResponseException exception) {
-            throw new FallaServicioAuthException(
-                    "Supabase Auth rechazó la creación de la cuenta (HTTP "
-                            + exception.getStatusCode().value() + ")."
-            );
+            throw traducirErrorDeRegistro(exception);
         } catch (RestClientException exception) {
             throw new FallaServicioAuthException(
                     "No fue posible comunicarse con Supabase Auth."
@@ -155,6 +160,9 @@ public class SupabaseAuthIntegration {
         }
 
         Object userId = response == null ? null : response.get("id");
+        if (userId == null && response != null && response.get("user") instanceof Map<?, ?> usuario) {
+            userId = usuario.get("id");
+        }
         if (!(userId instanceof String userIdString) || userIdString.isBlank()) {
             throw new FallaServicioAuthException(
                     "Supabase Auth no devolvió el identificador de la cuenta."
@@ -167,6 +175,30 @@ public class SupabaseAuthIntegration {
                     "Supabase Auth devolvió un identificador de cuenta inválido."
             );
         }
+    }
+
+    private RuntimeException traducirErrorDeRegistro(RestClientResponseException exception) {
+        String codigo = "";
+        String mensaje = "";
+        try {
+            JsonNode cuerpo = JSON_MAPPER.readTree(exception.getResponseBodyAsString());
+            codigo = cuerpo.path("error_code").stringValue("");
+            mensaje = cuerpo.path("msg").stringValue("");
+        } catch (JacksonException cuerpoIlegible) {
+            // sin cuerpo legible se informa como falla del servicio
+        }
+        if ("user_already_exists".equals(codigo) || "email_exists".equals(codigo)) {
+            return new CuentaYaRegistradaException("El correo ya está asociado a una cuenta.");
+        }
+        // El motivo no llega al cliente (RNF-09) pero sí al log: sin él no se distingue un
+        // correo rechazado (email_address_invalid) de un límite de envío
+        // (over_email_send_rate_limit) o de una contraseña débil (weak_password).
+        log.warn("Supabase Auth rechazó el alta: HTTP {} error_code={} msg={}",
+                exception.getStatusCode().value(), codigo, mensaje);
+        return new FallaServicioAuthException(
+                "Supabase Auth rechazó la creación de la cuenta (HTTP "
+                        + exception.getStatusCode().value() + ")."
+        );
     }
 
     private URI signupUri() {

@@ -22,6 +22,11 @@ public interface ReservaRepository extends JpaRepository<ReservaOrden, Long> {
     @Query("select t from TurnoSemanal t where t.id = :turnoId")
     Optional<TurnoSemanal> bloquearTurnoParaReserva(@Param("turnoId") Long turnoId);
 
+    /** CU 5.1: bloquea la reserva para que dos registros simultáneos no dupliquen su consulta. */
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select r from ReservaOrden r where r.id = :reservaId")
+    Optional<ReservaOrden> bloquearReservaParaConsulta(@Param("reservaId") Long reservaId);
+
     /**
      * QUERY method day-0 (JPA derive). Consumen: CU 2.2 (P4) y CU 5.2 (P4) —
      * cupo disponible: reservas activas (estado RESERVADO) del turno en la fecha.
@@ -34,6 +39,21 @@ public interface ReservaRepository extends JpaRepository<ReservaOrden, Long> {
               and r.estado = com.grupo2_sem2_2026.medisync.model.EstadoReserva.RESERVADO
             """)
     long contarReservasActivas(
+            @Param("turnoId") Long turnoId,
+            @Param("fecha") LocalDate fecha
+    );
+
+    /** CU 2.2: el paciente ya tiene una reserva no cancelada en ese turno y fecha. */
+    @Query("""
+            select case when count(r) > 0 then true else false end
+            from ReservaOrden r
+            where r.paciente.id = :pacienteId
+              and r.turno.id = :turnoId
+              and r.fecha = :fecha
+              and r.estado <> com.grupo2_sem2_2026.medisync.model.EstadoReserva.CANCELADO
+            """)
+    boolean existeReservaActivaDelPaciente(
+            @Param("pacienteId") Long pacienteId,
             @Param("turnoId") Long turnoId,
             @Param("fecha") LocalDate fecha
     );
