@@ -3,6 +3,7 @@ package com.grupo2_sem2_2026.medisync.global;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -132,5 +133,16 @@ class GlobalExceptionHandlerTest {
             .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
             .andExpect(jsonPath("$.type").value(PREFIJO_TYPE + "no-resource-found"))
             .andExpect(jsonPath("$.title").value("Recurso no encontrado"));
+    }
+
+    @Test
+    void verboNoPermitidoDa405No500() throws Exception {
+        // /api/test/validacion solo acepta POST
+        mockMvc.perform(get("/api/test/validacion"))
+            .andExpect(status().isMethodNotAllowed())
+            .andExpect(header().string("Allow", "POST"))
+            .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
+            .andExpect(jsonPath("$.type").value(PREFIJO_TYPE + "http-request-method-not-supported"))
+            .andExpect(jsonPath("$.title").value("Método no permitido"));
     }
 }
