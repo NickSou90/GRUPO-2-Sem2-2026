@@ -1,0 +1,74 @@
+// ignore_for_file: constant_identifier_names
+//
+// Reserva de orden (CU 2.2). Contrato del backend `ReservaDTO` mergeado en
+// `main` (ReservaController, PR #18): el estado viaja con nombres EXACTOS.
+// `EstadoReserva` backend: {RESERVADO, CANCELADO, EMITIDO} — las etiquetas de
+// presentación («Confirmada»...) se exponen vía `etiqueta`. Mapeo único.
+class Reserva {
+  const Reserva({
+    required this.id,
+    required this.turnoId,
+    required this.fecha,
+    required this.numeroEnTurno,
+    required this.estado,
+    this.medicoId,
+    this.especialidadId,
+    this.pacienteId,
+  });
+
+  final int id; // `ReservaDTO.id` (Long) — es el «Código» del ticket
+  final int turnoId;
+  final DateTime fecha; // `LocalDate` `yyyy-MM-dd` en transporte
+  final int numeroEnTurno; // asignado por el backend (correlativo turno+fecha)
+  final EstadoReserva estado;
+  final int? medicoId;
+  final int? especialidadId;
+  final int? pacienteId;
+
+  factory Reserva.fromJson(Map<String, Object?> json) {
+    return Reserva(
+      id: (json['id']! as num).toInt(),
+      turnoId: (json['turnoId']! as num).toInt(),
+      fecha: DateTime.parse(json['fecha']! as String),
+      numeroEnTurno: (json['numeroEnTurno']! as num).toInt(),
+      estado: EstadoReserva.desdeJson(json['estado']! as String),
+      medicoId: _intOpcional(json['medicoId']),
+      especialidadId: _intOpcional(json['especialidadId']),
+      pacienteId: _intOpcional(json['pacienteId']),
+    );
+  }
+
+  static int? _intOpcional(Object? valor) =>
+      valor == null ? null : (valor as num).toInt();
+}
+
+enum EstadoReserva {
+  RESERVADO('Confirmada'),
+  CANCELADO('Cancelada'),
+  EMITIDO('Emitida');
+
+  const EstadoReserva(this.etiqueta);
+  final String etiqueta; // presentación es-UY (badge del mock); transporte = name
+
+  static EstadoReserva desdeJson(String valor) => switch (valor) {
+        'RESERVADO' => RESERVADO,
+        'CANCELADO' => CANCELADO,
+        'EMITIDO' => EMITIDO,
+        _ => throw ArgumentError('EstadoReserva no reconocido: $valor'),
+      };
+}
+
+/// Datos del paciente para el bloque «Datos del Paciente» del ticket.
+/// El `ReservaDTO` NO los trae; los provee el repo (demo en la fase visual,
+/// sesión real cuando exista el CU 1.1). Null → la sección no se muestra.
+class DatosPacienteReserva {
+  const DatosPacienteReserva({
+    required this.nombre,
+    required this.cedula,
+    required this.correo,
+  });
+
+  final String nombre;
+  final String cedula;
+  final String correo;
+}
