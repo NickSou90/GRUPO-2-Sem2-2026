@@ -21,6 +21,7 @@ import '../ui/funcionario/novedades/novedades_funcionario_view.dart';
 import '../ui/medico/componentes/navbar_medico.dart';
 import '../ui/medico/inicio/inicio_medico_view.dart';
 import '../ui/medico/novedades/novedades_medico_view.dart';
+import '../ui/medico/otorgar_pase/otorgar_pase_view.dart';
 import '../ui/medico/registrar_consulta_medica/registrar_consulta_medica_view.dart';
 import '../ui/medico/turnos/listado_turnos_view.dart';
 import '../ui/paciente/componentes/navbar_paciente.dart';
@@ -140,10 +141,10 @@ ShellRoute crearRutasMedico(NovedadesViewModel novedades) => ShellRoute(
           SeccionMedico.inicio => const InicioMedicoView(),
           SeccionMedico.registrarConsulta =>
             const RegistrarConsultaMedicaView(),
+          SeccionMedico.otorgarPase => const OtorgarPaseView(),
           SeccionMedico.turnos => const ListadoTurnosView(),
           SeccionMedico.novedades => NovedadesMedicoView(modelo: novedades),
           SeccionMedico.perfil => const PerfilView(),
-          _ => PaginaProvisional(titulo: seccion.texto),
         },
       ),
   ],
