@@ -26,8 +26,10 @@ import '../ui/medico/otorgar_pase/otorgar_pase_view.dart';
 import '../ui/medico/registrar_consulta_medica/registrar_consulta_medica_view.dart';
 import '../ui/medico/turnos/listado_turnos_view.dart';
 import '../ui/paciente/componentes/navbar_paciente.dart';
+import '../ui/paciente/confirmacion_reserva/confirmacion_reserva_view.dart';
 import '../ui/paciente/inicio/inicio_paciente_view.dart';
 import '../ui/paciente/reservar_orden/reservar_orden_view.dart';
+import '../ui/paciente/reservar_orden/reservar_orden_view_model.dart';
 import 'ruta_app.dart';
 
 ShellRoute crearRutasAdmin(NovedadesViewModel novedades) => ShellRoute(
@@ -98,13 +100,15 @@ ShellRoute crearRutasPaciente(NovedadesViewModel novedades) => ShellRoute(
         },
       ),
     // Confirmación de reserva (CU 2.2): llega desde la V2 con el paquete
-    // `DatosConfirmacionReserva` como `extra`. FASE VISUAL: placeholder
-    // provisional hasta construir la página del mock-up de confirmación.
+    // `DatosConfirmacionReserva` como `extra`; sin datos (deep-link)
+    // la vista misma muestra el aviso y el botón de volver.
     GoRoute(
       path: RutaApp.pacienteReservaConfirmada.path,
       name: RutaApp.pacienteReservaConfirmada.name,
-      builder: (context, state) => const PaginaProvisional(
-        titulo: 'Reserva confirmada',
+      builder: (context, state) => ConfirmacionReservaView(
+        datos: state.extra is DatosConfirmacionReserva
+            ? state.extra! as DatosConfirmacionReserva
+            : null,
       ),
     ),
   ],
