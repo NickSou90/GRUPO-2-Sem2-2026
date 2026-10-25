@@ -1,0 +1,348 @@
+// Widget tests de «Reservar Orden V2» (CU 2.2 fase visual) — plan §10 M3:
+// cascada con visibilidad de secciones, textos exactos del mock, orden de
+// médicos por próximo disponible, selección única, banner sin selección con
+// CERO llamadas al repo, 409 demo → `mensajeDeBackend` + refresco de
+// horarios sin perder la selección, y éxito → navegación capturada con el
+// paquete `DatosConfirmacionReserva` como `extra`.
+//
+// El reloj del mock queda fijo en el mismo instante del test del repo
+// (lunes 26/10/2026 08:00): todas las expectations de fechas son
+// deterministas. Seed Terapia: turno-1 (Dr. Orlando Fernández, miércoles
+// 09:00–12:00, cap. 12, consultorio 3, una reserva demo 28/10 10:30) y
+// turno-4 (Dr. Felipe Benítez, jueves 08:00–12:00, cap. 16, consultorio 2).
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
+import 'package:medisync/data/repositories/datos_demo_reserva.dart';
+import 'package:medisync/data/repositories/reserva_repo.dart';
+import 'package:medisync/data/repositories/reserva_repo_mock.dart';
+import 'package:medisync/data/services/api_error.dart';
+import 'package:medisync/domain/models/disponibilidad.dart';
+import 'package:medisync/domain/models/reserva.dart';
+import 'package:medisync/routing/ruta_app.dart';
+import 'package:medisync/ui/paciente/reservar_orden/componentes/especialidad_selector.dart';
+import 'package:medisync/ui/paciente/reservar_orden/reservar_orden_view.dart';
+import 'package:medisync/ui/paciente/reservar_orden/reservar_orden_view_model.dart';
+
+/// Envoltorio del mock que registra llamadas y puede forzar un error
+/// tipado en la confirmación — patrón de fake inyectado como `AltaTurnoView`.
+class ReservaRepoFalso implements ReservaRepo {
+  ReservaRepoFalso({DateTime? instante})
+      : _interior = ReservaRepoMock(
+          ahora: () => instante ?? DateTime(2026, 10, 26, 8),
+        );
+
+  final ReservaRepo _interior;
+  int llamadasConfirmar = 0;
+  int llamadasHorarios = 0;
+
+  /// Error tipado a lanzar en el próximo `confirmarReserva` (null → demo).
+  ApiError? errorAForzar;
+
+  @override
+  Future<CatalogoReserva> cargarCatalogo() => _interior.cargarCatalogo();
+
+  @override
+  Future<List<TurnoReservable>> listarTurnosHabilitados() =>
+      _interior.listarTurnosHabilitados();
+
+  @override
+  Future<List<DiaDisponible>> horariosDeTurno(TurnoReservable turno) async {
+    llamadasHorarios += 1;
+    return _interior.horariosDeTurno(turno);
+  }
+
+  @override
+  Future<Reserva> confirmarReserva(
+      {required int turnoId, required DateTime fecha}) async {
+    llamadasConfirmar += 1;
+    final error = errorAForzar;
+    if (error != null) throw error;
+    return _interior.confirmarReserva(turnoId: turnoId, fecha: fecha);
+  }
+
+  @override
+  Future<DatosPacienteReserva?> datosDelPaciente() =>
+      _interior.datosDelPaciente();
+}
+
+/// Router mínimo que hospeda la vista con el repo falso y captura la
+/// navegación al destino de confirmación (`pushNamed` con `extra`).
+class _Harness extends StatelessWidget {
+  const _Harness({required this.repo, required this.registro});
+
+  final ReservaRepoFalso repo;
+  final Map<String, Object?> registro;
+
+  @override
+  Widget build(BuildContext context) {
+    final router = GoRouter(
+      initialLocation: '/',
+      routes: [
+        GoRoute(
+          path: '/',
+          name: 'formulario',
+          builder: (context, state) => ReservarOrdenView(repositorio: repo),
+        ),
+        GoRoute(
+          path: RutaApp.pacienteReservaConfirmada.path,
+          name: RutaApp.pacienteReservaConfirmada.name,
+          pageBuilder: (context, state) => NoTransitionPage<void>(
+            key: state.pageKey,
+            child: Builder(
+              builder: (context) {
+                registro['destino'] = GoRouterState.of(context).uri.path;
+                registro['extra'] = state.extra;
+                return const Text('Destino de confirmación');
+              },
+            ),
+          ),
+        ),
+      ],
+    );
+    return MaterialApp.router(routerConfig: router);
+  }
+}
+
+/// Pantalla hospedada en un router con la vista real y el repo falso.
+Future<void> _pumpFormulario(
+  WidgetTester tester,
+  ReservaRepoFalso repo, {
+  Size tamano = const Size(800, 1200),
+  Map<String, Object?>? registro,
+}) async {
+  await tester.binding.setSurfaceSize(tamano);
+  addTearDown(() => tester.binding.setSurfaceSize(null));
+  await tester.pumpWidget(
+    _Harness(repo: repo, registro: registro ?? <String, Object?>{}),
+  );
+  await tester.pumpAndSettle();
+}
+
+/// Elige especialidad en el dropdown y espera el cálculo de la cascada.
+Future<void> _elegirEspecialidad(WidgetTester tester, String nombre) async {
+  // Se toca el campo completo (no el hint): el menú abre igual y sin
+  // avisos de hit-test sobre el texto flotante.
+  await tester.tap(find.byType(SelectorEspecialidad));
+  await tester.pumpAndSettle();
+  await tester.tap(find.text(nombre).last);
+  await tester.pumpAndSettle();
+}
+
+void main() {
+  testWidgets('Pantalla inicial: textos del mock y cascada oculta', (
+    tester,
+  ) async {
+    await _pumpFormulario(tester, ReservaRepoFalso());
+
+    expect(find.text('Reservar Orden'), findsOneWidget);
+    expect(find.text('V2'), findsOneWidget);
+    expect(find.text('Selecciona tu consulta médica'), findsOneWidget);
+    expect(find.text('Especialidad'), findsOneWidget);
+    expect(find.text('Seleccionar especialidad'), findsOneWidget);
+    expect(find.text('Confirmar Reserva'), findsOneWidget);
+    // Secciones ocultas hasta elegir (mock).
+    expect(find.text('Médico'), findsNothing);
+    expect(find.text('Horarios disponibles'), findsNothing);
+    expect(find.text('Fecha y horario elegidos'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('El dropdown solo lista especialidades con turnos habilitados', (
+    tester,
+  ) async {
+    await _pumpFormulario(tester, ReservaRepoFalso());
+
+    await tester.tap(find.text('Seleccionar especialidad'));
+    await tester.pumpAndSettle();
+
+    for (final conTurnos in [
+      'Terapia',
+      'Oftalmología',
+      'Pediatría',
+      'Psiquiatría',
+      'Psicología',
+      'Urología',
+    ]) {
+      expect(find.text(conTurnos), findsWidgets);
+    }
+    // «Cardiología» no tiene turnos: el mock la deja fuera del menú.
+    expect(find.text('Cardiología'), findsNothing);
+  });
+
+  testWidgets('Confirmar sin selección: banner del mock y CERO llamadas', (
+    tester,
+  ) async {
+    final repo = ReservaRepoFalso();
+    await _pumpFormulario(tester, repo);
+
+    await tester.tap(find.text('Confirmar Reserva'));
+    await tester.pumpAndSettle();
+
+    expect(
+      find.text(
+          'Selecciona especialidad, médico y horario para confirmar la reserva.'),
+      findsOneWidget,
+    );
+    expect(repo.llamadasConfirmar, 0);
+  });
+
+  testWidgets('Cascada: médicos de Terapia ordenados por próximo disponible', (
+    tester,
+  ) async {
+    await _pumpFormulario(tester, ReservaRepoFalso());
+
+    await _elegirEspecialidad(tester, 'Terapia');
+    await tester.pumpAndSettle();
+
+    expect(find.text('Médico'), findsOneWidget);
+    // Orlando (miércoles 28/10, próximo 09:00) antes que Felipe (jueves 29/10):
+    // con ancho 580 la grilla queda en una sola columna (el primero arriba).
+    final cimaOrlando =
+        tester.getTopLeft(find.text('Dr. Orlando Fernández'));
+    final cimaFelipe = tester.getTopLeft(find.text('Dr. Felipe Benítez'));
+    expect(cimaOrlando.dy, lessThan(cimaFelipe.dy));
+    // Próximo disponible del primero con el formato del mock (sin año).
+    expect(
+      find.textContaining('Próximo disponible: Miércoles 28 de octubre · 09:00 h'),
+      findsOneWidget,
+    );
+    // Consultorio de presentación y contador de franjas del mock.
+    expect(find.text('Consultorio 3'), findsOneWidget);
+    expect(find.text('46 horarios libres'), findsOneWidget); // 11+11+12+12
+    expect(find.text('64 horarios libres'), findsOneWidget); // 16×4
+  });
+
+  testWidgets('Horarios: tarjeta de fecha con total del mock y selección única', (
+    tester,
+  ) async {
+    await _pumpFormulario(tester, ReservaRepoFalso());
+    await _elegirEspecialidad(tester, 'Terapia');
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Dr. Orlando Fernández'));
+    await tester.pumpAndSettle();
+
+    // Cabecera de la fecha con el total real del 28/10 (12 franjas menos la
+    // demo 10:30).
+    expect(find.text('Horarios disponibles'), findsOneWidget);
+    expect(
+      find.textContaining('Miércoles 28 de octubre de 2026 · 11 horarios'),
+      findsOneWidget,
+    );
+
+    // Abrir la tarjeta: los chips aparecen; la franja ocupada demo (10:30)
+    // NO está en la lista.
+    await tester.tap(find.textContaining('Miércoles 28 de octubre de 2026'));
+    await tester.pumpAndSettle();
+    expect(find.text('09:15'), findsOneWidget);
+    expect(find.text('10:30'), findsNothing);
+
+    // Selección única: resumen + badge reflejan el último chip elegido.
+    await tester.tap(find.text('09:15'));
+    await tester.pumpAndSettle();
+    expect(
+      find.text('Miércoles 28 de octubre de 2026, 09:15'),
+      findsOneWidget,
+    );
+    expect(find.text('28 de octubre de 2026, 09:15'), findsOneWidget);
+
+    await tester.tap(find.text('11:45'));
+    await tester.pumpAndSettle();
+    expect(
+      find.text('Miércoles 28 de octubre de 2026, 11:45'),
+      findsOneWidget,
+    );
+    expect(find.text('Miércoles 28 de octubre de 2026, 09:15'), findsNothing);
+  });
+
+  testWidgets('Confirmar con selección: navegación con el paquete del 201', (
+    tester,
+  ) async {
+    final registro = <String, Object?>{};
+    final repo = ReservaRepoFalso();
+    await _pumpFormulario(tester, repo, registro: registro);
+    await _elegirEspecialidad(tester, 'Terapia');
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Dr. Orlando Fernández'));
+    await tester.pumpAndSettle();
+    // Fechas 28/10 y 04/11 del turno-1 tienen reservas DEMO DEL PACIENTE
+    // (duplicado en vivo del mock): la confirmación de éxito usa una fecha
+    // sin reserva propia — 11/11 (12 franjas, ninguna ocupada).
+    await tester.tap(find.textContaining('Miércoles 11 de noviembre de 2026'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('10:15'));
+    await tester.pumpAndSettle();
+    expect(
+      find.text('Miércoles 11 de noviembre de 2026, 10:15'),
+      findsOneWidget,
+    );
+
+    // El botón queda bajo el pliegue con la cascada desplegada: el tester
+    // no hace scroll solo.
+    await tester.ensureVisible(find.text('Confirmar Reserva'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Confirmar Reserva'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Destino de confirmación'), findsOneWidget);
+    expect(registro['destino'], '/paciente/reserva-confirmada');
+    final extra = registro['extra']! as DatosConfirmacionReserva;
+    expect(extra.reserva.id, 74924); // primera reserva nueva del seed
+    expect(extra.reserva.estado, EstadoReserva.RESERVADO);
+    expect(extra.horaInicioTurno, '10:15');
+    expect(extra.nombreEspecialidad, 'Terapia');
+    expect(extra.nombreMedico, 'Dr. Orlando Fernández');
+    expect(extra.nombreConsultorio, 'Consultorio 3');
+    expect(extra.datosPaciente?.nombre, 'Romina Oliveira');
+  });
+
+  testWidgets('409 demo (pase de Psiquiatría): banner exacto + horarios refrescados', (
+    tester,
+  ) async {
+    final repo = ReservaRepoFalso();
+    repo.errorAForzar = ErrorConflicto(
+      'La especialidad requiere un pase habilitado y vigente.',
+      409,
+    );
+    await _pumpFormulario(tester, repo);
+    await _elegirEspecialidad(tester, 'Psiquiatría');
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Dr. Andrés Silva'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.textContaining('Viernes 30 de octubre de 2026'));
+    await tester.pumpAndSettle();
+    final llamadasAntes = repo.llamadasHorarios;
+    await tester.tap(find.text('09:00'));
+    await tester.pumpAndSettle();
+
+    await tester.ensureVisible(find.text('Confirmar Reserva'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Confirmar Reserva'));
+    await tester.pumpAndSettle();
+
+    expect(
+      find.text('La especialidad requiere un pase habilitado y vigente.'),
+      findsOneWidget,
+    );
+    // El flujo refrescó los horarios del médico tras el error (plan M3).
+    expect(repo.llamadasHorarios, greaterThan(llamadasAntes));
+    // Sin perder la selección (plan §11): el resumen sigue en pantalla.
+    expect(
+      find.text('Viernes 30 de octubre de 2026, 09:00'),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('320px: la pantalla renderiza sin overflows en la cascada', (
+    tester,
+  ) async {
+    final repo = ReservaRepoFalso();
+    await _pumpFormulario(tester, repo, tamano: const Size(320, 900));
+    await _elegirEspecialidad(tester, 'Terapia');
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Dr. Orlando Fernández'));
+    await tester.pumpAndSettle();
+
+    expect(tester.takeException(), isNull);
+  });
+}

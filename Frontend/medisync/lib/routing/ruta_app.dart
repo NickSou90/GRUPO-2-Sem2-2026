@@ -4,6 +4,7 @@ enum RutaApp {
   //paciente
   paciente('/paciente'),
   pacienteReservarOrden('/paciente/reservar-orden'),
+  pacienteReservaConfirmada('/paciente/reserva-confirmada'),
   pacienteHistoriaClinica('/paciente/historia-clinica'),
   pacienteReservasVigentes('/paciente/reservas-vigentes'),
   pacientePerfil('/paciente/perfil'),

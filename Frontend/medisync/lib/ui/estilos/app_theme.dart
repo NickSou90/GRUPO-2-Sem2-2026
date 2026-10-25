@@ -155,6 +155,19 @@ abstract final class AppTheme {
     fontWeight: FontWeight.w600,
   );
 
+  // Tokens del CU 2.2 «Reservar Orden V2» (mock-up de Paciente).
+  /// Ancho mínimo de la tarjeta de médico (mock `grid minmax(272px, 1fr)`).
+  static const anchoMinimoTarjetaMedico = 272.0;
+  /// Línea «Próximo disponible: …» de la tarjeta de médico (plan §9:
+  /// `primario` semi-negrita).
+  static const textoDetalleProximo = TextStyle(
+    fontSize: 13,
+    fontWeight: FontWeight.w600,
+    color: primario,
+  );
+  /// Meta de la tarjeta de médico (consultorios y horarios del mock-up V2).
+  static const textoDetalleMeta = TextStyle(fontSize: 13, color: textoSecundario);
+
   static ThemeData get claro {
     final colores = ColorScheme.fromSeed(seedColor: primario).copyWith(
       primary: primario,

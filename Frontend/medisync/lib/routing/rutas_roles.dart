@@ -27,6 +27,7 @@ import '../ui/medico/registrar_consulta_medica/registrar_consulta_medica_view.da
 import '../ui/medico/turnos/listado_turnos_view.dart';
 import '../ui/paciente/componentes/navbar_paciente.dart';
 import '../ui/paciente/inicio/inicio_paciente_view.dart';
+import '../ui/paciente/reservar_orden/reservar_orden_view.dart';
 import 'ruta_app.dart';
 
 ShellRoute crearRutasAdmin(NovedadesViewModel novedades) => ShellRoute(
@@ -69,8 +70,12 @@ Widget _vistaAdmin(SeccionAdmin seccion, NovedadesViewModel novedades) =>
 ShellRoute crearRutasPaciente(NovedadesViewModel novedades) => ShellRoute(
   builder: (context, state, child) => Scaffold(
     appBar: NavbarPaciente(
+      // Las rutas que no son secciones del navbar (puntual: la
+      // confirmación de reserva del CU 2.2) caen en `orElse`: la barra
+      // resalta «Reservar orden», su flujo padre.
       seccionActual: SeccionPaciente.values.firstWhere(
         (item) => item.ruta.name == state.topRoute?.name,
+        orElse: () => SeccionPaciente.reservarOrden,
       ),
       onSeleccionar: (seccion) => context.goNamed(seccion.ruta.name),
       onVerPerfil: () => context.goNamed(RutaApp.pacientePerfil.name),
@@ -85,10 +90,23 @@ ShellRoute crearRutasPaciente(NovedadesViewModel novedades) => ShellRoute(
         name: seccion.ruta.name,
         builder: (context, state) => switch (seccion) {
           SeccionPaciente.inicio => InicioPacienteView(novedades: novedades),
+          // CU 2.2 fase visual: pantalla V2 enchufada con repo demo
+          // (`ReservaRepoMock` por defecto en la vista).
+          SeccionPaciente.reservarOrden => const ReservarOrdenView(),
           SeccionPaciente.perfil => const PerfilView(),
           _ => PaginaProvisional(titulo: seccion.texto),
         },
       ),
+    // Confirmación de reserva (CU 2.2): llega desde la V2 con el paquete
+    // `DatosConfirmacionReserva` como `extra`. FASE VISUAL: placeholder
+    // provisional hasta construir la página del mock-up de confirmación.
+    GoRoute(
+      path: RutaApp.pacienteReservaConfirmada.path,
+      name: RutaApp.pacienteReservaConfirmada.name,
+      builder: (context, state) => const PaginaProvisional(
+        titulo: 'Reserva confirmada',
+      ),
+    ),
   ],
 );
 
