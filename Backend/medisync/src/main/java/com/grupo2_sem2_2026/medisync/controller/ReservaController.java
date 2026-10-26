@@ -1,6 +1,7 @@
 package com.grupo2_sem2_2026.medisync.controller;
 
 import com.grupo2_sem2_2026.medisync.dto.ReservaDTO;
+import com.grupo2_sem2_2026.medisync.dto.OrdenDTO;
 import com.grupo2_sem2_2026.medisync.dto.ReservaRequest;
 import com.grupo2_sem2_2026.medisync.dto.SesionDTO;
 import com.grupo2_sem2_2026.medisync.exception.CapacidadTurnoAgotadaException;
@@ -15,6 +16,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
@@ -39,6 +41,14 @@ public class ReservaController {
     ) {
         return ResponseEntity.status(HttpStatus.CREATED)
                 .body(reservaService.reservarOrden(sesion, request));
+    }
+
+    @PostMapping("/{identificadorOrden}/emitir")
+    public ResponseEntity<OrdenDTO> emitirOrden(
+            @AuthenticationPrincipal SesionDTO sesion,
+            @PathVariable Long identificadorOrden
+    ) {
+        return ResponseEntity.ok(reservaService.emitirOrden(sesion, identificadorOrden));
     }
 
     @ExceptionHandler(DatosInvalidosException.class)

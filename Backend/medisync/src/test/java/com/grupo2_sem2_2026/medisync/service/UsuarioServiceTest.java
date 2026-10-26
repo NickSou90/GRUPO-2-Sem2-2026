@@ -1,6 +1,7 @@
 package com.grupo2_sem2_2026.medisync.service;
 
 import com.grupo2_sem2_2026.medisync.dto.AltaUsuarioRequest;
+import com.grupo2_sem2_2026.medisync.dto.ReporteImportacionDTO;
 import com.grupo2_sem2_2026.medisync.dto.EditarPerfilRequest;
 import com.grupo2_sem2_2026.medisync.dto.PerfilDTO;
 import com.grupo2_sem2_2026.medisync.dto.UsuarioDTO;
@@ -37,6 +38,7 @@ import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.domain.Specification;
+import org.springframework.mock.web.MockMultipartFile;
 
 import java.util.List;
 import java.util.Optional;
@@ -66,6 +68,12 @@ class UsuarioServiceTest {
 
     @Mock
     private NotificacionService notificacionService;
+
+    @Mock
+    private CsvImportService csvImportService;
+
+    @Mock
+    private ProcesadorUsuariosCsv procesadorUsuariosCsv;
 
     @InjectMocks
     private UsuarioService usuarioService;
@@ -185,6 +193,35 @@ class UsuarioServiceTest {
     }
 
     @Test
+    void darAltaUsuario_integracionAuthNoImplementada_fallaExplicitamenteYSinPersistir() {
+        AltaUsuarioRequest request = new AltaUsuarioRequest(
+                Perfil.FUNCIONARIO, "45678901", "Func", "Demo", "func@institucion.uy", null
+        );
+        when(usuarioRepository.existsByCi("45678901")).thenReturn(false);
+        when(usuarioRepository.existsByEmail("func@institucion.uy")).thenReturn(false);
+        when(supabaseAuthIntegration.crearCuentaSinPassword("func@institucion.uy"))
+                .thenThrow(new UnsupportedOperationException("Integración pendiente."));
+
+        assertThrows(FallaServicioAuthException.class, () -> usuarioService.darAltaUsuario(request));
+        verify(usuarioRepository, never()).save(any());
+        verifyNoInteractions(notificacionService);
+    }
+
+    @Test
+    void importarUsuariosCsv_delegaEnElEsquemaYProcesadorDeUsuarios() {
+        MockMultipartFile archivo = new MockMultipartFile(
+                "archivo", "usuarios.csv", "text/csv",
+                "perfil,cedula,nombre,apellido,email,especialidad".getBytes()
+        );
+        ReporteImportacionDTO reporte = new ReporteImportacionDTO(1, 1, List.of());
+        when(csvImportService.importar(archivo, EsquemasImportacionCsv.USUARIOS, procesadorUsuariosCsv))
+                .thenReturn(reporte);
+
+        assertEquals(reporte, usuarioService.importarUsuariosCsv(archivo));
+        verify(csvImportService).importar(archivo, EsquemasImportacionCsv.USUARIOS, procesadorUsuariosCsv);
+    }
+
+    @Test
     void darBajaUsuario_usuarioExistente_aplicaBajaLogica() {
         Funcionario f = new Funcionario();
         f.setId(10L);
@@ -284,4 +321,3 @@ class UsuarioServiceTest {
         return f;
     }
 }
-

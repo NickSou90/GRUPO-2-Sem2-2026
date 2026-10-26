@@ -13,8 +13,11 @@ import com.grupo2_sem2_2026.medisync.exception.CapacidadTurnoAgotadaException;
 import com.grupo2_sem2_2026.medisync.exception.ConsultaInexistenteException;
 import com.grupo2_sem2_2026.medisync.exception.DatosInvalidosException;
 import com.grupo2_sem2_2026.medisync.exception.EspecialidadInexistenteException;
+import com.grupo2_sem2_2026.medisync.exception.OrdenFechaInvalidaException;
+import com.grupo2_sem2_2026.medisync.exception.OrdenInexistenteException;
 import com.grupo2_sem2_2026.medisync.exception.PaseRequeridoException;
 import com.grupo2_sem2_2026.medisync.exception.PacienteInexistenteException;
+import com.grupo2_sem2_2026.medisync.exception.PresentacionFueraDePlazoException;
 import com.grupo2_sem2_2026.medisync.exception.ReservaNoPermitidaException;
 import com.grupo2_sem2_2026.medisync.exception.ReservaInexistenteException;
 import com.grupo2_sem2_2026.medisync.exception.TurnoInexistenteException;
@@ -25,6 +28,7 @@ import com.grupo2_sem2_2026.medisync.model.Especialidad;
 import com.grupo2_sem2_2026.medisync.model.EstadoPase;
 import com.grupo2_sem2_2026.medisync.model.EstadoReserva;
 import com.grupo2_sem2_2026.medisync.model.EstadoTurno;
+import com.grupo2_sem2_2026.medisync.model.Funcionario;
 import com.grupo2_sem2_2026.medisync.model.Medico;
 import com.grupo2_sem2_2026.medisync.model.Paciente;
 import com.grupo2_sem2_2026.medisync.model.Pase;
@@ -37,6 +41,7 @@ import com.grupo2_sem2_2026.medisync.repository.PaseRepository;
 import com.grupo2_sem2_2026.medisync.repository.ReservaRepository;
 import com.grupo2_sem2_2026.medisync.repository.EspecialidadRepository;
 import com.grupo2_sem2_2026.medisync.repository.UsuarioRepository;
+import com.grupo2_sem2_2026.medisync.integration.PdfGenerator;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -65,6 +70,7 @@ public class ReservaService {
     private final EspecialidadRepository especialidadRepository;
     private final ConsultaRepository consultaRepository;
     private final NotificacionService notificacionService;
+    private final PdfGenerator pdfGenerator;
 
     /** Reloj de "ahora" en Montevideo; reemplazable solo desde los tests. */
     private Clock reloj = Clock.system(ZONA_MONTEVIDEO);
@@ -78,7 +84,8 @@ public class ReservaService {
             PaseRepository paseRepository,
             EspecialidadRepository especialidadRepository,
             ConsultaRepository consultaRepository,
-            NotificacionService notificacionService
+            NotificacionService notificacionService,
+            PdfGenerator pdfGenerator
     ) {
         this.usuarioRepository = usuarioRepository;
         this.reservaRepository = reservaRepository;
@@ -86,6 +93,7 @@ public class ReservaService {
         this.especialidadRepository = especialidadRepository;
         this.consultaRepository = consultaRepository;
         this.notificacionService = notificacionService;
+        this.pdfGenerator = pdfGenerator;
     }
 
     /**
@@ -224,6 +232,86 @@ public class ReservaService {
     }
 
     /**
+     * RF-23 — CU 4.3 Emitir Orden: valida la presentación en ventanilla,
+     * genera el PDF y consume definitivamente el pase utilizado.
+     */
+    @Transactional
+    public OrdenDTO emitirOrden(SesionDTO sesion, Long identificadorOrden) {
+        Funcionario funcionario = funcionarioDeLaSesion(sesion);
+        if (identificadorOrden == null) {
+            throw new DatosInvalidosException("El identificador de orden es obligatorio.");
+        }
+
+        ReservaOrden reserva = reservaRepository.bloquearReservaParaEmision(identificadorOrden)
+                .orElseThrow(() -> new OrdenInexistenteException(
+                        "El identificador no corresponde a una orden válida."
+                ));
+        LocalDate hoy = LocalDate.now(reloj);
+        if (!hoy.equals(reserva.getFecha())) {
+            throw new OrdenFechaInvalidaException("La orden no corresponde al día de hoy y no puede emitirse.");
+        }
+        if (reserva.getEstado() != EstadoReserva.RESERVADO) {
+            throw new ReservaNoPermitidaException("La orden ya fue emitida o la reserva fue cancelada.");
+        }
+        TurnoSemanal turno = reserva.getTurno();
+        if (turno == null || turno.getHoraInicio() == null || turno.getMedico() == null
+                || turno.getEspecialidad() == null) {
+            throw new ReservaNoPermitidaException("La reserva no tiene un turno válido para emitir la orden.");
+        }
+        if (LocalTime.now(reloj).isAfter(turno.getHoraInicio().minus(ANTICIPACION_PRESENTACION))) {
+            throw new PresentacionFueraDePlazoException(
+                    "La orden no puede emitirse: debe presentarse al menos 15 minutos antes de la consulta."
+            );
+        }
+
+        Paciente paciente = reserva.getPaciente();
+        Medico medico = turno.getMedico();
+        byte[] pdf = pdfGenerator.generarOrdenPdf(reserva, turno, paciente, medico);
+
+        if (reserva.getPase() != null) {
+            Long paseId = reserva.getPase().getId();
+            Pase pase = paseRepository.bloquearPorId(paseId)
+                    .orElseThrow(() -> new ReservaNoPermitidaException(
+                            "El pase asociado a la reserva ya no existe."
+                    ));
+            if (pase.getEstado() != EstadoPase.EN_USO) {
+                throw new ReservaNoPermitidaException("El pase asociado ya no está disponible para esta orden.");
+            }
+            pase.setEstado(EstadoPase.CONSUMIDO);
+            paseRepository.save(pase);
+        }
+
+        reserva.setFuncionario(funcionario);
+        reserva.setEstado(EstadoReserva.EMITIDO);
+        ReservaOrden emitida = reservaRepository.saveAndFlush(reserva);
+        return new OrdenDTO(
+                convertirReserva(emitida),
+                "orden-" + emitida.getId() + ".pdf",
+                pdf
+        );
+    }
+
+    private Funcionario funcionarioDeLaSesion(SesionDTO sesion) {
+        if (sesion == null || sesion.perfil() != Perfil.FUNCIONARIO) {
+            throw new AccesoNoAutorizadoException("Solo un funcionario autenticado puede emitir órdenes.");
+        }
+        Long funcionarioId;
+        try {
+            funcionarioId = Long.valueOf(sesion.usuarioId());
+        } catch (NumberFormatException | NullPointerException exception) {
+            throw new AccesoNoAutorizadoException("La sesión no identifica un funcionario válido.");
+        }
+        Usuario usuario = usuarioRepository.findById(funcionarioId)
+                .orElseThrow(() -> new AccesoNoAutorizadoException(
+                        "La sesión no identifica un funcionario válido."
+                ));
+        if (!(usuario instanceof Funcionario funcionario) || !funcionario.isActivo()) {
+            throw new AccesoNoAutorizadoException("Solo un funcionario activo puede emitir órdenes.");
+        }
+        return funcionario;
+    }
+
+    /**
      * RF-09 — Cancelar una reserva propia dentro del plazo.
      *
      * @throws CancelacionFueraDePlazoException RN-05 — menos de 48 hs de antelación
@@ -343,17 +431,4 @@ public class ReservaService {
         return medico;
     }
 
-    /**
-     * RF-23 — CU 4.3 Emitir Orden en ventanilla (crítico): valida presentación
-     * del paciente, genera el PDF on-demand y marca la reserva EMITIDA.
-     *
-     * @throws OrdenInexistenteException         Flujo Alt. 1 — ID de reserva inválido
-     * @throws OrdenFechaInvalidaException       Flujo Alt. 2 — la orden no corresponde al día actual
-     * @throws PresentacionFueraDePlazoException Flujo Alt. 3 — RN-06, menos de 15 min de antelación
-     *
-     * RN-15: si la reserva usaba pase, queda CONSUMIDO definitivamente.
-     */
-    public OrdenDTO emitirOrden(SesionDTO sesion, Long reservaId) {
-        throw new UnsupportedOperationException("Sprint 1 — CU 4.3 Emitir Orden (RF-23)");
-    }
 }
