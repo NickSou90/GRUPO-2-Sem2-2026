@@ -8,6 +8,7 @@ import com.grupo2_sem2_2026.medisync.exception.ArchivoInvalidoException;
 import com.grupo2_sem2_2026.medisync.model.Perfil;
 import com.grupo2_sem2_2026.medisync.service.CatalogoService;
 import com.grupo2_sem2_2026.medisync.service.EsquemasImportacionCsv;
+import com.grupo2_sem2_2026.medisync.service.UsuarioService;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
@@ -23,16 +24,18 @@ import org.springframework.web.multipart.MultipartFile;
 import java.util.List;
 
 /**
- * API REST de importación masiva de especialidades, pacientes y consultorios.
+ * API REST de importación masiva de especialidades, pacientes, consultorios y usuarios internos.
  */
 @RestController
 @RequestMapping("/api/altaMasiva")
 public class CsvImportController {
 
     private final CatalogoService catalogoService;
+    private final UsuarioService usuarioService;
 
-    public CsvImportController(CatalogoService catalogoService) {
+    public CsvImportController(CatalogoService catalogoService, UsuarioService usuarioService) {
         this.catalogoService = catalogoService;
+        this.usuarioService = usuarioService;
     }
 
     @GetMapping("/formatos")
@@ -68,6 +71,15 @@ public class CsvImportController {
     ) {
         validarAdministrador(sesion);
         return ResponseEntity.ok(catalogoService.importarConsultoriosCsv(archivo));
+    }
+
+    @PostMapping(path = "/usuario", consumes = "multipart/form-data")
+    public ResponseEntity<ReporteImportacionDTO> importarUsuarios(
+            @AuthenticationPrincipal SesionDTO sesion,
+            @RequestPart("archivo") MultipartFile archivo
+    ) {
+        validarAdministrador(sesion);
+        return ResponseEntity.ok(usuarioService.importarUsuariosCsv(archivo));
     }
 
     @ExceptionHandler(ArchivoInvalidoException.class)

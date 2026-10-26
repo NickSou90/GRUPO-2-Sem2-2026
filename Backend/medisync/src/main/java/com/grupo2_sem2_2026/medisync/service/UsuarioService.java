@@ -68,17 +68,23 @@ public class UsuarioService {
     private final EspecialidadRepository especialidadRepository;
     private final SupabaseAuthIntegration supabaseAuthIntegration;
     private final NotificacionService notificacionService;
+    private final CsvImportService csvImportService;
+    private final ProcesadorUsuariosCsv procesadorUsuariosCsv;
 
     public UsuarioService(
             UsuarioRepository usuarioRepository,
             EspecialidadRepository especialidadRepository,
             SupabaseAuthIntegration supabaseAuthIntegration,
-            NotificacionService notificacionService
+            NotificacionService notificacionService,
+            CsvImportService csvImportService,
+            ProcesadorUsuariosCsv procesadorUsuariosCsv
     ) {
         this.usuarioRepository = usuarioRepository;
         this.especialidadRepository = especialidadRepository;
         this.supabaseAuthIntegration = supabaseAuthIntegration;
         this.notificacionService = notificacionService;
+        this.csvImportService = csvImportService;
+        this.procesadorUsuariosCsv = procesadorUsuariosCsv;
     }
 
     /** Soporte RF-05 — datos del perfil del usuario autenticado (precarga del formulario). */
@@ -278,12 +284,12 @@ public class UsuarioService {
         String enlaceActivacion;
         try {
             enlaceActivacion = supabaseAuthIntegration.crearCuentaSinPassword(email);
-        } catch (UnsupportedOperationException | FallaServicioAuthException e) {
-            if (e instanceof FallaServicioAuthException) {
-                throw e;
-            }
-            // Fallback stub sprint 1 si Supabase no está conectado
-            enlaceActivacion = "https://medisync.uy/api/auth/activar-cuenta?token=stub-token-" + ci;
+        } catch (FallaServicioAuthException exception) {
+            throw exception;
+        } catch (UnsupportedOperationException exception) {
+            throw new FallaServicioAuthException(
+                    "El servicio de autenticación no está disponible para crear la cuenta."
+            );
         }
 
         // Paso 2: Persistir entidad en estado inactivo (pendiente de activación)
@@ -333,7 +339,7 @@ public class UsuarioService {
      * RF-27 — CU 3.6 alta masiva de usuarios por CSV
      */
     public ReporteImportacionDTO importarUsuariosCsv(MultipartFile archivoCsv) {
-        throw new UnsupportedOperationException("Sprint 1 — CU 3.6 Importación Masiva CSV (RF-27)");
+        return csvImportService.importar(archivoCsv, EsquemasImportacionCsv.USUARIOS, procesadorUsuariosCsv);
     }
 
     /** RF-33 — Listar y buscar usuarios */

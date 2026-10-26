@@ -5,6 +5,7 @@ import com.grupo2_sem2_2026.medisync.dto.SesionDTO;
 import com.grupo2_sem2_2026.medisync.exception.AccesoNoAutorizadoException;
 import com.grupo2_sem2_2026.medisync.model.Perfil;
 import com.grupo2_sem2_2026.medisync.service.CatalogoService;
+import com.grupo2_sem2_2026.medisync.service.UsuarioService;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
@@ -27,6 +28,9 @@ class CsvImportControllerTest {
     @Mock
     private CatalogoService catalogoService;
 
+    @Mock
+    private UsuarioService usuarioService;
+
     @InjectMocks
     private CsvImportController csvImportController;
 
@@ -39,7 +43,8 @@ class CsvImportControllerTest {
         assertEquals(List.of(
                 List.of("nombre", "descripcion", "requierePase"),
                 List.of("cedula", "nombre", "apellido", "email"),
-                List.of("numero", "piso")
+                List.of("numero", "piso"),
+                List.of("perfil", "cedula", "nombre", "apellido", "email", "especialidad")
         ), response.getBody().stream().map(esquema -> esquema.columnas()).toList());
     }
 
@@ -69,6 +74,22 @@ class CsvImportControllerTest {
         assertEquals(HttpStatus.OK, response.getStatusCode());
         assertEquals(reporte, response.getBody());
         verify(catalogoService).importarConsultoriosCsv(archivo);
+    }
+
+    @Test
+    void importaUsuariosInternosSoloParaAdministrador() {
+        MockMultipartFile archivo = new MockMultipartFile(
+                "archivo", "usuarios.csv", "text/csv",
+                "perfil,cedula,nombre,apellido,email,especialidad\n".getBytes()
+        );
+        ReporteImportacionDTO reporte = new ReporteImportacionDTO(1, 1, List.of());
+        when(usuarioService.importarUsuariosCsv(archivo)).thenReturn(reporte);
+
+        var response = csvImportController.importarUsuarios(sesionAdministrador(), archivo);
+
+        assertEquals(HttpStatus.OK, response.getStatusCode());
+        assertEquals(reporte, response.getBody());
+        verify(usuarioService).importarUsuariosCsv(archivo);
     }
 
     private SesionDTO sesionAdministrador() {

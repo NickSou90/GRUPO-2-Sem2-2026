@@ -3,9 +3,12 @@ package com.grupo2_sem2_2026.medisync.service;
 import com.grupo2_sem2_2026.medisync.model.Consultorio;
 import com.grupo2_sem2_2026.medisync.model.Especialidad;
 import com.grupo2_sem2_2026.medisync.model.Paciente;
+import com.grupo2_sem2_2026.medisync.model.Perfil;
 import com.grupo2_sem2_2026.medisync.repository.ConsultorioRepository;
 import com.grupo2_sem2_2026.medisync.repository.EspecialidadRepository;
 import com.grupo2_sem2_2026.medisync.repository.UsuarioRepository;
+import com.grupo2_sem2_2026.medisync.dto.AltaUsuarioRequest;
+import com.grupo2_sem2_2026.medisync.exception.UsuarioDuplicadoException;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
@@ -19,6 +22,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
@@ -33,6 +37,9 @@ class ProcesadoresCsvTest {
     @Mock
     private ConsultorioRepository consultorioRepository;
 
+    @Mock
+    private UsuarioService usuarioService;
+
     @InjectMocks
     private ProcesadorEspecialidadesCsv procesadorEspecialidadesCsv;
 
@@ -41,6 +48,9 @@ class ProcesadoresCsvTest {
 
     @InjectMocks
     private ProcesadorConsultoriosCsv procesadorConsultoriosCsv;
+
+    @InjectMocks
+    private ProcesadorUsuariosCsv procesadorUsuariosCsv;
 
     @Test
     void especialidadRechazaDuplicadosYGuardaDatosNormalizados() {
@@ -100,5 +110,52 @@ class ProcesadoresCsvTest {
 
         assertFalse(procesadorConsultoriosCsv.procesar(3, new String[]{"0", "2"}).aceptada());
         verify(consultorioRepository, times(1)).saveAndFlush(any(Consultorio.class));
+    }
+
+    @Test
+    void usuarioMedicoResuelveEspecialidadYDelegaEnAltaIndividual() {
+        Especialidad especialidad = new Especialidad();
+        especialidad.setId(12L);
+        especialidad.setNombre("Neurología");
+        when(especialidadRepository.findByNombre("Neurología")).thenReturn(java.util.Optional.of(especialidad));
+
+        var resultado = procesadorUsuariosCsv.procesar(2, new String[]{
+                "medico", "01234567", "Ana", "Pérez", "ana@institucion.uy", "Neurología"
+        });
+
+        assertTrue(resultado.aceptada());
+        ArgumentCaptor<AltaUsuarioRequest> captor = ArgumentCaptor.forClass(AltaUsuarioRequest.class);
+        verify(usuarioService).darAltaUsuario(captor.capture());
+        assertEquals(Perfil.MEDICO, captor.getValue().perfil());
+        assertEquals("01234567", captor.getValue().cedula());
+        assertEquals(12L, captor.getValue().especialidadId());
+    }
+
+    @Test
+    void usuarioRechazaPerfilPacienteYEspecialidadNoEncontrada() {
+        var paciente = procesadorUsuariosCsv.procesar(2, new String[]{
+                "PACIENTE", "01234567", "Ana", "Pérez", "ana@institucion.uy", ""
+        });
+        assertFalse(paciente.aceptada());
+
+        when(especialidadRepository.findByNombre("Inexistente")).thenReturn(java.util.Optional.empty());
+        var sinEspecialidad = procesadorUsuariosCsv.procesar(3, new String[]{
+                "MEDICO", "01234567", "Ana", "Pérez", "ana@institucion.uy", "Inexistente"
+        });
+        assertFalse(sinEspecialidad.aceptada());
+        verifyNoInteractions(usuarioService);
+    }
+
+    @Test
+    void usuarioReportaErrorDelAltaIndividualComoRechazoDeFila() {
+        when(usuarioService.darAltaUsuario(any(AltaUsuarioRequest.class)))
+                .thenThrow(new UsuarioDuplicadoException("Ya existe un usuario con la cédula indicada."));
+
+        var resultado = procesadorUsuariosCsv.procesar(2, new String[]{
+                "FUNCIONARIO", "01234567", "Ana", "Pérez", "ana@institucion.uy", ""
+        });
+
+        assertFalse(resultado.aceptada());
+        assertEquals("Ya existe un usuario con la cédula indicada.", resultado.motivoRechazo());
     }
 }
