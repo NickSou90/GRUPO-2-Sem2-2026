@@ -87,10 +87,16 @@ es la documentación viva. Si el grupo alinea una divergencia, se hace en UN PR 
 - **Criterio de cierre**: Decisión registrada en `PLAN.md` §8 y comunicada al equipo.
 
 
-## D-007 — Validación criptográfica y ciclo de vida del token Supabase (abierta — sprint 2, CU 1.1)
+## D-007 — Validación criptográfica y ciclo de vida del token Supabase (cerrada — CU 1.1 + RF-02, 2026-10-21)
 
 - **Fecha**: 2026-10-17. **Origen**: Informe 014; stub temporal de `AuthService.validarSesion`.
-- **Estado**: abierta.
+- **Estado**: cerrada. La cadena usa el resource server de Spring Security: verifica firma (JWKS,
+  ES256/RS256), emisor, audiencia `authenticated` y expiración (`config/SupabaseJwtConfig`) una sola
+  vez por request, y `SesionJwtAuthenticationConverter` exige que la sesión de Supabase siga abierta
+  (`auth.sessions`, claim `session_id`) y que la cuenta esté activa. `POST /api/auth/logout` (RF-02)
+  revoca la sesión en Supabase y desde ese momento el token deja de autenticar. Tests: token válido,
+  firma ajena, vencido, otro emisor, otra audiencia, sesión cerrada y cuenta dada de baja.
+  **A verificar en el entorno**: que el usuario de la base pueda leer `auth.sessions`.
 - **Contexto**: el stub decodifica el payload base64url sin verificar la firma. Para producción,
   debe delegar la validación real a `SupabaseAuthIntegration.validarToken`, verificar la firma
   contra JWKS de Supabase y resolver la revocación/refresh del claim.
@@ -100,10 +106,12 @@ es la documentación viva. Si el grupo alinea una divergencia, se hace en UN PR 
   refresh en CU 1.1; agregar tests con tokens válidos, firma inválida, vencimiento y revocación,
   y dejar el flujo de producción sin decodificación no verificada.
 
-## D-008 — Claim real de perfil en el JWT (abierta — sprint 2, CU 1.1)
+## D-008 — Claim real de perfil en el JWT (cerrada — CU 1.1, 2026-10-21)
 
 - **Fecha**: 2026-10-17. **Origen**: Informe 014; claim asumido en el stub `validarSesion`.
-- **Estado**: abierta.
+- **Estado**: cerrada. El token de Supabase no trae el perfil de MediSync: el perfil y el estado
+  se leen de la tabla `usuario` buscando por `auth_id` = `sub` del JWT. Se eliminó
+  `AuthService.CLAIM_PERFIL` y el default `FUNCIONARIO`.
 - **Contexto**: `AuthService.CLAIM_PERFIL` se fijó temporalmente a `perfil`; si falta, el stub
   asigna `FUNCIONARIO`. El claim no-string también cae silenciosamente a ese default.
 - **Motivo del diferimiento**: el nombre y la forma del claim deben confirmarse contra el payload
@@ -266,6 +274,46 @@ es la documentación viva. Si el grupo alinea una divergencia, se hace en UN PR 
 - **Criterio de cierre**: P2 documenta la regla de derivación en el mapper, o el grupo agrega una
   columna al Modelo de Datos con su migración.
 
+
+## D-021 — `AuthService.activarCuenta` sigue como stub (abierta — P2 + P4)
+
+- **Fecha**: 2026-10-21. **Origen**: resolución de conflictos del PR #11 (P2).
+- **Estado**: abierta.
+- **Contexto**: `activarCuenta` valida formato y reconoce solo los tokens fijos `token-invalido`
+  y `token-expirado`; no activa la cuenta en Supabase ni en `usuario`. Está marcado `// STUB sprint1`.
+- **Motivo del diferimiento**: la activación real necesita el enlace que genera
+  `SupabaseAuthIntegration.crearCuentaSinPassword`, que el brief de P2 deja como stub de segunda
+  tanda hasta que P4 tenga funcionando `registrarCuenta`.
+- **Criterio de cierre**: `crearCuentaSinPassword` real (P4) y `activarCuenta` que consuma ese
+  enlace, defina la contraseña en Supabase y deje la cuenta activa; tests de token válido,
+  inválido/usado y vencido.
+
+## D-022 — Perfil propio resuelto sin el token (cerrada — 2026-10-21)
+
+- **Fecha**: 2026-10-21. **Origen**: revisión del PR #11 (P2).
+- **Estado**: cerrada. Los services reciben la `SesionDTO` que autenticó la cadena de seguridad;
+  `obtenerPerfil` y `editarPerfil` operan sobre el usuario de la sesión y `PUT /api/usuarios/{id}`
+  rechaza con `AccesoNoAutorizadoException` si `{id}` no es el propio (tests en `UsuarioServiceTest`).
+- **Contexto**: `UsuarioService.obtenerPerfil` y `editarPerfil` ignoran el token y operan sobre el
+  primer usuario activo de la tabla. Con datos reales, un usuario autenticado leería o modificaría
+  el perfil de otro. El brief de P2 pide extraer el usuario de la autenticación y aplicar
+  autorización de pertenencia en `PUT /api/usuarios/{id}`.
+- **Motivo del diferimiento**: identificar al usuario a partir del token requiere el `sub` validado
+  (D-007/D-008, CU 1.1).
+- **Criterio de cierre**: resolver el usuario por `usuario.auth_id` = `sub` del token validado,
+  rechazar con 403 si `{id}` no es el propio y cubrirlo con tests.
+
+## D-023 — Columna `consultorio.ubicacion` fuera del Modelo de Datos (abierta — Daniel, revisión del grupo)
+
+- **Fecha**: 2026-10-21. **Origen**: arranque de la aplicación tras el merge del PR #11.
+- **Estado**: abierta.
+- **Contexto**: el CU 3.4 expone `ubicacion` en `AltaConsultorioRequest`/`ConsultorioDTO` y la
+  entidad `Consultorio` la mapea, pero el Documento de Modelo de Datos §3.2 no tiene esa columna.
+  Sin ella, `ddl-auto=validate` impedía arrancar. `V3__consultorio_ubicacion.sql` la agrega como
+  `varchar(100)` opcional (el brief de P2 ya preveía agregarla o registrar la omisión).
+- **Motivo del diferimiento**: el cambio del documento del Drive lo decide el grupo.
+- **Criterio de cierre**: agregar `ubicacion` al Modelo de Datos §3.2 o, si el grupo la descarta,
+  quitarla de la entidad y los DTOs con una migración que elimine la columna.
 
 ---
 
