@@ -16,6 +16,10 @@ import java.util.Optional;
  */
 public interface PaseRepository extends JpaRepository<Pase, Long> {
 
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select p from Pase p where p.id = :paseId")
+    Optional<Pase> bloquearPorId(@Param("paseId") Long paseId);
+
     /**
      * QUERY method day-0 (JPA derive). Consumen: CU 2.2 (P4), CU 4.3 (P1) y
      * CU 5.2 (P4) — pase HABILITADO vigente para (paciente, especialidad, fecha).

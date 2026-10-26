@@ -27,6 +27,11 @@ public interface ReservaRepository extends JpaRepository<ReservaOrden, Long> {
     @Query("select r from ReservaOrden r where r.id = :reservaId")
     Optional<ReservaOrden> bloquearReservaParaConsulta(@Param("reservaId") Long reservaId);
 
+    /** CU 4.3: serializa emisiones simultáneas de la misma orden. */
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select r from ReservaOrden r where r.id = :reservaId")
+    Optional<ReservaOrden> bloquearReservaParaEmision(@Param("reservaId") Long reservaId);
+
     /**
      * QUERY method day-0 (JPA derive). Consumen: CU 2.2 (P4) y CU 5.2 (P4) —
      * cupo disponible: reservas activas (estado RESERVADO) del turno en la fecha.

@@ -2,17 +2,24 @@ package com.grupo2_sem2_2026.medisync.service;
 
 import com.grupo2_sem2_2026.medisync.dto.ReservaDTO;
 import com.grupo2_sem2_2026.medisync.dto.ReservaRequest;
+import com.grupo2_sem2_2026.medisync.dto.OrdenDTO;
 import com.grupo2_sem2_2026.medisync.dto.SesionDTO;
+import com.grupo2_sem2_2026.medisync.exception.AccesoNoAutorizadoException;
 import com.grupo2_sem2_2026.medisync.exception.CapacidadTurnoAgotadaException;
 import com.grupo2_sem2_2026.medisync.exception.DatosInvalidosException;
+import com.grupo2_sem2_2026.medisync.exception.OrdenFechaInvalidaException;
+import com.grupo2_sem2_2026.medisync.exception.OrdenInexistenteException;
 import com.grupo2_sem2_2026.medisync.exception.PaseRequeridoException;
+import com.grupo2_sem2_2026.medisync.exception.PresentacionFueraDePlazoException;
 import com.grupo2_sem2_2026.medisync.exception.ReservaNoPermitidaException;
+import com.grupo2_sem2_2026.medisync.integration.PdfGenerator;
 import com.grupo2_sem2_2026.medisync.exception.TurnoInexistenteException;
 import com.grupo2_sem2_2026.medisync.model.DiaSemana;
 import com.grupo2_sem2_2026.medisync.model.Especialidad;
 import com.grupo2_sem2_2026.medisync.model.EstadoPase;
 import com.grupo2_sem2_2026.medisync.model.EstadoReserva;
 import com.grupo2_sem2_2026.medisync.model.EstadoTurno;
+import com.grupo2_sem2_2026.medisync.model.Funcionario;
 import com.grupo2_sem2_2026.medisync.model.Medico;
 import com.grupo2_sem2_2026.medisync.model.Paciente;
 import com.grupo2_sem2_2026.medisync.model.Pase;
@@ -61,6 +68,12 @@ class ReservaServiceTest {
 
     @Mock
     private EspecialidadRepository especialidadRepository;
+
+    @Mock
+    private NotificacionService notificacionService;
+
+    @Mock
+    private PdfGenerator pdfGenerator;
 
     @InjectMocks
     private ReservaService reservaService;
@@ -427,6 +440,119 @@ class ReservaServiceTest {
 
         assertEquals(hoy, response.fecha());
         assertEquals(1, response.numeroEnTurno());
+    }
+
+    @Test
+    void emitirOrdenGeneraPdfMarcaReservaYConsumePase() {
+        LocalDate hoy = LocalDate.of(2026, 10, 20);
+        reservaService.setReloj(relojEn(hoy, java.time.LocalTime.of(8, 45)));
+        Funcionario funcionario = new Funcionario();
+        funcionario.setId(7L);
+        funcionario.setActivo(true);
+        Pase pase = new Pase();
+        pase.setId(15L);
+        pase.setEstado(EstadoPase.EN_USO);
+        ReservaOrden reserva = reservaParaEmision(hoy);
+        reserva.setPase(pase);
+
+        when(usuarioRepository.findById(7L)).thenReturn(Optional.of(funcionario));
+        when(reservaRepository.bloquearReservaParaEmision(73L)).thenReturn(Optional.of(reserva));
+        when(paseRepository.bloquearPorId(15L)).thenReturn(Optional.of(pase));
+        when(pdfGenerator.generarOrdenPdf(
+                reserva, reserva.getTurno(), reserva.getPaciente(), reserva.getTurno().getMedico()
+        )).thenReturn("%PDF-test".getBytes());
+        when(reservaRepository.saveAndFlush(reserva)).thenReturn(reserva);
+
+        OrdenDTO orden = reservaService.emitirOrden(sesionFuncionario(), 73L);
+
+        assertEquals("orden-73.pdf", orden.nombreArchivo());
+        assertEquals("%PDF-test", new String(orden.pdf()));
+        assertEquals(EstadoReserva.EMITIDO, orden.reserva().estado());
+        assertEquals(funcionario, reserva.getFuncionario());
+        assertEquals(EstadoPase.CONSUMIDO, pase.getEstado());
+        verify(paseRepository).save(pase);
+        verify(reservaRepository).saveAndFlush(reserva);
+    }
+
+    @Test
+    void emitirOrdenRechazaOrdenDeOtraFechaSinGenerarPdf() {
+        LocalDate hoy = LocalDate.of(2026, 10, 20);
+        reservaService.setReloj(relojEn(hoy, java.time.LocalTime.of(8, 0)));
+        Funcionario funcionario = new Funcionario();
+        funcionario.setId(7L);
+        funcionario.setActivo(true);
+        when(usuarioRepository.findById(7L)).thenReturn(Optional.of(funcionario));
+        when(reservaRepository.bloquearReservaParaEmision(73L))
+                .thenReturn(Optional.of(reservaParaEmision(hoy.plusDays(1))));
+
+        assertThrows(OrdenFechaInvalidaException.class,
+                () -> reservaService.emitirOrden(sesionFuncionario(), 73L));
+
+        verifyNoInteractions(pdfGenerator);
+        verify(reservaRepository, never()).saveAndFlush(any(ReservaOrden.class));
+    }
+
+    @Test
+    void emitirOrdenRechazaPresentacionConMenosDeQuinceMinutos() {
+        LocalDate hoy = LocalDate.of(2026, 10, 20);
+        reservaService.setReloj(relojEn(hoy, java.time.LocalTime.of(8, 46)));
+        Funcionario funcionario = new Funcionario();
+        funcionario.setId(7L);
+        funcionario.setActivo(true);
+        when(usuarioRepository.findById(7L)).thenReturn(Optional.of(funcionario));
+        when(reservaRepository.bloquearReservaParaEmision(73L))
+                .thenReturn(Optional.of(reservaParaEmision(hoy)));
+
+        assertThrows(PresentacionFueraDePlazoException.class,
+                () -> reservaService.emitirOrden(sesionFuncionario(), 73L));
+
+        verifyNoInteractions(pdfGenerator);
+        verify(reservaRepository, never()).saveAndFlush(any(ReservaOrden.class));
+    }
+
+    @Test
+    void emitirOrdenSoloPermiteFuncionarios() {
+        assertThrows(AccesoNoAutorizadoException.class,
+                () -> reservaService.emitirOrden(sesionPaciente(), 73L));
+
+        verifyNoInteractions(reservaRepository, pdfGenerator);
+    }
+
+    @Test
+    void emitirOrdenInexistenteDevuelveErrorDeDominio() {
+        Funcionario funcionario = new Funcionario();
+        funcionario.setId(7L);
+        funcionario.setActivo(true);
+        when(usuarioRepository.findById(7L)).thenReturn(Optional.of(funcionario));
+        when(reservaRepository.bloquearReservaParaEmision(73L)).thenReturn(Optional.empty());
+
+        assertThrows(OrdenInexistenteException.class,
+                () -> reservaService.emitirOrden(sesionFuncionario(), 73L));
+
+        verifyNoInteractions(pdfGenerator);
+    }
+
+    private ReservaOrden reservaParaEmision(LocalDate fecha) {
+        Paciente paciente = pacienteAutenticado();
+        paciente.setNombre("Ana");
+        paciente.setApellido("Pérez");
+        paciente.setDni("12345678");
+        TurnoSemanal turno = turno(4, false);
+        turno.setHoraInicio(java.time.LocalTime.of(9, 0));
+
+        ReservaOrden reserva = new ReservaOrden();
+        reserva.setId(73L);
+        reserva.setFecha(fecha);
+        reserva.setHora(turno.getHoraInicio());
+        reserva.setNumero(2);
+        reserva.setPaciente(paciente);
+        reserva.setTurno(turno);
+        reserva.setEstado(EstadoReserva.RESERVADO);
+        return reserva;
+    }
+
+    private SesionDTO sesionFuncionario() {
+        return new SesionDTO("token", null, "7", "funcionario@example.uy", "Funcionario", Perfil.FUNCIONARIO);
     }
 
     private java.time.Clock relojEn(LocalDate fecha, java.time.LocalTime hora) {
