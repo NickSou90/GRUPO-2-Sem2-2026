@@ -158,6 +158,31 @@ Correr contra el backend local:
 flutter run --dart-define=API_BASE_URL=http://localhost:8080
 ```
 
+Las cuatro cargas masivas usan `POST /api/altaMasiva/{especialidad,paciente,consultorios,usuario}`
+con un multipart `archivo`. El selector adjunta el contenido del CSV y la vista
+muestra el total, las altas y el detalle de filas rechazadas. Las cabeceras
+deben respetar exactamente estos nombres y orden:
+
+| Tipo | Columnas |
+| --- | --- |
+| Especialidades | `nombre,descripcion,requierePase` |
+| Pacientes | `cedula,nombre,apellido,email` |
+| Consultorios | `numero,piso` |
+| Usuarios internos | `perfil,cedula,nombre,apellido,email,especialidad` |
+
+Para médicos, `especialidad` es el nombre exacto de una especialidad existente;
+para funcionarios y administradores debe quedar vacía. El perfil se escribe
+como `MEDICO`, `FUNCIONARIO` o `ADMINISTRADOR`. Hay archivos sintéticos de
+ejemplo en `testdata/csv-import/`.
+
+La aplicación todavía no tiene una sesión real conectada. Para probar las
+llamadas desde una ejecución local se puede inyectar un token temporal mediante
+`--dart-define=API_AUTH_TOKEN=...`; no se debe guardar ni distribuir un token
+en el código o en builds de producción. Cuando se integre el inicio de sesión,
+el `TokenProvider` debe leer el token de la sesión activa. La creación de
+usuarios internos depende además de que el backend tenga habilitada la
+integración de activación en Supabase Auth.
+
 Ejemplo en un repositorio:
 
 ```dart
@@ -201,10 +226,12 @@ Convenciones:
 - Los POST/PATCH serializan con `Content-Type: application/json`; el cuerpo
   admite `Map`/`List` o valores primitivos (el preview de suspensión espera
   la string cruda `"TEMPORAL"`).
+- `postMultipart` agrega archivos con autenticación y conserva el manejo de
+  errores común del cliente; no fija manualmente el `Content-Type` del boundary.
 - Sin reintentos automáticos: si un flujo requiere reintentar, se decide en
   el repositorio o en el ViewModel.
-- Métodos nuevos del cliente (ej. `multipart` para CSV) entran por PR a
-  `api_client.dart`; no se agrega transporte directo en repositorios.
+- Métodos nuevos del cliente entran por PR a `api_client.dart`; no se agrega
+  transporte directo en repositorios.
 - En los tests, inyectar un `http.MockClient` por el parámetro `cliente`
   (referencia: `test/data/services/api_client_test.dart`).
 
