@@ -175,6 +175,14 @@ para funcionarios y administradores debe quedar vacía. El perfil se escribe
 como `MEDICO`, `FUNCIONARIO` o `ADMINISTRADOR`. Hay archivos sintéticos de
 ejemplo en `testdata/csv-import/`.
 
+El listado administrativo de especialidades consulta `GET /api/especialidades`
+con paginación y permite configurar el pase previo mediante
+`PATCH /api/especialidades/{id}/pase-previo` con el cuerpo
+`{"requierePase":true}` o `{"requierePase":false}`. Antes de guardar, la
+pantalla solicita confirmación e informa que el cambio aplica a nuevas
+reservas. El listado y la modificación requieren un token válido con permisos
+de administrador.
+
 La aplicación todavía no tiene una sesión real conectada. Para probar las
 llamadas desde una ejecución local se puede inyectar un token temporal mediante
 `--dart-define=API_AUTH_TOKEN=...`; no se debe guardar ni distribuir un token
@@ -236,9 +244,10 @@ Convenciones:
   (referencia: `test/data/services/api_client_test.dart`).
 
 El inicio actual es una pantalla de bienvenida que utiliza el tema y los
-componentes compartidos. Las carpetas con `.gitkeep` reservan las funcionalidades
-del mockup y las capas de datos: todavía no implementan pantallas, autenticación
-ni conexiones al backend. Reemplazar esos archivos al agregar código real.
+componentes compartidos. Algunas rutas siguen siendo placeholders; la
+autenticación real tampoco está implementada. Las carpetas con `.gitkeep`
+reservan las funcionalidades del mockup y las capas de datos pendientes.
+Reemplazar esos archivos al agregar código real.
 
 ## Ejecutar y verificar
 
