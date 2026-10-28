@@ -183,6 +183,14 @@ pantalla solicita confirmación e informa que el cambio aplica a nuevas
 reservas. El listado y la modificación requieren un token válido con permisos
 de administrador.
 
+La pantalla del funcionario para emitir órdenes consulta
+`GET /api/reservas/pendientes-emision` con filtros opcionales `identificador`,
+`nombre`, `cedula` y `medico`, y emite una reserva con
+`POST /api/reservas/{id}/emitir`. La respuesta incluye el PDF en Base64 y el
+frontend lo descarga en la versión web. La búsqueda devuelve reservas del día
+que sigan pendientes; el backend conserva las validaciones de fecha, horario,
+rol y estado al emitir.
+
 La aplicación todavía no tiene una sesión real conectada. Para probar las
 llamadas desde una ejecución local se puede inyectar un token temporal mediante
 `--dart-define=API_AUTH_TOKEN=...`; no se debe guardar ni distribuir un token

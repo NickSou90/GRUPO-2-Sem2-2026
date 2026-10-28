@@ -5,6 +5,7 @@ import com.grupo2_sem2_2026.medisync.dto.OrdenDTO;
 import com.grupo2_sem2_2026.medisync.dto.OtorgarPaseRequest;
 import com.grupo2_sem2_2026.medisync.dto.PaseDTO;
 import com.grupo2_sem2_2026.medisync.dto.ReservaDTO;
+import com.grupo2_sem2_2026.medisync.dto.ReservaParaEmisionDTO;
 import com.grupo2_sem2_2026.medisync.dto.ReservaRequest;
 import com.grupo2_sem2_2026.medisync.dto.SesionDTO;
 import com.grupo2_sem2_2026.medisync.exception.AccesoNoAutorizadoException;
@@ -289,6 +290,54 @@ public class ReservaService {
                 "orden-" + emitida.getId() + ".pdf",
                 pdf
         );
+    }
+
+    /**
+     * CU 4.3 — busca las reservas pendientes del día para la atención en ventanilla.
+     */
+    @Transactional(readOnly = true)
+    public Page<ReservaParaEmisionDTO> buscarPendientesDeEmision(
+            SesionDTO sesion,
+            Long identificador,
+            String nombre,
+            String cedula,
+            String medico,
+            Pageable pageable
+    ) {
+        funcionarioDeLaSesion(sesion);
+        LocalDate hoy = LocalDate.now(reloj);
+        return reservaRepository.buscarPendientesDeEmision(
+                hoy,
+                identificador,
+                normalizarFiltro(nombre),
+                normalizarFiltro(cedula),
+                normalizarFiltro(medico),
+                pageable
+        ).map(this::convertirReservaParaEmision);
+    }
+
+    private ReservaParaEmisionDTO convertirReservaParaEmision(ReservaOrden reserva) {
+        var paciente = reserva.getPaciente();
+        var turno = reserva.getTurno();
+        var medico = turno.getMedico();
+        var consultorio = turno.getConsultorio();
+        return new ReservaParaEmisionDTO(
+                reserva.getId(),
+                reserva.getNumero(),
+                reserva.getFecha(),
+                reserva.getHora(),
+                paciente.getNombre() + " " + paciente.getApellido(),
+                paciente.getDni(),
+                turno.getEspecialidad().getNombre(),
+                medico.getNombre() + " " + medico.getApellido(),
+                "Consultorio " + consultorio.getNumero(),
+                reserva.getEstado()
+        );
+    }
+
+    private String normalizarFiltro(String valor) {
+        if (valor == null || valor.isBlank()) return null;
+        return valor.trim();
     }
 
     private Funcionario funcionarioDeLaSesion(SesionDTO sesion) {

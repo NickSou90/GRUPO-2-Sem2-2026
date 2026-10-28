@@ -100,7 +100,7 @@ public class WebSecurityConfig {
                 .requestMatchers(HttpMethod.GET, API_PREFIX + "/reservas").hasAnyRole("PACIENTE", "FUNCIONARIO")
                 .requestMatchers(HttpMethod.GET, API_PREFIX + "/reservas/*").hasAnyRole("PACIENTE", "FUNCIONARIO")
                 .requestMatchers(HttpMethod.DELETE, API_PREFIX + "/reservas/*").hasRole("PACIENTE")
-                .requestMatchers(HttpMethod.POST, API_PREFIX + "/reservas/*/emision").hasRole("FUNCIONARIO")
+                .requestMatchers(HttpMethod.POST, API_PREFIX + "/reservas/*/emitir").hasRole("FUNCIONARIO")
                 .requestMatchers(HttpMethod.GET, API_PREFIX + "/reservas/*/orden.pdf").hasRole("FUNCIONARIO")
                 // pases
                 .requestMatchers(HttpMethod.GET, API_PREFIX + "/pases").hasRole("PACIENTE")
