@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 abstract final class AppTheme {
+  static const transparente = Colors.transparent;
   // Valores compartidos, tomados de src/styles.css del mockup.
   static const fondo = Color(0xFFF5F8FB);
   static const superficie = Color(0xFFFFFFFF);
@@ -54,6 +55,7 @@ abstract final class AppTheme {
   ];
 
   // Estilos de texto reutilizables
+  static const textoErrorFormulario = TextStyle(fontSize: 14, color: peligro);
   static const migaCategoria = TextStyle(
     fontSize: 12,
     fontWeight: FontWeight.w700,

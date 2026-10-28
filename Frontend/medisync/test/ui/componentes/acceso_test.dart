@@ -50,9 +50,9 @@ void main() {
     });
   }
 
-  // El registro (CU 2.1) mantiene su flujo demo con diálogo.
+  // Valida el diálogo desde la navegación pública, sin enviar datos a la red.
   for (final ancho in [320.0, 1280.0]) {
-    testWidgets('Registrarse: valida y simula el envío en $ancho', (
+    testWidgets('Registrarse: abre el diálogo y valida en $ancho', (
       tester,
     ) async {
       await tester.binding.setSurfaceSize(Size(ancho, 800));
@@ -62,9 +62,7 @@ void main() {
       await tester.tap(find.text('Registrarse'));
       await tester.pumpAndSettle();
 
-      final resultado = find.text(
-        'Registro simulado. No se creó una cuenta real.',
-      );
+      final resultado = find.text('Cuenta creada');
       final campos = find.byType(TextFormField);
 
       Future<void> enviar() async {
@@ -77,7 +75,7 @@ void main() {
       expect(find.text('Ingresá un correo válido.'), findsOneWidget);
       expect(resultado, findsNothing);
 
-      await tester.enterText(campos.at(0), 'Paciente de prueba');
+      await tester.enterText(campos.at(0), '12345678');
       await tester.enterText(campos.at(1), 'correo-invalido');
       await tester.enterText(campos.at(2), 'prueba123');
       await tester.enterText(campos.at(3), 'otra-clave');
@@ -89,10 +87,6 @@ void main() {
       await enviar();
       expect(find.text('Las contraseñas no coinciden.'), findsOneWidget);
       expect(resultado, findsNothing);
-      await tester.enterText(campos.at(3), 'prueba123');
-
-      await enviar();
-      expect(resultado, findsOneWidget);
       expect(find.byType(Dialog), findsOneWidget);
 
       // El cierre desmonta la card con sus listeners antes de la otra sección.

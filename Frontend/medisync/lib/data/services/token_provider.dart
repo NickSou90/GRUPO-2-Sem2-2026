@@ -9,6 +9,14 @@ abstract class TokenProvider {
   Future<String?> obtenerToken();
 }
 
+class TokenProviderAnonimo implements TokenProvider {
+  // Representa la ausencia de sesión. No genera ni almacena tokens.
+  const TokenProviderAnonimo();
+
+  @override
+  Future<String?> obtenerToken() async => null;
+}
+
 class TokenProviderFijo implements TokenProvider {
   // STUB session — token fijo de prueba hasta que exista el módulo de sesión.
   // Se entrega por constructor: los tests y las pantallas lo inyectan sin
