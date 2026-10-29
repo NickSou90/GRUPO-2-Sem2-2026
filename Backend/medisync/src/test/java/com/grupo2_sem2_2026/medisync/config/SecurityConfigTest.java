@@ -1,41 +1,56 @@
 package com.grupo2_sem2_2026.medisync.config;
 
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.BDDMockito.given;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 import static org.springframework.security.test.web.servlet.response.SecurityMockMvcResultMatchers.authenticated;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.grupo2_sem2_2026.medisync.dto.SesionDTO;
-import com.grupo2_sem2_2026.medisync.exception.TokenExpiradoException;
+import com.grupo2_sem2_2026.medisync.exception.TokenInvalidoException;
 import com.grupo2_sem2_2026.medisync.model.Perfil;
 import com.grupo2_sem2_2026.medisync.service.AuthService;
-import java.nio.charset.StandardCharsets;
-import java.util.Base64;
+import java.time.Instant;
+import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
+import org.springframework.security.oauth2.core.OAuth2Error;
+import org.springframework.security.oauth2.jwt.BadJwtException;
+import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.security.oauth2.jwt.JwtDecoder;
+import org.springframework.security.oauth2.jwt.JwtValidationException;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
 /**
- * Tests de la cadena de seguridad del día 0 (WebSecurityConfig + JwtAuthFilter)
- * — sin BD y en segundos (patrón POC §4.9.4: @WebMvcTest + MockMvc).
+ * Tests de la cadena de seguridad (WebSecurityConfig + resource server de
+ * Spring + SesionJwtAuthenticationConverter) — sin BD y en segundos (patrón
+ * POC §4.9.4: @WebMvcTest + MockMvc).
  *
- * <p>El {@link AuthService} es un MOCK: aquí se prueba la REGLA (config +
- * filtro), no el stub — el stub real se prueba en
- * {@code AuthServiceValidarSesionTest}. Los tokens son payloads fabricados
- * (sin firma): el requisito de firma llega en el sprint 2 (CU 1.1) con un
- * token real de Supabase (deuda, P4).</p>
+ * <p>El {@link JwtDecoder} y el {@link AuthService} son mocks: acá se prueba
+ * la REGLA de la cadena (rutas, roles, formato de los 401/403). La
+ * verificación criptográfica del JWT se prueba con tokens firmados en
+ * {@code SupabaseAuthIntegrationSinRedTest} y las reglas de sesión en
+ * {@code AuthServiceValidarSesionTest}.</p>
  */
 @WebMvcTest(controllers = RutaProtegidaController.class)
-@Import(WebSecurityConfig.class)
+@Import({WebSecurityConfig.class, RutaProtegidaController.class})
 class SecurityConfigTest {
+
+    private static final String TOKEN = "jwt-de-prueba";
+
+    @MockitoBean
+    private JwtDecoder supabaseJwtDecoder;
 
     @MockitoBean
     private AuthService authService;
@@ -51,33 +66,45 @@ class SecurityConfigTest {
     }
 
     @Test
+    void rutaPublicaIgnoraUnTokenVencidoGuardadoEnElCliente() throws Exception {
+        mockMvc.perform(post("/api/pacientes/registro").header("Authorization", "Bearer " + TOKEN))
+            .andExpect(status().isOk());
+        verify(supabaseJwtDecoder, never()).decode(anyString());
+    }
+
+    @Test
     void altaDeEspecialidadSinTokenDa401ProblemDetail() throws Exception {
         mockMvc.perform(post("/api/especialidades"))
             .andExpect(status().is(401))
             .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
+            .andExpect(header().string("WWW-Authenticate", "Bearer"))
+            .andExpect(jsonPath("$.type").value("https://medisync.com/errors/acceso-no-autorizado"))
             .andExpect(jsonPath("$.title").value("No autorizado"))
             .andExpect(jsonPath("$.detail").value("Se requiere un token Bearer válido."));
     }
 
     @Test
+    void headerQueNoEsBearerSeTrataComoSinToken() throws Exception {
+        mockMvc.perform(post("/api/especialidades").header("Authorization", "Basic dXN1YXJpbw=="))
+            .andExpect(status().is(401))
+            .andExpect(jsonPath("$.type").value("https://medisync.com/errors/acceso-no-autorizado"));
+    }
+
+    @Test
     void altaDeEspecialidadConTokenAdminPasaAlControllerAutenticado() throws Exception {
-        given(authService.validarSesion(anyString())).willReturn(
-            new SesionDTO("Bearer fabricado", null, "user-1", "admin@medisync.com",
-                "Admin Prueba", Perfil.ADMINISTRADOR));
-        mockMvc.perform(post("/api/especialidades")
-                .header("Authorization", bearerFabricado(Perfil.ADMINISTRADOR)))
+        tokenValidoDe(Perfil.ADMINISTRADOR);
+
+        mockMvc.perform(post("/api/especialidades").header("Authorization", "Bearer " + TOKEN))
             .andExpect(status().isOk())
-            .andExpect(authenticated())
+            .andExpect(authenticated().withRoles("ADMINISTRADOR"))
             .andExpect(jsonPath("$.ok").value(true));
     }
 
     @Test
     void altaDeEspecialidadConRolInsuficienteDa403ProblemDetail() throws Exception {
-        given(authService.validarSesion(anyString())).willReturn(
-            new SesionDTO("Bearer fabricado", null, "user-medico", "medico@medisync.com",
-                "Médica Prueba", Perfil.MEDICO));
-        mockMvc.perform(post("/api/especialidades")
-                .header("Authorization", bearerFabricado(Perfil.MEDICO)))
+        tokenValidoDe(Perfil.MEDICO);
+
+        mockMvc.perform(post("/api/especialidades").header("Authorization", "Bearer " + TOKEN))
             .andExpect(status().is(403))
             .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
             .andExpect(jsonPath("$.type").value("https://medisync.com/errors/acceso-prohibido"))
@@ -87,32 +114,56 @@ class SecurityConfigTest {
 
     @Test
     void usuariosConTokenExpiradoDa401ProblemDetailConDetalleExacto() throws Exception {
-        given(authService.validarSesion(anyString()))
-            .willThrow(new TokenExpiradoException("El token de sesión está vencido."));
-        mockMvc.perform(get("/api/usuarios")
-                .header("Authorization", bearerFabricado(Perfil.ADMINISTRADOR)))
+        String vencido = "Jwt expired at 2026-10-21T10:00:00Z";
+        given(supabaseJwtDecoder.decode(TOKEN)).willThrow(
+            new JwtValidationException(vencido, List.of(new OAuth2Error("invalid_token", vencido, null))));
+
+        mockMvc.perform(get("/api/usuarios").header("Authorization", "Bearer " + TOKEN))
             .andExpect(status().is(401))
             .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
+            .andExpect(header().string("WWW-Authenticate", "Bearer error=\"invalid_token\""))
+            .andExpect(jsonPath("$.type").value("https://medisync.com/errors/token-expirado"))
             .andExpect(jsonPath("$.detail").value("El token de sesión está vencido."));
     }
 
-    /**
-     * Bearer fabricado (STUB sprint 1): JWT de 3 partes con header/signature
-     * falsos y payload con {@code exp} futuro y claim de perfil — documenta el
-     * formato que el stub espera; el contenido NO se valida aquí (AuthService
-     * es mock).
-     */
-    private static String bearerFabricado(Perfil perfil) {
-        String expFuturo = String.valueOf(System.currentTimeMillis() / 1000L + 3600);
-        String payload = "{\"exp\": " + expFuturo + ", \"sub\": \"user-1\", \"email\": \"admin@medisync.com\","
-            + " \"name\": \"Admin Prueba\", \"" + AuthService.CLAIM_PERFIL + "\": \"" + perfil.name() + "\"}";
-        return "Bearer " + base64url("{\"alg\": \"none\", \"typ\": \"JWT\"}")
-            + "." + base64url(payload)
-            + "." + base64url("firma-falsa-del-stub");
+    @Test
+    void tokenConFirmaInvalidaDa401TokenInvalido() throws Exception {
+        given(supabaseJwtDecoder.decode(TOKEN)).willThrow(new BadJwtException("Signed JWT rejected: Invalid signature"));
+
+        mockMvc.perform(post("/api/especialidades").header("Authorization", "Bearer " + TOKEN))
+            .andExpect(status().is(401))
+            .andExpect(jsonPath("$.type").value("https://medisync.com/errors/token-invalido"))
+            .andExpect(jsonPath("$.detail").value("El token de sesión no es válido."));
+        verify(authService, never()).sesionAutenticada(any());
     }
 
-    private static String base64url(String contenido) {
-        return Base64.getUrlEncoder().withoutPadding()
-            .encodeToString(contenido.getBytes(StandardCharsets.UTF_8));
+    @Test
+    void tokenDeUnaSesionCerradaDa401ConElDetalleDeLaSesion() throws Exception {
+        Jwt jwt = jwt();
+        given(supabaseJwtDecoder.decode(TOKEN)).willReturn(jwt);
+        given(authService.sesionAutenticada(jwt))
+            .willThrow(new TokenInvalidoException("La sesión fue cerrada o ya no es válida."));
+
+        mockMvc.perform(post("/api/especialidades").header("Authorization", "Bearer " + TOKEN))
+            .andExpect(status().is(401))
+            .andExpect(jsonPath("$.type").value("https://medisync.com/errors/token-invalido"))
+            .andExpect(jsonPath("$.detail").value("La sesión fue cerrada o ya no es válida."));
+    }
+
+    private void tokenValidoDe(Perfil perfil) {
+        Jwt jwt = jwt();
+        given(supabaseJwtDecoder.decode(TOKEN)).willReturn(jwt);
+        given(authService.sesionAutenticada(jwt)).willReturn(
+            new SesionDTO(TOKEN, null, "1", "usuario@medisync.uy", "Usuario Prueba", perfil));
+    }
+
+    private static Jwt jwt() {
+        return Jwt.withTokenValue(TOKEN)
+            .header("alg", "RS256")
+            .subject("2b8e4c1a-9f3d-4a6b-8c7e-1d2f3a4b5c6d")
+            .claim("session_id", "5f0c2d1e-7a3b-4c9d-8e1f-2a3b4c5d6e7f")
+            .issuedAt(Instant.now())
+            .expiresAt(Instant.now().plusSeconds(3600))
+            .build();
     }
 }

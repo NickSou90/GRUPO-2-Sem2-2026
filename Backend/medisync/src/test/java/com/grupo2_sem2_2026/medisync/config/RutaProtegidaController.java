@@ -1,6 +1,7 @@
 package com.grupo2_sem2_2026.medisync.config;
 
 import java.util.Map;
+import org.springframework.boot.test.context.TestComponent;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -10,7 +11,13 @@ import org.springframework.web.bind.annotation.RestController;
  * reglas de seguridad (permitAll de registro, hasRole ADMINISTRADOR de
  * especialidades) se prueban exactamente como las declara
  * {@link WebSecurityConfig}.
+ *
+ * <p>{@code @TestComponent} lo saca del escaneo de componentes: si no, cualquier
+ * {@code @SpringBootTest} lo registra junto al CatalogoController real y el
+ * contexto falla por mapeo ambiguo de {@code POST /api/especialidades}.
+ * SecurityConfigTest lo importa explícitamente.</p>
  */
+@TestComponent
 @RestController
 public class RutaProtegidaController {
 

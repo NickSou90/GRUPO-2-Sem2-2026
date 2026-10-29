@@ -3,7 +3,9 @@
 Administrador comparte un `Scaffold` y una `NavbarAdmin` mediante `ShellRoute`.
 Cada pantalla de contenido es un `StatelessWidget` sin barra ni `Scaffold`
 propios. El inicio muestra los siete módulos de la referencia como tarjetas.
-Las pantallas de módulo muestran por ahora su título, descripción y el mensaje
+El listado de especialidades carga el catálogo del backend, permite buscar y
+filtrar por requisito de pase previo, y guarda cada cambio con confirmación.
+Las demás pantallas aún pueden mostrar su título, descripción y el mensaje
 «Pantalla en construcción».
 
 La barra alinea las opciones a la izquierda junto a mediSync: Inicio, Altas,

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:medisync/data/repositories/especialidad_repo.dart';
 import 'package:medisync/domain/models/agenda.dart';
 import 'package:medisync/domain/models/catalogos.dart';
 import 'package:medisync/routing/app_router.dart';
@@ -11,6 +12,27 @@ import 'package:medisync/ui/administrador/listado_especialidades/listado_especia
 import 'package:medisync/ui/administrador/listado_usuarios/listado_usuarios_view.dart';
 import 'package:medisync/ui/medico/turnos/listado_turnos_view.dart';
 
+class _EspecialidadRepositoryFake implements EspecialidadRepository {
+  final cambios = <({int id, bool requierePase})>[];
+
+  @override
+  Future<List<Especialidad>> listar() async => const [];
+
+  @override
+  Future<Especialidad> configurarPasePrevio({
+    required int especialidadId,
+    required bool requierePase,
+  }) async {
+    cambios.add((id: especialidadId, requierePase: requierePase));
+    return Especialidad(
+      id: especialidadId,
+      nombre: 'Entrada B',
+      descripcion: '',
+      requierePase: requierePase,
+    );
+  }
+}
+
 void main() {
   Future<void> seleccionar(WidgetTester tester, String opcion) async {
     await tester.tap(find.byType(DropdownButtonFormField<String>));
@@ -20,13 +42,15 @@ void main() {
   }
 
   testWidgets(
-    'La búsqueda, el filtro y el toggle de especialidades se combinan',
+    'La búsqueda y el filtro se combinan y el cambio requiere confirmación',
     (tester) async {
+      final repositorio = _EspecialidadRepositoryFake();
       await tester.pumpWidget(
         MaterialApp(
           theme: AppTheme.claro,
-          home: const Scaffold(
+          home: Scaffold(
             body: ListadoEspecialidadesView(
+              repositorio: repositorio,
               especialidades: [
                 Especialidad(
                   id: 1,
@@ -51,6 +75,11 @@ void main() {
       expect(find.text('Entrada B'), findsOneWidget);
       await tester.tap(find.byType(Switch));
       await tester.pumpAndSettle();
+      expect(repositorio.cambios, isEmpty);
+      expect(find.textContaining('nuevas reservas'), findsOneWidget);
+      await tester.tap(find.text('Confirmar'));
+      await tester.pumpAndSettle();
+      expect(repositorio.cambios, [(id: 2, requierePase: false)]);
       expect(find.text('Entrada B'), findsNothing);
       await seleccionar(tester, 'No requiere pase');
       expect(find.text('Entrada A'), findsOneWidget);
