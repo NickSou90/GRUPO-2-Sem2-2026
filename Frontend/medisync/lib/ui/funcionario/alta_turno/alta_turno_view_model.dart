@@ -196,7 +196,6 @@ class AltaTurnoViewModel extends ChangeNotifier {
         medicoId: medicoId,
         especialidadId: especialidadId,
         consultorioId: consultorioId,
-        capacidadMaxima: capacidadMaxima,
       );
       _exito = turno;
       _banner = (TipoBanner.exito, TextosAltaTurno.bannerExito);
