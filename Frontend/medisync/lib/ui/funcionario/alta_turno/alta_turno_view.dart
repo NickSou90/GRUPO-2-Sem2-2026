@@ -413,7 +413,6 @@ class _AltaTurnoViewState extends State<AltaTurnoView> {
       consultorioId: _claveConsultorio.currentState?.value,
       horaInicio: _modelo.horaInicio,
       horaFin: _modelo.horaFin,
-      capacidadMaxima: int.tryParse(_controlCapacidad.text),
     );
     if (_modelo.exito != null) {
       // Éxito (201): formulario limpio para el próximo alta (mock-up:
