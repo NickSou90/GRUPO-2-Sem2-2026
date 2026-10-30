@@ -14,7 +14,6 @@ import com.grupo2_sem2_2026.medisync.model.Perfil;
 import com.grupo2_sem2_2026.medisync.model.ReservaOrden;
 import com.grupo2_sem2_2026.medisync.repository.ReservaRepository;
 import com.grupo2_sem2_2026.medisync.repository.UsuarioRepository;
-import com.grupo2_sem2_2026.medisync.service.AuthService;
 import com.grupo2_sem2_2026.medisync.service.ReservaService;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfSystemProperty;
@@ -41,6 +40,9 @@ class ReservaSupabaseIntegrationTest {
 
     private static final String TOKEN_PRUEBA = "token-reserva-integracion";
 
+    /** Sesión con la que el test llama al service (la que autenticaría la cadena de seguridad). */
+    private SesionDTO sesionActual;
+
     @Autowired
     private ReservaService reservaService;
 
@@ -54,9 +56,6 @@ class ReservaSupabaseIntegrationTest {
     private JdbcTemplate jdbcTemplate;
 
     private TransactionTemplate transactionTemplate;
-
-    @MockitoBean
-    private AuthService authService;
 
     @Value("${medisync.integration.paciente-id}")
     private Long pacienteId;
@@ -74,18 +73,22 @@ class ReservaSupabaseIntegrationTest {
 
     @Test
     void reservaTurnoEnPostgresYDejaLaReservaPersistida() {
+        // Se verifica dentro de una transacción que se revierte: con id IDENTITY el
+        // INSERT llega igual a PostgreSQL (valida FKs y restricciones reales), pero la
+        // reserva no queda y no condiciona al resto de los tests ni a corridas futuras
+        // (el mismo paciente no puede reservar dos veces el mismo turno y fecha).
+        transactionTemplate.executeWithoutResult(status -> {
+            verificarReservaPersistida();
+            status.setRollbackOnly();
+        });
+    }
+
+    private void verificarReservaPersistida() {
         long reservasAntes = contarReservasDelTurno();
-        when(authService.validarSesion(TOKEN_PRUEBA)).thenReturn(new SesionDTO(
-                TOKEN_PRUEBA,
-                null,
-                pacienteId.toString(),
-                null,
-                null,
-                Perfil.PACIENTE
-        ));
+        SesionDTO sesion = new SesionDTO(TOKEN_PRUEBA, null, pacienteId.toString(), null, null, Perfil.PACIENTE);
 
         ReservaDTO response = reservaService.reservarOrden(
-                TOKEN_PRUEBA,
+                sesion,
                 new ReservaRequest(turnoId, fecha)
         );
 
@@ -115,7 +118,7 @@ class ReservaSupabaseIntegrationTest {
         autenticarPacienteDePrueba();
 
         assertThrows(TurnoInexistenteException.class, () -> reservaService.reservarOrden(
-                TOKEN_PRUEBA,
+                sesionActual,
                 new ReservaRequest(turnoId, fecha.plusDays(1))
         ));
 
@@ -139,7 +142,7 @@ class ReservaSupabaseIntegrationTest {
 
         assertRechazoSinReserva(
                 TurnoInexistenteException.class,
-                new ReservaRequest(turnoId, fecha.minusWeeks(1)),
+                new ReservaRequest(turnoId, LocalDate.now(java.time.ZoneId.of("America/Montevideo")).minusDays(7)),
                 () -> {}
         );
     }
@@ -180,19 +183,36 @@ class ReservaSupabaseIntegrationTest {
         assertRechazoSinReserva(
                 CapacidadTurnoAgotadaException.class,
                 new ReservaRequest(turnoId, fecha),
-                () -> jdbcTemplate.update(
-                        """
-                        update public.turno_semanal
-                        set cantidad_cupos = (
-                            select count(*) from public.reserva_orden
-                            where id_turno = ? and fecha = ? and estado = 'RESERVADO'
-                        )
-                        where id = ?
-                        """,
-                        turnoId,
-                        fecha,
-                        turnoId
-                )
+                () -> {
+                    // cantidad_cupos tiene CHECK > 0: si la fecha no tiene reservas se agrega
+                    // una de otro paciente para poder dejar el turno lleno.
+                    jdbcTemplate.update(
+                            """
+                            insert into public.reserva_orden (fecha, hora, numero, estado, id_paciente, id_turno)
+                            select ?, t.hora_inicio, 1, 'RESERVADO',
+                                   (select min(p.id) from public.paciente p where p.id <> ?), t.id
+                            from public.turno_semanal t
+                            where t.id = ?
+                              and not exists (select 1 from public.reserva_orden r
+                                              where r.id_turno = t.id and r.fecha = ?
+                                                and r.estado = 'RESERVADO')
+                            """,
+                            fecha, pacienteId, turnoId, fecha
+                    );
+                    jdbcTemplate.update(
+                            """
+                            update public.turno_semanal
+                            set cantidad_cupos = (
+                                select count(*) from public.reserva_orden
+                                where id_turno = ? and fecha = ? and estado = 'RESERVADO'
+                            )
+                            where id = ?
+                            """,
+                            turnoId,
+                            fecha,
+                            turnoId
+                    );
+                }
         );
     }
 
@@ -304,14 +324,7 @@ class ReservaSupabaseIntegrationTest {
     }
 
     private void autenticarSesion(String usuarioId, Perfil perfil) {
-        when(authService.validarSesion(TOKEN_PRUEBA)).thenReturn(new SesionDTO(
-                TOKEN_PRUEBA,
-                null,
-                usuarioId,
-                null,
-                null,
-                perfil
-        ));
+        sesionActual = new SesionDTO(TOKEN_PRUEBA, null, usuarioId, null, null, perfil);
     }
 
     private long contarReservasDelTurno() {
@@ -330,12 +343,12 @@ class ReservaSupabaseIntegrationTest {
             Runnable prepararFixture
     ) {
         transactionTemplate.executeWithoutResult(status -> {
-            long reservasAntes = contarReservasDelTurno();
             prepararFixture.run();
+            long reservasAntes = contarReservasDelTurno();
 
             assertThrows(
                     exceptionType,
-                    () -> reservaService.reservarOrden(TOKEN_PRUEBA, request)
+                    () -> reservaService.reservarOrden(sesionActual, request)
             );
 
             assertEquals(reservasAntes, contarReservasDelTurno());

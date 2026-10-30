@@ -2,7 +2,7 @@ package com.grupo2_sem2_2026.medisync.service;
 
 import com.grupo2_sem2_2026.medisync.dto.ResultadoFila;
 import com.grupo2_sem2_2026.medisync.model.Paciente;
-import com.grupo2_sem2_2026.medisync.repository.PacienteRepository;
+import com.grupo2_sem2_2026.medisync.model.Perfil;
 import com.grupo2_sem2_2026.medisync.repository.UsuarioRepository;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Propagation;
@@ -20,11 +20,9 @@ public class ProcesadorPacientesCsv implements ProcesadorFilaCsv {
     private static final Pattern CI_PATTERN = Pattern.compile("\\d{7,8}");
     private static final Pattern EMAIL_PATTERN = Pattern.compile("^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$");
 
-    private final PacienteRepository pacienteRepository;
     private final UsuarioRepository usuarioRepository;
 
-    public ProcesadorPacientesCsv(PacienteRepository pacienteRepository, UsuarioRepository usuarioRepository) {
-        this.pacienteRepository = pacienteRepository;
+    public ProcesadorPacientesCsv(UsuarioRepository usuarioRepository) {
         this.usuarioRepository = usuarioRepository;
     }
 
@@ -44,8 +42,8 @@ public class ProcesadorPacientesCsv implements ProcesadorFilaCsv {
         if (email == null || email.length() > 254 || !EMAIL_PATTERN.matcher(email).matches()) {
             return rechazar("El correo electrónico no es válido.");
         }
-        if (usuarioRepository.existsByCi(cedula)) {
-            return rechazar("Ya existe un usuario del padrón con esa cédula.");
+        if (usuarioRepository.existsByCiAndTipo(cedula, Perfil.PACIENTE)) {
+            return rechazar("Ya existe un paciente del padrón con esa cédula.");
         }
         if (usuarioRepository.existsByEmail(email)) {
             return rechazar("El correo ya está asociado a un usuario activo.");
@@ -58,7 +56,7 @@ public class ProcesadorPacientesCsv implements ProcesadorFilaCsv {
         paciente.setCorreo(email);
         paciente.setActivo(true);
         paciente.setRegistrado(false);
-        pacienteRepository.saveAndFlush(paciente);
+        usuarioRepository.saveAndFlush(paciente);
         return new ResultadoFila(true, null);
     }
 

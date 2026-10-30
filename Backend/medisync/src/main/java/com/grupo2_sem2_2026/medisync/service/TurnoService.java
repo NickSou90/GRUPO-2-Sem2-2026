@@ -62,7 +62,6 @@ public class TurnoService {
 
     private static final ZoneId ZONA_OPERACIONES = ZoneId.of("America/Montevideo");
 
-    private final AuthService authService;
     private final CatalogoService catalogoService;
     private final UsuarioRepository usuarioRepository;
     private final ConsultorioRepository consultorioRepository;
@@ -71,7 +70,6 @@ public class TurnoService {
     private final ReservaRepository reservaRepository;
 
     public TurnoService(
-            AuthService authService,
             CatalogoService catalogoService,
             UsuarioRepository usuarioRepository,
             ConsultorioRepository consultorioRepository,
@@ -79,7 +77,6 @@ public class TurnoService {
             TurnoRepository turnoRepository,
             ReservaRepository reservaRepository
     ) {
-        this.authService = authService;
         this.catalogoService = catalogoService;
         this.usuarioRepository = usuarioRepository;
         this.consultorioRepository = consultorioRepository;
@@ -89,8 +86,8 @@ public class TurnoService {
     }
 
     /** RF-20 — reúne especialidades, consultorios y médicos para el formulario. */
-    public DatosFormularioAltaDTO obtenerDatosFormularioAlta(String token) {
-        validarSesion(token, Perfil.FUNCIONARIO);
+    public DatosFormularioAltaDTO obtenerDatosFormularioAlta(SesionDTO sesion) {
+        validarPerfil(sesion, Perfil.FUNCIONARIO);
         List<EspecialidadDTO> especialidades = catalogoService
                 .listarEspecialidades(new EspecialidadFiltro(null, null, null), Pageable.unpaged())
                 .getContent();
@@ -111,10 +108,10 @@ public class TurnoService {
      * médico-especialidad y los dos ejes de RN-03.
      */
     @Transactional
-    public TurnoDTO darAltaTurno(String token, AltaTurnoRequest request)
+    public TurnoDTO darAltaTurno(SesionDTO sesion, AltaTurnoRequest request)
             throws DatosInvalidosException, SolapamientoTurnoException {
         validarAlta(request);
-        Funcionario funcionario = usuarioAutenticado(token, Perfil.FUNCIONARIO, Funcionario.class);
+        Funcionario funcionario = usuarioAutenticado(sesion, Perfil.FUNCIONARIO, Funcionario.class);
         Medico medico = buscarMedico(request.medicoId());
         Especialidad especialidad = especialidadRepository.findById(request.especialidadId())
                 .orElseThrow(() -> new DatosInvalidosException("La especialidad seleccionada no existe."));
@@ -155,9 +152,9 @@ public class TurnoService {
 
     /** RF-21 — previsualiza las reservas afectadas y la fecha resultante de RN-11. */
     @Transactional(readOnly = true)
-    public PreviewSuspensionDTO previsualizarSuspension(String token, Long turnoId, TipoSuspension tipo)
+    public PreviewSuspensionDTO previsualizarSuspension(SesionDTO sesion, Long turnoId, TipoSuspension tipo)
             throws TurnoInexistenteException {
-        validarSesion(token, Perfil.FUNCIONARIO);
+        validarPerfil(sesion, Perfil.FUNCIONARIO);
         if (tipo == null) {
             throw new DatosInvalidosException("El tipo de suspensión es obligatorio.");
         }
@@ -172,9 +169,9 @@ public class TurnoService {
 
     /** RF-21 — vuelve a consultar reservas y confirma exclusivamente la fecha previsualizada. */
     @Transactional
-    public TurnoDTO suspenderTurno(String token, SuspenderTurnoRequest request)
+    public TurnoDTO suspenderTurno(SesionDTO sesion, SuspenderTurnoRequest request)
             throws TurnoInexistenteException {
-        validarSesion(token, Perfil.FUNCIONARIO);
+        validarPerfil(sesion, Perfil.FUNCIONARIO);
         if (request == null || request.turnoId() == null || request.tipo() == null
                 || request.fechaEnVigorConfirmada() == null || request.huellaReservasConfirmadas() == null) {
             throw new DatosInvalidosException(
@@ -205,9 +202,9 @@ public class TurnoService {
 
     /** RF-22 — habilita el turno y revalida ambos ejes de RN-03. */
     @Transactional
-    public TurnoDTO habilitarTurno(String token, Long turnoId, ModificacionTurnoRequest cambios)
+    public TurnoDTO habilitarTurno(SesionDTO sesion, Long turnoId, ModificacionTurnoRequest cambios)
             throws TurnoInexistenteException, SolapamientoTurnoException {
-        validarSesion(token, Perfil.FUNCIONARIO);
+        validarPerfil(sesion, Perfil.FUNCIONARIO);
         if (cambios == null || (cambios.diaSemana() == null && cambios.horaInicio() == null
                 && cambios.horaFin() == null)) {
             throw new DatosInvalidosException("Debe indicar al menos un cambio para habilitar el turno.");
@@ -246,8 +243,8 @@ public class TurnoService {
 
     /** RF-24 — listado paginado por consultorio. */
     @Transactional(readOnly = true)
-    public Page<TurnoDTO> listarTurnosPorConsultorio(String token, Long consultorioId, Pageable pageable) {
-        validarSesion(token, null);
+    public Page<TurnoDTO> listarTurnosPorConsultorio(SesionDTO sesion, Long consultorioId, Pageable pageable) {
+        validarPerfil(sesion, null);
         if (consultorioId == null) {
             throw new DatosInvalidosException("El identificador del consultorio es obligatorio.");
         }
@@ -256,8 +253,8 @@ public class TurnoService {
 
     /** RF-18 — turnos y filtros de reservas del médico autenticado. */
     @Transactional(readOnly = true)
-    public Page<TurnoDTO> listarTurnosDelMedico(String token, FiltroTurnosMedico filtro, Pageable pageable) {
-        SesionDTO sesion = validarSesion(token, Perfil.MEDICO);
+    public Page<TurnoDTO> listarTurnosDelMedico(SesionDTO sesion, FiltroTurnosMedico filtro, Pageable pageable) {
+        validarPerfil(sesion, Perfil.MEDICO);
         validarRangoReservas(filtro);
         Long medicoId = idUsuario(sesion);
         return turnoRepository.buscarPorMedico(
@@ -271,9 +268,8 @@ public class TurnoService {
 
     /** RF-14 — devuelve las reservas de la fecha solicitada solo al médico asignado. */
     @Transactional(readOnly = true)
-    public List<ReservaDeTurnoDTO> listarPacientesDelTurno(String token, Long turnoId, LocalDate fecha)
+    public List<ReservaDeTurnoDTO> listarPacientesDelTurno(SesionDTO sesion, Long turnoId, LocalDate fecha)
             throws TurnoInexistenteException, AccesoNoAutorizadoException {
-        SesionDTO sesion = authService.validarSesion(token);
         if (sesion == null || sesion.perfil() == null
                 || (sesion.perfil() != Perfil.MEDICO && sesion.perfil() != Perfil.FUNCIONARIO)) {
             throw new AccesoNoAutorizadoException("Solo médicos y funcionarios pueden consultar pacientes del turno.");
@@ -315,17 +311,15 @@ public class TurnoService {
         }
     }
 
-    private SesionDTO validarSesion(String token, Perfil perfilEsperado) {
-        SesionDTO sesion = authService.validarSesion(token);
+    private void validarPerfil(SesionDTO sesion, Perfil perfilEsperado) {
         if (sesion == null || sesion.usuarioId() == null
                 || (perfilEsperado != null && sesion.perfil() != perfilEsperado)) {
             throw new AccesoNoAutorizadoException("La sesión no tiene un perfil autorizado para esta operación.");
         }
-        return sesion;
     }
 
-    private <T extends Usuario> T usuarioAutenticado(String token, Perfil perfil, Class<T> tipo) {
-        SesionDTO sesion = validarSesion(token, perfil);
+    private <T extends Usuario> T usuarioAutenticado(SesionDTO sesion, Perfil perfil, Class<T> tipo) {
+        validarPerfil(sesion, perfil);
         Usuario usuario = usuarioRepository.findById(idUsuario(sesion))
                 .orElseThrow(() -> new AccesoNoAutorizadoException("La sesión no corresponde a un usuario activo."));
         if (!tipo.isInstance(usuario) || !usuario.isActivo()) {
