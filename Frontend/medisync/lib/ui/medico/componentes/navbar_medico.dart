@@ -6,8 +6,6 @@ import '../../componentes/acciones_usuario.dart';
 
 enum SeccionMedico {
   inicio('Inicio', RutaApp.medico),
-  registrarConsulta('Registrar consulta', RutaApp.medicoRegistrarConsulta),
-  otorgarPase('Otorgar pase', RutaApp.medicoOtorgarPase),
   turnos('Mis turnos', RutaApp.medicoTurnos),
   novedades('Novedades', RutaApp.medicoNovedades),
   perfil('Mi perfil', RutaApp.medicoPerfil);

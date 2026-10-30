@@ -361,8 +361,9 @@ class _AltaPacientesViewState extends State<AltaPacientesView> {
               focusedBorder: focusBorde,
             ),
             validator: (v) {
-              if (v == null || v.trim().isEmpty)
+              if (v == null || v.trim().isEmpty) {
                 return 'El correo es obligatorio';
+              }
               if (!v.contains('@')) return 'Ingresá un correo válido';
               return null;
             },

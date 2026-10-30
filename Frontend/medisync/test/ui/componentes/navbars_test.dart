@@ -96,7 +96,7 @@ void main() {
           theme: AppTheme.claro,
           home: Scaffold(
             appBar: NavbarMedico(
-              seccionActual: SeccionMedico.otorgarPase,
+              seccionActual: SeccionMedico.turnos,
               onSeleccionar: (seccion) => destino = seccion,
             ),
           ),
@@ -112,14 +112,12 @@ void main() {
         );
         expect(opciones.map((opcion) => (opcion.child! as Text).data), [
           'Inicio',
-          'Registrar consulta',
-          'Otorgar pase',
           'Mis turnos',
           'Novedades',
         ]);
-        expect(opciones.where((opcion) => opcion.checked).single.value, 2);
+        expect(opciones.where((opcion) => opcion.checked).single.value, 1);
         await tester.tap(
-          find.widgetWithText(CheckedPopupMenuItem<int>, 'Otorgar pase'),
+          find.widgetWithText(CheckedPopupMenuItem<int>, 'Mis turnos'),
         );
       } else {
         expect(
@@ -129,7 +127,7 @@ void main() {
         final seleccion = tester.widget<Semantics>(
           find
               .ancestor(
-                of: find.text('Otorgar pase'),
+                of: find.text('Mis turnos'),
                 matching: find.byType(Semantics),
               )
               .first,
@@ -144,11 +142,11 @@ void main() {
               .first,
         );
         expect(inicio.properties.selected, isFalse);
-        await tester.tap(find.text('Otorgar pase'));
+        await tester.tap(find.text('Mis turnos'));
       }
       await tester.pumpAndSettle();
 
-      expect(destino, SeccionMedico.otorgarPase);
+      expect(destino, SeccionMedico.turnos);
       expect(tester.takeException(), isNull);
     });
   }

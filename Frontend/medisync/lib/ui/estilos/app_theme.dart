@@ -35,23 +35,17 @@ abstract final class AppTheme {
   static const anchoNavegacionExtendida = 800.0;
   static const anchoMovil = 600.0;
   static const altoListaSeleccion = 240.0;
+  static const anchoAgendaDosPaneles = 760.0;
+  static const altoPanelAgenda = 560.0;
   static const grosorBordeSeleccion = 2.0;
 
   // Sombras reutilizables
   static const sombraTarjeta = [
-    BoxShadow(
-      color: Color(0x0A000000),
-      blurRadius: 16,
-      offset: Offset(0, 4),
-    ),
+    BoxShadow(color: Color(0x0A000000), blurRadius: 16, offset: Offset(0, 4)),
   ];
 
   static const sombraPestanaActiva = [
-    BoxShadow(
-      color: Color(0x0A000000),
-      blurRadius: 4,
-      offset: Offset(0, 1),
-    ),
+    BoxShadow(color: Color(0x0A000000), blurRadius: 4, offset: Offset(0, 1)),
   ];
 
   // Estilos de texto reutilizables
@@ -100,10 +94,7 @@ abstract final class AppTheme {
     color: texto,
   );
 
-  static const etiquetaOpcional = TextStyle(
-    fontSize: 12,
-    color: textoAtenuado,
-  );
+  static const etiquetaOpcional = TextStyle(fontSize: 12, color: textoAtenuado);
 
   static const textoAyudaCampo = TextStyle(
     fontSize: 12,

@@ -25,6 +25,7 @@ import '../ui/medico/novedades/novedades_medico_view.dart';
 import '../ui/medico/otorgar_pase/otorgar_pase_view.dart';
 import '../ui/medico/registrar_consulta_medica/registrar_consulta_medica_view.dart';
 import '../ui/medico/turnos/listado_turnos_view.dart';
+import '../ui/medico/turnos/agenda_medica.dart';
 import '../ui/paciente/componentes/navbar_paciente.dart';
 import '../ui/paciente/inicio/inicio_paciente_view.dart';
 import 'ruta_app.dart';
@@ -122,12 +123,18 @@ ShellRoute crearRutasFuncionario(NovedadesViewModel novedades) => ShellRoute(
   ],
 );
 
-ShellRoute crearRutasMedico(NovedadesViewModel novedades) => ShellRoute(
+ShellRoute crearRutasMedico(
+  NovedadesViewModel novedades,
+  AgendaMedica agenda,
+) => ShellRoute(
   builder: (context, state, child) => Scaffold(
     appBar: NavbarMedico(
-      seccionActual: SeccionMedico.values.firstWhere(
-        (item) => item.ruta.name == state.topRoute?.name,
-      ),
+      seccionActual: state.uri.path.startsWith(RutaApp.medicoTurnos.path)
+          ? SeccionMedico.turnos
+          : SeccionMedico.values.firstWhere(
+              (item) => item.ruta.name == state.topRoute?.name,
+              orElse: () => SeccionMedico.inicio,
+            ),
       onSeleccionar: (seccion) => context.goNamed(seccion.ruta.name),
       onVerPerfil: () => context.goNamed(RutaApp.medicoPerfil.name),
       onVolver: () => context.goNamed(RutaApp.inicio.name),
@@ -135,19 +142,134 @@ ShellRoute crearRutasMedico(NovedadesViewModel novedades) => ShellRoute(
     body: SafeArea(child: child),
   ),
   routes: [
+    for (final rutaAnterior in [
+      RutaApp.medicoRegistrarConsulta,
+      RutaApp.medicoOtorgarPase,
+    ])
+      GoRoute(
+        path: rutaAnterior.path,
+        name: rutaAnterior.name,
+        redirect: (context, state) => RutaApp.medicoTurnos.path,
+      ),
     for (final seccion in SeccionMedico.values)
       GoRoute(
         path: seccion.ruta.path,
         name: seccion.ruta.name,
         builder: (context, state) => switch (seccion) {
           SeccionMedico.inicio => const InicioMedicoView(),
-          SeccionMedico.registrarConsulta =>
-            const RegistrarConsultaMedicaView(),
-          SeccionMedico.otorgarPase => const OtorgarPaseView(),
-          SeccionMedico.turnos => const ListadoTurnosView(),
+          SeccionMedico.turnos => _vistaAgendaMedica(context, agenda),
           SeccionMedico.novedades => NovedadesMedicoView(modelo: novedades),
           SeccionMedico.perfil => const PerfilView(),
         },
+        routes: seccion != SeccionMedico.turnos
+            ? []
+            : [
+                GoRoute(
+                  path: ':turnoId/consultas',
+                  name: RutaApp.medicoConsultasTurno.name,
+                  redirect: (context, state) =>
+                      agenda.buscarTurno(
+                            int.tryParse(state.pathParameters['turnoId'] ?? ''),
+                          ) ==
+                          null
+                      ? RutaApp.medicoTurnos.path
+                      : null,
+                  builder: (context, state) =>
+                      _vistaAgendaMedica(context, agenda),
+                  routes: [
+                    GoRoute(
+                      path: ':reservaId',
+                      name: RutaApp.medicoConsulta.name,
+                      redirect: (context, state) =>
+                          agenda.buscarReserva(
+                                int.tryParse(
+                                  state.pathParameters['turnoId'] ?? '',
+                                ),
+                                int.tryParse(
+                                  state.pathParameters['reservaId'] ?? '',
+                                ),
+                              ) ==
+                              null
+                          ? RutaApp.medicoTurnos.path
+                          : null,
+                      builder: (context, state) {
+                        final parametros = state.pathParameters;
+                        final reserva = agenda.buscarReserva(
+                          int.parse(parametros['turnoId']!),
+                          int.parse(parametros['reservaId']!),
+                        )!;
+                        return RegistrarConsultaMedicaView(
+                          key: ValueKey(reserva.id),
+                          reserva: reserva,
+                          borrador: agenda.borrador(reserva.id!),
+                          onVolver: () {
+                            agenda.seleccion.mostrarReserva(reserva);
+                            context.goNamed(RutaApp.medicoTurnos.name);
+                          },
+                          onOtorgarPase: () => context.goNamed(
+                            RutaApp.medicoPaseConsulta.name,
+                            pathParameters: parametros,
+                          ),
+                        );
+                      },
+                      routes: [
+                        GoRoute(
+                          path: 'pase',
+                          name: RutaApp.medicoPaseConsulta.name,
+                          redirect: (context, state) {
+                            final id = int.tryParse(
+                              state.pathParameters['reservaId'] ?? '',
+                            );
+                            if (id == null || !agenda.borrador(id).validada) {
+                              return state.namedLocation(
+                                RutaApp.medicoConsulta.name,
+                                pathParameters: state.pathParameters,
+                              );
+                            }
+                            return null;
+                          },
+                          builder: (context, state) {
+                            final parametros = state.pathParameters;
+                            final reserva = agenda.buscarReserva(
+                              int.parse(parametros['turnoId']!),
+                              int.parse(parametros['reservaId']!),
+                            )!;
+                            return OtorgarPaseView(
+                              key: ValueKey(reserva.id),
+                              reserva: reserva,
+                              borrador: agenda.borrador(reserva.id!),
+                              especialidades: agenda.especialidades,
+                              onVolver: () => context.goNamed(
+                                RutaApp.medicoConsulta.name,
+                                pathParameters: parametros,
+                              ),
+                            );
+                          },
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ],
       ),
   ],
 );
+
+Widget _vistaAgendaMedica(BuildContext context, AgendaMedica agenda) =>
+    ListadoTurnosView(
+      medicoId: agenda.medicoId,
+      turnos: agenda.turnos,
+      reservas: agenda.reservas,
+      seleccion: agenda.seleccion,
+      esDemostracion: agenda.esDemostracion,
+      onSeleccionarReserva: (reserva) {
+        agenda.seleccion.mostrarReserva(reserva);
+        context.goNamed(
+          RutaApp.medicoConsulta.name,
+          pathParameters: {
+            'turnoId': '${reserva.turnoId}',
+            'reservaId': '${reserva.id}',
+          },
+        );
+      },
+    );

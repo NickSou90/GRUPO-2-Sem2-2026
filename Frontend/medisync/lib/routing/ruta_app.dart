@@ -21,6 +21,9 @@ enum RutaApp {
   medicoRegistrarConsulta('/medico/registrar-consulta'),
   medicoOtorgarPase('/medico/otorgar-pase'),
   medicoTurnos('/medico/turnos'),
+  medicoConsultasTurno('/medico/turnos/:turnoId/consultas'),
+  medicoConsulta('/medico/turnos/:turnoId/consultas/:reservaId'),
+  medicoPaseConsulta('/medico/turnos/:turnoId/consultas/:reservaId/pase'),
   medicoNovedades('/medico/novedades'),
   medicoPerfil('/medico/perfil'),
 

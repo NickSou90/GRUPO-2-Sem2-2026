@@ -10,6 +10,7 @@ import 'package:medisync/ui/administrador/listado_consultorios/listado_consultor
 import 'package:medisync/ui/administrador/listado_especialidades/listado_especialidades_view.dart';
 import 'package:medisync/ui/administrador/listado_usuarios/listado_usuarios_view.dart';
 import 'package:medisync/ui/medico/turnos/listado_turnos_view.dart';
+import 'package:medisync/ui/medico/turnos/agenda_medica.dart';
 
 void main() {
   Future<void> seleccionar(WidgetTester tester, String opcion) async {
@@ -142,6 +143,7 @@ void main() {
         home: Scaffold(
           body: ListadoTurnosView(
             medicoId: 1,
+            seleccion: SeleccionAgendaMedica(fecha: DateTime(2026, 10, 26)),
             turnos: const [
               TurnoSemanal(
                 id: 10,
@@ -154,9 +156,9 @@ void main() {
               TurnoSemanal(
                 id: 11,
                 medicoId: 1,
-                diaSemana: 'MARTES',
-                horaInicio: '09:00',
-                horaFin: '10:00',
+                diaSemana: 'LUNES',
+                horaInicio: '11:00',
+                horaFin: '12:00',
                 estado: EstadoTurno.habilitado,
               ),
               TurnoSemanal(
@@ -179,7 +181,7 @@ void main() {
             reservas: [
               ReservaOrden(
                 turnoId: 10,
-                fecha: DateTime(2026, 10, 20),
+                fecha: DateTime(2026, 10, 26),
                 numero: 2,
               ),
             ],
@@ -187,14 +189,11 @@ void main() {
         ),
       ),
     );
-    expect(find.byType(ExpansionTile), findsNWidgets(2));
-    expect(find.text('Reserva 2'), findsNothing);
-    await tester.tap(find.text('LUNES · 09:00–10:00'));
+    expect(find.widgetWithText(ListTile, 'Lunes 26/10/2026'), findsOneWidget);
+    expect(find.textContaining('Reserva 2'), findsNothing);
+    await tester.tap(find.widgetWithText(ListTile, 'Lunes 26/10/2026'));
     await tester.pumpAndSettle();
-    expect(find.text('Reserva 2'), findsOneWidget);
-    await tester.tap(find.text('MARTES · 09:00–10:00'));
-    await tester.pumpAndSettle();
-    expect(find.text('Este turno no tiene reservas.'), findsOneWidget);
+    expect(find.textContaining('Reserva 2'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 

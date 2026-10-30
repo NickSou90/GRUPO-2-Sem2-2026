@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 
 import '../../../domain/models/catalogos.dart';
+import '../../../domain/models/agenda.dart';
+import '../componentes/contexto_consulta.dart';
+import '../turnos/agenda_medica.dart';
 import '../../componentes/tarjeta.dart';
 import '../../estilos/app_theme.dart';
 
@@ -24,7 +27,17 @@ enum _TipoPase {
 }
 
 class OtorgarPaseView extends StatefulWidget {
-  const OtorgarPaseView({super.key, this.especialidades = const []});
+  const OtorgarPaseView({
+    super.key,
+    required this.reserva,
+    required this.borrador,
+    required this.onVolver,
+    this.especialidades = const [],
+  });
+
+  final ReservaOrden reserva;
+  final BorradorConsulta borrador;
+  final VoidCallback onVolver;
 
   final List<Especialidad> especialidades;
 
@@ -34,12 +47,12 @@ class OtorgarPaseView extends StatefulWidget {
 
 class _OtorgarPaseViewState extends State<OtorgarPaseView> {
   final _formKey = GlobalKey<FormState>();
-  final _cedulaController = TextEditingController();
+  final _claveEspecialidad = GlobalKey<FormFieldState<Especialidad>>();
+  final _claveTipo = GlobalKey<FormFieldState<_TipoPase>>();
   final _busquedaController = TextEditingController();
 
   @override
   void dispose() {
-    _cedulaController.dispose();
     _busquedaController.dispose();
     super.dispose();
   }
@@ -48,21 +61,39 @@ class _OtorgarPaseViewState extends State<OtorgarPaseView> {
     FocusScope.of(context).unfocus();
     ScaffoldMessenger.of(context).hideCurrentSnackBar();
     _formKey.currentState?.reset();
-    _cedulaController.clear();
+    _claveEspecialidad.currentState?.didChange(null);
+    _claveTipo.currentState?.didChange(null);
     _busquedaController.clear();
     setState(() {});
+  }
+
+  Especialidad? get _especialidadInicial {
+    for (final especialidad in widget.especialidades) {
+      if (especialidad.id == widget.borrador.especialidadPaseId) {
+        return especialidad;
+      }
+    }
+    return null;
+  }
+
+  _TipoPase? get _tipoInicial {
+    for (final tipo in _TipoPase.values) {
+      if (tipo.name == widget.borrador.tipoPase) return tipo;
+    }
+    return null;
+  }
+
+  void _conservar() {
+    widget.borrador.especialidadPaseId =
+        _claveEspecialidad.currentState?.value?.id;
+    widget.borrador.tipoPase = _claveTipo.currentState?.value?.name;
+    setState(() => widget.borrador.paseValidado = false);
   }
 
   void _otorgar() {
     if (!(_formKey.currentState?.validate() ?? false)) return;
 
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        const SnackBar(
-          content: Text('Datos del pase validados. No se guardaron cambios.'),
-        ),
-      );
+    setState(() => widget.borrador.paseValidado = true);
   }
 
   @override
@@ -84,6 +115,15 @@ class _OtorgarPaseViewState extends State<OtorgarPaseView> {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               spacing: AppTheme.espacioLg,
               children: [
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: TextButton.icon(
+                    onPressed: widget.onVolver,
+                    icon: const Icon(Icons.arrow_back),
+                    label: const Text('Volver a la consulta'),
+                  ),
+                ),
+                ContextoConsulta(reserva: widget.reserva),
                 const Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   spacing: AppTheme.espacioXs,
@@ -91,15 +131,25 @@ class _OtorgarPaseViewState extends State<OtorgarPaseView> {
                     Text('MÉDICO · PASES', style: AppTheme.migaCategoria),
                     Text('Otorgar pase', style: AppTheme.tituloPagina),
                     Text(
-                      'Indicá el paciente, la especialidad y el tipo de pase para continuar su atención.',
+                      'Indicá la especialidad y el tipo de pase para el paciente de esta consulta.',
                       style: AppTheme.descripcionPagina,
                     ),
                   ],
                 ),
+                const Text(
+                  'El pase queda asociado a esta consulta. Los datos se conservan solo durante esta sesión y todavía no se guardan.',
+                  style: AppTheme.textoAyudaCampo,
+                ),
+                if (widget.borrador.paseValidado)
+                  const Text(
+                    'Pase preparado para esta consulta.',
+                    style: AppTheme.etiquetaCampo,
+                  ),
                 Tarjeta(
                   padding: padding,
                   child: Form(
                     key: _formKey,
+                    onChanged: _conservar,
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       spacing: AppTheme.espacioLg,
@@ -109,31 +159,6 @@ class _OtorgarPaseViewState extends State<OtorgarPaseView> {
                           style: AppTheme.tituloSeccion,
                         ),
                         const Divider(),
-                        _CampoPase(
-                          etiqueta: 'Cédula de identidad del paciente',
-                          child: TextFormField(
-                            controller: _cedulaController,
-                            keyboardType: TextInputType.number,
-                            textInputAction: TextInputAction.next,
-                            decoration: const InputDecoration(
-                              hintText: 'Ingresá la cédula sin puntos ni guion',
-                              hintMaxLines: 2,
-                              helperText: 'Si la cédula es 1.234.567-8, ingresá 12345678.',
-                              helperMaxLines: 2,
-                              errorMaxLines: 2,
-                              prefixIcon: Icon(Icons.badge_outlined),
-                            ),
-                            validator: (valor) {
-                              if (valor == null || valor.trim().isEmpty) {
-                                return 'Ingresá la cédula del paciente.';
-                              }
-                              if (!RegExp(r'^\d+$').hasMatch(valor.trim())) {
-                                return 'Ingresá la cédula usando solo números.';
-                              }
-                              return null;
-                            },
-                          ),
-                        ),
                         _selectorEspecialidad(),
                         _selectorTipo(),
                         const Divider(),
@@ -147,7 +172,9 @@ class _OtorgarPaseViewState extends State<OtorgarPaseView> {
                               label: const Text('Limpiar'),
                             );
                             final otorgar = FilledButton.icon(
-                              onPressed: _otorgar,
+                              onPressed: widget.borrador.paseValidado
+                                  ? null
+                                  : _otorgar,
                               icon: const Icon(Icons.check_circle_outline),
                               label: const Text('Otorgar pase'),
                             );
@@ -181,6 +208,8 @@ class _OtorgarPaseViewState extends State<OtorgarPaseView> {
   Widget _selectorTipo() => _CampoPase(
     etiqueta: 'Tipo de pase',
     child: FormField<_TipoPase>(
+      key: _claveTipo,
+      initialValue: _tipoInicial,
       validator: (valor) =>
           valor == null ? 'Seleccioná el tipo de pase.' : null,
       builder: (campo) => Column(
@@ -225,6 +254,8 @@ class _OtorgarPaseViewState extends State<OtorgarPaseView> {
   Widget _selectorEspecialidad() => _CampoPase(
     etiqueta: 'Especialidad',
     child: FormField<Especialidad>(
+      key: _claveEspecialidad,
+      initialValue: _especialidadInicial,
       validator: (valor) =>
           valor == null ? 'Seleccioná una especialidad.' : null,
       builder: (campo) {

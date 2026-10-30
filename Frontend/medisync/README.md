@@ -75,6 +75,56 @@ Las futuras subsecciones pueden registrarse como rutas hijas del rol.
 Cuando exista autenticación, agregar las redirecciones por sesión/rol en el
 router y retirar el bloque temporal de `InicioView`.
 
+### Recorrido de atención médica
+
+El acceso a la consulta y al pase comienza en **Mis turnos**:
+
+1. `/medico/turnos`: agenda semanal, de domingo a sábado. A la izquierda se
+   muestran únicamente los días con turnos habilitados del médico. Al elegir
+   un día, todas sus consultas se muestran juntas a la derecha, ordenadas por
+   horario y sin separar las franjas. Elegir un día no cambia de página.
+2. `/medico/turnos/:turnoId/consultas`: ruta compatible con el acceso anterior;
+   muestra la agenda de dos paneles.
+3. `/medico/turnos/:turnoId/consultas/:reservaId`: formulario de la consulta seleccionada.
+4. `/medico/turnos/:turnoId/consultas/:reservaId/pase`: pase opcional, disponible
+   después de validar los datos de esa consulta.
+
+Las URLs anteriores `/medico/registrar-consulta` y `/medico/otorgar-pase`
+redirigen a Mis turnos. Las rutas verifican que la reserva corresponda al
+turno y que este pertenezca al médico de la sesión. Estas comprobaciones de
+navegación no sustituyen la autorización del servidor.
+
+`crearAppRouter` recibe opcionalmente una `AgendaMedica` con `medicoId`,
+`turnos`, `reservas` y `especialidades`. Los datos deben provenir de la sesión
+y de los repositorios; por defecto las listas están vacías. Cada reserva
+necesita su `id` real para poder abrirse. La interfaz identifica la consulta
+agendada por esa reserva y conserva el paciente sin pedir una nueva cédula.
+
+Los formularios conservan borradores independientes por reserva durante la
+vida del router, incluso al navegar al pase y regresar. **El guardado de
+consultas y pases sigue pendiente de integración**: validar el formulario
+no crea identificadores ni registros en el backend. Recargar la aplicación
+elimina los borradores. No se modificó el backend ni su contrato HTTP.
+
+### Agenda médica de demostración
+
+En desarrollo (`flutter run`), **Médico → Mis turnos** muestra datos ficticios
+inyectados desde `lib/demo/agenda_medica_demo.dart`. Incluye turnos los lunes,
+miércoles y viernes, con cuatro reservas por la mañana y dos por la tarde,
+unificadas al seleccionar el día. Las fechas se generan para la semana actual
+y la siguiente, para que siempre haya datos al abrir la demo.
+Las especialidades permiten recorrer el pase
+opcional; los formularios mantienen su comportamiento temporal en memoria.
+
+La demo no cambia la identidad de la barra de navegación ni usa la API.
+`crearAppRouter` conserva su agenda vacía si no se le inyectan datos.
+
+- Desactivar en desarrollo: `flutter run --dart-define=AGENDA_MEDICA_DEMO=false`.
+- Activar para una presentación en release:
+  `flutter run --release --dart-define=AGENDA_MEDICA_DEMO=true`.
+
+En release los datos demo están desactivados por defecto.
+
 ### Barras de navegación
 
 El inicio compartido muestra una lista de novedades de ejemplo y usa
@@ -103,7 +153,8 @@ Las pantallas autenticadas, incluido el inicio propio de cada rol, deben usar
 su variante:
 
 - `NavbarAdmin`: Inicio, Usuarios, Pacientes, Especialidades y Consultorios.
-- `NavbarMedico`: Inicio, Registrar consulta y Otorgar pase.
+- `NavbarMedico`: Inicio, Mis turnos y Novedades. Registrar consulta y otorgar
+  pase se abren desde una consulta seleccionada dentro de Mis turnos.
 - `NavbarFuncionario`: Inicio, Alta de turno, Suspender turno y Emitir orden.
 - `NavbarPaciente`: Inicio, Reservar orden e Historia clínica.
 

@@ -1,10 +1,25 @@
 import 'package:flutter/material.dart';
 
+import '../../../domain/models/agenda.dart';
 import '../../componentes/tarjeta.dart';
 import '../../estilos/app_theme.dart';
+import '../componentes/abrir_historial_clinico.dart';
+import '../componentes/contexto_consulta.dart';
+import '../turnos/agenda_medica.dart';
 
 class RegistrarConsultaMedicaView extends StatefulWidget {
-  const RegistrarConsultaMedicaView({super.key});
+  const RegistrarConsultaMedicaView({
+    super.key,
+    required this.reserva,
+    required this.borrador,
+    required this.onVolver,
+    required this.onOtorgarPase,
+  });
+
+  final ReservaOrden reserva;
+  final BorradorConsulta borrador;
+  final VoidCallback onVolver;
+  final VoidCallback onOtorgarPase;
 
   @override
   State<RegistrarConsultaMedicaView> createState() =>
@@ -14,303 +29,239 @@ class RegistrarConsultaMedicaView extends StatefulWidget {
 class _RegistrarConsultaMedicaViewState
     extends State<RegistrarConsultaMedicaView> {
   final _formKey = GlobalKey<FormState>();
-
-  final _cedulaController = TextEditingController();
-  final _motivoController = TextEditingController();
-  final _diagnosticoController = TextEditingController();
-  final _tratamientoController = TextEditingController();
-  final _seguimientoController = TextEditingController();
-
-  final _cedulaFocusNode = FocusNode();
-  final _motivoFocusNode = FocusNode();
-  final _diagnosticoFocusNode = FocusNode();
-  final _tratamientoFocusNode = FocusNode();
-  final _seguimientoFocusNode = FocusNode();
+  late final _motivo = TextEditingController(text: widget.borrador.motivo);
+  late final _diagnostico = TextEditingController(
+    text: widget.borrador.diagnostico,
+  );
+  late final _tratamiento = TextEditingController(
+    text: widget.borrador.tratamiento,
+  );
+  late final _seguimiento = TextEditingController(
+    text: widget.borrador.seguimiento,
+  );
 
   @override
   void dispose() {
-    _cedulaController.dispose();
-    _motivoController.dispose();
-    _diagnosticoController.dispose();
-    _tratamientoController.dispose();
-    _seguimientoController.dispose();
-
-    _cedulaFocusNode.dispose();
-    _motivoFocusNode.dispose();
-    _diagnosticoFocusNode.dispose();
-    _tratamientoFocusNode.dispose();
-    _seguimientoFocusNode.dispose();
+    _motivo.dispose();
+    _diagnostico.dispose();
+    _tratamiento.dispose();
+    _seguimiento.dispose();
     super.dispose();
   }
 
+  void _conservar() {
+    final borrador = widget.borrador;
+    borrador.motivo = _motivo.text;
+    borrador.diagnostico = _diagnostico.text;
+    borrador.tratamiento = _tratamiento.text;
+    borrador.seguimiento = _seguimiento.text;
+    setState(() => borrador.validada = false);
+  }
+
   void _limpiar() {
+    _motivo.clear();
+    _diagnostico.clear();
+    _tratamiento.clear();
+    _seguimiento.clear();
     _formKey.currentState?.reset();
-    _cedulaController.clear();
-    _motivoController.clear();
-    _diagnosticoController.clear();
-    _tratamientoController.clear();
-    _seguimientoController.clear();
+    _conservar();
   }
 
   void _confirmar() {
-    if (_formKey.currentState?.validate() ?? false) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Consulta registrada con éxito')),
-      );
-    }
-  }
-
-  Widget _buildEtiqueta(String texto, {FocusNode? focusNode}) {
-    final contenido = Text(texto, style: AppTheme.etiquetaCampo);
-
-    if (focusNode == null) return contenido;
-
-    return MouseRegion(
-      cursor: SystemMouseCursors.click,
-      child: GestureDetector(
-        onTap: () => focusNode.requestFocus(),
-        child: contenido,
-      ),
-    );
-  }
-
-  Widget _buildCampo({
-    required String etiqueta,
-    required FocusNode focusNode,
-    required Widget campo,
-  }) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      spacing: AppTheme.espacioSm,
-      children: [
-        _buildEtiqueta(etiqueta, focusNode: focusNode),
-        campo,
-      ],
-    );
+    if (!(_formKey.currentState?.validate() ?? false)) return;
+    FocusScope.of(context).unfocus();
+    setState(() => widget.borrador.validada = true);
   }
 
   @override
-  Widget build(BuildContext context) {
-    return LayoutBuilder(
-          builder: (context, constraints) {
-            final esMovil = constraints.maxWidth < AppTheme.anchoMovil;
-            final paddingResponsivo = EdgeInsets.all(
-              esMovil ? AppTheme.espacioMd : AppTheme.espacioLg,
-            );
-
-            return SingleChildScrollView(
-              padding: paddingResponsivo,
-              child: Center(
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(
-                    maxWidth: AppTheme.anchoFormularioAmplio,
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, constraints) {
+      final padding = EdgeInsets.all(
+        constraints.maxWidth < AppTheme.anchoMovil
+            ? AppTheme.espacioMd
+            : AppTheme.espacioLg,
+      );
+      return SingleChildScrollView(
+        padding: padding,
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(
+              maxWidth: AppTheme.anchoFormularioAmplio,
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              spacing: AppTheme.espacioLg,
+              children: [
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: TextButton.icon(
+                    onPressed: widget.onVolver,
+                    icon: const Icon(Icons.arrow_back),
+                    label: const Text('Volver a Mis turnos'),
                   ),
+                ),
+                const Text(
+                  'Registrar datos de consulta médica',
+                  style: AppTheme.tituloPagina,
+                ),
+                ContextoConsulta(reserva: widget.reserva),
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: OutlinedButton.icon(
+                    onPressed: historialClinicoEnPestanaDisponible
+                        ? abrirHistorialClinico
+                        : null,
+                    icon: const Icon(Icons.open_in_new),
+                    label: const Text('Ver historial clínico'),
+                  ),
+                ),
+                const Text(
+                  'Los datos se conservan solo durante esta sesión. Todavía no se guardan en la historia clínica.',
+                  style: AppTheme.textoAyudaCampo,
+                ),
+                Tarjeta(
+                  padding: padding,
+                  child: Form(
+                    key: _formKey,
+                    onChanged: _conservar,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      spacing: AppTheme.espacioLg,
+                      children: [
+                        const Text(
+                          'Datos de la consulta realizada',
+                          style: AppTheme.tituloSeccion,
+                        ),
+                        _campo(
+                          'Motivo de la consulta',
+                          _motivo,
+                          'Describí el motivo expresado por el paciente.',
+                        ),
+                        _campo(
+                          'Diagnóstico',
+                          _diagnostico,
+                          'Indicá el diagnóstico y los hallazgos clínicos.',
+                        ),
+                        _campo(
+                          'Tratamiento indicado',
+                          _tratamiento,
+                          'Indicá medicamentos, dosis o procedimientos.',
+                        ),
+                        _campo(
+                          'Instrucciones de seguimiento',
+                          _seguimiento,
+                          'Indicá cuidados, pautas de alarma y próximo control.',
+                        ),
+                        LayoutBuilder(
+                          builder: (context, constraints) {
+                            final acciones = [
+                              OutlinedButton.icon(
+                                onPressed: _limpiar,
+                                icon: const Icon(
+                                  Icons.cleaning_services_outlined,
+                                ),
+                                label: const Text('Limpiar'),
+                              ),
+                              FilledButton.icon(
+                                onPressed: _confirmar,
+                                icon: const Icon(Icons.check_circle_outline),
+                                label: const Text(
+                                  'Confirmar datos de consulta',
+                                  textAlign: TextAlign.center,
+                                ),
+                              ),
+                            ];
+                            if (constraints.maxWidth <
+                                AppTheme.anchoFormulario) {
+                              return Column(
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
+                                spacing: AppTheme.espacioSm,
+                                children: acciones.reversed.toList(),
+                              );
+                            }
+                            return Row(
+                              mainAxisAlignment: MainAxisAlignment.end,
+                              spacing: AppTheme.espacioMd,
+                              children: [
+                                for (final accion in acciones)
+                                  Flexible(child: accion),
+                              ],
+                            );
+                          },
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+                Tarjeta(
+                  padding: padding,
                   child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    spacing: AppTheme.espacioLg,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    spacing: AppTheme.espacioMd,
                     children: [
-                      // Encabezado superior
-                      const Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        spacing: AppTheme.espacioXs,
-                        children: [
-                          Text(
-                            'MÉDICO · CONSULTA CLÍNICA',
-                            style: AppTheme.migaCategoria,
-                          ),
-                          Text(
-                            'Registrar datos de consulta médica',
-                            style: AppTheme.tituloPagina,
-                          ),
-                          Text(
-                            'Registra en la historia clínica del paciente los datos de la consulta realizada e indica diagnóstico, tratamiento y seguimiento.',
-                            style: AppTheme.descripcionPagina,
-                          ),
-                        ],
+                      const Text(
+                        'Pase a especialidad · opcional',
+                        style: AppTheme.tituloSeccion,
                       ),
-
-                      // Tarjeta principal
-                      Tarjeta(
-                        padding: paddingResponsivo,
-                        child: Form(
-                          key: _formKey,
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            spacing: AppTheme.espacioLg,
-                            children: [
-                              // Cabecera interna: Título y separador
-                              const Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                spacing: AppTheme.espacioMd,
-                                children: [
-                                  Text(
-                                    'Datos de la consulta realizada',
-                                    style: AppTheme.tituloSeccion,
-                                  ),
-                                  Divider(),
-                                ],
-                              ),
-
-                              // Cédula de identidad del paciente
-                              _buildCampo(
-                                etiqueta: 'Cédula de identidad del paciente *',
-                                focusNode: _cedulaFocusNode,
-                                campo: TextFormField(
-                                  controller: _cedulaController,
-                                  focusNode: _cedulaFocusNode,
-                                  keyboardType: TextInputType.number,
-                                  decoration: const InputDecoration(
-                                    hintText: 'Si la cédula es 1.234.567-8, ingresa: 12345678',
-                                    prefixIcon: Icon(Icons.badge_outlined),
-                                  ),
-                                  validator: (val) =>
-                                      val == null || val.trim().isEmpty
-                                      ? 'Ingrese la cédula del paciente'
-                                      : null,
-                                ),
-                              ),
-
-                              // Motivo de la consulta
-                              _buildCampo(
-                                etiqueta: 'Motivo de la consulta *',
-                                focusNode: _motivoFocusNode,
-                                campo: TextFormField(
-                                  controller: _motivoController,
-                                  focusNode: _motivoFocusNode,
-                                  minLines: 3,
-                                  maxLines: 4,
-                                  decoration: const InputDecoration(
-                                    hintText: 'Describa el motivo expresado por el paciente o causa de la atención...',
-                                  ),
-                                  validator: (val) =>
-                                      val == null || val.trim().isEmpty
-                                      ? 'Ingrese el motivo de la consulta'
-                                      : null,
-                                ),
-                              ),
-
-                              // Diagnóstico
-                              _buildCampo(
-                                etiqueta: 'Diagnóstico *',
-                                focusNode: _diagnosticoFocusNode,
-                                campo: TextFormField(
-                                  controller: _diagnosticoController,
-                                  focusNode: _diagnosticoFocusNode,
-                                  minLines: 3,
-                                  maxLines: 4,
-                                  decoration: const InputDecoration(
-                                    hintText: 'Diagnóstico clínico, hallazgos médicos o impresión diagnóstica...',
-                                  ),
-                                  validator: (val) =>
-                                      val == null || val.trim().isEmpty
-                                      ? 'Ingrese el diagnóstico'
-                                      : null,
-                                ),
-                              ),
-
-                              // Tratamiento indicado
-                              _buildCampo(
-                                etiqueta: 'Tratamiento indicado *',
-                                focusNode: _tratamientoFocusNode,
-                                campo: TextFormField(
-                                  controller: _tratamientoController,
-                                  focusNode: _tratamientoFocusNode,
-                                  minLines: 3,
-                                  maxLines: 4,
-                                  decoration: const InputDecoration(
-                                    hintText: 'Medicamentos, dosis, pautas terapéuticas o procedimientos a seguir...',
-                                  ),
-                                  validator: (val) =>
-                                      val == null || val.trim().isEmpty
-                                      ? 'Ingrese el tratamiento indicado'
-                                      : null,
-                                ),
-                              ),
-
-                              // Instrucciones de seguimiento
-                              _buildCampo(
-                                etiqueta: 'Instrucciones de seguimiento *',
-                                focusNode: _seguimientoFocusNode,
-                                campo: TextFormField(
-                                  controller: _seguimientoController,
-                                  focusNode: _seguimientoFocusNode,
-                                  minLines: 3,
-                                  maxLines: 4,
-                                  decoration: const InputDecoration(
-                                    hintText: 'Pautas de alarma, cuidados complementarios, fecha prevista de próximo control...',
-                                  ),
-                                  validator: (val) =>
-                                      val == null || val.trim().isEmpty
-                                      ? 'Ingrese las instrucciones de seguimiento'
-                                      : null,
-                                ),
-                              ),
-
-                              // Separador antes de botones
-                              const Divider(),
-
-                              // Botones de acción (responsivos)
-                              if (esMovil)
-                                Column(
-                                  crossAxisAlignment:
-                                      CrossAxisAlignment.stretch,
-                                  spacing: AppTheme.espacioSm,
-                                  children: [
-                                    FilledButton.icon(
-                                      onPressed: _confirmar,
-                                      icon: const Icon(
-                                        Icons.check_circle_outline,
-                                        size: 18,
-                                      ),
-                                      label: const Text(
-                                        'Confirmar y registrar consulta',
-                                      ),
-                                    ),
-                                    OutlinedButton.icon(
-                                      onPressed: _limpiar,
-                                      icon: const Icon(
-                                        Icons.cleaning_services_outlined,
-                                        size: 18,
-                                      ),
-                                      label: const Text('Limpiar'),
-                                    ),
-                                  ],
-                                )
-                              else
-                                Row(
-                                  mainAxisAlignment: MainAxisAlignment.end,
-                                  spacing: AppTheme.espacioMd,
-                                  children: [
-                                    OutlinedButton.icon(
-                                      onPressed: _limpiar,
-                                      icon: const Icon(
-                                        Icons.cleaning_services_outlined,
-                                        size: 18,
-                                      ),
-                                      label: const Text('Limpiar'),
-                                    ),
-                                    FilledButton.icon(
-                                      onPressed: _confirmar,
-                                      icon: const Icon(
-                                        Icons.check_circle_outline,
-                                        size: 18,
-                                      ),
-                                      label: const Text(
-                                        'Confirmar y registrar consulta',
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                            ],
-                          ),
+                      Text(
+                        widget.borrador.validada
+                            ? 'Datos confirmados para esta sesión. Podés preparar un pase para esta consulta.'
+                            : 'Completá y confirmá los datos de esta consulta para continuar con el pase.',
+                        style: AppTheme.descripcionPagina,
+                      ),
+                      if (widget.borrador.paseValidado)
+                        const Text(
+                          'Hay un pase preparado para esta consulta.',
+                          style: AppTheme.textoAyudaCampo,
+                        ),
+                      OutlinedButton.icon(
+                        onPressed: widget.borrador.validada
+                            ? widget.onOtorgarPase
+                            : null,
+                        icon: const Icon(Icons.north_east),
+                        label: Text(
+                          widget.borrador.paseValidado
+                              ? 'Ver pase preparado'
+                              : 'Otorgar pase',
                         ),
                       ),
                     ],
                   ),
                 ),
-              ),
-            );
-          },
-    );
-  }
+              ],
+            ),
+          ),
+        ),
+      );
+    },
+  );
+
+  Widget _campo(
+    String etiqueta,
+    TextEditingController controller,
+    String ayuda,
+  ) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    spacing: AppTheme.espacioSm,
+    children: [
+      Text.rich(
+        TextSpan(
+          text: etiqueta,
+          children: const [
+            TextSpan(text: ' *', style: AppTheme.indicadorObligatorio),
+          ],
+        ),
+        style: AppTheme.etiquetaCampo,
+      ),
+      TextFormField(
+        controller: controller,
+        minLines: 3,
+        maxLines: 4,
+        decoration: InputDecoration(hintText: ayuda),
+        validator: (valor) => valor == null || valor.trim().isEmpty
+            ? 'Completá este campo.'
+            : null,
+      ),
+    ],
+  );
 }
