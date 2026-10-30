@@ -10,12 +10,10 @@ import com.grupo2_sem2_2026.medisync.dto.SesionDTO;
 import com.grupo2_sem2_2026.medisync.exception.AccesoNoAutorizadoException;
 import com.grupo2_sem2_2026.medisync.exception.CorreoFueraDeDominioException;
 import com.grupo2_sem2_2026.medisync.exception.DatosInvalidosException;
-import com.grupo2_sem2_2026.medisync.exception.EspecialidadInexistenteException;
 import com.grupo2_sem2_2026.medisync.exception.FallaServicioAuthException;
 import com.grupo2_sem2_2026.medisync.exception.UsuarioDuplicadoException;
 import com.grupo2_sem2_2026.medisync.exception.UsuarioInexistenteException;
 import com.grupo2_sem2_2026.medisync.integration.SupabaseAuthIntegration;
-import com.grupo2_sem2_2026.medisync.model.Administrador;
 import com.grupo2_sem2_2026.medisync.model.DireccionOrden;
 import com.grupo2_sem2_2026.medisync.model.Especialidad;
 import com.grupo2_sem2_2026.medisync.model.EstadoCuenta;
@@ -88,7 +86,7 @@ class UsuarioServiceTest {
         esp.setId(12L);
         esp.setNombre("Cardiología");
 
-        when(usuarioRepository.existsByCi("45678901")).thenReturn(false);
+        when(usuarioRepository.existsByCiAndTipo("45678901", Perfil.MEDICO)).thenReturn(false);
         when(usuarioRepository.existsByEmail("lucia.perez@institucion.uy")).thenReturn(false);
         when(especialidadRepository.findById(12L)).thenReturn(Optional.of(esp));
         when(supabaseAuthIntegration.crearCuentaSinPassword("lucia.perez@institucion.uy"))
@@ -145,7 +143,7 @@ class UsuarioServiceTest {
         AltaUsuarioRequest request = new AltaUsuarioRequest(
                 Perfil.FUNCIONARIO, "45678901", "Func", "Demo", "func@institucion.uy", null
         );
-        when(usuarioRepository.existsByCi("45678901")).thenReturn(true);
+        when(usuarioRepository.existsByCiAndTipo("45678901", Perfil.FUNCIONARIO)).thenReturn(true);
 
         assertThrows(UsuarioDuplicadoException.class, () -> usuarioService.darAltaUsuario(request));
         verify(usuarioRepository, never()).save(any());
@@ -157,7 +155,7 @@ class UsuarioServiceTest {
         AltaUsuarioRequest request = new AltaUsuarioRequest(
                 Perfil.FUNCIONARIO, "45678901", "Func", "Demo", "func@institucion.uy", null
         );
-        when(usuarioRepository.existsByCi("45678901")).thenReturn(false);
+        when(usuarioRepository.existsByCiAndTipo("45678901", Perfil.FUNCIONARIO)).thenReturn(false);
         when(usuarioRepository.existsByEmail("func@institucion.uy")).thenReturn(true);
 
         assertThrows(UsuarioDuplicadoException.class, () -> usuarioService.darAltaUsuario(request));
@@ -182,7 +180,7 @@ class UsuarioServiceTest {
                 Perfil.FUNCIONARIO, "45678901", "Func", "Demo", "func@institucion.uy", null
         );
 
-        when(usuarioRepository.existsByCi("45678901")).thenReturn(false);
+        when(usuarioRepository.existsByCiAndTipo("45678901", Perfil.FUNCIONARIO)).thenReturn(false);
         when(usuarioRepository.existsByEmail("func@institucion.uy")).thenReturn(false);
         when(supabaseAuthIntegration.crearCuentaSinPassword("func@institucion.uy"))
                 .thenThrow(new FallaServicioAuthException("Falla en Supabase"));
@@ -197,7 +195,7 @@ class UsuarioServiceTest {
         AltaUsuarioRequest request = new AltaUsuarioRequest(
                 Perfil.FUNCIONARIO, "45678901", "Func", "Demo", "func@institucion.uy", null
         );
-        when(usuarioRepository.existsByCi("45678901")).thenReturn(false);
+        when(usuarioRepository.existsByCiAndTipo("45678901", Perfil.FUNCIONARIO)).thenReturn(false);
         when(usuarioRepository.existsByEmail("func@institucion.uy")).thenReturn(false);
         when(supabaseAuthIntegration.crearCuentaSinPassword("func@institucion.uy"))
                 .thenThrow(new UnsupportedOperationException("Integración pendiente."));

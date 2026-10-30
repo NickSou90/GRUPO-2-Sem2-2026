@@ -24,19 +24,27 @@ import java.util.UUID;
  */
 public interface UsuarioRepository extends JpaRepository<Usuario, Long>, JpaSpecificationExecutor<Usuario> {
 
-    /** Unicidad de CI entre cuentas de usuario. */
+    /**
+     * Unicidad de la cédula dentro de un mismo tipo de usuario. La misma cédula puede existir
+     * en tipos distintos (una persona puede ser médico y además paciente, RN-08); lo que no
+     * puede repetirse es el par (cédula, tipo), como exige {@code usuario_ci_tipo_uk}.
+     */
     @Query("""
             select case when count(u) > 0 then true else false end
             from Usuario u
-            where u.dni = :ci
+            where u.dni = :ci and u.tipo = :tipo
             """)
-    boolean existsByCi(@Param("ci") String ci);
+    boolean existsByCiAndTipo(@Param("ci") String ci, @Param("tipo") Perfil tipo);
 
-    /** Unicidad de correo entre cuentas activas, excluyendo filas del padrón sin registro. */
+    /**
+     * Unicidad de correo, igual que el índice {@code usuario_email_uk} de la base: cuenta a
+     * todos los usuarios (activos o no, p. ej. un interno pendiente de activación) y no
+     * distingue mayúsculas.
+     */
     @Query("""
             select case when count(u) > 0 then true else false end
             from Usuario u
-            where u.correo = :email and u.activo = true
+            where lower(u.correo) = lower(:email)
             """)
     boolean existsByEmail(@Param("email") String email);
 
@@ -55,10 +63,6 @@ public interface UsuarioRepository extends JpaRepository<Usuario, Long>, JpaSpec
     /** Identifica al usuario por su cuenta de Supabase Auth (claim {@code sub} del JWT, CU 1.1). */
     @Query("select u from Usuario u where u.authId = :authId")
     Optional<Usuario> buscarPorAuthId(@Param("authId") UUID authId);
-
-    /** Identifica al usuario por su CI. */
-    @Query("select u from Usuario u where u.dni = :ci")
-    Optional<Usuario> buscarPorCi(@Param("ci") String ci);
 
     /** Busca un paciente del padrón por su CI (migrado de PacienteRepository). */
     @Query("select p from Paciente p where p.dni = :ci")

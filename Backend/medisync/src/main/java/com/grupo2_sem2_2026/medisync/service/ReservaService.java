@@ -1,10 +1,13 @@
 package com.grupo2_sem2_2026.medisync.service;
 
+import com.grupo2_sem2_2026.medisync.dto.ConsultorioDTO;
+import com.grupo2_sem2_2026.medisync.dto.EspecialidadDTO;
 import com.grupo2_sem2_2026.medisync.dto.FiltroReservasPaciente;
 import com.grupo2_sem2_2026.medisync.dto.OrdenDTO;
 import com.grupo2_sem2_2026.medisync.dto.OtorgarPaseRequest;
 import com.grupo2_sem2_2026.medisync.dto.PaseDTO;
 import com.grupo2_sem2_2026.medisync.dto.ReservaDTO;
+import com.grupo2_sem2_2026.medisync.dto.ReservaDetalleDTO;
 import com.grupo2_sem2_2026.medisync.dto.ReservaRequest;
 import com.grupo2_sem2_2026.medisync.dto.SesionDTO;
 import com.grupo2_sem2_2026.medisync.exception.AccesoNoAutorizadoException;
@@ -18,12 +21,15 @@ import com.grupo2_sem2_2026.medisync.exception.OrdenInexistenteException;
 import com.grupo2_sem2_2026.medisync.exception.PaseRequeridoException;
 import com.grupo2_sem2_2026.medisync.exception.PacienteInexistenteException;
 import com.grupo2_sem2_2026.medisync.exception.PresentacionFueraDePlazoException;
+import com.grupo2_sem2_2026.medisync.exception.ReservaNoCancelableException;
 import com.grupo2_sem2_2026.medisync.exception.ReservaNoPermitidaException;
 import com.grupo2_sem2_2026.medisync.exception.ReservaInexistenteException;
 import com.grupo2_sem2_2026.medisync.exception.TurnoInexistenteException;
 import com.grupo2_sem2_2026.medisync.exception.VigenciaPaseInvalidaException;
 import com.grupo2_sem2_2026.medisync.model.Consulta;
+import com.grupo2_sem2_2026.medisync.model.Consultorio;
 import com.grupo2_sem2_2026.medisync.model.DiaSemana;
+import com.grupo2_sem2_2026.medisync.model.DireccionOrden;
 import com.grupo2_sem2_2026.medisync.model.Especialidad;
 import com.grupo2_sem2_2026.medisync.model.EstadoPase;
 import com.grupo2_sem2_2026.medisync.model.EstadoReserva;
@@ -45,14 +51,17 @@ import com.grupo2_sem2_2026.medisync.integration.PdfGenerator;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Clock;
 import java.time.Duration;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.time.ZoneId;
+import java.util.List;
 
 /**
  * Ciclo de vida de la orden de consulta (RF-08 a RF-11, RF-17, RF-23): reserva,
@@ -77,6 +86,9 @@ public class ReservaService {
 
     /** RN-06: anticipación mínima con la que el paciente debe presentarse en ventanilla. */
     private static final Duration ANTICIPACION_PRESENTACION = Duration.ofMinutes(15);
+
+    /** RN-05: antelación mínima para que el paciente pueda cancelar su reserva. */
+    private static final Duration ANTELACION_CANCELACION = Duration.ofHours(48);
 
     public ReservaService(
             UsuarioRepository usuarioRepository,
@@ -169,7 +181,7 @@ public class ReservaService {
             pase.setEstado(EstadoPase.EN_USO);
         }
 
-        int numero = reservaRepository.obtenerUltimoNumero(turno.getId(), request.fecha()) + 1;
+        int numero = primerNumeroLibre(reservaRepository.numerosEnUso(turno.getId(), request.fecha()));
         ReservaOrden reserva = new ReservaOrden();
         reserva.setFecha(request.fecha());
         reserva.setHora(turno.getHoraInicio());
@@ -184,6 +196,25 @@ public class ReservaService {
         }
         ReservaOrden guardada = reservaRepository.save(reserva);
         return convertirReserva(guardada);
+    }
+
+    /**
+     * Menor número de orden (desde 1) que ninguna reserva activa del turno y la fecha está
+     * usando. Como el turno está bloqueado y hay menos reservas activas que cupos, siempre
+     * cabe dentro del cupo.
+     *
+     * @param enUso números ocupados por reservas no canceladas, de menor a mayor
+     */
+    private static int primerNumeroLibre(List<Integer> enUso) {
+        int candidato = 1;
+        for (int numero : enUso) {
+            if (numero == candidato) {
+                candidato++;
+            } else if (numero > candidato) {
+                break;
+            }
+        }
+        return candidato;
     }
 
     private void validarDisponibilidad(TurnoSemanal turno, LocalDate fecha) {
@@ -319,25 +350,124 @@ public class ReservaService {
      * RN-13: si la reserva usaba pase, se reactiva a HABILITADO sin modificar
      * su fecha de vigencia.
      */
+    @Transactional
     public void cancelarReserva(SesionDTO sesion, Long reservaId)
             throws ReservaInexistenteException, CancelacionFueraDePlazoException {
-        throw new UnsupportedOperationException("Sprint 1 — RF-09");
+        Paciente paciente = PacienteDeSesion.resolver(sesion, usuarioRepository, "operar sus reservas");
+        if (reservaId == null) {
+            throw new DatosInvalidosException("El identificador de la reserva es obligatorio.");
+        }
+
+        // El filtro por dueño va en la consulta: una reserva ajena se informa como inexistente
+        // (no se revela que existe) y sin bloquear filas de otros pacientes.
+        ReservaOrden reserva = reservaRepository.bloquearReservaParaCancelacion(reservaId, paciente.getId())
+                .orElseThrow(() -> new ReservaInexistenteException("La reserva no existe."));
+
+        // Solo se cancela desde el estado inicial: cualquier otro es terminal.
+        if (reserva.getEstado() != EstadoReserva.RESERVADO) {
+            throw new ReservaNoCancelableException(reserva.getEstado() == EstadoReserva.CANCELADO
+                    ? "La reserva ya fue cancelada."
+                    : reserva.getEstado() == EstadoReserva.EMITIDO
+                        ? "La orden ya fue emitida y no puede cancelarse."
+                        : "La reserva no puede cancelarse en su estado actual.");
+        }
+
+        // RN-05: la consulta empieza en la fecha y hora guardadas en la reserva.
+        LocalDateTime inicioConsulta = LocalDateTime.of(reserva.getFecha(), reserva.getHora());
+        LocalDateTime ahora = LocalDateTime.now(reloj);
+        if (Duration.between(ahora, inicioConsulta).compareTo(ANTELACION_CANCELACION) < 0) {
+            throw new CancelacionFueraDePlazoException(
+                    "Solo se puede cancelar con al menos 48 horas de antelación a la consulta."
+            );
+        }
+
+        // RN-13: el pase vuelve a estar habilitado con su vigencia original.
+        if (reserva.getPase() != null) {
+            Pase pase = paseRepository.bloquearPorId(reserva.getPase().getId())
+                    .orElseThrow(() -> new IllegalStateException("El pase de la reserva ya no existe."));
+            if (pase.getEstado() == EstadoPase.EN_USO) {
+                pase.setEstado(EstadoPase.HABILITADO);
+                paseRepository.save(pase);
+            }
+        }
+
+        reserva.setEstado(EstadoReserva.CANCELADO);
+        reservaRepository.saveAndFlush(reserva);
     }
 
-    /** RF-10 — Historial de reservas del paciente: filtros por especialidad y fecha,
-     *  ordenamiento y paginación. */
-    public Page<ReservaDTO> listarReservas(SesionDTO sesion, FiltroReservasPaciente filtro, Pageable pageable) {
-        throw new UnsupportedOperationException("Sprint 1 — RF-10");
+    /**
+     * RF-10 — Historial de reservas del paciente: filtros por especialidad y por fecha
+     * de la consulta ({@code desde} y {@code hasta}, ambos inclusivos), ordenamiento por
+     * fecha y hora y paginación. Incluye las reservas en cualquier estado. Sin
+     * {@code orden}, primero las más recientes.
+     *
+     * @throws DatosInvalidosException {@code desde} es posterior a {@code hasta}
+     */
+    @Transactional(readOnly = true)
+    public Page<ReservaDetalleDTO> listarReservas(SesionDTO sesion, FiltroReservasPaciente filtro,
+                                                  Pageable pageable) {
+        Paciente paciente = PacienteDeSesion.resolver(sesion, usuarioRepository, "operar sus reservas");
+        FiltroReservasPaciente criterios = filtro == null
+                ? new FiltroReservasPaciente(null, null, null, null)
+                : filtro;
+        if (criterios.desde() != null && criterios.hasta() != null
+                && criterios.desde().isAfter(criterios.hasta())) {
+            throw new DatosInvalidosException("La fecha 'desde' no puede ser posterior a 'hasta'.");
+        }
+        Sort.Direction direccion = criterios.orden() == DireccionOrden.ASC
+                ? Sort.Direction.ASC
+                : Sort.Direction.DESC;
+        Pageable base = pageable == null ? PageRequest.of(0, 20) : pageable;
+        Pageable ordenado = PageRequest.of(
+                base.getPageNumber(), base.getPageSize(), Sort.by(direccion, "fecha", "hora", "id")
+        );
+        return reservaRepository.buscarReservasDelPaciente(
+                paciente.getId(), criterios.especialidadId(), criterios.desde(), criterios.hasta(), ordenado
+        ).map(this::convertirDetalle);
     }
 
     /**
      * RF-11 — Detalle de una reserva propia.
      *
-     * @throws AccesoNoAutorizadoException la reserva no pertenece al paciente
+     * @throws ReservaInexistenteException la reserva no existe o es de otro paciente
+     *         (no se distingue, para no revelar reservas ajenas)
+     * @throws AccesoNoAutorizadoException la sesión no es de un paciente activo
      */
-    public ReservaDTO obtenerReserva(SesionDTO sesion, Long reservaId)
+    @Transactional(readOnly = true)
+    public ReservaDetalleDTO obtenerReserva(SesionDTO sesion, Long reservaId)
             throws ReservaInexistenteException, AccesoNoAutorizadoException {
-        throw new UnsupportedOperationException("Sprint 1 — RF-11");
+        Paciente paciente = PacienteDeSesion.resolver(sesion, usuarioRepository, "operar sus reservas");
+        if (reservaId == null) {
+            throw new DatosInvalidosException("El identificador de la reserva es obligatorio.");
+        }
+        ReservaOrden reserva = reservaRepository.buscarDetalleDelPaciente(reservaId, paciente.getId())
+                .orElseThrow(() -> new ReservaInexistenteException("La reserva no existe."));
+        return convertirDetalle(reserva);
+    }
+
+    private ReservaDetalleDTO convertirDetalle(ReservaOrden reserva) {
+        TurnoSemanal turno = reserva.getTurno();
+        Medico medico = turno.getMedico();
+        Especialidad especialidad = turno.getEspecialidad();
+        Consultorio consultorio = turno.getConsultorio();
+        Pase pase = reserva.getPase();
+        return new ReservaDetalleDTO(
+                reserva.getId(),
+                reserva.getEstado(),
+                reserva.getFecha(),
+                reserva.getHora(),
+                reserva.getNumero(),
+                turno.getId(),
+                new ReservaDetalleDTO.MedicoResumen(medico.getId(), medico.getNombre(), medico.getApellido()),
+                new EspecialidadDTO(especialidad.getId(), especialidad.getNombre(),
+                        especialidad.getDescripcion(), especialidad.isRequierePase()),
+                new ConsultorioDTO(consultorio.getId(), consultorio.getNumero(), consultorio.getPiso(),
+                        consultorio.getUbicacion()),
+                // una reserva cancelada ya liberó su pase (RN-13): no se informa como usado
+                pase == null || reserva.getEstado() == EstadoReserva.CANCELADO
+                        ? null
+                        : new ReservaDetalleDTO.PaseResumen(pase.getId(), pase.getFechaValidez())
+        );
     }
 
     /** RN-01: vigencia máxima de un pase. */

@@ -273,8 +273,9 @@ public class UsuarioService {
         }
 
         // Unicidad
-        if (usuarioRepository.existsByCi(ci)) {
-            throw new UsuarioDuplicadoException("Ya existe un usuario con la cédula indicada.");
+        // la misma cédula puede repetirse entre tipos distintos; no dentro del mismo tipo
+        if (usuarioRepository.existsByCiAndTipo(ci, request.perfil())) {
+            throw new UsuarioDuplicadoException("Ya existe un usuario con la cédula indicada para ese perfil.");
         }
         if (usuarioRepository.existsByEmail(email)) {
             throw new UsuarioDuplicadoException("Ya existe un usuario con el correo indicado.");
