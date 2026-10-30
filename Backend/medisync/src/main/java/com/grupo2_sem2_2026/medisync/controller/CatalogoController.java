@@ -2,11 +2,13 @@ package com.grupo2_sem2_2026.medisync.controller;
 
 import com.grupo2_sem2_2026.medisync.dto.AltaConsultorioRequest;
 import com.grupo2_sem2_2026.medisync.dto.AltaEspecialidadRequest;
+import com.grupo2_sem2_2026.medisync.dto.AltaPacienteRequest;
 import com.grupo2_sem2_2026.medisync.dto.ConfigurarPasePrevioRequest;
 import com.grupo2_sem2_2026.medisync.dto.ConsultorioDTO;
 import com.grupo2_sem2_2026.medisync.dto.ConsultorioFiltro;
 import com.grupo2_sem2_2026.medisync.dto.EspecialidadDTO;
 import com.grupo2_sem2_2026.medisync.dto.EspecialidadFiltro;
+import com.grupo2_sem2_2026.medisync.dto.PacienteDTO;
 import com.grupo2_sem2_2026.medisync.dto.PagedResponse;
 import com.grupo2_sem2_2026.medisync.dto.SesionDTO;
 import com.grupo2_sem2_2026.medisync.exception.AccesoNoAutorizadoException;
@@ -36,8 +38,8 @@ import org.springframework.web.util.UriComponentsBuilder;
 import java.net.URI;
 
 /**
- * API REST de catálogos administrativos (especialidades y consultorios,
- * individual y masivo, pase previo, listados).
+ * API REST de catálogos administrativos (especialidades, pacientes del padrón
+ * y consultorios, individual y masivo, pase previo, listados).
  */
 @RestController
 @RequestMapping("/api")
@@ -99,6 +101,23 @@ public class CatalogoController {
     ) {
         Boolean requierePase = request == null ? null : request.requierePase();
         return ResponseEntity.ok(catalogoService.configurarPasePrevio(sesion, id, requierePase));
+    }
+
+    /**
+     * POST /api/pacientes — CU 3.2 Alta de Paciente en el padrón. La cédula
+     * repetida (PacienteDuplicadoException) y el correo de otro usuario
+     * (UsuarioDuplicadoException) los traduce GlobalExceptionHandler a 409.
+     */
+    @PostMapping("/pacientes")
+    public ResponseEntity<PacienteDTO> darAltaPaciente(
+            @RequestBody AltaPacienteRequest request,
+            UriComponentsBuilder uriBuilder
+    ) {
+        PacienteDTO response = catalogoService.darAltaPaciente(request);
+        URI location = uriBuilder.path("/api/pacientes/{id}")
+                .buildAndExpand(response.id())
+                .toUri();
+        return ResponseEntity.created(location).body(response);
     }
 
     /**

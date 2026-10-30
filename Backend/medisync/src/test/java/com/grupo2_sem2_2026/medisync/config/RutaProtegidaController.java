@@ -9,7 +9,7 @@ import org.springframework.web.bind.annotation.RestController;
  * Controller mínimo de test (solo {@code src/test}) con las rutas REALES del
  * contrato — no se registran rutas de test en la config de main: así las
  * reglas de seguridad (permitAll de registro, hasRole ADMINISTRADOR de
- * especialidades) se prueban exactamente como las declara
+ * especialidades y del alta de pacientes) se prueban exactamente como las declara
  * {@link WebSecurityConfig}.
  *
  * <p>{@code @TestComponent} lo saca del escaneo de componentes: si no, cualquier
@@ -28,6 +28,11 @@ public class RutaProtegidaController {
 
     @PostMapping("/api/especialidades")
     Map<String, Boolean> especialidades() {
+        return Map.of("ok", true);
+    }
+
+    @PostMapping("/api/pacientes")
+    Map<String, Boolean> altaPaciente() {
         return Map.of("ok", true);
     }
 }

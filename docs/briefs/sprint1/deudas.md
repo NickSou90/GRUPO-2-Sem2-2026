@@ -63,10 +63,13 @@ es la documentación viva. Si el grupo alinea una divergencia, se hace en UN PR 
   sprint, deuda cerrada; si se descarta → registrar `ddl-auto: validate/create-drop` elegido
   + DDL manual ejecutado a mano (reproducibilidad pendiente en sprint 2).
 
-## D-005 — `PacienteService` sin métodos (abierta — se resuelve con CU 3.2, sprint 2)
+## D-005 — `PacienteService` sin métodos (cerrada — Daniel, 2026-10-30)
 
 - **Fecha**: 2026-10-16. **Origen**: decisión D2 de informes 008/009.
-- **Estado**: abierta.
+- **Estado**: cerrada el 2026-10-30 con el CU 3.2. Se eliminó `PacienteService`: el alta individual
+  (`darAltaPaciente`, `POST /api/pacientes`) y la masiva (`importarPacientesCsv`) quedan en
+  `CatalogoService`, como dice firmas.md y como las otras altas del administrador (CU 3.1 y 3.4).
+  Ningún código usaba la clase.
 - **Contexto**: la clase `service/PacienteService.java` existe vacía con javadoc pendiente;
   el `darAltaPaciente` de sprint 2 vive hoy en `CatalogoService` (firmas.md). El informe 011
   nombra dueño tentativo de 3.2 a P2, quien deberá resolver si se elimina `PacienteService`

@@ -113,6 +113,25 @@ class SecurityConfigTest {
     }
 
     @Test
+    void altaDePacienteConTokenAdminPasaAlController() throws Exception {
+        tokenValidoDe(Perfil.ADMINISTRADOR);
+
+        mockMvc.perform(post("/api/pacientes").header("Authorization", "Bearer " + TOKEN))
+            .andExpect(status().isOk())
+            .andExpect(authenticated().withRoles("ADMINISTRADOR"));
+    }
+
+    @Test
+    void altaDePacienteConTokenFuncionarioDa403() throws Exception {
+        // CU 3.2: el unico actor es el administrador
+        tokenValidoDe(Perfil.FUNCIONARIO);
+
+        mockMvc.perform(post("/api/pacientes").header("Authorization", "Bearer " + TOKEN))
+            .andExpect(status().is(403))
+            .andExpect(jsonPath("$.type").value("https://medisync.com/errors/acceso-prohibido"));
+    }
+
+    @Test
     void usuariosConTokenExpiradoDa401ProblemDetailConDetalleExacto() throws Exception {
         String vencido = "Jwt expired at 2026-10-21T10:00:00Z";
         given(supabaseJwtDecoder.decode(TOKEN)).willThrow(
