@@ -97,6 +97,17 @@ class ProcesadoresCsvTest {
     }
 
     @Test
+    void pacienteConNombreDeMasDe100CaracteresSeRechazaSinLlegarALaBase() {
+        var resultado = procesadorPacientesCsv.procesar(
+                2, new String[]{"01234567", "A".repeat(101), "Pérez", "ana@example.uy"}
+        );
+
+        assertFalse(resultado.aceptada());
+        assertEquals("El nombre y el apellido no pueden superar los 100 caracteres.", resultado.motivoRechazo());
+        verifyNoInteractions(usuarioRepository);
+    }
+
+    @Test
     void consultorioValidaDuplicadosYCamposPositivos() {
         when(consultorioRepository.existsByNumeroAndPiso(10, 2)).thenReturn(false);
 
