@@ -1,89 +1,121 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:medisync/app.dart';
-import 'package:medisync/ui/compartidas/componentes/navbar_publica.dart';
-import 'package:medisync/ui/compartidas/iniciar_sesion/iniciar_sesion_view.dart';
-import 'package:medisync/ui/paciente/registrarse/registro_view.dart';
 
 void main() {
+  // CU 1.1 M1: «Iniciar sesión» del navbar público NAVEGA a /iniciar-sesion
+  // (el diálogo demo se retiró). El envío valida el Form y no cruza a la red.
   for (final ancho in [320.0, 1280.0]) {
-    for (final seccion in SeccionPublica.values) {
-      testWidgets('${seccion.texto}: valida y simula el envío en $ancho', (
-        tester,
-      ) async {
-        await tester.binding.setSurfaceSize(Size(ancho, 800));
-        addTearDown(() => tester.binding.setSurfaceSize(null));
-        await tester.pumpWidget(const MediSyncApp());
-        await tester.tap(find.text(seccion.texto));
+    testWidgets('Iniciar sesión: navega a la página y valida en $ancho', (
+      tester,
+    ) async {
+      await tester.binding.setSurfaceSize(Size(ancho, 800));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      await tester.pumpWidget(const MediSyncApp());
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Iniciar sesión'));
+      await tester.pumpAndSettle();
+
+      // Página completa (no un diálogo) con la cabecera del mock-up.
+      expect(find.text('Bienvenido'), findsOneWidget);
+      expect(find.byType(Dialog), findsNothing);
+      final campos = find.byType(TextFormField);
+      expect(campos, findsNWidgets(2));
+
+      Future<void> enviar() async {
+        // M2: los chips agrandan la tarjeta; a 320px el botón puede quedar
+        // fuera del viewport y requiere scroll (mismo patrón del test de
+        // Registrarse de este archivo).
+        await tester.ensureVisible(find.text('Iniciar Sesión'));
+        await tester.tap(find.text('Iniciar Sesión'));
         await tester.pumpAndSettle();
+      }
 
-        final registro = seccion == SeccionPublica.registrarse;
-        final boton = find.text(registro ? 'Crear cuenta' : 'Ingresar');
-        final resultado = find.text(
-          registro
-              ? 'Registro simulado. No se creó una cuenta real.'
-              : 'Inicio de sesión simulado. No se inició una sesión real.',
-        );
-        final campos = find.byType(TextFormField);
+      await enviar();
+      expect(find.text('Ingresá un correo válido.'), findsOneWidget);
+      expect(find.text('Ingresá una contraseña.'), findsOneWidget);
 
-        Future<void> enviar() async {
-          await tester.ensureVisible(boton);
-          await tester.tap(boton);
-          await tester.pumpAndSettle();
-        }
+      await tester.enterText(campos.first, 'correo-invalido');
+      await tester.enterText(campos.at(1), 'prueba123');
+      await enviar();
+      expect(find.text('Ingresá un correo válido.'), findsOneWidget);
+      expect(find.text('Ingresá una contraseña.'), findsNothing);
 
-        await enviar();
-        expect(find.text('Ingresá un correo válido.'), findsOneWidget);
-        expect(resultado, findsNothing);
+      await tester.enterText(campos.first, 'paciente@example.com');
+      await enviar();
+      expect(find.text('Ingresá un correo válido.'), findsNothing);
+      expect(find.byType(Dialog), findsNothing);
+      expect(tester.takeException(), isNull);
+    });
+  }
 
-        final indiceCorreo = registro ? 1 : 0;
-        final indiceContrasena = registro ? 2 : 1;
-        if (registro) {
-          await tester.enterText(campos.at(0), 'Paciente de prueba');
-        }
-        await tester.enterText(campos.at(indiceCorreo), 'correo-invalido');
-        await tester.enterText(campos.at(indiceContrasena), 'prueba123');
-        if (registro) {
-          await tester.enterText(campos.at(3), 'otra-clave');
-        }
-        await enviar();
-        expect(find.text('Ingresá un correo válido.'), findsOneWidget);
-        expect(resultado, findsNothing);
+  // El registro (CU 2.1) mantiene su flujo demo con diálogo.
+  for (final ancho in [320.0, 1280.0]) {
+    testWidgets('Registrarse: valida y simula el envío en $ancho', (
+      tester,
+    ) async {
+      await tester.binding.setSurfaceSize(Size(ancho, 800));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      await tester.pumpWidget(const MediSyncApp());
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Registrarse'));
+      await tester.pumpAndSettle();
 
-        await tester.enterText(campos.at(indiceCorreo), 'paciente@example.com');
-        if (registro) {
-          await enviar();
-          expect(find.text('Las contraseñas no coinciden.'), findsOneWidget);
-          expect(resultado, findsNothing);
-          await tester.enterText(campos.at(3), 'prueba123');
-        }
-        await enviar();
-        expect(resultado, findsOneWidget);
-        expect(find.byType(Dialog), findsOneWidget);
+      final resultado = find.text(
+        'Registro simulado. No se creó una cuenta real.',
+      );
+      final campos = find.byType(TextFormField);
 
-        // El cierre desmonta la card con sus listeners antes de abrir la otra.
-        await tester.ensureVisible(find.byTooltip('Cerrar'));
-        await tester.tap(find.byTooltip('Cerrar'));
+      Future<void> enviar() async {
+        await tester.ensureVisible(find.text('Crear cuenta'));
+        await tester.tap(find.text('Crear cuenta'));
         await tester.pumpAndSettle();
-        final otraSeccion = registro ? 'Iniciar sesión' : 'Registrarse';
-        await tester.tap(find.text(otraSeccion));
-        await tester.pumpAndSettle();
-        expect(find.byType(Form), findsOneWidget);
-        expect(
-          find.byType(registro ? IniciarSesionView : RegistroView),
-          findsOneWidget,
-        );
-        expect(
-          tester
-              .widgetList<TextField>(find.byType(TextField))
-              .every((campo) => campo.controller!.text.isEmpty),
-          isTrue,
-        );
-        expect(resultado, findsNothing);
-        await tester.binding.handlePopRoute();
-        await tester.pumpAndSettle();
-        expect(tester.takeException(), isNull);
-      });
-    }
+      }
+
+      await enviar();
+      expect(find.text('Ingresá un correo válido.'), findsOneWidget);
+      expect(resultado, findsNothing);
+
+      await tester.enterText(campos.at(0), 'Paciente de prueba');
+      await tester.enterText(campos.at(1), 'correo-invalido');
+      await tester.enterText(campos.at(2), 'prueba123');
+      await tester.enterText(campos.at(3), 'otra-clave');
+      await enviar();
+      expect(find.text('Ingresá un correo válido.'), findsOneWidget);
+      expect(resultado, findsNothing);
+
+      await tester.enterText(campos.at(1), 'paciente@example.com');
+      await enviar();
+      expect(find.text('Las contraseñas no coinciden.'), findsOneWidget);
+      expect(resultado, findsNothing);
+      await tester.enterText(campos.at(3), 'prueba123');
+
+      await enviar();
+      expect(resultado, findsOneWidget);
+      expect(find.byType(Dialog), findsOneWidget);
+
+      // El cierre desmonta la card con sus listeners antes de la otra sección.
+      await tester.ensureVisible(find.byTooltip('Cerrar'));
+      await tester.tap(find.byTooltip('Cerrar'));
+      await tester.pumpAndSettle();
+      expect(find.byType(Dialog), findsNothing);
+
+      // CU 1.1 M1: «Iniciar sesión» del navbar navega a la página completa.
+      await tester.tap(find.text('Iniciar sesión'));
+      await tester.pumpAndSettle();
+      expect(find.text('Bienvenido'), findsOneWidget);
+      expect(find.byType(Dialog), findsNothing);
+      expect(
+        tester
+            .widgetList<TextField>(find.byType(TextField))
+            .every((campo) => campo.controller!.text.isEmpty),
+        isTrue,
+      );
+      expect(resultado, findsNothing);
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+    });
   }
 }
