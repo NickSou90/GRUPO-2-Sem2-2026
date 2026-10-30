@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import '../../../data/repositories/turno_repo.dart';
 import '../../../data/repositories/turno_repo_http.dart';
 import '../../../data/services/api_client.dart';
+import '../../../data/services/sesion_actual.dart';
 import '../../../data/services/token_provider.dart';
 import '../../../domain/models/turno.dart';
 import '../../componentes/banner_mensaje.dart';
@@ -19,12 +20,19 @@ import 'alta_turno_view_model.dart';
 ///
 /// La vista NO hace HTTP: instancia el ViewModel con un [TurnoRepo] (por
 /// defecto el HTTP sobre [ApiClient]) y reacciona a sus notificaciones.
+/// El token del `ApiClient` viene del [TokenProvider] inyectado: si la vista
+/// recibe la [sesion] del app (CU 1.1) usa [TokenProviderSesion]; el stub
+/// [TokenProviderFijo] queda sólo para los tests sin sesión.
 /// En los tests el repo entra por [repositorio] — método constructor del
 /// `ApiClient` con su `TokenProvider` (ver `token_provider.dart`).
 class AltaTurnoView extends StatefulWidget {
-  const AltaTurnoView({super.key, this.repositorio});
+  const AltaTurnoView({super.key, this.repositorio, this.sesion});
 
   final TurnoRepo? repositorio;
+
+  /// Sesión iniciada del app (single instancia en memoria, CU 1.1);
+  /// `null` en tests sin sesión → el `ApiClient` usa el token stub.
+  final SesionActual? sesion;
 
   @override
   State<AltaTurnoView> createState() => _AltaTurnoViewState();
@@ -89,9 +97,13 @@ class _AltaTurnoViewState extends State<AltaTurnoView> {
       widget.repositorio ??
           TurnoRepoHttp(
             ApiClient(
-              // STUB session — el módulo de sesión todavía no existe (ver
-              // token_provider.dart); misma construcción que en los tests.
-              tokenProvider: const TokenProviderFijo('jwt-de-prueba'),
+              // Fuente del token: si hay sesión inyectada (CU 1.1) el JWT
+              // sale de la sesión real del app ([TokenProviderSesion]); el
+              // stub [TokenProviderFijo] queda sólo para los tests sin
+              // sesión (ver token_provider.dart).
+              tokenProvider: widget.sesion != null
+                  ? TokenProviderSesion(widget.sesion!)
+                  : const TokenProviderFijo('jwt-de-prueba'),
             ),
           ),
     );

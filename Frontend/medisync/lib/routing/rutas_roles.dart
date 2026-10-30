@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
+import '../data/services/sesion_actual.dart';
 import '../ui/administrador/alta_consultorios/alta_consultorios_view.dart';
 import '../ui/administrador/alta_especialidades/alta_especialidades_view.dart';
 import '../ui/administrador/alta_pacientes/alta_pacientes_view.dart';
@@ -91,7 +92,10 @@ ShellRoute crearRutasPaciente(NovedadesViewModel novedades) => ShellRoute(
   ],
 );
 
-ShellRoute crearRutasFuncionario(NovedadesViewModel novedades) => ShellRoute(
+/// [sesion] es la sesión iniciada del app (CU 1.1, single instancia en
+/// memoria): la vista de alta de turno la usa como fuente del JWT. Puede
+/// ser `null` en tests; entonces la vista usa su token stub.
+ShellRoute crearRutasFuncionario(NovedadesViewModel novedades, SesionActual? sesion) => ShellRoute(
   builder: (context, state, child) => Scaffold(
     appBar: NavbarFuncionario(
       seccionActual: SeccionFuncionario.values.firstWhere(
@@ -110,7 +114,7 @@ ShellRoute crearRutasFuncionario(NovedadesViewModel novedades) => ShellRoute(
         name: seccion.ruta.name,
         builder: (context, state) => switch (seccion) {
           SeccionFuncionario.inicio => const InicioFuncionarioView(),
-          SeccionFuncionario.altaTurno => const AltaTurnoView(),
+          SeccionFuncionario.altaTurno => AltaTurnoView(sesion: sesion),
           SeccionFuncionario.novedades => NovedadesFuncionarioView(
             modelo: novedades,
           ),
