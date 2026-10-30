@@ -9,7 +9,8 @@ import com.grupo2_sem2_2026.medisync.exception.CredencialesInvalidasException;
 import com.grupo2_sem2_2026.medisync.exception.CuentaDadaDeBajaException;
 import com.grupo2_sem2_2026.medisync.exception.CuentaNoActivadaException;
 import com.grupo2_sem2_2026.medisync.exception.DatosInvalidosException;
-import com.grupo2_sem2_2026.medisync.exception.TokenExpiradoException;
+import com.grupo2_sem2_2026.medisync.exception.FallaServicioAuthException;
+import com.grupo2_sem2_2026.medisync.exception.PasswordActualIncorrectaException;
 import com.grupo2_sem2_2026.medisync.exception.TokenInvalidoException;
 import com.grupo2_sem2_2026.medisync.integration.SupabaseAuthIntegration;
 import com.grupo2_sem2_2026.medisync.model.CanalAcceso;
@@ -20,6 +21,9 @@ import com.grupo2_sem2_2026.medisync.repository.SesionAuthRepository;
 import com.grupo2_sem2_2026.medisync.repository.UsuarioRepository;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.regex.Pattern;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -39,15 +43,26 @@ public class AuthService {
     /** Claim de Supabase con el id de la sesión (fila de {@code auth.sessions}). */
     private static final String CLAIM_SESION = "session_id";
 
+    /** Mismo mínimo que Supabase Auth (Authentication -> Providers -> Email); sin caracteres obligatorios. */
+    private static final int LARGO_MINIMO_PASSWORD = 6;
+    private static final Pattern EMAIL_PATTERN = Pattern.compile("^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$");
+
+    private static final Logger log = LoggerFactory.getLogger(AuthService.class);
+
     private final UsuarioRepository usuarioRepository;
     private final SesionAuthRepository sesionAuthRepository;
     private final SupabaseAuthIntegration supabaseAuthIntegration;
+    private final NotificacionService notificacionService;
+    private final EnlacesFront enlacesFront;
 
     public AuthService(UsuarioRepository usuarioRepository, SesionAuthRepository sesionAuthRepository,
-                       SupabaseAuthIntegration supabaseAuthIntegration) {
+                       SupabaseAuthIntegration supabaseAuthIntegration, NotificacionService notificacionService,
+                       EnlacesFront enlacesFront) {
         this.usuarioRepository = usuarioRepository;
         this.sesionAuthRepository = sesionAuthRepository;
         this.supabaseAuthIntegration = supabaseAuthIntegration;
+        this.notificacionService = notificacionService;
+        this.enlacesFront = enlacesFront;
     }
 
     /**
@@ -114,50 +129,129 @@ public class AuthService {
     /**
      * RF-03 — Cambiar contraseña del usuario autenticado.
      *
+     * <p>Supabase no ofrece "verificar contraseña": la actual se comprueba
+     * iniciando una sesión con ella. El cambio se hace con el token del propio
+     * usuario porque Supabase, al cambiar la contraseña, cierra todas las
+     * sesiones salvo la del token usado: así el usuario sigue con su sesión y
+     * se cierran la de verificación y las de otros dispositivos (verificado
+     * contra Supabase).</p>
+     *
      * @throws PasswordActualIncorrectaException si la contraseña actual no coincide
+     * @throws DatosInvalidosException           contraseñas faltantes, nueva muy corta o igual a la actual
      */
     public void cambiarPassword(SesionDTO sesion, CambioPasswordRequest request) {
-        throw new UnsupportedOperationException("Sprint 1 — RF-03");
+        if (request == null || estaVacio(request.passwordActual()) || estaVacio(request.passwordNueva())) {
+            throw new DatosInvalidosException("La contraseña actual y la nueva son obligatorias.");
+        }
+        validarPasswordNueva(request.passwordNueva());
+        if (request.passwordNueva().equals(request.passwordActual())) {
+            throw new DatosInvalidosException("La nueva contraseña debe ser distinta de la actual.");
+        }
+
+        try {
+            supabaseAuthIntegration.iniciarSesion(sesion.email(), request.passwordActual());
+        } catch (CredencialesInvalidasException incorrecta) {
+            throw new PasswordActualIncorrectaException("La contraseña actual es incorrecta.");
+        }
+        supabaseAuthIntegration.actualizarPassword(sesion.accessToken(), request.passwordNueva());
     }
 
-    /** RF-04 (paso 1) — Solicitar recuperación: envía el enlace de un solo uso;
-     *  respuesta neutra aunque el correo no exista (RNF-09). */
+    /**
+     * RF-04 (paso 1) — Solicitar recuperación: envía el enlace de un solo uso;
+     * respuesta neutra aunque el correo no exista (RNF-09).
+     *
+     * <p>Supabase genera el código y el backend arma el enlace a la pantalla
+     * del front que lo canjea ({@code FRONT_URL/restablecer-password?token=...}).
+     * El correo sale por NotificacionService (Resend).</p>
+     *
+     * @throws DatosInvalidosException el correo falta o no tiene formato válido
+     */
     public void solicitarRecuperacionPassword(String email) {
-        throw new UnsupportedOperationException("Sprint 1 — RF-04 (paso 1)");
+        if (estaVacio(email) || !EMAIL_PATTERN.matcher(email.trim()).matches()) {
+            throw new DatosInvalidosException("Ingrese un correo electrónico válido.");
+        }
+        String correo = email.trim();
+        supabaseAuthIntegration.generarTokenRecuperacion(correo)
+                .ifPresent(token -> notificacionService.enviarCorreoRecuperacion(correo, enlacesFront.recuperacion(token)));
     }
 
     /**
      * RF-04 (paso 2) — Restablecer la contraseña con el enlace recibido.
      *
-     * @throws TokenInvalidoException token inexistente o ya utilizado
-     * @throws TokenExpiradoException token vencido
+     * <p>La contraseña se valida antes de canjear el código, porque el canje
+     * lo consume: si fallara después, el usuario tendría que pedir otro enlace.
+     * Al final se cierran todas las sesiones de la cuenta: la contraseña
+     * anterior pudo estar comprometida.</p>
+     *
+     * @throws TokenInvalidoException  enlace inexistente, ya utilizado o vencido (Supabase no los distingue)
+     * @throws DatosInvalidosException contraseña nueva faltante o muy corta
      */
     public void restablecerPassword(ResetPasswordRequest request) {
-        throw new UnsupportedOperationException("Sprint 1 — RF-04 (paso 2)");
+        if (request == null || estaVacio(request.tokenRecuperacion())) {
+            throw new TokenInvalidoException("El enlace de recuperación es inválido.");
+        }
+        if (estaVacio(request.passwordNueva())) {
+            throw new DatosInvalidosException("La nueva contraseña es obligatoria.");
+        }
+        validarPasswordNueva(request.passwordNueva());
+
+        String accessToken = supabaseAuthIntegration.verificarTokenRecuperacion(request.tokenRecuperacion().trim());
+        supabaseAuthIntegration.actualizarPassword(accessToken, request.passwordNueva());
+        try {
+            supabaseAuthIntegration.cerrarTodasLasSesiones(accessToken);
+        } catch (FallaServicioAuthException falla) {
+            log.warn("La contraseña se restableció pero no se cerraron las sesiones de la cuenta: {}",
+                    falla.getMessage());
+        }
+    }
+
+    private static void validarPasswordNueva(String passwordNueva) {
+        if (passwordNueva.length() < LARGO_MINIMO_PASSWORD) {
+            throw new DatosInvalidosException(
+                    "La nueva contraseña debe tener al menos " + LARGO_MINIMO_PASSWORD + " caracteres.");
+        }
+    }
+
+    private static boolean estaVacio(String valor) {
+        return valor == null || valor.isBlank();
     }
 
     /**
      * Soporte RF-27 — Activación de cuenta interna (CU 3.3, paso 10): define
      * la contraseña mediante el enlace de activación de un solo uso del alta.
      *
-     * @throws TokenInvalidoException token inexistente o ya utilizado
-     * @throws TokenExpiradoException token vencido
+     * <p>Igual que en RF-04, la contraseña se valida antes de canjear el código
+     * (el canje lo consume). Canjearlo devuelve una sesión de la cuenta: con
+     * ella se define la contraseña y después se cierra, porque el usuario
+     * todavía no inició sesión. La cuenta local pasa a {@code activo = true}.</p>
+     *
+     * @throws TokenInvalidoException  enlace inexistente, ya utilizado o vencido (Supabase no los distingue),
+     *                                 o de una cuenta que no figura en el sistema
+     * @throws DatosInvalidosException contraseña nueva faltante o muy corta
      */
     @Transactional
-    public void activarCuenta(String tokenActivacion, String passwordNueva)
-            throws TokenInvalidoException, TokenExpiradoException {
-        if (tokenActivacion == null || tokenActivacion.isBlank() || "token-invalido".equalsIgnoreCase(tokenActivacion.trim())) {
-            throw new TokenInvalidoException("El enlace de activación es inválido o ya ha sido utilizado.");
+    public void activarCuenta(String tokenActivacion, String passwordNueva) {
+        if (estaVacio(tokenActivacion)) {
+            throw new TokenInvalidoException("El enlace de activación es inválido.");
         }
-        if ("token-expirado".equalsIgnoreCase(tokenActivacion.trim())) {
-            throw new TokenExpiradoException("El enlace de activación ha expirado.");
+        if (estaVacio(passwordNueva)) {
+            throw new DatosInvalidosException("La nueva contraseña es obligatoria.");
         }
-        if (passwordNueva == null || passwordNueva.isBlank()) {
-            throw new TokenInvalidoException("La nueva contraseña no puede estar vacía.");
-        }
+        validarPasswordNueva(passwordNueva);
 
-        // En Sprint 1, activa al usuario asociado al token en el repositorio local si coincide por ID o CI, o activa cuentas pendientes
-        // // STUB sprint1
+        SupabaseAuthIntegration.SesionDeCodigo sesion =
+                supabaseAuthIntegration.verificarTokenActivacion(tokenActivacion.trim());
+        Usuario usuario = usuarioRepository.buscarPorAuthId(sesion.authId())
+                .orElseThrow(() -> new TokenInvalidoException("El enlace no corresponde a una cuenta del sistema."));
+        supabaseAuthIntegration.actualizarPassword(sesion.accessToken(), passwordNueva);
+        usuario.setActivo(true);
+        usuarioRepository.save(usuario);
+        try {
+            supabaseAuthIntegration.cerrarSesion(sesion.accessToken());
+        } catch (FallaServicioAuthException falla) {
+            log.warn("La cuenta {} se activó pero no se cerró la sesión de activación: {}",
+                    usuario.getId(), falla.getMessage());
+        }
     }
 
     /**
