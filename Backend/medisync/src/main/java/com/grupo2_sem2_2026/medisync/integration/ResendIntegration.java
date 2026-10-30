@@ -21,5 +21,9 @@ public class ResendIntegration {
      */
     public void enviarCorreo(String email, String asunto, String contenidoHtml) {
         log.info("[MOCK Resend] Enviando correo a: '{}' con asunto: '{}'", email, asunto);
+        // El cuerpo puede traer enlaces de un solo uso (recuperación, activación): solo en DEBUG,
+        // apagado por defecto. Para probar en local:
+        // logging.level.com.grupo2_sem2_2026.medisync.integration.ResendIntegration=DEBUG
+        log.debug("[MOCK Resend] Cuerpo del correo a '{}':\n{}", email, contenidoHtml);
     }
 }
