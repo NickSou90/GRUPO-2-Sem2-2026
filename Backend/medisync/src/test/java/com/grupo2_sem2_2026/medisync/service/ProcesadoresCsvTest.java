@@ -76,7 +76,7 @@ class ProcesadoresCsvTest {
 
     @Test
     void pacienteValidaDuplicadosYConservaCerosInicialesDeCedula() {
-        when(usuarioRepository.existsByCi("01234567")).thenReturn(false);
+        when(usuarioRepository.existsByCiAndTipo("01234567", Perfil.PACIENTE)).thenReturn(false);
         when(usuarioRepository.existsByEmail("ana@example.uy")).thenReturn(false);
 
         var resultado = procesadorPacientesCsv.procesar(
@@ -89,7 +89,7 @@ class ProcesadoresCsvTest {
         assertEquals("01234567", captor.getValue().getDni());
         assertFalse(captor.getValue().isRegistrado());
 
-        when(usuarioRepository.existsByCi("01234567")).thenReturn(true);
+        when(usuarioRepository.existsByCiAndTipo("01234567", Perfil.PACIENTE)).thenReturn(true);
         var duplicado = procesadorPacientesCsv.procesar(
                 3, new String[]{"01234567", "Ana", "Pérez", "ana@example.uy"}
         );

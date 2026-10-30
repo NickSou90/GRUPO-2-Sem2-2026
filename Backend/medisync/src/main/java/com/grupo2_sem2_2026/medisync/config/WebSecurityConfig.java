@@ -101,6 +101,7 @@ public class WebSecurityConfig {
                 .requestMatchers(HttpMethod.GET, API_PREFIX + "/reservas/*").hasAnyRole("PACIENTE", "FUNCIONARIO")
                 .requestMatchers(HttpMethod.DELETE, API_PREFIX + "/reservas/*").hasRole("PACIENTE")
                 .requestMatchers(HttpMethod.POST, API_PREFIX + "/reservas/*/emision").hasRole("FUNCIONARIO")
+                .requestMatchers(HttpMethod.POST, API_PREFIX + "/reservas/*/emitir").hasRole("FUNCIONARIO")
                 .requestMatchers(HttpMethod.GET, API_PREFIX + "/reservas/*/orden.pdf").hasRole("FUNCIONARIO")
                 // pases
                 .requestMatchers(HttpMethod.GET, API_PREFIX + "/pases").hasRole("PACIENTE")
@@ -121,9 +122,10 @@ public class WebSecurityConfig {
                 .requestMatchers(HttpMethod.GET, API_PREFIX + "/historia-clinica/pacientes/*").hasRole("MEDICO")
                 // anuncios
                 .requestMatchers(HttpMethod.POST, API_PREFIX + "/anuncios").hasAnyRole("FUNCIONARIO", "ADMINISTRADOR")
-                // estadísticas, imports, notificaciones y backups
+                // estadísticas, altas masivas por CSV, notificaciones y backups
                 .requestMatchers(HttpMethod.GET, API_PREFIX + "/estadisticas/**").hasRole("ADMINISTRADOR")
-                .requestMatchers(HttpMethod.POST, API_PREFIX + "/imports/*").hasRole("ADMINISTRADOR")
+                // todo lo que cuelga de /altaMasiva (formatos e importaciones) es solo del administrador
+                .requestMatchers(API_PREFIX + "/altaMasiva/**").hasRole("ADMINISTRADOR")
                 .requestMatchers(HttpMethod.GET, API_PREFIX + "/notificaciones").hasRole("PACIENTE")
                 .requestMatchers(HttpMethod.PATCH, API_PREFIX + "/notificaciones/*/leida").hasRole("PACIENTE")
                 .requestMatchers(HttpMethod.GET, API_PREFIX + "/backups").hasRole("ADMINISTRADOR")
