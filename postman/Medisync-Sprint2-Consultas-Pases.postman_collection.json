@@ -1,0 +1,80 @@
+{
+  "info": {
+    "_postman_id": "6f1d2c10-5b7e-4a3b-9c11-52a0c3e5a001",
+    "name": "MediSync Sprint 2 - Consultas y Pases",
+    "description": "CU 5.1 Registrar consulta y CU 5.2 Otorgar pase. Definir baseUrl y medicoToken (accessToken de POST /api/auth/login con un médico). Contrato completo en docs/api/consultas-y-pases.md.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:8080" },
+    { "key": "medicoToken", "value": "" },
+    { "key": "cedulaPaciente", "value": "10000004" },
+    { "key": "idReserva", "value": "" },
+    { "key": "especialidadId", "value": "2" },
+    { "key": "fechaVencimiento", "value": "2026-12-31" }
+  ],
+  "item": [
+    {
+      "name": "Registrar consulta",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Responde 201', function () { pm.response.to.have.status(201); });",
+              "pm.test('Devuelve la consulta', function () {",
+              "  const body = pm.response.json();",
+              "  pm.expect(body.id).to.be.a('number');",
+              "  pm.expect(body.realizada).to.eql(true);",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{medicoToken}}" },
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"cedulaPaciente\": \"{{cedulaPaciente}}\",\n  \"idReserva\": {{idReserva}},\n  \"motivoConsulta\": \"Dolor de pecho\",\n  \"diagnostico\": \"Angina\",\n  \"tratamientoIndicado\": \"Reposo\",\n  \"instruccionesSeguimiento\": \"Control en 15 días\",\n  \"otrosDatos\": null\n}"
+        },
+        "url": "{{baseUrl}}/api/consultas"
+      }
+    },
+    {
+      "name": "Otorgar pase",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Responde 201', function () { pm.response.to.have.status(201); });",
+              "pm.test('Pase habilitado', function () {",
+              "  const body = pm.response.json();",
+              "  pm.expect(body.id).to.be.a('number');",
+              "  pm.expect(body.estado).to.eql('HABILITADO');",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{medicoToken}}" },
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"cedulaPaciente\": \"{{cedulaPaciente}}\",\n  \"especialidadId\": {{especialidadId}},\n  \"fechaVencimiento\": \"{{fechaVencimiento}}\"\n}"
+        },
+        "url": "{{baseUrl}}/api/pases"
+      }
+    }
+  ]
+}

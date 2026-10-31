@@ -23,6 +23,8 @@ public interface EspecialidadRepository extends JpaRepository<Especialidad, Long
      */
     boolean existsByNombre(String nombre);
 
+    Optional<Especialidad> findByNombre(String nombre);
+
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select e from Especialidad e where e.id = :especialidadId")
     Optional<Especialidad> bloquearPorId(@Param("especialidadId") Long especialidadId);

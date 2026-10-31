@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../data/repositories/csv_import_repo.dart';
 import '../../../domain/models/catalogos.dart';
 import '../../estilos/app_theme.dart';
 import '../componentes_admin/formulario_carga_masiva.dart';
@@ -9,7 +10,9 @@ import '../navegacion/seccion_admin.dart';
 enum _MetodoRegistroU { individual, masivo }
 
 class AltaUsuariosView extends StatefulWidget {
-  const AltaUsuariosView({super.key});
+  const AltaUsuariosView({super.key, this.repositorioCsv});
+
+  final CsvImportRepository? repositorioCsv;
 
   @override
   State<AltaUsuariosView> createState() => _AltaUsuariosViewState();
@@ -21,9 +24,11 @@ class _AltaUsuariosViewState extends State<AltaUsuariosView> {
   final _nombreController = TextEditingController();
   final _apellidoController = TextEditingController();
   final _emailController = TextEditingController();
+  final _csvFormKey = GlobalKey<FormularioCargaMasivaState>();
+  late final CsvImportRepository _repositorioCsv =
+      widget.repositorioCsv ?? crearCsvImportRepository();
   _MetodoRegistroU _metodo = _MetodoRegistroU.individual;
   Perfil _perfilSeleccionado = Perfil.medico;
-  String? _archivoCsv;
 
   @override
   void dispose() {
@@ -35,18 +40,18 @@ class _AltaUsuariosViewState extends State<AltaUsuariosView> {
   }
 
   void _limpiar() {
+    _csvFormKey.currentState?.limpiar();
     setState(() {
       _cedulaController.clear();
       _nombreController.clear();
       _apellidoController.clear();
       _emailController.clear();
       _perfilSeleccionado = Perfil.medico;
-      _archivoCsv = null;
     });
     _formKey.currentState?.reset();
   }
 
-  void _confirmarAlta() {
+  Future<void> _confirmarAlta() async {
     if (_metodo == _MetodoRegistroU.individual) {
       if (!_formKey.currentState!.validate()) return;
       final nombre = _nombreController.text.trim();
@@ -63,26 +68,7 @@ class _AltaUsuariosViewState extends State<AltaUsuariosView> {
       );
       _limpiar();
     } else {
-      if (_archivoCsv == null) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Por favor, seleccioná un archivo CSV primero.'),
-            backgroundColor: Colors.orange,
-            behavior: SnackBarBehavior.floating,
-          ),
-        );
-        return;
-      }
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            'Archivo "$_archivoCsv" cargado con éxito (pendiente de integración).',
-          ),
-          backgroundColor: AppTheme.primario,
-          behavior: SnackBarBehavior.floating,
-        ),
-      );
-      _limpiar();
+      await _csvFormKey.currentState?.importar();
     }
   }
 
@@ -433,11 +419,10 @@ class _AltaUsuariosViewState extends State<AltaUsuariosView> {
 
   Widget _formularioMasivo() {
     return FormularioCargaMasiva(
-      columnasEsperadas: 'cedula, nombre, apellido, email, perfil',
-      nombreArchivo: _archivoCsv,
-      onArchivoSeleccionado: (nombre) {
-        if (mounted) setState(() => _archivoCsv = nombre);
-      },
+      key: _csvFormKey,
+      tipo: TipoImportacionCsv.usuario,
+      repositorio: _repositorioCsv,
+      columnasEsperadas: 'perfil,cedula,nombre,apellido,email,especialidad',
     );
   }
 
@@ -461,9 +446,16 @@ class _AltaUsuariosViewState extends State<AltaUsuariosView> {
 
     final botonConfirmar = FilledButton.icon(
       onPressed: _confirmarAlta,
-      icon: const Icon(Icons.check, size: 18),
-      label: const Text(
-        'Confirmar alta',
+      icon: Icon(
+        _metodo == _MetodoRegistroU.individual
+            ? Icons.check
+            : Icons.upload_file,
+        size: 18,
+      ),
+      label: Text(
+        _metodo == _MetodoRegistroU.individual
+            ? 'Confirmar alta'
+            : 'Importar CSV',
         style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
       ),
       style: FilledButton.styleFrom(

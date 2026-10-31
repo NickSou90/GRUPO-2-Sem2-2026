@@ -41,6 +41,28 @@ class Especialidad {
   final String nombre;
   final String descripcion;
   final bool requierePase;
+
+  factory Especialidad.fromJson(Map<String, Object?> json) {
+    final id = json['id'];
+    final nombre = json['nombre'];
+    final descripcion = json['descripcion'];
+    final requierePase = json['requierePase'];
+    if (id is! num ||
+        nombre is! String ||
+        (descripcion != null && descripcion is! String) ||
+        requierePase is! bool) {
+      throw const FormatException(
+        'La respuesta del servidor contiene una especialidad inválida.',
+      );
+    }
+
+    return Especialidad(
+      id: id.toInt(),
+      nombre: nombre,
+      descripcion: descripcion as String? ?? '',
+      requierePase: requierePase,
+    );
+  }
 }
 
 class Consultorio {

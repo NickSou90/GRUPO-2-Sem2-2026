@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../data/repositories/csv_import_repo.dart';
 import '../../../routing/ruta_app.dart';
 import '../../estilos/app_theme.dart';
 import '../componentes_admin/formulario_carga_masiva.dart';
@@ -10,7 +11,9 @@ import '../navegacion/seccion_admin.dart';
 enum _MetodoRegistro { individual, masivo }
 
 class AltaEspecialidadesView extends StatefulWidget {
-  const AltaEspecialidadesView({super.key});
+  const AltaEspecialidadesView({super.key, this.repositorioCsv});
+
+  final CsvImportRepository? repositorioCsv;
 
   @override
   State<AltaEspecialidadesView> createState() => _AltaEspecialidadesViewState();
@@ -20,9 +23,11 @@ class _AltaEspecialidadesViewState extends State<AltaEspecialidadesView> {
   final _formKey = GlobalKey<FormState>();
   final _nombreController = TextEditingController();
   final _descripcionController = TextEditingController();
+  final _csvFormKey = GlobalKey<FormularioCargaMasivaState>();
+  late final CsvImportRepository _repositorioCsv =
+      widget.repositorioCsv ?? crearCsvImportRepository();
   _MetodoRegistro _metodo = _MetodoRegistro.individual;
   bool _requierePase = false;
-  String? _archivoCsv;
 
   @override
   void dispose() {
@@ -32,16 +37,16 @@ class _AltaEspecialidadesViewState extends State<AltaEspecialidadesView> {
   }
 
   void _limpiar() {
+    _csvFormKey.currentState?.limpiar();
     setState(() {
       _nombreController.clear();
       _descripcionController.clear();
       _requierePase = false;
-      _archivoCsv = null;
     });
     _formKey.currentState?.reset();
   }
 
-  void _confirmarAlta() {
+  Future<void> _confirmarAlta() async {
     if (_metodo == _MetodoRegistro.individual) {
       if (!_formKey.currentState!.validate()) {
         return;
@@ -58,26 +63,7 @@ class _AltaEspecialidadesViewState extends State<AltaEspecialidadesView> {
       );
       _limpiar();
     } else {
-      if (_archivoCsv == null) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Por favor, selecciona un archivo CSV primero.'),
-            backgroundColor: Colors.orange,
-            behavior: SnackBarBehavior.floating,
-          ),
-        );
-        return;
-      }
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            'Archivo "$_archivoCsv" cargado con éxito (pendiente de integración).',
-          ),
-          backgroundColor: AppTheme.primario,
-          behavior: SnackBarBehavior.floating,
-        ),
-      );
-      _limpiar();
+      await _csvFormKey.currentState?.importar();
     }
   }
 
@@ -187,10 +173,7 @@ class _AltaEspecialidadesViewState extends State<AltaEspecialidadesView> {
             controller: _nombreController,
             decoration: const InputDecoration(
               hintText: 'Ej. Neurología, Traumatología...',
-              hintStyle: TextStyle(
-                color: AppTheme.textoAtenuado,
-                fontSize: 14,
-              ),
+              hintStyle: TextStyle(color: AppTheme.textoAtenuado, fontSize: 14),
               filled: true,
               fillColor: AppTheme.superficie,
               contentPadding: EdgeInsets.symmetric(
@@ -217,15 +200,9 @@ class _AltaEspecialidadesViewState extends State<AltaEspecialidadesView> {
           Row(
             children: const [
               Expanded(
-                child: Text(
-                  'Descripción',
-                  style: AppTheme.etiquetaCampo,
-                ),
+                child: Text('Descripción', style: AppTheme.etiquetaCampo),
               ),
-              Text(
-                'Opcional',
-                style: AppTheme.etiquetaOpcional,
-              ),
+              Text('Opcional', style: AppTheme.etiquetaOpcional),
             ],
           ),
           const SizedBox(height: AppTheme.espacioSm),
@@ -236,10 +213,7 @@ class _AltaEspecialidadesViewState extends State<AltaEspecialidadesView> {
             decoration: const InputDecoration(
               hintText:
                   'Breve detalle sobre el alcance de la especialidad médica...',
-              hintStyle: TextStyle(
-                color: AppTheme.textoAtenuado,
-                fontSize: 14,
-              ),
+              hintStyle: TextStyle(color: AppTheme.textoAtenuado, fontSize: 14),
               filled: true,
               fillColor: AppTheme.superficie,
               contentPadding: EdgeInsets.symmetric(
@@ -303,11 +277,10 @@ class _AltaEspecialidadesViewState extends State<AltaEspecialidadesView> {
 
   Widget _formularioMasivo() {
     return FormularioCargaMasiva(
-      columnasEsperadas: 'nombre, descripción, requiere_pase',
-      nombreArchivo: _archivoCsv,
-      onArchivoSeleccionado: (nombre) {
-        if (mounted) setState(() => _archivoCsv = nombre);
-      },
+      key: _csvFormKey,
+      tipo: TipoImportacionCsv.especialidad,
+      repositorio: _repositorioCsv,
+      columnasEsperadas: 'nombre,descripcion,requierePase',
     );
   }
 
@@ -331,9 +304,14 @@ class _AltaEspecialidadesViewState extends State<AltaEspecialidadesView> {
 
     final botonConfirmar = FilledButton.icon(
       onPressed: _confirmarAlta,
-      icon: const Icon(Icons.check, size: 18),
-      label: const Text(
-        'Confirmar Alta',
+      icon: Icon(
+        _metodo == _MetodoRegistro.individual ? Icons.check : Icons.upload_file,
+        size: 18,
+      ),
+      label: Text(
+        _metodo == _MetodoRegistro.individual
+            ? 'Confirmar Alta'
+            : 'Importar CSV',
         style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
       ),
       style: FilledButton.styleFrom(
@@ -375,10 +353,12 @@ class _AltaEspecialidadesViewState extends State<AltaEspecialidadesView> {
         child: LayoutBuilder(
           builder: (context, constraints) {
             final esCompacto = constraints.maxWidth < 420;
-            final paddingHorizontal =
-                esCompacto ? AppTheme.espacioMd : AppTheme.espacioXl + 4;
-            final paddingVertical =
-                esCompacto ? AppTheme.espacioLg - 4 : AppTheme.espacioXl + 4;
+            final paddingHorizontal = esCompacto
+                ? AppTheme.espacioMd
+                : AppTheme.espacioXl + 4;
+            final paddingVertical = esCompacto
+                ? AppTheme.espacioLg - 4
+                : AppTheme.espacioXl + 4;
 
             return ConstrainedBox(
               constraints: const BoxConstraints(
@@ -416,10 +396,7 @@ class _AltaEspecialidadesViewState extends State<AltaEspecialidadesView> {
                     IndexedStack(
                       alignment: Alignment.center,
                       index: _metodo == _MetodoRegistro.individual ? 0 : 1,
-                      children: [
-                        _formularioIndividual(),
-                        _formularioMasivo(),
-                      ],
+                      children: [_formularioIndividual(), _formularioMasivo()],
                     ),
                     const SizedBox(height: AppTheme.espacioLg),
                     _botonesAccion(esCompacto),
