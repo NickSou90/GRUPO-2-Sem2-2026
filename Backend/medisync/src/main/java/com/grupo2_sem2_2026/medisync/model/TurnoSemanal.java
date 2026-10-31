@@ -16,6 +16,11 @@ import lombok.Setter;
 
 import java.time.LocalDate;
 import java.time.LocalTime;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 /**
  * Turno de atención semanal (Modelo de Dominio Final.drawio.xml · tabla turno_semanal).
@@ -69,4 +74,33 @@ public class TurnoSemanal {
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "id_funcionario", nullable = false)
     private Funcionario funcionario;
+
+    /** Horas de atención del turno: 1 número cada 30 minutos, grilla [horaInicio, horaFin). */
+    public List<LocalTime> getHoras() {
+        if (horaInicio == null || horaFin == null || !horaInicio.isBefore(horaFin)) {
+            return Collections.emptyList();
+        }
+        List<LocalTime> horas = new ArrayList<>();
+        LocalTime actual = horaInicio;
+        while (actual.isBefore(horaFin)) {
+            horas.add(actual);
+            actual = actual.plusMinutes(30);
+        }
+        return Collections.unmodifiableList(horas);
+    }
+
+    /** getHoras() menos las horas con reserva activa (estado ≠ CANCELADO). */
+    public List<LocalTime> getHorasDisponibles(List<ReservaOrden> reservas) {
+        List<LocalTime> grilla = getHoras();
+        if (reservas == null || reservas.isEmpty()) {
+            return grilla;
+        }
+        Set<LocalTime> ocupadas = reservas.stream()
+                .filter(r -> r != null && r.getEstado() != EstadoReserva.CANCELADO && r.getHora() != null)
+                .map(ReservaOrden::getHora)
+                .collect(Collectors.toSet());
+        return grilla.stream()
+                .filter(h -> !ocupadas.contains(h))
+                .toList();
+    }
 }

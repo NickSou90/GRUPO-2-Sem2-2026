@@ -56,6 +56,8 @@
               "  pm.expect(body.id).to.exist;",
               "  pm.expect(body.estado).to.eql('HABILITADO');",
               "  pm.expect(body.diaSemana).to.eql('LUNES');",
+              "  pm.expect(body.capacidadMaxima).to.eql(6);",
+              "  pm.expect(body.horasDisponibles).to.eql(['09:00:00', '09:30:00', '10:00:00', '10:30:00', '11:00:00', '11:30:00']);",
               "  pm.collectionVariables.set('turnId', body.id);",
               "});"
             ]
@@ -70,7 +72,7 @@
         ],
         "body": {
           "mode": "raw",
-          "raw": "{\n  \"diaSemana\": \"LUNES\",\n  \"horaInicio\": \"09:00:00\",\n  \"horaFin\": \"12:00:00\",\n  \"medicoId\": {{medicoId}},\n  \"especialidadId\": {{especialidadId}},\n  \"consultorioId\": {{consultorioId}},\n  \"capacidadMaxima\": 12\n}",
+          "raw": "{\n  \"diaSemana\": \"LUNES\",\n  \"horaInicio\": \"09:00:00\",\n  \"horaFin\": \"12:00:00\",\n  \"medicoId\": {{medicoId}},\n  \"especialidadId\": {{especialidadId}},\n  \"consultorioId\": {{consultorioId}}\n}",
           "options": { "raw": { "language": "json" } }
         },
         "url": "{{baseUrl}}/api/turnos"
@@ -98,6 +100,30 @@
         "method": "GET",
         "header": [{ "key": "Authorization", "value": "Bearer {{funcionarioToken}}" }],
         "url": "{{baseUrl}}/api/turnos?consultorioId={{consultorioId}}&pagina=0&tamano=20&orden=id,asc"
+      }
+    },
+    {
+      "name": "Listado por consultorio para una fecha",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Listado con fecha responde 200', function () { pm.response.to.have.status(200); });",
+              "pm.test('Cada turno informa sus horas disponibles', function () {",
+              "  const body = pm.response.json();",
+              "  pm.expect(body.contenido).to.be.an('array');",
+              "  body.contenido.forEach(function (turno) { pm.expect(turno.horasDisponibles).to.be.an('array'); });",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Authorization", "value": "Bearer {{funcionarioToken}}" }],
+        "url": "{{baseUrl}}/api/turnos?consultorioId={{consultorioId}}&fecha=2026-11-02&pagina=0&tamano=20&orden=id,asc"
       }
     },
     {

@@ -19,7 +19,9 @@ import com.grupo2_sem2_2026.medisync.dto.SuspenderTurnoRequest;
 import com.grupo2_sem2_2026.medisync.exception.DatosInvalidosException;
 import com.grupo2_sem2_2026.medisync.exception.SolapamientoTurnoException;
 import com.grupo2_sem2_2026.medisync.exception.TurnoInexistenteException;
+import com.grupo2_sem2_2026.medisync.integration.PdfGenerator;
 import com.grupo2_sem2_2026.medisync.service.CatalogoService;
+import com.grupo2_sem2_2026.medisync.service.NotificacionService;
 import com.grupo2_sem2_2026.medisync.service.ReservaService;
 import com.grupo2_sem2_2026.medisync.service.TurnoService;
 import com.grupo2_sem2_2026.medisync.dto.ReservaRequest;
@@ -81,6 +83,12 @@ class TurnoRepositoryIntegrationTest {
     @MockitoBean
     private CatalogoService catalogoService;
 
+    @MockitoBean
+    private NotificacionService notificacionService;
+
+    @MockitoBean
+    private PdfGenerator pdfGenerator;
+
     @Test
     void queriesDeTurnosSeValidanYEjecutanContraPostgresSinModificarDatos() {
         var pagina = PageRequest.of(0, 1, Sort.by("id"));
@@ -101,6 +109,25 @@ class TurnoRepositoryIntegrationTest {
         assertTrue(turnoRepository.buscarPorMedico(
                 -1L, null, null, EstadoReserva.CANCELADO, pagina
         ).isEmpty());
+    }
+
+    @Test
+    void reservasActivasDelTurnoIncluyenEmitidasYExcluyenCanceladasYOtrasFechas() {
+        DatosPrueba datos = crearDatosPrueba();
+        TurnoSemanal turno = guardarTurno(datos, datos.medico(), datos.consultorio());
+        ReservaOrden emitida = reserva(datos, turno, FECHA_RESERVA);
+        emitida.setEstado(EstadoReserva.EMITIDO);
+        emitida.setFuncionario(datos.funcionario());
+        reservaRepository.saveAndFlush(emitida);
+        ReservaOrden cancelada = reserva(datos, turno, FECHA_RESERVA);
+        cancelada.setEstado(EstadoReserva.CANCELADO);
+        reservaRepository.saveAndFlush(cancelada);
+        reservaRepository.saveAndFlush(reserva(datos, turno, FECHA_RESERVA.plusWeeks(1)));
+
+        assertEquals(List.of(emitida.getId()), reservaRepository
+                .buscarActivasPorTurnoYFecha(turno.getId(), FECHA_RESERVA).stream()
+                .map(ReservaOrden::getId).toList());
+        assertEquals(1L, reservaRepository.contarReservasActivas(turno.getId(), FECHA_RESERVA));
     }
 
     @Test
@@ -153,11 +180,11 @@ class TurnoRepositoryIntegrationTest {
         SesionDTO sesion = sesion(datos.paciente().getId(), Perfil.PACIENTE);
 
         var reserva = reservaService.reservarOrden(
-                sesion, new ReservaRequest(turno.getId(), FECHA_RESERVA)
+                sesion, new ReservaRequest(turno.getId(), FECHA_RESERVA, LocalTime.of(9, 0))
         );
         assertEquals(EstadoReserva.RESERVADO, reserva.estado());
         assertThrows(TurnoInexistenteException.class, () -> reservaService.reservarOrden(
-                sesion, new ReservaRequest(turno.getId(), fechaVigencia)
+                sesion, new ReservaRequest(turno.getId(), fechaVigencia, LocalTime.of(9, 0))
         ));
     }
 
@@ -232,7 +259,7 @@ class TurnoRepositoryIntegrationTest {
     private AltaTurnoRequest request(Medico medico, Consultorio consultorio) {
         return new AltaTurnoRequest(diaSemana(FECHA_RESERVA), LocalTime.of(9, 0), LocalTime.NOON,
                 medico.getId(), medico.getEspecialidades().iterator().next().getId(),
-                consultorio.getId(), 12);
+                consultorio.getId());
     }
 
     private SesionDTO sesion(Long usuarioId, Perfil perfil) {

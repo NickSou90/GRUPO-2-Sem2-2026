@@ -109,12 +109,13 @@ public class ReservaService {
     }
 
     /**
-     * RF-08 — CU 2.2 Reservar Orden (crítico): registra la reserva en el turno,
-     * asigna el número de orden. El paciente sale de la sesión autenticada
-     * (RN-08) y el médico queda implícito en el turno.
+     * RF-08 — CU 2.2 Reservar Orden (crítico): registra la reserva en la hora
+     * elegida del turno y asigna el número de orden. El paciente sale de la sesión
+     * autenticada (RN-08) y el médico queda implícito en el turno.
      *
      * @throws ReservaNoPermitidaException    RN-08 — cuenta Médico no puede reservar
-     * @throws CapacidadTurnoAgotadaException RN-04 — máximo de números alcanzado
+     * @throws CapacidadTurnoAgotadaException RN-04 — máximo de números alcanzado, o la hora ya fue tomada
+     * @throws DatosInvalidosException         la hora no pertenece a la grilla del turno
      * @throws PaseRequeridoException          RN-02 — especialidad exige pase y no hay vigente
      * @throws TurnoInexistenteException       turno o fecha no disponibles
      *
@@ -126,8 +127,8 @@ public class ReservaService {
 
     @Transactional
     public ReservaDTO reservarOrden(SesionDTO sesion, ReservaRequest request) {
-        if (request == null || request.turnoId() == null || request.fecha() == null) {
-            throw new DatosInvalidosException("El turno y la fecha son obligatorios.");
+        if (request == null || request.turnoId() == null || request.fecha() == null || request.hora() == null) {
+            throw new DatosInvalidosException("El turno, la fecha y la hora son obligatorios.");
         }
 
         if (sesion == null || sesion.perfil() != Perfil.PACIENTE) {
@@ -168,6 +169,18 @@ public class ReservaService {
             throw new CapacidadTurnoAgotadaException("El turno no tiene cupos disponibles para esa fecha.");
         }
 
+        // La hora la elige el paciente: debe ser de la grilla y estar libre. El bloqueo
+        // del turno serializa dos reservas simultáneas sobre la misma hora.
+        if (!turno.getHoras().contains(request.hora())) {
+            throw new DatosInvalidosException("La hora indicada no corresponde a la grilla del turno.");
+        }
+        boolean horaOcupada = reservaRepository.buscarActivasPorTurnoYFecha(turno.getId(), request.fecha())
+                .stream()
+                .anyMatch(activa -> request.hora().equals(activa.getHora()));
+        if (horaOcupada) {
+            throw new CapacidadTurnoAgotadaException("La hora seleccionada ya no está disponible para esa fecha.");
+        }
+
         Pase pase = null;
         if (especialidad.isRequierePase()) {
             pase = paseRepository.buscarPaseHabilitado(
@@ -184,7 +197,7 @@ public class ReservaService {
         int numero = primerNumeroLibre(reservaRepository.numerosEnUso(turno.getId(), request.fecha()));
         ReservaOrden reserva = new ReservaOrden();
         reserva.setFecha(request.fecha());
-        reserva.setHora(turno.getHoraInicio());
+        reserva.setHora(request.hora());
         reserva.setNumero(numero);
         reserva.setEstado(EstadoReserva.RESERVADO);
         reserva.setPaciente(paciente);
