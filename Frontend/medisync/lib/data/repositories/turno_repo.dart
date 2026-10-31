@@ -32,6 +32,8 @@ abstract interface class TurnoRepo {
   Future<DatosFormularioAlta> obtenerDatosFormularioAlta();
 
   /// `POST /api/turnos` — alta de turno, `201` → `TurnoDTO` (HABILITADO).
+  /// SIN `capacidadMaxima` en el body: el cupo lo calcula el server (D-1);
+  /// el cliente no lo persiste.
   Future<Turno> crearTurno({
     required DiaSemana diaSemana,
     required String horaInicio,
@@ -39,7 +41,6 @@ abstract interface class TurnoRepo {
     required int medicoId,
     required int especialidadId,
     required int consultorioId,
-    required int capacidadMaxima,
   });
 
   /// `POST /api/turnos/{id}/suspension/previsualizar` — paso 4–5 de CU 4.2.

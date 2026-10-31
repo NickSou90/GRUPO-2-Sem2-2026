@@ -29,7 +29,7 @@ GoRouter crearAppRouter({
       ),
       crearRutasPaciente(modeloNovedades),
       crearRutasMedico(modeloNovedades),
-      crearRutasFuncionario(modeloNovedades),
+      crearRutasFuncionario(modeloNovedades, sesion),
       crearRutasAdmin(modeloNovedades),
     ],
     errorBuilder: (context, state) => Scaffold(
