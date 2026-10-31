@@ -13,6 +13,19 @@ import 'package:medisync/ui/administrador/listado_usuarios/listado_usuarios_view
 import 'package:medisync/ui/medico/turnos/listado_turnos_view.dart';
 
 class _EspecialidadRepositoryFake implements EspecialidadRepository {
+  @override
+  Future<Especialidad> darAlta({
+    required String nombre,
+    required String descripcion,
+    required bool requierePase,
+  }) async =>
+      Especialidad(
+        id: 1,
+        nombre: nombre,
+        descripcion: descripcion,
+        requierePase: requierePase,
+      );
+
   final cambios = <({int id, bool requierePase})>[];
 
   @override

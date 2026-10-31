@@ -9,6 +9,12 @@ abstract interface class EspecialidadRepository {
     required int especialidadId,
     required bool requierePase,
   });
+
+  Future<Especialidad> darAlta({
+    required String nombre,
+    required String descripcion,
+    required bool requierePase,
+  });
 }
 
 class EspecialidadRepositoryHttp implements EspecialidadRepository {
@@ -83,13 +89,31 @@ class EspecialidadRepositoryHttp implements EspecialidadRepository {
     }
     return especialidad;
   }
+
+  @override
+  Future<Especialidad> darAlta({
+    required String nombre,
+    required String descripcion,
+    required bool requierePase,
+  }) async {
+    final respuesta = await _api.post(
+      '/api/especialidades',
+      cuerpo: {
+        'nombre': nombre,
+        'descripcion': descripcion,
+        'requierePase': requierePase,
+      },
+    );
+    return Especialidad.fromJson(respuesta);
+  }
 }
 
-EspecialidadRepository crearEspecialidadRepository() =>
+EspecialidadRepository crearEspecialidadRepository([ApiClient? api]) =>
     EspecialidadRepositoryHttp(
-      ApiClient(
-        tokenProvider: const TokenProviderFijo(
-          String.fromEnvironment('API_AUTH_TOKEN'),
-        ),
-      ),
+      api ??
+          ApiClient(
+            tokenProvider: const TokenProviderFijo(
+              String.fromEnvironment('API_AUTH_TOKEN'),
+            ),
+          ),
     );

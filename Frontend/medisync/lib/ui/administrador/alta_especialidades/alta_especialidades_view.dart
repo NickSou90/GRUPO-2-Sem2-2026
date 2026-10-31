@@ -2,7 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../data/repositories/csv_import_repo.dart';
+import '../../../data/repositories/especialidad_repo.dart';
+import '../../../data/services/api_error.dart';
 import '../../../routing/ruta_app.dart';
+import '../../componentes/banner_mensaje.dart';
 import '../../estilos/app_theme.dart';
 import '../componentes_admin/formulario_carga_masiva.dart';
 import '../componentes_admin/seccion_admin_view.dart';
@@ -11,9 +14,14 @@ import '../navegacion/seccion_admin.dart';
 enum _MetodoRegistro { individual, masivo }
 
 class AltaEspecialidadesView extends StatefulWidget {
-  const AltaEspecialidadesView({super.key, this.repositorioCsv});
+  const AltaEspecialidadesView({
+    super.key,
+    this.repositorioCsv,
+    this.repositorio,
+  });
 
   final CsvImportRepository? repositorioCsv;
+  final EspecialidadRepository? repositorio;
 
   @override
   State<AltaEspecialidadesView> createState() => _AltaEspecialidadesViewState();
@@ -24,10 +32,16 @@ class _AltaEspecialidadesViewState extends State<AltaEspecialidadesView> {
   final _nombreController = TextEditingController();
   final _descripcionController = TextEditingController();
   final _csvFormKey = GlobalKey<FormularioCargaMasivaState>();
+
   late final CsvImportRepository _repositorioCsv =
       widget.repositorioCsv ?? crearCsvImportRepository();
+  late final EspecialidadRepository _repositorio =
+      widget.repositorio ?? crearEspecialidadRepository();
+
   _MetodoRegistro _metodo = _MetodoRegistro.individual;
   bool _requierePase = false;
+  bool _guardando = false;
+  (TipoBanner, String)? _banner;
 
   @override
   void dispose() {
@@ -36,12 +50,15 @@ class _AltaEspecialidadesViewState extends State<AltaEspecialidadesView> {
     super.dispose();
   }
 
-  void _limpiar() {
+  void _limpiar({bool limpiarBanner = true}) {
     _csvFormKey.currentState?.limpiar();
     setState(() {
       _nombreController.clear();
       _descripcionController.clear();
       _requierePase = false;
+      if (limpiarBanner) {
+        _banner = null;
+      }
     });
     _formKey.currentState?.reset();
   }
@@ -51,17 +68,68 @@ class _AltaEspecialidadesViewState extends State<AltaEspecialidadesView> {
       if (!_formKey.currentState!.validate()) {
         return;
       }
-      final nombre = _nombreController.text.trim();
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            'Especialidad "$nombre" registrada con éxito (pendiente de integración).',
+      setState(() {
+        _guardando = true;
+        _banner = null;
+      });
+      try {
+        final nombre = _nombreController.text.trim();
+        final descripcion = _descripcionController.text.trim();
+        final creada = await _repositorio.darAlta(
+          nombre: nombre,
+          descripcion: descripcion,
+          requierePase: _requierePase,
+        );
+        if (!mounted) return;
+        setState(() {
+          _banner = (
+            TipoBanner.exito,
+            'Especialidad "${creada.nombre}" registrada con éxito.',
+          );
+        });
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              'Especialidad "${creada.nombre}" registrada con éxito.',
+            ),
+            backgroundColor: AppTheme.exito,
+            behavior: SnackBarBehavior.floating,
           ),
-          backgroundColor: AppTheme.primario,
-          behavior: SnackBarBehavior.floating,
-        ),
-      );
-      _limpiar();
+        );
+        _limpiar(limpiarBanner: false);
+      } on ApiError catch (error) {
+        if (!mounted) return;
+        setState(() {
+          _banner = (TipoBanner.error, error.mensajeDeBackend);
+        });
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(error.mensajeDeBackend),
+            backgroundColor: AppTheme.peligro,
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+      } catch (error) {
+        if (!mounted) return;
+        final mensaje =
+            'Ocurrió un error inesperado al registrar la especialidad: $error';
+        setState(() {
+          _banner = (TipoBanner.error, mensaje);
+        });
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(mensaje),
+            backgroundColor: AppTheme.peligro,
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+      } finally {
+        if (mounted) {
+          setState(() {
+            _guardando = false;
+          });
+        }
+      }
     } else {
       await _csvFormKey.currentState?.importar();
     }
@@ -286,7 +354,7 @@ class _AltaEspecialidadesViewState extends State<AltaEspecialidadesView> {
 
   Widget _botonesAccion(bool esCompacto) {
     final botonLimpiar = OutlinedButton(
-      onPressed: _limpiar,
+      onPressed: _guardando ? null : () => _limpiar(),
       style: OutlinedButton.styleFrom(
         foregroundColor: AppTheme.textoBotonSecundario,
         backgroundColor: AppTheme.superficie,
@@ -303,16 +371,29 @@ class _AltaEspecialidadesViewState extends State<AltaEspecialidadesView> {
     );
 
     final botonConfirmar = FilledButton.icon(
-      onPressed: _confirmarAlta,
-      icon: Icon(
-        _metodo == _MetodoRegistro.individual ? Icons.check : Icons.upload_file,
-        size: 18,
-      ),
+      onPressed: _guardando ? null : _confirmarAlta,
+      icon: _guardando
+          ? const SizedBox(
+              width: 18,
+              height: 18,
+              child: CircularProgressIndicator(
+                strokeWidth: 2,
+                color: AppTheme.superficie,
+              ),
+            )
+          : Icon(
+              _metodo == _MetodoRegistro.individual
+                  ? Icons.check
+                  : Icons.upload_file,
+              size: 18,
+            ),
       label: Text(
-        _metodo == _MetodoRegistro.individual
-            ? 'Confirmar Alta'
-            : 'Importar CSV',
-        style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
+        _guardando
+            ? 'Guardando...'
+            : (_metodo == _MetodoRegistro.individual
+                ? 'Confirmar Alta'
+                : 'Importar CSV'),
+        style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
       ),
       style: FilledButton.styleFrom(
         backgroundColor: AppTheme.primario,
@@ -353,10 +434,10 @@ class _AltaEspecialidadesViewState extends State<AltaEspecialidadesView> {
         child: LayoutBuilder(
           builder: (context, constraints) {
             final esCompacto = constraints.maxWidth < 420;
-            final paddingHorizontal = esCompacto
+            final paddingH = esCompacto
                 ? AppTheme.espacioMd
                 : AppTheme.espacioXl + 4;
-            final paddingVertical = esCompacto
+            final paddingV = esCompacto
                 ? AppTheme.espacioLg - 4
                 : AppTheme.espacioXl + 4;
 
@@ -372,8 +453,8 @@ class _AltaEspecialidadesViewState extends State<AltaEspecialidadesView> {
                   boxShadow: AppTheme.sombraTarjeta,
                 ),
                 padding: EdgeInsets.symmetric(
-                  horizontal: paddingHorizontal,
-                  vertical: paddingVertical,
+                  horizontal: paddingH,
+                  vertical: paddingV,
                 ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -390,6 +471,10 @@ class _AltaEspecialidadesViewState extends State<AltaEspecialidadesView> {
                       textAlign: TextAlign.center,
                       style: AppTheme.subtituloTarjetaModal,
                     ),
+                    if (_banner case final banner?) ...[
+                      const SizedBox(height: AppTheme.espacioLg),
+                      BannerMensaje(tipo: banner.$1, texto: banner.$2),
+                    ],
                     const SizedBox(height: AppTheme.espacioLg),
                     _selectorMetodo(),
                     const SizedBox(height: AppTheme.espacioLg),
