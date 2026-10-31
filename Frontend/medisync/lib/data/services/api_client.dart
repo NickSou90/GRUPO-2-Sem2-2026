@@ -20,6 +20,7 @@ import 'token_provider.dart';
 ///   `--dart-define=API_BASE_URL=...` (default `http://localhost:8080`).
 /// - Header `Authorization: Bearer <token>` en toda llamada; sin token no
 ///   se hace la llamada (lanza [ErrorSesion]).
+/// - Header `Authorization` en toda llamada autorizada; las llamadas `sinToken: true` (rutas públicas) lo omiten.
 /// - Errores `ProblemDetail` RFC 7807 con `detail` en español; se clasifican
 ///   por código de estado HTTP (ver [ApiError]).
 ///
@@ -61,8 +62,14 @@ class ApiClient {
   /// POST con body JSON. [cuerpo] admite `Map`/`List` o valores primitivos,
   /// necesario para rutas que esperan JSON crudo (p. ej. el preview de
   /// suspensión espera la string `"TEMPORAL"`).
-  Future<Map<String, Object?>> post(String ruta, {Object? cuerpo}) =>
-      _enviar('POST', ruta, cuerpo);
+  /// [sinToken] SOLO rutas PÚBLICAS (p. ej. CU 1.1 login): no exige token y
+  /// no envía el header `Authorization`.
+  Future<Map<String, Object?>> post(
+    String ruta, {
+    Object? cuerpo,
+    bool sinToken = false,
+  }) =>
+      _enviar('POST', ruta, cuerpo, sinToken: sinToken);
 
   /// POST multipart/form-data con un CSV en la parte [nombreCampo].
   Future<Map<String, Object?>> postMultipart(
@@ -101,11 +108,12 @@ class ApiClient {
   Future<Map<String, Object?>> _enviar(
     String metodo,
     String ruta,
-    Object? cuerpo,
-  ) async {
+    Object? cuerpo, {
+    bool sinToken = false,
+  }) async {
     final respuesta = await _ejecutar(() async {
       final peticion = http.Request(metodo, _uri(ruta));
-      peticion.headers.addAll(await _headersJson());
+      peticion.headers.addAll(await _headersJson(sinToken: sinToken));
       peticion.body = jsonEncode(cuerpo);
       return http.Response.fromStream(await _cliente.send(peticion));
     });
@@ -139,7 +147,18 @@ class ApiClient {
     );
   }
 
-  Future<Map<String, String>> _headers({bool conJson = false}) async {
+  /// Con `sinToken: true` (rutas públicas, §7.1 del plan CU 1.1) envía SOLO
+  /// `Accept` (+`Content-Type` si [conJson]), sin exigir token; en el resto,
+  /// exactamente como siempre con el header `Authorization`.
+  Future<Map<String, String>> _headers({
+    bool conJson = false,
+    bool sinToken = false,
+  }) async {
+    if (sinToken) {
+      final publicos = {'Accept': 'application/json'};
+      if (conJson) publicos['Content-Type'] = 'application/json';
+      return publicos;
+    }
     final token = await tokenProvider.obtenerToken();
     if (token == null || token.trim().isEmpty) {
       throw ErrorSesion();
@@ -152,7 +171,8 @@ class ApiClient {
     return headers;
   }
 
-  Future<Map<String, String>> _headersJson() => _headers(conJson: true);
+  Future<Map<String, String>> _headersJson({bool sinToken = false}) =>
+      _headers(conJson: true, sinToken: sinToken);
 
   /// Decodifica la respuesta, o lanza el error tipado por status: el backend
   /// responde 401/403 con un reto Basic no JSON, y los controllers sin

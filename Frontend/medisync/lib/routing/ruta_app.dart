@@ -34,7 +34,8 @@ enum RutaApp {
   adminListadoUsuarios('/administrador/listado-usuarios'),
   adminListadoConsultorios('/administrador/listado-consultorios'),
   adminNovedades('/administrador/novedades'),
-  adminPerfil('/administrador/perfil');
+  adminPerfil('/administrador/perfil'),
+  iniciarSesion('/iniciar-sesion');
 
   const RutaApp(this.path);
 

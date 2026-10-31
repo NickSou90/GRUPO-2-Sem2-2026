@@ -71,15 +71,24 @@ public class NotificacionService {
     public void enviarCorreoActivacion(String email, String enlaceActivacion) {
         String asunto = "Activación de cuenta - MediSync";
         String enlaceEscapado = enlaceActivacion != null ? enlaceActivacion.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace("\"", "&quot;") : "";
+        // la vigencia de 1 hora es la del código en Supabase (Email OTP Expiration = 3600 s)
         String contenidoHtml = "<p>Bienvenido/a a MediSync.</p>"
-                + "<p>Para activar tu cuenta, ingresa al siguiente enlace:</p>"
-                + "<p><a href=\"" + enlaceEscapado + "\">Activar mi cuenta</a></p>";
+                + "<p>Para activar tu cuenta y definir tu contraseña, ingresa al siguiente enlace:</p>"
+                + "<p><a href=\"" + enlaceEscapado + "\">Activar mi cuenta</a></p>"
+                + "<p>El enlace vence en 1 hora y se puede usar una sola vez. "
+                + "Si vence, comunícate con un administrador.</p>";
         resendIntegration.enviarCorreo(email, asunto, contenidoHtml);
     }
 
     /** RF-04 — Correo con el enlace de recuperación de contraseña. */
     public void enviarCorreoRecuperacion(String email, String enlaceRecuperacion) {
-        throw new UnsupportedOperationException("Sprint 1 — RF-04 (soporte)");
+        String asunto = "Recuperación de contraseña - MediSync";
+        // la vigencia de 1 hora es la del código en Supabase (Email OTP Expiration = 3600 s)
+        String contenidoHtml = "<p>Recibimos una solicitud para restablecer la contraseña de tu cuenta de MediSync.</p>"
+                + "<p><a href=\"" + escaparHtml(enlaceRecuperacion) + "\">Restablecer mi contraseña</a></p>"
+                + "<p>El enlace vence en 1 hora y se puede usar una sola vez. "
+                + "Si no pediste el cambio, ignora este correo: tu contraseña sigue siendo la misma.</p>";
+        resendIntegration.enviarCorreo(email, asunto, contenidoHtml);
     }
 
     /** RF-35 (individual) — Recordatorio de una reserva a 48 hs de la consulta (3 canales). */

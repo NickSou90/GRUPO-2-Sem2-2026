@@ -5,7 +5,10 @@ import com.grupo2_sem2_2026.medisync.model.TurnoSemanal;
 import jakarta.persistence.LockModeType;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.domain.Specification;
+import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -18,7 +21,8 @@ import java.util.Optional;
  * Acceso a datos de la ReservaOrden (tabla reserva_orden).
  * Método a método se completa en la pasada de firmas.
  */
-public interface ReservaRepository extends JpaRepository<ReservaOrden, Long> {
+public interface ReservaRepository
+        extends JpaRepository<ReservaOrden, Long>, JpaSpecificationExecutor<ReservaOrden> {
 
     @Query("""
             select r
@@ -52,6 +56,65 @@ public interface ReservaRepository extends JpaRepository<ReservaOrden, Long> {
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select r from ReservaOrden r where r.id = :reservaId")
     Optional<ReservaOrden> bloquearReservaParaConsulta(@Param("reservaId") Long reservaId);
+
+    /**
+     * RF-11: reserva del paciente con su turno, médico, especialidad, consultorio y pase
+     * en una sola consulta. Si la reserva es de otro paciente no devuelve nada, igual
+     * que si no existiera.
+     */
+    @Query("""
+            select r
+            from ReservaOrden r
+            join fetch r.turno t
+            join fetch t.medico
+            join fetch t.especialidad
+            join fetch t.consultorio
+            left join fetch r.pase
+            where r.id = :reservaId and r.paciente.id = :pacienteId
+            """)
+    Optional<ReservaOrden> buscarDetalleDelPaciente(
+            @Param("reservaId") Long reservaId,
+            @Param("pacienteId") Long pacienteId
+    );
+
+    /**
+     * RF-10: historial de reservas del paciente (todos los estados) con su turno, médico,
+     * especialidad, consultorio y pase en una sola consulta. Los filtros en {@code null} no se
+     * aplican; {@code desde} y {@code hasta} incluyen el día indicado. El orden lo define el
+     * {@link Pageable}.
+     */
+    default Page<ReservaOrden> buscarReservasDelPaciente(
+            Long pacienteId, Long especialidadId, LocalDate desde, LocalDate hasta, Pageable pageable
+    ) {
+        Specification<ReservaOrden> filtros = FiltrosDeReserva.delPaciente(pacienteId);
+        if (especialidadId != null) {
+            filtros = filtros.and(FiltrosDeReserva.deEspecialidad(especialidadId));
+        }
+        if (desde != null) {
+            filtros = filtros.and(FiltrosDeReserva.desde(desde));
+        }
+        if (hasta != null) {
+            filtros = filtros.and(FiltrosDeReserva.hasta(hasta));
+        }
+        return findAll(filtros, pageable);
+    }
+
+    /** Trae de una vez lo que muestra el historial (evita una consulta por reserva). */
+    @Override
+    @EntityGraph(attributePaths = {"turno", "turno.medico", "turno.especialidad", "turno.consultorio", "pase"})
+    Page<ReservaOrden> findAll(Specification<ReservaOrden> spec, Pageable pageable);
+
+    /**
+     * RF-09: serializa la cancelación con una emisión o cancelación simultáneas de la misma
+     * reserva. Filtra por dueño dentro de la consulta: un paciente que prueba ids ajenos no
+     * bloquea filas de otros pacientes y recibe lo mismo que si la reserva no existiera.
+     */
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select r from ReservaOrden r where r.id = :reservaId and r.paciente.id = :pacienteId")
+    Optional<ReservaOrden> bloquearReservaParaCancelacion(
+            @Param("reservaId") Long reservaId,
+            @Param("pacienteId") Long pacienteId
+    );
 
     /** CU 4.3: serializa emisiones simultáneas de la misma orden. */
     @Lock(LockModeType.PESSIMISTIC_WRITE)
@@ -89,12 +152,19 @@ public interface ReservaRepository extends JpaRepository<ReservaOrden, Long> {
             @Param("fecha") LocalDate fecha
     );
 
+    /**
+     * Números de orden ocupados por reservas no canceladas del turno en la fecha, de menor a
+     * mayor. Los de reservas canceladas quedan libres (V4): el servicio asigna el menor libre.
+     */
     @Query("""
-            select coalesce(max(r.numero), 0)
+            select r.numero
             from ReservaOrden r
-            where r.turno.id = :turnoId and r.fecha = :fecha
+            where r.turno.id = :turnoId
+              and r.fecha = :fecha
+              and r.estado <> com.grupo2_sem2_2026.medisync.model.EstadoReserva.CANCELADO
+            order by r.numero
             """)
-    int obtenerUltimoNumero(@Param("turnoId") Long turnoId, @Param("fecha") LocalDate fecha);
+    List<Integer> numerosEnUso(@Param("turnoId") Long turnoId, @Param("fecha") LocalDate fecha);
 
     /** Reservas no canceladas asociadas al turno. */
     @Query("""

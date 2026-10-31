@@ -17,13 +17,17 @@ import com.grupo2_sem2_2026.medisync.exception.DatosInvalidosException;
 import com.grupo2_sem2_2026.medisync.exception.EspecialidadDuplicadaException;
 import com.grupo2_sem2_2026.medisync.exception.EspecialidadInexistenteException;
 import com.grupo2_sem2_2026.medisync.exception.PacienteDuplicadoException;
+import com.grupo2_sem2_2026.medisync.exception.UsuarioDuplicadoException;
 import com.grupo2_sem2_2026.medisync.model.Consultorio;
 import com.grupo2_sem2_2026.medisync.model.DireccionOrden;
 import com.grupo2_sem2_2026.medisync.model.Especialidad;
+import com.grupo2_sem2_2026.medisync.model.Paciente;
 import com.grupo2_sem2_2026.medisync.model.Perfil;
 import com.grupo2_sem2_2026.medisync.repository.ConsultorioRepository;
 import com.grupo2_sem2_2026.medisync.repository.EspecialidadRepository;
+import com.grupo2_sem2_2026.medisync.repository.UsuarioRepository;
 import jakarta.persistence.criteria.Predicate;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -35,6 +39,7 @@ import org.springframework.web.multipart.MultipartFile;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 
 /**
  * Datos base del sistema (RF-25 a RF-31): especialidades médicas, pacientes del
@@ -46,6 +51,7 @@ public class CatalogoService {
 
     private final EspecialidadRepository especialidadRepository;
     private final ConsultorioRepository consultorioRepository;
+    private final UsuarioRepository usuarioRepository;
     private final CsvImportService csvImportService;
     private final ProcesadorEspecialidadesCsv procesadorEspecialidadesCsv;
     private final ProcesadorPacientesCsv procesadorPacientesCsv;
@@ -54,6 +60,7 @@ public class CatalogoService {
     public CatalogoService(
             EspecialidadRepository especialidadRepository,
             ConsultorioRepository consultorioRepository,
+            UsuarioRepository usuarioRepository,
             CsvImportService csvImportService,
             ProcesadorEspecialidadesCsv procesadorEspecialidadesCsv,
             ProcesadorPacientesCsv procesadorPacientesCsv,
@@ -61,6 +68,7 @@ public class CatalogoService {
     ) {
         this.especialidadRepository = especialidadRepository;
         this.consultorioRepository = consultorioRepository;
+        this.usuarioRepository = usuarioRepository;
         this.csvImportService = csvImportService;
         this.procesadorEspecialidadesCsv = procesadorEspecialidadesCsv;
         this.procesadorPacientesCsv = procesadorPacientesCsv;
@@ -177,13 +185,71 @@ public class CatalogoService {
     }
 
     /**
-     * RF-26 — CU 3.2 Alta de Paciente, individual (crítico, sprint 2): registra
-     * en el padrón y crea su historia clínica vacía; no crea cuenta de acceso
-     * (el paciente se registra luego, RF-07).
+     * RF-26 — CU 3.2 Alta de Paciente, individual (crítico): registra en el
+     * padrón con {@code registrado=false}; no crea cuenta de acceso (el
+     * paciente se registra luego, CU 2.1). La historia clínica no se persiste
+     * aparte (es el conjunto de sus consultas): queda vacía sin crear filas.
+     *
+     * <p>El formato se valida con las mismas reglas que la carga masiva
+     * (ValidacionDatosPaciente).</p>
+     *
+     * @throws DatosInvalidosException    Flujo Alt. A — campos faltantes o con formato inválido
+     * @throws PacienteDuplicadoException Flujo Alt. B — ya existe un paciente con esa cédula
+     * @throws UsuarioDuplicadoException  el correo ya pertenece a otro usuario (índice usuario_email_uk)
      */
+    @Transactional
     public PacienteDTO darAltaPaciente(AltaPacienteRequest request)
-            throws DatosInvalidosException, PacienteDuplicadoException {
-        throw new UnsupportedOperationException("Sprint 2 — CU 3.2 Alta de Paciente (RF-26)");
+            throws DatosInvalidosException, PacienteDuplicadoException, UsuarioDuplicadoException {
+        if (request == null) {
+            throw new DatosInvalidosException("El request de alta de paciente no puede ser nulo");
+        }
+        String cedula = recortar(request.cedula());
+        String nombre = recortar(request.nombre());
+        String apellido = recortar(request.apellido());
+        String email = recortar(request.email());
+
+        Optional<String> motivoInvalido = ValidacionDatosPaciente.motivoInvalido(cedula, nombre, apellido, email);
+        if (motivoInvalido.isPresent()) {
+            throw new DatosInvalidosException(motivoInvalido.get());
+        }
+
+        if (usuarioRepository.existsByCiAndTipo(cedula, Perfil.PACIENTE)) {
+            throw new PacienteDuplicadoException("Ya existe un paciente con la cédula: " + cedula);
+        }
+        if (usuarioRepository.existsByEmail(email)) {
+            throw new UsuarioDuplicadoException("El correo ya está asociado a otro usuario");
+        }
+
+        Paciente paciente = new Paciente();
+        paciente.setDni(cedula);
+        paciente.setNombre(nombre);
+        paciente.setApellido(apellido);
+        paciente.setCorreo(email);
+        paciente.setActivo(true);
+        paciente.setRegistrado(false);
+
+        Paciente guardado;
+        try {
+            guardado = usuarioRepository.saveAndFlush(paciente);
+        } catch (DataIntegrityViolationException e) {
+            // Dos altas simultaneas pasaron los chequeos: decide el indice unico de la base
+            throw new PacienteDuplicadoException("Ya existe un paciente con esa cédula o un usuario con ese correo");
+        }
+
+        return new PacienteDTO(
+                guardado.getId(),
+                guardado.getDni(),
+                guardado.getNombre(),
+                guardado.getApellido(),
+                guardado.getCorreo()
+        );
+    }
+
+    private static String recortar(String valor) {
+        if (valor == null || valor.trim().isEmpty()) {
+            return null;
+        }
+        return valor.trim();
     }
 
     /**

@@ -48,7 +48,6 @@ import java.util.List;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.never;
@@ -91,7 +90,7 @@ class ReservaServiceTest {
         when(reservaRepository.bloquearTurnoParaReserva(18L)).thenReturn(Optional.of(turno));
         when(especialidadRepository.bloquearPorId(3L)).thenReturn(Optional.of(turno.getEspecialidad()));
         when(reservaRepository.contarReservasActivas(18L, FECHA_RESERVA)).thenReturn(3L);
-        when(reservaRepository.obtenerUltimoNumero(18L, FECHA_RESERVA)).thenReturn(3);
+        when(reservaRepository.numerosEnUso(18L, FECHA_RESERVA)).thenReturn(List.of(1, 2, 3));
         when(reservaRepository.save(any(ReservaOrden.class))).thenAnswer(invocation -> {
             ReservaOrden reserva = invocation.getArgument(0);
             reserva.setId(73L);
@@ -162,7 +161,7 @@ class ReservaServiceTest {
         when(reservaRepository.bloquearTurnoParaReserva(18L)).thenReturn(Optional.of(turno));
         when(especialidadRepository.bloquearPorId(3L)).thenReturn(Optional.of(turno.getEspecialidad()));
         when(reservaRepository.contarReservasActivas(18L, FECHA_RESERVA)).thenReturn(0L);
-        when(reservaRepository.obtenerUltimoNumero(18L, FECHA_RESERVA)).thenReturn(0);
+        when(reservaRepository.numerosEnUso(18L, FECHA_RESERVA)).thenReturn(List.of());
         when(paseRepository.buscarPaseHabilitado(42L, 3L, FECHA_RESERVA))
                 .thenReturn(Optional.of(pase));
         when(paseRepository.save(pase)).thenReturn(pase);
@@ -319,7 +318,7 @@ class ReservaServiceTest {
         prepararPacienteYTurno(suspendido);
         when(especialidadRepository.bloquearPorId(3L)).thenReturn(Optional.of(suspendido.getEspecialidad()));
         when(reservaRepository.contarReservasActivas(18L, FECHA_RESERVA)).thenReturn(0L);
-        when(reservaRepository.obtenerUltimoNumero(18L, FECHA_RESERVA)).thenReturn(0);
+        when(reservaRepository.numerosEnUso(18L, FECHA_RESERVA)).thenReturn(List.of());
         when(reservaRepository.save(any(ReservaOrden.class))).thenAnswer(invocation -> {
             ReservaOrden reserva = invocation.getArgument(0);
             reserva.setId(73L);
@@ -358,7 +357,7 @@ class ReservaServiceTest {
         prepararPacienteYTurno(turno);
         when(especialidadRepository.bloquearPorId(3L)).thenReturn(Optional.of(turno.getEspecialidad()));
         when(reservaRepository.contarReservasActivas(18L, FECHA_RESERVA)).thenReturn(0L);
-        when(reservaRepository.obtenerUltimoNumero(18L, FECHA_RESERVA)).thenReturn(0);
+        when(reservaRepository.numerosEnUso(18L, FECHA_RESERVA)).thenReturn(List.of());
         when(reservaRepository.save(any(ReservaOrden.class))).thenAnswer(invocation -> {
             ReservaOrden reserva = invocation.getArgument(0);
             reserva.setId(73L);
@@ -376,7 +375,7 @@ class ReservaServiceTest {
         prepararPacienteYTurno(turno);
         when(especialidadRepository.bloquearPorId(3L)).thenReturn(Optional.of(turno.getEspecialidad()));
         when(reservaRepository.contarReservasActivas(18L, FECHA_RESERVA)).thenReturn(0L, 1L);
-        when(reservaRepository.obtenerUltimoNumero(18L, FECHA_RESERVA)).thenReturn(0, 1);
+        when(reservaRepository.numerosEnUso(18L, FECHA_RESERVA)).thenReturn(List.of(), List.of(1));
         when(reservaRepository.save(any(ReservaOrden.class))).thenAnswer(invocation -> {
             ReservaOrden reserva = invocation.getArgument(0);
             reserva.setId((long) reserva.getNumero());
@@ -390,6 +389,30 @@ class ReservaServiceTest {
         assertEquals(2L, segunda.id());
         assertEquals(1, primera.numeroEnTurno());
         assertEquals(2, segunda.numeroEnTurno());
+    }
+
+    @Test
+    void asignaElMenorNumeroLibreYReutilizaLosDeReservasCanceladas() {
+        TurnoSemanal turno = turno(10, false);
+        prepararPacienteYTurno(turno);
+        when(especialidadRepository.bloquearPorId(3L)).thenReturn(Optional.of(turno.getEspecialidad()));
+        when(reservaRepository.contarReservasActivas(18L, FECHA_RESERVA)).thenReturn(2L);
+        // números ocupados por reservas activas; los de las canceladas ya no figuran
+        when(reservaRepository.numerosEnUso(18L, FECHA_RESERVA)).thenReturn(
+                List.of(2, 3), List.of(1, 3), List.of(1, 2), List.of(1, 2, 3, 5), List.of());
+        when(reservaRepository.save(any(ReservaOrden.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        int[] asignados = new int[5];
+        for (int i = 0; i < asignados.length; i++) {
+            asignados[i] = reservaService.reservarOrden(
+                    sesionPaciente(), new ReservaRequest(18L, FECHA_RESERVA)).numeroEnTurno();
+        }
+
+        assertEquals(1, asignados[0]); // se liberó el 1
+        assertEquals(2, asignados[1]); // se liberó el 2
+        assertEquals(3, asignados[2]); // sin huecos: sigue el siguiente
+        assertEquals(4, asignados[3]); // el primer hueco, no el máximo + 1
+        assertEquals(1, asignados[4]); // turno sin reservas activas
     }
 
     private void assertPacienteNoPuedeReservar(Paciente paciente) {

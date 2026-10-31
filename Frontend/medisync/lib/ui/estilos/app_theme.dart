@@ -17,6 +17,7 @@ abstract final class AppTheme {
   static const textoAtenuado = Color(0xFF94A3B8);
   static const bordeBotonSecundario = Color(0xFFCBD5E1);
   static const textoBotonSecundario = Color(0xFF334155);
+  static const peligroSuave = Color(0xFFFCE8E8); // fondo tenue de alertas de error (mockup .alert-danger)
   static const trackInactivo = Color(0xFFCBD5E1);
 
   static const espacioXs = 4.0;

@@ -14,7 +14,6 @@ import com.grupo2_sem2_2026.medisync.exception.CorreoFueraDeDominioException;
 import com.grupo2_sem2_2026.medisync.exception.CuentaYaRegistradaException;
 import com.grupo2_sem2_2026.medisync.exception.DatosInvalidosException;
 import com.grupo2_sem2_2026.medisync.exception.EspecialidadInexistenteException;
-import com.grupo2_sem2_2026.medisync.exception.FallaServicioAuthException;
 import com.grupo2_sem2_2026.medisync.exception.PacienteInexistenteException;
 import com.grupo2_sem2_2026.medisync.exception.UsuarioDuplicadoException;
 import com.grupo2_sem2_2026.medisync.exception.UsuarioInexistenteException;
@@ -35,6 +34,7 @@ import com.grupo2_sem2_2026.medisync.repository.UsuarioRepository;
 import jakarta.persistence.criteria.Predicate;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.dao.DataAccessException;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
@@ -62,7 +62,10 @@ public class UsuarioService {
 
     private static final Pattern CI_PATTERN = Pattern.compile("\\d{7,8}");
     private static final Pattern EMAIL_PATTERN = Pattern.compile("^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$");
-    private static final String DOMINIO_INSTITUCIONAL = "@institucion.uy";
+    /** RN-07 — dominio de los correos institucionales si no se define DOMINIO_INSTITUCIONAL. */
+    private static final String DOMINIO_INSTITUCIONAL_POR_DEFECTO = "medisync.uy";
+    private static final int LARGO_MAXIMO_TELEFONO = 30;
+    private static final int LARGO_MAXIMO_DOMICILIO = 255;
 
     private final UsuarioRepository usuarioRepository;
     private final EspecialidadRepository especialidadRepository;
@@ -70,6 +73,9 @@ public class UsuarioService {
     private final NotificacionService notificacionService;
     private final CsvImportService csvImportService;
     private final ProcesadorUsuariosCsv procesadorUsuariosCsv;
+    private final EnlacesFront enlacesFront;
+    /** Sufijo que exige RN-07, con la arroba (por ejemplo {@code @medisync.uy}). */
+    private final String dominioInstitucional;
 
     public UsuarioService(
             UsuarioRepository usuarioRepository,
@@ -77,7 +83,9 @@ public class UsuarioService {
             SupabaseAuthIntegration supabaseAuthIntegration,
             NotificacionService notificacionService,
             CsvImportService csvImportService,
-            ProcesadorUsuariosCsv procesadorUsuariosCsv
+            ProcesadorUsuariosCsv procesadorUsuariosCsv,
+            EnlacesFront enlacesFront,
+            @Value("${DOMINIO_INSTITUCIONAL:" + DOMINIO_INSTITUCIONAL_POR_DEFECTO + "}") String dominioInstitucional
     ) {
         this.usuarioRepository = usuarioRepository;
         this.especialidadRepository = especialidadRepository;
@@ -85,6 +93,11 @@ public class UsuarioService {
         this.notificacionService = notificacionService;
         this.csvImportService = csvImportService;
         this.procesadorUsuariosCsv = procesadorUsuariosCsv;
+        this.enlacesFront = enlacesFront;
+        String dominio = dominioInstitucional == null || dominioInstitucional.isBlank()
+                ? DOMINIO_INSTITUCIONAL_POR_DEFECTO
+                : dominioInstitucional.trim().toLowerCase();
+        this.dominioInstitucional = dominio.startsWith("@") ? dominio : "@" + dominio;
     }
 
     /** Soporte RF-05 — datos del perfil del usuario autenticado (precarga del formulario). */
@@ -109,11 +122,24 @@ public class UsuarioService {
             throw new AccesoNoAutorizadoException("Solo puede editar su propio perfil.");
         }
 
-        if (request.telefono() != null) {
-            usuario.setTelefono(request.telefono().trim());
+        String telefono = request.telefono() == null ? null : request.telefono().trim();
+        String domicilio = request.domicilio() == null ? null : request.domicilio().trim();
+        // largos de las columnas usuario.telefono y usuario.domicilio (V1): sin el control, la base
+        // rechaza el valor y el cliente recibe un error interno en vez del motivo
+        if (telefono != null && telefono.length() > LARGO_MAXIMO_TELEFONO) {
+            throw new DatosInvalidosException(
+                    "El teléfono no puede superar los " + LARGO_MAXIMO_TELEFONO + " caracteres.");
         }
-        if (request.domicilio() != null) {
-            usuario.setDomicilio(request.domicilio().trim());
+        if (domicilio != null && domicilio.length() > LARGO_MAXIMO_DOMICILIO) {
+            throw new DatosInvalidosException(
+                    "El domicilio no puede superar los " + LARGO_MAXIMO_DOMICILIO + " caracteres.");
+        }
+
+        if (telefono != null) {
+            usuario.setTelefono(telefono);
+        }
+        if (domicilio != null) {
+            usuario.setDomicilio(domicilio);
         }
         if (request.genero() != null) {
             usuario.setGenero(request.genero().name());
@@ -258,8 +284,8 @@ public class UsuarioService {
         }
 
         // RN-07: Dominio institucional
-        if (!email.endsWith(DOMINIO_INSTITUCIONAL)) {
-            throw new CorreoFueraDeDominioException("El correo debe pertenecer al dominio institucional " + DOMINIO_INSTITUCIONAL);
+        if (!email.endsWith(dominioInstitucional)) {
+            throw new CorreoFueraDeDominioException("El correo debe pertenecer al dominio institucional " + dominioInstitucional);
         }
 
         // Verificación de especialidad para Médicos
@@ -273,24 +299,16 @@ public class UsuarioService {
         }
 
         // Unicidad
-        if (usuarioRepository.existsByCi(ci)) {
-            throw new UsuarioDuplicadoException("Ya existe un usuario con la cédula indicada.");
+        // la misma cédula puede repetirse entre tipos distintos; no dentro del mismo tipo
+        if (usuarioRepository.existsByCiAndTipo(ci, request.perfil())) {
+            throw new UsuarioDuplicadoException("Ya existe un usuario con la cédula indicada para ese perfil.");
         }
         if (usuarioRepository.existsByEmail(email)) {
             throw new UsuarioDuplicadoException("Ya existe un usuario con el correo indicado.");
         }
 
-        // Paso 1: Crear cuenta en Supabase Auth sin contraseña (obtiene link de activación)
-        String enlaceActivacion;
-        try {
-            enlaceActivacion = supabaseAuthIntegration.crearCuentaSinPassword(email);
-        } catch (FallaServicioAuthException exception) {
-            throw exception;
-        } catch (UnsupportedOperationException exception) {
-            throw new FallaServicioAuthException(
-                    "El servicio de autenticación no está disponible para crear la cuenta."
-            );
-        }
+        // Pasos 9 y 10: cuenta en Supabase Auth sin contraseña, con su código de activación
+        SupabaseAuthIntegration.CuentaPendiente cuenta = supabaseAuthIntegration.crearCuentaSinPassword(email);
 
         // Paso 2: Persistir entidad en estado inactivo (pendiente de activación)
         Usuario usuario;
@@ -312,11 +330,19 @@ public class UsuarioService {
         usuario.setCorreo(email);
         usuario.setActivo(false); // Pendiente de activación
         usuario.setTipo(request.perfil());
+        usuario.setAuthId(cuenta.authId());
 
-        Usuario guardado = usuarioRepository.save(usuario);
+        // con flush para detectar el fallo acá: si no se guarda, la cuenta de Auth quedaría huérfana
+        Usuario guardado;
+        try {
+            guardado = usuarioRepository.saveAndFlush(usuario);
+        } catch (RuntimeException fallaAlGuardar) {
+            supabaseAuthIntegration.eliminarCuenta(cuenta.authId());
+            throw fallaAlGuardar;
+        }
 
-        // Paso 3: Enviar correo de activación
-        notificacionService.enviarCorreoActivacion(email, enlaceActivacion);
+        // Paso 11: correo con el enlace de activación
+        notificacionService.enviarCorreoActivacion(email, enlacesFront.activacion(cuenta.tokenActivacion()));
 
         Long espId = (guardado instanceof Medico m && !m.getEspecialidades().isEmpty())
                 ? m.getEspecialidades().iterator().next().getId()

@@ -77,7 +77,7 @@ class SupabaseAuthIntegrationSinRedTest {
 
         RestClient.Builder builder = RestClient.builder();
         supabase = MockRestServiceServer.bindTo(builder).build();
-        integracion = new SupabaseAuthIntegration(builder, BASE_URL, "anon-key");
+        integracion = new SupabaseAuthIntegration(builder, BASE_URL, "anon-key", "");
     }
 
     // --- verificación del JWT (decoder de SupabaseJwtConfig) ---------------
@@ -193,7 +193,7 @@ class SupabaseAuthIntegrationSinRedTest {
 
     @Test
     void sinConfiguracionDeSupabaseLanzaFallaDelServicio() {
-        SupabaseAuthIntegration sinConfigurar = new SupabaseAuthIntegration(RestClient.builder(), "", "");
+        SupabaseAuthIntegration sinConfigurar = new SupabaseAuthIntegration(RestClient.builder(), "", "", "");
 
         assertThrows(FallaServicioAuthException.class,
                 () -> sinConfigurar.iniciarSesion("ana@example.uy", "Clave-2026"));

@@ -10,7 +10,6 @@ void main() {
 
       await tester.pumpWidget(const MediSyncApp());
 
-      expect(find.text('Acceso temporal por rol'), findsOneWidget);
       expect(
         find.text('No hay novedades institucionales disponibles.'),
         findsOneWidget,

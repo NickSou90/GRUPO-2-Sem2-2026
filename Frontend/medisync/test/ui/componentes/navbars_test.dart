@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
+import 'package:medisync/routing/app_router.dart';
+import 'package:medisync/routing/ruta_app.dart';
 import 'package:medisync/ui/compartidas/iniciar_sesion/iniciar_sesion_view.dart';
 import 'package:medisync/ui/paciente/registrarse/registro_view.dart';
 import 'package:medisync/ui/compartidas/inicio/inicio_view.dart';
@@ -290,80 +293,129 @@ void main() {
     });
   }
 
+  // CU 1.1 M1: «Iniciar sesión» del navbar público NAVEGA a /iniciar-sesion
+  // (el diálogo demo se retiró); «Registrarse» mantiene su diálogo demo.
   for (final ancho in [320.0, 1280.0]) {
-    for (final seccion in SeccionPublica.values) {
-      testWidgets('Inicio abre y cierra ${seccion.texto} en $ancho', (
-        tester,
-      ) async {
-        await tester.binding.setSurfaceSize(Size(ancho, 800));
-        addTearDown(() => tester.binding.setSurfaceSize(null));
-        await tester.pumpWidget(
-          MaterialApp(theme: AppTheme.claro, home: const InicioView()),
-        );
+    testWidgets('Inicio navega a la página de Iniciar sesión en $ancho', (
+      tester,
+    ) async {
+      await tester.binding.setSurfaceSize(Size(ancho, 800));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      final router = crearAppRouter();
+      addTearDown(router.dispose);
+      await tester.pumpWidget(
+        MaterialApp.router(theme: AppTheme.claro, routerConfig: router),
+      );
+      await tester.pumpAndSettle();
+      expect(find.byType(NavbarPublica), findsOneWidget);
+      expect(find.byKey(const ValueKey('medisync-logo')), findsOneWidget);
 
-        expect(find.byType(NavbarPublica), findsOneWidget);
-        expect(find.byKey(const ValueKey('medisync-logo')), findsOneWidget);
-        expect(find.byType(NavbarAdmin), findsNothing);
-        expect(find.text('Novedades'), findsOneWidget);
-        expect(find.text('Iniciar sesión').hitTestable(), findsOneWidget);
-        expect(find.text('Registrarse').hitTestable(), findsOneWidget);
-        expect(find.byTooltip('Abrir navegación'), findsNothing);
+      await tester.tap(find.text('Iniciar sesión'));
+      await tester.pumpAndSettle();
+      expect(
+        router.routeInformationProvider.value.uri.path,
+        RutaApp.iniciarSesion.path,
+      );
+      expect(find.text('Bienvenido'), findsOneWidget);
+      expect(find.byType(NavbarAdmin), findsNothing);
+      expect(find.byType(Dialog), findsNothing);
+      expect(find.byType(Form), findsOneWidget);
+      expect(find.byType(TextFormField), findsNWidgets(2));
 
-        await tester.tap(find.text(seccion.texto));
-        await tester.pumpAndSettle();
-        expect(find.byType(Dialog), findsOneWidget);
-        expect(
-          find.descendant(
-            of: find.byType(Dialog),
-            matching: find.text(seccion.texto),
-          ),
-          findsOneWidget,
-        );
-        expect(find.byType(Form), findsOneWidget);
-        final vista = seccion == SeccionPublica.iniciarSesion
-            ? IniciarSesionView
-            : RegistroView;
-        final otraVista = seccion == SeccionPublica.iniciarSesion
-            ? RegistroView
-            : IniciarSesionView;
-        expect(find.byType(vista), findsOneWidget);
-        expect(find.byType(otraVista), findsNothing);
-        final formulario = tester.state<FormState>(find.byType(Form));
-        expect(
-          find.byType(TextFormField),
-          findsNWidgets(seccion == SeccionPublica.iniciarSesion ? 2 : 4),
-        );
-        expect(
-          find.descendant(of: find.byType(vista), matching: find.byType(Card)),
-          findsOneWidget,
-        );
-        await tester.enterText(
-          find.byType(TextFormField).first,
-          'Dato de prueba',
-        );
+      // La validación local corre y nada cruza a la red (sin resultado demo).
+      // M2: los chips agrandan la tarjeta; a 320px el botón requiere scroll.
+      await tester.ensureVisible(find.text('Iniciar Sesión'));
+      await tester.tap(find.text('Iniciar Sesión'));
+      await tester.pumpAndSettle();
+      expect(find.text('Ingresá un correo válido.'), findsOneWidget);
+      expect(find.text('Ingresá una contraseña.'), findsOneWidget);
 
-        await tester.tap(find.byTooltip('Cerrar'));
-        await tester.pumpAndSettle();
-        expect(find.byType(Dialog), findsNothing);
-        expect(find.text('Novedades'), findsOneWidget);
+      // Al volver al inicio y reabrir la página, el estado arranca limpio.
+      final contexto = tester.element(find.text('Bienvenido'));
+      contexto.goNamed(RutaApp.inicio.name);
+      await tester.pumpAndSettle();
+      expect(find.text('Novedades'), findsOneWidget);
+      await tester.tap(find.text('Iniciar sesión').hitTestable());
+      await tester.pumpAndSettle();
+      expect(find.text('Bienvenido'), findsOneWidget);
+      expect(
+        tester
+            .widgetList<TextField>(find.byType(TextField))
+            .every((campo) => campo.controller!.text.isEmpty),
+        isTrue,
+      );
+      expect(tester.takeException(), isNull);
+    });
+  }
 
-        await tester.tap(find.text(seccion.texto));
-        await tester.pumpAndSettle();
-        final nuevoFormulario = tester.state<FormState>(find.byType(Form));
-        expect(identical(formulario, nuevoFormulario), isFalse);
-        expect(
-          tester
-              .widgetList<TextField>(find.byType(TextField))
-              .every((campo) => campo.controller!.text.isEmpty),
-          isTrue,
-        );
-        await tester.tapAt(const Offset(5, 100));
-        await tester.pumpAndSettle();
-        expect(find.byType(Dialog), findsNothing);
-        expect(tester.takeException(), isNull);
-      });
-    }
+  for (final ancho in [320.0, 1280.0]) {
+    testWidgets('Inicio abre y cierra Registrarse en $ancho', (
+      tester,
+    ) async {
+      await tester.binding.setSurfaceSize(Size(ancho, 800));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      await tester.pumpWidget(
+        MaterialApp(theme: AppTheme.claro, home: const InicioView()),
+      );
 
+      expect(find.byType(NavbarPublica), findsOneWidget);
+      expect(find.byKey(const ValueKey('medisync-logo')), findsOneWidget);
+      expect(find.byType(NavbarAdmin), findsNothing);
+      expect(find.text('Novedades'), findsOneWidget);
+      expect(find.text('Iniciar sesión').hitTestable(), findsOneWidget);
+      expect(find.text('Registrarse').hitTestable(), findsOneWidget);
+      expect(find.byTooltip('Abrir navegación'), findsNothing);
+
+      await tester.tap(find.text('Registrarse'));
+      await tester.pumpAndSettle();
+      expect(find.byType(Dialog), findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.byType(Dialog),
+          matching: find.text('Registrarse'),
+        ),
+        findsOneWidget,
+      );
+      expect(find.byType(Form), findsOneWidget);
+      expect(find.byType(RegistroView), findsOneWidget);
+      expect(find.byType(IniciarSesionView), findsNothing);
+      final formulario = tester.state<FormState>(find.byType(Form));
+      expect(find.byType(TextFormField), findsNWidgets(4));
+      expect(
+        find.descendant(
+          of: find.byType(RegistroView),
+          matching: find.byType(Card),
+        ),
+        findsOneWidget,
+      );
+      await tester.enterText(
+        find.byType(TextFormField).first,
+        'Dato de prueba',
+      );
+
+      await tester.tap(find.byTooltip('Cerrar'));
+      await tester.pumpAndSettle();
+      expect(find.byType(Dialog), findsNothing);
+      expect(find.text('Novedades'), findsOneWidget);
+
+      await tester.tap(find.text('Registrarse'));
+      await tester.pumpAndSettle();
+      final nuevoFormulario = tester.state<FormState>(find.byType(Form));
+      expect(identical(formulario, nuevoFormulario), isFalse);
+      expect(
+        tester
+            .widgetList<TextField>(find.byType(TextField))
+            .every((campo) => campo.controller!.text.isEmpty),
+        isTrue,
+      );
+      await tester.tapAt(const Offset(5, 100));
+      await tester.pumpAndSettle();
+      expect(find.byType(Dialog), findsNothing);
+      expect(tester.takeException(), isNull);
+    });
+  }
+
+  for (final ancho in [320.0, 1280.0]) {
     testWidgets('La lista de novedades permite desplazarse en $ancho', (
       tester,
     ) async {

@@ -89,6 +89,15 @@ public class UsuarioController {
     }
 
     /**
+     * GET /api/usuarios/perfil — RF-05: datos del perfil propio, para precargar
+     * el formulario de edición (cualquier usuario autenticado).
+     */
+    @GetMapping("/perfil")
+    public ResponseEntity<PerfilDTO> obtenerPerfil(@AuthenticationPrincipal SesionDTO sesion) {
+        return ResponseEntity.ok(usuarioService.obtenerPerfil(sesion));
+    }
+
+    /**
      * PUT /api/usuarios/{id} — Edición de perfil autenticado
      */
     @PutMapping("/{id}")
