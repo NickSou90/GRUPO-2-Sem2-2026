@@ -15,7 +15,6 @@ import '../../estilos/app_theme.dart';
 import '../../paciente/registrarse/registro_view.dart';
 import 'componentes/banner_error_sesion.dart';
 import 'componentes/cabecera_login.dart';
-import 'componentes/chips_acceso_rapido.dart';
 import 'componentes/enlaces_ayuda_login.dart';
 import 'iniciar_sesion_view_model.dart';
 import 'textos_iniciar_sesion.dart';
@@ -105,34 +104,6 @@ class _IniciarSesionViewState extends State<IniciarSesionView> {
 
   static final RegExp _patronCorreo = RegExp(r'^[^\s@]+@[^\s@]+\.[^\s@]+$');
 
-  // creds DEMO del mockup (D-FE1): confirmar con el humano
-  static const _accesosRapidoDemo = [
-    AccesoRapidoItem(
-      etiqueta: 'Paciente',
-      icono: Icons.person_outline,
-      correo: 'paciente@medisync.com',
-      clave: '123',
-    ),
-    AccesoRapidoItem(
-      etiqueta: 'Médico',
-      icono: Icons.medical_services_outlined,
-      correo: 'medico@medisync.com',
-      clave: '123',
-    ),
-    AccesoRapidoItem(
-      etiqueta: 'Funcionario',
-      icono: Icons.business_center_outlined,
-      correo: 'funcionario@medisync.com',
-      clave: '123',
-    ),
-    AccesoRapidoItem(
-      etiqueta: 'Admin',
-      icono: Icons.admin_panel_settings_outlined,
-      correo: 'admin@medisync.com',
-      clave: '123',
-    ),
-  ];
-
   @override
   void initState() {
     super.initState();
@@ -197,12 +168,6 @@ class _IniciarSesionViewState extends State<IniciarSesionView> {
     }
   }
 
-  void _alSeleccionarAcceso(AccesoRapidoItem acceso) {
-    _correoController.text = acceso.correo;
-    _claveController.text = acceso.clave;
-    // Mock-up: la alerta se esconde al rellenar los campos con un chip.
-    _modelo.descartarBanner();
-  }
 
   String? _validarCorreo(String? valor) {
     final correo = valor?.trim() ?? '';
@@ -262,10 +227,6 @@ class _IniciarSesionViewState extends State<IniciarSesionView> {
                 const SizedBox(height: AppTheme.espacioMd),
                 const CabeceraLogin(),
                 const SizedBox(height: AppTheme.espacioMd),
-                ChipsAccesoRapido(
-                  accesos: _accesosRapidoDemo,
-                  onSeleccionar: _alSeleccionarAcceso,
-                ),
                 if (_modelo.banner != null) ...[
                   const SizedBox(height: AppTheme.espacioMd),
                   BannerErrorSesion(mensaje: _modelo.banner!),
