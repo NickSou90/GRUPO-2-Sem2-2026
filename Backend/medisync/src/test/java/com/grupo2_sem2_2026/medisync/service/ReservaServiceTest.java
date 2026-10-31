@@ -3,6 +3,7 @@ package com.grupo2_sem2_2026.medisync.service;
 import com.grupo2_sem2_2026.medisync.dto.ReservaDTO;
 import com.grupo2_sem2_2026.medisync.dto.ReservaRequest;
 import com.grupo2_sem2_2026.medisync.dto.OrdenDTO;
+import com.grupo2_sem2_2026.medisync.dto.ReservaParaEmisionDTO;
 import com.grupo2_sem2_2026.medisync.dto.SesionDTO;
 import com.grupo2_sem2_2026.medisync.exception.AccesoNoAutorizadoException;
 import com.grupo2_sem2_2026.medisync.exception.CapacidadTurnoAgotadaException;
@@ -15,6 +16,7 @@ import com.grupo2_sem2_2026.medisync.exception.ReservaNoPermitidaException;
 import com.grupo2_sem2_2026.medisync.integration.PdfGenerator;
 import com.grupo2_sem2_2026.medisync.exception.TurnoInexistenteException;
 import com.grupo2_sem2_2026.medisync.model.DiaSemana;
+import com.grupo2_sem2_2026.medisync.model.Consultorio;
 import com.grupo2_sem2_2026.medisync.model.Especialidad;
 import com.grupo2_sem2_2026.medisync.model.EstadoPase;
 import com.grupo2_sem2_2026.medisync.model.EstadoReserva;
@@ -37,6 +39,8 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
 
 import java.time.LocalDate;
 import java.time.LocalTime;
@@ -559,6 +563,44 @@ class ReservaServiceTest {
         assertEquals(EstadoPase.CONSUMIDO, pase.getEstado());
         verify(paseRepository).save(pase);
         verify(reservaRepository).saveAndFlush(reserva);
+    }
+
+    @Test
+    void buscarPendientesDeEmisionFiltraPorNombreCiYMedicoYDevuelveDatosDePantalla() {
+        LocalDate hoy = LocalDate.of(2026, 10, 20);
+        reservaService.setReloj(relojEn(hoy, java.time.LocalTime.of(8, 0)));
+        Funcionario funcionario = new Funcionario();
+        funcionario.setId(7L);
+        funcionario.setActivo(true);
+        ReservaOrden reserva = reservaParaEmision(hoy);
+        Consultorio consultorio = new Consultorio();
+        consultorio.setNumero(3);
+        reserva.getTurno().setConsultorio(consultorio);
+        reserva.getTurno().getMedico().setNombre("Orlando");
+        reserva.getTurno().getMedico().setApellido("Fernández");
+        reserva.getTurno().getEspecialidad().setNombre("Terapia");
+        when(usuarioRepository.findById(7L)).thenReturn(Optional.of(funcionario));
+        when(reservaRepository.buscarPendientesDeEmision(
+                hoy, null, "Ana", "123", "Orlando", PageRequest.of(0, 20)
+        )).thenReturn(new PageImpl<>(List.of(reserva), PageRequest.of(0, 20), 1));
+
+        var pagina = reservaService.buscarPendientesDeEmision(
+                sesionFuncionario(), null, " Ana ", "123", "Orlando", PageRequest.of(0, 20)
+        );
+
+        ReservaParaEmisionDTO resultado = pagina.getContent().getFirst();
+        assertEquals(1, pagina.getTotalElements());
+        assertEquals(73L, resultado.identificador());
+        assertEquals(2, resultado.numero());
+        assertEquals("Ana Pérez", resultado.paciente());
+        assertEquals("12345678", resultado.cedula());
+        assertEquals("Terapia", resultado.especialidad());
+        assertEquals("Orlando Fernández", resultado.medico());
+        assertEquals("Consultorio 3", resultado.consultorio());
+        assertEquals(EstadoReserva.RESERVADO, resultado.estado());
+        verify(reservaRepository).buscarPendientesDeEmision(
+                hoy, null, "Ana", "123", "Orlando", PageRequest.of(0, 20)
+        );
     }
 
     @Test

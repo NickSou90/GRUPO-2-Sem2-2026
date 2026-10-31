@@ -20,6 +20,7 @@ import java.util.List;
 
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.authentication;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -45,6 +46,18 @@ class ReservaRutasSeguridadTest {
                 paciente, null, List.of(new SimpleGrantedAuthority("ROLE_PACIENTE")));
 
         mockMvc.perform(post("/api/reservas/73/emitir").with(authentication(autenticacion)))
+                .andExpect(status().isForbidden());
+
+        verifyNoInteractions(reservaService);
+    }
+
+    @Test
+    void unPacienteNoPuedeBuscarReservasPendientesDeEmision() throws Exception {
+        SesionDTO paciente = new SesionDTO("jwt", null, "42", "ana@example.uy", "Ana", Perfil.PACIENTE);
+        Authentication autenticacion = UsernamePasswordAuthenticationToken.authenticated(
+                paciente, null, List.of(new SimpleGrantedAuthority("ROLE_PACIENTE")));
+
+        mockMvc.perform(get("/api/reservas/pendientes-emision").with(authentication(autenticacion)))
                 .andExpect(status().isForbidden());
 
         verifyNoInteractions(reservaService);
