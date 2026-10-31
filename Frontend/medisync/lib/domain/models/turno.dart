@@ -1,0 +1,224 @@
+// ignore_for_file: constant_identifier_names
+//
+// Los enums de transporte usan MAYÚSCULAS porque envían nombres EXACTOS del
+// backend (DiaSemana, EstadoTurno, TipoSuspension, EstadoReserva) — contrato.
+// Modelos de dominio del turno y sus enums de transporte — CONTRATO CONGELADO CU 4.1/4.2.
+// Los enums viajan con nombres EXACTOS del backend (sin acentos); las etiquetas
+// de presentación (esp-UY, con acentos) se exponen vía `etiqueta`. Mapeo único.
+//
+// Fuente: `BRIEF_F2_Frontend_CU4.1_CU4.2.md` + records `TurnoDTO`, `AltaTurnoRequest`,
+// `DatosFormularioAltaDTO`, `UsuarioDTO`, `EspecialidadDTO`, `ConsultorioDTO` (día 0).
+
+// `DiaSemana` backend: {LUNES, MARTES, MIERCOLES, JUEVES, VIERNES, SABADO, DOMINGO}.
+enum DiaSemana {
+  LUNES('Lunes'),
+  MARTES('Martes'),
+  MIERCOLES('Miércoles'),
+  JUEVES('Jueves'),
+  VIERNES('Viernes'),
+  SABADO('Sábado'),
+  DOMINGO('Domingo');
+
+  const DiaSemana(this.etiqueta);
+
+  final String etiqueta;
+
+  /// Parsea el nombre EXACTO que viaja en JSON (sin acentos).
+  static DiaSemana desdeJson(String valor) {
+    for (final dia in values) {
+      if (dia.name == valor) {
+        return dia;
+      }
+    }
+    throw ArgumentError('DiaSemana no reconocido: $valor');
+  }
+}
+
+/// `EstadoTurno` backend: {HABILITADO, SUSPENDIDO_TEMPORAL, SUSPENDIDO_PERMANENTE}.
+enum EstadoTurno {
+  HABILITADO('Disponible'),
+  SUSPENDIDO_TEMPORAL('Suspendido temporalmente'),
+  SUSPENDIDO_PERMANENTE('Suspendido permanentemente');
+
+  const EstadoTurno(this.etiqueta);
+
+  final String etiqueta;
+
+  static EstadoTurno desdeJson(String valor) {
+    for (final estado in values) {
+      if (estado.name == valor) {
+        return estado;
+      }
+    }
+    throw ArgumentError('EstadoTurno no reconocido: $valor');
+  }
+}
+
+/// `TipoSuspension` backend: {TEMPORAL, PERMANENTE}.
+enum TipoSuspension {
+  TEMPORAL('Temporal'),
+  PERMANENTE('Permanente');
+
+  const TipoSuspension(this.etiqueta);
+
+  final String etiqueta;
+
+  static TipoSuspension desdeJson(String valor) {
+    for (final tipo in values) {
+      if (tipo.name == valor) {
+        return tipo;
+      }
+    }
+    throw ArgumentError('TipoSuspension no reconocido: $valor');
+  }
+}
+
+/// `TurnoDTO` del backend: id, diaSemana, horaInicio, horaFin, medicoId,
+/// especialidadId, consultorioId, capacidadMaxima, estado.
+class Turno {
+  const Turno({
+    required this.id,
+    required this.diaSemana,
+    required this.horaInicio,
+    required this.horaFin,
+    required this.medicoId,
+    required this.especialidadId,
+    required this.consultorioId,
+    required this.capacidadMaxima,
+    required this.estado,
+  });
+
+  final int id;
+  final DiaSemana diaSemana;
+
+  /// `LocalTime` backend, formato HH:mm:ss.
+  final String horaInicio;
+  final String horaFin;
+  final int medicoId;
+  final int? especialidadId;
+  final int consultorioId;
+  final int capacidadMaxima;
+  final EstadoTurno estado;
+
+  /// Presentación «09:00» a partir de «09:00:00» (formato del mock-up).
+  String get horaInicioCorta => _horaCorta(horaInicio);
+
+  String get horaFinCorta => _horaCorta(horaFin);
+
+  /// Franja de presentación: «09:00 a 12:00».
+  String get franja => '$horaInicioCorta a $horaFinCorta';
+
+  static String _horaCorta(String completa) {
+    final partes = completa.split(':');
+    return partes.take(2).join(':');
+  }
+
+  factory Turno.fromJson(Map<String, Object?> json) {
+    return Turno(
+      id: (json['id'] as num).toInt(),
+      diaSemana: DiaSemana.desdeJson(json['diaSemana']! as String),
+      horaInicio: json['horaInicio']! as String,
+      horaFin: json['horaFin']! as String,
+      medicoId: (json['medicoId'] as num).toInt(),
+      especialidadId: json['especialidadId'] == null
+          ? null
+          : (json['especialidadId'] as num).toInt(),
+      consultorioId: (json['consultorioId'] as num).toInt(),
+      capacidadMaxima: (json['capacidadMaxima'] as num).toInt(),
+      estado: EstadoTurno.desdeJson(json['estado']! as String),
+    );
+  }
+
+  /// Serialización de alta (`AltaTurnoRequest` del backend).
+  Map<String, Object?> toJsonAlta() => {
+        'diaSemana': diaSemana.name,
+        'horaInicio': horaInicio,
+        'horaFin': horaFin,
+        'medicoId': medicoId,
+        'especialidadId': especialidadId,
+        'consultorioId': consultorioId,
+        'capacidadMaxima': capacidadMaxima,
+      };
+
+  /// Serialización de habilitación (`ModificacionTurnoRequest` del backend).
+  Map<String, Object?> toJsonHabilitacion() => {
+        'diaSemana': diaSemana.name,
+        'horaInicio': horaInicio,
+        'horaFin': horaFin,
+      };
+}
+
+/// Ítem de los catálogos utilizados en la UI (id + texto de presentación).
+/// Se llena desde `GET`/`DatosFormularioAltaDTO`; también permite al listado
+/// resolver médico y especialidad a partir de sus IDs (el `TurnoDTO` viaja
+/// desnormalizado por ID).
+class Referencia {
+  const Referencia({required this.id, required this.texto, this.especialidadId});
+
+  final int id;
+  final String texto;
+
+  /// Solo en referencias de médicos: habilita la cascada especialidad → médicos.
+  final int? especialidadId;
+}
+
+/// `DatosFormularioAltaDTO` del backend: especialidades, consultorios y médicos
+/// en una sola llamada (paso 1–2 de CU 4.1).
+class DatosFormularioAlta {
+  const DatosFormularioAlta({
+    required this.especialidades,
+    required this.consultorios,
+    required this.medicos,
+  });
+
+  final List<Referencia> especialidades;
+  final List<Referencia> consultorios;
+  final List<Referencia> medicos;
+
+  factory DatosFormularioAlta.fromJson(Map<String, Object?> json) {
+    final especialidades = _listaDe(json, 'especialidades', (e) {
+      return Referencia(
+        id: (e['id'] as num).toInt(),
+        texto: e['nombre']! as String,
+      );
+    });
+
+    // `ConsultorioDTO(id, numero, piso, ubicacion)`: el texto de presentación
+    // es la ubicación si viene, si no «Consultorio N» (texto del mock-up).
+    final consultorios = _listaDe(json, 'consultorios', (c) {
+      final ubicacion = c['ubicacion'] as String?;
+      final numero = (c['numero'] as num).toInt();
+      final texto =
+          ubicacion == null || ubicacion.isEmpty ? 'Consultorio $numero' : ubicacion;
+      return Referencia(id: (c['id'] as num).toInt(), texto: texto);
+    });
+
+    // `UsuarioDTO(id, ..., nombre, apellido, ..., especialidadId)`.
+    final medicos = _listaDe(json, 'medicos', (u) {
+      return Referencia(
+        id: (u['id'] as num).toInt(),
+        texto: '${u['nombre'] as String} ${u['apellido'] as String}',
+        especialidadId: u['especialidadId'] == null
+            ? null
+            : (u['especialidadId'] as num).toInt(),
+      );
+    });
+
+    return DatosFormularioAlta(
+      especialidades: especialidades,
+      consultorios: consultorios,
+      medicos: medicos,
+    );
+  }
+
+  static List<Referencia> _listaDe(
+    Map<String, Object?> json,
+    String clave,
+    Referencia Function(Map<String, Object?>) mapear,
+  ) {
+    return (json[clave] as List<Object?>)
+        .whereType<Map<String, Object?>>()
+        .map(mapear)
+        .toList();
+  }
+}
