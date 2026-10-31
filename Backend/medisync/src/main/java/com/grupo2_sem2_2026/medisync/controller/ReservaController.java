@@ -5,10 +5,12 @@ import com.grupo2_sem2_2026.medisync.dto.OrdenDTO;
 import com.grupo2_sem2_2026.medisync.dto.PagedResponse;
 import com.grupo2_sem2_2026.medisync.dto.ReservaDTO;
 import com.grupo2_sem2_2026.medisync.dto.ReservaDetalleDTO;
+import com.grupo2_sem2_2026.medisync.dto.ReservaParaEmisionDTO;
 import com.grupo2_sem2_2026.medisync.dto.ReservaRequest;
 import com.grupo2_sem2_2026.medisync.dto.SesionDTO;
 import com.grupo2_sem2_2026.medisync.service.ReservaService;
 import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -36,6 +38,26 @@ public class ReservaController {
 
     public ReservaController(ReservaService reservaService) {
         this.reservaService = reservaService;
+    }
+
+    @GetMapping("/pendientes-emision")
+    public ResponseEntity<PagedResponse<ReservaParaEmisionDTO>> buscarPendientesDeEmision(
+            @AuthenticationPrincipal SesionDTO sesion,
+            @RequestParam(required = false) Long identificador,
+            @RequestParam(required = false) String nombre,
+            @RequestParam(required = false) String cedula,
+            @RequestParam(required = false) String medico,
+            Pageable pageable
+    ) {
+        Page<ReservaParaEmisionDTO> pagina = reservaService.buscarPendientesDeEmision(
+                sesion, identificador, nombre, cedula, medico, pageable
+        );
+        return ResponseEntity.ok(new PagedResponse<>(
+                pagina.getContent(),
+                pagina.getNumber(),
+                pagina.getSize(),
+                pagina.getTotalElements()
+        ));
     }
 
     @PostMapping
