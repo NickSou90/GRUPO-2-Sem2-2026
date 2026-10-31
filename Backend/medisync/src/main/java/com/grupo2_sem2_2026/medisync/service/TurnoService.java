@@ -86,6 +86,7 @@ public class TurnoService {
     }
 
     /** RF-20 — reúne especialidades, consultorios y médicos para el formulario. */
+    @Transactional(readOnly = true)
     public DatosFormularioAltaDTO obtenerDatosFormularioAlta(SesionDTO sesion) {
         validarPerfil(sesion, Perfil.FUNCIONARIO);
         List<EspecialidadDTO> especialidades = catalogoService
