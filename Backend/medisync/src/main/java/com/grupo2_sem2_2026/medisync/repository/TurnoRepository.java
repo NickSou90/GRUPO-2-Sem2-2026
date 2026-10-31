@@ -92,28 +92,33 @@ public interface TurnoRepository extends JpaRepository<TurnoSemanal, Long> {
             @Param("turnoId") Long turnoId
     );
 
+    // Sin «(:minimo is null or ...)»: con un parámetro null Hibernate lo ata
+    // como bytea y PostgreSQL falla en «>= bytea» (spring-data-jpa #3928).
+    // COALESCE con literales numéricos le da tipo; con null el predicado es
+    // siempre verdadero (los count nunca son negativos y el máximo int cabe
+    // cualquier count), así que sin filtros no filtra.
     @Query(
             value = """
                     select t
                     from TurnoSemanal t
                     where t.medico.id = :medicoId
-                      and (:minimo is null or
-                           (select count(r) from ReservaOrden r
-                            where r.turno.id = t.id and r.estado <> :cancelado) >= :minimo)
-                      and (:maximo is null or
-                           (select count(r) from ReservaOrden r
-                            where r.turno.id = t.id and r.estado <> :cancelado) <= :maximo)
+                      and (select count(r) from ReservaOrden r
+                           where r.turno.id = t.id and r.estado <> :cancelado)
+                          >= coalesce(:minimo, 0)
+                      and (select count(r) from ReservaOrden r
+                           where r.turno.id = t.id and r.estado <> :cancelado)
+                          <= coalesce(:maximo, 2147483647)
                     """,
             countQuery = """
                     select count(t)
                     from TurnoSemanal t
                     where t.medico.id = :medicoId
-                      and (:minimo is null or
-                           (select count(r) from ReservaOrden r
-                            where r.turno.id = t.id and r.estado <> :cancelado) >= :minimo)
-                      and (:maximo is null or
-                           (select count(r) from ReservaOrden r
-                            where r.turno.id = t.id and r.estado <> :cancelado) <= :maximo)
+                      and (select count(r) from ReservaOrden r
+                           where r.turno.id = t.id and r.estado <> :cancelado)
+                          >= coalesce(:minimo, 0)
+                      and (select count(r) from ReservaOrden r
+                           where r.turno.id = t.id and r.estado <> :cancelado)
+                          <= coalesce(:maximo, 2147483647)
                     """
     )
     Page<TurnoSemanal> buscarPorMedico(
