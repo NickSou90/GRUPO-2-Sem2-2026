@@ -313,7 +313,10 @@ void main() {
           router.goNamed(ruta.name);
           await tester.pumpAndSettle();
           await tester.ensureVisible(find.text('Título ingresado'));
-          expect(find.text('Texto ingresado'), findsOneWidget);
+          if (ruta != RutaApp.paciente) {
+            // El portal móvil (F1) muestra solo fecha + título del aviso.
+            expect(find.text('Texto ingresado'), findsOneWidget);
+          }
           expect(find.text('Editar'), findsNothing);
           expect(find.text('Eliminar'), findsNothing);
         }

@@ -7,6 +7,7 @@ enum RutaApp {
   pacienteHistoriaClinica('/paciente/historia-clinica'),
   pacienteReservasVigentes('/paciente/reservas-vigentes'),
   pacientePerfil('/paciente/perfil'),
+  pacienteNovedades('/paciente/novedades'),
 
   //funcionario
   funcionario('/funcionario'),

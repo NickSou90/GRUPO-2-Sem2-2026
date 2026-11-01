@@ -5,16 +5,12 @@ import 'package:medisync/app.dart';
 import 'package:medisync/routing/app_router.dart';
 import 'package:medisync/routing/ruta_app.dart';
 import 'package:medisync/ui/administrador/componentes_admin/navbar_admin.dart';
-import 'package:medisync/ui/funcionario/componentes/navbar_funcionario.dart';
 import 'package:medisync/ui/medico/componentes/navbar_medico.dart';
-import 'package:medisync/ui/paciente/componentes/navbar_paciente.dart';
+import 'package:medisync/ui/funcionario/componentes/navbar_funcionario.dart';
+import 'package:medisync/ui/paciente/movil/componentes/barra_navegacion_inferior.dart';
+import 'package:medisync/ui/paciente/movil/shell_paciente_movil.dart';
 
 const _destinos = [
-  (
-    titulo: 'Inicio de paciente',
-    ruta: RutaApp.paciente,
-    barra: NavbarPaciente,
-  ),
   (
     titulo: 'Inicio de médico',
     ruta: RutaApp.medico,
@@ -34,7 +30,35 @@ const _destinos = [
 
 void main() {
   for (final ancho in [320.0, 1280.0]) {
-    testWidgets('Las cuatro vistas de rol navegan y vuelven en $ancho', (
+    // M3/M5: en host (kIsWeb == false) el shell del paciente es el MÓVIL;
+    // el shell de escritorio con NavbarPaciente se prueba en
+    // ruta/paciente_movil_test vía el helper del selector (movil: false).
+    testWidgets('El paciente corre el shell móvil en $ancho', (tester) async {
+      await tester.binding.setSurfaceSize(Size(ancho, 800));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      await tester.pumpWidget(const MediSyncApp());
+      await tester.pumpAndSettle();
+
+      GoRouter.of(
+        tester.element(find.byType(Scaffold).first),
+      ).goNamed(RutaApp.paciente.name);
+      await tester.pumpAndSettle();
+      expect(find.byType(ShellPacienteMovil), findsOneWidget);
+      expect(find.byType(BarraNavegacionInferior), findsOneWidget);
+      expect(find.text('¿Qué necesitás hacer?'), findsOneWidget);
+      final router = GoRouter.of(
+        tester.element(find.text('¿Qué necesitás hacer?')),
+      );
+      expect(
+        router.routeInformationProvider.value.uri.path,
+        RutaApp.paciente.path,
+      );
+      expect(tester.takeException(), isNull);
+    });
+  }
+
+  for (final ancho in [320.0, 1280.0]) {
+    testWidgets('Las tres vistas de rol navegan y vuelven en $ancho', (
       tester,
     ) async {
       await tester.binding.setSurfaceSize(Size(ancho, 800));

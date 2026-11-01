@@ -2,24 +2,15 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:medisync/routing/app_router.dart';
 import 'package:medisync/routing/ruta_app.dart';
+import 'package:medisync/ui/componentes/pagina_contenido.dart';
 import 'package:medisync/ui/estilos/app_theme.dart';
 import 'package:medisync/ui/funcionario/componentes/navbar_funcionario.dart';
 import 'package:medisync/ui/medico/componentes/navbar_medico.dart';
 import 'package:medisync/ui/medico/registrar_consulta_medica/registrar_consulta_medica_view.dart';
-import 'package:medisync/ui/paciente/componentes/navbar_paciente.dart';
+import 'package:medisync/ui/paciente/movil/shell_paciente_movil.dart';
 
 void main() {
   final roles = [
-    (
-      inicio: RutaApp.paciente,
-      perfil: RutaApp.pacientePerfil,
-      secciones: [
-        for (final seccion in SeccionPaciente.values.where(
-          (item) => item != SeccionPaciente.perfil,
-        ))
-          (texto: seccion.texto, ruta: seccion.ruta),
-      ],
-    ),
     (
       inicio: RutaApp.funcionario,
       perfil: RutaApp.funcionarioPerfil,
@@ -90,6 +81,49 @@ void main() {
         expect(tester.takeException(), isNull);
       });
     }
+
+    // Paciente (M3/M5): en host corre el shell MÓVIL; su navegación es por
+    // la tab bar inferior (el shell de escritorio del paciente quedó
+    // cubierto por las pruebas del selector con `movil: false`).
+    testWidgets('Navegación del paciente por tab bar móvil en $ancho', (
+      tester,
+    ) async {
+      await tester.binding.setSurfaceSize(Size(ancho, 800));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      final router = crearAppRouter(ubicacionInicial: RutaApp.paciente.path);
+      addTearDown(router.dispose);
+      await tester.pumpWidget(
+        MaterialApp.router(theme: AppTheme.claro, routerConfig: router),
+      );
+      await tester.pumpAndSettle();
+      expect(find.byType(ShellPacienteMovil), findsOneWidget);
+      expect(find.byType(NavbarFuncionario), findsNothing);
+
+      for (final (etiqueta, destino) in [
+        ('Reservar', RutaApp.pacienteReservarOrden),
+        ('Historia', RutaApp.pacienteHistoriaClinica),
+        ('Novedades', RutaApp.pacienteNovedades),
+      ]) {
+        await tester.tap(find.text(etiqueta));
+        await tester.pumpAndSettle();
+        expect(
+          router.routeInformationProvider.value.uri.path,
+          destino.path,
+        );
+        // Las pantallas de estas áreas siguen provisionales (plan 1–3).
+        expect(find.byType(PaginaProvisional), findsOneWidget);
+        expect(find.text('Página no encontrada'), findsNothing);
+        expect(tester.takeException(), isNull);
+      }
+
+      await tester.tap(find.text('Inicio'));
+      await tester.pumpAndSettle();
+      expect(
+        router.routeInformationProvider.value.uri.path,
+        RutaApp.paciente.path,
+      );
+      expect(tester.takeException(), isNull);
+    });
 
     testWidgets('El administrador accede al perfil en $ancho', (tester) async {
       await tester.binding.setSurfaceSize(Size(ancho, 800));

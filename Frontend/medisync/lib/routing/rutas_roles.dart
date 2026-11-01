@@ -28,6 +28,11 @@ import '../ui/medico/registrar_consulta_medica/registrar_consulta_medica_view.da
 import '../ui/medico/turnos/listado_turnos_view.dart';
 import '../ui/paciente/componentes/navbar_paciente.dart';
 import '../ui/paciente/inicio/inicio_paciente_view.dart';
+import '../ui/paciente/movil/componentes/barra_navegacion_inferior.dart';
+import '../ui/paciente/movil/inicio/inicio_paciente_movil_view.dart';
+import '../ui/paciente/movil/plataforma_cliente.dart';
+import '../ui/paciente/movil/shell_paciente_movil.dart';
+import '../data/repositories/datos_demo_paciente.dart';
 import 'ruta_app.dart';
 
 ShellRoute crearRutasAdmin(NovedadesViewModel novedades) => ShellRoute(
@@ -67,29 +72,142 @@ Widget _vistaAdmin(SeccionAdmin seccion, NovedadesViewModel novedades) =>
       SeccionAdmin.novedades => NovedadesAdminView(modelo: novedades),
     };
 
-ShellRoute crearRutasPaciente(NovedadesViewModel novedades) => ShellRoute(
-  builder: (context, state, child) => Scaffold(
+/// Pestañas del tab bar inferior del shell móvil del paciente (F2):
+/// Inicio / Reservar / Historia / Novedades. La ruta de novedades no existe
+/// en `SeccionPaciente` (barra de escritorio) y apunta a la pantalla de
+/// novedades; mientras no hay una pantalla propia del paciente queda en
+/// `PaginaProvisional` (los planes 1–3 la completan).
+const _destinosTabPaciente = [
+  DestinoTabMovil(
+    etiqueta: 'Inicio',
+    icono: Icons.home,
+    ruta: RutaApp.paciente,
+  ),
+  DestinoTabMovil(
+    etiqueta: 'Reservar',
+    icono: Icons.edit_calendar,
+    ruta: RutaApp.pacienteReservarOrden,
+  ),
+  DestinoTabMovil(
+    etiqueta: 'Historia',
+    icono: Icons.assignment,
+    ruta: RutaApp.pacienteHistoriaClinica,
+  ),
+  DestinoTabMovil(
+    etiqueta: 'Novedades',
+    icono: Icons.campaign,
+    ruta: RutaApp.pacienteNovedades,
+  ),
+];
+
+/// Ruta activa de la navegación del paciente según el estado del router.
+RutaApp? _destinoPaciente(GoRouterState state) {
+  final nombre = state.topRoute?.name;
+  for (final ruta in RutaApp.values) {
+    if (ruta.name == nombre) return ruta;
+  }
+  return null;
+}
+
+/// Sección de escritorio correspondiente, o null si la ruta no mapea a una
+/// (p. ej. la nueva pantalla de novedades del paciente).
+SeccionPaciente? _seccionPacienteDe(RutaApp? destino) => switch (destino) {
+  RutaApp.paciente => SeccionPaciente.inicio,
+  RutaApp.pacienteReservarOrden => SeccionPaciente.reservarOrden,
+  RutaApp.pacienteHistoriaClinica => SeccionPaciente.historiaClinica,
+  RutaApp.pacienteReservasVigentes => SeccionPaciente.reservasVigentes,
+  RutaApp.pacientePerfil => SeccionPaciente.perfil,
+  _ => null,
+};
+
+/// Selector de shell del paciente (plan móvil 0 §5.2): EN RUNTIME se llama
+/// con la constante `esClienteMovil` (único punto de decisión de
+/// plataforma); los tests pueden pasar `movil` fijo para cubrir ambos
+/// caminos (en el host de pruebas la constante da móvil).
+///
+/// - móvil → `ShellPacienteMovil` con la tab bar inferior; en la ruta del
+///   portal (`/paciente`) repite el encabezado del mockup (eyebrow + saludo
+///   con el paciente demo en esta fase mock).
+/// - escritorio → el Scaffold de SIEMPRE con `NavbarPaciente`, intacto.
+Widget seleccionarShellPaciente(
+  BuildContext context, {
+  required bool movil,
+  required Widget child,
+  SeccionPaciente? seccionActual,
+  RutaApp? destinoActual,
+}) {
+  if (movil) {
+    final seccion = seccionActual;
+    final esPortal =
+        (destinoActual ?? seccion?.ruta) == RutaApp.paciente;
+    return ShellPacienteMovil(
+      destinosTab: _destinosTabPaciente,
+      seccionActual: seccion ?? SeccionPaciente.inicio,
+      // destinoActual prevalece sobre la sección (rutas sin sección,
+      // como novedades, también marcan su pestaña).
+      destinoActual: destinoActual ?? seccion?.ruta ?? RutaApp.paciente,
+      // Encabezado del portal: solo en la ruta de inicio (M5.4).
+      eyebrow: esPortal ? 'Portal del paciente' : null,
+      saludo: esPortal ? saludoPacienteDemo() : null,
+      child: child,
+    );
+  }
+  return Scaffold(
     appBar: NavbarPaciente(
-      seccionActual: SeccionPaciente.values.firstWhere(
-        (item) => item.ruta.name == state.topRoute?.name,
-      ),
+      seccionActual: seccionActual ?? SeccionPaciente.inicio,
       onSeleccionar: (seccion) => context.goNamed(seccion.ruta.name),
       onVerPerfil: () => context.goNamed(RutaApp.pacientePerfil.name),
       onVolver: () => context.goNamed(RutaApp.inicio.name),
     ),
     body: SafeArea(child: child),
-  ),
+  );
+}
+
+/// Vista de INICIO del paciente por plataforma (plan móvil 0 §5.2). Se
+/// extrae a helper para poder probar ambos caminos en host (`esClienteMovil`
+/// es constante); el runtime la llama con la constante.
+Widget vistaInicioPaciente({
+  required bool movil,
+  required NovedadesViewModel novedades,
+}) => movil
+    ? InicioPacienteMovilView(novedades: novedades)
+    : InicioPacienteView(novedades: novedades);
+
+ShellRoute crearRutasPaciente(NovedadesViewModel novedades) => ShellRoute(
+  builder: (context, state, nav) {
+    final destino = _destinoPaciente(state);
+    return seleccionarShellPaciente(
+      context,
+      movil: esClienteMovil,
+      seccionActual: _seccionPacienteDe(destino),
+      destinoActual: destino,
+      child: nav,
+    );
+  },
   routes: [
     for (final seccion in SeccionPaciente.values)
       GoRoute(
         path: seccion.ruta.path,
         name: seccion.ruta.name,
         builder: (context, state) => switch (seccion) {
-          SeccionPaciente.inicio => InicioPacienteView(novedades: novedades),
+          // El portal móvil toma /paciente (M5); la web queda intacta.
+          SeccionPaciente.inicio => vistaInicioPaciente(
+            movil: esClienteMovil,
+            novedades: novedades,
+          ),
           SeccionPaciente.perfil => const PerfilView(),
           _ => PaginaProvisional(titulo: seccion.texto),
         },
       ),
+    // Pantalla de novedades del paciente (tab móvil); no existía en
+    // `SeccionPaciente` así que no había ruta en web. Mientras no haya
+    // pantalla propia sigue `PaginaProvisional` (plan 3 la completa).
+    GoRoute(
+      path: RutaApp.pacienteNovedades.path,
+      name: RutaApp.pacienteNovedades.name,
+      builder: (context, state) =>
+          const PaginaProvisional(titulo: 'Novedades'),
+    ),
   ],
 );
 
