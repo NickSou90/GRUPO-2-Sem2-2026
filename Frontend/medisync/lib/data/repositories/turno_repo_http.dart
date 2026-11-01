@@ -87,11 +87,11 @@ class TurnoRepoHttp implements TurnoRepo {
     required int medicoId,
     required int especialidadId,
     required int consultorioId,
-    required int capacidadMaxima,
   }) async {
     // POST /api/turnos — body con las claves del record `AltaTurnoRequest`
     // (día 0): `diaSemana` con el nombre EXACTO del enum y las horas como
     // `HH:mm:ss` (`LocalTime`); los `int` viajan directos.
+    // SIN `capacidadMaxima`: el cupo lo calcula el server (D-1).
     // `409` por solapamiento (RN-03) propaga `ErrorConflicto` del ApiClient.
     final respuesta = await _api.post(
       '/api/turnos',
@@ -102,7 +102,6 @@ class TurnoRepoHttp implements TurnoRepo {
         'medicoId': medicoId,
         'especialidadId': especialidadId,
         'consultorioId': consultorioId,
-        'capacidadMaxima': capacidadMaxima,
       },
     );
     // La respuesta 201 es el objeto `TurnoDTO` directo (sin envolver),

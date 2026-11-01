@@ -1,8 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:go_router/go_router.dart';
 import 'package:medisync/routing/app_router.dart';
-import 'package:medisync/routing/ruta_app.dart';
 import 'package:medisync/ui/compartidas/iniciar_sesion/iniciar_sesion_view.dart';
 import 'package:medisync/ui/paciente/registrarse/registro_view.dart';
 import 'package:medisync/ui/compartidas/inicio/inicio_view.dart';
@@ -293,17 +291,17 @@ void main() {
     });
   }
 
-  // CU 1.1 M1: «Iniciar sesión» del navbar público NAVEGA a /iniciar-sesion
-  // (el diálogo demo se retiró); «Registrarse» mantiene su diálogo demo.
+  // CU 1.1 M3: «Iniciar sesión» del navbar público ABRE UN POP-UP sobre la
+  // landing (la ruta /iniciar-sesion ya no existe); «Registrarse» mantiene su
+  // diálogo demo. Todo el flujo del login corre dentro del `Dialog`.
   for (final ancho in [320.0, 1280.0]) {
-    testWidgets('Inicio navega a la página de Iniciar sesión en $ancho', (
+    testWidgets('Inicio abre el pop-up de Iniciar sesión en $ancho', (
       tester,
     ) async {
       await tester.binding.setSurfaceSize(Size(ancho, 800));
       addTearDown(() => tester.binding.setSurfaceSize(null));
-      // Flujo WEB: arranca en el portal público; el default móvil (iniciar
-      // sesión directo) se cubre en widget_test / app_router_test.
-      final router = crearAppRouter(ubicacionInicial: RutaApp.inicio.path);
+      // El default (web y móvil) abre la landing pública; el pop-up corre ahí.
+      final router = crearAppRouter();
       addTearDown(router.dispose);
       await tester.pumpWidget(
         MaterialApp.router(theme: AppTheme.claro, routerConfig: router),
@@ -314,17 +312,17 @@ void main() {
 
       await tester.tap(find.text('Iniciar sesión'));
       await tester.pumpAndSettle();
-      expect(
-        router.routeInformationProvider.value.uri.path,
-        RutaApp.iniciarSesion.path,
-      );
+
+      // Pop-up: la URI NO cambia (sigue en la landing pública).
+      expect(find.byType(Dialog), findsOneWidget);
+      expect(router.routeInformationProvider.value.uri.path, '/');
       expect(find.text('Bienvenido'), findsOneWidget);
+      // No se cuela el contenido de un rol detrás del login.
       expect(find.byType(NavbarAdmin), findsNothing);
-      expect(find.byType(Dialog), findsNothing);
       expect(find.byType(Form), findsOneWidget);
       expect(find.byType(TextFormField), findsNWidgets(2));
 
-      // La validación local corre y nada cruza a la red (sin resultado demo).
+      // La validación local corre dentro del dialog: nada cruza a la red.
       // M2: los chips agrandan la tarjeta; a 320px el botón requiere scroll.
       await tester.ensureVisible(find.text('Iniciar Sesión'));
       await tester.tap(find.text('Iniciar Sesión'));
@@ -332,13 +330,32 @@ void main() {
       expect(find.text('Ingresá un correo válido.'), findsOneWidget);
       expect(find.text('Ingresá una contraseña.'), findsOneWidget);
 
-      // Al volver al inicio y reabrir la página, el estado arranca limpio.
-      final contexto = tester.element(find.text('Bienvenido'));
-      contexto.goNamed(RutaApp.inicio.name);
+      // Rellenar los campos no cierra el pop-up (el demo define el perfil
+      // por el prefijo del correo; los chips ya no existen — 0d9e18b).
+      await tester.enterText(
+        find.byType(TextField).first,
+        'paciente@medisync.com',
+      );
+      await tester.enterText(find.byType(TextField).last, '123');
       await tester.pumpAndSettle();
+      final campos = tester.widgetList<TextField>(find.byType(TextField));
+      expect(campos.first.controller!.text, 'paciente@medisync.com');
+      expect(campos.last.controller!.text, '123');
+      expect(find.byType(Dialog), findsOneWidget);
+      expect(find.text('Bienvenido'), findsOneWidget);
+
+      // ✕ cierra el pop-up y vuelve a la landing (a 320px puede requerir
+      // scroll: la tarjeta creció con los errores de validación).
+      await tester.ensureVisible(find.byTooltip('Cerrar'));
+      await tester.tap(find.byTooltip('Cerrar'));
+      await tester.pumpAndSettle();
+      expect(find.byType(Dialog), findsNothing);
       expect(find.text('Novedades'), findsOneWidget);
+
+      // Reabrir arranca con estado limpio (nueva instancia del formulario).
       await tester.tap(find.text('Iniciar sesión').hitTestable());
       await tester.pumpAndSettle();
+      expect(find.byType(Dialog), findsOneWidget);
       expect(find.text('Bienvenido'), findsOneWidget);
       expect(
         tester

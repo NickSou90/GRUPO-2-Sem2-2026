@@ -4,7 +4,7 @@ import 'package:medisync/domain/models/preview_suspension.dart';
 import 'package:medisync/domain/models/turno.dart';
 
 void main() {
-  // JSON literal del brief F2 (`TurnoDTO` del día 0).
+  // JSON literal del brief F2 (`TurnoDTO` del CU 4.1, con horasDisponibles).
   const turnoJson = {
     'id': 51,
     'diaSemana': 'LUNES',
@@ -15,6 +15,7 @@ void main() {
     'consultorioId': 2,
     'capacidadMaxima': 12,
     'estado': 'HABILITADO',
+    'horasDisponibles': ['09:00:00', '09:30:00', '10:00:00', '10:30:00'],
   };
 
   group('Enums de transporte · nombres EXACTOS del backend', () {
@@ -82,6 +83,14 @@ void main() {
       expect(turno.horaInicioCorta, '09:00');
       expect(turno.horaFinCorta, '12:00');
       expect(turno.franja, '09:00 a 12:00');
+      expect(
+        turno.horasDisponibles,
+        ['09:00:00', '09:30:00', '10:00:00', '10:30:00'],
+      );
+      expect(
+        turno.horasDisponiblesCortas,
+        ['09:00', '09:30', '10:00', '10:30'],
+      );
     });
 
     test('especialidadId ausente (clave omitida) queda en null', () {
@@ -110,6 +119,56 @@ void main() {
     });
   });
 
+  group('Turno.horasDisponibles · parseo tolerante de la grilla (CU 4.1)', () {
+    test('con la clave presente la lista queda poblada en la respuesta', () {
+      final turno = Turno.fromJson({
+        ...turnoJson,
+      });
+
+      expect(turno.horasDisponibles, hasLength(4));
+      expect(turno.horasDisponibles.first, '09:00:00');
+      // Presentación «HH:mm», mismo criterio que `_horaCorta`.
+      expect(turno.horasDisponiblesCortas.first, '09:00');
+    });
+
+    test('con la clave ausente (backend previo al CU 4.1) queda vacía y no rompe', () {
+      final json = Map<String, Object?>.from(turnoJson)..remove('horasDisponibles');
+      final turno = Turno.fromJson(json);
+
+      expect(turno.horasDisponibles, isEmpty);
+      expect(turno.horasDisponiblesCortas, isEmpty);
+      // El resto del DTO se sigue parseando igual.
+      expect(turno.id, 51);
+      expect(turno.capacidadMaxima, 12);
+    });
+
+    test('con la clave en null (shape parcial) queda vacía y no rompe', () {
+      final json = Map<String, Object?>.from(turnoJson)
+        ..['horasDisponibles'] = null;
+      final turno = Turno.fromJson(json);
+
+      expect(turno.horasDisponibles, isEmpty);
+      expect(turno.horasDisponiblesCortas, isEmpty);
+    });
+
+    test('horasDisponiblesCortas convierte «HH:mm:ss» a «HH:mm»', () {
+      final turno = Turno.fromJson(const {
+        'id': 53,
+        'diaSemana': 'MARTES',
+        'horaInicio': '09:00:00',
+        'horaFin': '12:00:00',
+        'medicoId': 18,
+        'especialidadId': 2,
+        'consultorioId': 10,
+        'capacidadMaxima': 6,
+        'estado': 'HABILITADO',
+        'horasDisponibles': ['09:00:00'],
+      });
+
+      expect(turno.horasDisponiblesCortas, ['09:00']);
+    });
+  });
+
   group('Serialización de alta y habilitación (records del backend)', () {
     test('toJsonAlta produce exactamente las claves de AltaTurnoRequest', () {
       final turno = Turno.fromJson(turnoJson);
@@ -124,9 +183,14 @@ void main() {
           'medicoId': 17,
           'especialidadId': 4,
           'consultorioId': 2,
-          'capacidadMaxima': 12,
         },
-        reason: 'AltaTurnoRequest no trae ni id ni estado.',
+        reason: 'AltaTurnoRequest no trae ni id ni estado ni capacidadMaxima '
+            '(D-1: el cupo lo calcula el server).',
+      );
+      expect(
+        json,
+        isNot(contains('capacidadMaxima')),
+        reason: 'el alta jamás persiste el cupo desde el cliente.',
       );
     });
 

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
@@ -5,7 +7,6 @@ import 'package:medisync/data/repositories/sesion_repo.dart';
 import 'package:medisync/data/services/api_error.dart';
 import 'package:medisync/data/services/sesion_actual.dart';
 import 'package:medisync/domain/models/sesion.dart';
-import 'package:medisync/routing/app_router.dart';
 import 'package:medisync/routing/ruta_app.dart';
 import 'package:medisync/ui/compartidas/iniciar_sesion/componentes/banner_error_sesion.dart';
 import 'package:medisync/ui/compartidas/iniciar_sesion/iniciar_sesion_view.dart';
@@ -41,6 +42,74 @@ class _SesionRepoFalso implements SesionRepo {
   }
 }
 
+/// Spy de `SesionActual`: registra qué sesiones recibió `guardar` (§7.5) sin
+/// perder el comportamiento real (notifica a sus listeners).
+class _SesionActualEspia extends SesionActual {
+  final guardadas = <Sesion>[];
+
+  @override
+  void guardar(Sesion sesion) {
+    guardadas.add(sesion);
+    super.guardar(sesion);
+  }
+}
+
+/// Destinos por perfil, espejo de `rutaInicioDePerfil` (§8.2). El router de
+/// prueba los registra para comprobar el redirect tras el login.
+const _destinos = {
+  Perfil.PACIENTE: RutaApp.paciente,
+  Perfil.MEDICO: RutaApp.medico,
+  Perfil.FUNCIONARIO: RutaApp.funcionario,
+  Perfil.ADMINISTRADOR: RutaApp.administrador,
+};
+
+/// Monta la vista DENTRO de un `Dialog`, igual que el app real, usando el
+/// helper de producción [mostrarIniciarSesion] (incluye el ✕ y el scroll).
+class _LanzadorDialogo extends StatefulWidget {
+  const _LanzadorDialogo({this.sesion, this.repositorio});
+
+  final SesionActual? sesion;
+  final SesionRepo? repositorio;
+
+  @override
+  State<_LanzadorDialogo> createState() => _LanzadorDialogoState();
+}
+
+class _LanzadorDialogoState extends State<_LanzadorDialogo> {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      unawaited(
+        mostrarIniciarSesion(
+          context,
+          sesion: widget.sesion,
+          repositorio: widget.repositorio,
+        ),
+      );
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) =>
+      const Scaffold(body: SizedBox.shrink());
+}
+
+Future<void> _pumpEnDialogo(
+  WidgetTester tester, {
+  SesionActual? sesion,
+  SesionRepo? repositorio,
+}) async {
+  await tester.pumpWidget(
+    MaterialApp(
+      theme: AppTheme.claro,
+      home: _LanzadorDialogo(sesion: sesion, repositorio: repositorio),
+    ),
+  );
+  await tester.pumpAndSettle();
+  expect(find.byType(Dialog), findsOneWidget);
+}
+
 FilledButton? _botonDe(WidgetTester tester) {
   final candidatos = find.byWidgetPredicate((w) => w is FilledButton);
   if (candidatos.evaluate().isEmpty) return null;
@@ -50,16 +119,14 @@ FilledButton? _botonDe(WidgetTester tester) {
 void main() {
   group('IniciarSesionView', () {
     testWidgets('render completo de la página del mock-up', (tester) async {
-      await tester.pumpWidget(
-        MaterialApp(theme: AppTheme.claro, home: const IniciarSesionView()),
-      );
-      await tester.pumpAndSettle();
+      await _pumpEnDialogo(tester);
 
       expect(find.byType(Image), findsOneWidget);
       expect(find.text('Bienvenido'), findsOneWidget);
       expect(find.text('Ingresa tus datos para iniciar sesión'), findsOneWidget);
-      expect(find.text('Acceso rápido de prueba:'), findsOneWidget);
-      expect(find.byType(ActionChip), findsNWidgets(4));
+      // CU 1.1 M3 upstream: los accesos rápidos (chips) se retiraron de la
+      // vista (0d9e18b); el login móvil del Plan Móvil 1 tendrá su propio
+      // componente demo. Solo quedan los campos + links + botón.
       expect(find.byType(TextFormField), findsNWidgets(2));
       expect(find.text('Email'), findsOneWidget);
       expect(find.text('Contraseña'), findsOneWidget);
@@ -74,13 +141,7 @@ void main() {
 
     testWidgets('submit vacío: validación local, CERO llamadas de red (sin banner demo)',
         (tester) async {
-      await tester.pumpWidget(
-        MaterialApp(
-          theme: AppTheme.claro,
-          home: IniciarSesionView(repositorio: _SesionRepoFalso()),
-        ),
-      );
-      await tester.pumpAndSettle();
+      await _pumpEnDialogo(tester, repositorio: _SesionRepoFalso());
 
       await tester.ensureVisible(find.text('Iniciar Sesión'));
       await tester.tap(find.text('Iniciar Sesión'));
@@ -94,50 +155,17 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
-    testWidgets('chip rellena el formulario y esconde la alerta', (tester) async {
-      await tester.pumpWidget(
-        MaterialApp(
-          theme: AppTheme.claro,
-          home: IniciarSesionView(
-            repositorio: _SesionRepoFalso(
-              error: const ErrorSesion('El correo o la contraseña son incorrectos.', 401),
-            ),
-          ),
-        ),
-      );
-      await tester.pumpAndSettle();
-
-      // Primero provoca la alerta del demo (401).
-      await tester.enterText(find.byType(TextFormField).first, 'error@prueba.com');
-      await tester.enterText(find.byType(TextFormField).at(1), 'clave-incorrecta');
-      await tester.ensureVisible(find.text('Iniciar Sesión'));
-      await tester.tap(find.text('Iniciar Sesión'));
-      await tester.pumpAndSettle();
-      expect(find.byType(BannerErrorSesion), findsOneWidget);
-
-      // Presionar un chip rellena los campos y esconde la alerta (mock-up).
-      await tester.tap(find.text('Paciente'));
-      await tester.pumpAndSettle();
-      expect(find.byType(BannerErrorSesion), findsNothing);
-      final campos = tester.widgetList<TextField>(find.byType(TextField));
-      expect(campos.first.controller!.text, 'paciente@medisync.com');
-      expect(campos.last.controller!.text, '123');
-      expect(tester.takeException(), isNull);
-    });
+    // (Los accesos rápidos demo se retiraron de la vista web — 0d9e18b;
+    // «escribir esconde la alerta» queda cubierto por el test siguiente.)
 
     testWidgets('banner demo 401 con mensaje exacto, campos preservados y re-habilitado',
         (tester) async {
-      await tester.pumpWidget(
-        MaterialApp(
-          theme: AppTheme.claro,
-          home: IniciarSesionView(
-            repositorio: _SesionRepoFalso(
-              error: const ErrorSesion('El correo o la contraseña son incorrectos.', 401),
-            ),
-          ),
+      await _pumpEnDialogo(
+        tester,
+        repositorio: _SesionRepoFalso(
+          error: const ErrorSesion('El correo o la contraseña son incorrectos.', 401),
         ),
       );
-      await tester.pumpAndSettle();
 
       await tester.enterText(find.byType(TextFormField).first, 'error@prueba.com');
       await tester.enterText(find.byType(TextFormField).at(1), 'clave-incorrecta');
@@ -157,17 +185,12 @@ void main() {
 
     testWidgets('el banner desaparece al escribir (mock-up: alertError d-none)',
         (tester) async {
-      await tester.pumpWidget(
-        MaterialApp(
-          theme: AppTheme.claro,
-          home: IniciarSesionView(
-            repositorio: _SesionRepoFalso(
-              error: const ErrorSesion('El correo o la contraseña son incorrectos.', 401),
-            ),
-          ),
+      await _pumpEnDialogo(
+        tester,
+        repositorio: _SesionRepoFalso(
+          error: const ErrorSesion('El correo o la contraseña son incorrectos.', 401),
         ),
       );
-      await tester.pumpAndSettle();
 
       await tester.enterText(find.byType(TextFormField).first, 'error@prueba.com');
       await tester.enterText(find.byType(TextFormField).at(1), 'clave-incorrecta');
@@ -184,18 +207,13 @@ void main() {
 
     testWidgets('estado cargando con repo demorado (spinner, botón deshabilitado)',
         (tester) async {
-      await tester.pumpWidget(
-        MaterialApp(
-          theme: AppTheme.claro,
-          home: IniciarSesionView(
-            repositorio: _SesionRepoFalso(
-              espera: const Duration(milliseconds: 400),
-              error: const ErrorSesion('El correo o la contraseña son incorrectos.', 401),
-            ),
-          ),
+      await _pumpEnDialogo(
+        tester,
+        repositorio: _SesionRepoFalso(
+          espera: const Duration(milliseconds: 400),
+          error: const ErrorSesion('El correo o la contraseña son incorrectos.', 401),
         ),
       );
-      await tester.pumpAndSettle();
 
       await tester.enterText(find.byType(TextFormField).first, 'alguien@prueba.com');
       await tester.enterText(find.byType(TextFormField).at(1), 'clave');
@@ -220,32 +238,34 @@ void main() {
       testWidgets('éxito demo redirige por perfil a /medico en $ancho', (tester) async {
         await tester.binding.setSurfaceSize(Size(ancho, 800));
         addTearDown(() => tester.binding.setSurfaceSize(null));
-        final router = crearAppRouter(ubicacionInicial: RutaApp.iniciarSesion.path);
+        final router = _routerConDialogo();
         addTearDown(router.dispose);
         await tester.pumpWidget(
           MaterialApp.router(theme: AppTheme.claro, routerConfig: router),
         );
         await tester.pumpAndSettle();
+        expect(find.byType(Dialog), findsOneWidget);
         expect(find.text('Bienvenido'), findsOneWidget);
 
-        // Chip del mock-up rellena el formulario (demo: medico@medisync.com/123).
-        final chip = find.text('Médico');
-        await tester.ensureVisible(chip);
-        await tester.tap(chip);
-        final campos = tester.widgetList<TextField>(find.byType(TextField));
-        expect(campos.first.controller!.text, 'medico@medisync.com');
+        // La demo deriva el perfil del PREFIJO del correo (repo demo):
+        // medico@… → Perfil.MEDICO (los chips ya no existen en la web).
+        await tester.enterText(
+          find.byType(TextFormField).first,
+          'medico@medisync.com',
+        );
+        await tester.enterText(find.byType(TextFormField).at(1), '123');
 
         await tester.ensureVisible(find.text('Iniciar Sesión'));
-        await tester.ensureVisible(find.text('Iniciar Sesión'));
-      await tester.tap(find.text('Iniciar Sesión'));
+        await tester.tap(find.text('Iniciar Sesión'));
         await tester.pumpAndSettle();
 
         expect(
           router.routeInformationProvider.value.uri.path,
           RutaApp.medico.path,
         );
-        expect(find.text('Inicio de médico'), findsOneWidget);
+        expect(find.text('destino-medico'), findsOneWidget);
         expect(find.text('Bienvenido'), findsNothing);
+        expect(find.byType(Dialog), findsNothing);
         expect(tester.takeException(), isNull);
       });
     }
@@ -253,47 +273,15 @@ void main() {
 
   // ---- M3: wiring real de la sesión (§7.5) --------------------------------
   //
-  // `crearAppRouter(sesion: …)` entrega a la vista la sesión del app; acá no
-  // se usa porque entonces el initState elegiría el repo HTTP REAL. Un router
-  // MÍNIMO test-local permite pasar `sesion` + repo fake SIMULTÁNEAMENTE para
-  // probar el guardado real en `SesionActual` y la redirección por perfil.
+  // El router de prueba monta el pop-up real en la landing y registra las
+  // rutas de cada perfil. Con un spy de `SesionActual` + repo fake exitoso se
+  // comprueba el orden completo del §3.1: guardar → cerrar dialog → redirigir.
   group('IniciarSesionView · M3: guarda la sesión del app y redirige (§7.5)', () {
-    const destinos = {
-      Perfil.PACIENTE: RutaApp.paciente,
-      Perfil.MEDICO: RutaApp.medico,
-      Perfil.FUNCIONARIO: RutaApp.funcionario,
-      Perfil.ADMINISTRADOR: RutaApp.administrador,
-    };
-
-    GoRouter routerDelTest(SesionActual sesionApp, _SesionRepoFijo repo) => GoRouter(
-          initialLocation: RutaApp.iniciarSesion.path,
-          routes: [
-            GoRoute(
-              path: RutaApp.iniciarSesion.path,
-              name: RutaApp.iniciarSesion.name,
-              builder: (context, state) =>
-                  IniciarSesionView(sesion: sesionApp, repositorio: repo),
-            ),
-            for (final destino in destinos.entries)
-              GoRoute(
-                path: destino.value.path,
-                name: destino.value.name,
-                builder: (context, state) => Scaffold(
-                  body: Center(
-                    child: Text('destino-${destino.key.name.toLowerCase()}'),
-                  ),
-                ),
-              ),
-          ],
-        );
-
-    for (final destino in destinos.entries) {
+    for (final destino in _destinos.entries) {
       testWidgets('éxito → guardar en sesion y navegar a ${destino.value.path}',
           (tester) async {
-        final sesionApp = SesionActual();
+        final sesionApp = _SesionActualEspia();
         addTearDown(sesionApp.dispose);
-        var notificaciones = 0;
-        sesionApp.addListener(() => notificaciones++);
 
         final sesionEsperada = Sesion(
           tokenAcceso: 'jwt-acceso-de-prueba',
@@ -305,12 +293,13 @@ void main() {
         );
         final repo = _SesionRepoFijo(sesionEsperada);
 
-        final router = routerDelTest(sesionApp, repo);
+        final router = _routerConDialogo(sesion: sesionApp, repositorio: repo);
         addTearDown(router.dispose);
         await tester.pumpWidget(
           MaterialApp.router(theme: AppTheme.claro, routerConfig: router),
         );
         await tester.pumpAndSettle();
+        expect(find.byType(Dialog), findsOneWidget);
         expect(find.text('Bienvenido'), findsOneWidget);
 
         await tester.enterText(
@@ -322,10 +311,13 @@ void main() {
         await tester.tap(find.text('Iniciar Sesión'));
         await tester.pumpAndSettle();
 
-        // El éxito guardó la sesión REAL del app (identidad + listener).
+        // ① El éxito guardó la sesión REAL del app vía `SesionActual.guardar`.
+        expect(sesionApp.guardadas, hasLength(1));
+        expect(sesionApp.guardadas.single, same(sesionEsperada));
         expect(sesionApp.sesion, same(sesionEsperada));
-        expect(notificaciones, 1);
-        // Redirección por perfil REAL (§8.2).
+        // ② El pop-up se cerró.
+        expect(find.byType(Dialog), findsNothing);
+        // ③ Redirección por perfil REAL (§8.2).
         expect(
           router.routeInformationProvider.value.uri.path,
           destino.value.path,
@@ -339,3 +331,31 @@ void main() {
     }
   });
 }
+
+GoRouter _routerConDialogo({
+  SesionActual? sesion,
+  SesionRepo? repositorio,
+}) =>
+    GoRouter(
+      initialLocation: RutaApp.inicio.path,
+      routes: [
+        GoRoute(
+          path: RutaApp.inicio.path,
+          name: RutaApp.inicio.name,
+          builder: (context, state) => _LanzadorDialogo(
+            sesion: sesion,
+            repositorio: repositorio,
+          ),
+        ),
+        for (final destino in _destinos.entries)
+          GoRoute(
+            path: destino.value.path,
+            name: destino.value.name,
+            builder: (context, state) => Scaffold(
+              body: Center(
+                child: Text('destino-${destino.key.name.toLowerCase()}'),
+              ),
+            ),
+          ),
+      ],
+    );

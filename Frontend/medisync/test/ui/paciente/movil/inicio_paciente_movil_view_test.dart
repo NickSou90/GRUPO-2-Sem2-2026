@@ -91,8 +91,8 @@ GoRouter _portalRouter({
       builder: (_, _) => const Text('Vista Novedades (provisional)'),
     ),
     GoRoute(
-      path: RutaApp.iniciarSesion.path,
-      name: RutaApp.iniciarSesion.name,
+      path: RutaApp.inicio.path,
+      name: RutaApp.inicio.name,
       builder: (_, _) => const Text('Vista Iniciar sesión'),
     ),
   ],
@@ -285,7 +285,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(
         router.routeInformationProvider.value.uri.path,
-        RutaApp.iniciarSesion.path,
+        RutaApp.inicio.path,
       );
       expect(tester.takeException(), isNull);
     },
