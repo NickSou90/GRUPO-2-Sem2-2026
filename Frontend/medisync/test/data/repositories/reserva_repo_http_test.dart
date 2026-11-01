@@ -1,0 +1,667 @@
+// Tests del `ReservaRepoHttp` (CU 2.2 fase lógica — plan §M3.2) con el
+// `MockClient` de `http.testing` (patrón F5: `turno_repo_http_test.dart`).
+//
+// Cobertura mínima del plan: queries EXACTOS de catálogos (`page/size/sort`)
+// y de turnos (`consultorioId & pagina & tamano & orden`), decodificación de
+// `contenido`, juntura consultorios → turnos con filtro `HABILITADO`,
+// paginación cuando `totalElementos > 100`, `horariosDeTurno` (llamadas con
+// `?fecha=` por cada fecha del horizonte, horas de `horasDisponibles` →
+// 'HH:mm', horas ya pasadas de hoy excluidas, fecha sin turno/sin horas →
+// fecha ausente, `numero` = índice+1 SOLO presentacional), `confirmarReserva`
+// (body EXACTO {turnoId, fecha 'yyyy-MM-dd', hora 'HH:mm:ss'}; parse del 201
+// con el `ReservaDTO` completo; tabla 400/401/404/409/500/timeout → ApiError
+// correcto con `mensajeDeBackend` del `ProblemDetail`) y `datosDelPaciente()`
+// → null SIN tocar HTTP.
+import 'dart:async';
+import 'dart:convert';
+
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import 'package:medisync/data/repositories/reserva_repo_http.dart';
+import 'package:medisync/data/services/api_client.dart';
+import 'package:medisync/data/services/api_error.dart';
+import 'package:medisync/data/services/token_provider.dart';
+import 'package:medisync/domain/models/disponibilidad.dart';
+import 'package:medisync/domain/models/reserva.dart';
+import 'package:medisync/domain/models/turno.dart';
+
+const urlBase = 'http://backend.local';
+
+/// Reloj fijo: lunes 26/10/2026 08:00 (mismo instante que el resto de la
+/// suite del CU 2.2 — todas las expectations de fechas son deterministas).
+final ahoraFija = DateTime(2026, 10, 26, 8, 0);
+
+ApiClient apiCon(http.Client clienteHttp) => ApiClient(
+      tokenProvider: const TokenProviderFijo('jwt-de-prueba'),
+      baseUrl: urlBase,
+      cliente: clienteHttp,
+    );
+
+/// El reloj inyectable solo importa en `horariosDeTurno`; igual se pasa
+/// fijo en todos los tests para dejarlos deterministas.
+ReservaRepoHttp repoCon(
+  http.Client clienteHttp, {
+  DateTime Function()? ahora,
+}) =>
+    ReservaRepoHttp(apiCon(clienteHttp), ahora: ahora);
+
+Map<String, Object?> pagina(
+  List<Map<String, Object?>> contenido, {
+  int total = -1,
+}) =>
+    {
+      'contenido': contenido,
+      'pagina': 0,
+      'tamano': 100,
+      'totalElementos': total < 0 ? contenido.length : total,
+    };
+
+http.Response respuesta(int status, Object cuerpo) => http.Response(
+      jsonEncode(cuerpo),
+      status,
+      headers: {'content-type': 'application/json'},
+    );
+
+http.Response detalleDe(int status, String titulo, String detalle) =>
+    respuesta(status, {
+      'type': 'about:blank',
+      'title': titulo,
+      'detail': detalle,
+      'status': status,
+    });
+
+Future<ApiError> falloEsperado(
+  Future<Object?> Function() accion,
+  Type tipo,
+) async {
+  try {
+    await accion();
+    fail('Esperaba $tipo y la llamada terminó sin error.');
+  } on ApiError catch (error) {
+    expect(error.runtimeType, tipo);
+    return error;
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Fixtures (shapes de F1: EspecialidadDTO / ConsultorioDTO / TurnoDTO con
+// `horasDisponibles` de D-3 / ReservaDTO)
+// ---------------------------------------------------------------------------
+
+Map<String, Object?> especialidadJson(int id, {required bool requierePase}) =>
+    {'id': id, 'nombre': 'Especialidad $id', 'requierePase': requierePase};
+
+Map<String, Object?> consultorioJson(int id, {String? ubicacion}) =>
+    {'id': id, 'numero': id, 'piso': 1, 'ubicacion': ubicacion};
+
+Map<String, Object?> turnoJson(
+  int id, {
+  String dia = 'MIERCOLES',
+  int consultorioId = 3,
+  List<String> horasDisponibles = const ['09:00:00', '10:30:00'],
+  String estado = 'HABILITADO',
+}) =>
+    {
+      'id': id,
+      'diaSemana': dia,
+      'horaInicio': '09:00:00',
+      'horaFin': '12:00:00',
+      'medicoId': 17,
+      'especialidadId': 4,
+      'consultorioId': consultorioId,
+      'capacidadMaxima': 12,
+      'estado': estado,
+      'horasDisponibles': horasDisponibles,
+    };
+
+/// El turno que la UI compone para la agenda del CU (ids de TurnoDTO, sin
+/// nombres) — se inyecta en `horariosDeTurno` tal como llegará de la M4.
+TurnoReservable turnoDeAgenda({String? dia, int? consultorioId}) =>
+    TurnoReservable(
+      id: 11,
+      medicoId: 17,
+      especialidadId: 4,
+      consultorioId: consultorioId ?? 3,
+      diaSemana: DiaSemana.desdeJson(dia ?? 'MIERCOLES'),
+      horaInicio: '09:00:00',
+      horaFin: '12:00:00',
+      estado: EstadoTurno.HABILITADO,
+      capacidadMaxima: 12,
+    );
+
+final reservaJson = <String, Object?>{
+  // ReservaDTO completo del 201, con los del ticket (§5 del plan).
+  'id': 74930,
+  'pacienteId': 1,
+  'medicoId': 17,
+  'especialidadId': 4,
+  'turnoId': 11,
+  'fecha': '2026-11-11',
+  'numeroEnTurno': 3,
+  'estado': 'RESERVADO',
+};
+
+void main() {
+  group('ReservaRepoHttp · cargarCatalogo (Spring Pageable, §7.1)', () {
+    test('consulta /api/especialidades y /api/consultorios con page/size/sort',
+        () async {
+      final uris = <Uri>[];
+      final repo = repoCon(
+        MockClient((p) async {
+          uris.add(p.url);
+          if (p.url.path == '/api/especialidades') {
+            return respuesta(
+                200, pagina([especialidadJson(4, requierePase: true)]));
+          }
+          return respuesta(200, pagina([consultorioJson(2, ubicacion: 'PB')]));
+        }),
+        ahora: () => ahoraFija,
+      );
+
+      final catalogo = await repo.cargarCatalogo();
+
+      expect(
+          uris.map((u) => u.path), ['/api/especialidades', '/api/consultorios']);
+      for (final uri in uris) {
+        // Query EXACTA de los catálogos (divergencia congelada: NO
+        // pagina/tamano/orden acá).
+        expect(uri.queryParameters['page'], '0');
+        expect(uri.queryParameters['size'], '100');
+        expect(uri.queryParameters['sort'], 'id');
+      }
+      expect(catalogo.especialidades.single.id, 4);
+      expect(catalogo.especialidades.single.requierePase, isTrue);
+      expect(catalogo.consultorios.single.nombre, 'PB');
+    });
+
+    test('decodifica `contenido` y aplica la dedup defensiva por id SIN romper '
+        'el orden estable', () async {
+      final repo = repoCon(
+        MockClient((p) async {
+          if (p.url.path == '/api/especialidades') {
+            return respuesta(200, pagina([
+              {'id': 2, 'nombre': 'A', 'requierePase': false},
+              {'id': 1, 'nombre': 'B', 'requierePase': false},
+              // Duplicados defensivos: llegadas repetidas de los dos ids.
+              {'id': 2, 'nombre': 'A', 'requierePase': false},
+              {'id': 1, 'nombre': 'B', 'requierePase': false},
+            ]));
+          }
+          return respuesta(200, pagina(<Map<String, Object?>>[]));
+        }),
+        ahora: () => ahoraFija,
+      );
+
+      final catalogo = await repo.cargarCatalogo();
+
+      // Primera aparición gana; el orden de afectación queda intacto.
+      expect(catalogo.especialidades.map((e) => e.nombre).toList(), ['A', 'B']);
+      expect(catalogo.consultorios, isEmpty);
+    });
+
+    test('consultorio sin ubicación presenta «Consultorio N»', () async {
+      final repo = repoCon(
+        MockClient((p) async {
+          if (p.url.path == '/api/especialidades') {
+            return respuesta(200, pagina(<Map<String, Object?>>[]));
+          }
+          // Shape SIN 'ubicacion' (mismo caso del formulario-alta CU 4.1):
+          return respuesta(200, pagina([consultorioJson(7)]));
+        }),
+        ahora: () => ahoraFija,
+      );
+
+      final catalogo = await repo.cargarCatalogo();
+
+      expect(catalogo.consultorios.single.nombre, 'Consultorio 7');
+    });
+  });
+
+  group('ReservaRepoHttp · listarTurnosHabilitados (autocontenido, §7.2)', () {
+    test('consulta los consultorios por su cuenta y por cada uno pide '
+        '/api/turnos con consultorioId & pagina & tamano & orden', () async {
+      final uris = <Uri>[];
+      final repo = repoCon(
+        MockClient((p) async {
+          uris.add(p.url);
+          if (p.url.path == '/api/consultorios') {
+            return respuesta(
+                200, pagina([consultorioJson(2, ubicacion: null)]));
+          }
+          return respuesta(200, pagina([
+            turnoJson(51, dia: 'LUNES', consultorioId: 2),
+            turnoJson(
+                52, dia: 'LUNES', consultorioId: 2, estado: 'SUSPENDIDO_TEMPORAL'),
+          ]));
+        }),
+        ahora: () => ahoraFija,
+      );
+
+      final turnos = await repo.listarTurnosHabilitados();
+
+      expect(uris.first.path, '/api/consultorios');
+      expect(uris.first.queryParameters['page'], '0');
+      expect(uris.first.queryParameters['size'], '100');
+      expect(uris.last.path, '/api/turnos');
+      expect(uris.last.queryParameters['consultorioId'], '2');
+      expect(uris.last.queryParameters['pagina'], '0');
+      expect(uris.last.queryParameters['tamano'], '100');
+      expect(uris.last.queryParameters['orden'], 'id,asc');
+      // Juntura + filtro SOLO de presentación: solo el HABILITADO queda.
+      expect(turnos, hasLength(1));
+      expect(turnos.single.id, 51);
+      expect(turnos.single.estado, EstadoTurno.HABILITADO);
+      expect(turnos.single.diaSemana, DiaSemana.LUNES);
+      expect(turnos.single.horaInicio, '09:00:00');
+      expect(turnos.single.horaFin, '12:00:00');
+      expect(turnos.single.capacidadMaxima, 12);
+      // Sin nombres inventados (§7.2.3): el TurnoDTO viaja solo con IDs.
+      expect(turnos.single.nombreMedico, isNull);
+      expect(turnos.single.nombreEspecialidad, isNull);
+      expect(turnos.single.nombreConsultorio, isNull);
+    });
+
+    test('itera MULTIPLES consultorios, uno por uno, en el orden del catálogo',
+        () async {
+      final consultoriosPedidos = <String>[];
+      final repo = repoCon(
+        MockClient((p) async {
+          if (p.url.path == '/api/consultorios') {
+            return respuesta(200, pagina([
+              consultorioJson(1, ubicacion: 'a'),
+              consultorioJson(2, ubicacion: 'b'),
+            ]));
+          }
+          consultoriosPedidos.add(p.url.queryParameters['consultorioId']!);
+          return respuesta(200, pagina(<Map<String, Object?>>[]));
+        }),
+        ahora: () => ahoraFija,
+      );
+
+      final turnos = await repo.listarTurnosHabilitados();
+
+      expect(consultoriosPedidos, ['1', '2']);
+      expect(turnos, isEmpty);
+    });
+
+    test('si totalElementos > 100 itera pagina=1, 2, … hasta agotar', () async {
+      // Consultorio único con 150 turnos habilitados: dos llamadas.
+      final paginasPedidas = <String>[];
+      Map<String, Object?> turnoDe(int id) => turnoJson(
+            id,
+            dia: 'MARTES',
+            consultorioId: 1,
+            horasDisponibles: const [],
+          );
+      final repo = repoCon(
+        MockClient((p) async {
+          if (p.url.path == '/api/consultorios') {
+            return respuesta(200, pagina([consultorioJson(1, ubicacion: 'x')]));
+          }
+          paginasPedidas.add(p.url.queryParameters['pagina']!);
+          if (p.url.queryParameters['pagina'] == '0') {
+            final primera = [for (var i = 0; i < 100; i++) turnoDe(i)];
+            return respuesta(200, pagina(primera, total: 150));
+          }
+          final segunda = [for (var i = 100; i < 150; i++) turnoDe(i)];
+          return respuesta(200, pagina(segunda, total: 150));
+        }),
+        ahora: () => ahoraFija,
+      );
+
+      final turnos = await repo.listarTurnosHabilitados();
+
+      expect(paginasPedidas, ['0', '1']);
+      expect(turnos, hasLength(150));
+      expect(turnos.first.id, 0);
+      expect(turnos.last.id, 149);
+    });
+
+    test('un consultorio fallando (500) PROPAGA el error completo: nada se '
+        'consume por espacio (§7.2.4)', () async {
+      final repo = repoCon(
+        MockClient((p) async {
+          if (p.url.path == '/api/consultorios') {
+            return respuesta(200, pagina([
+              consultorioJson(1, ubicacion: 'a'),
+              consultorioJson(2, ubicacion: 'b'),
+            ]));
+          }
+          if (p.url.queryParameters['consultorioId'] == '1') {
+            return respuesta(500, {
+              'detail': 'Ocurrió un problema del servidor interno.',
+            });
+          }
+          return respuesta(200, pagina(<Map<String, Object?>>[]));
+        }),
+        ahora: () => ahoraFija,
+      );
+
+      final error = await falloEsperado(
+        () => repo.listarTurnosHabilitados(),
+        ErrorServidor,
+      );
+      expect(error.mensajeDeBackend, 'Ocurrió un problema del servidor interno.');
+      expect(error.status, 500);
+    });
+  });
+
+  group('ReservaRepoHttp · horariosDeTurno (§7.3 — horasDisponibles por fecha)',
+      () {
+    test('llama una vez por cada fecha del horizonte del DíaSemana (con '
+        '?fecha=), mapea horas a «HH:mm» y numera índice+1', () async {
+      final fechasPedidas = <String>[];
+      final repo = repoCon(
+        MockClient((p) async {
+          fechasPedidas.add(p.url.queryParameters['fecha']!);
+          // Desorden a propósito: el repodebe ordenar por hora.
+          return respuesta(200, pagina([
+            turnoJson(
+              11,
+              dia: 'MIERCOLES',
+              consultorioId: 3,
+              horasDisponibles: const ['10:30:00', '09:00:00', '11:15:00'],
+            ),
+          ]));
+        }),
+        ahora: () => ahoraFija,
+      );
+
+      final dias = await repo.horariosDeTurno(turnoDeAgenda());
+
+      // Lunes 26/10 + 27 días → miércoles: 28/10, 04/11, 11/11, 18/11.
+      expect(fechasPedidas, [
+        '2026-10-28',
+        '2026-11-04',
+        '2026-11-11',
+        '2026-11-18',
+      ]);
+      expect(dias.map((d) => d.fecha), [
+        DateTime(2026, 10, 28),
+        DateTime(2026, 11, 4),
+        DateTime(2026, 11, 11),
+        DateTime(2026, 11, 18),
+      ]);
+      // Grupo único, ordenado por hora; horas SIN segundos.
+      final grupo = dias.first.grupos.single;
+      expect(grupo.consultorioId, 3);
+      expect(grupo.consultorio, isNull); // independiente del catálogo (§7.3)
+      expect(
+        grupo.horarios.map((h) => h.hora).toList(),
+        ['09:00', '10:30', '11:15'],
+      );
+      // `numero` = índice+1 SOLO presentacional (sin semántica de
+      // numeroEnTurno del POST).
+      expect(grupo.horarios.map((h) => h.numero).toList(), [1, 2, 3]);
+      expect(dias.first.total, 3);
+    });
+
+    test('horas ya pasadas de hoy (≤ ahora) se OCULTAN: solo presentación '
+        '(el corte 15 min lo hizo el backend)', () async {
+      final repo = repoCon(
+        MockClient((p) async {
+          final fecha = p.url.queryParameters['fecha']!;
+          if (fecha == '2026-10-26') {
+            // HOY (lunes fijo 26/10 08:00): el backend devolvió TODO el
+            // rango, incluidas horas ya pasadas (la agenda fue pedida
+            // antes); el repo las oculta a PRESENTAR.
+            return respuesta(200, pagina([
+              turnoJson(
+                11,
+                dia: 'LUNES',
+                consultorioId: 3,
+                horasDisponibles: const ['06:00:00', '08:00:00', '09:30:00'],
+              ),
+            ]));
+          }
+          // Los otros lunes del horizonte ya llegan con horas futuras.
+          return respuesta(200, pagina([
+            turnoJson(11,
+                dia: 'LUNES', consultorioId: 3, horasDisponibles: const [
+              '09:00:00',
+            ]),
+          ]));
+        }),
+        ahora: () => ahoraFija,
+      );
+
+      final dias = await repo.horariosDeTurno(turnoDeAgenda(dia: 'LUNES'));
+
+      // 06:00 y 08:00 ≤ 08:00 de HOY se quitan; queda 09:30 con número 1
+      // (índice+1 sobre lo PRESENTABLE). El resto de los lunes quedan.
+      expect(dias.map((d) => d.fecha), [
+        DateTime(2026, 10, 26),
+        DateTime(2026, 11, 2),
+        DateTime(2026, 11, 9),
+        DateTime(2026, 11, 16),
+      ]);
+      expect(dias.first.grupos.single.horarios.single.hora, '09:30');
+      expect(dias.first.grupos.single.horarios.single.numero, 1);
+      expect(dias.first.total, 1);
+      expect(dias.last.grupos.single.horarios.single.hora, '09:00');
+    });
+
+    test('fecha sin turno o con horasDisponibles nula/vacía → fecha AUSENTE '
+        '(D-4: la fecha muere sin erigir tarjeta)', () async {
+      final repo = repoCon(
+        MockClient((p) async {
+          final fecha = p.url.queryParameters['fecha']!;
+          if (fecha == '2026-10-28') {
+            // El turno NO aparece (suspensión/agotado/shape parcial).
+            return respuesta(200,
+                pagina([turnoJson(999, dia: 'MIERCOLES', consultorioId: 3)]));
+          }
+          if (fecha == '2026-11-04') {
+            return respuesta(200, pagina([
+              {
+                ...turnoJson(11, dia: 'MIERCOLES', consultorioId: 3),
+                'horasDisponibles': null,
+              },
+            ]));
+          }
+          if (fecha == '2026-11-11') {
+            return respuesta(200, pagina([
+              {
+                ...turnoJson(11, dia: 'MIERCOLES', consultorioId: 3),
+                'horasDisponibles': <String>[],
+              },
+            ]));
+          }
+          // 18/11: sí hay horarios → única fecha de la agenda.
+          return respuesta(200, pagina([
+            turnoJson(11, dia: 'MIERCOLES', consultorioId: 3),
+          ]));
+        }),
+        ahora: () => ahoraFija,
+      );
+
+      final dias = await repo.horariosDeTurno(turnoDeAgenda());
+
+      expect(dias.map((d) => d.fecha), [DateTime(2026, 11, 18)]);
+    });
+
+    test('agenda vacía (todas las fechas sin horarios) devuelve []', () async {
+      final repo = repoCon(
+        MockClient(
+            (p) async => respuesta(200, pagina(<Map<String, Object?>>[]))),
+        ahora: () => ahoraFija,
+      );
+
+      expect(await repo.horariosDeTurno(turnoDeAgenda()), isEmpty);
+    });
+  });
+
+  group('ReservaRepoHttp · confirmarReserva (POST /api/reservas, §7.4)', () {
+    test('envía el body EXACTO {turnoId, fecha yyyy-MM-dd, hora HH:mm:ss} y '
+        'parsea el ReservaDTO del 201 (con opcionales)', () async {
+      late http.Request capturada;
+      final repo = repoCon(
+        MockClient((p) async {
+          capturada = p;
+          return respuesta(201, reservaJson);
+        }),
+        ahora: () => ahoraFija,
+      );
+
+      final reserva = await repo.confirmarReserva(
+        turnoId: 11,
+        fecha: DateTime(2026, 11, 11),
+        hora: '09:00:00',
+      );
+
+      expect(capturada.method, 'POST');
+      expect(capturada.url.toString(), '$urlBase/api/reservas');
+      expect(
+        jsonDecode(capturada.body),
+        {'turnoId': 11, 'fecha': '2026-11-11', 'hora': '09:00:00'},
+        reason: 'ReservaRequest congelado con P3/P4 (D-5): la hora NO la '
+            're-formatea el repo; viaja tal cual la pasó el VM.',
+      );
+      expect(reserva.id, 74930);
+      expect(reserva.turnoId, 11);
+      expect(reserva.fecha, DateTime(2026, 11, 11));
+      expect(reserva.numeroEnTurno, 3);
+      expect(reserva.estado, EstadoReserva.RESERVADO);
+      expect(reserva.medicoId, 17);
+      expect(reserva.especialidadId, 4);
+      expect(reserva.pacienteId, 1);
+    });
+  });
+
+  group('ReservaRepoHttp · errores tipados propagados tal cual (RNF-09)', () {
+    // Tabla §7.4: 400/401/404/409/5xx/timeout — NINGÚN catch en el repo.
+    test('400 → ErrorDatosInvalidos con el detail del ProblemDetail', () async {
+      final repo = repoCon(
+        MockClient(
+          (p) async => detalleDe(
+            400,
+            'Datos de reserva inválidos',
+            'La hora indicada no corresponde a la grilla del turno.',
+          ),
+        ),
+        ahora: () => ahoraFija,
+      );
+      final error = await falloEsperado(
+        () => repo.confirmarReserva(
+            turnoId: 11, fecha: DateTime(2026, 11, 11), hora: '09:10:00'),
+        ErrorDatosInvalidos,
+      );
+      expect(error.mensajeDeBackend,
+          'La hora indicada no corresponde a la grilla del turno.');
+      expect(error.status, 400);
+    });
+
+    test('401 → ErrorSesion con el detail del ProblemDetail', () async {
+      final repo = repoCon(
+        MockClient(
+          (p) async =>
+              detalleDe(401, 'No autenticado', 'Token expirado o inválido.'),
+        ),
+        ahora: () => ahoraFija,
+      );
+      final error = await falloEsperado(
+        () => repo.confirmarReserva(
+            turnoId: 11, fecha: DateTime(2026, 11, 11), hora: '09:00:00'),
+        ErrorSesion,
+      );
+      expect(error.mensajeDeBackend, 'Token expirado o inválido.');
+      expect(error.status, 401);
+    });
+
+    test('404 → ErrorNoEncontrado (turno/fecha/corte RN-06/suspensión)',
+        () async {
+      final repo = repoCon(
+        MockClient(
+          (p) async => detalleDe(
+            404,
+            'Turno no disponible',
+            'El turno de hoy ya no admite reservas: no queda tiempo para '
+                'presentarse en ventanilla.',
+          ),
+        ),
+        ahora: () => ahoraFija,
+      );
+      final error = await falloEsperado(
+        () => repo.confirmarReserva(
+            turnoId: 11, fecha: DateTime(2026, 10, 26), hora: '09:00:00'),
+        ErrorNoEncontrado,
+      );
+      expect(error.mensajeDeBackend,
+          'El turno de hoy ya no admite reservas: no queda tiempo para presentarse en ventanilla.');
+      expect(error.status, 404);
+    });
+
+    test('409 → ErrorConflicto (duplicado/cupo/hora ocupada/pase)', () async {
+      final repo = repoCon(
+        MockClient(
+          (p) async => detalleDe(
+            409,
+            'No se pudo reservar el turno',
+            'Ya tiene una reserva para ese turno en esa fecha.',
+          ),
+        ),
+        ahora: () => ahoraFija,
+      );
+      final error = await falloEsperado(
+        () => repo.confirmarReserva(
+            turnoId: 11, fecha: DateTime(2026, 11, 11), hora: '09:00:00'),
+        ErrorConflicto,
+      );
+      expect(error.mensajeDeBackend,
+          'Ya tiene una reserva para ese turno en esa fecha.');
+      expect(error.status, 409);
+    });
+
+    test('500 → ErrorServidor con el detail del ProblemDetail', () async {
+      final repo = repoCon(
+        MockClient(
+          (p) async =>
+              detalleDe(500, 'Problema del servidor', 'Falla inesperada.'),
+        ),
+        ahora: () => ahoraFija,
+      );
+      final error = await falloEsperado(
+        () => repo.listarTurnosHabilitados(),
+        ErrorServidor,
+      );
+      expect(error.mensajeDeBackend, 'Falla inesperada.');
+      expect(error.status, 500);
+    });
+
+    test('timeout del transporte → ErrorConexion (sin ProblemDetail)',
+        () async {
+      final repo = repoCon(
+        MockClient(
+          (p) async => throw TimeoutException('timeout de prueba'),
+        ),
+        ahora: () => ahoraFija,
+      );
+      final error = await falloEsperado(
+        () => repo.listarTurnosHabilitados(),
+        ErrorConexion,
+      );
+      expect(error.status, null); // sin respuesta del backend: sin status
+    });
+  });
+
+  group('ReservaRepoHttp · datosDelPaciente (§7.5 — CU 1.1 pendiente)', () {
+    test('devuelve null SIN hacer ninguna llamada HTTP', () async {
+      var llamadas = 0;
+      final repo = repoCon(
+        MockClient((p) async {
+          llamadas += 1;
+          return respuesta(200, pagina(<Map<String, Object?>>[]));
+        }),
+        ahora: () => ahoraFija,
+      );
+
+      final datos = await repo.datosDelPaciente();
+
+      expect(datos, isNull);
+      expect(llamadas, 0, reason: 'CERO llamadas: el stub de sesión no '
+          'alimenta datos del paciente todavía.');
+    });
+  });
+}
