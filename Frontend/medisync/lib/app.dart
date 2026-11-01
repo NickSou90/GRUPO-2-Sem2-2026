@@ -6,7 +6,13 @@ import 'ui/estilos/app_theme.dart';
 import 'ui/compartidas/novedades/novedades_view_model.dart';
 
 class MediSyncApp extends StatefulWidget {
-  const MediSyncApp({super.key});
+  /// Ubicación inicial del router; `null` → decide por plataforma
+  /// (`ubicacionInicialPorPlataforma`): móvil abre en /iniciar-sesion y
+  /// web en el portal público. Los tests de flujos web pasan
+  /// `RutaApp.inicio.path` explícito.
+  const MediSyncApp({super.key, this.ubicacionInicial});
+
+  final String? ubicacionInicial;
 
   @override
   State<MediSyncApp> createState() => _MediSyncAppState();
@@ -15,7 +21,11 @@ class MediSyncApp extends StatefulWidget {
 class _MediSyncAppState extends State<MediSyncApp> {
   final _novedades = NovedadesViewModel();
   final _sesion = SesionActual();
-  late final _router = crearAppRouter(novedades: _novedades, sesion: _sesion);
+  late final _router = crearAppRouter(
+    ubicacionInicial: widget.ubicacionInicial,
+    novedades: _novedades,
+    sesion: _sesion,
+  );
 
   @override
   void dispose() {
