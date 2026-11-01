@@ -74,7 +74,7 @@ enum TipoSuspension {
 }
 
 /// `TurnoDTO` del backend: id, diaSemana, horaInicio, horaFin, medicoId,
-/// especialidadId, consultorioId, capacidadMaxima, estado.
+/// especialidadId, consultorioId, capacidadMaxima, estado, horasDisponibles.
 class Turno {
   const Turno({
     required this.id,
@@ -86,6 +86,7 @@ class Turno {
     required this.consultorioId,
     required this.capacidadMaxima,
     required this.estado,
+    required this.horasDisponibles,
   });
 
   final int id;
@@ -100,6 +101,10 @@ class Turno {
   final int capacidadMaxima;
   final EstadoTurno estado;
 
+  /// `horasDisponibles` del TurnoDTO (backend); vacía si el backend aún no la
+  /// manda. Formato «HH:mm:ss».
+  final List<String> horasDisponibles;
+
   /// Presentación «09:00» a partir de «09:00:00» (formato del mock-up).
   String get horaInicioCorta => _horaCorta(horaInicio);
 
@@ -107,6 +112,12 @@ class Turno {
 
   /// Franja de presentación: «09:00 a 12:00».
   String get franja => '$horaInicioCorta a $horaFinCorta';
+
+  /// Horas de la grilla en formato corto «HH:mm», mismo criterio que
+  /// `_horaCorta`. Para la presentación del listado del CU 4.2 (en SU rama):
+  /// no adelantes su uso en UI.
+  List<String> get horasDisponiblesCortas =>
+      horasDisponibles.map(_horaCorta).toList(growable: false);
 
   static String _horaCorta(String completa) {
     final partes = completa.split(':');
@@ -126,10 +137,15 @@ class Turno {
       consultorioId: (json['consultorioId'] as num).toInt(),
       capacidadMaxima: (json['capacidadMaxima'] as num).toInt(),
       estado: EstadoTurno.desdeJson(json['estado']! as String),
+      horasDisponibles:
+          (json['horasDisponibles'] as List<Object?>?)?.cast<String>() ?? const [],
     );
   }
 
   /// Serialización de alta (`AltaTurnoRequest` del backend).
+  ///
+  /// Sin `capacidadMaxima` (D-1): el cupo lo calcula el server; el cliente
+  /// no lo persiste en el alta.
   Map<String, Object?> toJsonAlta() => {
         'diaSemana': diaSemana.name,
         'horaInicio': horaInicio,
@@ -137,7 +153,6 @@ class Turno {
         'medicoId': medicoId,
         'especialidadId': especialidadId,
         'consultorioId': consultorioId,
-        'capacidadMaxima': capacidadMaxima,
       };
 
   /// Serialización de habilitación (`ModificacionTurnoRequest` del backend).

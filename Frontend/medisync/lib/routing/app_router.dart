@@ -7,7 +7,6 @@ import '../ui/compartidas/novedades/novedades_view_model.dart';
 import '../ui/paciente/movil/plataforma_cliente.dart';
 import 'ruta_app.dart';
 import 'rutas_roles.dart';
-import '../ui/compartidas/iniciar_sesion/iniciar_sesion_view.dart';
 
 /// Ubicación inicial cuando el app no recibe una explícita.
 ///
@@ -23,9 +22,9 @@ String ubicacionInicialPorPlataforma({required bool clienteMovil}) =>
 
 /// Construye el router del app.
 ///
-/// [sesion] (§7.5 del plan CU 1.1) es la sesión del app que el builder de
-/// iniciar-sesión entrega a `IniciarSesionView`; `null` en tests (la vista
-/// corre demo).
+/// [sesion] (§7.5 del plan CU 1.1) es la sesión del app entregada a
+/// `InicioView`; el inicio de sesión abre un pop-up vía
+/// `mostrarIniciarSesion` (no es una ruta).
 GoRouter crearAppRouter({
   String? ubicacionInicial,
   NovedadesViewModel? novedades,
@@ -39,18 +38,12 @@ GoRouter crearAppRouter({
       GoRoute(
         path: RutaApp.inicio.path,
         name: RutaApp.inicio.name,
-        builder: (context, state) => InicioView(novedades: modeloNovedades),
-      ),
-      GoRoute(
-        path: RutaApp.iniciarSesion.path,
-        name: RutaApp.iniciarSesion.name,
-        // §7.5 (M3): sesión del app con wiring real; `null` (tests/demo)
-        // → la vista aislada corre con el repo demo.
-        builder: (context, state) => IniciarSesionView(sesion: sesion),
+        builder: (context, state) =>
+            InicioView(novedades: modeloNovedades, sesion: sesion),
       ),
       crearRutasPaciente(modeloNovedades),
       crearRutasMedico(modeloNovedades),
-      crearRutasFuncionario(modeloNovedades),
+      crearRutasFuncionario(modeloNovedades, sesion),
       crearRutasAdmin(modeloNovedades),
     ],
     errorBuilder: (context, state) => Scaffold(
