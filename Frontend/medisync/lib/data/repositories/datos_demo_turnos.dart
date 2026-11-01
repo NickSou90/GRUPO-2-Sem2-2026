@@ -13,6 +13,8 @@
 //
 // Los ids/identificadores repiten el formato del mockup («turno-1», «pac-01»)
 // — los modelos del repo móvil son String (ver ReservaPaciente).
+import '../../domain/models/disponibilidad.dart';
+import '../../domain/models/reserva_paciente.dart';
 import '../../domain/models/turno.dart' show DiaSemana;
 
 // ---------------------------------------------------------------------------
@@ -65,11 +67,11 @@ class TurnoDemo {
 /// fechas — la comparación ignora la hora del día).
 bool turnoDisponibleEnFecha(SuspensionTurnoDemo? suspension, DateTime fecha) {
   if (suspension == null) return true;
-  final dia = _soloFecha(fecha);
-  final desde = _soloFecha(suspension.desde);
+  final dia = soloFecha(fecha);
+  final desde = soloFecha(suspension.desde);
   if (dia.isBefore(desde)) return true;
   final hasta = suspension.hasta;
-  return hasta != null && _soloFecha(hasta).isBefore(dia);
+  return hasta != null && soloFecha(hasta).isBefore(dia);
 }
 
 /// Los 8 turnos demo de `turnos.js · obtenerTurnos` (suspensiones null).
@@ -225,7 +227,7 @@ bool tienePaseVigente(
   required String especialidad,
   required DateTime ahora,
 }) {
-  final hoy = _soloFecha(ahora);
+  final hoy = soloFecha(ahora);
   final especialidadNormalizada = especialidad.trim().toLowerCase();
   return pases.any(
     (pase) =>
@@ -236,4 +238,101 @@ bool tienePaseVigente(
   );
 }
 
-DateTime _soloFecha(DateTime fecha) => DateTime(fecha.year, fecha.month, fecha.day);
+// ---------------------------------------------------------------------------
+// Helpers de la grilla del turno (compartidos por el mock del CU 2.2 y el
+// visor de agenda: función única, cero duplicación de la matemática del
+// mockup `turnos.js`).
+// ---------------------------------------------------------------------------
+
+/// Minutos desde las 00:00 de una hora «HH:mm» (o «HH:mm:ss»: toma HH:mm).
+int minutosDe(String hora) {
+  final partes = hora.split(':');
+  return (int.tryParse(partes.first) ?? 0) * 60 +
+      (partes.length > 1 ? (int.tryParse(partes[1]) ?? 0) : 0);
+}
+
+/// «09:30» desde minutos transcurridos del día.
+String horaDeMinutos(int minuto) =>
+    '${_dosDigitos(minuto ~/ 60)}:${_dosDigitos(minuto % 60)}';
+
+String _dosDigitos(int valor) => valor.toString().padLeft(2, '0');
+
+/// Minuto de inicio de la franja con [numero] (1..maxNumeros) del turno:
+/// `inicio + floor((numero - 1) * (fin - inicio) / maxNumeros)`
+/// (`obtenerHorariosReservables` de `turnos.js`). null si el turno no
+/// reparte números válidos.
+int? minutoDeFranja(TurnoDemo turno, int numero) {
+  final inicio = minutosDe(turno.horaInicio);
+  final fin = minutosDe(turno.horaFin);
+  if (turno.maxNumeros < 1 || fin <= inicio) return null;
+  return inicio + ((numero - 1) * (fin - inicio)) ~/ turno.maxNumeros;
+}
+
+/// Fecha a medianoche local (comparaciones por día).
+DateTime soloFecha(DateTime fecha) =>
+    DateTime(fecha.year, fecha.month, fecha.day);
+
+/// Dart weekday: LUNES=1 … DOMINGO=7 (coincide con `DiaSemana.index + 1`).
+int diaDe(DiaSemana dia) => dia.index + 1;
+
+/// Fechas (solo día) dentro del horizonte de 28 días en que el turno abre
+/// (`turnos.js`: bucle de 28 días con el día del turno y sin suspensiones).
+List<DateTime> fechasDeTurno(TurnoDemo turno, {required DateTime ahora}) {
+  final dias = <DateTime>[];
+  final hoy = soloFecha(ahora);
+  for (var i = 0; i < 28; i++) {
+    final fecha = hoy.add(Duration(days: i));
+    if (fecha.weekday != diaDe(turno.diaSemana)) continue;
+    if (!turnoDisponibleEnFecha(turno.suspension, fecha)) continue;
+    dias.add(fecha);
+  }
+  return dias;
+}
+
+/// Slots reservables del turno en [fecha] (que debe ser día del turno y no
+/// suspendida): la franja se divide en `maxNumeros` slots con su número,
+/// futuros respecto a [ahora] y sin ocupación demo (por número o por
+/// fecha-hora, igual criterio que `obtenerHorariosReservables` de
+/// `turnos.js`). Con el turno sin números válidos devuelve vacío.
+List<HorarioDisponible> horariosReservablesEn(
+  TurnoDemo turno,
+  DateTime fecha, {
+  required DateTime ahora,
+  required List<ReservaPaciente> ocupadas,
+}) {
+  final reservasTurno =
+      ocupadas
+          .where(
+            (reserva) =>
+                reserva.turnoId == turno.id &&
+                reserva.estado == EstadoReservaPaciente.confirmada &&
+                soloFecha(reserva.fecha) == soloFecha(fecha),
+          )
+          .toList(growable: false);
+  final horas = <HorarioDisponible>[];
+  for (var numero = 1; numero <= turno.maxNumeros; numero++) {
+    final minuto = minutoDeFranja(turno, numero);
+    if (minuto == null) break;
+    final franja = DateTime(
+      fecha.year,
+      fecha.month,
+      fecha.day,
+      minuto ~/ 60,
+      minuto % 60,
+    );
+    if (!franja.isAfter(ahora)) continue;
+    final ocupada = reservasTurno.any(
+      (reserva) => reserva.numero == numero || reserva.fecha == franja,
+    );
+    if (ocupada) continue;
+    horas.add(
+      HorarioDisponible(
+        turnoId: turno.id,
+        fecha: fecha,
+        hora: horaDeMinutos(minuto),
+        numero: numero,
+      ),
+    );
+  }
+  return horas;
+}

@@ -1,6 +1,5 @@
 import '../../domain/models/disponibilidad.dart';
 import '../../domain/models/reserva_paciente.dart';
-import '../../domain/models/turno.dart' show DiaSemana;
 import '../services/api_error.dart';
 import 'datos_demo_paciente.dart';
 import 'datos_demo_turnos.dart';
@@ -104,16 +103,16 @@ class ReservaRepoMock implements ReservaRepo {
     required HorarioDisponible horario,
   }) async {
     final ahora = _ahora();
-    final fecha = _soloFecha(horario.fecha);
+    final fecha = soloFecha(horario.fecha);
     final turno = _turnoDe(horario.turnoId);
 
     // 1) Turno/horario no aplicable (inexistente, fecha ajena al turno,
     //    pasada, suspendida o fuera del horizonte) → 404 con el mensaje del
     //    contrato (`TurnoInexistenteException` del backend).
     if (turno == null ||
-        fecha.isBefore(_soloFecha(ahora)) ||
-        fecha.isAfter(_soloFecha(ahora).add(const Duration(days: _horizonteDias - 1))) ||
-        fecha.weekday != _diaDe(turno.diaSemana) ||
+        fecha.isBefore(soloFecha(ahora)) ||
+        fecha.isAfter(soloFecha(ahora).add(const Duration(days: _horizonteDias - 1))) ||
+        fecha.weekday != diaDe(turno.diaSemana) ||
         !turnoDisponibleEnFecha(turno.suspension, fecha)) {
       throw const ErrorNoEncontrado(
         'El turno no está disponible para la fecha indicada.',
@@ -145,7 +144,7 @@ class ReservaRepoMock implements ReservaRepo {
           reserva.pacienteId == pacienteId &&
           reserva.turnoId == turno.id &&
           reserva.estado == EstadoReservaPaciente.confirmada &&
-          _soloFecha(reserva.fecha) == fecha,
+          soloFecha(reserva.fecha) == fecha,
     );
     if (yaReservada) {
       throw const ErrorConflicto(
@@ -171,7 +170,7 @@ class ReservaRepoMock implements ReservaRepo {
       (reserva) =>
           reserva.turnoId == turno.id &&
           reserva.estado == EstadoReservaPaciente.confirmada &&
-          _soloFecha(reserva.fecha) == fecha &&
+          soloFecha(reserva.fecha) == fecha &&
           (reserva.numero == horario.numero ||
               (horaCompartida && reserva.fecha.isAtSameMomentAs(franja))),
     );
@@ -209,50 +208,24 @@ class ReservaRepoMock implements ReservaRepo {
 
   /// Franja completa (`DateTime` con hora) del horario elegido, si el
   /// horario corresponde a un slot REAL de la grilla del turno ese día:
-  /// `minuto = inicio + floor(n * (fin - inicio) / maxNumeros)` para el
-  /// número `n` (`obtenerHorariosReservables` de `turnos.js`); la hora del
-  /// horario debe coincidir con la del slot. Devuelve null si el horario no
-  /// es un slot de la grilla (número inválido, hora ajena a la franja o
-  /// formato malformado).
+  /// `minuto = inicio + floor((n - 1) * (fin - inicio) / maxNumeros)` para
+  /// el número `n` (`obtenerHorariosReservables` de `turnos.js`); la hora
+  /// del horario debe coincidir con la del slot. Devuelve null si el
+  /// horario no es un slot de la grilla (número inválido, hora ajena a la
+  /// franja o formato malformado).
   DateTime? _franjaDe(TurnoDemo turno, DateTime fecha, HorarioDisponible horario) {
     if (horario.numero < 1 || horario.numero > turno.maxNumeros) return null;
-    final slot = _minutoDeFranja(turno, horario.numero);
+    final slot = minutoDeFranja(turno, horario.numero);
     if (slot == null) return null;
-    final partes = horario.hora.split(':');
-    final hora = int.tryParse(partes.first);
-    final minuto = partes.length > 1 ? int.tryParse(partes[1]) : null;
-    if (hora == null || minuto == null || _horaDe(slot) != horario.hora.trim()) {
-      return null;
-    }
-    return DateTime(fecha.year, fecha.month, fecha.day, slot ~/ 60, slot % 60);
+    if (horaDeMinutos(slot) != horario.hora.trim()) return null;
+    final fechaConHora = horario.fechaHora;
+    // La franja debe caer en la FECHA pedida (si el reloj cambió, el slot
+    // puede pertenecer a otro día, p. ej. cruzar campana de 28 días).
+    return soloFecha(fechaConHora) == fecha
+        ? fechaConHora
+        : null;
   }
-
-  /// Minuto de inicio del número [numero] dentro del turno (`turnos.js`),
-  /// null si la franja no divide en números válidos.
-  int? _minutoDeFranja(TurnoDemo turno, int numero) {
-    final inicio = _minutosDe(turno.horaInicio);
-    final fin = _minutosDe(turno.horaFin);
-    if (turno.maxNumeros < 1 || fin <= inicio) return null;
-    return inicio + ((numero - 1) * (fin - inicio)) ~/ turno.maxNumeros;
-  }
-
-  static int _minutosDe(String hora) {
-    final partes = hora.split(':');
-    return (int.tryParse(partes.first) ?? 0) * 60 +
-        (partes.length > 1 ? (int.tryParse(partes[1]) ?? 0) : 0);
-  }
-
-  static String _horaDe(int minuto) =>
-      '${_dosDigitos(minuto ~/ 60)}:${_dosDigitos(minuto % 60)}';
 
   static bool _horasIguales(String hora, DateTime franja) =>
-      hora.trim() == _horaDe(franja.hour * 60 + franja.minute);
-
-  static String _dosDigitos(int valor) => valor.toString().padLeft(2, '0');
-
-  static DateTime _soloFecha(DateTime fecha) =>
-      DateTime(fecha.year, fecha.month, fecha.day);
-
-  /// Dart weekday: LUNES=1 … DOMINGO=7 (coincide con `DiaSemana.index + 1`).
-  static int _diaDe(DiaSemana dia) => dia.index + 1;
+      hora.trim() == horaDeMinutos(franja.hour * 60 + franja.minute);
 }
