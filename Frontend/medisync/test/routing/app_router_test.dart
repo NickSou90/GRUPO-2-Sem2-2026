@@ -125,4 +125,43 @@ expect(find.text('Página no encontrada'), findsOneWidget);
     expect(router.routeInformationProvider.value.uri.path, '/');
     expect(tester.takeException(), isNull);
   });
+
+  group('Ubicación inicial por plataforma (plan Móvil 0, ajuste de entrada)', () {
+    test('En móvil la app abre en iniciar-sesión', () {
+      expect(
+        ubicacionInicialPorPlataforma(clienteMovil: true),
+        RutaApp.iniciarSesion.path,
+      );
+    });
+
+    test('En web la app abre en el portal público (igual que antes)', () {
+      expect(ubicacionInicialPorPlataforma(clienteMovil: false), '/');
+    });
+
+    testWidgets('El router por defecto (sin ubicación) abre iniciar-sesión',
+        (tester) async {
+      // Host de pruebas → esClienteMovil true → default móvil.
+      final router = crearAppRouter();
+      addTearDown(router.dispose);
+      await tester.pumpWidget(MaterialApp.router(routerConfig: router));
+      await tester.pumpAndSettle();
+      expect(
+        router.routeInformationProvider.value.uri.path,
+        RutaApp.iniciarSesion.path,
+      );
+      expect(find.text('Bienvenido'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('La web explícita mantiene el default histórico', (tester) async {
+      final router = crearAppRouter(
+        ubicacionInicial: ubicacionInicialPorPlataforma(clienteMovil: false),
+      );
+      addTearDown(router.dispose);
+      await tester.pumpWidget(MaterialApp.router(routerConfig: router));
+      await tester.pumpAndSettle();
+      expect(router.routeInformationProvider.value.uri.path, '/');
+      expect(tester.takeException(), isNull);
+    });
+  });
 }

@@ -1,17 +1,22 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:medisync/app.dart';
+import 'package:medisync/routing/ruta_app.dart';
 
 void main() {
   // CU 1.1 M1: «Iniciar sesión» del navbar público NAVEGA a /iniciar-sesion
   // (el diálogo demo se retiró). El envío valida el Form y no cruza a la red.
+  // Flujo WEB: se fija la ubicación en el portal público porque el default
+  // móvil ya abre directo en la página de inicio de sesión.
   for (final ancho in [320.0, 1280.0]) {
     testWidgets('Iniciar sesión: navega a la página y valida en $ancho', (
       tester,
     ) async {
       await tester.binding.setSurfaceSize(Size(ancho, 800));
       addTearDown(() => tester.binding.setSurfaceSize(null));
-      await tester.pumpWidget(const MediSyncApp());
+      await tester.pumpWidget(
+        MediSyncApp(ubicacionInicial: RutaApp.inicio.path),
+      );
       await tester.pumpAndSettle();
 
       await tester.tap(find.text('Iniciar sesión'));
@@ -57,7 +62,9 @@ void main() {
     ) async {
       await tester.binding.setSurfaceSize(Size(ancho, 800));
       addTearDown(() => tester.binding.setSurfaceSize(null));
-      await tester.pumpWidget(const MediSyncApp());
+      await tester.pumpWidget(
+        MediSyncApp(ubicacionInicial: RutaApp.inicio.path),
+      );
       await tester.pumpAndSettle();
       await tester.tap(find.text('Registrarse'));
       await tester.pumpAndSettle();

@@ -301,7 +301,9 @@ void main() {
     ) async {
       await tester.binding.setSurfaceSize(Size(ancho, 800));
       addTearDown(() => tester.binding.setSurfaceSize(null));
-      final router = crearAppRouter();
+      // Flujo WEB: arranca en el portal público; el default móvil (iniciar
+      // sesión directo) se cubre en widget_test / app_router_test.
+      final router = crearAppRouter(ubicacionInicial: RutaApp.inicio.path);
       addTearDown(router.dispose);
       await tester.pumpWidget(
         MaterialApp.router(theme: AppTheme.claro, routerConfig: router),
