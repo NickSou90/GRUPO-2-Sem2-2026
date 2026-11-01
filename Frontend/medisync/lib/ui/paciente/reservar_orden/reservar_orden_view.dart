@@ -4,10 +4,11 @@
 // médicos → horarios (secciones ocultas hasta elegir), resumen elegido y
 // confirmación.
 //
-// Inyección: `repositorio` llega opcional y por defecto usa `ReservaRepoMock`
-// (plan §4.3) — punto de swap: la FASE DE LÓGICA pasa `ReservaRepoHttp` sin
-// tocar esta vista ni el viewModel. Nada de `ApiClient`/`TokenProvider`
-// acá: pantalla y VM solo ven `ReservaRepo` + `ApiError` propagado.
+// Inyección: `repositorio` llega opcional y por defecto usa la fábrica
+// `crearReservaRepo()` (plan §4.3) — HTTP por defecto y `MEDISYNC_DEMO=true`
+// para el demo. Las widget tests inyectan sus fakes por constructor. Nada de
+// `ApiClient`/`TokenProvider` acá: pantalla y VM solo ven `ReservaRepo` +
+// `ApiError` propagado.
 //
 // Navegación: al confirmar con éxito, la vista empuja la ruta
 // `pacienteReservaConfirmada` con el paquete `DatosConfirmacionReserva`
@@ -17,8 +18,8 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../../data/repositories/crear_reserva_repo.dart';
 import '../../../../data/repositories/reserva_repo.dart';
-import '../../../../data/repositories/reserva_repo_mock.dart';
 import '../../../../routing/ruta_app.dart';
 import '../../componentes/banner_mensaje.dart';
 import '../../componentes/boton_principal.dart';
@@ -57,7 +58,7 @@ class _ReservarOrdenViewState extends State<ReservarOrdenView> {
   @override
   void initState() {
     super.initState();
-    _modelo = ReservarOrdenViewModel(widget.repositorio ?? ReservaRepoMock());
+    _modelo = ReservarOrdenViewModel(widget.repositorio ?? crearReservaRepo());
     _modelo.addListener(_alNotificar);
     unawaited(_modelo.cargar());
   }
