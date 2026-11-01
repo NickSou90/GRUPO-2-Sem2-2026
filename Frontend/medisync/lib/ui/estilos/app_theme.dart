@@ -17,7 +17,9 @@ abstract final class AppTheme {
   static const textoAtenuado = Color(0xFF94A3B8);
   static const bordeBotonSecundario = Color(0xFFCBD5E1);
   static const textoBotonSecundario = Color(0xFF334155);
-  static const peligroSuave = Color(0xFFFCE8E8); // fondo tenue de alertas de error (mockup .alert-danger)
+  static const peligroSuave = Color(
+    0xFFFCE8E8,
+  ); // fondo tenue de alertas de error (mockup .alert-danger)
   static const trackInactivo = Color(0xFFCBD5E1);
 
   static const espacioXs = 4.0;
@@ -40,19 +42,11 @@ abstract final class AppTheme {
 
   // Sombras reutilizables
   static const sombraTarjeta = [
-    BoxShadow(
-      color: Color(0x0A000000),
-      blurRadius: 16,
-      offset: Offset(0, 4),
-    ),
+    BoxShadow(color: Color(0x0A000000), blurRadius: 16, offset: Offset(0, 4)),
   ];
 
   static const sombraPestanaActiva = [
-    BoxShadow(
-      color: Color(0x0A000000),
-      blurRadius: 4,
-      offset: Offset(0, 1),
-    ),
+    BoxShadow(color: Color(0x0A000000), blurRadius: 4, offset: Offset(0, 1)),
   ];
 
   // Estilos de texto reutilizables
@@ -101,10 +95,7 @@ abstract final class AppTheme {
     color: texto,
   );
 
-  static const etiquetaOpcional = TextStyle(
-    fontSize: 12,
-    color: textoAtenuado,
-  );
+  static const etiquetaOpcional = TextStyle(fontSize: 12, color: textoAtenuado);
 
   static const textoAyudaCampo = TextStyle(
     fontSize: 12,
@@ -275,4 +266,158 @@ abstract final class AppTheme {
       dividerTheme: const DividerThemeData(color: borde, thickness: 1),
     );
   }
+
+  // ─── Tokens del shell móvil (plan-movil-0, F2) ───────────────────────────
+  // Agregados SOLO al final de la clase: no renombran ni duplican nada.
+
+  // Frame: ancho máximo del teléfono, umbral de bordes laterales y grosor.
+  static const anchoFrameMovil = 430.0;
+  static const anchoUmbralFrameMovil = 480.0;
+  static const grosorBordeFrame = 1.0;
+  static const anchoTarjetaAuthMovil = 414.0;
+
+  // Objetivos táctiles y alturas fijas: tocar ≥48px, atajo principal 72px
+  // y tab bar inferior de 64px.
+  static const altoTapMinimo = 48.0;
+  static const altoAccionPrincipal = 72.0;
+  static const altoTabBar = 64.0;
+
+  // Tiles de ícono: 52px (atajo principal) / 44px (accesos del grid,
+  // 0.75rem de gap con el texto) y su variante compacta de tile de fecha.
+  static const tamanoTileIcono = 52.0;
+  static const tamanoTileIconoChico = 44.0;
+  static const anchoTileFecha = 58.0;
+  static const radioIcono = 12.0; // --medisync-icon-radius
+  static const fondoIcono = Color(0xFFE8F8FA); // --medisync-icon-bg
+  static const espacioAcceso = 12.0; // gap tile ↔ texto (0.75rem)
+  static const paddingAccesoHorizontal = 14.0; // 0.875rem
+  static const paddingAccesoVertical = 12.0; // 0.75rem
+  static const paddingCabeceraVertical = 14.0;
+  static const separacionEyebrowCabecera = 14.0;
+  static const separacionSubtituloCabecera = 4.0;
+  static const tamanoLogoMovil = 26.0;
+  static const tamanoLogoTarjetaAuth = 80.0;
+
+  // Tamaños de íconos (equivalencias rem del mockup).
+  static const iconoTamanoTile = 22.4; // 1.4rem
+  static const iconoTamanoTileChico = 20.0; // 1.25rem
+  static const iconoTamanoTab = 20.0; // 1.25rem
+  static const iconoTamanoLugar = 16.0;
+
+  // Tipografía del shell móvil (equivalencias rem del mockup).
+  static const textoMarcaMovil = TextStyle(
+    fontSize: 15.2, // 0.95rem
+    fontWeight: FontWeight.w700,
+    color: primario,
+    letterSpacing: -0.15,
+  );
+
+  static const textoEyebrowMovil = TextStyle(
+    fontSize: 11.2, // 0.7rem
+    fontWeight: FontWeight.w600,
+    color: textoSecundario,
+    letterSpacing: 1.1,
+  );
+
+  static const saludoMovil = TextStyle(
+    fontSize: 22.0, // 1.375rem
+    fontWeight: FontWeight.w700,
+    color: texto,
+    letterSpacing: -0.4,
+  );
+
+  static const tituloPaginaMovil = TextStyle(
+    fontSize: 20.0, // 1.25rem
+    fontWeight: FontWeight.w700,
+    color: texto,
+    letterSpacing: -0.4,
+  );
+
+  static const subtituloCabeceraMovil = TextStyle(
+    fontSize: 14.4, // 0.9rem
+    color: textoSecundario,
+  );
+
+  static const textoAccionMovil = TextStyle(
+    fontSize: 15.2, // 0.95rem
+    fontWeight: FontWeight.w600,
+    color: texto,
+  );
+
+  static const textoAccionPrincipalMovil = TextStyle(
+    fontSize: 16.8, // 1.05rem
+    fontWeight: FontWeight.w600,
+    color: texto,
+  );
+
+  static const textoDescripcionAccionMovil = TextStyle(
+    fontSize: 12.5, // 0.78rem
+    color: textoSecundario,
+    height: 1.4,
+  );
+
+  static const textoTabMovilActiva = TextStyle(
+    fontSize: 11.5, // 0.72rem
+    fontWeight: FontWeight.w700,
+    color: primario,
+  );
+
+  static const textoTabMovilInactiva = TextStyle(
+    fontSize: 11.5, // 0.72rem
+    fontWeight: FontWeight.w500,
+    color: textoSecundario,
+  );
+
+  static const textoMesTileFecha = TextStyle(
+    fontSize: 10.4, // 0.65rem
+    fontWeight: FontWeight.w700,
+    color: primario,
+    letterSpacing: 0.6,
+  );
+
+  static const textoDiaTileFecha = TextStyle(
+    fontSize: 21.6, // 1.35rem
+    fontWeight: FontWeight.w700,
+    color: primario,
+    height: 1.1,
+  );
+
+  static const textoInsigniaConsulta = TextStyle(
+    fontSize: 11.2, // 0.7rem
+    fontWeight: FontWeight.w700,
+    color: exito,
+    letterSpacing: 0.55,
+  );
+
+  static const textoEspecialidadConsulta = TextStyle(
+    fontSize: 16.0, // 1rem
+    fontWeight: FontWeight.w600,
+    color: texto,
+  );
+
+  static const textoFechaLargaConsulta = TextStyle(
+    fontSize: 13.1, // 0.82rem
+    color: textoSecundario,
+  );
+
+  static const textoLugarConsulta = TextStyle(
+    fontSize: 12.5, // 0.78rem
+    color: textoSecundario,
+  );
+
+  static const textoEtiquetaInformacion = TextStyle(
+    fontSize: 13.6, // 0.85rem
+    color: textoSecundario,
+  );
+
+  static const textoValorInformacion = TextStyle(
+    fontSize: 15.2, // 0.95rem
+    fontWeight: FontWeight.w600,
+    color: texto,
+  );
+
+  static const textoAccesoMovil = TextStyle(
+    fontSize: 12.5, // 0.78rem (.msmov-desktop-link)
+    color: textoSecundario,
+  );
 }
