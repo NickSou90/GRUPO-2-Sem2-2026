@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
+import '../data/services/sesion_actual.dart';
 import '../ui/administrador/alta_consultorios/alta_consultorios_view.dart';
 import '../ui/administrador/alta_especialidades/alta_especialidades_view.dart';
 import '../ui/administrador/alta_pacientes/alta_pacientes_view.dart';
@@ -70,7 +71,10 @@ Widget _vistaAdmin(SeccionAdmin seccion, NovedadesViewModel novedades) =>
       SeccionAdmin.novedades => NovedadesAdminView(modelo: novedades),
     };
 
-ShellRoute crearRutasPaciente(NovedadesViewModel novedades) => ShellRoute(
+ShellRoute crearRutasPaciente(
+  NovedadesViewModel novedades, {
+  SesionActual? sesion,
+}) => ShellRoute(
   builder: (context, state, child) => Scaffold(
     appBar: NavbarPaciente(
       // Las rutas que no son secciones del navbar (puntual: la
@@ -93,9 +97,10 @@ ShellRoute crearRutasPaciente(NovedadesViewModel novedades) => ShellRoute(
         name: seccion.ruta.name,
         builder: (context, state) => switch (seccion) {
           SeccionPaciente.inicio => InicioPacienteView(novedades: novedades),
-          // CU 2.2 fase visual: pantalla V2 enchufada con repo demo
-          // (`ReservaRepoMock` por defecto en la vista).
-          SeccionPaciente.reservarOrden => const ReservarOrdenView(),
+          // CU 2.2: pantalla en fase HTTP — la [sesion] del app alimenta el
+          // `TokenProviderSesion` de la fábrica (swap del plan §2); `null`
+          // (tests/dashboard aislados) → HTTP sin token → `ErrorSesion`.
+          SeccionPaciente.reservarOrden => ReservarOrdenView(sesion: sesion),
           SeccionPaciente.perfil => const PerfilView(),
           _ => PaginaProvisional(titulo: seccion.texto),
         },

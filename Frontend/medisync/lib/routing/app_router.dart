@@ -11,8 +11,9 @@ import '../ui/compartidas/iniciar_sesion/iniciar_sesion_view.dart';
 /// Construye el router del app.
 ///
 /// [sesion] (§7.5 del plan CU 1.1) es la sesión del app que el builder de
-/// iniciar-sesión entrega a `IniciarSesionView`; `null` en tests (la vista
-/// corre demo).
+/// iniciar-sesión entrega a `IniciarSesionView` (y, desde CU 2.2, la fábrica
+/// de reserva entrega a `TokenProviderSesion`); `null` en tests (las vistas
+/// corre demo / HTTP sin token → `ErrorSesion`).
 GoRouter crearAppRouter({
   String? ubicacionInicial,
   NovedadesViewModel? novedades,
@@ -34,7 +35,7 @@ GoRouter crearAppRouter({
         // → la vista aislada corre con el repo demo.
         builder: (context, state) => IniciarSesionView(sesion: sesion),
       ),
-      crearRutasPaciente(modeloNovedades),
+      crearRutasPaciente(modeloNovedades, sesion: sesion),
       crearRutasMedico(modeloNovedades),
       crearRutasFuncionario(modeloNovedades),
       crearRutasAdmin(modeloNovedades),

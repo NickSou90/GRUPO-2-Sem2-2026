@@ -689,7 +689,7 @@ void main() {
     });
   });
 
-  group('ReservaRepoHttp · datosDelPaciente (§7.5 — CU 1.1 pendiente)', () {
+  group('ReservaRepoHttp · datosDelPaciente (§7.5)', () {
     test('devuelve null SIN hacer ninguna llamada HTTP', () async {
       var llamadas = 0;
       final repo = repoCon(

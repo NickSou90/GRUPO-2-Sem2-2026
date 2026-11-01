@@ -210,9 +210,13 @@ class ReservaRepoHttp implements ReservaRepo {
 
   @override
   Future<DatosPacienteReserva?> datosDelPaciente() {
-    // 7.5 — sin sesión real (CU 1.1 pendiente) no hay datos por HTTP: el
-    // gancho queda listo para cuando habite el token verdadero. CERO
-    // llamadas HTTP (el ticket ya sabe ocultar el bloque).
+    // 7.5 — el bloque de datos se mantiene OCULTO (cero llamadas HTTP). La
+    // sesión real del CU 1.1 ya habita (Sesion trae nombreCompleto/correo),
+    // PERO `DatosPacienteReserva` exige `cedula` (obligatoria, no-nullable) y
+    // la sesión NO la trae: alimentar nombre/correo parcial impondría
+    // INVENTAR la cédula (regla 1 de AGENTS.md — jamás). El día que el
+    // backend la sume a `SesionDTO` (etapa de sesión real D-FE4), acá se
+    // compone el `DatosPacienteReserva` desde la sesión.
     return Future.value(null);
   }
 

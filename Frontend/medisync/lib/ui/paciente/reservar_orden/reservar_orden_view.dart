@@ -20,6 +20,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../../data/repositories/crear_reserva_repo.dart';
 import '../../../../data/repositories/reserva_repo.dart';
+import '../../../../data/services/sesion_actual.dart';
 import '../../../../routing/ruta_app.dart';
 import '../../componentes/banner_mensaje.dart';
 import '../../componentes/boton_principal.dart';
@@ -30,10 +31,15 @@ import 'componentes/tarjeta_medico.dart';
 import 'reservar_orden_view_model.dart';
 
 class ReservarOrdenView extends StatefulWidget {
-  const ReservarOrdenView({super.key, this.repositorio});
+  const ReservarOrdenView({super.key, this.repositorio, this.sesion});
 
-  /// Punto de inyección para los tests (repo demo por defecto).
+  /// Punto de inyección para los tests (repo demo por defecto vía fábrica).
   final ReservaRepo? repositorio;
+
+  /// Sesión real del app (mismo patrón del `sesion` de `IniciarSesionView`):
+  /// la fábrica la alimenta a `TokenProviderSesion`; `null` en tests
+  /// aislados → HTTP sin token → `ErrorSesion` (banner del plan §2).
+  final SesionActual? sesion;
 
   @override
   State<ReservarOrdenView> createState() => _ReservarOrdenViewState();
@@ -58,7 +64,9 @@ class _ReservarOrdenViewState extends State<ReservarOrdenView> {
   @override
   void initState() {
     super.initState();
-    _modelo = ReservarOrdenViewModel(widget.repositorio ?? crearReservaRepo());
+    _modelo = ReservarOrdenViewModel(
+      widget.repositorio ?? crearReservaRepo(sesion: widget.sesion),
+    );
     _modelo.addListener(_alNotificar);
     unawaited(_modelo.cargar());
   }
