@@ -69,6 +69,10 @@ class TarjetaConsulta extends StatelessWidget {
       '${fecha.hour.toString().padLeft(2, '0')}:'
       '${fecha.minute.toString().padLeft(2, '0')} h';
 
+  /// "3 de octubre" (fecha de novedad del mockup: día + mes largo).
+  static String formatearDiaMes(DateTime fecha) =>
+      '${fecha.day} de ${_mesesLargos[fecha.month - 1]}';
+
   @override
   Widget build(BuildContext context) {
     final fechaLarga = formatearFechaLarga(fecha);
@@ -79,76 +83,85 @@ class TarjetaConsulta extends StatelessWidget {
         borderRadius: BorderRadius.circular(AppTheme.radio),
         border: Border.all(color: AppTheme.borde),
       ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          // Tile de fecha, igual que .inicio-date-tile del mockup.
-          Container(
-            width: AppTheme.anchoTileFecha,
-            padding: const EdgeInsets.symmetric(vertical: AppTheme.espacioSm),
-            decoration: BoxDecoration(
-              color: AppTheme.primarioSuave,
-              borderRadius: BorderRadius.circular(AppTheme.radioCampo),
-              border: Border.all(color: AppTheme.borde),
+      child: IntrinsicHeight(
+        // Con altura no acotada (Column del portal/hoja) el stretch del Row
+        // no puede estimar la altura; IntrinsicHeight la fija por intrínsecos.
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            // Tile de fecha, igual que .inicio-date-tile del mockup.
+            Container(
+              width: AppTheme.anchoTileFecha,
+              padding: const EdgeInsets.symmetric(
+                vertical: AppTheme.espacioSm,
+              ),
+              decoration: BoxDecoration(
+                color: AppTheme.primarioSuave,
+                borderRadius: BorderRadius.circular(AppTheme.radioCampo),
+                border: Border.all(color: AppTheme.borde),
+              ),
+              alignment: Alignment.center,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    _mesesAbreviados[fecha.month - 1],
+                    style: AppTheme.textoMesTileFecha,
+                  ),
+                  Text(
+                    fecha.day.toString(),
+                    style: AppTheme.textoDiaTileFecha,
+                  ),
+                ],
+              ),
             ),
-            alignment: Alignment.center,
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(
-                  _mesesAbreviados[fecha.month - 1],
-                  style: AppTheme.textoMesTileFecha,
-                ),
-                Text(fecha.day.toString(), style: AppTheme.textoDiaTileFecha),
-              ],
-            ),
-          ),
-          const SizedBox(width: AppTheme.espacioAcceso + 2),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Text(
-                  etiquetaEstado.toUpperCase(),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: AppTheme.textoInsigniaConsulta,
-                ),
-                Text(
-                  especialidad,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: AppTheme.textoEspecialidadConsulta,
-                ),
-                Text(
-                  fechaLarga,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: AppTheme.textoFechaLargaConsulta,
-                ),
-                Row(
-                  children: [
-                    Icon(
-                      Icons.place,
-                      size: AppTheme.iconoTamanoLugar,
-                      color: AppTheme.textoSecundario,
-                    ),
-                    const SizedBox(width: AppTheme.espacioXs),
-                    Expanded(
-                      child: Text(
-                        lugar,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: AppTheme.textoLugarConsulta,
+            const SizedBox(width: AppTheme.espacioAcceso + 2),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Text(
+                    etiquetaEstado.toUpperCase(),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppTheme.textoInsigniaConsulta,
+                  ),
+                  Text(
+                    especialidad,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppTheme.textoEspecialidadConsulta,
+                  ),
+                  Text(
+                    fechaLarga,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppTheme.textoFechaLargaConsulta,
+                  ),
+                  Row(
+                    children: [
+                      Icon(
+                        Icons.place,
+                        size: AppTheme.iconoTamanoLugar,
+                        color: AppTheme.textoSecundario,
                       ),
-                    ),
-                  ],
-                ),
-              ],
+                      const SizedBox(width: AppTheme.espacioXs),
+                      Expanded(
+                        child: Text(
+                          lugar,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: AppTheme.textoLugarConsulta,
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

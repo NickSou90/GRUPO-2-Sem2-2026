@@ -420,4 +420,44 @@ abstract final class AppTheme {
     fontSize: 12.5, // 0.78rem (.msmov-desktop-link)
     color: textoSecundario,
   );
+
+  // ─── Tokens del portal móvil (plan-movil-0 §5.4, F1 Inicio) ──────────────
+  // Agregados SOLO al final de la clase: no renombran ni duplican nada.
+
+  // Separación entre secciones del contenido (`gap: 1.25rem` de .msmov-content).
+  static const espacioEntreSeccionesMovil = 20.0;
+
+  // Título de sección del portal (`.section-title`, 1.125rem semi-negrita).
+  static const tituloSeccionMovil = TextStyle(
+    fontSize: 18.0,
+    fontWeight: FontWeight.w600,
+    color: texto,
+    height: 1.4,
+  );
+
+  // Novedades compactas del portal (.inicio-novedad).
+  static const textoFechaNovedadMovil = TextStyle(
+    fontSize: 12.0, // 0.75rem
+    color: textoSecundario,
+  );
+
+  static const textoTituloNovedadMovil = TextStyle(
+    fontSize: 14.72, // 0.92rem
+    fontWeight: FontWeight.w600,
+    color: texto,
+    height: 1.35,
+  );
+
+  // Enlace del portal (.link-register + .text-sm, 0.9rem seminegrita azul).
+  static const textoEnlacePrimarioMovil = TextStyle(
+    fontSize: 14.4,
+    fontWeight: FontWeight.w600,
+    color: primario,
+  );
+
+  // Estado vacío de consultas (.inicio-vacio, 0.9rem centrado).
+  static const textoEstadoVacioMovil = TextStyle(
+    fontSize: 14.4, // 0.9rem
+    color: textoSecundario,
+  );
 }
