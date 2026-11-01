@@ -50,7 +50,6 @@ class _ReservarOrdenViewState extends State<ReservarOrdenView> {
 
   // Transcripción exacta de las etiquetas del mock-up.
   static const _titulo = 'Reservar Orden';
-  static const _insigniaVersion = 'V2';
   static const _subtitulo = 'Selecciona tu consulta médica';
   static const _etiquetaMedico = 'Médico';
   static const _etiquetaHorarios = 'Horarios disponibles';
@@ -118,7 +117,6 @@ class _ReservarOrdenViewState extends State<ReservarOrdenView> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  // Encabezado del mock: título centrado + insignia «V2».
                   Wrap(
                     alignment: WrapAlignment.center,
                     crossAxisAlignment: WrapCrossAlignment.center,
@@ -130,7 +128,6 @@ class _ReservarOrdenViewState extends State<ReservarOrdenView> {
                         style: AppTheme.tituloTarjetaModal,
                         textAlign: TextAlign.center,
                       ),
-                      _Insignia(texto: _insigniaVersion),
                     ],
                   ),
                   const SizedBox(height: AppTheme.espacioXs),
