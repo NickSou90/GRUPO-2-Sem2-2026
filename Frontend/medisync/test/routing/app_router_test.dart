@@ -11,25 +11,21 @@ import 'package:medisync/ui/paciente/componentes/navbar_paciente.dart';
 
 const _destinos = [
   (
-    boton: 'Paciente',
     titulo: 'Inicio de paciente',
     ruta: RutaApp.paciente,
     barra: NavbarPaciente,
   ),
   (
-    boton: 'Médico',
     titulo: 'Inicio de médico',
     ruta: RutaApp.medico,
     barra: NavbarMedico,
   ),
   (
-    boton: 'Funcionario',
     titulo: 'Inicio de funcionario',
     ruta: RutaApp.funcionario,
     barra: NavbarFuncionario,
   ),
   (
-    boton: 'Administrador',
     titulo: 'Inicio de administrador',
     ruta: RutaApp.administrador,
     barra: NavbarAdmin,
@@ -38,7 +34,7 @@ const _destinos = [
 
 void main() {
   for (final ancho in [320.0, 1280.0]) {
-    testWidgets('Los cuatro accesos navegan y vuelven en $ancho', (
+    testWidgets('Las cuatro vistas de rol navegan y vuelven en $ancho', (
       tester,
     ) async {
       await tester.binding.setSurfaceSize(Size(ancho, 800));
@@ -47,9 +43,11 @@ void main() {
       await tester.pumpAndSettle();
 
       for (final destino in _destinos) {
-        final boton = find.widgetWithText(OutlinedButton, destino.boton);
-        await tester.ensureVisible(boton);
-        await tester.tap(boton);
+        // D-FE2: sin el bloque «Acceso temporal por rol», la entrada a los
+        // shells es por login; el routing directo cubre el ciclo navegar/volver.
+        GoRouter.of(
+          tester.element(find.byType(Scaffold).first),
+        ).goNamed(destino.ruta.name);
         await tester.pumpAndSettle();
         expect(find.text(destino.titulo), findsOneWidget);
         expect(find.byType(destino.barra), findsOneWidget);
@@ -66,7 +64,6 @@ void main() {
         );
         await tester.pumpAndSettle();
         expect(router.routeInformationProvider.value.uri.path, '/');
-        expect(find.text('Acceso temporal por rol'), findsOneWidget);
       }
       expect(tester.takeException(), isNull);
     });
@@ -85,10 +82,9 @@ void main() {
 
       // Simula una actualización de URL enviada por el navegador.
       await router.routeInformationProvider.didPushRouteInformation(
-        RouteInformation(uri: Uri.parse('/')),
+RouteInformation(uri: Uri.parse('/')),
       );
       await tester.pumpAndSettle();
-      expect(find.text('Acceso temporal por rol'), findsOneWidget);
       expect(router.routeInformationProvider.value.uri.path, '/');
       expect(tester.takeException(), isNull);
     });
@@ -99,10 +95,9 @@ void main() {
     addTearDown(router.dispose);
     await tester.pumpWidget(MaterialApp.router(routerConfig: router));
     await tester.pumpAndSettle();
-    expect(find.text('Página no encontrada'), findsOneWidget);
+expect(find.text('Página no encontrada'), findsOneWidget);
     await tester.tap(find.text('Volver al inicio público'));
     await tester.pumpAndSettle();
-    expect(find.text('Acceso temporal por rol'), findsOneWidget);
     expect(router.routeInformationProvider.value.uri.path, '/');
     expect(tester.takeException(), isNull);
   });

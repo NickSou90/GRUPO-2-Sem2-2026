@@ -17,6 +17,7 @@ import com.grupo2_sem2_2026.medisync.exception.DatosInvalidosException;
 import com.grupo2_sem2_2026.medisync.exception.EspecialidadDuplicadaException;
 import com.grupo2_sem2_2026.medisync.exception.EspecialidadInexistenteException;
 import com.grupo2_sem2_2026.medisync.exception.FallaServicioAuthException;
+import com.grupo2_sem2_2026.medisync.exception.FallaServicioStorageException;
 import com.grupo2_sem2_2026.medisync.exception.OrdenFechaInvalidaException;
 import com.grupo2_sem2_2026.medisync.exception.OrdenInexistenteException;
 import com.grupo2_sem2_2026.medisync.exception.PacienteDuplicadoException;
@@ -26,6 +27,7 @@ import com.grupo2_sem2_2026.medisync.exception.PaseRequeridoException;
 import com.grupo2_sem2_2026.medisync.exception.PasswordActualIncorrectaException;
 import com.grupo2_sem2_2026.medisync.exception.PresentacionFueraDePlazoException;
 import com.grupo2_sem2_2026.medisync.exception.ReservaInexistenteException;
+import com.grupo2_sem2_2026.medisync.exception.ReservaNoCancelableException;
 import com.grupo2_sem2_2026.medisync.exception.ReservaNoPermitidaException;
 import com.grupo2_sem2_2026.medisync.exception.SolapamientoTurnoException;
 import com.grupo2_sem2_2026.medisync.exception.TokenExpiradoException;
@@ -41,14 +43,19 @@ import java.util.Locale;
 import java.util.Map;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
+import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
+import org.springframework.web.HttpRequestMethodNotSupportedException;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
+import org.springframework.web.multipart.MaxUploadSizeExceededException;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
 
 /**
@@ -83,6 +90,7 @@ public class GlobalExceptionHandler {
         PacienteDuplicadoException.class,
         PaseRequeridoException.class,
         PresentacionFueraDePlazoException.class,
+        ReservaNoCancelableException.class,
         ReservaNoPermitidaException.class,
         SolapamientoTurnoException.class,
         UsuarioDuplicadoException.class})
@@ -162,6 +170,38 @@ public class GlobalExceptionHandler {
             "El cuerpo de la solicitud no es un JSON válido.", request);
     }
 
+    /**
+     * 400 Solicitud inválida — parámetro de ruta o de query con un tipo que no
+     * corresponde (por ejemplo {@code /api/reservas/abc} donde se espera un id
+     * numérico). Sin este handler el catch-all lo convertía en un 500.
+     */
+    @ExceptionHandler(MethodArgumentTypeMismatchException.class)
+    public ProblemDetail parametroConTipoInvalido(MethodArgumentTypeMismatchException e,
+            HttpServletRequest request) {
+        log.warn("{}: {}", e.getClass().getSimpleName(), e.getMessage());
+        return problema(HttpStatus.BAD_REQUEST, "Solicitud inválida", slug(e.getClass()),
+            "El valor del parámetro '" + e.getName() + "' no es válido.", request);
+    }
+
+    /**
+     * 405 Método no permitido: la ruta existe pero no admite ese verbo (por
+     * ejemplo, GET sobre {@code /api/reservas}, que solo acepta POST). Sin este
+     * handler el catch-all lo convertía en un 500 con error en el log.
+     */
+    @ExceptionHandler(HttpRequestMethodNotSupportedException.class)
+    public ResponseEntity<ProblemDetail> metodoNoPermitido(HttpRequestMethodNotSupportedException e,
+            HttpServletRequest request) {
+        log.warn("{}: {}", e.getClass().getSimpleName(), e.getMessage());
+        ProblemDetail problema = problema(HttpStatus.METHOD_NOT_ALLOWED, "Método no permitido",
+            slug(e.getClass()), "El método " + e.getMethod() + " no está permitido para esta ruta.",
+            request);
+        ResponseEntity.BodyBuilder respuesta = ResponseEntity.status(HttpStatus.METHOD_NOT_ALLOWED);
+        if (e.getSupportedHttpMethods() != null) {
+            respuesta.allow(e.getSupportedHttpMethods().toArray(HttpMethod[]::new));
+        }
+        return respuesta.body(problema);
+    }
+
     /** 401 No autorizado: credenciales/token inválidos o reglas finas de acceso. */
     @ExceptionHandler({
         AccesoNoAutorizadoException.class,
@@ -188,12 +228,24 @@ public class GlobalExceptionHandler {
     }
 
     /**
-     * 502 Error en servicio externo: falló el proveedor de autenticación
-     * (Supabase) — no es un error interno del servidor (decisión del plan
+     * 413 Archivo demasiado grande: supera spring.servlet.multipart.max-file-size
+     * o max-request-size. Spring lo rechaza antes del controller; sin este
+     * handler el catch-all lo convertía en un 500.
+     */
+    @ExceptionHandler(MaxUploadSizeExceededException.class)
+    public ProblemDetail archivoDemasiadoGrande(MaxUploadSizeExceededException e, HttpServletRequest request) {
+        log.warn("{}: {}", e.getClass().getSimpleName(), e.getMessage());
+        return problema(HttpStatus.CONTENT_TOO_LARGE, "Archivo demasiado grande", slug(e.getClass()),
+            "Cada archivo puede pesar hasta 5 MB y el envío completo hasta 30 MB.", request);
+    }
+
+    /**
+     * 502 Error en servicio externo: falló un servicio de Supabase (Auth o
+     * Storage) — no es un error interno del servidor (decisión del plan
      * día 0).
      */
-    @ExceptionHandler(FallaServicioAuthException.class)
-    public ProblemDetail errorServicioExterno(FallaServicioAuthException e, HttpServletRequest request) {
+    @ExceptionHandler({FallaServicioAuthException.class, FallaServicioStorageException.class})
+    public ProblemDetail errorServicioExterno(RuntimeException e, HttpServletRequest request) {
         log.error("{}: {}", e.getClass().getSimpleName(), e.getMessage());
         return problema(HttpStatus.BAD_GATEWAY, "Error en servicio externo", e, request);
     }

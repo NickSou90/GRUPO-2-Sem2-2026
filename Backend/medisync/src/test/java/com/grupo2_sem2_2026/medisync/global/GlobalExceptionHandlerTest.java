@@ -3,6 +3,7 @@ package com.grupo2_sem2_2026.medisync.global;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -12,9 +13,7 @@ import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
-import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
-import com.grupo2_sem2_2026.medisync.service.AuthService;
 
 /**
  * Tests del manejo transversal de errores (día 0) — sin BD y en segundos
@@ -23,11 +22,7 @@ import com.grupo2_sem2_2026.medisync.service.AuthService;
  *
  * <p>{@code addFilters = false}: la cadena de seguridad de la Parte 1 no está
  * importada acá — el objeto de estos tests es el advice, no la seguridad
- * (que tiene sus propios tests en {@code config/SecurityConfigTest}). El
- * {@code @MockitoBean AuthService} existe solo porque el slice @WebMvcTest
- * de Boot 4 escanea los beans de tipo Filter (el JwtAuthFilter de la Parte 1
- * lo necesita en su constructor) — con addFilters=false ese filtro queda
- * inerte: no corre en ningún request de estos tests.</p>
+ * (que tiene sus propios tests en {@code config/SecurityConfigTest}).</p>
  */
 @WebMvcTest(controllers = HandlerTestController.class)
 @AutoConfigureMockMvc(addFilters = false)
@@ -35,9 +30,6 @@ import com.grupo2_sem2_2026.medisync.service.AuthService;
 class GlobalExceptionHandlerTest {
 
     private static final String PREFIJO_TYPE = "https://medisync.com/errors/";
-
-    @MockitoBean
-    private AuthService authService;
 
     @Autowired
     private MockMvc mockMvc;
@@ -141,5 +133,16 @@ class GlobalExceptionHandlerTest {
             .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
             .andExpect(jsonPath("$.type").value(PREFIJO_TYPE + "no-resource-found"))
             .andExpect(jsonPath("$.title").value("Recurso no encontrado"));
+    }
+
+    @Test
+    void verboNoPermitidoDa405No500() throws Exception {
+        // /api/test/validacion solo acepta POST
+        mockMvc.perform(get("/api/test/validacion"))
+            .andExpect(status().isMethodNotAllowed())
+            .andExpect(header().string("Allow", "POST"))
+            .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
+            .andExpect(jsonPath("$.type").value(PREFIJO_TYPE + "http-request-method-not-supported"))
+            .andExpect(jsonPath("$.title").value("Método no permitido"));
     }
 }

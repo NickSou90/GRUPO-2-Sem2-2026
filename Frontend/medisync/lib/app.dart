@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'data/services/sesion_actual.dart';
 import 'routing/app_router.dart';
 import 'ui/estilos/app_theme.dart';
 import 'ui/compartidas/novedades/novedades_view_model.dart';
@@ -13,12 +14,14 @@ class MediSyncApp extends StatefulWidget {
 
 class _MediSyncAppState extends State<MediSyncApp> {
   final _novedades = NovedadesViewModel();
-  late final _router = crearAppRouter(novedades: _novedades);
+  final _sesion = SesionActual();
+  late final _router = crearAppRouter(novedades: _novedades, sesion: _sesion);
 
   @override
   void dispose() {
     _router.dispose();
     _novedades.dispose();
+    _sesion.dispose();
     super.dispose();
   }
 

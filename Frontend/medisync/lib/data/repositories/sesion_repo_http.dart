@@ -1,0 +1,34 @@
+import '../services/api_client.dart';
+import '../services/api_error.dart';
+import '../../domain/models/sesion.dart';
+import 'sesion_repo.dart';
+
+/// Implementación real: POST /api/auth/login — ruta PÚBLICA
+/// (`permitAll` en WebSecurityConfig): sin header `Authorization`, sin
+/// exigir token; body con las claves EXACTAS de `LoginRequest`.
+class SesionRepoHttp implements SesionRepo {
+  // Firmas CONGELADAS (§6.3): parámetro público `api:` — un formal
+  // inicializador `this._api` no existe para named (los named no admiten
+  // identificadores privados), por eso se ignora el lint acá.
+  // ignore: prefer_initializing_formals
+  SesionRepoHttp({required ApiClient api}) : _api = api;
+
+  final ApiClient _api;
+
+  @override
+  Future<Sesion> iniciarSesion({required String correo, required String clave}) async {
+    try {
+      final respuesta = await _api.post(
+        '/api/auth/login',
+        sinToken: true,
+        cuerpo: {'email': correo, 'password': clave},
+      );
+      return Sesion.desdeJson(respuesta);
+    } on ArgumentError {
+      // SesionDTO malformado / perfil desconocido: la UI no lo ve tal cual.
+      throw const ErrorServidor('La respuesta del servidor no es una sesión válida.');
+    }
+    // Lo demás (401/403/400/409/5xx/transporte) sube tal cual como `ApiError`:
+    // el ViewModel pega su `mensajeDeBackend` al banner (§6.5, §8.3).
+  }
+}

@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:typed_data';
 
 import 'package:http/http.dart' as http;
 
@@ -19,6 +20,7 @@ import 'token_provider.dart';
 ///   `--dart-define=API_BASE_URL=...` (default `http://localhost:8080`).
 /// - Header `Authorization: Bearer <token>` en toda llamada; sin token no
 ///   se hace la llamada (lanza [ErrorSesion]).
+/// - Header `Authorization` en toda llamada autorizada; las llamadas `sinToken: true` (rutas públicas) lo omiten.
 /// - Errores `ProblemDetail` RFC 7807 con `detail` en español; se clasifican
 ///   por código de estado HTTP (ver [ApiError]).
 ///
@@ -35,17 +37,21 @@ class ApiClient {
     http.Client? cliente,
     String? baseUrl,
     Duration? timeout,
-  })  : _cliente = cliente ?? http.Client(),
-        _baseUrl = baseUrl ??
-            const String.fromEnvironment(
-              'API_BASE_URL',
-              defaultValue: 'http://localhost:8080',
-            ),
-        _timeout = timeout ?? const Duration(seconds: 10);
+  }) : _cliente = cliente ?? http.Client(),
+       _baseUrl =
+           baseUrl ??
+           const String.fromEnvironment(
+             'API_BASE_URL',
+             defaultValue: 'http://localhost:8080',
+           ),
+       _timeout = timeout ?? const Duration(seconds: 10);
 
   /// GET con query opcional; devuelve el JSON decodificado.
   /// Ej.: `get('/api/turnos', query: {'consultorioId': '2', 'tamano': '100'})`.
-  Future<Map<String, Object?>> get(String ruta, {Map<String, String>? query}) async {
+  Future<Map<String, Object?>> get(
+    String ruta, {
+    Map<String, String>? query,
+  }) async {
     final encabezados = await _headers();
     final respuesta = await _ejecutar(
       () => _cliente.get(_uri(ruta, query), headers: encabezados),
@@ -56,8 +62,36 @@ class ApiClient {
   /// POST con body JSON. [cuerpo] admite `Map`/`List` o valores primitivos,
   /// necesario para rutas que esperan JSON crudo (p. ej. el preview de
   /// suspensión espera la string `"TEMPORAL"`).
-  Future<Map<String, Object?>> post(String ruta, {Object? cuerpo}) =>
-      _enviar('POST', ruta, cuerpo);
+  /// [sinToken] SOLO rutas PÚBLICAS (p. ej. CU 1.1 login): no exige token y
+  /// no envía el header `Authorization`.
+  Future<Map<String, Object?>> post(
+    String ruta, {
+    Object? cuerpo,
+    bool sinToken = false,
+  }) =>
+      _enviar('POST', ruta, cuerpo, sinToken: sinToken);
+
+  /// POST multipart/form-data con un CSV en la parte [nombreCampo].
+  Future<Map<String, Object?>> postMultipart(
+    String ruta, {
+    required String nombreArchivo,
+    required Uint8List bytes,
+    String nombreCampo = 'archivo',
+  }) async {
+    final respuesta = await _ejecutar(() async {
+      final peticion = http.MultipartRequest('POST', _uri(ruta));
+      peticion.headers.addAll(await _headers());
+      peticion.files.add(
+        http.MultipartFile.fromBytes(
+          nombreCampo,
+          bytes,
+          filename: nombreArchivo,
+        ),
+      );
+      return http.Response.fromStream(await _cliente.send(peticion));
+    });
+    return _decodificado(respuesta);
+  }
 
   /// PATCH, mismo contrato que [post].
   Future<Map<String, Object?>> patch(String ruta, {Object? cuerpo}) =>
@@ -71,17 +105,24 @@ class ApiClient {
 
   // ----------------------------------------------------------------------
 
-  Future<Map<String, Object?>> _enviar(String metodo, String ruta, Object? cuerpo) async {
+  Future<Map<String, Object?>> _enviar(
+    String metodo,
+    String ruta,
+    Object? cuerpo, {
+    bool sinToken = false,
+  }) async {
     final respuesta = await _ejecutar(() async {
       final peticion = http.Request(metodo, _uri(ruta));
-      peticion.headers.addAll(await _headersJson());
+      peticion.headers.addAll(await _headersJson(sinToken: sinToken));
       peticion.body = jsonEncode(cuerpo);
       return http.Response.fromStream(await _cliente.send(peticion));
     });
     return _decodificado(respuesta);
   }
 
-  Future<http.Response> _ejecutar(Future<http.Response> Function() operacion) async {
+  Future<http.Response> _ejecutar(
+    Future<http.Response> Function() operacion,
+  ) async {
     try {
       return await operacion().timeout(_timeout);
     } on TimeoutException {
@@ -95,7 +136,10 @@ class ApiClient {
   }
 
   Uri _uri(String ruta, [Map<String, String>? query]) {
-    assert(ruta.startsWith('/'), 'La ruta es relativa a la base, ej. /api/turnos');
+    assert(
+      ruta.startsWith('/'),
+      'La ruta es relativa a la base, ej. /api/turnos',
+    );
     final base = Uri.parse(_baseUrl);
     return base.replace(
       path: '${base.path}$ruta',
@@ -103,7 +147,18 @@ class ApiClient {
     );
   }
 
-  Future<Map<String, String>> _headers({bool conJson = false}) async {
+  /// Con `sinToken: true` (rutas públicas, §7.1 del plan CU 1.1) envía SOLO
+  /// `Accept` (+`Content-Type` si [conJson]), sin exigir token; en el resto,
+  /// exactamente como siempre con el header `Authorization`.
+  Future<Map<String, String>> _headers({
+    bool conJson = false,
+    bool sinToken = false,
+  }) async {
+    if (sinToken) {
+      final publicos = {'Accept': 'application/json'};
+      if (conJson) publicos['Content-Type'] = 'application/json';
+      return publicos;
+    }
     final token = await tokenProvider.obtenerToken();
     if (token == null || token.trim().isEmpty) {
       throw ErrorSesion();
@@ -116,7 +171,8 @@ class ApiClient {
     return headers;
   }
 
-  Future<Map<String, String>> _headersJson() => _headers(conJson: true);
+  Future<Map<String, String>> _headersJson({bool sinToken = false}) =>
+      _headers(conJson: true, sinToken: sinToken);
 
   /// Decodifica la respuesta, o lanza el error tipado por status: el backend
   /// responde 401/403 con un reto Basic no JSON, y los controllers sin
@@ -128,7 +184,10 @@ class ApiClient {
       if (respuesta.body.isEmpty) return const {};
       final json = _intentarJson(respuesta);
       if (json == null) {
-        throw ErrorServidor('La respuesta del servidor no tiene el formato esperado.', status);
+        throw ErrorServidor(
+          'La respuesta del servidor no tiene el formato esperado.',
+          status,
+        );
       }
       return json;
     }
@@ -136,7 +195,9 @@ class ApiClient {
     final json = _intentarJson(respuesta);
     final mensaje = json == null
         ? _mensajeGenerico(status)
-        : (json['detail'] as String?) ?? (json['title'] as String?) ?? _mensajeGenerico(status);
+        : (json['detail'] as String?) ??
+              (json['title'] as String?) ??
+              _mensajeGenerico(status);
 
     if (status == 401 || status == 403) throw ErrorSesion(mensaje, status);
     if (status == 404) throw ErrorNoEncontrado(mensaje, status);
@@ -159,7 +220,7 @@ class ApiClient {
       final decodificado = jsonDecode(respuesta.body);
       if (decodificado is Map) return Map<String, Object?>.from(decodificado);
       return null;
-    }     on FormatException {
+    } on FormatException {
       return null;
     }
   }

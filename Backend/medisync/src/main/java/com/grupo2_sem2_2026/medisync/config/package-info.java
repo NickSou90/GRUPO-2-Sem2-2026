@@ -26,17 +26,20 @@
  *   con overlay del plan del día 0; confirmación final pendiente de P2
  *   (deuda). La regla fina de pertenencia de cada dato (ej. PUT de su propio
  *   perfil) es del service, no de la cadena.</li>
- *   <li><b>Principal de la autenticación:</b> el filtro usa el
+ *   <li><b>Autenticación:</b> la hace el resource server de Spring Security
+ *   dentro de la cadena, una sola vez por request: verifica el JWT de
+ *   Supabase ({@code SupabaseJwtConfig}) y {@code SesionJwtAuthenticationConverter}
+ *   arma la sesión con el perfil de la tabla {@code usuario}.</li>
+ *   <li><b>Principal de la autenticación:</b> la cadena usa el
  *   {@link com.grupo2_sem2_2026.medisync.dto.SesionDTO} completo como
  *   principal (mínimo razonable: ya contiene el {@code usuarioId} y evita
  *   que los controllers re-decodifiquen el token para leer perfil o
  *   nombre).</li>
  *   <li><b>Serialización de los errores de la cadena (RFC 7807):</b> una
- *   única vía — el helper estático
- *   {@code JwtAuthFilter.escribirProblemDetail}, reutilizado por el filtro
- *   (401), por el {@code AuthenticationEntryPoint} de la config (401 sin
- *   token en ruta protegida) y por el {@code AccessDeniedHandler} de la
- *   config (403 por rol insuficiente en la matriz de rutas). El helper usa
+ *   única vía — {@code RespuestaErrorSeguridad.escribir}, usado por el
+ *   {@code AuthenticationEntryPoint} de la config (401 sin token, con token
+ *   vencido o inválido) y por el {@code AccessDeniedHandler} de la config
+ *   (403 por rol insuficiente en la matriz de rutas). El helper usa
  *   un {@code ObjectMapper} estático de Jackson 3 (inmutable y thread-safe)
  *   construido con el {@code ProblemDetailJacksonMixin} de Spring: nunca se
  *   escribe el JSON "a mano" ni se triplica la serialización. La

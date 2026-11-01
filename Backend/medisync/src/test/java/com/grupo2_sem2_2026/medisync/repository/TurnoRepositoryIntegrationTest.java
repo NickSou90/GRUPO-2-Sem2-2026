@@ -19,7 +19,6 @@ import com.grupo2_sem2_2026.medisync.dto.SuspenderTurnoRequest;
 import com.grupo2_sem2_2026.medisync.exception.DatosInvalidosException;
 import com.grupo2_sem2_2026.medisync.exception.SolapamientoTurnoException;
 import com.grupo2_sem2_2026.medisync.exception.TurnoInexistenteException;
-import com.grupo2_sem2_2026.medisync.service.AuthService;
 import com.grupo2_sem2_2026.medisync.service.CatalogoService;
 import com.grupo2_sem2_2026.medisync.service.ReservaService;
 import com.grupo2_sem2_2026.medisync.service.TurnoService;
@@ -80,9 +79,6 @@ class TurnoRepositoryIntegrationTest {
     private ReservaService reservaService;
 
     @MockitoBean
-    private AuthService authService;
-
-    @MockitoBean
     private CatalogoService catalogoService;
 
     @Test
@@ -110,18 +106,17 @@ class TurnoRepositoryIntegrationTest {
     @Test
     void altaContraPostgresPersisteYDetectaConflictoDeConsultorioYMedico() {
         DatosPrueba datos = crearDatosPrueba();
-        when(authService.validarSesion("funcionario"))
-                .thenReturn(sesion(datos.funcionario().getId(), Perfil.FUNCIONARIO));
+        SesionDTO sesion = sesion(datos.funcionario().getId(), Perfil.FUNCIONARIO);
 
-        var creado = turnoService.darAltaTurno("funcionario", request(datos.medico(), datos.consultorio()));
+        var creado = turnoService.darAltaTurno(sesion, request(datos.medico(), datos.consultorio()));
         assertEquals(EstadoTurno.HABILITADO, creado.estado());
         assertTrue(turnoRepository.existsById(creado.id()));
 
         assertThrows(SolapamientoTurnoException.class, () -> turnoService.darAltaTurno(
-                "funcionario", request(datos.otroMedico(), datos.consultorio())
+                sesion, request(datos.otroMedico(), datos.consultorio())
         ));
         assertThrows(SolapamientoTurnoException.class, () -> turnoService.darAltaTurno(
-                "funcionario", request(datos.medico(), datos.otroConsultorio())
+                sesion, request(datos.medico(), datos.otroConsultorio())
         ));
     }
 
@@ -129,16 +124,15 @@ class TurnoRepositoryIntegrationTest {
     void confirmacionDetectaReservasCambiadasDesdePreviewYNoSuspende() {
         DatosPrueba datos = crearDatosPrueba();
         TurnoSemanal turno = guardarTurno(datos, datos.medico(), datos.consultorio());
-        when(authService.validarSesion("funcionario"))
-                .thenReturn(sesion(datos.funcionario().getId(), Perfil.FUNCIONARIO));
+        SesionDTO sesion = sesion(datos.funcionario().getId(), Perfil.FUNCIONARIO);
 
         PreviewSuspensionDTO preview = turnoService.previsualizarSuspension(
-                "funcionario", turno.getId(), TipoSuspension.TEMPORAL
+                sesion, turno.getId(), TipoSuspension.TEMPORAL
         );
         reservaRepository.saveAndFlush(reserva(datos, turno, FECHA_RESERVA));
 
         DatosInvalidosException exception = assertThrows(DatosInvalidosException.class,
-                () -> turnoService.suspenderTurno("funcionario", new SuspenderTurnoRequest(
+                () -> turnoService.suspenderTurno(sesion, new SuspenderTurnoRequest(
                         turno.getId(), TipoSuspension.TEMPORAL, preview.fechaEntradaEnVigor(),
                         preview.huellaReservasConfirmadas()
                 )));
@@ -156,15 +150,14 @@ class TurnoRepositoryIntegrationTest {
         turno.setEstadoTurno(EstadoTurno.SUSPENDIDO_TEMPORAL);
         turno.setFechaSuspension(fechaVigencia);
         turnoRepository.saveAndFlush(turno);
-        when(authService.validarSesion("paciente"))
-                .thenReturn(sesion(datos.paciente().getId(), Perfil.PACIENTE));
+        SesionDTO sesion = sesion(datos.paciente().getId(), Perfil.PACIENTE);
 
         var reserva = reservaService.reservarOrden(
-                "paciente", new ReservaRequest(turno.getId(), FECHA_RESERVA)
+                sesion, new ReservaRequest(turno.getId(), FECHA_RESERVA)
         );
         assertEquals(EstadoReserva.RESERVADO, reserva.estado());
         assertThrows(TurnoInexistenteException.class, () -> reservaService.reservarOrden(
-                "paciente", new ReservaRequest(turno.getId(), fechaVigencia)
+                sesion, new ReservaRequest(turno.getId(), fechaVigencia)
         ));
     }
 
