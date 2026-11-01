@@ -319,6 +319,36 @@ void main() {
       expect(turnos.last.id, 149);
     });
 
+    test('fixture extra (divergencia de shape para P4): respuesta SIN '
+        'totalElementos → se trata como UNA sola página (sin segundas '
+        'consultas)', () async {
+      // El doc de `_todasLasPaginas` promete: `PagedResponse` sin la clave
+      // `totalElementos` (shape parcial en discusión con P4) NO se repagina
+      // — tolerancia al shape: lo que llega en `contenido` queda como la
+      // página completa. Se cubre con contador de requests: exactamente 1.
+      var llamadasTurnos = 0;
+      final repo = repoCon(
+        MockClient((p) async {
+          if (p.url.path == '/api/consultorios') {
+            return respuesta(200, pagina([consultorioJson(1, ubicacion: 'u')]));
+          }
+          llamadasTurnos += 1;
+          // Fixture: SIN 'totalElementos' — solo 'contenido'.
+          return respuesta(200, {
+            'contenido': [turnoJson(61, dia: 'MIERCOLES', consultorioId: 1)],
+          });
+        }),
+        ahora: () => ahoraFija,
+      );
+
+      final turnos = await repo.listarTurnosHabilitados();
+
+      expect(llamadasTurnos, 1, reason: 'sin totalElementos NO se repagina');
+      expect(turnos, hasLength(1));
+      expect(turnos.single.id, 61);
+      expect(turnos.single.estado, EstadoTurno.HABILITADO);
+    });
+
     test('un consultorio fallando (500) PROPAGA el error completo: nada se '
         'consume por espacio (§7.2.4)', () async {
       final repo = repoCon(
@@ -352,11 +382,11 @@ void main() {
       () {
     test('llama una vez por cada fecha del horizonte del DíaSemana (con '
         '?fecha=), mapea horas a «HH:mm» y numera índice+1', () async {
-      final fechasPedidas = <String>[];
+      final queries = <Map<String, String>>[];
       final repo = repoCon(
         MockClient((p) async {
-          fechasPedidas.add(p.url.queryParameters['fecha']!);
-          // Desorden a propósito: el repodebe ordenar por hora.
+          queries.add(Map<String, String>.of(p.url.queryParameters));
+          // Desorden a propósito: el repo debe ordenar por hora.
           return respuesta(200, pagina([
             turnoJson(
               11,
@@ -371,13 +401,26 @@ void main() {
 
       final dias = await repo.horariosDeTurno(turnoDeAgenda());
 
-      // Lunes 26/10 + 27 días → miércoles: 28/10, 04/11, 11/11, 18/11.
-      expect(fechasPedidas, [
-        '2026-10-28',
-        '2026-11-04',
-        '2026-11-11',
-        '2026-11-18',
-      ]);
+      // Query EXACTA por CADA fecha del horizonte (§7.3): `consultorioId`
+      // obligatorio, paginación en español con `pagina/tamano/orden` (fijo,
+      // una sola página de consulta — el `tamano` ≤ 100 es la máx) y la
+      // `fecha?` del día — sin NINGÚN parámetro de más.
+      final fechasEsperadas = ['2026-10-28', '2026-11-04', '2026-11-11', '2026-11-18'];
+      for (var i = 0; i < fechasEsperadas.length; i++) {
+        expect(
+          queries[i],
+          {
+            'consultorioId': '3',
+            'fecha': fechasEsperadas[i],
+            'pagina': '0',
+            'tamano': '100',
+            'orden': 'id,asc',
+          },
+          reason: 'query del turno-11 en la llamada $i '
+              '(fecha ${fechasEsperadas[i]})',
+        );
+      }
+      expect(queries, hasLength(4)); // una llamada por fecha, nada extra
       expect(dias.map((d) => d.fecha), [
         DateTime(2026, 10, 28),
         DateTime(2026, 11, 4),
