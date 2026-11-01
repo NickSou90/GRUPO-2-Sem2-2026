@@ -460,4 +460,11 @@ abstract final class AppTheme {
     fontSize: 14.4, // 0.9rem
     color: textoSecundario,
   );
+
+  // ─── Registro móvil (plan-movil-1, M2) ───────────────────────────────────
+  // Agregados SOLO al final de la clase: no renombran ni duplican nada.
+
+  // Fondo tenue del cartel de éxito de la auth card (bootstrap
+  // `.alert-success` del mockup, F1 Registrarse).
+  static const exitoSuave = Color(0xFFD1E7DD);
 }
