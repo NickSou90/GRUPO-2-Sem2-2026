@@ -231,6 +231,7 @@ void main() {
         () => repo().confirmarReserva(
           turnoId: 99,
           fecha: DateTime(2026, 10, 28),
+          hora: '09:00',
         ),
         ErrorNoEncontrado,
       );
@@ -247,12 +248,41 @@ void main() {
         () => repo().confirmarReserva(
           turnoId: 1,
           fecha: DateTime(2026, 11, 3),
+          hora: '09:00',
         ),
         ErrorNoEncontrado,
       );
 
       expect(error.mensajeDeBackend,
           'El turno no está disponible para la fecha indicada.');
+    });
+
+    test('400 con mensaje EXACTO: hora fuera de la grilla de franjas (D-5)',
+        () async {
+      // Turno-1: grilla de 12 franjas de 15 min (09:00 … 11:45). «09:10» no
+      // es una franja del turno → 400 demo con el detail EXACTO del brief.
+      // (D-5: la hora la eligió el paciente y el backend la valida.)
+      final repoM = repo();
+      final error = await errorEsperado(
+        () => repoM.confirmarReserva(
+          turnoId: 1,
+          fecha: DateTime(2026, 11, 11),
+          hora: '09:10',
+        ),
+        ErrorDatosInvalidos,
+      );
+
+      expect(error.mensajeDeBackend,
+          'La hora indicada no corresponde a la grilla del turno.');
+      expect(error.status, 400);
+
+      // El 400 demo no registra reserva ni quema id del correlativo.
+      final rescate = await repoM.confirmarReserva(
+        turnoId: 1,
+        fecha: DateTime(2026, 11, 11),
+        hora: '09:00:00', // formato de transporte 'HH:mm:ss' es aceptado
+      );
+      expect(rescate.id, 74924);
     });
 
     test('404 con mensaje EXACTO: corte RN-06 de hoy sin tiempo de ventanilla',
@@ -266,6 +296,7 @@ void main() {
         () => repoM.confirmarReserva(
           turnoId: 1,
           fecha: DateTime(2026, 10, 28),
+          hora: '09:15', // franja n.º 2 de la grilla, ya pasada de la ventanilla
         ),
         ErrorNoEncontrado,
       );
@@ -282,6 +313,7 @@ void main() {
         () => repo().confirmarReserva(
           turnoId: 6,
           fecha: DateTime(2026, 11, 6),
+          hora: '09:00',
         ),
         ErrorConflicto,
       );
@@ -296,6 +328,7 @@ void main() {
           .confirmarReserva(
         turnoId: 6,
         fecha: DateTime(2026, 11, 6),
+        hora: '09:00',
       );
 
       expect(reserva.estado, EstadoReserva.RESERVADO);
@@ -311,6 +344,7 @@ void main() {
         () => repo().confirmarReserva(
           turnoId: 2,
           fecha: DateTime(2026, 10, 29),
+          hora: '14:00', // la franja única del turno-2
         ),
         ErrorConflicto,
       );
@@ -326,6 +360,7 @@ void main() {
       final reserva = await repoM.confirmarReserva(
         turnoId: 1,
         fecha: DateTime(2026, 11, 11),
+        hora: '09:00',
       );
 
       expect(reserva.id, 74924);
@@ -343,12 +378,14 @@ void main() {
       await repoM.confirmarReserva(
         turnoId: 1,
         fecha: DateTime(2026, 11, 11),
+        hora: '09:00',
       );
 
       final error = await errorEsperado(
         () => repoM.confirmarReserva(
           turnoId: 1,
           fecha: DateTime(2026, 11, 11),
+          hora: '09:00',
         ),
         ErrorConflicto,
       );
@@ -365,6 +402,7 @@ void main() {
       final reserva = await repo().confirmarReserva(
         turnoId: 4,
         fecha: DateTime(2026, 10, 29),
+        hora: '08:00', // franja n.º 1 del turno-4
       );
 
       expect(reserva.estado, EstadoReserva.RESERVADO);

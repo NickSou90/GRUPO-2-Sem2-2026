@@ -346,6 +346,7 @@ class ReservarOrdenViewModel extends ChangeNotifier {
       final reserva = await _repo.confirmarReserva(
         turnoId: horario.turnoId,
         fecha: horario.fecha,
+        hora: horario.horaTransporte, // D-5: 'HH:mm:ss' del horario elegido
       );
       final datosPaciente = await _repo.datosDelPaciente();
       final turno = _turnoPorId(horario.turnoId);

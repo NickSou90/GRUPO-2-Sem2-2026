@@ -54,11 +54,14 @@ class ReservaRepoFalso implements ReservaRepo {
 
   @override
   Future<Reserva> confirmarReserva(
-      {required int turnoId, required DateTime fecha}) async {
+      {required int turnoId,
+      required DateTime fecha,
+      required String hora}) async {
     llamadasConfirmar += 1;
     final error = errorAForzar;
     if (error != null) throw error;
-    return _interior.confirmarReserva(turnoId: turnoId, fecha: fecha);
+    return _interior.confirmarReserva(
+        turnoId: turnoId, fecha: fecha, hora: hora);
   }
 
   @override

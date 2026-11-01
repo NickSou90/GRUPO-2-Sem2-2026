@@ -49,6 +49,12 @@ class HorarioDisponible {
   final DateTime fecha;
   final String hora;
   final int numero;
+
+  /// La hora en el formato de transporte del contrato (D-5): `'HH:mm:ss'` —
+  /// conversión única y mecánica (D-2: la grilla viva alineada a :00/:30,
+  /// así que los segundos siempre cayeron en cero). Si algún día un backend
+  /// devuelve slots con segundos ≠ 00, se ajusta acá (un solo lugar).
+  String get horaTransporte => '$hora:00';
 }
 
 /// Fecha con sus horarios agrupados por consultorio (tarjeta del mock).

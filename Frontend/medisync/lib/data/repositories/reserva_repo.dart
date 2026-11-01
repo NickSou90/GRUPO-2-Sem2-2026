@@ -1,10 +1,13 @@
 // Fuente de datos de la reserva del paciente — CU 2.2. La FASE VISUAL la
 // implementa con ReservaRepoMock; la FASE DE LÓGICA agrega ReservaRepoHttp
-// con ApiClient SIN modificar esta interface ni pantallas/VMs. Contrato real
-// Futuro: POST /api/reservas con {turnoId, fecha} → 201 ReservaDTO (sin hora).
-// Los errores ApiError SE PROPAGAN siempre tal como salen del repo
-// (ErrorConflicto 409, ErrorNoEncontrado 404, ErrorSesion 401/403, ...): la UI
-// hace `on ApiError catch` y muestra `mensajeDeBackend` tal cual (RNF-09).
+// con ApiClient sin modificar pantallas/VMs (solo la interface se adapta al
+// contrato congelado con P3/P4, plan §6). Contrato real: POST /api/reservas
+// con {turnoId, fecha, hora} → 201 ReservaDTO (la hora la eligió el
+// paciente, D-5; el backend valida grilla + ocupación + cupo y asigna
+// numeroEnTurno). Los errores ApiError SE PROPAGAN siempre tal como salen
+// del repo (ErrorConflicto 409, ErrorNoEncontrado 404, ErrorSesion 401/403,
+// ...): la UI hace `on ApiError catch` y muestra `mensajeDeBackend` tal
+// cual (RNF-09).
 import '../../domain/models/catalogo_reserva.dart';
 import '../../domain/models/disponibilidad.dart';
 import '../../domain/models/reserva.dart';
@@ -28,11 +31,15 @@ abstract interface class ReservaRepo {
   /// la validación fina SIEMPRE la hace el backend (409/404 del POST).
   Future<List<DiaDisponible>> horariosDeTurno(TurnoReservable turno);
 
-  /// POST /api/reservas con {turnoId, fecha} — SIN hora: el backend impone
-  /// horaInicio y asigna numeroEnTurno. Devuelve el `Reserva` del 201
-  /// (ReservaDTO). Jamás silencia errores: propaga `ApiError`.
-  Future<Reserva> confirmarReserva(
-      {required int turnoId, required DateTime fecha});
+  /// POST /api/reservas con {turnoId, fecha, hora} — la hora la eligió el
+  /// paciente (D-5, congelada con P3/P4): viaja 'HH:mm:ss' y el backend
+  /// valida grilla + ocupación + cupo y asigna numeroEnTurno. Devuelve el
+  /// `Reserva` del 201 (ReservaDTO). Jamás silencia errores: propaga `ApiError`.
+  Future<Reserva> confirmarReserva({
+    required int turnoId,
+    required DateTime fecha,
+    required String hora, // 'HH:mm:ss' — venir de HorarioDisponible.horaTransporte
+  });
 
   /// Datos del paciente para el ticket; provisorio hasta que exista sesión
   /// real (CU 1.1). Demo en la fase visual; HTTP devuelve null por ahora.

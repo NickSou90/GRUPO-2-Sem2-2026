@@ -19,8 +19,11 @@ import 'reserva_repo.dart';
 ///
 /// Regla de la demo: la agenda visible replica la presentación del mock-up;
 /// la validación fina del POST es la del backend (mural 409/404). Por eso el
-/// `confirmarReserva` demo REVALIDA cupo/duplicado/corte aunque el slot se
-/// viera libre — mismo rol que el POST real.
+/// `confirmarReserva` demo REVALIDA la grilla de la hora (400, detail EXACTO
+/// del brief), el corte RN-06, el cupo y el duplicado aunque el slot se
+/// viera libre — mismo rol que el POST real. Sin validación espejo adicional
+/// (la agenda demo quita los slots ocupados: «hora ya ocupada» no puede
+/// ocurrir).
 class ReservaRepoMock implements ReservaRepo {
   /// [ahora] reloj inyectable (imprescindible para tests con «hoy» fijo).
   /// [datos] semilla inyectable para variantes de test (pases, suspensiones);
@@ -140,6 +143,7 @@ class ReservaRepoMock implements ReservaRepo {
   Future<Reserva> confirmarReserva({
     required int turnoId,
     required DateTime fecha,
+    required String hora,
   }) async {
     final ahora = _ahora();
     final hoy = _soloFecha(ahora);
@@ -166,21 +170,34 @@ class ReservaRepoMock implements ReservaRepo {
       );
     }
 
+    // 2) La hora elegida DEBE caer en la grilla de franjas del turno (D-2:
+    //    franjas equidistantes entre horaInicio y horaFin, excluye el fin).
+    //    Fuera de la grilla → 400 con el detail EXACTO del brief. Acepta
+    //    ambos formatos ('HH:mm' y 'HH:mm:ss' con segundos :00, D-5).
+    final horaElegida = _horaDe(_minutosDe(hora)); // normalizada a 'HH:mm'
+    if (!_grillaDeTurno(turno).contains(horaElegida)) {
+      throw const ErrorDatosInvalidos(
+        'La hora indicada no corresponde a la grilla del turno.',
+        400,
+      );
+    }
+
     final enFecha = _reservasEn(turno.id, f);
     final capacidad = turno.capacidadMaxima;
-    final numero = enFecha.length + 1; // correlativo turno+fecha del backend
+    final numero = enFecha.length + 1; // correlativo turno+fecha (D-5: el
+    // backend asigna el numeroEnTurno; la hora NO la impone el turno).
 
-    // Corte RN-06 de HOY: si el slot correlativo queda a menos de 15 minutos
-    // ya no queda tiempo para ventanilla → 404 con su mensaje EXACTO.
-    if (f.isAtSameMomentAs(hoy) && capacidad != null && capacidad > 0) {
-      final horaAsignada = _minutosDe(_horaDeFranja(turno, numero));
+    // Corte RN-06 de HOY: la franja de la hora ELEGIDA a menos de 15 minutos
+    // ya no da tiempo de ventanilla → 404 con su mensaje EXACTO. (Con D-5 el
+    // paciente elige la hora; la franja correlativa perdió sentido.)
+    if (f.isAtSameMomentAs(hoy)) {
       final horaLimite = ahora.add(_margenVentanilla);
       final franja = DateTime(
         f.year,
         f.month,
         f.day,
-        horaAsignada ~/ 60,
-        horaAsignada % 60,
+        _minutosDe(horaElegida) ~/ 60,
+        _minutosDe(horaElegida) % 60,
       );
       if (franja.isBefore(horaLimite)) {
         throw const ErrorNoEncontrado(
@@ -226,14 +243,15 @@ class ReservaRepoMock implements ReservaRepo {
       );
     }
 
-    // 5) Éxito: agrega la reserva demo (id autoincremental) y devuelve el
-    //    `Reserva` del 201 (el ViewModel navega con ella).
+    // 5) Éxito: agrega la reserva demo (id autoincremental) con la hora
+    //    ELEGIDA por el paciente (D-5 — antes viajaba la franja correlativa)
+    //    y devuelve el `Reserva` del 201 (el ViewModel navega con ella).
     final reserva = ReservaDemo(
       id: _siguienteId++,
       turnoId: turno.id,
       pacienteId: _datos.idPaciente,
       fecha: f,
-      hora: _horaDeFranja(turno, numero),
+      hora: horaElegida,
       numero: numero,
     );
     _reservas.add(reserva);
@@ -275,17 +293,22 @@ class ReservaRepoMock implements ReservaRepo {
             reserva,
       ];
 
-  /// Hora «HH:mm» del slot con el número dado (franja del mock).
-  static String _horaDeFranja(TurnoReservable turno, int numero) {
+  /// Grilla de horas 'HH:mm' de las franjas del turno (D-2): franjas
+  /// equidistantes en cantidad `capacidadMaxima` entre horaInicio y horaFin
+  /// (excluye el fin) — el mismo cálculo de la agenda.
+  static List<String> _grillaDeTurno(TurnoReservable turno) {
     final inicioMinutos = _minutosDe(turno.horaInicio);
     final finMinutos = _minutosDe(turno.horaFin);
     final capacidad = turno.capacidadMaxima;
     if (capacidad == null || capacidad <= 0 || finMinutos <= inicioMinutos) {
-      return turno.horaInicioCorta;
+      return [turno.horaInicioCorta];
     }
-    final minuto =
-        inicioMinutos + ((numero - 1) * (finMinutos - inicioMinutos)) ~/ capacidad;
-    return _horaDe(minuto);
+    return [
+      for (var n = 0; n < capacidad; n++)
+        _horaDe(
+          inicioMinutos + (n * (finMinutos - inicioMinutos)) ~/ capacidad,
+        ),
+    ];
   }
 
   static int _minutosDe(String hora) {

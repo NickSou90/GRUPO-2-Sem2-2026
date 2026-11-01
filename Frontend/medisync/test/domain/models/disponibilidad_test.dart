@@ -92,6 +92,29 @@ void main() {
       expect(horario.hora, '09:00');
       expect(horario.numero, 4);
     });
+
+    test('horaTransporte traduce «HH:mm» del mock a «HH:mm:ss» del contrato '
+        '(D-5/D-2: grilla con segundos en 00)', () {
+      final horario = HorarioDisponible(
+        turnoId: 1,
+        fecha: miercoles,
+        hora: '09:00',
+        numero: 1,
+      );
+
+      expect(horario.horaTransporte, '09:00:00');
+
+      // Slot a la media hora (la otra alineación de la grilla D-2).
+      expect(
+        HorarioDisponible(
+          turnoId: 1,
+          fecha: miercoles,
+          hora: '10:30',
+          numero: 4,
+        ).horaTransporte,
+        '10:30:00',
+      );
+    });
   });
 
   group('DiaDisponible + GrupoHorarios', () {
