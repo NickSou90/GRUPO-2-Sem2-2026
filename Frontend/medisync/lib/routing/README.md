@@ -54,6 +54,19 @@ El bloque de acceso temporal del inicio público permite explorar los roles sin
 autenticación. La configuración actual no verifica una sesión ni permisos por
 rol.
 
+### Inicio de sesión desde el landing
+
+El acceso de inicio de sesión no es una pantalla registrada en el router. Desde
+el landing, `InicioView` abre el formulario como un pop-up mediante
+`mostrarIniciarSesion(context, {required sesion, repositorio})`, siguiendo el
+mismo patrón de diálogo que el registro. El helper muestra un `Dialog`
+transparente con una `Tarjeta` y un botón ✕ para cerrarlo. `InicioView` recibe la
+sesión como parámetro opcional y la pasa al pop-up; `repositorio` permite
+inyectar una implementación alternativa cuando hace falta.
+
+Como el formulario no tiene una ruta propia, una URL directa que no esté
+registrada se atiende con `errorBuilder`.
+
 ## Escenario 1: completar las tres secciones de paciente
 
 El objetivo de este ejemplo es tener:
