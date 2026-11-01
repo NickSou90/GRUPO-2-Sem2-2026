@@ -7,6 +7,7 @@ import 'package:medisync/ui/estilos/app_theme.dart';
 import 'package:medisync/ui/funcionario/componentes/navbar_funcionario.dart';
 import 'package:medisync/ui/medico/componentes/navbar_medico.dart';
 import 'package:medisync/ui/medico/registrar_consulta_medica/registrar_consulta_medica_view.dart';
+import 'package:medisync/ui/paciente/movil/historia_clinica/historia_clinica_movil_view.dart';
 import 'package:medisync/ui/paciente/movil/shell_paciente_movil.dart';
 
 void main() {
@@ -110,8 +111,16 @@ void main() {
           router.routeInformationProvider.value.uri.path,
           destino.path,
         );
-        // Las pantallas de estas áreas siguen provisionales (plan 1–3).
-        expect(find.byType(PaginaProvisional), findsOneWidget);
+        // Reservar y Novedades siguen provisionales (planes 1–2). La de
+        // Historia ya es la pantalla del plan móvil 3 (RF-12/RF-13).
+        expect(
+          find.byType(
+            destino == RutaApp.pacienteHistoriaClinica
+                ? HistoriaClinicaMovilView
+                : PaginaProvisional,
+          ),
+          findsOneWidget,
+        );
         expect(find.text('Página no encontrada'), findsNothing);
         expect(tester.takeException(), isNull);
       }
