@@ -15,8 +15,8 @@
 import 'package:flutter/material.dart';
 
 import '../../../data/repositories/reserva_repo.dart';
-import '../../../data/repositories/datos_demo_reserva.dart';
 import '../../../data/services/api_error.dart';
+import '../../../domain/models/catalogo_reserva.dart';
 import '../../../domain/models/disponibilidad.dart';
 import '../../../domain/models/reserva.dart';
 import '../../../domain/models/turno.dart';

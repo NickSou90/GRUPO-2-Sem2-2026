@@ -15,43 +15,15 @@
 //      la segunda del mismo turno+fecha dispara el 409 de duplicado.
 //   4. Corte RN-06: las franjas de HOY a menos de 15 minutos no se ofrecen
 //      y confirmarlas tras el corte responde 404 («ventanilla»).
+import '../../domain/models/catalogo_reserva.dart';
 import '../../domain/models/disponibilidad.dart';
 import '../../domain/models/reserva.dart';
 import '../../domain/models/turno.dart';
 
-// ---------------------------------------------------------------------------
-// Catálogo (§6.4 del plan) — lo expone el mock (si la fase de lógica lo
-// necesita como modelo compartido, se mueve a domain/models sin cetear nada).
-// ---------------------------------------------------------------------------
-
-/// Especialidad con flag de pase (`EspecialidadDTO.requierePase`).
-class ReferenciaEspecialidad {
-  const ReferenciaEspecialidad({
-    required this.id,
-    required this.nombre,
-    required this.requierePase,
-  });
-  final int id;
-  final String nombre;
-  final bool requierePase;
-}
-
-/// Consultorio con nombre de presentación («Consultorio N» o ubicación).
-class ReferenciaConsultorio {
-  const ReferenciaConsultorio({required this.id, required this.nombre});
-  final int id;
-  final String nombre;
-}
-
-/// Catálogo para el dropdown y la resolución de nombres del mock-up V2.
-class CatalogoReserva {
-  const CatalogoReserva({
-    required this.especialidades,
-    required this.consultorios,
-  });
-  final List<ReferenciaEspecialidad> especialidades;
-  final List<ReferenciaConsultorio> consultorios;
-}
+// Compat transitorio (§M1 del plan de fase lógica): las clases del catálogo
+// mudaron a `lib/domain/models/catalogo_reserva.dart`; se re-exportan para no
+// romper usos pendientes de actualizar su import.
+export '../../domain/models/catalogo_reserva.dart';
 
 // ---------------------------------------------------------------------------
 // Reservas demo (fechas resueltas contra el reloj del mock)

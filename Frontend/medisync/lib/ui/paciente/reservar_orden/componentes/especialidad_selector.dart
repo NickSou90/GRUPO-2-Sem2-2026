@@ -4,7 +4,7 @@
 // especialidad»). Se deshabilita mientras la cascada calcula la agenda.
 import 'package:flutter/material.dart';
 
-import '../../../../data/repositories/datos_demo_reserva.dart';
+import '../../../../domain/models/catalogo_reserva.dart';
 import '../../../componentes/campo_selector.dart';
 
 class SelectorEspecialidad extends StatelessWidget {

@@ -5,9 +5,9 @@
 // Los errores ApiError SE PROPAGAN siempre tal como salen del repo
 // (ErrorConflicto 409, ErrorNoEncontrado 404, ErrorSesion 401/403, ...): la UI
 // hace `on ApiError catch` y muestra `mensajeDeBackend` tal cual (RNF-09).
+import '../../domain/models/catalogo_reserva.dart';
 import '../../domain/models/disponibilidad.dart';
 import '../../domain/models/reserva.dart';
-import 'datos_demo_reserva.dart';
 
 abstract interface class ReservaRepo {
   /// Catálogo para la pantalla: especialidades (nombre + requierePase) y

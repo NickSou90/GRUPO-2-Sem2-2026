@@ -2,6 +2,8 @@ import '../../domain/models/turno.dart';
 import '../../domain/models/disponibilidad.dart';
 import '../../domain/models/reserva.dart';
 import '../services/api_error.dart';
+// El catálogo (CatalogoReserva/Referencia*) llega por el export de compat de
+// `datos_demo_reserva.dart` (§M1); este import es el mismo que trae la semilla.
 import 'datos_demo_reserva.dart';
 import 'reserva_repo.dart';
 
