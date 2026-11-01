@@ -124,8 +124,9 @@ void main() {
       expect(find.byType(Image), findsOneWidget);
       expect(find.text('Bienvenido'), findsOneWidget);
       expect(find.text('Ingresa tus datos para iniciar sesión'), findsOneWidget);
-      expect(find.text('Acceso rápido de prueba:'), findsOneWidget);
-      expect(find.byType(ActionChip), findsNWidgets(4));
+      // CU 1.1 M3 upstream: los accesos rápidos (chips) se retiraron de la
+      // vista (0d9e18b); el login móvil del Plan Móvil 1 tendrá su propio
+      // componente demo. Solo quedan los campos + links + botón.
       expect(find.byType(TextFormField), findsNWidgets(2));
       expect(find.text('Email'), findsOneWidget);
       expect(find.text('Contraseña'), findsOneWidget);
@@ -154,31 +155,8 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
-    testWidgets('chip rellena el formulario y esconde la alerta', (tester) async {
-      await _pumpEnDialogo(
-        tester,
-        repositorio: _SesionRepoFalso(
-          error: const ErrorSesion('El correo o la contraseña son incorrectos.', 401),
-        ),
-      );
-
-      // Primero provoca la alerta del demo (401).
-      await tester.enterText(find.byType(TextFormField).first, 'error@prueba.com');
-      await tester.enterText(find.byType(TextFormField).at(1), 'clave-incorrecta');
-      await tester.ensureVisible(find.text('Iniciar Sesión'));
-      await tester.tap(find.text('Iniciar Sesión'));
-      await tester.pumpAndSettle();
-      expect(find.byType(BannerErrorSesion), findsOneWidget);
-
-      // Presionar un chip rellena los campos y esconde la alerta (mock-up).
-      await tester.tap(find.text('Paciente'));
-      await tester.pumpAndSettle();
-      expect(find.byType(BannerErrorSesion), findsNothing);
-      final campos = tester.widgetList<TextField>(find.byType(TextField));
-      expect(campos.first.controller!.text, 'paciente@medisync.com');
-      expect(campos.last.controller!.text, '123');
-      expect(tester.takeException(), isNull);
-    });
+    // (Los accesos rápidos demo se retiraron de la vista web — 0d9e18b;
+    // «escribir esconde la alerta» queda cubierto por el test siguiente.)
 
     testWidgets('banner demo 401 con mensaje exacto, campos preservados y re-habilitado',
         (tester) async {
@@ -269,12 +247,13 @@ void main() {
         expect(find.byType(Dialog), findsOneWidget);
         expect(find.text('Bienvenido'), findsOneWidget);
 
-        // Chip del mock-up rellena el formulario (demo: medico@medisync.com/123).
-        final chip = find.text('Médico');
-        await tester.ensureVisible(chip);
-        await tester.tap(chip);
-        final campos = tester.widgetList<TextField>(find.byType(TextField));
-        expect(campos.first.controller!.text, 'medico@medisync.com');
+        // La demo deriva el perfil del PREFIJO del correo (repo demo):
+        // medico@… → Perfil.MEDICO (los chips ya no existen en la web).
+        await tester.enterText(
+          find.byType(TextFormField).first,
+          'medico@medisync.com',
+        );
+        await tester.enterText(find.byType(TextFormField).at(1), '123');
 
         await tester.ensureVisible(find.text('Iniciar Sesión'));
         await tester.tap(find.text('Iniciar Sesión'));

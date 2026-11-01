@@ -232,7 +232,10 @@ class _InicioPacienteMovilViewState extends State<InicioPacienteMovilView> {
               titulo: 'Cerrar sesión',
               descripcion: 'Volvé a la pantalla de acceso',
               icono: Icons.logout,
-              onTap: () => context.goNamed(RutaApp.iniciarSesion.name),
+              // Landing pública, donde abre el pop-up de login (CU 1.1 M3
+              // upstream); cuando exista la vista MÓVIL de login (plan
+              // Móvil 1, M3) acá va `iniciar-sesion` móvil.
+              onTap: () => context.goNamed(RutaApp.inicio.name),
             ),
           ],
         ),

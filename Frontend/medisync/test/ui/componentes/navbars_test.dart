@@ -300,9 +300,8 @@ void main() {
     ) async {
       await tester.binding.setSurfaceSize(Size(ancho, 800));
       addTearDown(() => tester.binding.setSurfaceSize(null));
-      // Flujo WEB: arranca en el portal público; el default móvil (iniciar
-      // sesión directo) se cubre en widget_test / app_router_test.
-      final router = crearAppRouter(ubicacionInicial: RutaApp.inicio.path);
+      // El default (web y móvil) abre la landing pública; el pop-up corre ahí.
+      final router = crearAppRouter();
       addTearDown(router.dispose);
       await tester.pumpWidget(
         MaterialApp.router(theme: AppTheme.claro, routerConfig: router),
@@ -331,8 +330,13 @@ void main() {
       expect(find.text('Ingresá un correo válido.'), findsOneWidget);
       expect(find.text('Ingresá una contraseña.'), findsOneWidget);
 
-      // Un chip del mock-up rellena los campos sin cerrar el pop-up.
-      await tester.tap(find.text('Paciente'));
+      // Rellenar los campos no cierra el pop-up (el demo define el perfil
+      // por el prefijo del correo; los chips ya no existen — 0d9e18b).
+      await tester.enterText(
+        find.byType(TextField).first,
+        'paciente@medisync.com',
+      );
+      await tester.enterText(find.byType(TextField).last, '123');
       await tester.pumpAndSettle();
       final campos = tester.widgetList<TextField>(find.byType(TextField));
       expect(campos.first.controller!.text, 'paciente@medisync.com');
@@ -341,7 +345,7 @@ void main() {
       expect(find.text('Bienvenido'), findsOneWidget);
 
       // ✕ cierra el pop-up y vuelve a la landing (a 320px puede requerir
-      // scroll: la tarjeta creció con los chips y los errores de validación).
+      // scroll: la tarjeta creció con los errores de validación).
       await tester.ensureVisible(find.byTooltip('Cerrar'));
       await tester.tap(find.byTooltip('Cerrar'));
       await tester.pumpAndSettle();

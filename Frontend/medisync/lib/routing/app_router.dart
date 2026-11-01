@@ -10,15 +10,17 @@ import 'rutas_roles.dart';
 
 /// Ubicación inicial cuando el app no recibe una explícita.
 ///
-/// En móvil la app abre directamente en el inicio de sesión (CU 1.1) y
-/// redirige por perfil detrás del éxito; en web mantiene el portal público
-/// con «Iniciar sesión / Registrarse».
+/// El upstream (CU 1.1 M3) convirtió el inicio de sesión web en pop-up de
+/// `InicioView`: la ruta `/iniciar-sesion` ya no existe en el router. Mientras
+/// el Plan Móvil 1 (M3) no cree la vista/ruta de login MÓVIL, ambas
+/// plataformas arrancan en el portal público.
 ///
-/// Helper testeable: el runtime lo llama con la constante [esClienteMovil]
-/// (host de tests → móvil); los tests pasan el booleano para cubrir ambos
-/// caminos, igual que `seleccionarShellPaciente` (plan Móvil 0, M3).
+/// Helper testeable: el runtime lo llama con la constante [esClienteMovil];
+/// los tests pasan el booleano para cubrir ambos caminos, igual que
+/// `seleccionarShellPaciente` (plan Móvil 0, M3). Cuando la vista móvil de
+/// login exista, mobile pasa a `RutaApp.iniciarSesion.path`.
 String ubicacionInicialPorPlataforma({required bool clienteMovil}) =>
-    clienteMovil ? RutaApp.iniciarSesion.path : RutaApp.inicio.path;
+    RutaApp.inicio.path;
 
 /// Construye el router del app.
 ///
