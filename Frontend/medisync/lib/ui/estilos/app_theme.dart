@@ -460,4 +460,19 @@ abstract final class AppTheme {
     fontSize: 14.4, // 0.9rem
     color: textoSecundario,
   );
+
+  // ─── Tokens de la confirmación de reserva (plan-movil-2, M4) ────────────
+  // Agregados SOLO al final de la clase: no renombran ni duplican nada.
+
+  // Fondo tenue del check verde y del badge «Confirmada»
+  // (--medisync-success-bg del mockup, .icon-success-circle).
+  static const exitoSuave = Color(0xFFEDF8F0);
+
+  // Título «¡Reserva Confirmada!» (.confirmacion-titulo, 1.375rem w700).
+  static const tituloConfirmacionMovil = TextStyle(
+    fontSize: 22.0, // 1.375rem
+    fontWeight: FontWeight.w700,
+    color: texto,
+    letterSpacing: -0.44, // -0.02em del mockup
+  );
 }
