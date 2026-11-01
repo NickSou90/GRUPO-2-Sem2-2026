@@ -91,9 +91,10 @@ GoRouter _portalRouter({
       builder: (_, _) => const Text('Vista Novedades (provisional)'),
     ),
     GoRoute(
-      path: RutaApp.inicio.path,
-      name: RutaApp.inicio.name,
-      builder: (_, _) => const Text('Vista Iniciar sesión'),
+      // M3 (plan móvil 1): el tile "Cerrar sesión" va al LOGIN MOVIL.
+      path: RutaApp.iniciarSesion.path,
+      name: RutaApp.iniciarSesion.name,
+      builder: (_, _) => const Text('Vista Iniciar sesión móvil'),
     ),
   ],
 );
@@ -283,10 +284,13 @@ void main() {
       await tester.ensureVisible(find.text('Cerrar sesión'));
       await tester.tap(find.text('Cerrar sesión'));
       await tester.pumpAndSettle();
+      // M3 (plan móvil 1): el tile llega al login móvil (el cierre real con
+      // limpiar SesionActual queda pendiente para la conexión, plan 4).
       expect(
         router.routeInformationProvider.value.uri.path,
-        RutaApp.inicio.path,
+        RutaApp.iniciarSesion.path,
       );
+      expect(find.text('Vista Iniciar sesión móvil'), findsOneWidget);
       expect(tester.takeException(), isNull);
     },
   );

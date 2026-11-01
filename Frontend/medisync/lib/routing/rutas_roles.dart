@@ -34,6 +34,7 @@ import '../ui/paciente/movil/inicio/inicio_paciente_movil_view.dart';
 import '../ui/paciente/movil/plataforma_cliente.dart';
 import '../ui/paciente/movil/shell_paciente_movil.dart';
 import '../data/repositories/datos_demo_paciente.dart';
+import '../domain/models/sesion.dart';
 import 'ruta_app.dart';
 
 ShellRoute crearRutasAdmin(NovedadesViewModel novedades) => ShellRoute(
@@ -174,7 +175,39 @@ Widget vistaInicioPaciente({
     ? InicioPacienteMovilView(novedades: novedades)
     : InicioPacienteView(novedades: novedades);
 
-ShellRoute crearRutasPaciente(NovedadesViewModel novedades) => ShellRoute(
+/// §2.5 del plan móvil 1 (M3): guard del portal del paciente.
+///
+/// Función PURA y testeable (los tests pueden fijar `clienteMovil` contra
+/// la constante `esClienteMovil`, igual que `seleccionarShellPaciente`).
+/// Cómo queda el behavior:
+///   * sin [sesion] (todo moder/demo, tests y las rutas sin sesión real) →
+///     SIN guard: el shell queda abierto (fijado por
+///     `rutas_paciente_movil_test`; el guard exige sesión REAL).
+///   * cliente MÓVIL con `SesionActual` vacía → redirige a `/iniciar-sesion`
+///     (permite iniciar sesión-demo de nuevo después de un logout; el login
+///     está FUERA del shell y el guard no lo alcanza).
+///   * cliente MÓVIL con sesión de otro perfil → `/` (portal público del
+///     upstream; el guard móvil no bota shells que no son del paciente y la
+///     WEB guarda 0 cambios: no llega sesión al shell y entonces nunca activa).
+String? guardPortalPaciente({
+  required SesionActual? sesion,
+  bool clienteMovil = esClienteMovil,
+}) {
+  if (!clienteMovil || sesion == null) return null; // modo demo/test
+  final sesionIniciada = sesion.sesion;
+  if (sesionIniciada == null) return RutaApp.iniciarSesion.path;
+  if (sesionIniciada.perfil != Perfil.PACIENTE) return RutaApp.inicio.path;
+  return null;
+}
+
+ShellRoute crearRutasPaciente(
+  NovedadesViewModel novedades, {
+  /// §2.5 (M3): sesión del app; si viene (app real móvil) activa el guard
+  /// del portal: sin sesión → login móvil, otro perfil → portal público.
+  /// `null` (tests/demo) → nunca redirige, modo demo como siempre.
+  SesionActual? sesion,
+}) => ShellRoute(
+  redirect: (context, state) => guardPortalPaciente(sesion: sesion),
   builder: (context, state, nav) {
     final destino = _destinoPaciente(state);
     return seleccionarShellPaciente(

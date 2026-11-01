@@ -4,29 +4,33 @@ import 'package:go_router/go_router.dart';
 import '../data/services/sesion_actual.dart';
 import '../ui/compartidas/inicio/inicio_view.dart';
 import '../ui/compartidas/novedades/novedades_view_model.dart';
+import '../ui/paciente/movil/iniciar_sesion/iniciar_sesion_movil_view.dart';
 import '../ui/paciente/movil/plataforma_cliente.dart';
+import '../ui/paciente/movil/registrarse/registrarse_movil_view.dart';
 import 'ruta_app.dart';
 import 'rutas_roles.dart';
 
 /// Ubicación inicial cuando el app no recibe una explícita.
 ///
-/// El upstream (CU 1.1 M3) convirtió el inicio de sesión web en pop-up de
-/// `InicioView`: la ruta `/iniciar-sesion` ya no existe en el router. Mientras
-/// el Plan Móvil 1 (M3) no cree la vista/ruta de login MÓVIL, ambas
-/// plataformas arrancan en el portal público.
+/// - MÓVIL (plan móvil 1, M3): arranca en el login propio
+///   `RutaApp.iniciarSesion.path`.
+/// - WEB: el upstream (CU 1.1 M3) convirtió el inicio de sesión web en
+///   pop-up de `InicioView`, así la web sigue abriendo el portal público
+///   (`/`) sin registro de rutas de login (0 cambios web).
 ///
 /// Helper testeable: el runtime lo llama con la constante [esClienteMovil];
 /// los tests pasan el booleano para cubrir ambos caminos, igual que
-/// `seleccionarShellPaciente` (plan Móvil 0, M3). Cuando la vista móvil de
-/// login exista, mobile pasa a `RutaApp.iniciarSesion.path`.
+/// `seleccionarShellPaciente` (plan Móvil 0, M3).
 String ubicacionInicialPorPlataforma({required bool clienteMovil}) =>
-    RutaApp.inicio.path;
+    clienteMovil ? RutaApp.iniciarSesion.path : RutaApp.inicio.path;
 
 /// Construye el router del app.
 ///
 /// [sesion] (§7.5 del plan CU 1.1) es la sesión del app entregada a
-/// `InicioView`; el inicio de sesión abre un pop-up vía
-/// `mostrarIniciarSesion` (no es una ruta).
+/// `InicioView` (la web abre el login como pop-up vía `mostrarIniciarSesion`,
+/// no es una ruta), a las pantallas de login/registro propias del MÓVIL con
+/// el MISMO wiring (repo HTTP + guardado en `SesionActual`, M3) y al guard
+/// del portal (`crearRutasPaciente`, §2.5 del plan móvil).
 GoRouter crearAppRouter({
   String? ubicacionInicial,
   NovedadesViewModel? novedades,
@@ -43,7 +47,28 @@ GoRouter crearAppRouter({
         builder: (context, state) =>
             InicioView(novedades: modeloNovedades, sesion: sesion),
       ),
-      crearRutasPaciente(modeloNovedades),
+      // Rutas de auth SOLO del cliente móvil (plan móvil 1, M3): la web hace
+      // login/registro como pop-up de InicioView y NO registra GoRoute.
+      if (esClienteMovil) ...[
+        GoRoute(
+          path: RutaApp.iniciarSesion.path,
+          name: RutaApp.iniciarSesion.name,
+          builder: (context, state) =>
+              IniciarSesionMovilView(sesion: sesion),
+        ),
+        GoRoute(
+          path: RutaApp.registrarse.path,
+          name: RutaApp.registrarse.name,
+          builder: (context, state) => RegistrarseMovilView(
+            // Link "Iniciá sesión" de la tarjeta de registro móvil: aterriza
+            // en el login móvil (que en modo app real alterna demo/HTTP §7.5).
+            alPedirIniciarSesion: () =>
+                context.goNamed(RutaApp.iniciarSesion.name),
+            sesionActual: sesion,
+          ),
+        ),
+      ],
+      crearRutasPaciente(modeloNovedades, sesion: sesion),
       crearRutasMedico(modeloNovedades),
       crearRutasFuncionario(modeloNovedades, sesion),
       crearRutasAdmin(modeloNovedades),

@@ -7,7 +7,6 @@ import 'package:medisync/routing/ruta_app.dart';
 import 'package:medisync/ui/administrador/componentes_admin/navbar_admin.dart';
 import 'package:medisync/ui/medico/componentes/navbar_medico.dart';
 import 'package:medisync/ui/funcionario/componentes/navbar_funcionario.dart';
-import 'package:medisync/ui/paciente/movil/componentes/barra_navegacion_inferior.dart';
 import 'package:medisync/ui/paciente/movil/shell_paciente_movil.dart';
 
 const _destinos = [
@@ -30,29 +29,29 @@ const _destinos = [
 
 void main() {
   for (final ancho in [320.0, 1280.0]) {
-    // M3/M5: en host (kIsWeb == false) el shell del paciente es el MÓVIL;
-    // el shell de escritorio con NavbarPaciente se prueba en
-    // ruta/paciente_movil_test vía el helper del selector (movil: false).
-    testWidgets('El paciente corre el shell móvil en $ancho', (tester) async {
+    // M3 (plan móvil 1): MediSyncApp pasa su `SesionActual` al router; si
+    // está vacía, el guard del portal (§2.5) manda el deep-link `/paciente`
+    // al login móvil. El shell móvil del portal SIN guard (modo demo, sin
+    // sesión real pasada) queda fijado por rutas_paciente_movil_test.
+    testWidgets('Deep-link /paciente sin sesión conduce al login en $ancho', (
+      tester,
+    ) async {
       await tester.binding.setSurfaceSize(Size(ancho, 800));
       addTearDown(() => tester.binding.setSurfaceSize(null));
       await tester.pumpWidget(const MediSyncApp());
       await tester.pumpAndSettle();
 
-      GoRouter.of(
-        tester.element(find.byType(Scaffold).first),
-      ).goNamed(RutaApp.paciente.name);
-      await tester.pumpAndSettle();
-      expect(find.byType(ShellPacienteMovil), findsOneWidget);
-      expect(find.byType(BarraNavegacionInferior), findsOneWidget);
-      expect(find.text('¿Qué necesitás hacer?'), findsOneWidget);
       final router = GoRouter.of(
-        tester.element(find.text('¿Qué necesitás hacer?')),
+        tester.element(find.byType(Scaffold).first),
       );
+      router.goNamed(RutaApp.paciente.name);
+      await tester.pumpAndSettle();
       expect(
         router.routeInformationProvider.value.uri.path,
-        RutaApp.paciente.path,
+        RutaApp.iniciarSesion.path,
       );
+      expect(find.text('Bienvenido'), findsOneWidget);
+      expect(find.byType(ShellPacienteMovil), findsNothing);
       expect(tester.takeException(), isNull);
     });
   }
@@ -126,24 +125,26 @@ expect(find.text('Página no encontrada'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
-  group('Ubicación inicial por plataforma (plan Móvil 0 → ajuste upstream CU 1.1 M3)', () {
-    test('Ambas plataformas arrancan en el portal público', () {
-      // El upstream volvió el login web al pop-up de InicioView y retiró la
-      // ruta /iniciar-sesion; hasta que el Plan Móvil 1 (M3) cree la vista
-      // móvil de login, el default es inicio.
-      expect(ubicacionInicialPorPlataforma(clienteMovil: true), '/');
+  group('Ubicación inicial por plataforma (plan Móvil 0 → M3 plan Móvil 1)', () {
+    test('Móvil abre el login propio; la web el portal público', () {
+      // M3: móvil → login móvil (`/iniciar-sesion`); la web mantiene el
+      // upstream (login = pop-up de InicioView, sin ruta).
+      expect(ubicacionInicialPorPlataforma(clienteMovil: true), '/iniciar-sesion');
       expect(ubicacionInicialPorPlataforma(clienteMovil: false), '/');
     });
 
-    testWidgets('El router por defecto (sin ubicación) abre inicio', (tester) async {
+    testWidgets('El router por defecto (sin ubicación) abre el login móvil', (
+      tester,
+    ) async {
       final router = crearAppRouter();
       addTearDown(router.dispose);
       await tester.pumpWidget(MaterialApp.router(routerConfig: router));
       await tester.pumpAndSettle();
       expect(
         router.routeInformationProvider.value.uri.path,
-        RutaApp.inicio.path,
+        RutaApp.iniciarSesion.path,
       );
+      expect(find.text('Bienvenido'), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
 
@@ -155,6 +156,22 @@ expect(find.text('Página no encontrada'), findsOneWidget);
       await tester.pumpWidget(MaterialApp.router(routerConfig: router));
       await tester.pumpAndSettle();
       expect(router.routeInformationProvider.value.uri.path, '/');
+      expect(find.text('No hay novedades institucionales disponibles.'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('El móvil también puede arrancar explícito en el portal público', (
+      tester,
+    ) async {
+      // La ubicación explícita gana sobre el default (contrato del plan 0);
+      // el guard del portal (§2.5) solo actúa sobre el shell del paciente,
+      // la landing pública no pide sesión.
+      final router = crearAppRouter(ubicacionInicial: RutaApp.inicio.path);
+      addTearDown(router.dispose);
+      await tester.pumpWidget(MaterialApp.router(routerConfig: router));
+      await tester.pumpAndSettle();
+      expect(router.routeInformationProvider.value.uri.path, '/');
+      expect(find.text('No hay novedades institucionales disponibles.'), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
   });

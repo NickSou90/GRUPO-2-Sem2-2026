@@ -1,6 +1,18 @@
 enum RutaApp {
   inicio('/'),
 
+  /// Ruta SOLO del cliente móvil (plan móvil 1, M3): la pantalla de login
+  /// móvil completa. La WEB hace el inicio de sesión como pop-up de
+  /// `InicioView` (upstream CU 1.1 M3) y NO registra GoRoute para esta
+  /// pantalla: el router solo la crea si `esClienteMovil`.
+  iniciarSesion('/iniciar-sesion'),
+
+  /// Ruta SOLO del cliente móvil (plan móvil 1, M3): la pantalla móvil
+  /// completa de "Registrarse". En la WEB el registro es un diálogo
+  /// (`mostrarRegistro` bajo el pop-up de login) y no existe como ruta:
+  /// el router solo la crea si `esClienteMovil`.
+  registrarse('/registrarse'),
+
   //paciente
   paciente('/paciente'),
   pacienteReservarOrden('/paciente/reservar-orden'),

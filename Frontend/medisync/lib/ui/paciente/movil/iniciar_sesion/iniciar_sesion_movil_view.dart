@@ -1,0 +1,288 @@
+import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
+
+import '../../../../data/repositories/sesion_repo.dart';
+import '../../../../data/repositories/sesion_repo_demo.dart';
+import '../../../../data/repositories/sesion_repo_http.dart';
+import '../../../../data/services/api_client.dart';
+import '../../../../data/services/sesion_actual.dart';
+import '../../../../domain/models/sesion.dart';
+import '../../../../routing/ruta_app.dart';
+import '../../../compartidas/iniciar_sesion/componentes/banner_error_sesion.dart';
+import '../../../compartidas/iniciar_sesion/iniciar_sesion_view.dart'
+    show rutaInicioDePerfil;
+import '../../../compartidas/iniciar_sesion/iniciar_sesion_view_model.dart';
+import '../../../estilos/app_theme.dart';
+import '../componentes/tarjeta_auth_movil.dart';
+import 'componentes/acceso_rapido_demo.dart';
+import 'textos_iniciar_sesion_movil.dart';
+
+/// CU 1.1 móvil (plan móvil 1, M3) — pantalla "Iniciar sesión" móvil:
+/// auth card de 414px (`TarjetaAuthMovil`, misma condición que el registro
+/// móvil, F1/F2) SIN tab bar, con el `IniciarSesionViewModel` de la web.
+///
+/// LÓGICA: REUSA el `IniciarSesionViewModel` completo de la web (§5 del
+/// plan: solo cambia la presentación, no la lógica) y sus validadores del
+/// web view (`iniciar_sesion_view.dart`), portados acá. La redirección por
+/// perfil es `rutaInicioDePerfil` (single source en carpeta compartida,
+/// §8.2: PACIENTE aterriza en el portal del plan móvil 0).
+///
+/// Wiring (igual al pop-up web Upstream §7.5): [sesion] no-null → repo real
+/// `SesionRepoHttp` (token vía `TokenProviderSesion`) y al éxito guarda la
+/// sesión en `SesionActual` antes de redirigir; [sesion] null → repo demo
+/// (`SesionRepoDemo`) y NO guarda. [repositorio] queda para fakes de test.
+class IniciarSesionMovilView extends StatefulWidget {
+  const IniciarSesionMovilView({super.key, this.sesion, this.repositorio});
+
+  /// Sesión del app (§7.5): guardada tras el login; `null` en tests/demos
+  /// aislados (la vista usa SOLO el repo inyectado/demo).
+  final SesionActual? sesion;
+
+  /// Inyección para tests (fakes/demora 0); default según [sesion].
+  final SesionRepo? repositorio;
+
+  @override
+  State<IniciarSesionMovilView> createState() => _IniciarSesionMovilViewState();
+}
+
+class _IniciarSesionMovilViewState extends State<IniciarSesionMovilView> {
+  final _formKey = GlobalKey<FormState>();
+  final _correoController = TextEditingController();
+  final _claveController = TextEditingController();
+  late final IniciarSesionViewModel _modelo;
+
+  /// §8.2: refleja la sesión ya redirigida para no navegar dos veces.
+  Sesion? _sesionReflejada;
+
+  // Port 1:1 de los validadores del web view (mismos strings de
+  // `TextosIniciarSesion`).
+  static final RegExp _patronCorreo = RegExp(r'^[^\s@]+@[^\s@]+\.[^\s@]+$');
+
+  @override
+  void initState() {
+    super.initState();
+    _modelo = IniciarSesionViewModel(
+      repositorio: widget.repositorio ??
+          (widget.sesion != null
+              ? SesionRepoHttp(
+                  api: ApiClient(tokenProvider: TokenProviderSesion(widget.sesion!)),
+                )
+              : const SesionRepoDemo()),
+    );
+    _modelo.addListener(_alCambiarModelo);
+  }
+
+  @override
+  void dispose() {
+    _modelo.removeListener(_alCambiarModelo);
+    _modelo.dispose();
+    _correoController.dispose();
+    _claveController.dispose();
+    super.dispose();
+  }
+
+  void _alCambiarModelo() {
+    final sesion = _modelo.sesion;
+    if (sesion == null || identical(sesion, _sesionReflejada)) return;
+    _sesionReflejada = sesion;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      // §8.2/§7.5, en este orden: ① se GUARDA la sesión del app (si la app
+      // la inyectó; `null` en tests aislados) y ② se redirige por el perfil.
+      widget.sesion?.guardar(sesion);
+      context.goNamed(rutaInicioDePerfil(sesion.perfil).name);
+    });
+  }
+
+  void _enviar() {
+    FocusScope.of(context).unfocus();
+    if (_formKey.currentState!.validate()) {
+      _modelo.ingresar(correo: _correoController.text, clave: _claveController.text);
+    }
+  }
+
+  String? _validarCorreo(String? valor) {
+    final correo = valor?.trim() ?? '';
+    return _patronCorreo.hasMatch(correo)
+        ? null
+        : TextosIniciarSesionMovil.validacionCorreo;
+  }
+
+  String? _validarClave(String? valor) {
+    return valor == null || valor.isEmpty
+        ? TextosIniciarSesionMovil.validacionClave
+        : null;
+  }
+
+  /// Los chips rellenan los 2 campos y esconden la alerta (script.js del
+  /// mock: `alertError.classList.add('d-none')` al elegir rol).
+  void _llenarDesdeChip(AccesoRapidoItem acceso) {
+    _correoController.text = acceso.correo;
+    _claveController.text = acceso.clave;
+    _modelo.descartarBanner();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: AppTheme.fondo,
+      resizeToAvoidBottomInset: true,
+      body: SafeArea(
+        child: Center(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.symmetric(
+              horizontal: AppTheme.espacioMd,
+              vertical: AppTheme.espacioLg,
+            ),
+            child: ListenableBuilder(
+              listenable: _modelo,
+              builder: (context, _) => TarjetaAuthMovil(
+                titulo: TextosIniciarSesionMovil.titulo,
+                subtitulo: TextosIniciarSesionMovil.subtitulo,
+                child: Form(
+                  key: _formKey,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      if (_modelo.banner case final banner?)
+                        Padding(
+                          padding: const EdgeInsets.only(bottom: AppTheme.espacioMd),
+                          child: BannerErrorSesion(mensaje: banner),
+                        ),
+                      _campoEtiqueta(TextosIniciarSesionMovil.etiquetaCorreo),
+                      _campoCorreo(),
+                      _campoEtiqueta(TextosIniciarSesionMovil.etiquetaClave),
+                      _campoContrasenia(),
+                      _botonIniciarSesion(),
+                      _linkCrearCuenta(),
+                      Padding(
+                        padding: const EdgeInsets.only(top: AppTheme.espacioMd),
+                        child: ChipsAccesoRapido(
+                          accesos: accesosRapidoDemo,
+                          onSeleccionar: _llenarDesdeChip,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// Etiqueta en bloque del mock (`<label class="form-label">`).
+  Widget _campoEtiqueta(String texto) => Padding(
+    padding: const EdgeInsets.only(bottom: AppTheme.espacioSm),
+    child: Text(texto, style: AppTheme.etiquetaCampo),
+  );
+
+  Widget _campoCorreo() => TextFormField(
+    key: const ValueKey('campo-correo-login-movil'),
+    controller: _correoController,
+    keyboardType: TextInputType.emailAddress,
+    textInputAction: TextInputAction.next,
+    onChanged: (_) => _modelo.descartarBanner(),
+    autofillHints: const [AutofillHints.email],
+    decoration: const _DecoracionCampo(
+      placeholder: TextosIniciarSesionMovil.placeholderCorreo,
+    ),
+    validator: _validarCorreo,
+  );
+
+  Widget _campoContrasenia() => TextFormField(
+    key: const ValueKey('campo-contrasenia-login-movil'),
+    controller: _claveController,
+    obscureText: true,
+    textInputAction: TextInputAction.done,
+    onChanged: (_) => _modelo.descartarBanner(),
+    autofillHints: const [AutofillHints.password],
+    decoration: const _DecoracionCampo(
+      placeholder: TextosIniciarSesionMovil.placeholderContrasenia,
+    ),
+    validator: _validarClave,
+    onFieldSubmitted: (_) => _enviar(),
+  );
+
+  /// Botón primario a ancho completo (48px, mock `.btn-primary.w-100`) con
+  /// el spinner del estado `ingresando` del VM.
+  Widget _botonIniciarSesion() => Padding(
+    padding: const EdgeInsets.fromLTRB(0, AppTheme.espacioMd, 0, AppTheme.espacioSm),
+    child: ListenableBuilder(
+      listenable: _modelo,
+      builder: (context, _) => FilledButton(
+        key: const ValueKey('boton-iniciar-sesion-movil'),
+        onPressed: _modelo.ingresando ? null : _enviar,
+        child: SizedBox(
+          height: AppTheme.altoTapMinimo - AppTheme.espacioMd,
+          child: _modelo.ingresando
+              ? const _CargandoIngreso()
+              : const Text(
+                  TextosIniciarSesionMovil.botonIniciarSesion,
+                  style: AppTheme.textoBoton,
+                ),
+        ),
+      ),
+    ),
+  );
+
+  /// Pie: "¿Primera vez? **Crear cuenta**" → `/registrarse`. `Wrap` para que
+  /// en 320px fluya sin overflow.
+  Widget _linkCrearCuenta() => Padding(
+    padding: const EdgeInsets.only(top: AppTheme.espacioSm),
+    child: Wrap(
+      alignment: WrapAlignment.center,
+      children: [
+        Text(
+          TextosIniciarSesionMovil.preguntaRegistro,
+          style: AppTheme.textoAyudaCampo,
+        ),
+        const SizedBox(width: AppTheme.espacioXs),
+        InkWell(
+          key: const ValueKey('link-crear-cuenta-movil'),
+          borderRadius: BorderRadius.circular(AppTheme.radioCampo),
+          onTap: () => context.goNamed(RutaApp.registrarse.name),
+          child: const Padding(
+            padding: EdgeInsets.symmetric(horizontal: AppTheme.espacioXs),
+            child: Text(
+              TextosIniciarSesionMovil.linkCrearCuenta,
+              style: AppTheme.textoEnlacePrimarioMovil,
+            ),
+          ),
+        ),
+      ],
+    ),
+  );
+}
+
+/// Decoración de los campos: placeholder del mock + objetivo táctil de 48px
+/// (`InputDecoration.constraints`). Bordes/colores ya viven en
+/// `inputDecorationTheme` de `AppTheme.claro` (nada hardcodeado acá).
+class _DecoracionCampo extends InputDecoration {
+  const _DecoracionCampo({required String placeholder})
+    : super(
+        hintText: placeholder,
+        constraints: const BoxConstraints(
+          minHeight: AppTheme.altoTapMinimo,
+        ),
+      );
+}
+
+/// Spinner del estado `ingresando` dentro del botón.
+class _CargandoIngreso extends StatelessWidget {
+  const _CargandoIngreso();
+
+  @override
+  Widget build(BuildContext context) {
+    return const Center(
+      child: SizedBox(
+        width: 20,
+        height: 20,
+        child: CircularProgressIndicator(strokeWidth: 2.4),
+      ),
+    );
+  }
+}
