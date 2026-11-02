@@ -141,7 +141,7 @@ class CatalogoServiceTest {
         esp.setRequierePase(true);
 
         Page<Especialidad> paginaRetornada = new PageImpl<>(List.of(esp), pageable, 1);
-        when(especialidadRepository.buscar(eq("Cardio"), eq(true), any(Pageable.class)))
+        when(especialidadRepository.findAll(any(Specification.class), any(Pageable.class)))
                 .thenReturn(paginaRetornada);
 
         Page<EspecialidadDTO> resultado = catalogoService.listarEspecialidades(filtro, pageable);
@@ -360,7 +360,9 @@ class CatalogoServiceTest {
     @Test
     void listaEspecialidadesConSuIndicadorDePaseSinExigirPerfilAdministrador() {
         Especialidad especialidad = especialidad();
-        when(especialidadRepository.buscar(null, null, Pageable.unpaged(Sort.by(Sort.Direction.ASC, "nombre"))))
+        when(especialidadRepository.findAll(any(Specification.class), eq(Pageable.unpaged(
+                Sort.by(Sort.Direction.ASC, "nombre")
+        ))))
                 .thenReturn(new PageImpl<>(List.of(especialidad)));
 
         var response = catalogoService.listarEspecialidades(
@@ -384,4 +386,3 @@ class CatalogoServiceTest {
         return new SesionDTO("token", null, "1", null, null, Perfil.ADMINISTRADOR);
     }
 }
-

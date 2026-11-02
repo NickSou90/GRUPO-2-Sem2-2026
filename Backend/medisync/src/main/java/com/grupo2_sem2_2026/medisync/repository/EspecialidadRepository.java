@@ -8,6 +8,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 
 import java.util.Optional;
 
@@ -15,7 +16,8 @@ import java.util.Optional;
  * Acceso a datos de la Especialidad (tabla especialidad).
  * Método a método se completa en la pasada de firmas.
  */
-public interface EspecialidadRepository extends JpaRepository<Especialidad, Long> {
+public interface EspecialidadRepository extends JpaRepository<Especialidad, Long>,
+        JpaSpecificationExecutor<Especialidad> {
 
     /**
      * QUERY method day-0 (JPA derive). Consumen: CU 3.1 (P2), CU 4.1 (P3),
@@ -29,21 +31,4 @@ public interface EspecialidadRepository extends JpaRepository<Especialidad, Long
     @Query("select e from Especialidad e where e.id = :especialidadId")
     Optional<Especialidad> bloquearPorId(@Param("especialidadId") Long especialidadId);
 
-    /** Los parámetros nulos llevan cast: PostgreSQL no infiere su tipo y fallaría con lower(bytea). */
-    @Query("""
-            select e
-            from Especialidad e
-            where lower(e.nombre) like lower(concat('%', coalesce(:nombre, ''), '%'))
-              and e.requierePase = coalesce(:requierePase, e.requierePase)
-            """)
-    // Sin «(:nombre is null or ...)»: con un parámetro null Hibernate lo ata
-    // como bytea y PostgreSQL falla con «function lower(bytea) does not
-    // exist» (spring-data-jpa #3928). COALESCE con un literal/columna de la
-    // otra rama le da tipo al parámetro; con null el predicado es siempre
-    // verdadero (requiere_pase es NOT NULL), así el filtro vacío no filtra.
-    Page<Especialidad> buscar(
-            @Param("nombre") String nombre,
-            @Param("requierePase") Boolean requierePase,
-            Pageable pageable
-    );
 }
