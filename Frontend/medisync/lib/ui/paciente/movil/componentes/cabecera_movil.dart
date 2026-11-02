@@ -43,49 +43,58 @@ class CabeceraMovil extends StatelessWidget {
           AppTheme.espacioMd,
           AppTheme.paddingCabeceraVertical,
         ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Image.asset(
-                  'assets/images/medisync_logo.png',
-                  key: const ValueKey('medisync-logo'),
-                  width: AppTheme.tamanoLogoMovil,
-                  height: AppTheme.tamanoLogoMovil,
-                  fit: BoxFit.contain,
-                  semanticLabel: 'Logo de mediSync',
-                ),
-                const SizedBox(width: AppTheme.espacioSm),
-                const Text('mediSync', style: AppTheme.textoMarcaMovil),
-              ],
-            ),
-            if (eyebrow != null)
-              Padding(
-                padding: const EdgeInsets.only(
-                  top: AppTheme.separacionEyebrowCabecera,
-                ),
-                child: Text(
-                  eyebrow!.toUpperCase(),
-                  style: AppTheme.textoEyebrowMovil,
-                ),
+        child: SizedBox(
+          // `double.infinity` en el cross axis: con constraints "sueltas"
+          // (SafeArea/Padding del shell) un Column contrae su ancho al del
+          // hijo más ancho y la franja de la cabecera no llega a los bordes.
+          width: double.infinity,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Image.asset(
+                    'assets/images/medisync_logo.png',
+                    key: const ValueKey('medisync-logo'),
+                    width: AppTheme.tamanoLogoMovil,
+                    height: AppTheme.tamanoLogoMovil,
+                    fit: BoxFit.contain,
+                    semanticLabel: 'Logo de mediSync',
+                  ),
+                  const SizedBox(width: AppTheme.espacioSm),
+                  const Text('mediSync', style: AppTheme.textoMarcaMovil),
+                ],
               ),
-            if (saludo != null) Text(saludo!, style: AppTheme.saludoMovil),
-            if (titulo != null)
-              Padding(
-                padding: const EdgeInsets.only(top: AppTheme.espacioSm),
-                child: Text(titulo!, style: AppTheme.tituloPaginaMovil),
-              ),
-            if (subtitulo != null)
-              Padding(
-                padding: const EdgeInsets.only(
-                  top: AppTheme.separacionSubtituloCabecera,
+              if (eyebrow != null)
+                Padding(
+                  padding: const EdgeInsets.only(
+                    top: AppTheme.separacionEyebrowCabecera,
+                  ),
+                  child: Text(
+                    eyebrow!.toUpperCase(),
+                    style: AppTheme.textoEyebrowMovil,
+                  ),
                 ),
-                child: Text(subtitulo!, style: AppTheme.subtituloCabeceraMovil),
-              ),
-          ],
+              if (saludo != null) Text(saludo!, style: AppTheme.saludoMovil),
+              if (titulo != null)
+                Padding(
+                  padding: const EdgeInsets.only(top: AppTheme.espacioSm),
+                  child: Text(titulo!, style: AppTheme.tituloPaginaMovil),
+                ),
+              if (subtitulo != null)
+                Padding(
+                  padding: const EdgeInsets.only(
+                    top: AppTheme.separacionSubtituloCabecera,
+                  ),
+                  child: Text(
+                    subtitulo!,
+                    style: AppTheme.subtituloCabeceraMovil,
+                  ),
+                ),
+            ],
+          ),
         ),
       ),
     );

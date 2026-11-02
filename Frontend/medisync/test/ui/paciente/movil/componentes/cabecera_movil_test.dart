@@ -4,6 +4,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:medisync/ui/estilos/app_theme.dart';
 import 'package:medisync/ui/paciente/movil/componentes/cabecera_movil.dart';
 
+/// Ancho estrecho de móvil (320px) para verificar responsividad.
+const anchoEstrecho = 320.0;
+
 void main() {
   for (final ancho in [320.0, 430.0]) {
     testWidgets('CabeceraMovil muestra marca y slots en $ancho', (
@@ -58,5 +61,29 @@ void main() {
     expect(find.text('mediSync'), findsOneWidget);
     expect(find.text('PORTAL DEL PACIENTE'), findsNothing);
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('CabeceraMovil ocupa todo el ancho disponible', (tester) async {
+    // Con constraints sueltas (SafeArea/Padding del shell) el Column de la
+    // cabecera contraía su ancho al hijo más ancho: la franja y el saludo
+    // no alcanzaban el borde de la pantalla.
+    await tester.binding.setSurfaceSize(Size(anchoEstrecho, 600));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.claro,
+        home: Scaffold(
+          body: SafeArea(
+            child: CabeceraMovil(
+              eyebrow: 'Portal del paciente',
+              saludo: 'Hola, Romina',
+            ),
+          ),
+        ),
+      ),
+    );
+    final franja = tester.getRect(find.byType(DecoratedBox).first);
+    expect(franja.width, anchoEstrecho);
+    expect(franja.left, 0);
   });
 }
