@@ -1,8 +1,12 @@
 package com.grupo2_sem2_2026.medisync.repository;
 
 import com.grupo2_sem2_2026.medisync.model.Consulta;
+import com.grupo2_sem2_2026.medisync.model.Especialidad;
+import com.grupo2_sem2_2026.medisync.model.EstadoReserva;
+import com.grupo2_sem2_2026.medisync.model.Notificacion;
 import com.grupo2_sem2_2026.medisync.model.Perfil;
 import com.grupo2_sem2_2026.medisync.model.ReservaOrden;
+import com.grupo2_sem2_2026.medisync.model.TurnoSemanal;
 import org.hibernate.Hibernate;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -69,6 +73,12 @@ class PostgresIntegrationTest {
     private ConsultaRepository consultaRepository;
     @Autowired
     private UsuarioRepository usuarioRepository;
+    @Autowired
+    private TurnoRepository turnoRepository;
+    @Autowired
+    private NotificacionRepository notificacionRepository;
+    @Autowired
+    private EspecialidadRepository especialidadRepository;
 
     private long pacienteA;
     private long pacienteB;
@@ -263,6 +273,75 @@ class PostgresIntegrationTest {
         assertTrue(consultaRepository.buscarDetalle(-1L).isEmpty());
     }
 
+    // ---------------------------------------------------------------- RF-18
+
+    @Test
+    void turnosDelMedicoFiltranPorReservasDeLaFechaOdeTodasLasFechas() {
+        long lunes = turno("LUNES");
+        long miercoles = turno("MIERCOLES");
+        long medico = jdbc.queryForObject("select id_medico from turno_semanal where id = ?", Long.class, lunes);
+
+        // sin fecha: el lunes tiene 3 activas (r02, r09, reservaDeB) y el miércoles 1; r16 está cancelada
+        assertEquals(List.of(lunes), turnosDelMedico(medico, 2, null, null));
+        assertEquals(List.of(miercoles), turnosDelMedico(medico, null, 1, null));
+        assertEquals(List.of(lunes, miercoles), turnosDelMedico(medico, null, null, null));
+        assertEquals(3L, reservaRepository.contarReservasDelTurno(lunes, null));
+
+        // con fecha: solo cuenta ese día
+        assertEquals(List.of(), turnosDelMedico(medico, 2, null, NOV_09));
+        assertEquals(List.of(lunes), turnosDelMedico(medico, 1, 1, NOV_09));
+        assertEquals(1L, reservaRepository.contarReservasDelTurno(lunes, NOV_09));
+
+        // la cancelada no cuenta
+        assertEquals(List.of(), turnosDelMedico(medico, 1, null, NOV_16));
+        assertEquals(0L, reservaRepository.contarReservasDelTurno(lunes, NOV_16));
+    }
+
+    @Test
+    void especialidadesSeFiltranPorNombreSinDistinguirMayusculasEIndicanElPase() {
+        Page<Especialidad> encontradas = especialidadRepository.buscar("CARDIO", null, PageRequest.of(0, 10));
+
+        assertEquals(1, encontradas.getTotalElements());
+        assertEquals("Cardiología", encontradas.getContent().get(0).getNombre());
+        assertTrue(encontradas.getContent().get(0).isRequierePase());
+        assertFalse(especialidadRepository.buscar("general", null, PageRequest.of(0, 10))
+                .getContent().get(0).isRequierePase());
+    }
+
+    // ---------------------------------------------------------------- RF-35
+
+    @Test
+    void recordatorioTomaReservasActivasDePacientesActivosSinAvisoPrevio() {
+        List<Long> sinFiltrar = idsSinRecordatorio(NOV_02, NOV_16);
+        // r16 está cancelada: no entra
+        assertEquals(List.of(r02, reservaDeB, r04, r09), sinFiltrar);
+
+        // la fecha acota la búsqueda
+        assertEquals(List.of(r04), idsSinRecordatorio(NOV_04, NOV_04));
+
+        // con recordatorio ya enviado sale; un aviso de consulta (sin reserva) no cuenta
+        jdbc.update("insert into notificacion (mensaje, id_paciente, id_reserva) values ('Recordatorio', ?, ?)", pacienteA, r04);
+        jdbc.update("insert into notificacion (mensaje, id_paciente, id_consulta) values ('Consulta', ?, ?)", pacienteA, consultaR09);
+        assertEquals(List.of(r02, reservaDeB, r09), idsSinRecordatorio(NOV_02, NOV_16));
+        assertTrue(notificacionRepository.existsByReservaId(r04));
+        assertFalse(notificacionRepository.existsByReservaId(r09));
+
+        // un paciente dado de baja no recibe recordatorios
+        jdbc.update("update usuario set activo = false where id = ?", pacienteB);
+        assertEquals(List.of(r02, r09), idsSinRecordatorio(NOV_02, NOV_16));
+    }
+
+    @Test
+    void notificacionesDelPacienteSalenDeLaMasRecienteALaMasAnteriorYSinLasAjenas() {
+        jdbc.update("insert into notificacion (mensaje, id_paciente, id_reserva, fecha_envio) values ('Vieja', ?, ?, now() - interval '1 day')", pacienteA, r02);
+        jdbc.update("insert into notificacion (mensaje, id_paciente, id_reserva, fecha_envio) values ('Nueva', ?, ?, now())", pacienteA, r04);
+        jdbc.update("insert into notificacion (mensaje, id_paciente, id_reserva) values ('Ajena', ?, ?)", pacienteB, reservaDeB);
+
+        assertEquals(List.of("Nueva", "Vieja"), notificacionRepository
+                .findByPacienteIdOrderByFechaEnvioDescIdDesc(pacienteA, PageRequest.of(0, 10))
+                .map(Notificacion::getMensaje).getContent());
+    }
+
     // ------------------------------------------------- número de orden (V4)
 
     @Test
@@ -366,6 +445,16 @@ class PostgresIntegrationTest {
                         pacienteA, especialidadId, desde, hasta,
                         PageRequest.of(0, 50, orden(direccion, "reserva.fecha", "reserva.hora", "id")))
                 .map(Consulta::getId).getContent();
+    }
+
+    private List<Long> turnosDelMedico(long medico, Integer minimo, Integer maximo, LocalDate fecha) {
+        return turnoRepository.buscarPorMedico(medico, minimo, maximo, fecha, EstadoReserva.CANCELADO,
+                        PageRequest.of(0, 50, Sort.by("id")))
+                .map(TurnoSemanal::getId).getContent();
+    }
+
+    private List<Long> idsSinRecordatorio(LocalDate desde, LocalDate hasta) {
+        return reservaRepository.buscarSinRecordatorio(desde, hasta).stream().map(ReservaOrden::getId).toList();
     }
 
     private static List<Long> ids(Page<ReservaOrden> pagina) {

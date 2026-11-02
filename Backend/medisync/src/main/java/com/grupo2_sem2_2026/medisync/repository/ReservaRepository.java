@@ -116,6 +116,26 @@ public interface ReservaRepository
             @Param("pacienteId") Long pacienteId
     );
 
+    /**
+     * RF-35: reservas no canceladas de pacientes activos entre dos fechas, sin recordatorio.
+     * La hora exacta la filtra el servicio, en la zona horaria de la institución.
+     */
+    @Query("""
+            select r
+            from ReservaOrden r
+            where r.fecha between :desde and :hasta
+              and r.estado <> com.grupo2_sem2_2026.medisync.model.EstadoReserva.CANCELADO
+              and r.paciente.activo = true
+              and not exists (select 1 from Notificacion n where n.reserva = r)
+            order by r.fecha, r.hora, r.id
+            """)
+    List<ReservaOrden> buscarSinRecordatorio(@Param("desde") LocalDate desde, @Param("hasta") LocalDate hasta);
+
+    /** RF-35: serializa el recordatorio para que dos instancias no lo envíen dos veces. */
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select r from ReservaOrden r where r.id = :reservaId")
+    Optional<ReservaOrden> bloquearReservaParaRecordatorio(@Param("reservaId") Long reservaId);
+
     /** CU 4.3: serializa emisiones simultáneas de la misma orden. */
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select r from ReservaOrden r where r.id = :reservaId")
@@ -177,6 +197,19 @@ public interface ReservaRepository
             order by r.hora, r.numero
             """)
     List<ReservaOrden> buscarActivasPorTurnoYFecha(
+            @Param("turnoId") Long turnoId,
+            @Param("fecha") LocalDate fecha
+    );
+
+    /** RF-18: reservas activas del turno en una fecha; sin fecha, las de todas las fechas. */
+    @Query("""
+            select count(r)
+            from ReservaOrden r
+            where r.turno.id = :turnoId
+              and r.estado <> com.grupo2_sem2_2026.medisync.model.EstadoReserva.CANCELADO
+              and r.fecha = coalesce(:fecha, r.fecha)
+            """)
+    long contarReservasDelTurno(
             @Param("turnoId") Long turnoId,
             @Param("fecha") LocalDate fecha
     );

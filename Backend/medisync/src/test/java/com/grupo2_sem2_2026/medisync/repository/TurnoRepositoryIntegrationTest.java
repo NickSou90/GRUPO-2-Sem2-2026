@@ -107,7 +107,7 @@ class TurnoRepositoryIntegrationTest {
                 -1L, DiaSemana.LUNES, LocalTime.MIN, LocalTime.MAX, -1L
         ).isEmpty());
         assertTrue(turnoRepository.buscarPorMedico(
-                -1L, null, null, EstadoReserva.CANCELADO, pagina
+                -1L, null, null, null, EstadoReserva.CANCELADO, pagina
         ).isEmpty());
     }
 

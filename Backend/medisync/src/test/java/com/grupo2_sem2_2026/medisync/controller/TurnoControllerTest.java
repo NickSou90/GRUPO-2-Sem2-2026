@@ -1,6 +1,7 @@
 package com.grupo2_sem2_2026.medisync.controller;
 
 import com.grupo2_sem2_2026.medisync.dto.DatosFormularioAltaDTO;
+import com.grupo2_sem2_2026.medisync.dto.FiltroTurnosMedico;
 import com.grupo2_sem2_2026.medisync.dto.PreviewSuspensionDTO;
 import com.grupo2_sem2_2026.medisync.dto.ReservaDeTurnoDTO;
 import com.grupo2_sem2_2026.medisync.dto.SesionDTO;
@@ -126,6 +127,43 @@ class TurnoControllerTest {
                         .param("fecha", "02/11/2026")
                         .with(authentication(AUTENTICACION)))
                 .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void turnosDelMedicoDevuelvenLaCantidadDeReservasYPasanElFiltro() throws Exception {
+        LocalDate fecha = LocalDate.of(2026, 11, 2);
+        TurnoDTO base = turno(51L, EstadoTurno.HABILITADO);
+        when(turnoService.listarTurnosDelMedico(eq(MEDICO), eq(new FiltroTurnosMedico(2, 5)), eq(fecha), any()))
+                .thenReturn(new PageImpl<>(List.of(new TurnoDTO(
+                        base.id(), base.diaSemana(), base.horaInicio(), base.horaFin(), base.medicoId(),
+                        base.especialidadId(), base.consultorioId(), base.capacidadMaxima(), base.estado(),
+                        base.horasDisponibles(), 3L))));
+
+        mockMvc.perform(get("/api/turnos/mios")
+                        .param("minimoReservas", "2")
+                        .param("maximoReservas", "5")
+                        .param("fecha", "2026-11-02")
+                        .with(authentication(AUTENTICACION_MEDICO)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.contenido[0].id").value(51))
+                .andExpect(jsonPath("$.contenido[0].cantidadReservas").value(3));
+    }
+
+    @Test
+    void laCantidadDeReservasNoViajaFueraDelListadoDelMedico() throws Exception {
+        when(turnoService.listarTurnosPorConsultorio(any(), eq(2L), any(), any()))
+                .thenReturn(new PageImpl<>(List.of(turno(51L, EstadoTurno.HABILITADO))));
+
+        mockMvc.perform(get("/api/turnos").param("consultorioId", "2")
+                        .with(authentication(AUTENTICACION)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.contenido[0].cantidadReservas").doesNotExist());
+    }
+
+    @Test
+    void turnosDelMedicoSonSoloParaElPerfilMedico() throws Exception {
+        mockMvc.perform(get("/api/turnos/mios").with(authentication(AUTENTICACION)))
+                .andExpect(status().isForbidden());
     }
 
     @Test

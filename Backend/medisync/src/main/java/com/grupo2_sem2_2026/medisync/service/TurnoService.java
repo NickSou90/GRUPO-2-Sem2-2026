@@ -259,7 +259,10 @@ public class TurnoService {
                 .map(turno -> aTurnoDTO(turno, fecha == null ? fechaDeReferencia(turno) : fecha));
     }
 
-    /** RF-18 — turnos y filtros de reservas del médico autenticado. */
+    /**
+     * RF-18 — turnos del médico autenticado con su cantidad de reservas no canceladas. Con
+     * {@code fecha}, el filtro y la cantidad miran ese día; sin ella, todas las fechas.
+     */
     @Transactional(readOnly = true)
     public Page<TurnoDTO> listarTurnosDelMedico(SesionDTO sesion, FiltroTurnosMedico filtro,
                                                 LocalDate fecha, Pageable pageable) {
@@ -270,9 +273,13 @@ public class TurnoService {
                 medicoId,
                 filtro == null ? null : filtro.minimoReservas(),
                 filtro == null ? null : filtro.maximoReservas(),
+                fecha,
                 EstadoReserva.CANCELADO,
                 pageable
-        ).map(turno -> aTurnoDTO(turno, fecha == null ? fechaDeReferencia(turno) : fecha));
+        ).map(turno -> aTurnoDTO(
+                turno, fecha == null ? fechaDeReferencia(turno) : fecha,
+                reservaRepository.contarReservasDelTurno(turno.getId(), fecha)
+        ));
     }
 
     /** RF-14 — reservas no canceladas de la fecha, por hora y número; solo para el médico asignado. */
@@ -441,12 +448,16 @@ public class TurnoService {
     }
 
     private TurnoDTO aTurnoDTO(TurnoSemanal turno, LocalDate fecha) {
+        return aTurnoDTO(turno, fecha, null);
+    }
+
+    private TurnoDTO aTurnoDTO(TurnoSemanal turno, LocalDate fecha, Long cantidadReservas) {
         List<ReservaOrden> reservas = reservaRepository.buscarActivasPorTurnoYFecha(turno.getId(), fecha);
         return new TurnoDTO(
                 turno.getId(), turno.getDia(), turno.getHoraInicio(), turno.getHoraFin(),
                 turno.getMedico().getId(), turno.getEspecialidad().getId(),
                 turno.getConsultorio().getId(), turno.getCantidadCupos(), turno.getEstadoTurno(),
-                turno.getHorasDisponibles(reservas)
+                turno.getHorasDisponibles(reservas), cantidadReservas
         );
     }
 

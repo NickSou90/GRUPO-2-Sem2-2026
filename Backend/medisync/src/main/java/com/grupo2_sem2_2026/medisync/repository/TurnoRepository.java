@@ -7,6 +7,7 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
+import java.time.LocalDate;
 import java.time.LocalTime;
 import java.util.List;
 
@@ -96,17 +97,20 @@ public interface TurnoRepository extends JpaRepository<TurnoSemanal, Long> {
     // como bytea y PostgreSQL falla en «>= bytea» (spring-data-jpa #3928).
     // COALESCE con literales numéricos le da tipo; con null el predicado es
     // siempre verdadero (los count nunca son negativos y el máximo int cabe
-    // cualquier count), así que sin filtros no filtra.
+    // cualquier count), así que sin filtros no filtra. Con :fecha en null,
+    // COALESCE con la columna cuenta las reservas de todas las fechas.
     @Query(
             value = """
                     select t
                     from TurnoSemanal t
                     where t.medico.id = :medicoId
                       and (select count(r) from ReservaOrden r
-                           where r.turno.id = t.id and r.estado <> :cancelado)
+                           where r.turno.id = t.id and r.estado <> :cancelado
+                             and r.fecha = coalesce(:fecha, r.fecha))
                           >= coalesce(:minimo, 0)
                       and (select count(r) from ReservaOrden r
-                           where r.turno.id = t.id and r.estado <> :cancelado)
+                           where r.turno.id = t.id and r.estado <> :cancelado
+                             and r.fecha = coalesce(:fecha, r.fecha))
                           <= coalesce(:maximo, 2147483647)
                     """,
             countQuery = """
@@ -114,10 +118,12 @@ public interface TurnoRepository extends JpaRepository<TurnoSemanal, Long> {
                     from TurnoSemanal t
                     where t.medico.id = :medicoId
                       and (select count(r) from ReservaOrden r
-                           where r.turno.id = t.id and r.estado <> :cancelado)
+                           where r.turno.id = t.id and r.estado <> :cancelado
+                             and r.fecha = coalesce(:fecha, r.fecha))
                           >= coalesce(:minimo, 0)
                       and (select count(r) from ReservaOrden r
-                           where r.turno.id = t.id and r.estado <> :cancelado)
+                           where r.turno.id = t.id and r.estado <> :cancelado
+                             and r.fecha = coalesce(:fecha, r.fecha))
                           <= coalesce(:maximo, 2147483647)
                     """
     )
@@ -125,6 +131,7 @@ public interface TurnoRepository extends JpaRepository<TurnoSemanal, Long> {
             @Param("medicoId") Long medicoId,
             @Param("minimo") Integer minimo,
             @Param("maximo") Integer maximo,
+            @Param("fecha") LocalDate fecha,
             @Param("cancelado") EstadoReserva cancelado,
             Pageable pageable
     );

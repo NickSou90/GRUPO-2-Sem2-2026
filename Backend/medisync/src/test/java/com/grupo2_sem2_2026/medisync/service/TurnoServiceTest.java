@@ -385,8 +385,9 @@ class TurnoServiceTest {
     @Test
     void listadoDelMedicoCalculaLasHorasDeLaFechaPedida() {
         Pageable pagina = PageRequest.of(0, 20);
-        when(turnoRepository.buscarPorMedico(eq(17L), any(), any(), eq(EstadoReserva.CANCELADO), eq(pagina)))
-                .thenReturn(new PageImpl<>(List.of(turno(51L))));
+        when(turnoRepository.buscarPorMedico(
+                eq(17L), any(), any(), eq(FECHA_BASE), eq(EstadoReserva.CANCELADO), eq(pagina)
+        )).thenReturn(new PageImpl<>(List.of(turno(51L))));
 
         Page<TurnoDTO> resultado = turnoService.listarTurnosDelMedico(
                 sesion(Perfil.MEDICO, 17L), new FiltroTurnosMedico(null, null), FECHA_BASE, pagina
@@ -394,6 +395,51 @@ class TurnoServiceTest {
 
         assertEquals(GRILLA, resultado.getContent().getFirst().horasDisponibles());
         verify(reservaRepository).buscarActivasPorTurnoYFecha(51L, FECHA_BASE);
+    }
+
+    @Test
+    void listadoDelMedicoFiltraYCuentaLasReservasDeLaFechaPedida() {
+        Pageable pagina = PageRequest.of(0, 20);
+        when(turnoRepository.buscarPorMedico(17L, 2, 5, FECHA_BASE, EstadoReserva.CANCELADO, pagina))
+                .thenReturn(new PageImpl<>(List.of(turno(51L))));
+        when(reservaRepository.contarReservasDelTurno(51L, FECHA_BASE)).thenReturn(3L);
+
+        Page<TurnoDTO> resultado = turnoService.listarTurnosDelMedico(
+                sesion(Perfil.MEDICO, 17L), new FiltroTurnosMedico(2, 5), FECHA_BASE, pagina
+        );
+
+        assertEquals(3L, resultado.getContent().getFirst().cantidadReservas());
+    }
+
+    @Test
+    void listadoDelMedicoSinFechaCuentaTodasLasFechas() {
+        Pageable pagina = PageRequest.of(0, 20);
+        when(turnoRepository.buscarPorMedico(17L, null, null, null, EstadoReserva.CANCELADO, pagina))
+                .thenReturn(new PageImpl<>(List.of(turno(51L))));
+        when(reservaRepository.contarReservasDelTurno(51L, null)).thenReturn(8L);
+
+        Page<TurnoDTO> resultado = turnoService.listarTurnosDelMedico(
+                sesion(Perfil.MEDICO, 17L), null, null, pagina
+        );
+
+        assertEquals(8L, resultado.getContent().getFirst().cantidadReservas());
+    }
+
+    @Test
+    void listadoDelMedicoRechazaUnRangoInvalidoDeReservas() {
+        for (FiltroTurnosMedico filtro : List.of(
+                new FiltroTurnosMedico(-1, null), new FiltroTurnosMedico(null, -1), new FiltroTurnosMedico(5, 2))) {
+            assertThrows(DatosInvalidosException.class, () -> turnoService.listarTurnosDelMedico(
+                    sesion(Perfil.MEDICO, 17L), filtro, null, PageRequest.of(0, 20)
+            ));
+        }
+    }
+
+    @Test
+    void listadoDelMedicoEsSoloParaMedicos() {
+        assertThrows(AccesoNoAutorizadoException.class, () -> turnoService.listarTurnosDelMedico(
+                sesion(Perfil.FUNCIONARIO, 1L), null, null, PageRequest.of(0, 20)
+        ));
     }
 
     @Test
