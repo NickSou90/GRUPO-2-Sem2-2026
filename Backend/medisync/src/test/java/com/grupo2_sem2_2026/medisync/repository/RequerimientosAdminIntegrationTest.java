@@ -148,11 +148,11 @@ class RequerimientosAdminIntegrationTest {
         turno(d, d.otroMedico, d.otroConsultorio, DiaSemana.LUNES, 9, 12, EstadoTurno.HABILITADO);
         SesionDTO funcionario = sesion(d.funcionario.getId(), Perfil.FUNCIONARIO);
 
-        var pagina = turnoService.listarTurnosPorConsultorio(funcionario, d.consultorio.getId(),
+        var pagina = turnoService.listarTurnosPorConsultorio(funcionario, d.consultorio.getId(), null,
                 PageRequest.of(0, 10, Sort.by("dia")));
         assertEquals(2, pagina.getTotalElements());
         assertTrue(pagina.getContent().stream().allMatch(t -> t.consultorioId().equals(d.consultorio.getId())));
-        assertTrue(turnoService.listarTurnosPorConsultorio(funcionario, -1L, PageRequest.of(0, 10)).isEmpty());
+        assertTrue(turnoService.listarTurnosPorConsultorio(funcionario, -1L, null, PageRequest.of(0, 10)).isEmpty());
     }
 
     @Test

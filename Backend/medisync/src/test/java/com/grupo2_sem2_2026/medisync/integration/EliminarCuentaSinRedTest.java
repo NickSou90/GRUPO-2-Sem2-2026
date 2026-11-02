@@ -3,7 +3,6 @@ package com.grupo2_sem2_2026.medisync.integration;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
-import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.test.web.client.MockRestServiceServer;
 import org.springframework.web.client.RestClient;
 
@@ -28,8 +27,7 @@ class EliminarCuentaSinRedTest {
     private SupabaseAuthIntegration integracion(String clave) {
         RestClient.Builder builder = RestClient.builder();
         servidor = MockRestServiceServer.bindTo(builder).build();
-        SupabaseAuthIntegration integracion = new SupabaseAuthIntegration(builder, BASE_URL, "anon");
-        ReflectionTestUtils.setField(integracion, "supabaseSecretKey", clave);
+        SupabaseAuthIntegration integracion = new SupabaseAuthIntegration(builder, BASE_URL, "anon", clave);
         return integracion;
     }
 

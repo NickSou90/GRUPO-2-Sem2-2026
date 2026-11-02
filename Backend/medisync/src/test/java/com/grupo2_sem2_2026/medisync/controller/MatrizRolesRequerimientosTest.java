@@ -104,7 +104,7 @@ class MatrizRolesRequerimientosTest {
 
     @Test
     void rf24TurnosPorConsultorioSoloFuncionario() throws Exception {
-        when(turnoService.listarTurnosPorConsultorio(any(), any(), any())).thenReturn(Page.empty());
+        when(turnoService.listarTurnosPorConsultorio(any(), any(), any(), any())).thenReturn(Page.empty());
         verificar("GET /turnos", Perfil.FUNCIONARIO, a -> get("/api/turnos").param("consultorioId", "1").with(a));
     }
 
