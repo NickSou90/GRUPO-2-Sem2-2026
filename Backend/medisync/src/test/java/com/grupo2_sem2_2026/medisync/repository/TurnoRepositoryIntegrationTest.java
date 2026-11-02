@@ -107,7 +107,7 @@ class TurnoRepositoryIntegrationTest {
                 -1L, DiaSemana.LUNES, LocalTime.MIN, LocalTime.MAX, -1L
         ).isEmpty());
         assertTrue(turnoRepository.buscarPorMedico(
-                -1L, null, null, EstadoReserva.CANCELADO, pagina
+                -1L, null, null, null, EstadoReserva.CANCELADO, pagina
         ).isEmpty());
     }
 
@@ -119,7 +119,7 @@ class TurnoRepositoryIntegrationTest {
         var fechaSinReservas = LocalDate.of(2000, 1, 1);
 
         assertTrue(turnoRepository.buscarPorMedico(
-                -1L, 1, 5, EstadoReserva.CANCELADO, pagina
+                -1L, 1, 5, LocalDate.of(2000, 1, 1), EstadoReserva.CANCELADO, pagina
         ).isEmpty());
         assertTrue(reservaRepository.buscarPendientesDeEmision(
                 fechaSinReservas, null, null, null, null, pagina
