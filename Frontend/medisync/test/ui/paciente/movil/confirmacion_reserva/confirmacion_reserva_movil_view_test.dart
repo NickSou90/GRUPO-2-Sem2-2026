@@ -110,11 +110,11 @@ void main() {
     expect(find.text('Número de atención'), findsOneWidget);
     expect(find.text('7'), findsOneWidget);
 
-    // Nota informativa de ventanilla (30 minutos del mockup).
+    // Nota informativa de ventanilla (15 minutos).
     expect(
       find.text(
         'Guardá el código #MS-C0DE0A50 y presentalo en ventanilla '
-        'al menos 30 minutos antes de la consulta.',
+        'al menos 15 minutos antes de la consulta.',
       ),
       findsOneWidget,
     );

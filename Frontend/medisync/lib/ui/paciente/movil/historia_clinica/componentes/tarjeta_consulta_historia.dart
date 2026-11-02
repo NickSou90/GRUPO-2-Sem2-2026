@@ -186,7 +186,7 @@ class _TarjetaConsultaHistoriaState extends State<TarjetaConsultaHistoria> {
               ],
             ),
           ),
-          // Colapsable estilado (plan §5): borde, radio 10 y chevron
+          // Colapsable estilado (plan §5): radio 10, SIN borde y chevron
           // rotante de 0.2s (token `duracionChevronDetalle`) — sin
           // sombras, como en el mockup. El `trailing` propio reemplaza el
           // del tile porque su rotación no es configurable de fábrica.
@@ -210,18 +210,13 @@ class _TarjetaConsultaHistoriaState extends State<TarjetaConsultaHistoria> {
               trailing: AnimatedRotation(
                 turns: _expandido ? 0.5 : 0.0,
                 duration: AppTheme.duracionChevronDetalle,
-                child: const Icon(
-                  Icons.expand_more,
-                  color: AppTheme.primario,
-                ),
+                child: const Icon(Icons.expand_more, color: AppTheme.primario),
               ),
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(AppTheme.radio),
-                side: const BorderSide(color: AppTheme.borde),
               ),
               collapsedShape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(AppTheme.radio),
-                side: const BorderSide(color: AppTheme.borde),
               ),
               backgroundColor: AppTheme.superficie,
               collapsedBackgroundColor: AppTheme.superficie,

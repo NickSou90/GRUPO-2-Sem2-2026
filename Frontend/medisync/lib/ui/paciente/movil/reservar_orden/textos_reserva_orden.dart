@@ -65,10 +65,10 @@ abstract final class TextosReservaOrden {
   static const campoConsultorio = 'Consultorio';
   static const campoNumeroAtencion = 'Número de atención';
 
-  /// Nota informativa de ventanilla del mockup (alert-info, 30 minutos).
+  /// Nota informativa de ventanilla del mockup (alert-info, 15 minutos).
   static String notaVentanilla(String codigoReserva) =>
       'Guardá el código #$codigoReserva y presentalo en ventanilla '
-      'al menos 30 minutos antes de la consulta.';
+      'al menos 15 minutos antes de la consulta.';
 
   // Acciones.
   static const accionNuevaReserva = 'Nueva Reserva';

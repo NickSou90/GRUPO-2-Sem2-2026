@@ -17,7 +17,7 @@ import 'componentes/tarjeta_datos.dart';
 /// Confirmacion_Reserva`, plan móvil 2 §2.5/M4): check verde de 72px, badge
 /// con el código de la reserva, «Datos del Paciente», «Detalles de la
 /// Reserva» (estado Confirmada, consultorio y número de atención), la nota
-/// de ventanilla (30 min) y las acciones «Nueva Reserva» / «Ir al Inicio».
+/// de ventanilla (15 min) y las acciones «Nueva Reserva» / «Ir al Inicio».
 ///
 /// Alimentada por la reserva que NAVEGA CON LOS DATOS (extra de go_router,
 /// patrón congelado del brief web CU 2.2): NO releé del repo. El guard de la
@@ -98,7 +98,6 @@ class ConfirmacionReservaMovilView extends StatelessWidget {
             badgeTexto: TextosReservaOrden.estadoConfirmada,
           ),
           const SizedBox(height: AppTheme.espacioEntreSeccionesMovil),
-          // Nota informativa del mockup (alert-info): ventanilla 30 min.
           BannerMensaje(
             tipo: TipoBanner.informacion,
             texto: TextosReservaOrden.notaVentanilla(reserva.id),

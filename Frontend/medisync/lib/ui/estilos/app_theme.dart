@@ -263,6 +263,17 @@ abstract final class AppTheme {
         ),
         contentPadding: const EdgeInsets.all(espacioMd),
       ),
+      // Menús emergentes (p.ej. el selector de especialidad móvil): misma
+      // apariencia plana y bordeada que los campos del design system.
+      popupMenuTheme: PopupMenuThemeData(
+        color: superficie,
+        surfaceTintColor: Colors.transparent,
+        elevation: 0,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(radioCampo),
+          side: const BorderSide(color: borde),
+        ),
+      ),
       dividerTheme: const DividerThemeData(color: borde, thickness: 1),
     );
   }

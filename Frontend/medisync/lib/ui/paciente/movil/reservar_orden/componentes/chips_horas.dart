@@ -4,9 +4,11 @@ import '../../../../../../domain/models/disponibilidad.dart';
 import '../../../../estilos/app_theme.dart';
 
 /// Bloque de horas de UN consultorio dentro de la fecha (`grupo-horas` del
-/// mockup): los chips «.btn-hora» de 48px de altura táctil, con el activo
-/// marcado en estilo + `Semantics.selected` (equivalente del
-/// `aria-pressed` del mockup). La selección única la gobierna el wizard.
+/// mockup): los chips «.btn-hora» de 48px de altura táctil, GRILLADA DE DOS
+/// POR FILA (par + par; el sobrante de una fila impar queda a la izquierda
+/// a media anchura), con el activo marcado en estilo + `Semantics.selected`
+/// (equivalente del `aria-pressed` del mockup). La selección única la
+/// gobierna el wizard.
 class ChipsHoras extends StatelessWidget {
   const ChipsHoras({
     super.key,
@@ -25,16 +27,37 @@ class ChipsHoras extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Wrap(
-      spacing: 8,
-      runSpacing: 8,
+    // Filas fijas de dos chips (ante una cantidad impar, el último queda
+    // solo a la izquierda con la misma media anchura que sus pares).
+    final filas = <List<HorarioDisponible?>>[
+      for (var i = 0; i < horarios.length; i += 2)
+        [horarios[i], if (i + 1 < horarios.length) horarios[i + 1]],
+    ];
+    return Column(
       children: [
-        for (final horario in horarios)
-          _ChipHora(
-            horario: horario,
-            activo: _mismoSlot(horario, seleccionado),
-            onClick: seleccionar,
+        for (final (indice, fila) in filas.indexed) ...[
+          if (indice > 0) const SizedBox(height: 8),
+          Row(
+            children: [
+              for (final (indice, horario) in fila.indexed)
+                Expanded(
+                  child: Padding(
+                    // Espaciado de 8 entre columnas y filas, como el `Wrap`
+                    // que antes armaba el mockup. La celda de la derecha en
+                    // filas impares queda vacía (mismo ancho que sus pares).
+                    padding: EdgeInsets.only(left: indice > 0 ? 8 : 0),
+                    child: horario == null
+                        ? null
+                        : _ChipHora(
+                            horario: horario,
+                            activo: _mismoSlot(horario, seleccionado),
+                            onClick: seleccionar,
+                          ),
+                  ),
+                ),
+            ],
           ),
+        ],
       ],
     );
   }

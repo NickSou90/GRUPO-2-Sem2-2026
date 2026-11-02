@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 
@@ -10,7 +11,6 @@ import 'package:medisync/domain/models/sesion.dart';
 import 'package:medisync/routing/ruta_app.dart';
 import 'package:medisync/ui/compartidas/iniciar_sesion/componentes/banner_error_sesion.dart';
 import 'package:medisync/ui/estilos/app_theme.dart';
-import 'package:medisync/ui/paciente/movil/iniciar_sesion/componentes/acceso_rapido_demo.dart';
 import 'package:medisync/ui/paciente/movil/iniciar_sesion/iniciar_sesion_movil_view.dart';
 
 /// Mensaje EXACTO del repo demo para `error@…` (401), según SesionRepoDemo
@@ -178,11 +178,6 @@ void main() {
       expect(find.text('Iniciar Sesión'), findsOneWidget);
       expect(find.text('¿Primera vez?'), findsOneWidget);
       expect(find.text('Crear cuenta'), findsOneWidget);
-      // Bloque demo de chips (Fuente F2 / SesionRepoDemo).
-      expect(find.text('Acceso rápido de prueba:'), findsOneWidget);
-      expect(find.byType(ActionChip), findsNWidgets(accesosRapidoDemo.length));
-      expect(find.text('Paciente'), findsOneWidget);
-      expect(find.text('Falla de servicio'), findsOneWidget);
       // Auth FUERA del shell: nada de tab bar.
       expect(find.byType(NavigationBar), findsNothing);
       expect(find.byType(BottomNavigationBar), findsNothing);
@@ -283,7 +278,7 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
-    testWidgets('los chips rellenan los campos y esconden la alerta (mock)', (
+    testWidgets('el banner de error no interfiere con los campos (mock)', (
       tester,
     ) async {
       final repo = _SesionRepoFalso(
@@ -291,32 +286,15 @@ void main() {
       );
       await tester.pumpWidget(_app(repositorio: repo));
 
-      // 1) Producir una alerta de error.
-      await _completar(tester, correo: 'error@medisync.com');
+      await _completar(tester, correo: 'error@medisync.com', clave: '123');
       await _tocarIniciarSesion(tester);
       await tester.pumpAndSettle();
       expect(find.byType(BannerErrorSesion), findsOneWidget);
 
-      // 2) Tocar un chip: campos rellenados con SU credencial (script.js)…
-      await tester.ensureVisible(find.text('Error de credenciales'));
-      await tester.tap(find.text('Error de credenciales'));
-      await tester.pumpAndSettle();
+      // Los campos conservan lo escrito (sin bloqueo por el error).
       final campos = tester.widgetList<TextField>(find.byType(TextField));
       expect(campos.first.controller!.text, 'error@medisync.com');
       expect(campos.last.controller!.text, '123');
-      // …y la alerta queda escondida en la interacción siguiente.
-      expect(find.byType(BannerErrorSesion), findsNothing);
-
-      // El chip del paciente lleva SU correo demo.
-      await tester.tap(find.text('Paciente'));
-      await tester.pumpAndSettle();
-      final camposConPaciente = tester.widgetList<TextField>(
-        find.byType(TextField),
-      );
-      expect(
-        camposConPaciente.first.controller!.text,
-        'paciente@medisync.com',
-      );
       expect(tester.takeException(), isNull);
     });
 
@@ -432,9 +410,7 @@ void main() {
       });
     }
 
-    testWidgets('éxito demo con chips paciente → portal (repo demo real)', (
-      tester,
-    ) async {
+    testWidgets('éxito demo paciente → portal (repo demo real)', (tester) async {
       final sesionApp = _SesionActualEspia();
       addTearDown(sesionApp.dispose);
       // Repo DEMO real (prefijo paciente@… → PACIENTE) con demora cero.
@@ -448,9 +424,13 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      // Chip paciente → campos + botón (contracto demo del mock).
-      await tester.ensureVisible(find.text('Paciente'));
-      await tester.tap(find.text('Paciente'));
+      // Credencial demo del paciente (familia `accesosRapidoDemo`,
+      // antes en chips: el repo demo mapea por PREFIJO del correo).
+      await _completar(
+        tester,
+        correo: 'paciente@medisync.com',
+        clave: '123',
+      );
       await _tocarIniciarSesion(tester);
       await tester.pumpAndSettle();
 
@@ -529,6 +509,57 @@ void main() {
       );
       expect(find.text('destino-registrarse'), findsOneWidget);
       expect(tester.takeException(), isNull);
+    });
+
+    /// Regresión del centrado vertical del rótulo: el `SizedBox` de 32px que
+    /// fija el botón en 48px de altura NO debe aplastar al `Text` (sus glifos
+    /// se pintarían pegados al tope de la caja y quedarían ~7px arriba del
+    /// medio del botón). El `Center` del botón le devuelve su altura natural.
+    testWidgets('el rótulo del botón primario queda centrado verticalmente', (
+      tester,
+    ) async {
+      await tester.pumpWidget(_app());
+      final botonTarjeta = find.byKey(
+        const ValueKey('boton-iniciar-sesion-movil'),
+      );
+      await tester.ensureVisible(botonTarjeta);
+      await tester.pump();
+
+      final boton = tester.getRect(botonTarjeta);
+      final parrafo = tester.renderObject<RenderParagraph>(
+        find.descendant(of: botonTarjeta, matching: find.byType(Text)),
+      );
+
+      // El rótulo no debe heredar la altura apurada del SizedBox (32px):
+      // tiene que ocupar su altura natural de renglón.
+      expect(parrafo.size.height, lessThan(24));
+
+      final seleccion = TextSelection(
+        baseOffset: 0,
+        extentOffset: parrafo.text.toPlainText().length,
+      );
+      final glifos = parrafo
+          .getBoxesForSelection(seleccion)
+          .map(
+            (caja) => Rect.fromLTWH(
+              parrafo.localToGlobal(Offset(caja.left, caja.top)).dx,
+              parrafo.localToGlobal(Offset(caja.left, caja.top)).dy,
+              caja.right - caja.left,
+              caja.bottom - caja.top,
+            ),
+          )
+          .reduce((a, b) => a.expandToInclude(b));
+
+      final deltaArriba = glifos.top - boton.top;
+      final deltaAbajo = boton.bottom - glifos.bottom;
+      expect(
+        (deltaArriba - deltaAbajo).abs(),
+        lessThan(4),
+        reason:
+            'glifos a ${deltaArriba.toStringAsFixed(1)}px del tope y '
+            '${deltaAbajo.toStringAsFixed(1)}px del pie: deberían coincidir '
+            '(rótulo centrado en el eje Y del botón)',
+      );
     });
   });
 }

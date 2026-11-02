@@ -10,7 +10,6 @@ import '../../../compartidas/novedades/novedades_view_model.dart';
 import '../../../estilos/app_theme.dart';
 import '../componentes/tarjeta_accion_movil.dart';
 import '../componentes/tarjeta_consulta.dart';
-import '../componentes/tarjeta_informacion.dart';
 import 'hoja_reservas.dart';
 import 'inicio_paciente_movil_view_model.dart';
 
@@ -114,7 +113,7 @@ class _InicioPacienteMovilViewState extends State<InicioPacienteMovilView> {
             // Atajo principal (M5.2): Reservar orden.
             TarjetaAccionMovil.principal(
               titulo: 'Reservar orden',
-              descripcion: 'Elegí especialidad, médico y horario',
+              descripcion: 'Agendá una consulta con uno de nuestros médicos',
               icono: Icons.calendar_month,
               onTap: () => context.goNamed(RutaApp.pacienteReservarOrden.name),
             ),
@@ -126,13 +125,6 @@ class _InicioPacienteMovilViewState extends State<InicioPacienteMovilView> {
             if (_modelo.proximaConsulta case final consulta?) ...[
               tarjetaConsultaDe(reserva: consulta),
               const SizedBox(height: AppTheme.espacioMd),
-              TarjetaInformacion(
-                items: [
-                  ItemInformacion('Consultorio', consulta.consultorio),
-                  ItemInformacion('Orden', consulta.id),
-                  ItemInformacion('Número', consulta.numero.toString()),
-                ],
-              ),
             ] else
               estadoVacioConsultas(),
             const SizedBox(height: AppTheme.espacioEntreSeccionesMovil),
@@ -199,7 +191,6 @@ class _InicioPacienteMovilViewState extends State<InicioPacienteMovilView> {
           children: [
             TarjetaAccionMovil(
               titulo: 'Mis reservas',
-              descripcion: 'Consultá tus próximas reservas',
               icono: Icons.watch_later,
               onTap: () =>
                   mostrarHojaReservas(context, reservas: _modelo.reservas),
@@ -207,7 +198,6 @@ class _InicioPacienteMovilViewState extends State<InicioPacienteMovilView> {
             const SizedBox(height: AppTheme.espacioAcceso),
             TarjetaAccionMovil(
               titulo: 'Novedades',
-              descripcion: 'Avisos de la institución',
               icono: Icons.campaign,
               onTap: () => context.goNamed(RutaApp.pacienteNovedades.name),
             ),
@@ -220,7 +210,6 @@ class _InicioPacienteMovilViewState extends State<InicioPacienteMovilView> {
           children: [
             TarjetaAccionMovil(
               titulo: 'Historia clínica',
-              descripcion: 'Revisá el historial de tus consultas',
               icono: Icons.assignment,
               onTap: () =>
                   context.goNamed(RutaApp.pacienteHistoriaClinica.name),
@@ -228,7 +217,6 @@ class _InicioPacienteMovilViewState extends State<InicioPacienteMovilView> {
             const SizedBox(height: AppTheme.espacioAcceso),
             TarjetaAccionMovil(
               titulo: 'Cerrar sesión',
-              descripcion: 'Volvé a la pantalla de acceso',
               icono: Icons.logout,
               // M3 (plan móvil 1): al login móvil propio. El CIERRE real
               // (limpiar `SesionActual`) llega con la fase de conexión

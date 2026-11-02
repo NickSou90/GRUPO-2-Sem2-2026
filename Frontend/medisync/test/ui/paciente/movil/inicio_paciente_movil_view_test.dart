@@ -130,16 +130,15 @@ void main() {
       // Atajo principal (F1 exacto, con calendario).
       expect(find.text('¿Qué necesitás hacer?'), findsOneWidget);
       expect(find.text('Reservar orden'), findsOneWidget);
-      expect(find.text('Elegí especialidad, médico y horario'), findsOneWidget);
+      expect(
+        find.text('Agendá una consulta con uno de nuestros médicos'),
+        findsOneWidget,
+      );
       // Grid de 4 accesos en 2 columnas.
       expect(find.text('Mis reservas'), findsOneWidget);
-      expect(find.text('Consultá tus próximas reservas'), findsOneWidget);
       expect(find.text('Historia clínica'), findsOneWidget);
-      expect(find.text('Revisá el historial de tus consultas'), findsOneWidget);
       expect(find.text('Novedades'), findsOneWidget);
-      expect(find.text('Avisos de la institución'), findsOneWidget);
       expect(find.text('Cerrar sesión'), findsOneWidget);
-      expect(find.text('Volvé a la pantalla de acceso'), findsOneWidget);
       // Próxima consulta: badge, especialidad, fecha larga y lugar.
       await tester.ensureVisible(find.text('CONSULTA AGENDADA'));
       expect(find.text('Tu próxima consulta'), findsOneWidget);
@@ -150,10 +149,6 @@ void main() {
         find.text('Consultorio 3 · Orden MS-74921 · Número 7'),
         findsOneWidget,
       );
-      // Detalle del lugar vía TarjetaInformacion.
-      expect(find.text('Consultorio 3'), findsOneWidget);
-      expect(find.text('MS-74921'), findsOneWidget);
-      expect(find.text('7'), findsOneWidget);
       // Novedades (las 2 seeds demo más recientes), con su fecha.
       await tester.ensureVisible(
         find.text('Nuevo horario de atención en recepción'),

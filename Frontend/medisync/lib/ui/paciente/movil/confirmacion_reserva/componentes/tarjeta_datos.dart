@@ -3,13 +3,13 @@ import 'package:flutter/material.dart';
 import '../../componentes/tarjeta_informacion.dart';
 import '../../../../estilos/app_theme.dart';
 
-/// Bloque de datos de la confirmación móvil (`.info-section` +
-/// `.datos-grilla` del mockup `Confirmacion_Reserva`): título con ícono, el
-/// par etiqueta/valor REUSADO de `TarjetaInformacion`/`ItemInformacion`
-/// (plan 0) en una grilla de dos columnas (una sola en el ancho angosto de
-/// 320px, sin overflow) y la celda opcional del estado con badge verde.
+/// Bloque de datos de la confirmación móvil (`.info-section` del mockup
+/// `Confirmacion_Reserva`): título con ícono y el par etiqueta/valor REUSADO
+/// de `TarjetaInformacion`/`ItemInformacion` (plan 0) apilado en una ÚNICA
+/// lista vertical (un par por fila) y la celda opcional del estado con
+/// badge verde.
 ///
-/// Si [badgeEtiqueta]/[badgeTexto] vienen, se agregan al final de la grilla
+/// Si [badgeEtiqueta]/[badgeTexto] vienen, se agregan al final de la lista
 /// (mockup: «Estado → Confirmada» con el badge bg-success).
 class TarjetaDatosMovil extends StatelessWidget {
   const TarjetaDatosMovil({
@@ -26,7 +26,7 @@ class TarjetaDatosMovil extends StatelessWidget {
 
   final String titulo;
 
-  /// Pares etiqueta/valor de la grilla (modelo de `TarjetaInformacion`).
+  /// Pares etiqueta/valor de la lista (modelo de `TarjetaInformacion`).
   final List<ItemInformacion> items;
 
   /// Etiqueta de la celda de estado (p. ej. «Estado»).
@@ -61,80 +61,47 @@ class TarjetaDatosMovil extends StatelessWidget {
             ],
           ),
           const SizedBox(height: AppTheme.espacioMd),
-          LayoutBuilder(
-            builder: (context, constraints) => _CeldasGrilla(
-              celdas: celdas,
-              celdaBadge: celdaBadge,
-              dosColumnas: constraints.maxWidth >= 360,
-            ),
-          ),
+          _CeldasVertical(celdas: celdas, celdaBadge: celdaBadge),
         ],
       ),
     );
   }
 }
 
-/// Grilla del mockup (2 columnas ≥360px, 1 columna en angostos) con filas
-/// `datos-grilla` de dos pares y los valores con quiebre de línea.
-class _CeldasGrilla extends StatelessWidget {
-  const _CeldasGrilla({
-    required this.celdas,
-    required this.celdaBadge,
-    required this.dosColumnas,
-  });
+/// Lista vertical de pares etiqueta/valor (un par por fila, como los
+/// `info-label`/`info-value` apilados de `TarjetaInformacion`).
+class _CeldasVertical extends StatelessWidget {
+  const _CeldasVertical({required this.celdas, required this.celdaBadge});
 
   final List<ItemInformacion> celdas;
 
   /// La celda del badge de estado (comparada por identidad) o null.
   final ItemInformacion? celdaBadge;
-  final bool dosColumnas;
 
   @override
   Widget build(BuildContext context) {
-    final filas = dosColumnas
-        ? [
-            for (var i = 0; i < celdas.length; i += 2)
-              [celdas[i], if (i + 1 < celdas.length) celdas[i + 1]],
-          ]
-        : [celdas];
-    // Comparación por IDENTIDAD con the badge (la celda del estado es
-    // creada acá en el build y pasada como objeto, sin contadores frágiles).
-    Widget filaDe(List<ItemInformacion> fila) => Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        for (final (posicion, celda) in fila.indexed) ...[
-          if (posicion > 0) const SizedBox(width: AppTheme.espacioMd),
-          Expanded(
-            child: _celda(celda: celda, esBadge: identical(celda, celdaBadge)),
-          ),
-        ],
-      ],
-    );
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
       children: [
-        for (final (indice, fila) in filas.indexed) ...[
+        for (final (indice, celda) in celdas.indexed) ...[
           if (indice > 0) const SizedBox(height: AppTheme.espacioMd - 4),
-          filaDe(fila),
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(celda.etiqueta, style: AppTheme.textoEtiquetaInformacion),
+              const SizedBox(height: 2),
+              if (identical(celda, celdaBadge))
+                _EstadoReservaBadge(texto: celda.valor)
+              else
+                Text(celda.valor, style: AppTheme.textoValorInformacion),
+            ],
+          ),
         ],
       ],
     );
   }
-
-  Widget _celda({required ItemInformacion celda, required bool esBadge}) =>
-      Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Text(celda.etiqueta, style: AppTheme.textoEtiquetaInformacion),
-          const SizedBox(height: 2),
-          if (esBadge)
-            _EstadoReservaBadge(texto: celda.valor)
-          else
-            Text(celda.valor, style: AppTheme.textoValorInformacion),
-        ],
-      );
 }
 
 /// Badge verde del estado del mockup («Confirmada», badge bg-success).

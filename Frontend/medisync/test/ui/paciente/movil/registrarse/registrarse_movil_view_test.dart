@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:medisync/data/repositories/registro_repo.dart';
@@ -437,6 +438,55 @@ void main() {
       await tester.pump(const Duration(milliseconds: 100));
       expect(find.text('otro-contenido'), findsOneWidget);
       expect(tester.takeException(), isNull);
+    });
+
+    /// Regresión del centrado vertical del rótulo: el `SizedBox` de 32px que
+    /// fija el botón en 48px de altura NO debe aplastar al `Text` (sus glifos
+    /// se pintarían pegados al tope de la caja y quedarían ~7px arriba del
+    /// medio del botón). El `Center` del botón le devuelve su altura natural.
+    testWidgets('el rótulo del botón primario queda centrado verticalmente', (
+      tester,
+    ) async {
+      await tester.pumpWidget(_app());
+      final botonTarjeta = find.byKey(const ValueKey('boton-crear-cuenta'));
+      await tester.ensureVisible(botonTarjeta);
+      await tester.pump();
+
+      final boton = tester.getRect(botonTarjeta);
+      final parrafo = tester.renderObject<RenderParagraph>(
+        find.descendant(of: botonTarjeta, matching: find.byType(Text)),
+      );
+
+      // El rótulo no debe heredar la altura apurada del SizedBox (32px):
+      // tiene que ocupar su altura natural de renglón.
+      expect(parrafo.size.height, lessThan(24));
+
+      final seleccion = TextSelection(
+        baseOffset: 0,
+        extentOffset: parrafo.text.toPlainText().length,
+      );
+      final glifos = parrafo
+          .getBoxesForSelection(seleccion)
+          .map(
+            (caja) => Rect.fromLTWH(
+              parrafo.localToGlobal(Offset(caja.left, caja.top)).dx,
+              parrafo.localToGlobal(Offset(caja.left, caja.top)).dy,
+              caja.right - caja.left,
+              caja.bottom - caja.top,
+            ),
+          )
+          .reduce((a, b) => a.expandToInclude(b));
+
+      final deltaArriba = glifos.top - boton.top;
+      final deltaAbajo = boton.bottom - glifos.bottom;
+      expect(
+        (deltaArriba - deltaAbajo).abs(),
+        lessThan(4),
+        reason:
+            'glifos a ${deltaArriba.toStringAsFixed(1)}px del tope y '
+            '${deltaAbajo.toStringAsFixed(1)}px del pie: deberían coincidir '
+            '(rótulo centrado en el eje Y del botón)',
+      );
     });
   });
 }

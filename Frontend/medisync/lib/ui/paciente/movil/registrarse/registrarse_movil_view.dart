@@ -228,12 +228,18 @@ class _RegistrarseMovilViewState extends State<RegistrarseMovilView> {
         onPressed: _modelo.enviando ? null : _enviar,
         child: SizedBox(
           height: AppTheme.altoTapMinimo - AppTheme.espacioMd,
-          child: _modelo.enviando
-              ? const _CargandoCreacion()
-              : const Text(
-                  TextosRegistrarseMovil.botonCrearCuenta,
-                  style: AppTheme.textoBoton,
-                ),
+          // `Center` acá: el `SizedBox` de 32px fija la altura del botón en
+          // 48px, pero un `Text` suelto pinta sus glifos pegados al TOPE de la
+          // caja (las constraints apuradas no centran por sí solas) y queda
+          // ~7px más arriba del medio real del botón.
+          child: Center(
+            child: _modelo.enviando
+                ? const _CargandoCreacion()
+                : const Text(
+                    TextosRegistrarseMovil.botonCrearCuenta,
+                    style: AppTheme.textoBoton,
+                  ),
+          ),
         ),
       ),
     ),
@@ -285,18 +291,17 @@ class _DecoracionCampo extends InputDecoration {
       );
 }
 
-/// Spinner del estado `enviando` dentro del botón.
+/// Spinner del estado `enviando` dentro del botón (lo centra el `Center`
+/// del botón, acá es solo el indicador de 20px).
 class _CargandoCreacion extends StatelessWidget {
   const _CargandoCreacion();
 
   @override
   Widget build(BuildContext context) {
-    return const Center(
-      child: SizedBox(
-        width: 20,
-        height: 20,
-        child: CircularProgressIndicator(strokeWidth: 2.4),
-      ),
+    return const SizedBox(
+      width: 20,
+      height: 20,
+      child: CircularProgressIndicator(strokeWidth: 2.4),
     );
   }
 }
