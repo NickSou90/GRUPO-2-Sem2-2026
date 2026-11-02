@@ -33,6 +33,7 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
@@ -42,6 +43,7 @@ import org.springframework.mock.web.MockMultipartFile;
 
 import java.util.List;
 import java.util.Optional;
+import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -75,13 +77,18 @@ class UsuarioServiceTest {
     @Mock
     private ProcesadorUsuariosCsv procesadorUsuariosCsv;
 
+    @Mock
+    private EnlacesFront enlacesFront;
+
     @InjectMocks
     private UsuarioService usuarioService;
+
+    private static final UUID AUTH_ID = UUID.fromString("2b8e4c1a-9f3d-4a6b-8c7e-1d2f3a4b5c6d");
 
     @Test
     void darAltaUsuario_medicoValido_persisteYEnviaCorreo() {
         AltaUsuarioRequest request = new AltaUsuarioRequest(
-                Perfil.MEDICO, "45678901", "Lucía", "Pérez", "lucia.perez@institucion.uy", 12L
+                Perfil.MEDICO, "45678901", "Lucía", "Pérez", "lucia.perez@medisync.uy", 12L
         );
 
         Especialidad esp = new Especialidad();
@@ -89,22 +96,23 @@ class UsuarioServiceTest {
         esp.setNombre("Cardiología");
 
         when(usuarioRepository.existsByCiAndTipo("45678901", Perfil.MEDICO)).thenReturn(false);
-        when(usuarioRepository.existsByEmail("lucia.perez@institucion.uy")).thenReturn(false);
+        when(usuarioRepository.existsByEmail("lucia.perez@medisync.uy")).thenReturn(false);
         when(especialidadRepository.findById(12L)).thenReturn(Optional.of(esp));
-        when(supabaseAuthIntegration.crearCuentaSinPassword("lucia.perez@institucion.uy"))
-                .thenReturn("https://medisync.uy/activar?token=tok123");
+        when(supabaseAuthIntegration.crearCuentaSinPassword("lucia.perez@medisync.uy"))
+                .thenReturn(new SupabaseAuthIntegration.CuentaPendiente(AUTH_ID, "tok123"));
+        when(enlacesFront.activacion("tok123")).thenReturn("https://front.medisync.uy/activar-cuenta?token=tok123");
 
         Medico guardado = new Medico();
         guardado.setId(41L);
         guardado.setDni("45678901");
         guardado.setNombre("Lucía");
         guardado.setApellido("Pérez");
-        guardado.setCorreo("lucia.perez@institucion.uy");
+        guardado.setCorreo("lucia.perez@medisync.uy");
         guardado.setTipo(Perfil.MEDICO);
         guardado.setActivo(false);
         guardado.getEspecialidades().add(esp);
 
-        when(usuarioRepository.save(any(Usuario.class))).thenReturn(guardado);
+        when(usuarioRepository.saveAndFlush(any(Usuario.class))).thenReturn(guardado);
 
         UsuarioDTO response = usuarioService.darAltaUsuario(request);
 
@@ -113,20 +121,50 @@ class UsuarioServiceTest {
         assertEquals("45678901", response.cedula());
         assertEquals("Lucía", response.nombre());
         assertEquals("Pérez", response.apellido());
-        assertEquals("lucia.perez@institucion.uy", response.email());
+        assertEquals("lucia.perez@medisync.uy", response.email());
         assertEquals(Perfil.MEDICO, response.perfil());
         assertEquals(EstadoCuenta.PENDIENTE_ACTIVACION, response.estado());
         assertEquals(12L, response.especialidadId());
 
         ArgumentCaptor<Usuario> userCaptor = ArgumentCaptor.forClass(Usuario.class);
-        verify(usuarioRepository).save(userCaptor.capture());
+        verify(usuarioRepository).saveAndFlush(userCaptor.capture());
         assertFalse(userCaptor.getValue().isActivo());
         assertTrue(userCaptor.getValue() instanceof Medico);
+        // sin el auth_id el usuario no podría iniciar sesión después de activar la cuenta
+        assertEquals(AUTH_ID, userCaptor.getValue().getAuthId());
 
         verify(notificacionService).enviarCorreoActivacion(
-                "lucia.perez@institucion.uy",
-                "https://medisync.uy/activar?token=tok123"
+                "lucia.perez@medisync.uy",
+                "https://front.medisync.uy/activar-cuenta?token=tok123"
         );
+    }
+
+    @Test
+    void darAltaUsuario_conDominioConfiguradoAceptaSoloEseDominio() {
+        UsuarioService conOtroDominio = new UsuarioService(usuarioRepository, especialidadRepository,
+                supabaseAuthIntegration, notificacionService, csvImportService, procesadorUsuariosCsv,
+                enlacesFront, "Hospital.UY");
+
+        assertThrows(CorreoFueraDeDominioException.class, () -> conOtroDominio.darAltaUsuario(new AltaUsuarioRequest(
+                Perfil.FUNCIONARIO, "45678901", "Func", "Demo", "func@medisync.uy", null)));
+        verifyNoInteractions(supabaseAuthIntegration);
+    }
+
+    @Test
+    void darAltaUsuario_siFallaElGuardadoBorraLaCuentaDeAuthYNoEnviaCorreo() {
+        AltaUsuarioRequest request = new AltaUsuarioRequest(
+                Perfil.FUNCIONARIO, "45678901", "Func", "Demo", "func@medisync.uy", null
+        );
+        when(usuarioRepository.existsByCiAndTipo("45678901", Perfil.FUNCIONARIO)).thenReturn(false);
+        when(usuarioRepository.existsByEmail("func@medisync.uy")).thenReturn(false);
+        when(supabaseAuthIntegration.crearCuentaSinPassword("func@medisync.uy"))
+                .thenReturn(new SupabaseAuthIntegration.CuentaPendiente(AUTH_ID, "tok123"));
+        when(usuarioRepository.saveAndFlush(any(Usuario.class)))
+                .thenThrow(new DataIntegrityViolationException("usuario_ci_tipo_uk"));
+
+        assertThrows(DataIntegrityViolationException.class, () -> usuarioService.darAltaUsuario(request));
+        verify(supabaseAuthIntegration).eliminarCuenta(AUTH_ID);
+        verifyNoInteractions(notificacionService);
     }
 
     @Test
@@ -143,7 +181,7 @@ class UsuarioServiceTest {
     @Test
     void darAltaUsuario_cedulaDuplicada_lanzaUsuarioDuplicadoException() {
         AltaUsuarioRequest request = new AltaUsuarioRequest(
-                Perfil.FUNCIONARIO, "45678901", "Func", "Demo", "func@institucion.uy", null
+                Perfil.FUNCIONARIO, "45678901", "Func", "Demo", "func@medisync.uy", null
         );
         when(usuarioRepository.existsByCiAndTipo("45678901", Perfil.FUNCIONARIO)).thenReturn(true);
 
@@ -155,10 +193,10 @@ class UsuarioServiceTest {
     @Test
     void darAltaUsuario_emailDuplicado_lanzaUsuarioDuplicadoException() {
         AltaUsuarioRequest request = new AltaUsuarioRequest(
-                Perfil.FUNCIONARIO, "45678901", "Func", "Demo", "func@institucion.uy", null
+                Perfil.FUNCIONARIO, "45678901", "Func", "Demo", "func@medisync.uy", null
         );
         when(usuarioRepository.existsByCiAndTipo("45678901", Perfil.FUNCIONARIO)).thenReturn(false);
-        when(usuarioRepository.existsByEmail("func@institucion.uy")).thenReturn(true);
+        when(usuarioRepository.existsByEmail("func@medisync.uy")).thenReturn(true);
 
         assertThrows(UsuarioDuplicadoException.class, () -> usuarioService.darAltaUsuario(request));
         verify(usuarioRepository, never()).save(any());
@@ -168,7 +206,7 @@ class UsuarioServiceTest {
     @Test
     void darAltaUsuario_medicoSinEspecialidad_lanzaDatosInvalidosException() {
         AltaUsuarioRequest request = new AltaUsuarioRequest(
-                Perfil.MEDICO, "45678901", "Lucía", "Pérez", "lucia.perez@institucion.uy", null
+                Perfil.MEDICO, "45678901", "Lucía", "Pérez", "lucia.perez@medisync.uy", null
         );
 
         assertThrows(DatosInvalidosException.class, () -> usuarioService.darAltaUsuario(request));
@@ -179,28 +217,13 @@ class UsuarioServiceTest {
     @Test
     void darAltaUsuario_fallaSupabase_lanzaFallaServicioAuthExceptionYSinPersistir() {
         AltaUsuarioRequest request = new AltaUsuarioRequest(
-                Perfil.FUNCIONARIO, "45678901", "Func", "Demo", "func@institucion.uy", null
+                Perfil.FUNCIONARIO, "45678901", "Func", "Demo", "func@medisync.uy", null
         );
 
         when(usuarioRepository.existsByCiAndTipo("45678901", Perfil.FUNCIONARIO)).thenReturn(false);
-        when(usuarioRepository.existsByEmail("func@institucion.uy")).thenReturn(false);
-        when(supabaseAuthIntegration.crearCuentaSinPassword("func@institucion.uy"))
+        when(usuarioRepository.existsByEmail("func@medisync.uy")).thenReturn(false);
+        when(supabaseAuthIntegration.crearCuentaSinPassword("func@medisync.uy"))
                 .thenThrow(new FallaServicioAuthException("Falla en Supabase"));
-
-        assertThrows(FallaServicioAuthException.class, () -> usuarioService.darAltaUsuario(request));
-        verify(usuarioRepository, never()).save(any());
-        verifyNoInteractions(notificacionService);
-    }
-
-    @Test
-    void darAltaUsuario_integracionAuthNoImplementada_fallaExplicitamenteYSinPersistir() {
-        AltaUsuarioRequest request = new AltaUsuarioRequest(
-                Perfil.FUNCIONARIO, "45678901", "Func", "Demo", "func@institucion.uy", null
-        );
-        when(usuarioRepository.existsByCiAndTipo("45678901", Perfil.FUNCIONARIO)).thenReturn(false);
-        when(usuarioRepository.existsByEmail("func@institucion.uy")).thenReturn(false);
-        when(supabaseAuthIntegration.crearCuentaSinPassword("func@institucion.uy"))
-                .thenThrow(new UnsupportedOperationException("Integración pendiente."));
 
         assertThrows(FallaServicioAuthException.class, () -> usuarioService.darAltaUsuario(request));
         verify(usuarioRepository, never()).save(any());
@@ -338,7 +361,7 @@ class UsuarioServiceTest {
         m.setDni("45678901");
         m.setNombre("Lucía");
         m.setApellido("Pérez");
-        m.setCorreo("lucia.perez@institucion.uy");
+        m.setCorreo("lucia.perez@medisync.uy");
         m.setGenero("FEMENINO");
         m.setTipo(Perfil.MEDICO);
         m.setActivo(true);
@@ -380,17 +403,28 @@ class UsuarioServiceTest {
     }
 
     @Test
+    void editarPerfil_conTelefonoODomicilioMasLargosQueLaColumnaLanzaDatosInvalidosSinGuardar() {
+        when(usuarioRepository.findById(1L)).thenReturn(Optional.of(funcionarioDeLaSesion()));
+
+        assertThrows(DatosInvalidosException.class, () -> usuarioService.editarPerfil(
+                sesionFuncionario(), 1L, new EditarPerfilRequest("0".repeat(31), null, null)));
+        assertThrows(DatosInvalidosException.class, () -> usuarioService.editarPerfil(
+                sesionFuncionario(), 1L, new EditarPerfilRequest(null, "a".repeat(256), null)));
+        verify(usuarioRepository, never()).save(any(Usuario.class));
+    }
+
+    @Test
     void obtenerPerfil_devuelveLosDatosDelUsuarioDeLaSesion() {
         when(usuarioRepository.findById(1L)).thenReturn(Optional.of(funcionarioDeLaSesion()));
 
         PerfilDTO perfil = usuarioService.obtenerPerfil(sesionFuncionario());
 
         assertEquals("Lucía", perfil.nombre());
-        assertEquals("lucia.perez@institucion.uy", perfil.email());
+        assertEquals("lucia.perez@medisync.uy", perfil.email());
     }
 
     private SesionDTO sesionFuncionario() {
-        return new SesionDTO("access-jwt", null, "1", "lucia.perez@institucion.uy", "Lucía Pérez", Perfil.FUNCIONARIO);
+        return new SesionDTO("access-jwt", null, "1", "lucia.perez@medisync.uy", "Lucía Pérez", Perfil.FUNCIONARIO);
     }
 
     private Funcionario funcionarioDeLaSesion() {
@@ -398,7 +432,7 @@ class UsuarioServiceTest {
         f.setId(1L);
         f.setNombre("Lucía");
         f.setApellido("Pérez");
-        f.setCorreo("lucia.perez@institucion.uy");
+        f.setCorreo("lucia.perez@medisync.uy");
         f.setTelefono("123");
         f.setDomicilio("Calle 1");
         f.setActivo(true);

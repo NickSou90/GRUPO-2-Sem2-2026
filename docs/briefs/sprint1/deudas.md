@@ -63,10 +63,13 @@ es la documentación viva. Si el grupo alinea una divergencia, se hace en UN PR 
   sprint, deuda cerrada; si se descarta → registrar `ddl-auto: validate/create-drop` elegido
   + DDL manual ejecutado a mano (reproducibilidad pendiente en sprint 2).
 
-## D-005 — `PacienteService` sin métodos (abierta — se resuelve con CU 3.2, sprint 2)
+## D-005 — `PacienteService` sin métodos (cerrada — Daniel, 2026-10-30)
 
 - **Fecha**: 2026-10-16. **Origen**: decisión D2 de informes 008/009.
-- **Estado**: abierta.
+- **Estado**: cerrada el 2026-10-30 con el CU 3.2. Se eliminó `PacienteService`: el alta individual
+  (`darAltaPaciente`, `POST /api/pacientes`) y la masiva (`importarPacientesCsv`) quedan en
+  `CatalogoService`, como dice firmas.md y como las otras altas del administrador (CU 3.1 y 3.4).
+  Ningún código usaba la clase.
 - **Contexto**: la clase `service/PacienteService.java` existe vacía con javadoc pendiente;
   el `darAltaPaciente` de sprint 2 vive hoy en `CatalogoService` (firmas.md). El informe 011
   nombra dueño tentativo de 3.2 a P2, quien deberá resolver si se elimina `PacienteService`
@@ -275,10 +278,15 @@ es la documentación viva. Si el grupo alinea una divergencia, se hace en UN PR 
   columna al Modelo de Datos con su migración.
 
 
-## D-021 — `AuthService.activarCuenta` sigue como stub (abierta — P2 + P4)
+## D-021 — `AuthService.activarCuenta` sigue como stub (cerrada — RF-27, 2026-10-30)
 
 - **Fecha**: 2026-10-21. **Origen**: resolución de conflictos del PR #11 (P2).
-- **Estado**: abierta.
+- **Estado**: cerrada el 2026-10-30. `crearCuentaSinPassword` crea la cuenta con
+  `admin/generate_link` (`type=invite`, secret key) y devuelve el `auth_id` y el código de un solo
+  uso; `darAltaUsuario` guarda el `auth_id` (antes no lo guardaba y el usuario no podía iniciar
+  sesión) y borra la cuenta de Auth si falla el guardado. `activarCuenta` canjea el código en
+  `/auth/v1/verify`, define la contraseña y deja `activo = true`. Supabase responde igual a un
+  código vencido, usado o inexistente, así que los tres dan el mismo 400. Verificado en vivo.
 - **Contexto**: `activarCuenta` valida formato y reconoce solo los tokens fijos `token-invalido`
   y `token-expirado`; no activa la cuenta en Supabase ni en `usuario`. Está marcado `// STUB sprint1`.
 - **Motivo del diferimiento**: la activación real necesita el enlace que genera
@@ -314,6 +322,52 @@ es la documentación viva. Si el grupo alinea una divergencia, se hace en UN PR 
 - **Motivo del diferimiento**: el cambio del documento del Drive lo decide el grupo.
 - **Criterio de cierre**: agregar `ubicacion` al Modelo de Datos §3.2 o, si el grupo la descarta,
   quitarla de la entidad y los DTOs con una migración que elimine la columna.
+
+## D-024 — Sin reenvío del enlace de activación (abierta — revisión del grupo)
+
+- **Fecha**: 2026-10-30. **Origen**: RF-27 (alta de usuarios internos).
+- **Estado**: abierta.
+- **Contexto**: los enlaces de activación duran 1 hora, porque Supabase usa un único vencimiento
+  para todos los códigos por correo (Authentication → Email OTP Expiration = 3600 s, el mismo de
+  la recuperación de contraseña del RF-04). Si vence, la cuenta queda pendiente para siempre: no
+  hay endpoint para generar otro enlace y volver a darla de alta da 409 porque el correo ya existe.
+  El correo y el error solo dicen "comuníquese con un administrador".
+- **Motivo del diferimiento**: fuera del alcance del RF-27; requiere decidir el mecanismo.
+- **Criterio de cierre**: endpoint del administrador para reenviar la activación de una cuenta
+  pendiente (`generate_link` de tipo `recovery` o `magiclink` sobre la cuenta existente, porque
+  `invite` falla con `email_exists`), o subir el vencimiento en Supabase asumiendo que también
+  afecta a la recuperación de contraseña.
+
+## D-025 — Configuración manual de Supabase y variables por entorno (abierta — Daniel)
+
+- **Fecha**: 2026-10-30. **Origen**: RF-04, RF-19 y RF-27.
+- **Estado**: abierta.
+- **Contexto**: además de las variables de antes, el backend necesita, en cada entorno
+  (local, Render, otro proyecto de Supabase):
+  - `SUPABASE_SECRET_KEY` (`sb_secret_...`, una por entorno, Project Settings → API Keys). Es de
+    administrador: solo en el backend, nunca en el front ni en el repo. Supabase la rechaza si la
+    llamada parece de un navegador (por ejemplo `Invoke-RestMethod` de PowerShell 5.1 sin `-UserAgent`).
+  - `FRONT_URL` (base de los enlaces `/restablecer-password` y `/activar-cuenta`; por defecto
+    `http://localhost:3000`) y `DOMINIO_INSTITUCIONAL` (RN-07; por defecto `medisync.uy`).
+  - El bucket de Storage `anuncios`, **público**, con límite de 5 MB y tipos `image/jpeg`,
+    `image/png` e `image/webp`. Se crea a mano en el panel: no va en Flyway porque el esquema
+    `storage` es de Supabase.
+- **Motivo del diferimiento**: Render todavía no tiene estas variables.
+- **Criterio de cierre**: variables cargadas en Render, bucket creado en cada proyecto de Supabase
+  que se use y los pasos documentados en el instructivo de despliegue.
+
+## D-026 — Correo (Resend) y push (FCM) siguen como mock (abierta — decisión del grupo)
+
+- **Fecha**: 2026-10-30. **Origen**: RF-04 y RF-27.
+- **Estado**: abierta.
+- **Contexto**: por decisión del grupo, `ResendIntegration` y `FirebaseMessagingIntegration` solo
+  escriben en el log. La lógica de los correos de recuperación y de activación está completa, pero
+  no sale ningún correo: sin el enlace, los usuarios no pueden recuperar la contraseña ni activar
+  la cuenta. Para probar en local, el cuerpo del correo (con el enlace) se ve en el log con
+  `logging.level.com.grupo2_sem2_2026.medisync.integration.ResendIntegration=DEBUG`, nunca en Render.
+- **Motivo del diferimiento**: las pruebas reales se hacen cuando exista la interfaz.
+- **Criterio de cierre**: integración real con Resend (y FCM para RF-16/RF-35) con sus claves en
+  Render, y prueba del correo de recuperación y de activación de punta a punta.
 
 ---
 

@@ -2,28 +2,35 @@ package com.grupo2_sem2_2026.medisync.service;
 
 import com.grupo2_sem2_2026.medisync.dto.AltaConsultorioRequest;
 import com.grupo2_sem2_2026.medisync.dto.AltaEspecialidadRequest;
+import com.grupo2_sem2_2026.medisync.dto.AltaPacienteRequest;
 import com.grupo2_sem2_2026.medisync.dto.ConsultorioDTO;
 import com.grupo2_sem2_2026.medisync.dto.ConsultorioFiltro;
 import com.grupo2_sem2_2026.medisync.dto.EspecialidadDTO;
 import com.grupo2_sem2_2026.medisync.dto.EspecialidadFiltro;
+import com.grupo2_sem2_2026.medisync.dto.PacienteDTO;
 import com.grupo2_sem2_2026.medisync.dto.SesionDTO;
 import com.grupo2_sem2_2026.medisync.exception.AccesoNoAutorizadoException;
 import com.grupo2_sem2_2026.medisync.exception.ConsultorioDuplicadoException;
 import com.grupo2_sem2_2026.medisync.exception.DatosInvalidosException;
 import com.grupo2_sem2_2026.medisync.exception.EspecialidadDuplicadaException;
 import com.grupo2_sem2_2026.medisync.exception.EspecialidadInexistenteException;
+import com.grupo2_sem2_2026.medisync.exception.PacienteDuplicadoException;
+import com.grupo2_sem2_2026.medisync.exception.UsuarioDuplicadoException;
 import com.grupo2_sem2_2026.medisync.model.Consultorio;
 import com.grupo2_sem2_2026.medisync.model.DireccionOrden;
 import com.grupo2_sem2_2026.medisync.model.Especialidad;
+import com.grupo2_sem2_2026.medisync.model.Paciente;
 import com.grupo2_sem2_2026.medisync.model.Perfil;
 import com.grupo2_sem2_2026.medisync.repository.ConsultorioRepository;
 import com.grupo2_sem2_2026.medisync.repository.EspecialidadRepository;
+import com.grupo2_sem2_2026.medisync.repository.UsuarioRepository;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
@@ -35,7 +42,9 @@ import java.util.List;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
@@ -53,6 +62,9 @@ class CatalogoServiceTest {
 
     @Mock
     private ConsultorioRepository consultorioRepository;
+
+    @Mock
+    private UsuarioRepository usuarioRepository;
 
     @InjectMocks
     private CatalogoService catalogoService;
@@ -138,6 +150,84 @@ class CatalogoServiceTest {
         assertEquals(1, resultado.getTotalElements());
         assertEquals("Cardiología", resultado.getContent().get(0).nombre());
         assertTrue(resultado.getContent().get(0).requierePase());
+    }
+
+    @Test
+    void darAltaPaciente_conDatosValidos_guardaEnPadronSinRegistrarYRetornaDTO() {
+        AltaPacienteRequest request = new AltaPacienteRequest(" 12345678 ", " Ana ", " Pérez ", " ana@correo.com ");
+        when(usuarioRepository.existsByCiAndTipo("12345678", Perfil.PACIENTE)).thenReturn(false);
+        when(usuarioRepository.existsByEmail("ana@correo.com")).thenReturn(false);
+        when(usuarioRepository.saveAndFlush(any(Paciente.class))).thenAnswer(invocacion -> {
+            Paciente paciente = invocacion.getArgument(0);
+            paciente.setId(21L);
+            return paciente;
+        });
+
+        PacienteDTO response = catalogoService.darAltaPaciente(request);
+
+        assertEquals(new PacienteDTO(21L, "12345678", "Ana", "Pérez", "ana@correo.com"), response);
+
+        ArgumentCaptor<Paciente> captor = ArgumentCaptor.forClass(Paciente.class);
+        verify(usuarioRepository).saveAndFlush(captor.capture());
+        assertTrue(captor.getValue().isActivo());
+        assertFalse(captor.getValue().isRegistrado());
+        assertNull(captor.getValue().getAuthId());
+    }
+
+    @Test
+    void darAltaPaciente_conCedulaYaEnPadron_lanzaPacienteDuplicadoException() {
+        AltaPacienteRequest request = new AltaPacienteRequest("12345678", "Ana", "Pérez", "ana@correo.com");
+        when(usuarioRepository.existsByCiAndTipo("12345678", Perfil.PACIENTE)).thenReturn(true);
+
+        assertThrows(PacienteDuplicadoException.class, () -> catalogoService.darAltaPaciente(request));
+
+        verify(usuarioRepository, never()).saveAndFlush(any());
+    }
+
+    @Test
+    void darAltaPaciente_conCorreoDeOtroUsuario_lanzaUsuarioDuplicadoException() {
+        AltaPacienteRequest request = new AltaPacienteRequest("12345678", "Ana", "Pérez", "ana@correo.com");
+        when(usuarioRepository.existsByCiAndTipo("12345678", Perfil.PACIENTE)).thenReturn(false);
+        when(usuarioRepository.existsByEmail("ana@correo.com")).thenReturn(true);
+
+        assertThrows(UsuarioDuplicadoException.class, () -> catalogoService.darAltaPaciente(request));
+
+        verify(usuarioRepository, never()).saveAndFlush(any());
+    }
+
+    @Test
+    void darAltaPaciente_siLaBaseRechazaPorUnicidad_lanzaPacienteDuplicadoException() {
+        AltaPacienteRequest request = new AltaPacienteRequest("12345678", "Ana", "Pérez", "ana@correo.com");
+        when(usuarioRepository.saveAndFlush(any(Paciente.class)))
+                .thenThrow(new DataIntegrityViolationException("usuario_ci_tipo_uk"));
+
+        assertThrows(PacienteDuplicadoException.class, () -> catalogoService.darAltaPaciente(request));
+    }
+
+    @Test
+    void darAltaPaciente_conRequestNulo_lanzaDatosInvalidosException() {
+        assertThrows(DatosInvalidosException.class, () -> catalogoService.darAltaPaciente(null));
+        verifyNoInteractions(usuarioRepository);
+    }
+
+    @Test
+    void darAltaPaciente_conDatosIncompletosOInvalidos_lanzaDatosInvalidosException() {
+        List<AltaPacienteRequest> invalidos = List.of(
+                new AltaPacienteRequest(null, "Ana", "Pérez", "ana@correo.com"),
+                new AltaPacienteRequest("123456", "Ana", "Pérez", "ana@correo.com"),
+                new AltaPacienteRequest("1234567A", "Ana", "Pérez", "ana@correo.com"),
+                new AltaPacienteRequest("12345678", " ", "Pérez", "ana@correo.com"),
+                new AltaPacienteRequest("12345678", "Ana", null, "ana@correo.com"),
+                new AltaPacienteRequest("12345678", "A".repeat(101), "Pérez", "ana@correo.com"),
+                new AltaPacienteRequest("12345678", "Ana", "Pérez", null),
+                new AltaPacienteRequest("12345678", "Ana", "Pérez", "ana-sin-arroba.com")
+        );
+
+        for (AltaPacienteRequest request : invalidos) {
+            assertThrows(DatosInvalidosException.class, () -> catalogoService.darAltaPaciente(request),
+                    request.toString());
+        }
+        verifyNoInteractions(usuarioRepository);
     }
 
     @Test

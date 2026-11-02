@@ -87,6 +87,7 @@ public class TurnoService {
     }
 
     /** RF-20 — reúne especialidades, consultorios y médicos para el formulario. */
+    @Transactional(readOnly = true)
     public DatosFormularioAltaDTO obtenerDatosFormularioAlta(SesionDTO sesion) {
         validarPerfil(sesion, Perfil.FUNCIONARIO);
         List<EspecialidadDTO> especialidades = catalogoService
@@ -142,7 +143,7 @@ public class TurnoService {
         turno.setDia(request.diaSemana());
         turno.setHoraInicio(request.horaInicio());
         turno.setHoraFin(request.horaFin());
-        turno.setCantidadCupos(request.capacidadMaxima());
+        turno.setCantidadCupos(turno.getHoras().size()); // 1 número cada 30 minutos
         turno.setMedico(medico);
         turno.setEspecialidad(especialidad);
         turno.setConsultorio(consultorio);
@@ -219,6 +220,10 @@ public class TurnoService {
             throw new DatosInvalidosException("La hora de inicio debe ser anterior a la hora de fin.");
         }
 
+        if (!inicio.equals(turno.getHoraInicio()) || !fin.equals(turno.getHoraFin())) {
+            validarHorasAlineadas(inicio, fin);
+        }
+
         boolean cambiaAgenda = dia != turno.getDia()
                 || !inicio.equals(turno.getHoraInicio())
                 || !fin.equals(turno.getHoraFin());
@@ -238,6 +243,7 @@ public class TurnoService {
         turno.setDia(dia);
         turno.setHoraInicio(inicio);
         turno.setHoraFin(fin);
+        turno.setCantidadCupos(turno.getHoras().size());
         turno.setFechaSuspension(null);
         turno.setEstadoTurno(EstadoTurno.HABILITADO);
         return aTurnoDTO(turnoRepository.save(turno));
@@ -245,17 +251,20 @@ public class TurnoService {
 
     /** RF-24 — listado paginado por consultorio. */
     @Transactional(readOnly = true)
-    public Page<TurnoDTO> listarTurnosPorConsultorio(SesionDTO sesion, Long consultorioId, Pageable pageable) {
-        validarPerfil(sesion, Perfil.FUNCIONARIO);
+    public Page<TurnoDTO> listarTurnosPorConsultorio(SesionDTO sesion, Long consultorioId,
+                                                     LocalDate fecha, Pageable pageable) {
+        validarPerfil(sesion, null);
         if (consultorioId == null) {
             throw new DatosInvalidosException("El identificador del consultorio es obligatorio.");
         }
-        return turnoRepository.buscarPorConsultorio(consultorioId, pageable).map(this::aTurnoDTO);
+        return turnoRepository.buscarPorConsultorio(consultorioId, pageable)
+                .map(turno -> aTurnoDTO(turno, fecha == null ? fechaDeReferencia(turno) : fecha));
     }
 
     /** RF-18 — turnos y filtros de reservas del médico autenticado. */
     @Transactional(readOnly = true)
-    public Page<TurnoDTO> listarTurnosDelMedico(SesionDTO sesion, FiltroTurnosMedico filtro, Pageable pageable) {
+    public Page<TurnoDTO> listarTurnosDelMedico(SesionDTO sesion, FiltroTurnosMedico filtro,
+                                                LocalDate fecha, Pageable pageable) {
         validarPerfil(sesion, Perfil.MEDICO);
         validarRangoReservas(filtro);
         Long medicoId = idUsuario(sesion);
@@ -265,7 +274,7 @@ public class TurnoService {
                 filtro == null ? null : filtro.maximoReservas(),
                 EstadoReserva.CANCELADO,
                 pageable
-        ).map(this::aTurnoDTO);
+        ).map(turno -> aTurnoDTO(turno, fecha == null ? fechaDeReferencia(turno) : fecha));
     }
 
     /** RF-14 — devuelve las reservas de la fecha solicitada solo al médico asignado. */
@@ -299,9 +308,19 @@ public class TurnoService {
         if (!request.horaInicio().isBefore(request.horaFin())) {
             throw new DatosInvalidosException("La hora de inicio debe ser anterior a la hora de fin.");
         }
-        if (request.capacidadMaxima() <= 0) {
-            throw new DatosInvalidosException("La capacidad máxima debe ser positiva.");
+        validarHorasAlineadas(request.horaInicio(), request.horaFin());
+    }
+
+    private void validarHorasAlineadas(LocalTime inicio, LocalTime fin) {
+        if (!enPuntoOYMedia(inicio) || !enPuntoOYMedia(fin)) {
+            throw new DatosInvalidosException(
+                    "Las horas del turno deben caer en punto o y media (00 o 30 minutos)."
+            );
         }
+    }
+
+    private boolean enPuntoOYMedia(LocalTime hora) {
+        return hora.getMinute() % 30 == 0 && hora.getSecond() == 0 && hora.getNano() == 0;
     }
 
     private void validarRangoReservas(FiltroTurnosMedico filtro) {
@@ -412,11 +431,26 @@ public class TurnoService {
         };
     }
 
+    /** Próxima ocurrencia del día del turno (hoy inclusive), America/Montevideo. */
+    private LocalDate fechaDeReferencia(TurnoSemanal turno) {
+        LocalDate hoy = LocalDate.now(ZONA_OPERACIONES);
+        long dias = Math.floorMod(
+                diaSemanaJava(turno.getDia()).getValue() - hoy.getDayOfWeek().getValue(), 7
+        );
+        return hoy.plusDays(dias);
+    }
+
     private TurnoDTO aTurnoDTO(TurnoSemanal turno) {
+        return aTurnoDTO(turno, fechaDeReferencia(turno));
+    }
+
+    private TurnoDTO aTurnoDTO(TurnoSemanal turno, LocalDate fecha) {
+        List<ReservaOrden> reservas = reservaRepository.buscarActivasPorTurnoYFecha(turno.getId(), fecha);
         return new TurnoDTO(
                 turno.getId(), turno.getDia(), turno.getHoraInicio(), turno.getHoraFin(),
                 turno.getMedico().getId(), turno.getEspecialidad().getId(),
-                turno.getConsultorio().getId(), turno.getCantidadCupos(), turno.getEstadoTurno()
+                turno.getConsultorio().getId(), turno.getCantidadCupos(), turno.getEstadoTurno(),
+                turno.getHorasDisponibles(reservas)
         );
     }
 

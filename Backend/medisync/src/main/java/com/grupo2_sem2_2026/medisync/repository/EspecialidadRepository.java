@@ -33,10 +33,14 @@ public interface EspecialidadRepository extends JpaRepository<Especialidad, Long
     @Query("""
             select e
             from Especialidad e
-            where (cast(:nombre as string) is null
-                   or lower(e.nombre) like lower(concat('%', cast(:nombre as string), '%')))
-              and (cast(:requierePase as boolean) is null or e.requierePase = :requierePase)
+            where lower(e.nombre) like lower(concat('%', coalesce(:nombre, ''), '%'))
+              and e.requierePase = coalesce(:requierePase, e.requierePase)
             """)
+    // Sin «(:nombre is null or ...)»: con un parámetro null Hibernate lo ata
+    // como bytea y PostgreSQL falla con «function lower(bytea) does not
+    // exist» (spring-data-jpa #3928). COALESCE con un literal/columna de la
+    // otra rama le da tipo al parámetro; con null el predicado es siempre
+    // verdadero (requiere_pase es NOT NULL), así el filtro vacío no filtra.
     Page<Especialidad> buscar(
             @Param("nombre") String nombre,
             @Param("requierePase") Boolean requierePase,

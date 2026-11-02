@@ -21,6 +21,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
+import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
@@ -79,12 +80,13 @@ public class TurnoController {
     public PagedResponse<TurnoDTO> listarTurnosPorConsultorio(
             @AuthenticationPrincipal SesionDTO sesion,
             @RequestParam Long consultorioId,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate fecha,
             @RequestParam(defaultValue = "0") int pagina,
             @RequestParam(defaultValue = "20") int tamano,
             @RequestParam(defaultValue = "id,asc") String orden
     ) {
         Page<TurnoDTO> resultado = turnoService.listarTurnosPorConsultorio(
-                sesion, consultorioId, pageable(pagina, tamano, orden)
+                sesion, consultorioId, fecha, pageable(pagina, tamano, orden)
         );
         return pagina(resultado);
     }
@@ -94,12 +96,13 @@ public class TurnoController {
             @AuthenticationPrincipal SesionDTO sesion,
             @RequestParam(required = false) Integer minimoReservas,
             @RequestParam(required = false) Integer maximoReservas,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate fecha,
             @RequestParam(defaultValue = "0") int pagina,
             @RequestParam(defaultValue = "20") int tamano,
             @RequestParam(defaultValue = "id,asc") String orden
     ) {
         Page<TurnoDTO> resultado = turnoService.listarTurnosDelMedico(
-                sesion, new FiltroTurnosMedico(minimoReservas, maximoReservas),
+                sesion, new FiltroTurnosMedico(minimoReservas, maximoReservas), fecha,
                 pageable(pagina, tamano, orden)
         );
         return pagina(resultado);

@@ -1,7 +1,10 @@
 package com.grupo2_sem2_2026.medisync.controller;
 
 import com.grupo2_sem2_2026.medisync.dto.ActivarCuentaRequest;
+import com.grupo2_sem2_2026.medisync.dto.CambioPasswordRequest;
 import com.grupo2_sem2_2026.medisync.dto.LoginRequest;
+import com.grupo2_sem2_2026.medisync.dto.RecuperarPasswordRequest;
+import com.grupo2_sem2_2026.medisync.dto.ResetPasswordRequest;
 import com.grupo2_sem2_2026.medisync.dto.SesionDTO;
 import com.grupo2_sem2_2026.medisync.exception.DatosInvalidosException;
 import com.grupo2_sem2_2026.medisync.exception.TokenExpiradoException;
@@ -49,19 +52,15 @@ public class AutentificacionController {
     }
 
     /**
-     * POST /api/auth/activar-cuenta — CU 3.3 (Cierre)
+     * POST /api/auth/activar-cuenta — CU 3.3 (Cierre, público): el usuario
+     * interno define su contraseña con el código del enlace de activación.
+     * Las validaciones y sus mensajes son de AuthService.activarCuenta.
      */
     @PostMapping("/activar-cuenta")
     public ResponseEntity<Void> activarCuenta(@RequestBody ActivarCuentaRequest request) {
-        if (request == null || request.tokenActivacion() == null || request.passwordNueva() == null) {
-            ProblemDetail problem = ProblemDetail.forStatusAndDetail(
-                    HttpStatus.BAD_REQUEST,
-                    "El token de activación y la nueva contraseña son obligatorios."
-            );
-            problem.setTitle("Datos inválidos");
-            return ResponseEntity.badRequest().build();
-        }
-        authService.activarCuenta(request.tokenActivacion(), request.passwordNueva());
+        authService.activarCuenta(
+                request == null ? null : request.tokenActivacion(),
+                request == null ? null : request.passwordNueva());
         return ResponseEntity.noContent().build();
     }
 
@@ -72,6 +71,39 @@ public class AutentificacionController {
     @PostMapping("/logout")
     public ResponseEntity<Void> cerrarSesion(@AuthenticationPrincipal SesionDTO sesion) {
         authService.cerrarSesion(sesion.accessToken());
+        return ResponseEntity.noContent().build();
+    }
+
+    /**
+     * POST /api/auth/cambiar-password — RF-03: el usuario autenticado cambia
+     * su contraseña indicando la actual. Cierra sus otras sesiones.
+     */
+    @PostMapping("/cambiar-password")
+    public ResponseEntity<Void> cambiarPassword(
+            @AuthenticationPrincipal SesionDTO sesion,
+            @RequestBody CambioPasswordRequest request
+    ) {
+        authService.cambiarPassword(sesion, request);
+        return ResponseEntity.noContent().build();
+    }
+
+    /**
+     * POST /api/auth/recuperar-password — RF-04 (paso 1, público): envía el
+     * enlace de recuperación. Responde 204 exista o no la cuenta (RNF-09).
+     */
+    @PostMapping("/recuperar-password")
+    public ResponseEntity<Void> solicitarRecuperacionPassword(@RequestBody RecuperarPasswordRequest request) {
+        authService.solicitarRecuperacionPassword(request == null ? null : request.email());
+        return ResponseEntity.noContent().build();
+    }
+
+    /**
+     * POST /api/auth/restablecer-password — RF-04 (paso 2, público): define la
+     * nueva contraseña con el código del enlace. Cierra todas las sesiones.
+     */
+    @PostMapping("/restablecer-password")
+    public ResponseEntity<Void> restablecerPassword(@RequestBody ResetPasswordRequest request) {
+        authService.restablecerPassword(request);
         return ResponseEntity.noContent().build();
     }
 

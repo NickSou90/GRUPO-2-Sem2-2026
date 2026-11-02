@@ -114,6 +114,25 @@ class TurnoRepositoryIntegrationTest {
     }
 
     @Test
+    void reservasActivasDelTurnoIncluyenEmitidasYExcluyenCanceladasYOtrasFechas() {
+        DatosPrueba datos = crearDatosPrueba();
+        TurnoSemanal turno = guardarTurno(datos, datos.medico(), datos.consultorio());
+        ReservaOrden emitida = reserva(datos, turno, FECHA_RESERVA);
+        emitida.setEstado(EstadoReserva.EMITIDO);
+        emitida.setFuncionario(datos.funcionario());
+        reservaRepository.saveAndFlush(emitida);
+        ReservaOrden cancelada = reserva(datos, turno, FECHA_RESERVA);
+        cancelada.setEstado(EstadoReserva.CANCELADO);
+        reservaRepository.saveAndFlush(cancelada);
+        reservaRepository.saveAndFlush(reserva(datos, turno, FECHA_RESERVA.plusWeeks(1)));
+
+        assertEquals(List.of(emitida.getId()), reservaRepository
+                .buscarActivasPorTurnoYFecha(turno.getId(), FECHA_RESERVA).stream()
+                .map(ReservaOrden::getId).toList());
+        assertEquals(1L, reservaRepository.contarReservasActivas(turno.getId(), FECHA_RESERVA));
+    }
+
+    @Test
     void altaContraPostgresPersisteYDetectaConflictoDeConsultorioYMedico() {
         DatosPrueba datos = crearDatosPrueba();
         SesionDTO sesion = sesion(datos.funcionario().getId(), Perfil.FUNCIONARIO);
@@ -163,11 +182,11 @@ class TurnoRepositoryIntegrationTest {
         SesionDTO sesion = sesion(datos.paciente().getId(), Perfil.PACIENTE);
 
         var reserva = reservaService.reservarOrden(
-                sesion, new ReservaRequest(turno.getId(), FECHA_RESERVA)
+                sesion, new ReservaRequest(turno.getId(), FECHA_RESERVA, LocalTime.of(9, 0))
         );
         assertEquals(EstadoReserva.RESERVADO, reserva.estado());
         assertThrows(TurnoInexistenteException.class, () -> reservaService.reservarOrden(
-                sesion, new ReservaRequest(turno.getId(), fechaVigencia)
+                sesion, new ReservaRequest(turno.getId(), fechaVigencia, LocalTime.of(9, 0))
         ));
     }
 
@@ -242,7 +261,7 @@ class TurnoRepositoryIntegrationTest {
     private AltaTurnoRequest request(Medico medico, Consultorio consultorio) {
         return new AltaTurnoRequest(diaSemana(FECHA_RESERVA), LocalTime.of(9, 0), LocalTime.NOON,
                 medico.getId(), medico.getEspecialidades().iterator().next().getId(),
-                consultorio.getId(), 12);
+                consultorio.getId());
     }
 
     private SesionDTO sesion(Long usuarioId, Perfil perfil) {

@@ -24,6 +24,30 @@ import java.util.Optional;
 public interface ReservaRepository
         extends JpaRepository<ReservaOrden, Long>, JpaSpecificationExecutor<ReservaOrden> {
 
+    @Query("""
+            select r
+            from ReservaOrden r
+            join r.paciente p
+            join r.turno t
+            join t.medico m
+            where r.fecha = :fecha
+              and r.estado = com.grupo2_sem2_2026.medisync.model.EstadoReserva.RESERVADO
+              and (:identificador is null or r.id = :identificador)
+              and (:nombre is null or lower(concat(p.nombre, concat(' ', p.apellido)))
+                    like lower(concat('%', :nombre, '%')))
+              and (:cedula is null or p.dni like concat('%', :cedula, '%'))
+              and (:medico is null or lower(concat(m.nombre, concat(' ', m.apellido)))
+                    like lower(concat('%', :medico, '%')))
+            """)
+    Page<ReservaOrden> buscarPendientesDeEmision(
+            @Param("fecha") LocalDate fecha,
+            @Param("identificador") Long identificador,
+            @Param("nombre") String nombre,
+            @Param("cedula") String cedula,
+            @Param("medico") String medico,
+            Pageable pageable
+    );
+
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select t from TurnoSemanal t where t.id = :turnoId")
     Optional<TurnoSemanal> bloquearTurnoParaReserva(@Param("turnoId") Long turnoId);
@@ -99,14 +123,15 @@ public interface ReservaRepository
 
     /**
      * QUERY method day-0 (JPA derive). Consumen: CU 2.2 (P4) y CU 5.2 (P4) —
-     * cupo disponible: reservas activas (estado RESERVADO) del turno en la fecha.
+     * cupo consumido (RN-04): reservas activas (estado distinto de CANCELADO) del
+     * turno en la fecha; el mismo criterio que usa la disponibilidad de horas.
      */
     @Query("""
             select count(r)
             from ReservaOrden r
             where r.turno.id = :turnoId
               and r.fecha = :fecha
-              and r.estado = com.grupo2_sem2_2026.medisync.model.EstadoReserva.RESERVADO
+              and r.estado <> com.grupo2_sem2_2026.medisync.model.EstadoReserva.CANCELADO
             """)
     long contarReservasActivas(
             @Param("turnoId") Long turnoId,
@@ -141,6 +166,19 @@ public interface ReservaRepository
             order by r.numero
             """)
     List<Integer> numerosEnUso(@Param("turnoId") Long turnoId, @Param("fecha") LocalDate fecha);
+
+    /** Reservas activas (estado distinto de CANCELADO) del turno en una fecha. */
+    @Query("""
+            select r
+            from ReservaOrden r
+            where r.turno.id = :turnoId
+              and r.fecha = :fecha
+              and r.estado <> com.grupo2_sem2_2026.medisync.model.EstadoReserva.CANCELADO
+            """)
+    List<ReservaOrden> buscarActivasPorTurnoYFecha(
+            @Param("turnoId") Long turnoId,
+            @Param("fecha") LocalDate fecha
+    );
 
     /** Reservas no canceladas asociadas al turno. */
     @Query("""

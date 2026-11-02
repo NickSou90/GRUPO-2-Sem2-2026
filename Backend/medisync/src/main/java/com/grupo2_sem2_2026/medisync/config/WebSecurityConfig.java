@@ -82,13 +82,16 @@ public class WebSecurityConfig {
                 .requestMatchers(HttpMethod.POST, RUTAS_PUBLICAS_POST.toArray(String[]::new)).permitAll()
                 // usuarios — POST internos declarado antes de los patrones de /usuarios/*
                 .requestMatchers(HttpMethod.POST, API_PREFIX + "/usuarios/internos").hasRole("ADMINISTRADOR")
-                .requestMatchers(HttpMethod.GET, API_PREFIX + "/usuarios").hasRole("ADMINISTRADOR")
-                .requestMatchers(HttpMethod.GET, API_PREFIX + "/usuarios/*").hasRole("ADMINISTRADOR")
+                // perfil propio (RF-05): declarado antes de GET /usuarios/*, que es solo de gestión
+                .requestMatchers(HttpMethod.GET, API_PREFIX + "/usuarios/perfil").authenticated()
+                .requestMatchers(HttpMethod.GET, API_PREFIX + "/usuarios").hasAnyRole("ADMINISTRADOR", "FUNCIONARIO")
+                .requestMatchers(HttpMethod.GET, API_PREFIX + "/usuarios/*").hasAnyRole("ADMINISTRADOR", "FUNCIONARIO")
                 // regla fina de pertenencia (cada usuario su perfil) es del service
                 .requestMatchers(HttpMethod.PUT, API_PREFIX + "/usuarios/*").authenticated()
                 .requestMatchers(HttpMethod.DELETE, API_PREFIX + "/usuarios/*").hasRole("ADMINISTRADOR")
                 // pacientes
-                .requestMatchers(HttpMethod.POST, API_PREFIX + "/pacientes").hasAnyRole("ADMINISTRADOR", "FUNCIONARIO")
+                // alta en el padrón: único actor del CU 3.2 es el administrador
+                .requestMatchers(HttpMethod.POST, API_PREFIX + "/pacientes").hasRole("ADMINISTRADOR")
                 .requestMatchers(HttpMethod.GET, API_PREFIX + "/pacientes").hasAnyRole("ADMINISTRADOR", "FUNCIONARIO", "MEDICO")
                 .requestMatchers(HttpMethod.GET, API_PREFIX + "/pacientes/*").hasAnyRole("ADMINISTRADOR", "FUNCIONARIO", "MEDICO")
                 // catálogo (especialidades + consultorios)
@@ -100,6 +103,8 @@ public class WebSecurityConfig {
                 // reservas — emisión y orden por identificadorOrden (PLAN §7)
                 .requestMatchers(HttpMethod.POST, API_PREFIX + "/reservas").hasRole("PACIENTE")
                 .requestMatchers(HttpMethod.GET, API_PREFIX + "/reservas").hasAnyRole("PACIENTE", "FUNCIONARIO")
+                // búsqueda de ventanilla (CU 4.3): declarada antes de GET /reservas/*
+                .requestMatchers(HttpMethod.GET, API_PREFIX + "/reservas/pendientes-emision").hasRole("FUNCIONARIO")
                 .requestMatchers(HttpMethod.GET, API_PREFIX + "/reservas/*").hasAnyRole("PACIENTE", "FUNCIONARIO")
                 .requestMatchers(HttpMethod.DELETE, API_PREFIX + "/reservas/*").hasRole("PACIENTE")
                 .requestMatchers(HttpMethod.POST, API_PREFIX + "/reservas/*/emision").hasRole("FUNCIONARIO")
@@ -123,7 +128,9 @@ public class WebSecurityConfig {
                 .requestMatchers(HttpMethod.GET, API_PREFIX + "/historia-clinica/mia").hasRole("PACIENTE")
                 .requestMatchers(HttpMethod.GET, API_PREFIX + "/historia-clinica/pacientes/*").hasRole("MEDICO")
                 // anuncios
-                .requestMatchers(HttpMethod.POST, API_PREFIX + "/anuncios").hasAnyRole("FUNCIONARIO", "ADMINISTRADOR")
+                .requestMatchers(HttpMethod.GET, API_PREFIX + "/anuncios").authenticated()
+                // RF-19: solo el funcionario publica (la tabla anuncio exige un funcionario como autor)
+                .requestMatchers(HttpMethod.POST, API_PREFIX + "/anuncios").hasRole("FUNCIONARIO")
                 // estadísticas, altas masivas por CSV, notificaciones y backups
                 .requestMatchers(HttpMethod.GET, API_PREFIX + "/estadisticas/**").hasRole("ADMINISTRADOR")
                 // todo lo que cuelga de /altaMasiva (formatos e importaciones) es solo del administrador

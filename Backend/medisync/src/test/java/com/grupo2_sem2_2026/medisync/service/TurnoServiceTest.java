@@ -1,6 +1,7 @@
 package com.grupo2_sem2_2026.medisync.service;
 
 import com.grupo2_sem2_2026.medisync.dto.AltaTurnoRequest;
+import com.grupo2_sem2_2026.medisync.dto.FiltroTurnosMedico;
 import com.grupo2_sem2_2026.medisync.dto.ModificacionTurnoRequest;
 import com.grupo2_sem2_2026.medisync.dto.PreviewSuspensionDTO;
 import com.grupo2_sem2_2026.medisync.dto.SesionDTO;
@@ -31,6 +32,10 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 
 import java.time.LocalDate;
 import java.time.LocalTime;
@@ -44,6 +49,7 @@ import java.util.Optional;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -71,6 +77,11 @@ class TurnoServiceTest {
     @InjectMocks
     private TurnoService turnoService;
 
+    private static final List<LocalTime> GRILLA = List.of(
+            LocalTime.of(9, 0), LocalTime.of(9, 30), LocalTime.of(10, 0),
+            LocalTime.of(10, 30), LocalTime.of(11, 0), LocalTime.of(11, 30)
+    );
+
     @Test
     void altaValidaLosDosEjesYGuardaTurnoHabilitado() {
         prepararAlta();
@@ -88,6 +99,8 @@ class TurnoServiceTest {
 
         assertEquals(51L, response.id());
         assertEquals(EstadoTurno.HABILITADO, response.estado());
+        assertEquals(6, response.capacidadMaxima());
+        assertEquals(GRILLA, response.horasDisponibles());
         verify(turnoRepository).buscarSolapadosPorConsultorio(
                 2L, DiaSemana.LUNES, LocalTime.of(9, 0), LocalTime.NOON
         );
@@ -262,6 +275,7 @@ class TurnoServiceTest {
 
         assertEquals(EstadoTurno.HABILITADO, response.estado());
         assertEquals(DiaSemana.MARTES, response.diaSemana());
+        assertEquals(6, response.capacidadMaxima());
         verify(turnoRepository).buscarSolapadosPorConsultorioExcluyendoTurno(
                 2L, DiaSemana.MARTES, LocalTime.of(10, 0), LocalTime.of(13, 0), 51L
         );
@@ -271,44 +285,101 @@ class TurnoServiceTest {
     }
 
     @Test
-    void habilitacionSinCambiosConservaDiaYFranjaYReactivaElTurno() {
+    void altaRechazaHorasQueNoCaenEnPuntoOYMedia() {
+        SesionDTO sesion = sesion(Perfil.FUNCIONARIO, 1L);
+        for (LocalTime[] franja : List.of(
+                new LocalTime[]{LocalTime.of(9, 15), LocalTime.NOON},
+                new LocalTime[]{LocalTime.of(9, 0), LocalTime.of(12, 15)},
+                new LocalTime[]{LocalTime.of(9, 0, 30), LocalTime.NOON})) {
+            assertThrows(DatosInvalidosException.class, () -> turnoService.darAltaTurno(sesion,
+                    new AltaTurnoRequest(DiaSemana.LUNES, franja[0], franja[1], 17L, 4L, 2L)));
+        }
+
+        verify(turnoRepository, never()).save(any(TurnoSemanal.class));
+    }
+
+    @Test
+    void habilitacionRecalculaLaCapacidadAlCambiarLaFranja() {
         TurnoSemanal turno = turno(51L);
-        turno.setEstadoTurno(EstadoTurno.SUSPENDIDO_PERMANENTE);
         when(turnoRepository.findById(51L)).thenReturn(Optional.of(turno));
         when(turnoRepository.save(turno)).thenReturn(turno);
 
-        TurnoDTO response = turnoService.habilitarTurno(
-                sesion(Perfil.FUNCIONARIO, 1L), 51L, new ModificacionTurnoRequest(null, null, null)
+        TurnoDTO response = turnoService.habilitarTurno(sesion(Perfil.FUNCIONARIO, 1L), 51L,
+                new ModificacionTurnoRequest(null, LocalTime.of(10, 0), LocalTime.of(11, 30)));
+
+        assertEquals(3, response.capacidadMaxima());
+        assertEquals(3, turno.getCantidadCupos());
+    }
+
+    @Test
+    void habilitacionRechazaUnaFranjaNuevaDesalineada() {
+        TurnoSemanal turno = turno(51L);
+        when(turnoRepository.findById(51L)).thenReturn(Optional.of(turno));
+
+        assertThrows(DatosInvalidosException.class, () -> turnoService.habilitarTurno(
+                sesion(Perfil.FUNCIONARIO, 1L), 51L,
+                new ModificacionTurnoRequest(null, null, LocalTime.of(12, 15))));
+
+        verify(turnoRepository, never()).save(any(TurnoSemanal.class));
+    }
+
+    @Test
+    void listadoRestaLasReservasActivasDeLaFechaPedida() {
+        Pageable pagina = PageRequest.of(0, 20);
+        ReservaOrden reservada = reserva(FECHA_BASE);
+        reservada.setHora(LocalTime.of(9, 30));
+        when(turnoRepository.buscarPorConsultorio(2L, pagina))
+                .thenReturn(new PageImpl<>(List.of(turno(51L))));
+        when(reservaRepository.buscarActivasPorTurnoYFecha(51L, FECHA_BASE)).thenReturn(List.of(reservada));
+
+        Page<TurnoDTO> resultado = turnoService.listarTurnosPorConsultorio(
+                sesion(Perfil.FUNCIONARIO, 1L), 2L, FECHA_BASE, pagina
         );
 
-        assertEquals(EstadoTurno.HABILITADO, response.estado());
-        assertEquals(DiaSemana.LUNES, response.diaSemana());
-        assertEquals(LocalTime.of(9, 0), turno.getHoraInicio());
+        assertEquals(List.of(LocalTime.of(9, 0), LocalTime.of(10, 0), LocalTime.of(10, 30),
+                LocalTime.of(11, 0), LocalTime.of(11, 30)), resultado.getContent().getFirst().horasDisponibles());
     }
 
     @Test
-    void habilitacionDeTurnoNoSuspendidoSeRechaza() {
-        when(turnoRepository.findById(51L)).thenReturn(Optional.of(turno(51L)));
+    void listadoSinFechaUsaLaProximaOcurrenciaDelDiaDelTurno() {
+        Pageable pagina = PageRequest.of(0, 20);
+        LocalDate hoy = LocalDate.now(ZoneId.of("America/Montevideo"));
+        when(turnoRepository.buscarPorConsultorio(2L, pagina))
+                .thenReturn(new PageImpl<>(List.of(turno(51L))));
 
-        assertThrows(TurnoNoSuspendidoException.class, () -> turnoService.habilitarTurno(
-                sesion(Perfil.FUNCIONARIO, 1L), 51L, new ModificacionTurnoRequest(DiaSemana.MARTES, null, null)
-        ));
-        verify(turnoRepository, never()).save(any());
+        turnoService.listarTurnosPorConsultorio(sesion(Perfil.FUNCIONARIO, 1L), 2L, null, pagina);
+
+        verify(reservaRepository).buscarActivasPorTurnoYFecha(
+                51L, hoy.with(TemporalAdjusters.nextOrSame(DayOfWeek.MONDAY))
+        );
     }
 
     @Test
-    void habilitacionConSolapamientoSeRechazaYNoGuarda() {
+    void listadoDelMedicoCalculaLasHorasDeLaFechaPedida() {
+        Pageable pagina = PageRequest.of(0, 20);
+        when(turnoRepository.buscarPorMedico(eq(17L), any(), any(), eq(EstadoReserva.CANCELADO), eq(pagina)))
+                .thenReturn(new PageImpl<>(List.of(turno(51L))));
+
+        Page<TurnoDTO> resultado = turnoService.listarTurnosDelMedico(
+                sesion(Perfil.MEDICO, 17L), new FiltroTurnosMedico(null, null), FECHA_BASE, pagina
+        );
+
+        assertEquals(GRILLA, resultado.getContent().getFirst().horasDisponibles());
+        verify(reservaRepository).buscarActivasPorTurnoYFecha(51L, FECHA_BASE);
+    }
+
+    @Test
+    void turnoSuspendidoCalculaSusHorasIgualQueUnoHabilitado() {
         TurnoSemanal turno = turno(51L);
         turno.setEstadoTurno(EstadoTurno.SUSPENDIDO_TEMPORAL);
-        when(turnoRepository.findById(51L)).thenReturn(Optional.of(turno));
-        when(turnoRepository.buscarSolapadosPorConsultorioExcluyendoTurno(
-                2L, DiaSemana.MARTES, LocalTime.of(9, 0), LocalTime.NOON, 51L
-        )).thenReturn(List.of(turno(60L)));
+        Pageable pagina = PageRequest.of(0, 20);
+        when(turnoRepository.buscarPorConsultorio(2L, pagina)).thenReturn(new PageImpl<>(List.of(turno)));
 
-        assertThrows(SolapamientoTurnoException.class, () -> turnoService.habilitarTurno(
-                sesion(Perfil.FUNCIONARIO, 1L), 51L, new ModificacionTurnoRequest(DiaSemana.MARTES, null, null)
-        ));
-        verify(turnoRepository, never()).save(any());
+        Page<TurnoDTO> resultado = turnoService.listarTurnosPorConsultorio(
+                sesion(Perfil.FUNCIONARIO, 1L), 2L, FECHA_BASE, pagina
+        );
+
+        assertEquals(GRILLA, resultado.getContent().getFirst().horasDisponibles());
     }
 
     private void prepararAlta() {
@@ -325,7 +396,7 @@ class TurnoServiceTest {
 
     private AltaTurnoRequest requestAlta() {
         return new AltaTurnoRequest(
-                DiaSemana.LUNES, LocalTime.of(9, 0), LocalTime.NOON, 17L, 4L, 2L, 12
+                DiaSemana.LUNES, LocalTime.of(9, 0), LocalTime.NOON, 17L, 4L, 2L
         );
     }
 
