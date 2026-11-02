@@ -219,6 +219,50 @@ class PostgresIntegrationTest {
         assertTrue(consultaRepository.buscarDetalleDelPaciente(-1L, pacienteA).isEmpty());
     }
 
+    // ---------------------------------------------------------------- RF-14
+
+    @Test
+    void pacientesDelTurnoSalenPorHoraYNumeroSinLasCanceladas() {
+        long turno = turno("LUNES");
+        jdbc.update("update reserva_orden set hora = '10:00' where id = ?", r02);
+        long antes = reserva(pacienteB, turno, NOV_02, 3, "RESERVADO");
+        long cancelada = reserva(pacienteB, turno, NOV_02, 4, "CANCELADO");
+
+        List<Long> listado = reservaRepository.buscarActivasPorTurnoYFecha(turno, NOV_02).stream()
+                .map(ReservaOrden::getId).toList();
+
+        // r02 tiene el número 1 pero la hora más tardía; reservaDeB y antes empatan a las 09:00
+        assertEquals(List.of(reservaDeB, antes, r02), listado);
+        assertFalse(listado.contains(cancelada));
+    }
+
+    @Test
+    void elMedicoAccedeSoloAPacientesAtendidosOAgendados() {
+        long medico = jdbc.queryForObject(
+                "select id_medico from turno_semanal where id = ?", Long.class, turno("LUNES"));
+        long funcionario = jdbc.queryForObject("select id from funcionario limit 1", Long.class);
+
+        // agendado: reserva vigente en la fecha de referencia o después
+        assertTrue(reservaRepository.medicoAtendioOTieneAgendado(medico, pacienteA, NOV_09));
+        // reservas vencidas sin emitir y la cancelada no cuentan
+        assertFalse(reservaRepository.medicoAtendioOTieneAgendado(medico, pacienteA, NOV_16));
+        assertFalse(reservaRepository.medicoAtendioOTieneAgendado(-1L, pacienteA, NOV_02));
+
+        // atendido: la orden emitida da acceso aunque la fecha ya pasó
+        jdbc.update("update reserva_orden set estado = 'EMITIDO', id_funcionario = ? where id = ?", funcionario, r02);
+        assertTrue(reservaRepository.medicoAtendioOTieneAgendado(medico, pacienteA, NOV_16));
+    }
+
+    @Test
+    void detalleParaElMedicoTraeLaConsultaConSuPaciente() {
+        Consulta detalle = consultaRepository.buscarDetalle(consultaDeB).orElseThrow();
+
+        assertEquals("Ajena", detalle.getDiagnostico());
+        assertEquals(pacienteB, detalle.getReserva().getPaciente().getId());
+        assertEquals("Medicina General", detalle.getReserva().getTurno().getEspecialidad().getNombre());
+        assertTrue(consultaRepository.buscarDetalle(-1L).isEmpty());
+    }
+
     // ------------------------------------------------- número de orden (V4)
 
     @Test

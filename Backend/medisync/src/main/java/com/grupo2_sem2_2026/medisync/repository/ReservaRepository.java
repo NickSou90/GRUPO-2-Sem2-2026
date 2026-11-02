@@ -167,17 +167,38 @@ public interface ReservaRepository
             """)
     List<Integer> numerosEnUso(@Param("turnoId") Long turnoId, @Param("fecha") LocalDate fecha);
 
-    /** Reservas activas (estado distinto de CANCELADO) del turno en una fecha. */
+    /** Reservas activas (estado distinto de CANCELADO) del turno en una fecha, por hora y número. */
     @Query("""
             select r
             from ReservaOrden r
             where r.turno.id = :turnoId
               and r.fecha = :fecha
               and r.estado <> com.grupo2_sem2_2026.medisync.model.EstadoReserva.CANCELADO
+            order by r.hora, r.numero
             """)
     List<ReservaOrden> buscarActivasPorTurnoYFecha(
             @Param("turnoId") Long turnoId,
             @Param("fecha") LocalDate fecha
+    );
+
+    /**
+     * RF-14: el paciente es de este médico si lo atendió (orden emitida en uno de sus turnos)
+     * o lo tiene agendado (reserva vigente desde {@code hoy}). Una reserva vencida sin
+     * emitir no cuenta: el paciente no se presentó.
+     */
+    @Query("""
+            select case when count(r) > 0 then true else false end
+            from ReservaOrden r
+            where r.paciente.id = :pacienteId
+              and r.turno.medico.id = :medicoId
+              and (r.estado = com.grupo2_sem2_2026.medisync.model.EstadoReserva.EMITIDO
+                   or (r.estado = com.grupo2_sem2_2026.medisync.model.EstadoReserva.RESERVADO
+                       and r.fecha >= :hoy))
+            """)
+    boolean medicoAtendioOTieneAgendado(
+            @Param("medicoId") Long medicoId,
+            @Param("pacienteId") Long pacienteId,
+            @Param("hoy") LocalDate hoy
     );
 
     /** Reservas no canceladas asociadas al turno. */

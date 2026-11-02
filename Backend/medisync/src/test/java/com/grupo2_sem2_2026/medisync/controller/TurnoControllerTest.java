@@ -2,11 +2,14 @@ package com.grupo2_sem2_2026.medisync.controller;
 
 import com.grupo2_sem2_2026.medisync.dto.DatosFormularioAltaDTO;
 import com.grupo2_sem2_2026.medisync.dto.PreviewSuspensionDTO;
+import com.grupo2_sem2_2026.medisync.dto.ReservaDeTurnoDTO;
 import com.grupo2_sem2_2026.medisync.dto.SesionDTO;
 import com.grupo2_sem2_2026.medisync.dto.SuspenderTurnoRequest;
 import com.grupo2_sem2_2026.medisync.dto.TurnoDTO;
+import com.grupo2_sem2_2026.medisync.exception.AccesoNoAutorizadoException;
 import com.grupo2_sem2_2026.medisync.exception.TurnoInexistenteException;
 import com.grupo2_sem2_2026.medisync.model.DiaSemana;
+import com.grupo2_sem2_2026.medisync.model.EstadoReserva;
 import com.grupo2_sem2_2026.medisync.model.EstadoTurno;
 import com.grupo2_sem2_2026.medisync.model.Perfil;
 import com.grupo2_sem2_2026.medisync.model.TipoSuspension;
@@ -53,6 +56,10 @@ class TurnoControllerTest {
             new SesionDTO("access-jwt", null, "1", "funcionario@medisync.uy", "Luis Gómez", Perfil.FUNCIONARIO);
     private static final Authentication AUTENTICACION = UsernamePasswordAuthenticationToken.authenticated(
             SESION, null, List.of(new SimpleGrantedAuthority("ROLE_FUNCIONARIO")));
+    private static final SesionDTO MEDICO =
+            new SesionDTO("access-jwt", null, "17", "marta@medisync.uy", "Marta Suárez", Perfil.MEDICO);
+    private static final Authentication AUTENTICACION_MEDICO = UsernamePasswordAuthenticationToken.authenticated(
+            MEDICO, null, List.of(new SimpleGrantedAuthority("ROLE_MEDICO")));
 
     @MockitoBean
     private TurnoService turnoService;
@@ -119,6 +126,46 @@ class TurnoControllerTest {
                         .param("fecha", "02/11/2026")
                         .with(authentication(AUTENTICACION)))
                 .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void pacientesDelTurnoAceptaLaFechaIsoYDevuelveElListado() throws Exception {
+        LocalDate fecha = LocalDate.of(2026, 11, 2);
+        when(turnoService.listarPacientesDelTurno(MEDICO, 51L, fecha)).thenReturn(List.of(new ReservaDeTurnoDTO(
+                73L, 2, "Ana Pérez", "45678901", EstadoReserva.EMITIDO, 42L, LocalTime.of(9, 30))));
+
+        mockMvc.perform(get("/api/turnos/51/pacientes")
+                        .param("fecha", "2026-11-02")
+                        .with(authentication(AUTENTICACION_MEDICO)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].reservaId").value(73))
+                .andExpect(jsonPath("$[0].numeroEnTurno").value(2))
+                .andExpect(jsonPath("$[0].nombrePaciente").value("Ana Pérez"))
+                .andExpect(jsonPath("$[0].estado").value("EMITIDO"))
+                .andExpect(jsonPath("$[0].pacienteId").value(42))
+                .andExpect(jsonPath("$[0].hora").value("09:30:00"));
+    }
+
+    @Test
+    void pacientesDelTurnoSinFechaOConFechaMalformadaResponde400() throws Exception {
+        mockMvc.perform(get("/api/turnos/51/pacientes")
+                        .with(authentication(AUTENTICACION_MEDICO)))
+                .andExpect(status().isBadRequest());
+        mockMvc.perform(get("/api/turnos/51/pacientes")
+                        .param("fecha", "02/11/2026")
+                        .with(authentication(AUTENTICACION_MEDICO)))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void pacientesDelTurnoAjenoResponde403() throws Exception {
+        when(turnoService.listarPacientesDelTurno(any(), eq(51L), any()))
+                .thenThrow(new AccesoNoAutorizadoException("Solo el médico asignado al turno puede consultar sus pacientes."));
+
+        mockMvc.perform(get("/api/turnos/51/pacientes")
+                        .param("fecha", "2026-11-02")
+                        .with(authentication(AUTENTICACION_MEDICO)))
+                .andExpect(status().isForbidden());
     }
 
     @Test

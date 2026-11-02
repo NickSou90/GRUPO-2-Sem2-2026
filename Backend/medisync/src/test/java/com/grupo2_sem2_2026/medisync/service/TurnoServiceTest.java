@@ -7,6 +7,7 @@ import com.grupo2_sem2_2026.medisync.dto.PreviewSuspensionDTO;
 import com.grupo2_sem2_2026.medisync.dto.SesionDTO;
 import com.grupo2_sem2_2026.medisync.dto.SuspenderTurnoRequest;
 import com.grupo2_sem2_2026.medisync.dto.TurnoDTO;
+import com.grupo2_sem2_2026.medisync.exception.AccesoNoAutorizadoException;
 import com.grupo2_sem2_2026.medisync.exception.DatosInvalidosException;
 import com.grupo2_sem2_2026.medisync.exception.SolapamientoTurnoException;
 import com.grupo2_sem2_2026.medisync.model.Consultorio;
@@ -243,13 +244,42 @@ class TurnoServiceTest {
         TurnoSemanal turno = turno(51L);
         SesionDTO sesion = sesion(Perfil.FUNCIONARIO, 1L);
         when(turnoRepository.findById(51L)).thenReturn(Optional.of(turno));
-        when(reservaRepository.buscarReservasConfirmadasPorTurno(51L))
+        when(reservaRepository.buscarActivasPorTurnoYFecha(51L, FECHA_BASE))
                 .thenReturn(List.of(reserva(FECHA_BASE)));
 
         var pacientes = turnoService.listarPacientesDelTurno(sesion, 51L, FECHA_BASE);
 
         assertEquals(1, pacientes.size());
         assertEquals(90L, pacientes.getFirst().pacienteId());
+    }
+
+    @Test
+    void medicoAsignadoVePacientesDelTurnoConLaHoraDeLaReserva() {
+        ReservaOrden reserva = reserva(FECHA_BASE);
+        reserva.setHora(LocalTime.of(9, 30));
+        when(turnoRepository.findById(51L)).thenReturn(Optional.of(turno(51L)));
+        when(reservaRepository.buscarActivasPorTurnoYFecha(51L, FECHA_BASE)).thenReturn(List.of(reserva));
+
+        var pacientes = turnoService.listarPacientesDelTurno(sesion(Perfil.MEDICO, 17L), 51L, FECHA_BASE);
+
+        assertEquals("Ana Pérez", pacientes.getFirst().nombrePaciente());
+        assertEquals(LocalTime.of(9, 30), pacientes.getFirst().hora());
+    }
+
+    @Test
+    void medicoNoVePacientesDeUnTurnoAjeno() {
+        when(turnoRepository.findById(51L)).thenReturn(Optional.of(turno(51L)));
+
+        assertThrows(AccesoNoAutorizadoException.class,
+                () -> turnoService.listarPacientesDelTurno(sesion(Perfil.MEDICO, 18L), 51L, FECHA_BASE));
+
+        verify(reservaRepository, never()).buscarActivasPorTurnoYFecha(any(), any());
+    }
+
+    @Test
+    void pacientesDelTurnoEsSoloParaMedicosYFuncionarios() {
+        assertThrows(AccesoNoAutorizadoException.class,
+                () -> turnoService.listarPacientesDelTurno(sesion(Perfil.PACIENTE, 90L), 51L, FECHA_BASE));
     }
 
     @Test

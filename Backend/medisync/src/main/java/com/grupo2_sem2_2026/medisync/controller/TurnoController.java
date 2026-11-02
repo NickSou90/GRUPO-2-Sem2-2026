@@ -111,7 +111,7 @@ public class TurnoController {
     public List<ReservaDeTurnoDTO> listarPacientesDelTurno(
             @AuthenticationPrincipal SesionDTO sesion,
             @PathVariable Long id,
-            @RequestParam LocalDate fecha
+            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate fecha
     ) {
         return turnoService.listarPacientesDelTurno(sesion, id, fecha);
     }

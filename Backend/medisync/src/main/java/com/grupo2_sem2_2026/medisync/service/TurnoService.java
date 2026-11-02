@@ -275,7 +275,7 @@ public class TurnoService {
         ).map(turno -> aTurnoDTO(turno, fecha == null ? fechaDeReferencia(turno) : fecha));
     }
 
-    /** RF-14 — devuelve las reservas de la fecha solicitada solo al médico asignado. */
+    /** RF-14 — reservas no canceladas de la fecha, por hora y número; solo para el médico asignado. */
     @Transactional(readOnly = true)
     public List<ReservaDeTurnoDTO> listarPacientesDelTurno(SesionDTO sesion, Long turnoId, LocalDate fecha)
             throws TurnoInexistenteException, AccesoNoAutorizadoException {
@@ -290,9 +290,7 @@ public class TurnoService {
         if (sesion.perfil() == Perfil.MEDICO && !turno.getMedico().getId().equals(idUsuario(sesion))) {
             throw new AccesoNoAutorizadoException("Solo el médico asignado al turno puede consultar sus pacientes.");
         }
-        return reservaRepository.buscarReservasConfirmadasPorTurno(turnoId).stream()
-                .filter(reserva -> reserva.getEstado() != EstadoReserva.CANCELADO)
-                .filter(reserva -> fecha.equals(reserva.getFecha()))
+        return reservaRepository.buscarActivasPorTurnoYFecha(turnoId, fecha).stream()
                 .map(this::aReservaDTO)
                 .toList();
     }
@@ -456,7 +454,7 @@ public class TurnoService {
         Usuario paciente = reserva.getPaciente();
         return new ReservaDeTurnoDTO(
                 reserva.getId(), reserva.getNumero(), paciente.getNombre() + " " + paciente.getApellido(),
-                paciente.getDni(), reserva.getEstado(), paciente.getId()
+                paciente.getDni(), reserva.getEstado(), paciente.getId(), reserva.getHora()
         );
     }
 
