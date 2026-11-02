@@ -278,7 +278,9 @@ public class TurnoService {
                 pageable
         ).map(turno -> aTurnoDTO(
                 turno, fecha == null ? fechaDeReferencia(turno) : fecha,
-                reservaRepository.contarReservasDelTurno(turno.getId(), fecha)
+                fecha == null
+                        ? reservaRepository.contarReservasActivasDelTurno(turno.getId())
+                        : reservaRepository.contarReservasActivas(turno.getId(), fecha)
         ));
     }
 

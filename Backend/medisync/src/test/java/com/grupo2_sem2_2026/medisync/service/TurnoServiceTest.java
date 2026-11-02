@@ -402,7 +402,7 @@ class TurnoServiceTest {
         Pageable pagina = PageRequest.of(0, 20);
         when(turnoRepository.buscarPorMedico(17L, 2, 5, FECHA_BASE, EstadoReserva.CANCELADO, pagina))
                 .thenReturn(new PageImpl<>(List.of(turno(51L))));
-        when(reservaRepository.contarReservasDelTurno(51L, FECHA_BASE)).thenReturn(3L);
+        when(reservaRepository.contarReservasActivas(51L, FECHA_BASE)).thenReturn(3L);
 
         Page<TurnoDTO> resultado = turnoService.listarTurnosDelMedico(
                 sesion(Perfil.MEDICO, 17L), new FiltroTurnosMedico(2, 5), FECHA_BASE, pagina
@@ -416,7 +416,7 @@ class TurnoServiceTest {
         Pageable pagina = PageRequest.of(0, 20);
         when(turnoRepository.buscarPorMedico(17L, null, null, null, EstadoReserva.CANCELADO, pagina))
                 .thenReturn(new PageImpl<>(List.of(turno(51L))));
-        when(reservaRepository.contarReservasDelTurno(51L, null)).thenReturn(8L);
+        when(reservaRepository.contarReservasActivasDelTurno(51L)).thenReturn(8L);
 
         Page<TurnoDTO> resultado = turnoService.listarTurnosDelMedico(
                 sesion(Perfil.MEDICO, 17L), null, null, pagina

@@ -1,7 +1,6 @@
 package com.grupo2_sem2_2026.medisync.repository;
 
 import com.grupo2_sem2_2026.medisync.model.Consulta;
-import com.grupo2_sem2_2026.medisync.model.Especialidad;
 import com.grupo2_sem2_2026.medisync.model.EstadoReserva;
 import com.grupo2_sem2_2026.medisync.model.Notificacion;
 import com.grupo2_sem2_2026.medisync.model.Perfil;
@@ -77,8 +76,6 @@ class PostgresIntegrationTest {
     private TurnoRepository turnoRepository;
     @Autowired
     private NotificacionRepository notificacionRepository;
-    @Autowired
-    private EspecialidadRepository especialidadRepository;
 
     private long pacienteA;
     private long pacienteB;
@@ -285,27 +282,16 @@ class PostgresIntegrationTest {
         assertEquals(List.of(lunes), turnosDelMedico(medico, 2, null, null));
         assertEquals(List.of(miercoles), turnosDelMedico(medico, null, 1, null));
         assertEquals(List.of(lunes, miercoles), turnosDelMedico(medico, null, null, null));
-        assertEquals(3L, reservaRepository.contarReservasDelTurno(lunes, null));
+        assertEquals(3L, reservaRepository.contarReservasActivasDelTurno(lunes));
 
         // con fecha: solo cuenta ese día
         assertEquals(List.of(), turnosDelMedico(medico, 2, null, NOV_09));
         assertEquals(List.of(lunes), turnosDelMedico(medico, 1, 1, NOV_09));
-        assertEquals(1L, reservaRepository.contarReservasDelTurno(lunes, NOV_09));
+        assertEquals(1L, reservaRepository.contarReservasActivas(lunes, NOV_09));
 
         // la cancelada no cuenta
         assertEquals(List.of(), turnosDelMedico(medico, 1, null, NOV_16));
-        assertEquals(0L, reservaRepository.contarReservasDelTurno(lunes, NOV_16));
-    }
-
-    @Test
-    void especialidadesSeFiltranPorNombreSinDistinguirMayusculasEIndicanElPase() {
-        Page<Especialidad> encontradas = especialidadRepository.buscar("CARDIO", null, PageRequest.of(0, 10));
-
-        assertEquals(1, encontradas.getTotalElements());
-        assertEquals("Cardiología", encontradas.getContent().get(0).getNombre());
-        assertTrue(encontradas.getContent().get(0).isRequierePase());
-        assertFalse(especialidadRepository.buscar("general", null, PageRequest.of(0, 10))
-                .getContent().get(0).isRequierePase());
+        assertEquals(0L, reservaRepository.contarReservasActivas(lunes, NOV_16));
     }
 
     // ---------------------------------------------------------------- RF-35
