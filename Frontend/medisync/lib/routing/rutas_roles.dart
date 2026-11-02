@@ -40,6 +40,7 @@ import '../ui/paciente/movil/plataforma_cliente.dart';
 import '../ui/paciente/movil/reservar_orden/reservar_orden_movil_view.dart';
 import '../ui/paciente/movil/shell_paciente_movil.dart';
 import '../data/repositories/datos_demo_paciente.dart';
+import '../domain/models/sesion.dart';
 import 'ruta_app.dart';
 
 ShellRoute crearRutasAdmin(NovedadesViewModel novedades) => ShellRoute(
@@ -148,8 +149,7 @@ Widget seleccionarShellPaciente(
 }) {
   if (movil) {
     final seccion = seccionActual;
-    final esPortal =
-        (destinoActual ?? seccion?.ruta) == RutaApp.paciente;
+    final esPortal = (destinoActual ?? seccion?.ruta) == RutaApp.paciente;
     return ShellPacienteMovil(
       destinosTab: _destinosTabPaciente,
       seccionActual: seccion ?? SeccionPaciente.inicio,
@@ -189,9 +189,38 @@ Widget vistaInicioPaciente({
       )
     : InicioPacienteView(novedades: novedades);
 
+/// §2.5 del plan móvil 1 (M3): guard del portal del paciente.
+///
+/// Función PURA y testeable (los tests pueden fijar `clienteMovil` contra
+/// la constante `esClienteMovil`, igual que `seleccionarShellPaciente`).
+/// Cómo queda el behavior:
+///   * sin [sesion] (todo moder/demo, tests y las rutas sin sesión real) →
+///     SIN guard: el shell queda abierto (fijado por
+///     `rutas_paciente_movil_test`; el guard exige sesión REAL).
+///   * cliente MÓVIL con `SesionActual` vacía → redirige a `/iniciar-sesion`
+///     (permite iniciar sesión-demo de nuevo después de un logout; el login
+///     está FUERA del shell y el guard no lo alcanza).
+///   * cliente MÓVIL con sesión de otro perfil → `/` (portal público del
+///     upstream; el guard móvil no bota shells que no son del paciente y la
+///     WEB guarda 0 cambios: no llega sesión al shell y entonces nunca activa).
+String? guardPortalPaciente({
+  required SesionActual? sesion,
+  bool clienteMovil = esClienteMovil,
+}) {
+  if (!clienteMovil || sesion == null) return null; // modo demo/test
+  final sesionIniciada = sesion.sesion;
+  if (sesionIniciada == null) return RutaApp.iniciarSesion.path;
+  if (sesionIniciada.perfil != Perfil.PACIENTE) return RutaApp.inicio.path;
+  return null;
+}
+
 ShellRoute crearRutasPaciente(
   NovedadesViewModel novedades, {
   ReservaRepo? repositorioReservas,
+  // §2.5 (M3): sesión del app; si viene (app real móvil) activa el guard
+  // del portal: sin sesión → login móvil, otro perfil → portal público.
+  // `null` (tests/demo) → nunca redirige, modo demo como siempre.
+  SesionActual? sesion,
 }) {
   // ÚNICA instancia del repo de reservas del paciente en el shell (plan
   // móvil 2 §2.7): el wizard confirma en ella y el portal lee de la MISMA
@@ -206,85 +235,89 @@ ShellRoute crearRutasPaciente(
       ? DisponibilidadDemo(ocupadasViva: () => reservas.reservasActuales)
       : DisponibilidadDemo();
   return ShellRoute(
-  builder: (context, state, nav) {
-    final destino = _destinoPaciente(state);
-    // La tab «Reservar» queda activa también en la confirmación (§4.2):
-    // la ruta nueva no está en la tab bar, así que mapea a la del wizard.
-    final destinoTab =
-        destino == RutaApp.pacienteReservaConfirmada
-            ? RutaApp.pacienteReservarOrden
-            : destino;
-    return seleccionarShellPaciente(
-      context,
-      movil: esClienteMovil,
-      seccionActual: _seccionPacienteDe(destinoTab),
-      destinoActual: destinoTab,
-      child: nav,
-    );
-  },
-  routes: [
-    for (final seccion in SeccionPaciente.values)
-      GoRoute(
-        path: seccion.ruta.path,
-        name: seccion.ruta.name,
-        builder: (context, state) => switch (seccion) {
-          // El portal móvil toma /paciente (M5); la web queda intacta.
-          SeccionPaciente.inicio => vistaInicioPaciente(
-            movil: esClienteMovil,
-            novedades: novedades,
-            repositorioReservas: reservas,
-          ),
-          // Wizard «Reservar orden» móvil (plan móvil 2 M4): el portal ya
-          // apuntaba acá con el dato compartido; en web queda provisional
-          // (sin regresión).
-          SeccionPaciente.reservarOrden when esClienteMovil =>
-            ReservarOrdenMovilView(
-              repositorio: reservas,
-              disponibilidad: agendaDelWizard,
-              alConfirmar: (reserva) => context.goNamed(
-                RutaApp.pacienteReservaConfirmada.name,
-                extra: reserva,
-              ),
+    redirect: (context, state) => guardPortalPaciente(sesion: sesion),
+    builder: (context, state, nav) {
+      final destino = _destinoPaciente(state);
+      // La tab «Reservar» queda activa también en la confirmación (§4.2):
+      // la ruta nueva no está en la tab bar, así que mapea a la del wizard.
+      final destinoTab = destino == RutaApp.pacienteReservaConfirmada
+          ? RutaApp.pacienteReservarOrden
+          : destino;
+      return seleccionarShellPaciente(
+        context,
+        movil: esClienteMovil,
+        seccionActual: _seccionPacienteDe(destinoTab),
+        destinoActual: destinoTab,
+        child: nav,
+      );
+    },
+    routes: [
+      for (final seccion in SeccionPaciente.values)
+        GoRoute(
+          path: seccion.ruta.path,
+          name: seccion.ruta.name,
+          builder: (context, state) => switch (seccion) {
+            // El portal móvil toma /paciente (M5); la web queda intacta.
+            SeccionPaciente.inicio => vistaInicioPaciente(
+              movil: esClienteMovil,
+              novedades: novedades,
+              repositorioReservas: reservas,
             ),
-          SeccionPaciente.perfil => const PerfilView(),
-          _ => PaginaProvisional(titulo: seccion.texto),
-        },
+            // Wizard «Reservar orden» móvil (plan móvil 2 M4): el portal ya
+            // apuntaba acá con el dato compartido; en web queda provisional
+            // (sin regresión).
+            SeccionPaciente.reservarOrden when esClienteMovil =>
+              ReservarOrdenMovilView(
+                repositorio: reservas,
+                disponibilidad: agendaDelWizard,
+                alConfirmar: (reserva) => context.goNamed(
+                  RutaApp.pacienteReservaConfirmada.name,
+                  extra: reserva,
+                ),
+              ),
+            SeccionPaciente.perfil => const PerfilView(),
+            _ => PaginaProvisional(titulo: seccion.texto),
+          },
+        ),
+      // Pantalla de novedades del paciente (tab móvil); no existía en
+      // `SeccionPaciente` así que no había ruta en web. Mientras no haya
+      // pantalla propia sigue `PaginaProvisional` (plan 3 la completa).
+      GoRoute(
+        path: RutaApp.pacienteNovedades.path,
+        name: RutaApp.pacienteNovedades.name,
+        builder: (context, state) =>
+            const PaginaProvisional(titulo: 'Novedades'),
       ),
-    // Pantalla de novedades del paciente (tab móvil); no existía en
-    // `SeccionPaciente` así que no había ruta en web. Mientras no haya
-    // pantalla propia sigue `PaginaProvisional` (plan 3 la completa).
-    GoRoute(
-      path: RutaApp.pacienteNovedades.path,
-      name: RutaApp.pacienteNovedades.name,
-      builder: (context, state) =>
-          const PaginaProvisional(titulo: 'Novedades'),
-    ),
-    // ¡Reserva Confirmada! (plan móvil 2 §2.5/M4): navega CON la reserva
-    // (`state.extra`, patrón del brief web CU 2.2); el guard redirige al
-    // wizard si llega SIN datos (deep link pegado, como el mockup
-    // `location.replace`). La tab activa es «Reservar» vía el mapeo del
-    // shell de arriba.
-    GoRoute(
-      path: RutaApp.pacienteReservaConfirmada.path,
-      name: RutaApp.pacienteReservaConfirmada.name,
-      redirect: (context, state) {
-        final extra = state.extra;
-        if (extra is! ReservaPaciente) {
-          return RutaApp.pacienteReservarOrden.path;
-        }
-        return null; // Con datos, sigue a la confirmación.
-      },
-      builder: (context, state) =>
-          ConfirmacionReservaMovilView(reserva: state.extra! as ReservaPaciente),
-    ),
-  ],
+      // ¡Reserva Confirmada! (plan móvil 2 §2.5/M4): navega CON la reserva
+      // (`state.extra`, patrón del brief web CU 2.2); el guard redirige al
+      // wizard si llega SIN datos (deep link pegado, como el mockup
+      // `location.replace`). La tab activa es «Reservar» vía el mapeo del
+      // shell de arriba.
+      GoRoute(
+        path: RutaApp.pacienteReservaConfirmada.path,
+        name: RutaApp.pacienteReservaConfirmada.name,
+        redirect: (context, state) {
+          final extra = state.extra;
+          if (extra is! ReservaPaciente) {
+            return RutaApp.pacienteReservarOrden.path;
+          }
+          return null; // Con datos, sigue a la confirmación.
+        },
+        builder: (context, state) => ConfirmacionReservaMovilView(
+          reserva: state.extra! as ReservaPaciente,
+        ),
+      ),
+    ],
   );
 }
 
 /// [sesion] es la sesión iniciada del app (CU 1.1, single instancia en
 /// memoria): la vista de alta de turno la usa como fuente del JWT. Puede
 /// ser `null` en tests; entonces la vista usa su token stub.
-ShellRoute crearRutasFuncionario(NovedadesViewModel novedades, SesionActual? sesion) => ShellRoute(
+ShellRoute crearRutasFuncionario(
+  NovedadesViewModel novedades,
+  SesionActual? sesion,
+) => ShellRoute(
   builder: (context, state, child) => Scaffold(
     appBar: NavbarFuncionario(
       seccionActual: SeccionFuncionario.values.firstWhere(

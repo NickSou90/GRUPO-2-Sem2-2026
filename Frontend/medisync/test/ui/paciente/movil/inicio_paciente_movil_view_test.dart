@@ -24,8 +24,7 @@ class _LectorFalso implements ReservaRepo {
   Future<List<ReservaPaciente>> obtenerReservasPaciente(
     String pacienteId,
   ) async {
-    final ordenadas = [...reservas]
-      ..sort((a, b) => a.fecha.compareTo(b.fecha));
+    final ordenadas = [...reservas]..sort((a, b) => a.fecha.compareTo(b.fecha));
     return List.unmodifiable(ordenadas);
   }
 
@@ -53,25 +52,29 @@ class _RepoLento implements ReservaRepo {
   }) => throw UnsupportedError('El repo lento no crea reservas.');
 }
 
-ReservaPaciente _reserva(String id, int mes, int dia, int hora, {int? numero}) =>
-    ReservaPaciente(
-      id: id,
-      turnoId: 'turno-1',
-      pacienteId: 'pac-01',
-      medico: 'Dr. Orlando Fernández',
-      especialidad: 'Terapia',
-      consultorio: 'Consultorio 3',
-      fecha: DateTime(2026, mes, dia, hora, 30), // viernes 6/11 y viernes 13/11
-      numero: numero ?? 1,
-    );
+ReservaPaciente _reserva(
+  String id,
+  int mes,
+  int dia,
+  int hora, {
+  int? numero,
+}) => ReservaPaciente(
+  id: id,
+  turnoId: 'turno-1',
+  pacienteId: 'pac-01',
+  medico: 'Dr. Orlando Fernández',
+  especialidad: 'Terapia',
+  consultorio: 'Consultorio 3',
+  fecha: DateTime(2026, mes, dia, hora, 30), // viernes 6/11 y viernes 13/11
+  numero: numero ?? 1,
+);
 
 /// Router real y mínimo: las vistas del portal navegan con `goNamed`; los
 /// restantes son placeholders para verificar los destinos de los accesos.
 GoRouter _portalRouter({
   required ReservaRepo? repo,
   NovedadesViewModel? novedades,
-}) =>
-    GoRouter(
+}) => GoRouter(
   initialLocation: RutaApp.paciente.path,
   routes: [
     GoRoute(
@@ -104,9 +107,10 @@ GoRouter _portalRouter({
       builder: (_, _) => const Text('Vista Novedades (provisional)'),
     ),
     GoRoute(
-      path: RutaApp.inicio.path,
-      name: RutaApp.inicio.name,
-      builder: (_, _) => const Text('Vista Iniciar sesión'),
+      // M3 (plan móvil 1): el tile "Cerrar sesión" va al LOGIN MOVIL.
+      path: RutaApp.iniciarSesion.path,
+      name: RutaApp.iniciarSesion.name,
+      builder: (_, _) => const Text('Vista Iniciar sesión móvil'),
     ),
   ],
 );
@@ -115,9 +119,7 @@ void main() {
   testWidgets(
     'Portal completo: atajo principal, grid, próxima consulta y novedades',
     (tester) async {
-      final repo = _LectorFalso([
-        _reserva('MS-74921', 11, 6, 10, numero: 7),
-      ]);
+      final repo = _LectorFalso([_reserva('MS-74921', 11, 6, 10, numero: 7)]);
       final router = _portalRouter(repo: repo);
       addTearDown(router.dispose);
       await tester.pumpWidget(
@@ -184,10 +186,7 @@ void main() {
 
     await tester.ensureVisible(find.text('Aviso del modelo compartido'));
     expect(find.text('Aviso del modelo compartido'), findsOneWidget);
-    expect(
-      find.text('Nuevo horario de atención en recepción'),
-      findsNothing,
-    );
+    expect(find.text('Nuevo horario de atención en recepción'), findsNothing);
     expect(tester.takeException(), isNull);
   });
 
@@ -296,10 +295,13 @@ void main() {
       await tester.ensureVisible(find.text('Cerrar sesión'));
       await tester.tap(find.text('Cerrar sesión'));
       await tester.pumpAndSettle();
+      // M3 (plan móvil 1): el tile llega al login móvil (el cierre real con
+      // limpiar SesionActual queda pendiente para la conexión, plan 4).
       expect(
         router.routeInformationProvider.value.uri.path,
-        RutaApp.inicio.path,
+        RutaApp.iniciarSesion.path,
       );
+      expect(find.text('Vista Iniciar sesión móvil'), findsOneWidget);
       expect(tester.takeException(), isNull);
     },
   );

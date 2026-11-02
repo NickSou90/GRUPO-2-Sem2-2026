@@ -129,7 +129,7 @@ class ConfirmacionReservaMovilView extends StatelessWidget {
         width: 72,
         height: 72,
         decoration: const BoxDecoration(
-          color: AppTheme.exitoSuave,
+          color: AppTheme.exitoSuaveConfirmacion,
           shape: BoxShape.circle,
           border: Border.fromBorderSide(
             BorderSide(color: AppTheme.exito, width: 2),
@@ -165,7 +165,7 @@ class ConfirmacionReservaMovilView extends StatelessWidget {
         vertical: AppTheme.espacioSm + 2,
       ),
       decoration: BoxDecoration(
-        color: AppTheme.exitoSuave,
+        color: AppTheme.exitoSuaveConfirmacion,
         borderRadius: BorderRadius.circular(AppTheme.radioInsignia),
         border: Border.all(color: AppTheme.exito),
       ),

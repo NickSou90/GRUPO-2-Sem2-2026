@@ -37,10 +37,9 @@ class TarjetaDatosMovil extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final celdaBadge =
-        badgeEtiqueta == null || badgeTexto == null
-            ? null
-            : ItemInformacion(badgeEtiqueta!, badgeTexto!);
+    final celdaBadge = badgeEtiqueta == null || badgeTexto == null
+        ? null
+        : ItemInformacion(badgeEtiqueta!, badgeTexto!);
     final celdas = [...items, ?celdaBadge];
     return Container(
       width: double.infinity,
@@ -92,32 +91,25 @@ class _CeldasGrilla extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final filas =
-        dosColumnas
-            ? [
-              for (var i = 0; i < celdas.length; i += 2)
-                [
-                  celdas[i],
-                  if (i + 1 < celdas.length) celdas[i + 1],
-                ],
-            ]
-            : [celdas];
+    final filas = dosColumnas
+        ? [
+            for (var i = 0; i < celdas.length; i += 2)
+              [celdas[i], if (i + 1 < celdas.length) celdas[i + 1]],
+          ]
+        : [celdas];
     // Comparación por IDENTIDAD con the badge (la celda del estado es
     // creada acá en el build y pasada como objeto, sin contadores frágiles).
     Widget filaDe(List<ItemInformacion> fila) => Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            for (final (posicion, celda) in fila.indexed) ...[
-              if (posicion > 0) const SizedBox(width: AppTheme.espacioMd),
-              Expanded(
-                child: _celda(
-                  celda: celda,
-                  esBadge: identical(celda, celdaBadge),
-                ),
-              ),
-            ],
-          ],
-        );
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        for (final (posicion, celda) in fila.indexed) ...[
+          if (posicion > 0) const SizedBox(width: AppTheme.espacioMd),
+          Expanded(
+            child: _celda(celda: celda, esBadge: identical(celda, celdaBadge)),
+          ),
+        ],
+      ],
+    );
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
@@ -159,7 +151,7 @@ class _EstadoReservaBadge extends StatelessWidget {
         vertical: AppTheme.espacioXs,
       ),
       decoration: BoxDecoration(
-        color: AppTheme.exitoSuave,
+        color: AppTheme.exitoSuaveConfirmacion,
         borderRadius: BorderRadius.circular(AppTheme.radioInsignia),
         border: Border.all(color: AppTheme.exito),
       ),

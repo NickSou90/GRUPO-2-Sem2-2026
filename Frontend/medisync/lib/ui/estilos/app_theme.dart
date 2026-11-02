@@ -463,10 +463,12 @@ abstract final class AppTheme {
 
   // ─── Tokens de la confirmación de reserva (plan-movil-2, M4) ────────────
   // Agregados SOLO al final de la clase: no renombran ni duplican nada.
+  // (Renombrado a `exitoSuaveConfirmacion` en el merge con registro-sesión:
+  // el token `exitoSuave` quedó para el cartel de éxito del registro.)
 
   // Fondo tenue del check verde y del badge «Confirmada»
   // (--medisync-success-bg del mockup, .icon-success-circle).
-  static const exitoSuave = Color(0xFFEDF8F0);
+  static const exitoSuaveConfirmacion = Color(0xFFEDF8F0);
 
   // Título «¡Reserva Confirmada!» (.confirmacion-titulo, 1.375rem w700).
   static const tituloConfirmacionMovil = TextStyle(
@@ -494,4 +496,11 @@ abstract final class AppTheme {
     fontSize: 14, // 0.875rem
     fontWeight: FontWeight.w500,
   );
+
+  // ─── Registro móvil (plan-movil-1, M2) ───────────────────────────────────
+  // Agregados SOLO al final de la clase: no renombran ni duplican nada.
+
+  // Fondo tenue del cartel de éxito de la auth card (bootstrap
+  // `.alert-success` del mockup, F1 Registrarse).
+  static const exitoSuave = Color(0xFFD1E7DD);
 }
