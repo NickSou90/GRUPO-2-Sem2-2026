@@ -101,8 +101,11 @@ public class WebSecurityConfig {
                 // reservas — emisión y orden por identificadorOrden (PLAN §7)
                 .requestMatchers(HttpMethod.POST, API_PREFIX + "/reservas").hasRole("PACIENTE")
                 .requestMatchers(HttpMethod.GET, API_PREFIX + "/reservas").hasAnyRole("PACIENTE", "FUNCIONARIO")
+                // búsqueda de ventanilla (CU 4.3): declarada antes de GET /reservas/*
+                .requestMatchers(HttpMethod.GET, API_PREFIX + "/reservas/pendientes-emision").hasRole("FUNCIONARIO")
                 .requestMatchers(HttpMethod.GET, API_PREFIX + "/reservas/*").hasAnyRole("PACIENTE", "FUNCIONARIO")
                 .requestMatchers(HttpMethod.DELETE, API_PREFIX + "/reservas/*").hasRole("PACIENTE")
+                .requestMatchers(HttpMethod.POST, API_PREFIX + "/reservas/*/emision").hasRole("FUNCIONARIO")
                 .requestMatchers(HttpMethod.POST, API_PREFIX + "/reservas/*/emitir").hasRole("FUNCIONARIO")
                 .requestMatchers(HttpMethod.GET, API_PREFIX + "/reservas/*/orden.pdf").hasRole("FUNCIONARIO")
                 // pases
