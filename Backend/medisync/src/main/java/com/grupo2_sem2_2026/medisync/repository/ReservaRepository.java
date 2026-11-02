@@ -24,29 +24,31 @@ import java.util.Optional;
 public interface ReservaRepository
         extends JpaRepository<ReservaOrden, Long>, JpaSpecificationExecutor<ReservaOrden> {
 
-    @Query("""
-            select r
-            from ReservaOrden r
-            join r.paciente p
-            join r.turno t
-            join t.medico m
-            where r.fecha = :fecha
-              and r.estado = com.grupo2_sem2_2026.medisync.model.EstadoReserva.RESERVADO
-              and (:identificador is null or r.id = :identificador)
-              and (:nombre is null or lower(concat(p.nombre, concat(' ', p.apellido)))
-                    like lower(concat('%', :nombre, '%')))
-              and (:cedula is null or p.dni like concat('%', :cedula, '%'))
-              and (:medico is null or lower(concat(m.nombre, concat(' ', m.apellido)))
-                    like lower(concat('%', :medico, '%')))
-            """)
-    Page<ReservaOrden> buscarPendientesDeEmision(
-            @Param("fecha") LocalDate fecha,
-            @Param("identificador") Long identificador,
-            @Param("nombre") String nombre,
-            @Param("cedula") String cedula,
-            @Param("medico") String medico,
+    /**
+     * CU 4.3: reservas RESERVADO de la fecha para la búsqueda de ventanilla. Los filtros en
+     * {@code null} no se aplican: con «(:filtro is null or ...)» en un {@code @Query}, Hibernate
+     * ata el null como bytea y PostgreSQL falla en {@code lower(bytea)} (spring-data-jpa #3928).
+     * El orden lo define el {@link Pageable}.
+     */
+    default Page<ReservaOrden> buscarPendientesDeEmision(
+            LocalDate fecha, Long identificador, String nombre, String cedula, String medico,
             Pageable pageable
-    );
+    ) {
+        Specification<ReservaOrden> filtros = FiltrosDeReserva.pendientesDeEmisionDel(fecha);
+        if (identificador != null) {
+            filtros = filtros.and(FiltrosDeReserva.conIdentificador(identificador));
+        }
+        if (nombre != null) {
+            filtros = filtros.and(FiltrosDeReserva.dePacienteLlamado(nombre));
+        }
+        if (cedula != null) {
+            filtros = filtros.and(FiltrosDeReserva.dePacienteConCedula(cedula));
+        }
+        if (medico != null) {
+            filtros = filtros.and(FiltrosDeReserva.conMedicoLlamado(medico));
+        }
+        return findAll(filtros, pageable);
+    }
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select t from TurnoSemanal t where t.id = :turnoId")

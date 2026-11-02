@@ -111,6 +111,24 @@ class TurnoRepositoryIntegrationTest {
         ).isEmpty());
     }
 
+    // Los filtros opcionales en null rompían en PostgreSQL con «lower(bytea)»
+    // (spring-data-jpa #3928): se ejecutan vacíos y llenos contra la base real.
+    @Test
+    void busquedasConFiltrosOpcionalesSeEjecutanContraPostgresSinModificarDatos() {
+        var pagina = PageRequest.of(0, 1, Sort.by("id"));
+        var fechaSinReservas = LocalDate.of(2000, 1, 1);
+
+        assertTrue(turnoRepository.buscarPorMedico(
+                -1L, 1, 5, EstadoReserva.CANCELADO, pagina
+        ).isEmpty());
+        assertTrue(reservaRepository.buscarPendientesDeEmision(
+                fechaSinReservas, null, null, null, null, pagina
+        ).isEmpty());
+        assertTrue(reservaRepository.buscarPendientesDeEmision(
+                fechaSinReservas, 1L, "Ana Pérez", "1234", "Gómez", pagina
+        ).isEmpty());
+    }
+
     @Test
     void reservasActivasDelTurnoIncluyenEmitidasYExcluyenCanceladasYOtrasFechas() {
         DatosPrueba datos = crearDatosPrueba();

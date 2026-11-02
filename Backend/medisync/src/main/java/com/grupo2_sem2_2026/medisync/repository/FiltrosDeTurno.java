@@ -1,0 +1,47 @@
+package com.grupo2_sem2_2026.medisync.repository;
+
+import com.grupo2_sem2_2026.medisync.model.EstadoReserva;
+import com.grupo2_sem2_2026.medisync.model.ReservaOrden;
+import com.grupo2_sem2_2026.medisync.model.TurnoSemanal;
+import jakarta.persistence.criteria.CriteriaBuilder;
+import jakarta.persistence.criteria.CriteriaQuery;
+import jakarta.persistence.criteria.Root;
+import jakarta.persistence.criteria.Subquery;
+import org.springframework.data.jpa.domain.Specification;
+
+/**
+ * Condiciones del listado de turnos del médico (RF-18). Quien arma la consulta agrega solo
+ * las de los filtros indicados, así no lleva condiciones ni parámetros de más.
+ */
+final class FiltrosDeTurno {
+
+    private FiltrosDeTurno() {
+    }
+
+    static Specification<TurnoSemanal> delMedico(Long medicoId) {
+        return (turno, consulta, cb) -> cb.equal(turno.get("medico").get("id"), medicoId);
+    }
+
+    /** Turnos con al menos {@code minimo} reservas en un estado distinto de {@code excluido}. */
+    static Specification<TurnoSemanal> conAlMenosReservas(int minimo, EstadoReserva excluido) {
+        return (turno, consulta, cb) ->
+                cb.ge(reservasDelTurno(turno, consulta, cb, excluido), minimo);
+    }
+
+    /** Turnos con a lo sumo {@code maximo} reservas en un estado distinto de {@code excluido}. */
+    static Specification<TurnoSemanal> conHastaReservas(int maximo, EstadoReserva excluido) {
+        return (turno, consulta, cb) ->
+                cb.le(reservasDelTurno(turno, consulta, cb, excluido), maximo);
+    }
+
+    private static Subquery<Long> reservasDelTurno(
+            Root<TurnoSemanal> turno, CriteriaQuery<?> consulta, CriteriaBuilder cb, EstadoReserva excluido
+    ) {
+        Subquery<Long> cantidad = consulta.subquery(Long.class);
+        Root<ReservaOrden> reserva = cantidad.from(ReservaOrden.class);
+        return cantidad.select(cb.count(reserva)).where(
+                cb.equal(reserva.get("turno"), turno),
+                cb.notEqual(reserva.get("estado"), excluido)
+        );
+    }
+}
