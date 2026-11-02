@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 
 import 'package:medisync/data/repositories/reserva_repo.dart';
+import 'package:medisync/domain/models/disponibilidad.dart';
 import 'package:medisync/domain/models/reserva_paciente.dart';
 import 'package:medisync/routing/ruta_app.dart';
 import 'package:medisync/ui/compartidas/novedades/novedades_view_model.dart';
@@ -27,6 +28,12 @@ class _LectorFalso implements ReservaRepo {
       ..sort((a, b) => a.fecha.compareTo(b.fecha));
     return List.unmodifiable(ordenadas);
   }
+
+  @override
+  Future<ReservaPaciente> reservarHorario({
+    required String pacienteId,
+    required HorarioDisponible horario,
+  }) => throw UnsupportedError('El falso del portal no crea reservas.');
 }
 
 /// Repo falso que deja la carga en suspenso: el `Future` se completa a mano
@@ -38,6 +45,12 @@ class _RepoLento implements ReservaRepo {
   @override
   Future<List<ReservaPaciente>> obtenerReservasPaciente(String pacienteId) =>
       pendiente.future;
+
+  @override
+  Future<ReservaPaciente> reservarHorario({
+    required String pacienteId,
+    required HorarioDisponible horario,
+  }) => throw UnsupportedError('El repo lento no crea reservas.');
 }
 
 ReservaPaciente _reserva(String id, int mes, int dia, int hora, {int? numero}) =>
@@ -91,8 +104,8 @@ GoRouter _portalRouter({
       builder: (_, _) => const Text('Vista Novedades (provisional)'),
     ),
     GoRoute(
-      path: RutaApp.iniciarSesion.path,
-      name: RutaApp.iniciarSesion.name,
+      path: RutaApp.inicio.path,
+      name: RutaApp.inicio.name,
       builder: (_, _) => const Text('Vista Iniciar sesión'),
     ),
   ],
@@ -285,7 +298,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(
         router.routeInformationProvider.value.uri.path,
-        RutaApp.iniciarSesion.path,
+        RutaApp.inicio.path,
       );
       expect(tester.takeException(), isNull);
     },

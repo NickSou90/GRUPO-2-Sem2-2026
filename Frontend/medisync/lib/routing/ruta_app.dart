@@ -4,6 +4,7 @@ enum RutaApp {
   //paciente
   paciente('/paciente'),
   pacienteReservarOrden('/paciente/reservar-orden'),
+  pacienteReservaConfirmada('/paciente/reserva-confirmada'),
   pacienteHistoriaClinica('/paciente/historia-clinica'),
   pacienteReservasVigentes('/paciente/reservas-vigentes'),
   pacientePerfil('/paciente/perfil'),
@@ -35,8 +36,7 @@ enum RutaApp {
   adminListadoUsuarios('/administrador/listado-usuarios'),
   adminListadoConsultorios('/administrador/listado-consultorios'),
   adminNovedades('/administrador/novedades'),
-  adminPerfil('/administrador/perfil'),
-  iniciarSesion('/iniciar-sesion');
+  adminPerfil('/administrador/perfil');
 
   const RutaApp(this.path);
 

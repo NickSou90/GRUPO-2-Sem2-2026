@@ -126,30 +126,24 @@ expect(find.text('Página no encontrada'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
-  group('Ubicación inicial por plataforma (plan Móvil 0, ajuste de entrada)', () {
-    test('En móvil la app abre en iniciar-sesión', () {
-      expect(
-        ubicacionInicialPorPlataforma(clienteMovil: true),
-        RutaApp.iniciarSesion.path,
-      );
-    });
-
-    test('En web la app abre en el portal público (igual que antes)', () {
+  group('Ubicación inicial por plataforma (plan Móvil 0 → ajuste upstream CU 1.1 M3)', () {
+    test('Ambas plataformas arrancan en el portal público', () {
+      // El upstream volvió el login web al pop-up de InicioView y retiró la
+      // ruta /iniciar-sesion; hasta que el Plan Móvil 1 (M3) cree la vista
+      // móvil de login, el default es inicio.
+      expect(ubicacionInicialPorPlataforma(clienteMovil: true), '/');
       expect(ubicacionInicialPorPlataforma(clienteMovil: false), '/');
     });
 
-    testWidgets('El router por defecto (sin ubicación) abre iniciar-sesión',
-        (tester) async {
-      // Host de pruebas → esClienteMovil true → default móvil.
+    testWidgets('El router por defecto (sin ubicación) abre inicio', (tester) async {
       final router = crearAppRouter();
       addTearDown(router.dispose);
       await tester.pumpWidget(MaterialApp.router(routerConfig: router));
       await tester.pumpAndSettle();
       expect(
         router.routeInformationProvider.value.uri.path,
-        RutaApp.iniciarSesion.path,
+        RutaApp.inicio.path,
       );
-      expect(find.text('Bienvenido'), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
 

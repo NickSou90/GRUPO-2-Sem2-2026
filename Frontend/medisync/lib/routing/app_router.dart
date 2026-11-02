@@ -7,25 +7,26 @@ import '../ui/compartidas/novedades/novedades_view_model.dart';
 import '../ui/paciente/movil/plataforma_cliente.dart';
 import 'ruta_app.dart';
 import 'rutas_roles.dart';
-import '../ui/compartidas/iniciar_sesion/iniciar_sesion_view.dart';
 
 /// Ubicación inicial cuando el app no recibe una explícita.
 ///
-/// En móvil la app abre directamente en el inicio de sesión (CU 1.1) y
-/// redirige por perfil detrás del éxito; en web mantiene el portal público
-/// con «Iniciar sesión / Registrarse».
+/// El upstream (CU 1.1 M3) convirtió el inicio de sesión web en pop-up de
+/// `InicioView`: la ruta `/iniciar-sesion` ya no existe en el router. Mientras
+/// el Plan Móvil 1 (M3) no cree la vista/ruta de login MÓVIL, ambas
+/// plataformas arrancan en el portal público.
 ///
-/// Helper testeable: el runtime lo llama con la constante [esClienteMovil]
-/// (host de tests → móvil); los tests pasan el booleano para cubrir ambos
-/// caminos, igual que `seleccionarShellPaciente` (plan Móvil 0, M3).
+/// Helper testeable: el runtime lo llama con la constante [esClienteMovil];
+/// los tests pasan el booleano para cubrir ambos caminos, igual que
+/// `seleccionarShellPaciente` (plan Móvil 0, M3). Cuando la vista móvil de
+/// login exista, mobile pasa a `RutaApp.iniciarSesion.path`.
 String ubicacionInicialPorPlataforma({required bool clienteMovil}) =>
-    clienteMovil ? RutaApp.iniciarSesion.path : RutaApp.inicio.path;
+    RutaApp.inicio.path;
 
 /// Construye el router del app.
 ///
-/// [sesion] (§7.5 del plan CU 1.1) es la sesión del app que el builder de
-/// iniciar-sesión entrega a `IniciarSesionView`; `null` en tests (la vista
-/// corre demo).
+/// [sesion] (§7.5 del plan CU 1.1) es la sesión del app entregada a
+/// `InicioView`; el inicio de sesión abre un pop-up vía
+/// `mostrarIniciarSesion` (no es una ruta).
 GoRouter crearAppRouter({
   String? ubicacionInicial,
   NovedadesViewModel? novedades,
@@ -39,18 +40,12 @@ GoRouter crearAppRouter({
       GoRoute(
         path: RutaApp.inicio.path,
         name: RutaApp.inicio.name,
-        builder: (context, state) => InicioView(novedades: modeloNovedades),
-      ),
-      GoRoute(
-        path: RutaApp.iniciarSesion.path,
-        name: RutaApp.iniciarSesion.name,
-        // §7.5 (M3): sesión del app con wiring real; `null` (tests/demo)
-        // → la vista aislada corre con el repo demo.
-        builder: (context, state) => IniciarSesionView(sesion: sesion),
+        builder: (context, state) =>
+            InicioView(novedades: modeloNovedades, sesion: sesion),
       ),
       crearRutasPaciente(modeloNovedades),
       crearRutasMedico(modeloNovedades),
-      crearRutasFuncionario(modeloNovedades),
+      crearRutasFuncionario(modeloNovedades, sesion),
       crearRutasAdmin(modeloNovedades),
     ],
     errorBuilder: (context, state) => Scaffold(

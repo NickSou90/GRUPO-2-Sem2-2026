@@ -110,8 +110,15 @@ void main() {
           router.routeInformationProvider.value.uri.path,
           destino.path,
         );
-        // Las pantallas de estas áreas siguen provisionales (plan 1–3).
-        expect(find.byType(PaginaProvisional), findsOneWidget);
+        if (destino == RutaApp.pacienteReservarOrden) {
+          // Plan móvil 2 M4: la sección «Reservar orden» ya monta el wizard
+          // real (queda provisional solo en desktop/web, sin regresión).
+          expect(find.text('Seleccionar especialidad'), findsOneWidget);
+          expect(find.byType(PaginaProvisional), findsNothing);
+        } else {
+          // Las restantes siguen provisionales (plan 1–3).
+          expect(find.byType(PaginaProvisional), findsOneWidget);
+        }
         expect(find.text('Página no encontrada'), findsNothing);
         expect(tester.takeException(), isNull);
       }
@@ -161,7 +168,17 @@ void main() {
       );
       await tester.pumpAndSettle();
       expect(find.text('Página no encontrada'), findsNothing);
-      expect(router.routeInformationProvider.value.uri.path, ruta.path);
+      if (ruta == RutaApp.pacienteReservaConfirmada) {
+        // Guard del plan móvil 2 M4: la confirmación SIN extra redirige al
+        // wizard (deep link pegado → reservar-orden, como el mockup).
+        expect(
+          router.routeInformationProvider.value.uri.path,
+          RutaApp.pacienteReservarOrden.path,
+        );
+        expect(find.text('Seleccionar especialidad'), findsOneWidget);
+      } else {
+        expect(router.routeInformationProvider.value.uri.path, ruta.path);
+      }
       expect(tester.takeException(), isNull);
     });
   }

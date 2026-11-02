@@ -23,9 +23,9 @@ class _TurnoRepoDePrueba implements TurnoRepo {
   int llamadasCrear = 0;
 
   // Última petición de alta recibida (los tests verifican la conversión
-  // de horas a `HH:mm:ss` y los 7 datos).
+  // de horas a `HH:mm:ss` y los 6 datos; la capacidad no viaja — D-1).
   ({DiaSemana diaSemana, String horaInicio, String horaFin, int medicoId,
-          int especialidadId, int consultorioId, int capacidadMaxima})?
+          int especialidadId, int consultorioId})?
       altaRecibida;
 
   DatosFormularioAlta obtenerDatos() => DatosFormularioAlta.fromJson(const {
@@ -77,7 +77,6 @@ class _TurnoRepoDePrueba implements TurnoRepo {
     required int medicoId,
     required int especialidadId,
     required int consultorioId,
-    required int capacidadMaxima,
   }) async {
     llamadasCrear++;
     altaRecibida = (
@@ -87,7 +86,6 @@ class _TurnoRepoDePrueba implements TurnoRepo {
       medicoId: medicoId,
       especialidadId: especialidadId,
       consultorioId: consultorioId,
-      capacidadMaxima: capacidadMaxima,
     );
     if (errorCrear != null) throw errorCrear!;
     return exitoCrear ??
@@ -99,7 +97,8 @@ class _TurnoRepoDePrueba implements TurnoRepo {
           'medicoId': medicoId,
           'especialidadId': especialidadId,
           'consultorioId': consultorioId,
-          'capacidadMaxima': capacidadMaxima,
+          // Verdad del server (D-1): el cupo calculado llega en la respuesta.
+          'capacidadMaxima': 6,
           'estado': 'HABILITADO',
         });
   }
@@ -150,7 +149,8 @@ _TurnoRepoDePrueba _repoExitoso() {
     'medicoId': 18,
     'especialidadId': 2,
     'consultorioId': 10,
-    'capacidadMaxima': 8,
+    // Cupo calculado por el server (D-1): 09:00–12:00 → 6 números.
+    'capacidadMaxima': 6,
     'estado': 'HABILITADO',
   });
   return repo;
@@ -190,13 +190,13 @@ Future<void> _elegir(WidgetTester tester, String etiqueta, String texto) async {
 }
 
 /// Completa día, especialidad, médico y consultorio por el menú de cada
-/// select; capacidad por el campo de texto y horas directamente en el VM.
+/// select; las horas se inyectan directo en el VM (los pickers nativos no
+/// se conducen cómodamente desde el tester).
 Future<void> _completarFormulario(
   WidgetTester tester, {
   required String dia,
   required String especialidad,
   required String medico,
-  required int capacidad,
 }) async {
   await _elegir(tester, 'Día de la semana', dia);
   await _elegir(tester, 'Especialidad', especialidad);
@@ -205,7 +205,6 @@ Future<void> _completarFormulario(
     await _elegir(tester, 'Médico', medico);
   }
   await _elegir(tester, 'Consultorio', 'Planta baja');
-  await tester.enterText(find.byKey(const Key('campo-capacidad')), '$capacidad');
 }
 
 Future<void> _pulsarAlta(WidgetTester tester) async {
@@ -223,7 +222,13 @@ void main() {
       await _pulsarAlta(tester);
 
       expect(find.text(TextosAltaTurno.bannerValidacion), findsOneWidget);
-      expect(find.text('Completa los campos, indica un horario de fin posterior al inicio y entre 1 y 100 números.'), findsOneWidget);
+      expect(
+        find.text(
+          'Completa los campos, indica un horario de fin posterior al inicio '
+          'y horas en punto o y media.',
+        ),
+        findsOneWidget,
+      );
       expect(repo.llamadasCrear, 0);
     });
 
@@ -239,7 +244,6 @@ void main() {
         dia: 'Martes',
         especialidad: 'Pediatría',
         medico: 'María Ortega',
-        capacidad: 8,
       );
       await _pulsarAlta(tester);
 
@@ -247,28 +251,25 @@ void main() {
       expect(repo.llamadasCrear, 0);
     });
 
-    testWidgets('capacidad fuera de 1..100: banner y sin llamada (0 y 101)',
+    testWidgets('horas desalineadas (09:15–12:00) son inválidas: banner y sin llamada (D-2)',
         (tester) async {
-      for (final capacidad in [0, 101]) {
-        final repo = _TurnoRepoDePrueba();
-        await _pumpVista(tester, repo);
-        final modelo = _modeloDe(tester);
-        modelo.seleccionarHoraInicio(const TimeOfDay(hour: 9, minute: 0));
-        modelo.seleccionarHoraFin(const TimeOfDay(hour: 12, minute: 0));
+      final repo = _TurnoRepoDePrueba();
+      await _pumpVista(tester, repo);
+      final modelo = _modeloDe(tester);
+      modelo.seleccionarHoraInicio(const TimeOfDay(hour: 9, minute: 15));
+      modelo.seleccionarHoraFin(const TimeOfDay(hour: 12, minute: 0));
 
-        await _completarFormulario(
-          tester,
-          dia: 'Martes',
-          especialidad: 'Pediatría',
-          medico: 'María Ortega',
-          capacidad: capacidad,
-        );
-        await _pulsarAlta(tester);
+      await _completarFormulario(
+        tester,
+        dia: 'Martes',
+        especialidad: 'Pediatría',
+        medico: 'María Ortega',
+      );
+      await _pulsarAlta(tester);
 
-        expect(find.text(TextosAltaTurno.bannerValidacion), findsOneWidget);
-        expect(repo.llamadasCrear, 0,
-            reason: 'capacidad $capacidad no debe llegar al backend');
-      }
+      expect(find.text(TextosAltaTurno.bannerValidacion), findsOneWidget);
+      expect(repo.llamadasCrear, 0,
+          reason: 'una hora fuera de :00/:30 no debe llegar al backend');
     });
   });
 
@@ -311,6 +312,64 @@ void main() {
     });
   });
 
+  group('Alta de turno · horario alineado y línea de números (D-1/D-2)', () {
+    testWidgets('con 09:00–12:00 llama al repo sin capacidad y con los 6 datos',
+        (tester) async {
+      final repo = _TurnoRepoDePrueba();
+      await _pumpVista(tester, repo);
+      final modelo = _modeloDe(tester);
+      modelo.seleccionarHoraInicio(const TimeOfDay(hour: 9, minute: 0));
+      modelo.seleccionarHoraFin(const TimeOfDay(hour: 12, minute: 0));
+
+      await _completarFormulario(
+        tester,
+        dia: 'Martes',
+        especialidad: 'Pediatría',
+        medico: 'María Ortega',
+      );
+      await _pulsarAlta(tester);
+
+      expect(repo.llamadasCrear, 1);
+      // El body crudo (sin `capacidadMaxima`) lo cubre el repo_test; acá
+      // basta el conteo y los campos de la llamada.
+      expect(repo.altaRecibida!.diaSemana, DiaSemana.MARTES);
+      expect(repo.altaRecibida!.horaInicio, '09:00:00');
+      expect(repo.altaRecibida!.horaFin, '12:00:00');
+      expect(repo.altaRecibida!.medicoId, 18);
+      expect(repo.altaRecibida!.especialidadId, 2);
+      expect(repo.altaRecibida!.consultorioId, 10);
+    });
+
+    testWidgets('la línea texto-numeros muestra «—» sin horario y 6 con 09:00–12:00',
+        (tester) async {
+      final repo = _TurnoRepoDePrueba();
+      await _pumpVista(tester, repo);
+
+      final linea = find.byKey(const Key('texto-numeros'));
+      expect(linea, findsOneWidget);
+      // Sin horario completo aún: guion del mock (la vista no calcula nada).
+      expect(
+        find.text('${TextosAltaTurno.textoNumeros}'
+            '${TextosAltaTurno.textoNumerosPendiente}'),
+        findsOneWidget,
+      );
+
+      // Inyección directa por el VM (hint del plan: pilotear showTimePicker
+      // es frágil); el pump repinta el ListenableBuilder.
+      final modelo = _modeloDe(tester);
+      modelo.seleccionarHoraInicio(const TimeOfDay(hour: 9, minute: 0));
+      modelo.seleccionarHoraFin(const TimeOfDay(hour: 12, minute: 0));
+      await tester.pump();
+
+      expect(
+        find.text('${TextosAltaTurno.textoNumeros}6 '
+            '${TextosAltaTurno.textoNumerosDetalle}'),
+        findsOneWidget,
+        reason: '09:00–12:00 → 6 números (1 cada 30 minutos)',
+      );
+    });
+  });
+
   group('Alta de turno · éxito (201) y sección «Turno registrado»', () {
     testWidgets('el 201 muestra el resumen del mock, limpia el formulario y fija el banner',
         (tester) async {
@@ -325,11 +384,11 @@ void main() {
         dia: 'Martes',
         especialidad: 'Pediatría',
         medico: 'María Ortega',
-        capacidad: 8,
       );
       await _pulsarAlta(tester);
 
-      // La llamada transporta las horas en HH:mm:ss y los 7 datos.
+      // La llamada transporta las horas en HH:mm:ss y los 6 datos (sin
+      // `capacidadMaxima`: el cupo lo calcula el server, D-1).
       expect(repo.llamadasCrear, 1);
       expect(repo.altaRecibida!.diaSemana, DiaSemana.MARTES);
       expect(repo.altaRecibida!.horaInicio, '09:00:00');
@@ -337,7 +396,6 @@ void main() {
       expect(repo.altaRecibida!.medicoId, 18);
       expect(repo.altaRecibida!.especialidadId, 2);
       expect(repo.altaRecibida!.consultorioId, 10);
-      expect(repo.altaRecibida!.capacidadMaxima, 8);
 
       // Banner de éxito («Ya está disponible para reservar órdenes.»).
       expect(find.text(TextosAltaTurno.bannerExito), findsOneWidget);
@@ -352,8 +410,10 @@ void main() {
       expect(find.text('María Ortega'), findsOneWidget);
       expect(find.text('Consultorio'), findsWidgets);
       expect(find.text('Planta baja'), findsOneWidget);
+      // «Números disponibles» toma el cupo del TurnoDTO del fake (la verdad
+      // del server), no del formulario.
       expect(find.text('Números disponibles'), findsOneWidget);
-      expect(find.text('8'), findsOneWidget);
+      expect(find.text('6'), findsOneWidget);
       expect(find.text('Especialidad'), findsWidgets);
       expect(find.text('Pediatría'), findsOneWidget);
 
@@ -382,7 +442,6 @@ void main() {
         dia: 'Martes',
         especialidad: 'Pediatría',
         medico: 'María Ortega',
-        capacidad: 8,
       );
       await _pulsarAlta(tester);
       expect(find.text('Turno registrado'), findsOneWidget);
@@ -415,7 +474,6 @@ void main() {
         dia: 'Martes',
         especialidad: 'Pediatría',
         medico: 'María Ortega',
-        capacidad: 8,
       );
       await _pulsarAlta(tester);
 
@@ -429,7 +487,7 @@ void main() {
 
       // El formulario conserva la selección para corregir y reintentar.
       expect(find.text('Martes'), findsOneWidget);
-      expect(find.text('8'), findsOneWidget);
+      expect(_modeloDe(tester).horaInicio, isNotNull);
     });
 
     testWidgets('el 400 muestra el mensaje del backend y conserva lo escrito',
@@ -447,7 +505,6 @@ void main() {
         dia: 'Martes',
         especialidad: 'Pediatría',
         medico: 'María Ortega',
-        capacidad: 8,
       );
       await _pulsarAlta(tester);
 
@@ -488,8 +545,10 @@ void main() {
       ]);
       final consultorio = _selector<int>(tester, 'Consultorio');
       expect(consultorio.items.single.texto, 'Planta baja');
-      // Placeholder «Ej.: 12» del mock visible en el campo vacío.
-      expect(find.text('Ej.: 12'), findsOneWidget);
+      // El campo de capacidad ya no existe: la línea informativa es solo
+      // lectura y arranca con el guion del mock («—»).
+      expect(find.byKey(const Key('campo-capacidad')), findsNothing);
+      expect(find.text('Ej.: 12'), findsNothing);
     });
   });
 }

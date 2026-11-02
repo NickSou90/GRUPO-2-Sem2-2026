@@ -4,12 +4,12 @@ import 'package:medisync/app.dart';
 import 'package:medisync/routing/ruta_app.dart';
 
 void main() {
-  // CU 1.1 M1: «Iniciar sesión» del navbar público NAVEGA a /iniciar-sesion
-  // (el diálogo demo se retiró). El envío valida el Form y no cruza a la red.
-  // Flujo WEB: se fija la ubicación en el portal público porque el default
-  // móvil ya abre directo en la página de inicio de sesión.
+  // CU 1.1 M3 (web): «Iniciar sesión» del navbar público ABRE UN POP-UP sobre
+  // la landing. El envío valida el Form localmente y no cruza a la red.
+  // Flujo WEB con ubicación explícita: el default móvil sigue otro recorrido
+  // (ver widget_test / app_router_test).
   for (final ancho in [320.0, 1280.0]) {
-    testWidgets('Iniciar sesión: navega a la página y valida en $ancho', (
+    testWidgets('Iniciar sesión: abre el pop-up y valida en $ancho', (
       tester,
     ) async {
       await tester.binding.setSurfaceSize(Size(ancho, 800));
@@ -22,9 +22,9 @@ void main() {
       await tester.tap(find.text('Iniciar sesión'));
       await tester.pumpAndSettle();
 
-      // Página completa (no un diálogo) con la cabecera del mock-up.
+      // Pop-up (no una página) con la cabecera del mock-up.
+      expect(find.byType(Dialog), findsOneWidget);
       expect(find.text('Bienvenido'), findsOneWidget);
-      expect(find.byType(Dialog), findsNothing);
       final campos = find.byType(TextFormField);
       expect(campos, findsNWidgets(2));
 
@@ -47,10 +47,15 @@ void main() {
       expect(find.text('Ingresá un correo válido.'), findsOneWidget);
       expect(find.text('Ingresá una contraseña.'), findsNothing);
 
+      // Email válido + contraseña vacía: el validador local acepta el correo
+      // y el Form sigue inválido, así que NO se dispara la red (el app real
+      // usa el repo HTTP porque tiene `SesionActual`).
       await tester.enterText(campos.first, 'paciente@example.com');
+      await tester.enterText(campos.at(1), '');
       await enviar();
       expect(find.text('Ingresá un correo válido.'), findsNothing);
-      expect(find.byType(Dialog), findsNothing);
+      expect(find.text('Ingresá una contraseña.'), findsOneWidget);
+      expect(find.byType(Dialog), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
   }
@@ -108,11 +113,11 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byType(Dialog), findsNothing);
 
-      // CU 1.1 M1: «Iniciar sesión» del navbar navega a la página completa.
+      // CU 1.1 M3: «Iniciar sesión» del navbar abre el pop-up (no una página).
       await tester.tap(find.text('Iniciar sesión'));
       await tester.pumpAndSettle();
       expect(find.text('Bienvenido'), findsOneWidget);
-      expect(find.byType(Dialog), findsNothing);
+      expect(find.byType(Dialog), findsOneWidget);
       expect(
         tester
             .widgetList<TextField>(find.byType(TextField))
@@ -122,6 +127,7 @@ void main() {
       expect(resultado, findsNothing);
       await tester.binding.handlePopRoute();
       await tester.pumpAndSettle();
+      expect(find.byType(Dialog), findsNothing);
       expect(tester.takeException(), isNull);
     });
   }
