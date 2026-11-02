@@ -106,7 +106,7 @@ ShellRoute crearRutasPaciente(NovedadesViewModel novedades) => ShellRoute(
 
 /// [sesion] es la sesión iniciada del app (CU 1.1, single instancia en
 /// memoria): alta de turno y emitir orden la usan como fuente del JWT. Puede
-/// ser `null` en tests; entonces alta de turno usa su token stub.
+/// ser `null` en tests.
 ShellRoute crearRutasFuncionario(NovedadesViewModel novedades, SesionActual? sesion) => ShellRoute(
   builder: (context, state, child) => Scaffold(
     appBar: NavbarFuncionario(

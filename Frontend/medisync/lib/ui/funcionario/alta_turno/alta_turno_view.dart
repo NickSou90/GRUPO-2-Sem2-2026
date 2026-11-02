@@ -6,7 +6,6 @@ import '../../../data/repositories/turno_repo.dart';
 import '../../../data/repositories/turno_repo_http.dart';
 import '../../../data/services/api_client.dart';
 import '../../../data/services/sesion_actual.dart';
-import '../../../data/services/token_provider.dart';
 import '../../../domain/models/turno.dart';
 import '../../componentes/banner_mensaje.dart';
 import '../../componentes/boton_principal.dart';
@@ -20,9 +19,8 @@ import 'alta_turno_view_model.dart';
 ///
 /// La vista NO hace HTTP: instancia el ViewModel con un [TurnoRepo] (por
 /// defecto el HTTP sobre [ApiClient]) y reacciona a sus notificaciones.
-/// El token del `ApiClient` viene del [TokenProvider] inyectado: si la vista
-/// recibe la [sesion] del app (CU 1.1) usa [TokenProviderSesion]; el stub
-/// [TokenProviderFijo] queda sólo para los tests sin sesión.
+/// El token del `ApiClient` sale de la [sesion] del app (CU 1.1) vía
+/// [TokenProviderSesion]; sin sesión, el `ApiClient` lanza `ErrorSesion`.
 /// En los tests el repo entra por [repositorio] — método constructor del
 /// `ApiClient` con su `TokenProvider` (ver `token_provider.dart`).
 class AltaTurnoView extends StatefulWidget {
@@ -31,7 +29,7 @@ class AltaTurnoView extends StatefulWidget {
   final TurnoRepo? repositorio;
 
   /// Sesión iniciada del app (single instancia en memoria, CU 1.1);
-  /// `null` en tests sin sesión → el `ApiClient` usa el token stub.
+  /// `null` en tests sin sesión → el `ApiClient` lanza `ErrorSesion`.
   final SesionActual? sesion;
 
   @override
@@ -97,13 +95,11 @@ class _AltaTurnoViewState extends State<AltaTurnoView> {
       widget.repositorio ??
           TurnoRepoHttp(
             ApiClient(
-              // Fuente del token: si hay sesión inyectada (CU 1.1) el JWT
-              // sale de la sesión real del app ([TokenProviderSesion]); el
-              // stub [TokenProviderFijo] queda sólo para los tests sin
-              // sesión (ver token_provider.dart).
-              tokenProvider: widget.sesion != null
-                  ? TokenProviderSesion(widget.sesion!)
-                  : const TokenProviderFijo('jwt-de-prueba'),
+              // Sin sesión inyectada (tests aislados) se usa una vacía: sin
+              // tokens de prueba, igual que las fábricas de los demás repos.
+              tokenProvider: TokenProviderSesion(
+                widget.sesion ?? SesionActual(),
+              ),
             ),
           ),
     );
