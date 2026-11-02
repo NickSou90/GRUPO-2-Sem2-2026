@@ -61,7 +61,7 @@ class ReservaSupabaseIntegrationTest {
     private TransactionTemplate transactionTemplate;
 
     // Fixture: salvo que se pasen -Dmedisync.integration.paciente-id / turno-id / fecha, se toman
-    // de los datos QA que carga scripts/seed_pruebas.sql (paciente qa.pac01 y el turno de los
+    // de los datos QA 'qa.*' de la base de pruebas (paciente qa.pac01 y el turno de los
     // lunes de Clínica Médica del médico qa.med1, sin pase previo).
     @Value("${medisync.integration.paciente-id:#{null}}")
     private Long pacienteIdConfigurado;

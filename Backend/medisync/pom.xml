@@ -176,8 +176,8 @@
 
 	<profiles>
 		<!--
-			Pruebas de integración contra la base real del .env (Supabase de PRUEBAS, con los datos de
-			scripts/seed_pruebas.sh): ./mvnw test -Pintegration
+			Pruebas de integración contra la base real del .env (Supabase de PRUEBAS, con los datos QA
+			'qa.*' ya cargados en esa base): ./mvnw test -Pintegration
 		-->
 		<profile>
 			<id>integration</id>
