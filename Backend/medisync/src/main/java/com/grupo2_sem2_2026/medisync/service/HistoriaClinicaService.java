@@ -38,9 +38,10 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.time.ZoneId;
+import java.util.Optional;
 
 /**
- * Historia clínica y consultas médicas (RF-12, RF-13, RF-15, RF-16): registro y
+ * Historia clínica y consultas médicas (RF-12 a RF-16): registro y
  * consulta. Control de acceso por pertenencia del dato (no solo por rol): el
  * paciente accede a su propia historia; el médico, a los pacientes que atiende.
  */
@@ -135,7 +136,7 @@ public class HistoriaClinicaService {
 
     private Medico medicoDeLaSesion(SesionDTO sesion) {
         if (sesion == null || sesion.perfil() != Perfil.MEDICO) {
-            throw new AccesoNoAutorizadoException("Solo un médico autenticado puede registrar consultas.");
+            throw new AccesoNoAutorizadoException("Solo un médico autenticado puede realizar esta operación.");
         }
         Long medicoId;
         try {
@@ -224,6 +225,39 @@ public class HistoriaClinicaService {
         FiltroHistoriaClinica criterios = filtro == null
                 ? new FiltroHistoriaClinica(null, null, null, null, null)
                 : filtro;
+        return buscarHistoria(paciente.getId(), criterios, pageable);
+    }
+
+    /**
+     * RF-14 — Historia clínica completa (también consultas con otros médicos) de un paciente
+     * que el médico autenticado atendió o tiene agendado. El paciente sale de
+     * {@code filtro.pacienteId()}.
+     *
+     * @throws AccesoNoAutorizadoException la sesión no es de un médico activo
+     * @throws DatosInvalidosException     falta el paciente o {@code desde} es posterior a {@code hasta}
+     * @throws AccessDeniedException       el paciente no es de este médico (tampoco se distingue
+     *                                     si existe, para no revelar quién es paciente)
+     */
+    @Transactional(readOnly = true)
+    public Page<ConsultaResumenDTO> listarHistoriaClinicaDePaciente(SesionDTO sesion, FiltroHistoriaClinica filtro,
+                                                                    Pageable pageable)
+            throws AccesoNoAutorizadoException {
+        Medico medico = medicoDeLaSesion(sesion);
+        if (filtro == null || filtro.pacienteId() == null) {
+            throw new DatosInvalidosException("El identificador del paciente es obligatorio.");
+        }
+        if (!puedeVerHistoria(medico, filtro.pacienteId())) {
+            throw new AccessDeniedException("Solo podés consultar la historia clínica de tus pacientes.");
+        }
+        return buscarHistoria(filtro.pacienteId(), filtro, pageable);
+    }
+
+    private boolean puedeVerHistoria(Medico medico, Long pacienteId) {
+        return reservaRepository.medicoAtendioOTieneAgendado(medico.getId(), pacienteId, LocalDate.now(reloj));
+    }
+
+    private Page<ConsultaResumenDTO> buscarHistoria(Long pacienteId, FiltroHistoriaClinica criterios,
+                                                    Pageable pageable) {
         if (criterios.desde() != null && criterios.hasta() != null
                 && criterios.desde().isAfter(criterios.hasta())) {
             throw new DatosInvalidosException("La fecha 'desde' no puede ser posterior a 'hasta'.");
@@ -237,7 +271,7 @@ public class HistoriaClinicaService {
                 Sort.by(direccion, "reserva.fecha", "reserva.hora", "id")
         );
         return consultaRepository.buscarHistoriaDelPaciente(
-                paciente.getId(), criterios.especialidadId(), criterios.desde(), criterios.hasta(), ordenado
+                pacienteId, criterios.especialidadId(), criterios.desde(), criterios.hasta(), ordenado
         ).map(this::convertirResumen);
     }
 
@@ -254,29 +288,37 @@ public class HistoriaClinicaService {
     }
 
     /**
-     * RF-13 — Detalle completo de una consulta de la historia clínica del paciente.
+     * RF-13 y RF-14 — Detalle completo de una consulta: el paciente ve las propias y el
+     * médico, las de los pacientes que atendió o tiene agendados.
      *
-     * @throws ConsultaInexistenteException la consulta no existe o es de otro paciente
-     *         (no se distingue, para no revelar consultas ajenas)
-     * @throws AccessDeniedException        el perfil de la sesión no es paciente
+     * @throws ConsultaInexistenteException la consulta no existe o no le corresponde a la
+     *         sesión (no se distingue, para no revelar consultas ajenas)
+     * @throws AccessDeniedException        el perfil de la sesión no es paciente ni médico
      */
     @Transactional(readOnly = true)
     public ConsultaDetalleDTO obtenerDetalleConsulta(SesionDTO sesion, Long consultaId)
             throws ConsultaInexistenteException, AccesoNoAutorizadoException {
-        Paciente paciente = PacienteDeSesion.resolver(sesion, usuarioRepository, "consultar su historia clínica");
+        Medico medico = sesion != null && sesion.perfil() == Perfil.MEDICO ? medicoDeLaSesion(sesion) : null;
+        Paciente paciente = medico != null
+                ? null
+                : PacienteDeSesion.resolver(sesion, usuarioRepository, "consultar su historia clínica");
         if (consultaId == null) {
             throw new DatosInvalidosException("El identificador de la consulta es obligatorio.");
         }
-        Consulta consulta = consultaRepository.buscarDetalleDelPaciente(consultaId, paciente.getId())
+        Optional<Consulta> encontrada = medico != null
+                ? consultaRepository.buscarDetalle(consultaId)
+                        .filter(c -> puedeVerHistoria(medico, c.getReserva().getPaciente().getId()))
+                : consultaRepository.buscarDetalleDelPaciente(consultaId, paciente.getId());
+        Consulta consulta = encontrada
                 .orElseThrow(() -> new ConsultaInexistenteException("La consulta no existe."));
         ReservaOrden reserva = consulta.getReserva();
-        Medico medico = reserva.getTurno().getMedico();
+        Medico atendio = reserva.getTurno().getMedico();
         Especialidad especialidad = reserva.getTurno().getEspecialidad();
         return new ConsultaDetalleDTO(
                 consulta.getId(),
                 reserva.getId(),
                 reserva.getFecha(),
-                new ReservaDetalleDTO.MedicoResumen(medico.getId(), medico.getNombre(), medico.getApellido()),
+                new ReservaDetalleDTO.MedicoResumen(atendio.getId(), atendio.getNombre(), atendio.getApellido()),
                 new EspecialidadDTO(especialidad.getId(), especialidad.getNombre(),
                         especialidad.getDescripcion(), especialidad.isRequierePase()),
                 consulta.getMotivo(),
