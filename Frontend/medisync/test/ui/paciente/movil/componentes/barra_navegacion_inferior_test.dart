@@ -78,11 +78,55 @@ void main() {
     await tester.pump();
     expect(tocadas, [RutaApp.pacienteHistoriaClinica]);
 
-    // La barra respeta su altura de 64px (SafeArea inferior incluida).
+    // La barra respeta su altura de 64px (SafeArea inferior incluida):
+    // la comparación es EXACTA (±1px del borde) — una barra que se estire a
+    // toda la pantalla en el slot del Scaffold debe fallar acá.
     final barra = tester.getSize(find.byType(BarraNavegacionInferior));
-    expect(barra.height, greaterThanOrEqualTo(AppTheme.altoTabBar));
+    expect(barra.height, closeTo(AppTheme.altoTabBar, 1.0));
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets(
+    'La barra NO tapa el body en el slot del Scaffold (bug del merge 2026-11-01)',
+    (tester) async {
+      // Reproducción del bug del merge (regresión F2): como hijo DIRECTO del
+      // slot bottomNavigationBar, la Row con Expanded se medía sin tope
+      // vertical y las pestañas se estiraban a TODA la ventana (430×950):
+      // el body quedaba con altura 0, el contenido no se veía y los taps
+      // los absorbía la barra trasparente. La barra DEBE medir ~64px y
+      // quedar pegada abajo, con las pestañas de 64px de alto.
+      await tester.binding.setSurfaceSize(const Size(430, 950));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.claro,
+          home: Scaffold(
+            body: const Text('cuerpo del portal'),
+            bottomNavigationBar: BarraNavegacionInferior(
+              destinos: _destinos,
+              destinoActual: RutaApp.paciente,
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      // Barra pegada abajo con su alto de diseño (±1px del borde decorativo).
+      final barra = tester.getRect(find.byType(BarraNavegacionInferior));
+      expect(barra.bottom, 950.0);
+      expect(barra.height, closeTo(AppTheme.altoTabBar, 1.0));
+
+      // Cada pestaña mide su alto de diseño (no toda la ventana).
+      final pestana = tester.getRect(find.widgetWithText(InkWell, 'Reservar'));
+      expect(pestana.height, closeTo(AppTheme.altoTabBar, 1.0));
+      expect(pestana.bottom, 950.0);
+
+      // El body sigue con su espacio: el texto queda por encima de la barra.
+      final cuerpo = tester.getRect(find.text('cuerpo del portal'));
+      expect(cuerpo.bottom, lessThanOrEqualTo(barra.top));
+      expect(tester.takeException(), isNull);
+    },
+  );
 
   testWidgets('BarraNavegacionInferior navega con goNamed al tocar', (
     tester,

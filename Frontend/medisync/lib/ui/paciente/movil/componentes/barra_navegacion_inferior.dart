@@ -51,25 +51,36 @@ class BarraNavegacionInferior extends StatelessWidget
   Widget build(BuildContext context) {
     return Material(
       color: AppTheme.superficie,
-      child: Container(
-        decoration: const BoxDecoration(
-          border: Border(top: BorderSide(color: AppTheme.borde)),
-        ),
-        child: SafeArea(
-          top: false,
-          child: Row(
-            children: [
-              for (final destino in destinos)
-                Expanded(
-                  child: _PestanaTabbar(
-                    destino: destino,
-                    activa: destino.ruta == destinoActual,
-                    onSeleccionar: onSeleccionar,
-                  ),
-                ),
-            ],
+      // Column(min) da un ALTO determinado por su contenido (~64px + inset
+      // inferior): como hijo DIRECTO del slot de la barra del Scaffold, una
+      // Row con Expanded se medía SIN tope vertical y el
+      // Container(alignment center) de cada pestaña se estiraba a toda la
+      // pantalla — tapaba el body (height 0) y le robaba todos los taps.
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Container(
+            decoration: const BoxDecoration(
+              border: Border(top: BorderSide(color: AppTheme.borde)),
+            ),
+            child: SafeArea(
+              top: false,
+              child: Row(
+                children: [
+                  for (final destino in destinos)
+                    Expanded(
+                      child: _PestanaTabbar(
+                        destino: destino,
+                        activa: destino.ruta == destinoActual,
+                        onSeleccionar: onSeleccionar,
+                      ),
+                    ),
+                ],
+              ),
+            ),
           ),
-        ),
+        ],
       ),
     );
   }
