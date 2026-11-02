@@ -238,10 +238,19 @@ void main() {
       // Título del modal + texto de la tarjeta de acceso.
       expect(find.text('Mis reservas'), findsNWidgets(2));
       // Ambas consultas presentes: la MS-74921 está una vez en el hoja y
-      // otra en el resumen del fondo; la MS-74922 solo en la hoja.
+      // otra en el resumen del fondo; la MS-74922 solo en la hoja. Con la
+      // hoja completa (plan móvil 3) la lista de próximas scrollea dentro
+      // de la hoja: la MS-74922 queda fuera del viewport y hay que traerla.
       expect(
         find.text('Consultorio 3 · Orden MS-74921 · Número 7'),
         findsNWidgets(2),
+      );
+      await tester.scrollUntilVisible(
+        find.text('Consultorio 3 · Orden MS-74922 · Número 1'),
+        56.0,
+        // El ListView de la hoja (rutas de arriba = última Scrollable
+        // registrada en el árbol).
+        scrollable: find.byType(Scrollable).last,
       );
       expect(
         find.text('Consultorio 3 · Orden MS-74922 · Número 1'),

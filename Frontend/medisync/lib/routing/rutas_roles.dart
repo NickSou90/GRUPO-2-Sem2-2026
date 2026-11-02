@@ -35,6 +35,7 @@ import '../ui/paciente/componentes/navbar_paciente.dart';
 import '../ui/paciente/inicio/inicio_paciente_view.dart';
 import '../ui/paciente/movil/componentes/barra_navegacion_inferior.dart';
 import '../ui/paciente/movil/confirmacion_reserva/confirmacion_reserva_movil_view.dart';
+import '../ui/paciente/movil/historia_clinica/historia_clinica_movil_view.dart';
 import '../ui/paciente/movil/inicio/inicio_paciente_movil_view.dart';
 import '../ui/paciente/movil/plataforma_cliente.dart';
 import '../ui/paciente/movil/reservar_orden/reservar_orden_movil_view.dart';
@@ -149,16 +150,24 @@ Widget seleccionarShellPaciente(
 }) {
   if (movil) {
     final seccion = seccionActual;
-    final esPortal = (destinoActual ?? seccion?.ruta) == RutaApp.paciente;
+    final destinoFinal = destinoActual ?? seccion?.ruta ?? RutaApp.paciente;
+    final esPortal = destinoFinal == RutaApp.paciente;
+    // Encabezado de la Historia Clínica (mockup de la pantalla, plan
+    // móvil 3): título + subtítulo propios, sin eyebrow ni saludo.
+    final esHistoria = destinoFinal == RutaApp.pacienteHistoriaClinica;
     return ShellPacienteMovil(
       destinosTab: _destinosTabPaciente,
       seccionActual: seccion ?? SeccionPaciente.inicio,
-      // destinoActual prevalece sobre la sección (rutas sin sección,
+      // destinoFinal prevalece sobre la sección (rutas sin sección,
       // como novedades, también marcan su pestaña).
-      destinoActual: destinoActual ?? seccion?.ruta ?? RutaApp.paciente,
+      destinoActual: destinoFinal,
       // Encabezado del portal: solo en la ruta de inicio (M5.4).
       eyebrow: esPortal ? 'Portal del paciente' : null,
       saludo: esPortal ? saludoPacienteDemo() : null,
+      titulo: esHistoria ? 'Historia Clínica' : null,
+      subtitulo: esHistoria
+          ? 'Consultá la información de tus consultas realizadas.'
+          : null,
       child: child,
     );
   }
@@ -275,6 +284,13 @@ ShellRoute crearRutasPaciente(
                   extra: reserva,
                 ),
               ),
+            // La Historia Clínica solo existe en móvil (plan móvil 3):
+            // /paciente/historia-clinica monta la pantalla de la tab
+            // "Historia"; en web no hay vista → sigue provisional.
+            SeccionPaciente.historiaClinica =>
+              esClienteMovil
+                  ? const HistoriaClinicaMovilView()
+                  : PaginaProvisional(titulo: seccion.texto),
             SeccionPaciente.perfil => const PerfilView(),
             _ => PaginaProvisional(titulo: seccion.texto),
           },

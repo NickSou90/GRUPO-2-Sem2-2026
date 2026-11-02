@@ -7,6 +7,7 @@ import 'package:medisync/ui/estilos/app_theme.dart';
 import 'package:medisync/ui/funcionario/componentes/navbar_funcionario.dart';
 import 'package:medisync/ui/medico/componentes/navbar_medico.dart';
 import 'package:medisync/ui/medico/registrar_consulta_medica/registrar_consulta_medica_view.dart';
+import 'package:medisync/ui/paciente/movil/historia_clinica/historia_clinica_movil_view.dart';
 import 'package:medisync/ui/paciente/movil/shell_paciente_movil.dart';
 
 void main() {
@@ -106,18 +107,21 @@ void main() {
       ]) {
         await tester.tap(find.text(etiqueta));
         await tester.pumpAndSettle();
-        expect(
-          router.routeInformationProvider.value.uri.path,
-          destino.path,
-        );
-        if (destino == RutaApp.pacienteReservarOrden) {
-          // Plan móvil 2 M4: la sección «Reservar orden» ya monta el wizard
-          // real (queda provisional solo en desktop/web, sin regresión).
-          expect(find.text('Seleccionar especialidad'), findsOneWidget);
-          expect(find.byType(PaginaProvisional), findsNothing);
-        } else {
-          // Las restantes siguen provisionales (plan 1–3).
-          expect(find.byType(PaginaProvisional), findsOneWidget);
+        expect(router.routeInformationProvider.value.uri.path, destino.path);
+        switch (destino) {
+          case RutaApp.pacienteReservarOrden:
+            // Plan móvil 2 M4: la sección «Reservar orden» ya monta el wizard
+            // real (provisional solo en desktop/web, sin regresión).
+            expect(find.text('Seleccionar especialidad'), findsOneWidget);
+            expect(find.byType(PaginaProvisional), findsNothing);
+          case RutaApp.pacienteHistoriaClinica:
+            // Plan móvil 3 (RF-12/13): ya monta la pantalla real de la
+            // Historia Clínica (sigue provisional solo en desktop/web).
+            expect(find.byType(HistoriaClinicaMovilView), findsOneWidget);
+            expect(find.byType(PaginaProvisional), findsNothing);
+          default:
+            // Las restantes siguen provisionales (plan 1–3).
+            expect(find.byType(PaginaProvisional), findsOneWidget);
         }
         expect(find.text('Página no encontrada'), findsNothing);
         expect(tester.takeException(), isNull);

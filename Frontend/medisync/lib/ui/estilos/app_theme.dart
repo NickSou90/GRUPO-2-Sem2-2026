@@ -503,4 +503,95 @@ abstract final class AppTheme {
   // Fondo tenue del cartel de éxito de la auth card (bootstrap
   // `.alert-success` del mockup, F1 Registrarse).
   static const exitoSuave = Color(0xFFD1E7DD);
+
+  // ─── Tokens de Historia Clínica móvil (plan-movil-3, F1) ──────────────────
+  // Agregados SOLO al final de la clase: no renombran ni duplican nada.
+
+  // Alerta info de "nueva consulta registrada" (alert-info de Bootstrap).
+  static const fondoAlertInformacion = Color(0xFFCFF4FC);
+  static const bordeAlertInformacion = Color(0xFFB6EFFB);
+  static const textoAlertInformacion = Color(0xFF055C65);
+
+  static const textoTitularAlertInformacion = TextStyle(
+    fontSize: 15.2, // 0.95rem
+    fontWeight: FontWeight.w700,
+    color: textoAlertInformacion,
+  );
+
+  static const textoMensajeAlertInformacion = TextStyle(
+    fontSize: 14.4, // 0.9rem (.text-sm del mockup; hereda el color del alert)
+    color: textoAlertInformacion,
+    height: 1.4,
+  );
+
+  // Badge verde "Realizada" (bg-success-subtle del mockup); el texto del
+  // badge usa el token textoInsigniaConsulta (exito) del plan móvil 0.
+  static const fondoInsigniaExito = Color(0xFFD1E7DD);
+
+  // Badge contador "N consultas" (bg-primary-subtle + text-primary).
+  static const textoInsigniaContador = TextStyle(
+    fontSize: 13.6, // 0.85rem
+    fontWeight: FontWeight.w600,
+    color: primario,
+  );
+
+  // Título del listado (h6 fw-bold del mockup, 1rem) y su hint (.hint-text).
+  static const tituloSeccionConsultasMovil = TextStyle(
+    fontSize: 16.0,
+    fontWeight: FontWeight.w700,
+    color: texto,
+  );
+
+  static const textoHintMovil = TextStyle(
+    fontSize: 13.1, // 0.82rem
+    color: textoSecundario,
+  );
+
+  // Estado vacío del historial: fuerte semibold + ícono grande (fs-3).
+  static const textoEstadoVacioFuerte = TextStyle(
+    fontSize: 16.0, // 1rem
+    fontWeight: FontWeight.w600,
+    color: texto,
+  );
+
+  static const tamanoIconoEstadoVacio = 28.0;
+
+  // Colapsable "Ver detalles clínicos" (.consulta-switch, 0.85rem w600) con
+  // chevron de 0.2s (sin sombras, criterio del mockup).
+  static const textoSwitchDetalles = TextStyle(
+    fontSize: 13.6,
+    fontWeight: FontWeight.w600,
+    color: primario,
+  );
+
+  static const duracionChevronDetalle = Duration(milliseconds: 200);
+
+  // Ítems del detalle (.consulta-detalle-*): etiqueta primaria uppercase y
+  // texto multilínea (equivalente de white-space: pre-line).
+  static const textoDetalleClinicoEtiqueta = TextStyle(
+    fontSize: 11.5, // 0.72rem
+    fontWeight: FontWeight.w700,
+    color: primario,
+    letterSpacing: 0.6, // 0.05em
+  );
+
+  static const textoDetalleClinicoValor = TextStyle(
+    fontSize: 14.1, // 0.88rem
+    color: texto,
+    height: 1.55,
+  );
+
+  static const iconoTamanoDetalleClinico = 14.0;
+
+  // Espaciados del listado: gap .consultas-lista (0.875rem) y gap de datos
+  // .consulta-datos (0.625rem).
+  static const espacioListaConsultas = 14.0;
+  static const espacioEntreDatos = 10.0;
+
+  // Banner de error del estado error() de la máquina de estados.
+  static const textoBannerPeligroMovil = TextStyle(
+    fontSize: 14.0,
+    color: peligro,
+    height: 1.4,
+  );
 }

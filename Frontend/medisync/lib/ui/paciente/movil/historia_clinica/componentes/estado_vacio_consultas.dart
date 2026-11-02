@@ -1,0 +1,46 @@
+import 'package:flutter/material.dart';
+
+import '../../../../estilos/app_theme.dart';
+
+/// Estado vacío del historial (`#sinConsultas` del mockup): tarjeta de
+/// superficie con el ícono grande de clipboard, el mensaje fuerte y la
+/// línea de ayuda. Textos literales del mockup.
+class EstadoVacioConsultas extends StatelessWidget {
+  const EstadoVacioConsultas({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(AppTheme.espacioLg),
+      decoration: BoxDecoration(
+        color: AppTheme.superficie,
+        borderRadius: BorderRadius.circular(AppTheme.radio),
+        border: Border.all(color: AppTheme.borde),
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          // bi-clipboard2 (fs-3 text-primary).
+          const Icon(
+            Icons.assignment,
+            size: AppTheme.tamanoIconoEstadoVacio,
+            color: AppTheme.primario,
+          ),
+          const SizedBox(height: AppTheme.espacioSm),
+          const Text(
+            'Todavía no hay consultas registradas.',
+            textAlign: TextAlign.center,
+            style: AppTheme.textoEstadoVacioFuerte,
+          ),
+          const SizedBox(height: AppTheme.espacioXs),
+          const Text(
+            'Cuando un médico registre los datos de tu consulta, vas a poder '
+            'verlos acá.',
+            textAlign: TextAlign.center,
+            style: AppTheme.textoEstadoVacioMovil,
+          ),
+        ],
+      ),
+    );
+  }
+}
