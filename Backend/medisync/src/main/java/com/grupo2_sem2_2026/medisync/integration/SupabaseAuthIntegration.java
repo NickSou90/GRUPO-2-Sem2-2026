@@ -35,6 +35,10 @@ public class SupabaseAuthIntegration {
     /** Lectura del cuerpo de error de Supabase Auth (inmutable y thread-safe). */
     private static final ObjectMapper JSON_MAPPER = new ObjectMapper();
 
+    /** Clave de servicio (solo servidor): permite eliminar cuentas (RF-34). Opcional. */
+    @Value("${SUPABASE_SECRET_KEY:}")
+    private String supabaseSecretKey;
+
     private final RestClient restClient;
     private final String supabaseUrl;
     private final String supabaseAnonKey;
@@ -235,6 +239,32 @@ public class SupabaseAuthIntegration {
      */
     public String crearCuentaSinPassword(String email) {
         throw new UnsupportedOperationException("Sprint 1 — RF-27");
+    }
+
+    /**
+     * Soporte RF-34 — elimina la cuenta de Supabase Auth del usuario dado de baja, para que su
+     * correo pueda volver a registrarse. Es de mejor esfuerzo: sin {@code SUPABASE_SECRET_KEY} o
+     * ante un error solo se registra una advertencia (la baja en la base ya se hizo).
+     */
+    public void eliminarCuenta(UUID authId) {
+        if (supabaseSecretKey == null || supabaseSecretKey.isBlank() || supabaseUrl == null || supabaseUrl.isBlank()) {
+            log.warn("SUPABASE_SECRET_KEY no configurada: la cuenta de Auth {} debe eliminarse a mano.", authId);
+            return;
+        }
+        try {
+            restClient.delete()
+                    .uri(authUri("/auth/v1/admin/users/" + authId))
+                    .header("apikey", supabaseSecretKey)
+                    .header("Authorization", "Bearer " + supabaseSecretKey)
+                    .retrieve()
+                    .body(String.class); // consumir el cuerpo evita un "Request cancelled" espurio al cerrarlo
+        } catch (RestClientResponseException exception) {
+            if (exception.getStatusCode().value() != 404) {
+                log.warn("Supabase Auth no eliminó la cuenta {} (HTTP {}).", authId, exception.getStatusCode().value());
+            }
+        } catch (RestClientException exception) {
+            log.warn("No fue posible eliminar la cuenta de Auth {}: {}", authId, exception.getMessage());
+        }
     }
 
     /**

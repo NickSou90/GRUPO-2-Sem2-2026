@@ -15,7 +15,9 @@ import com.grupo2_sem2_2026.medisync.model.ReservaOrden;
 import com.grupo2_sem2_2026.medisync.repository.ReservaRepository;
 import com.grupo2_sem2_2026.medisync.repository.UsuarioRepository;
 import com.grupo2_sem2_2026.medisync.service.ReservaService;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.test.annotation.DirtiesContext;
 import org.junit.jupiter.api.condition.EnabledIfSystemProperty;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
@@ -36,6 +38,7 @@ import static org.mockito.Mockito.when;
 
 @SpringBootTest
 @EnabledIfSystemProperty(named = "medisync.integration", matches = "true")
+@DirtiesContext(classMode = DirtiesContext.ClassMode.AFTER_CLASS) // libera el pool: Supabase limita las conexiones
 class ReservaSupabaseIntegrationTest {
 
     private static final String TOKEN_PRUEBA = "token-reserva-integracion";
@@ -57,14 +60,44 @@ class ReservaSupabaseIntegrationTest {
 
     private TransactionTemplate transactionTemplate;
 
-    @Value("${medisync.integration.paciente-id}")
+    // Fixture: salvo que se pasen -Dmedisync.integration.paciente-id / turno-id / fecha, se toman
+    // de los datos QA que carga scripts/seed_pruebas.sql (paciente qa.pac01 y el turno de los
+    // lunes de Clínica Médica del médico qa.med1, sin pase previo).
+    @Value("${medisync.integration.paciente-id:#{null}}")
+    private Long pacienteIdConfigurado;
+
+    @Value("${medisync.integration.turno-id:#{null}}")
+    private Long turnoIdConfigurado;
+
+    @Value("${medisync.integration.fecha:#{null}}")
+    private LocalDate fechaConfigurada;
+
     private Long pacienteId;
-
-    @Value("${medisync.integration.turno-id}")
     private Long turnoId;
-
-    @Value("${medisync.integration.fecha}")
     private LocalDate fecha;
+
+    @BeforeEach
+    void resolverFixture() {
+        pacienteId = pacienteIdConfigurado != null ? pacienteIdConfigurado : jdbcTemplate.queryForObject(
+                "select id from public.usuario where email = 'qa.pac01@example.com'", Long.class);
+        turnoId = turnoIdConfigurado != null ? turnoIdConfigurado : jdbcTemplate.queryForObject("""
+                select t.id from public.turno_semanal t
+                join public.usuario m on m.id = t.id_medico
+                join public.especialidad e on e.id = t.id_especialidad
+                where m.email = 'qa.med1@medisync.uy' and e.nombre = 'QA Clínica Médica'
+                  and t.dia = 'LUNES' and t.estado = 'HABILITADO'
+                """, Long.class);
+        if (fechaConfigurada != null) {
+            fecha = fechaConfigurada;
+        } else {
+            // un lunes futuro que no sea el primero del mes (esas fechas ya tienen reservas del seed)
+            LocalDate candidata = LocalDate.now(java.time.ZoneId.of("America/Montevideo")).plusDays(14);
+            while (candidata.getDayOfWeek() != java.time.DayOfWeek.MONDAY || candidata.getDayOfMonth() <= 7) {
+                candidata = candidata.plusDays(1);
+            }
+            fecha = candidata;
+        }
+    }
 
     @Autowired
     void configureTransactionTemplate(PlatformTransactionManager transactionManager) {

@@ -7,6 +7,7 @@ import jakarta.persistence.LockModeType;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import org.springframework.data.jpa.repository.Lock;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
@@ -88,4 +89,59 @@ public interface UsuarioRepository extends JpaRepository<Usuario, Long>, JpaSpec
     /** Recupera los usuarios por el tipo de usuario definido en la tabla. */
     @Query("select u from Usuario u where u.tipo = :perfil")
     List<Usuario> buscarPorPerfil(@Param("perfil") Perfil perfil);
+
+    // ---- RF-34: baja física. Las FK impiden borrar al usuario con filas hijas, así que el
+    // servicio cuenta lo que bloquea la baja y elimina en orden lo que cuelga solo de él.
+
+    @Query(value = "select count(*) from turno_semanal where id_medico = :id", nativeQuery = true)
+    long contarTurnosDelMedico(@Param("id") Long medicoId);
+
+    @Query(value = """
+            select count(*) from reserva_orden r
+            join turno_semanal t on t.id = r.id_turno
+            where t.id_medico = :id
+            """, nativeQuery = true)
+    long contarReservasEnTurnosDelMedico(@Param("id") Long medicoId);
+
+    @Modifying(flushAutomatically = true, clearAutomatically = true)
+    @Query(value = "delete from turno_semanal where id_medico = :id", nativeQuery = true)
+    void eliminarTurnosDelMedico(@Param("id") Long medicoId);
+
+    @Query(value = "select count(*) from turno_semanal where id_funcionario = :id", nativeQuery = true)
+    long contarTurnosDelFuncionario(@Param("id") Long funcionarioId);
+
+    @Query(value = "select count(*) from reserva_orden where id_funcionario = :id", nativeQuery = true)
+    long contarReservasEmitidasPor(@Param("id") Long funcionarioId);
+
+    /** Los anuncios del funcionario se eliminan con él (sus imágenes caen en cascada). */
+    @Modifying(flushAutomatically = true, clearAutomatically = true)
+    @Query(value = "delete from anuncio where id_funcionario = :id", nativeQuery = true)
+    void eliminarAnunciosDelFuncionario(@Param("id") Long funcionarioId);
+
+    /** Elimina, en orden de dependencias, las reservas, consultas, pases y notificaciones del paciente. */
+    @Modifying(flushAutomatically = true, clearAutomatically = true)
+    @Query(value = "delete from notificacion where id_paciente = :id", nativeQuery = true)
+    void eliminarNotificacionesDelPaciente(@Param("id") Long pacienteId);
+
+    @Modifying(flushAutomatically = true, clearAutomatically = true)
+    @Query(value = """
+            update reserva_orden set id_pase = null
+            where id_pase in (select id from pase where id_paciente = :id)
+            """, nativeQuery = true)
+    void desvincularPasesDelPaciente(@Param("id") Long pacienteId);
+
+    @Modifying(flushAutomatically = true, clearAutomatically = true)
+    @Query(value = "delete from pase where id_paciente = :id", nativeQuery = true)
+    void eliminarPasesDelPaciente(@Param("id") Long pacienteId);
+
+    @Modifying(flushAutomatically = true, clearAutomatically = true)
+    @Query(value = """
+            delete from consulta
+            where id_reserva in (select id from reserva_orden where id_paciente = :id)
+            """, nativeQuery = true)
+    void eliminarConsultasDelPaciente(@Param("id") Long pacienteId);
+
+    @Modifying(flushAutomatically = true, clearAutomatically = true)
+    @Query(value = "delete from reserva_orden where id_paciente = :id", nativeQuery = true)
+    void eliminarReservasDelPaciente(@Param("id") Long pacienteId);
 }

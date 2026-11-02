@@ -29,11 +29,13 @@ public interface EspecialidadRepository extends JpaRepository<Especialidad, Long
     @Query("select e from Especialidad e where e.id = :especialidadId")
     Optional<Especialidad> bloquearPorId(@Param("especialidadId") Long especialidadId);
 
+    /** Los parámetros nulos llevan cast: PostgreSQL no infiere su tipo y fallaría con lower(bytea). */
     @Query("""
             select e
             from Especialidad e
-            where (:nombre is null or lower(e.nombre) like lower(concat('%', :nombre, '%')))
-              and (:requierePase is null or e.requierePase = :requierePase)
+            where (cast(:nombre as string) is null
+                   or lower(e.nombre) like lower(concat('%', cast(:nombre as string), '%')))
+              and (cast(:requierePase as boolean) is null or e.requierePase = :requierePase)
             """)
     Page<Especialidad> buscar(
             @Param("nombre") String nombre,

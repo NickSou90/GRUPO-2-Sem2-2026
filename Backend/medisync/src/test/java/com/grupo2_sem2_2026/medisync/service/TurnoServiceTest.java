@@ -8,6 +8,7 @@ import com.grupo2_sem2_2026.medisync.dto.SuspenderTurnoRequest;
 import com.grupo2_sem2_2026.medisync.dto.TurnoDTO;
 import com.grupo2_sem2_2026.medisync.exception.DatosInvalidosException;
 import com.grupo2_sem2_2026.medisync.exception.SolapamientoTurnoException;
+import com.grupo2_sem2_2026.medisync.exception.TurnoNoSuspendidoException;
 import com.grupo2_sem2_2026.medisync.model.Consultorio;
 import com.grupo2_sem2_2026.medisync.model.DiaSemana;
 import com.grupo2_sem2_2026.medisync.model.Especialidad;
@@ -242,6 +243,7 @@ class TurnoServiceTest {
     @Test
     void habilitacionExcluyeElMismoTurnoDeLosDosChequeosDeConflicto() {
         TurnoSemanal turno = turno(51L);
+        turno.setEstadoTurno(EstadoTurno.SUSPENDIDO_TEMPORAL);
         SesionDTO sesion = sesion(Perfil.FUNCIONARIO, 1L);
         when(turnoRepository.findById(51L)).thenReturn(Optional.of(turno));
         when(turnoRepository.buscarSolapadosPorConsultorioExcluyendoTurno(
@@ -266,6 +268,47 @@ class TurnoServiceTest {
         verify(turnoRepository).buscarSolapadosPorMedicoExcluyendoTurno(
                 17L, DiaSemana.MARTES, LocalTime.of(10, 0), LocalTime.of(13, 0), 51L
         );
+    }
+
+    @Test
+    void habilitacionSinCambiosConservaDiaYFranjaYReactivaElTurno() {
+        TurnoSemanal turno = turno(51L);
+        turno.setEstadoTurno(EstadoTurno.SUSPENDIDO_PERMANENTE);
+        when(turnoRepository.findById(51L)).thenReturn(Optional.of(turno));
+        when(turnoRepository.save(turno)).thenReturn(turno);
+
+        TurnoDTO response = turnoService.habilitarTurno(
+                sesion(Perfil.FUNCIONARIO, 1L), 51L, new ModificacionTurnoRequest(null, null, null)
+        );
+
+        assertEquals(EstadoTurno.HABILITADO, response.estado());
+        assertEquals(DiaSemana.LUNES, response.diaSemana());
+        assertEquals(LocalTime.of(9, 0), turno.getHoraInicio());
+    }
+
+    @Test
+    void habilitacionDeTurnoNoSuspendidoSeRechaza() {
+        when(turnoRepository.findById(51L)).thenReturn(Optional.of(turno(51L)));
+
+        assertThrows(TurnoNoSuspendidoException.class, () -> turnoService.habilitarTurno(
+                sesion(Perfil.FUNCIONARIO, 1L), 51L, new ModificacionTurnoRequest(DiaSemana.MARTES, null, null)
+        ));
+        verify(turnoRepository, never()).save(any());
+    }
+
+    @Test
+    void habilitacionConSolapamientoSeRechazaYNoGuarda() {
+        TurnoSemanal turno = turno(51L);
+        turno.setEstadoTurno(EstadoTurno.SUSPENDIDO_TEMPORAL);
+        when(turnoRepository.findById(51L)).thenReturn(Optional.of(turno));
+        when(turnoRepository.buscarSolapadosPorConsultorioExcluyendoTurno(
+                2L, DiaSemana.MARTES, LocalTime.of(9, 0), LocalTime.NOON, 51L
+        )).thenReturn(List.of(turno(60L)));
+
+        assertThrows(SolapamientoTurnoException.class, () -> turnoService.habilitarTurno(
+                sesion(Perfil.FUNCIONARIO, 1L), 51L, new ModificacionTurnoRequest(DiaSemana.MARTES, null, null)
+        ));
+        verify(turnoRepository, never()).save(any());
     }
 
     private void prepararAlta() {
