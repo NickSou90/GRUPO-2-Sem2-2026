@@ -322,19 +322,17 @@ void main() {
       expect(find.byType(TextFormField), findsNWidgets(2));
 
       // La validación local corre dentro del dialog: nada cruza a la red.
-      // M2: los chips agrandan la tarjeta; a 320px el botón requiere scroll.
+      // A 320px el botón puede requerir scroll.
       await tester.ensureVisible(find.text('Iniciar Sesión'));
       await tester.tap(find.text('Iniciar Sesión'));
       await tester.pumpAndSettle();
       expect(find.text('Ingresá un correo válido.'), findsOneWidget);
       expect(find.text('Ingresá una contraseña.'), findsOneWidget);
 
-      // Un chip del mock-up rellena los campos sin cerrar el pop-up.
-      await tester.tap(find.text('Paciente'));
+      // Escribir en los campos no cierra el pop-up.
+      await tester.enterText(find.byType(TextFormField).first, 'paciente@prueba.com');
+      await tester.enterText(find.byType(TextFormField).at(1), 'clave');
       await tester.pumpAndSettle();
-      final campos = tester.widgetList<TextField>(find.byType(TextField));
-      expect(campos.first.controller!.text, 'paciente@medisync.com');
-      expect(campos.last.controller!.text, '123');
       expect(find.byType(Dialog), findsOneWidget);
       expect(find.text('Bienvenido'), findsOneWidget);
 

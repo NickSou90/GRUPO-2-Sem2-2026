@@ -124,8 +124,8 @@ void main() {
       expect(find.byType(Image), findsOneWidget);
       expect(find.text('Bienvenido'), findsOneWidget);
       expect(find.text('Ingresa tus datos para iniciar sesión'), findsOneWidget);
-      expect(find.text('Acceso rápido de prueba:'), findsOneWidget);
-      expect(find.byType(ActionChip), findsNWidgets(4));
+      // Los accesos rápidos de prueba del mock-up se quitaron (0d9e18b).
+      expect(find.byType(ActionChip), findsNothing);
       expect(find.byType(TextFormField), findsNWidgets(2));
       expect(find.text('Email'), findsOneWidget);
       expect(find.text('Contraseña'), findsOneWidget);
@@ -151,32 +151,6 @@ void main() {
       // El VM NUNCA se invocó: ni banner ni spinner de cargando.
       expect(find.byType(BannerErrorSesion), findsNothing);
       expect(find.byType(CircularProgressIndicator), findsNothing);
-      expect(tester.takeException(), isNull);
-    });
-
-    testWidgets('chip rellena el formulario y esconde la alerta', (tester) async {
-      await _pumpEnDialogo(
-        tester,
-        repositorio: _SesionRepoFalso(
-          error: const ErrorSesion('El correo o la contraseña son incorrectos.', 401),
-        ),
-      );
-
-      // Primero provoca la alerta del demo (401).
-      await tester.enterText(find.byType(TextFormField).first, 'error@prueba.com');
-      await tester.enterText(find.byType(TextFormField).at(1), 'clave-incorrecta');
-      await tester.ensureVisible(find.text('Iniciar Sesión'));
-      await tester.tap(find.text('Iniciar Sesión'));
-      await tester.pumpAndSettle();
-      expect(find.byType(BannerErrorSesion), findsOneWidget);
-
-      // Presionar un chip rellena los campos y esconde la alerta (mock-up).
-      await tester.tap(find.text('Paciente'));
-      await tester.pumpAndSettle();
-      expect(find.byType(BannerErrorSesion), findsNothing);
-      final campos = tester.widgetList<TextField>(find.byType(TextField));
-      expect(campos.first.controller!.text, 'paciente@medisync.com');
-      expect(campos.last.controller!.text, '123');
       expect(tester.takeException(), isNull);
     });
 
@@ -269,12 +243,9 @@ void main() {
         expect(find.byType(Dialog), findsOneWidget);
         expect(find.text('Bienvenido'), findsOneWidget);
 
-        // Chip del mock-up rellena el formulario (demo: medico@medisync.com/123).
-        final chip = find.text('Médico');
-        await tester.ensureVisible(chip);
-        await tester.tap(chip);
-        final campos = tester.widgetList<TextField>(find.byType(TextField));
-        expect(campos.first.controller!.text, 'medico@medisync.com');
+        // El repo demo deriva el perfil del prefijo del correo (`medico@…`).
+        await tester.enterText(find.byType(TextFormField).first, 'medico@prueba.com');
+        await tester.enterText(find.byType(TextFormField).at(1), 'clave');
 
         await tester.ensureVisible(find.text('Iniciar Sesión'));
         await tester.tap(find.text('Iniciar Sesión'));

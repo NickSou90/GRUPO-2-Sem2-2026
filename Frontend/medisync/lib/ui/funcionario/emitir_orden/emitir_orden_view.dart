@@ -3,17 +3,27 @@ import 'package:flutter/services.dart';
 
 import '../../../data/repositories/orden_emision_repo.dart';
 import '../../../data/services/api_error.dart';
+import '../../../data/services/sesion_actual.dart';
 import '../../../domain/models/orden_emision.dart';
 import '../../componentes/tarjeta.dart';
 import '../../estilos/app_theme.dart';
 import 'descargador_pdf.dart';
 
 class EmitirOrdenView extends StatefulWidget {
-  const EmitirOrdenView({super.key, this.repositorio, this.descargadorPdf});
+  const EmitirOrdenView({
+    super.key,
+    this.repositorio,
+    this.descargadorPdf,
+    this.sesion,
+  });
 
   final OrdenEmisionRepository? repositorio;
   final Future<void> Function(String nombreArchivo, Uint8List bytes)?
   descargadorPdf;
+
+  /// Sesión iniciada del app (CU 1.1): fuente del token del repo HTTP.
+  /// `null` en tests aislados (inyectan su repo por constructor).
+  final SesionActual? sesion;
 
   @override
   State<EmitirOrdenView> createState() => _EmitirOrdenViewState();
@@ -25,8 +35,8 @@ class _EmitirOrdenViewState extends State<EmitirOrdenView> {
   final _medicoController = TextEditingController();
   final _identificadorController = TextEditingController();
   OrdenEmisionRepository? _repositorio;
-  OrdenEmisionRepository get _repo =>
-      _repositorio ??= widget.repositorio ?? crearOrdenEmisionRepository();
+  OrdenEmisionRepository get _repo => _repositorio ??=
+      widget.repositorio ?? crearOrdenEmisionRepository(sesion: widget.sesion);
 
   List<ReservaParaEmision> _reservas = const [];
   final _emisionesEnCurso = <int>{};
