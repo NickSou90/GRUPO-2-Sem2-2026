@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../../estilos/app_theme.dart';
+import '../textos_reserva_orden.dart';
 
 /// Paso 1 del wizard (dropdown readonly del mockup). Etiqueta «Especialidad»
 /// con el campo readonly de `--msmov-touch-min` (48px, altura ≥ varios
@@ -27,10 +28,10 @@ class SelectorEspecialidadMovil extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const Text('Especialidad', style: AppTheme.etiquetaCampo),
+        const Text(TextosReservaOrden.etiquetaEspecialidad, style: AppTheme.etiquetaCampo),
         const SizedBox(height: AppTheme.espacioSm),
         PopupMenuButton<String>(
-          tooltip: 'Elegir especialidad',
+          tooltip: TextosReservaOrden.tooltipSelectorEspecialidad,
           position: PopupMenuPosition.under,
           constraints: const BoxConstraints(maxWidth: 360),
           onSelected: seleccionar,
@@ -61,7 +62,7 @@ class SelectorEspecialidadMovil extends StatelessWidget {
               children: [
                 Expanded(
                   child: Text(
-                    valor ?? 'Seleccionar especialidad',
+                    valor ?? TextosReservaOrden.hintSelectorEspecialidad,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style:

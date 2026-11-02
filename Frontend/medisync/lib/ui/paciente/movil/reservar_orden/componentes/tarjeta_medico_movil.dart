@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../../../data/repositories/datos_demo_disponibilidad.dart';
 import '../../../../estilos/app_theme.dart';
 import 'fechas_es.dart';
+import '../textos_reserva_orden.dart';
 
 /// Tarjeta de médico del wizard (`renderMedicos` del mockup móvil): botón de
 /// ancho completo con el check visible solo en la seleccionada, la línea
@@ -65,7 +66,7 @@ class TarjetaMedicoMovil extends StatelessWidget {
                         Icons.check_circle,
                         color: AppTheme.primario,
                         size: 22,
-                        semanticLabel: 'Médico seleccionado',
+                        semanticLabel: TextosReservaOrden.semanticsMedicoSeleccionado,
                       ),
                     ],
                   ],
@@ -73,20 +74,16 @@ class TarjetaMedicoMovil extends StatelessWidget {
                 if (medico.proximo case final proximo?) ...[
                   const SizedBox(height: AppTheme.espacioXs + 2),
                   Text(
-                    'Próximo disponible: '
+                    '${TextosReservaOrden.prefijoProximoDisponible}'
                     '${nombreDiaSemana(proximo.fecha)} '
                     '${fechaLargaSinAnio(proximo.fecha)} · '
                     '${horaCorta(proximo.fechaHora)} h',
-                    style: const TextStyle(
-                      color: AppTheme.primario,
-                      fontWeight: FontWeight.w500,
-                      fontSize: 13.3, // 0.83 rem del mockup
-                    ),
+                    style: AppTheme.textoProximoDisponible,
                   ),
                 ] else ...[
                   const SizedBox(height: AppTheme.espacioXs + 2),
                   Text(
-                    'Sin disponibilidad en las próximas cuatro semanas',
+                    TextosReservaOrden.sinDisponibilidadProximas,
                     style: AppTheme.textoLugarConsulta,
                   ),
                 ],
@@ -96,7 +93,8 @@ class TarjetaMedicoMovil extends StatelessWidget {
                       ? medico.consultorios.join(' · ')
                       :
                       '${medico.consultorios.join(' · ')} · '
-                          '${medico.totalHorarios} horarios libres',
+                          '${medico.totalHorarios}'
+                          '${TextosReservaOrden.sufijoHorariosLibres}',
                   style: AppTheme.textoLugarConsulta,
                 ),
               ],

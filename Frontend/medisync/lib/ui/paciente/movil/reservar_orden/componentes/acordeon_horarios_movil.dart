@@ -5,6 +5,7 @@ import '../../../../../data/repositories/datos_demo_disponibilidad.dart';
 import '../../../../estilos/app_theme.dart';
 import 'chips_horas.dart';
 import 'fechas_es.dart';
+import '../textos_reserva_orden.dart';
 
 /// Tarjeta por DÍA del bloque «Horarios disponibles» (`renderFechas` del
 /// mockup móvil): disparador «{día} {fecha} · N horarios» con chevron que
@@ -18,7 +19,6 @@ class AcordeonHorariosMovil extends StatefulWidget {
     required this.dia,
     required this.horarioElegido,
     required this.seleccionar,
-    this.inicialmenteAbierto = false,
   });
 
   final DiaAgenda dia;
@@ -29,15 +29,13 @@ class AcordeonHorariosMovil extends StatefulWidget {
 
   final ValueChanged<HorarioDisponible> seleccionar;
 
-  /// Abierta al montarse (uso del wizard con fecha única de demo).
-  final bool inicialmenteAbierto;
-
   @override
   State<AcordeonHorariosMovil> createState() => _AcordeonHorariosMovilState();
 }
 
 class _AcordeonHorariosMovilState extends State<AcordeonHorariosMovil> {
-  late bool _abierto = widget.inicialmenteAbierto;
+  bool _abierto = false; // Acordeones del mockup inician cerrados.
+
 
   /// «seleccionada» del mockup: el horario elegido es un slot de esta fecha.
   bool get _seleccionada {
@@ -53,7 +51,8 @@ class _AcordeonHorariosMovilState extends State<AcordeonHorariosMovil> {
     final dia = widget.dia;
     final diaTexo =
         '${nombreDiaSemana(dia.fecha)} ${fechaLargaSinAnio(dia.fecha)} · '
-        '${dia.total} ${dia.total == 1 ? 'horario' : 'horarios'}';
+        '${dia.total}'
+        '${dia.total == 1 ? TextosReservaOrden.sufijoDiaSingular : TextosReservaOrden.sufijoDiaPlural}';
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(AppTheme.espacioMd),

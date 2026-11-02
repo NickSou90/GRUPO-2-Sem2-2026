@@ -116,6 +116,31 @@ Future<void> elegirDemo(
 Finder get _botonConfirmar =>
     find.widgetWithText(FilledButton, 'Confirmar Reserva');
 
+/// Repo del Fix review F5: primer envío feliz; los siguientes lanzan el
+/// 409 del contrato para verificar que el banner de éxito no conviva.
+class _RepoExitoLuegoConflicto implements ReservaRepo {
+  int llamadas = 0;
+
+  @override
+  Future<ReservaPaciente> reservarHorario({
+    required String pacienteId,
+    required HorarioDisponible horario,
+  }) async {
+    llamadas++;
+    if (llamadas > 1) {
+      throw const ErrorConflicto(
+        'La hora seleccionada ya no está disponible para esa fecha.',
+        409,
+      );
+    }
+    return _reservaDelRepo(horario);
+  }
+
+  @override
+  Future<List<ReservaPaciente>> obtenerReservasPaciente(String pacienteId) async =>
+      const [];
+}
+
 void main() {
   final ahoraFija = DateTime(2026, 11, 1, 8);
   DisponibilidadDemo disponibilidadFija() =>
@@ -596,6 +621,42 @@ void main() {
     );
     expect(repo.llamadas, 1);
   });
+
+  testWidgets(
+    'Fix review F5: el banner de éxito del fallback NO convive con el error '
+    'de un nuevo envío',
+    (tester) async {
+      final repo = _RepoExitoLuegoConflicto();
+      final router = _routerWizard(repo: repo, disponibilidad: disponibilidadFija());
+      addTearDown(router.dispose);
+      await tester.pumpWidget(
+        MaterialApp.router(theme: AppTheme.claro, routerConfig: router),
+      );
+      await tester.pumpAndSettle();
+      await elegirDemo(tester);
+
+      // Primer envío feliz SIN alConfirmar → banner de éxito del fallback.
+      await tester.ensureVisible(_botonConfirmar);
+      await tester.tap(_botonConfirmar);
+      await tester.pumpAndSettle();
+      expect(find.text('Reserva MS-C0DE0A50 confirmada.'), findsOneWidget);
+
+      // Segundo envío (la selección sigue en el VM): el banner de éxito se
+      // limpia al (re)enviar y aparece SOLO el banner del error del 409.
+      await tester.ensureVisible(_botonConfirmar);
+      await tester.tap(_botonConfirmar);
+      await tester.pumpAndSettle();
+
+      expect(find.text('Reserva MS-C0DE0A50 confirmada.'), findsNothing);
+      expect(
+        find.text('La hora seleccionada ya no está disponible para esa fecha.'),
+        findsOneWidget,
+      );
+      // El error no consumió llamadas extra del repo (2 en total).
+      expect(repo.llamadas, 2);
+      expect(tester.takeException(), isNull);
+    },
+  );
 
   testWidgets('El wizard demo completo no se desborda en 320 y 430',
       (tester) async {

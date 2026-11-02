@@ -7,6 +7,7 @@ import '../../../../data/repositories/reserva_repo_mock.dart';
 import '../../../../data/services/api_error.dart';
 import '../../../../domain/models/disponibilidad.dart';
 import '../../../../domain/models/reserva_paciente.dart';
+import 'textos_reserva_orden.dart';
 
 /// Máquina de estados del wizard «Reservar Orden» móvil (plan móvil 2 §5,
 /// réplica de la del brief web CU 2.2):
@@ -22,8 +23,11 @@ import '../../../../domain/models/reserva_paciente.dart';
 ///   de swap §5: `ReservaRepoMock()` → `ReservaRepoHttp(...)` en la fase de
 ///   conexión); los errores del contrato llegan ya tipados (`ApiError`) con
 ///   el `mensajeDeBackend` para el banner (RNF-09).
-/// - Agenda derivada (`DisponibilidadDemo`): en la fase de conexión pasará
-///   a los listados del backend junto al repo, sin cambiar esta máquina.
+/// - Agenda derivada (`DisponibilidadDemo`): el wiring del app le pasa la
+///   ocupación VIVA del mock compartido (`ocupadasViva`, revisión F1) para
+///   que re-render post-alta/409 y re-entrada no ofrezcan slots tomados; el
+///   standalone default usa las semillas. En la fase de conexión pasará a
+///   los listados del backend junto al repo, sin cambiar esta máquina.
 /// - El paciente es el de la sesión demo hasta CU 1.1 (id demo, como el
 ///   portal); pasa por constructor y al repo tal cual.
 class ReservarOrdenMovilViewModel extends ChangeNotifier {
@@ -90,9 +94,9 @@ class ReservarOrdenMovilViewModel extends ChangeNotifier {
   /// hay especialidad y médico previos).
   bool get seleccionCompleta => _horario != null;
 
-  /// Texto del error de envío sin selección (texto exacto del mockup).
-  static const mensajeSinSeleccion =
-      'Seleccioná especialidad, médico y horario para confirmar la reserva.';
+  /// Texto del error de envío sin selección (texto exacto del mockup;
+  /// vive centralizado en `TextosReservaOrden`, alias por compat. de tests).
+  static const mensajeSinSeleccion = TextosReservaOrden.mensajeSinSeleccion;
 
   /// Carga inicial del catálogo (especialidades). En el modo demo es
   /// instantáneo; el estado `cargandoDisponibilidad` queda gobernado

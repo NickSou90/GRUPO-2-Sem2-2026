@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../../estilos/app_theme.dart';
 import 'fechas_es.dart';
+import '../textos_reserva_orden.dart';
 
 /// Resumen de la elección del paso 4.1 del mockup («Fecha y horario elegidos»,
 /// seccionResumen): aparece al elegir un horario, encima del botón Confirmar,
@@ -20,7 +21,10 @@ class ResumenSeleccionMovil extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const Text('Fecha y horario elegidos', style: AppTheme.etiquetaCampo),
+        const Text(
+          TextosReservaOrden.etiquetaResumen,
+          style: AppTheme.etiquetaCampo,
+        ),
         const SizedBox(height: AppTheme.espacioSm),
         Container(
           padding: const EdgeInsets.symmetric(

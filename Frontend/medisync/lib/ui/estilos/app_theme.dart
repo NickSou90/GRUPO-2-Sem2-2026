@@ -475,4 +475,23 @@ abstract final class AppTheme {
     color: texto,
     letterSpacing: -0.44, // -0.02em del mockup
   );
+
+  // ─── Tokens del wizard «Reservar Orden» (plan-movil-2, review fixes) ────
+  // Agregados SOLO al final de la clase: no renombran ni duplican nada.
+
+  /// Línea «Próximo disponible: …» de la tarjeta de médico
+  /// (.medico-next del mockup, 0.83rem w500; color = primario).
+  static const textoProximoDisponible = TextStyle(
+    fontSize: 13.3, // 0.83rem
+    fontWeight: FontWeight.w500,
+    color: primario,
+  );
+
+  /// Texto de los chips de hora (.btn-hora del mockup, 0.875rem w500).
+  /// El COLOR lo aplica el componente según estado con `copyWith`
+  /// (activo → superficie, inactivo → texto).
+  static const textoChipHora = TextStyle(
+    fontSize: 14, // 0.875rem
+    fontWeight: FontWeight.w500,
+  );
 }

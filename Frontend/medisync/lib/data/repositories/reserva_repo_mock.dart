@@ -75,6 +75,14 @@ class ReservaRepoMock implements ReservaRepo {
   /// Estado demo en memoria: reservas del paciente (semillas + altas).
   late final List<ReservaPaciente> _reservas;
 
+  /// VISTA VIVA del estado demo (copia unmodifiable) para wiring de la
+  /// agenda (plan móvil 2, revisión F1): `DisponibilidadDemo.ocupadasViva`
+  /// la consulta en cada cálculo, así lo reservado —y lo que otro flujo
+  /// agregue al estado— deja de ofrecerse como libre al re-renderizar.
+  /// La interface `ReservaRepo` congelada NO cambia: método EXCLUSIVO del
+  /// mock que se reemplaza entero en la fase de conexión.
+  List<ReservaPaciente> get reservasActuales => List.unmodifiable(_reservas);
+
   // -- Lectura (plan móvil 0, contrato sin cambios) --------------------------
 
   @override

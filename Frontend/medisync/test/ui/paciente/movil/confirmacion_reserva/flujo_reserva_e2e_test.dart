@@ -22,7 +22,12 @@ void main() {
     // Reloj y generador de código fijos: el alta queda determinista.
     DateTime reloj() => DateTime(2026, 11, 1, 8);
     final repo = ReservaRepoMock(ahora: reloj, generarCodigo: () => 'C0DE0A50');
-    final disponibilidad = DisponibilidadDemo(ahora: reloj);
+    // Wiring del Fix review F1: la agenda del wizard LEE el estado vivo del
+    // mock compartido (misma ocupación que el alta).
+    final disponibilidad = DisponibilidadDemo(
+      ahora: reloj,
+      ocupadasViva: () => repo.reservasActuales,
+    );
     final novedades = NovedadesViewModel();
     addTearDown(novedades.dispose);
     final router = GoRouter(
@@ -150,7 +155,8 @@ void main() {
     expect(find.text('Consultorio 3 · Orden MS-74921 · Número 7'),
         findsNWidgets(2));
 
-    // 5) Cerrar la hoja y volver al wizard: arranca EN LIMPIO.
+    // 5) Volver al wizard («Nueva Reserva» equivalente por el portal):
+    //    arranca EN LIMPIO Y con la ocupación VIVA del mock compartido.
     await tester.tap(find.text('Reservar orden').last);
     await tester.pumpAndSettle();
     expect(
@@ -160,6 +166,25 @@ void main() {
     // Selección en cero: ninguna sección de la cascada abierta.
     expect(find.text('Seleccionar especialidad'), findsOneWidget);
     expect(find.text('Horarios disponibles'), findsNothing);
+
+    // Fix review F1: la re-entrada ya NO ofrece el slot reservado —
+    // Terapia → Dr. Fernández con 45 horarios libres (46 − 1 del alta)
+    // y el 18/11 con 11 horarios.
+    await tester.tap(find.byKey(const ValueKey('selector-especialidad')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Terapia').last);
+    await tester.pumpAndSettle();
+    expect(find.text('Consultorio 3 · 45 horarios libres'), findsOneWidget);
+    await tester.ensureVisible(find.text('Dr. Orlando Fernández'));
+    await tester.tap(find.text('Dr. Orlando Fernández'));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(
+      find.text('Miércoles 18 de noviembre · 11 horarios'),
+    );
+    expect(
+      find.text('Miércoles 18 de noviembre · 12 horarios'),
+      findsNothing,
+    );
     expect(tester.takeException(), isNull);
   });
 }

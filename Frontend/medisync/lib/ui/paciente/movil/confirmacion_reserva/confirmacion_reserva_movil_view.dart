@@ -10,6 +10,7 @@ import '../../../componentes/banner_mensaje.dart';
 import '../componentes/tarjeta_informacion.dart';
 import '../../../estilos/app_theme.dart';
 import '../reservar_orden/componentes/fechas_es.dart';
+import '../reservar_orden/textos_reserva_orden.dart';
 import 'componentes/tarjeta_datos.dart';
 
 /// Pantalla «¡Reserva Confirmada!» del mockup móvil (`Paciente/movil/
@@ -53,38 +54,54 @@ class ConfirmacionReservaMovilView extends StatelessWidget {
           const SizedBox(height: AppTheme.espacioEntreSeccionesMovil),
           TarjetaDatosMovil(
             icono: Icons.person,
-            titulo: 'Datos del Paciente',
+            titulo: TextosReservaOrden.tituloDatosPaciente,
             items: [
-              ItemInformacion('Nombre completo', pacienteDemoNombre),
-              ItemInformacion('Cédula de Identidad', 'Sin dato'),
-              ItemInformacion('Email de contacto', 'Sin dato'),
+              ItemInformacion(
+                TextosReservaOrden.campoNombreCompleto,
+                pacienteDemoNombre,
+              ),
+              ItemInformacion(
+                TextosReservaOrden.campoCedula,
+                TextosReservaOrden.datoAusente,
+              ),
+              ItemInformacion(
+                TextosReservaOrden.campoEmail,
+                TextosReservaOrden.datoAusente,
+              ),
             ],
           ),
           const SizedBox(height: AppTheme.espacioEntreSeccionesMovil),
           TarjetaDatosMovil(
             icono: Icons.calendar_month,
-            titulo: 'Detalles de la Reserva',
+            titulo: TextosReservaOrden.tituloDetallesReserva,
             items: [
-              ItemInformacion('Especialidad', reserva.especialidad),
-              ItemInformacion('Médico', reserva.medico),
-              // Valor resaltado (text-primary del mockup).
-              ItemInformacion('Día y Hora', diaYHora(reserva.fecha)),
-              ItemInformacion('Consultorio', reserva.consultorio),
               ItemInformacion(
-                'Número de atención',
+                TextosReservaOrden.campoEspecialidad,
+                reserva.especialidad,
+              ),
+              ItemInformacion(TextosReservaOrden.campoMedico, reserva.medico),
+              // Valor resaltado (text-primary del mockup).
+              ItemInformacion(
+                TextosReservaOrden.campoDiaHora,
+                diaYHora(reserva.fecha),
+              ),
+              ItemInformacion(
+                TextosReservaOrden.campoConsultorio,
+                reserva.consultorio,
+              ),
+              ItemInformacion(
+                TextosReservaOrden.campoNumeroAtencion,
                 reserva.numero.toString(),
               ),
             ],
-            badgeEtiqueta: 'Estado',
-            badgeTexto: 'Confirmada',
+            badgeEtiqueta: TextosReservaOrden.campoEstado,
+            badgeTexto: TextosReservaOrden.estadoConfirmada,
           ),
           const SizedBox(height: AppTheme.espacioEntreSeccionesMovil),
           // Nota informativa del mockup (alert-info): ventanilla 30 min.
           BannerMensaje(
             tipo: TipoBanner.informacion,
-            texto:
-                'Guardá el código #${reserva.id} y presentalo en ventanilla '
-                'al menos 30 minutos antes de la consulta.',
+            texto: TextosReservaOrden.notaVentanilla(reserva.id),
           ),
           const SizedBox(height: AppTheme.espacioEntreSeccionesMovil),
           OutlinedButton.icon(
@@ -120,15 +137,18 @@ class ConfirmacionReservaMovilView extends StatelessWidget {
         ),
         alignment: Alignment.center,
         child: Semantics(
-          label: 'Reserva confirmada',
+          label: TextosReservaOrden.semanticsReservaConfirmada,
           child: const Icon(Icons.check, size: 38, color: AppTheme.exito),
         ),
       ),
       const SizedBox(height: AppTheme.espacioSm),
-      Text('¡Reserva Confirmada!', style: AppTheme.tituloConfirmacionMovil),
+      Text(
+        TextosReservaOrden.confirmacionTitulo,
+        style: AppTheme.tituloConfirmacionMovil,
+      ),
       const SizedBox(height: AppTheme.espacioXs),
       Text(
-        'Tu consulta médica fue agendada correctamente.',
+        TextosReservaOrden.confirmacionSubtitulo,
         textAlign: TextAlign.center,
         style: AppTheme.subtituloCabeceraMovil,
       ),
@@ -158,7 +178,7 @@ class ConfirmacionReservaMovilView extends StatelessWidget {
             child: FittedBox(
               fit: BoxFit.scaleDown,
               child: Text(
-                'Código: #${reserva.id}',
+                '${TextosReservaOrden.prefijoCodigo}${reserva.id}',
                 style: AppTheme.textoInsigniaConsulta,
               ),
             ),

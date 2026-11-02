@@ -29,6 +29,7 @@ import '../ui/medico/registrar_consulta_medica/registrar_consulta_medica_view.da
 import '../ui/medico/turnos/listado_turnos_view.dart';
 import '../data/repositories/reserva_repo.dart';
 import '../data/repositories/reserva_repo_mock.dart';
+import '../data/repositories/datos_demo_disponibilidad.dart';
 import '../domain/models/reserva_paciente.dart';
 import '../ui/paciente/componentes/navbar_paciente.dart';
 import '../ui/paciente/inicio/inicio_paciente_view.dart';
@@ -197,7 +198,13 @@ ShellRoute crearRutasPaciente(
   // instancia — la reserva nueva aparece en «Mis reservas»/«próxima
   // consulta» sin repos de por medio (persistencia en memoria del mock).
   // La fase de conexión cambia acá y SOLO acá por `ReservaRepoHttp(...)`.
-  final reservas = repositorioReservas ?? ReservaRepoMock();
+  final ReservaRepo reservas = repositorioReservas ?? ReservaRepoMock();
+  // Agenda del wizard con ocupación VIVA (revisión F1): cuando el repo es
+  // el mock compartido, la agenda lee su estado actual en cada cálculo —
+  // lo ya reservado deja de ofrecerse como libre tras el alta o el 409.
+  final DisponibilidadDemo agendaDelWizard = reservas is ReservaRepoMock
+      ? DisponibilidadDemo(ocupadasViva: () => reservas.reservasActuales)
+      : DisponibilidadDemo();
   return ShellRoute(
   builder: (context, state, nav) {
     final destino = _destinoPaciente(state);
@@ -233,6 +240,7 @@ ShellRoute crearRutasPaciente(
           SeccionPaciente.reservarOrden when esClienteMovil =>
             ReservarOrdenMovilView(
               repositorio: reservas,
+              disponibilidad: agendaDelWizard,
               alConfirmar: (reserva) => context.goNamed(
                 RutaApp.pacienteReservaConfirmada.name,
                 extra: reserva,

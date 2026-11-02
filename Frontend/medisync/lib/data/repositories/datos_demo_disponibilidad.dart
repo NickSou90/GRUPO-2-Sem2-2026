@@ -82,26 +82,43 @@ int compararProximo(MedicoAgenda a, MedicoAgenda b) {
   return proximoA.fechaHora.compareTo(proximoB.fechaHora);
 }
 
-/// Agenda del wizard en el modo demo. Los [turnos] y la [ocupadas] son
-/// inyectables para las variantes de test; por defecto incorpora las
-/// reservas semilla (misma regla de ocupación que el `ReservaRepoMock`).
+/// Agenda del wizard en el modo demo. La ocupación puede ser un SNAPSHOT
+/// ([ocupadas], variante de test estática) o un PROVIDER VIVO
+/// ([ocupadasViva], wiring del app): con el viva cada cálculo consulta el
+/// estado actual del `ReservaRepoMock` compartido, así lo ya reservado —o
+/// lo agregado por cualquier flujo— deja de ofrecerse como libre al
+/// re-renderizar (revisión F1: agenda y mock LECTURAN el MISMO estado).
 class DisponibilidadDemo {
   DisponibilidadDemo({
     List<TurnoDemo>? turnos,
     List<ReservaPaciente>? ocupadas,
+    List<ReservaPaciente> Function()? ocupadasViva,
     DateTime Function()? ahora,
   }) : _turnos = turnos ?? turnosDemo,
+       // `ignore` por línea: el initializing formal cambiaría el NOMBRE del
+       // parámetro público (`ocupadas:`/`ocupadasViva:` → `_x:`, que rompe
+       // la API usada desde las vistas y los tests).
+       // ignore: prefer_initializing_formals
+       _ocupadas = ocupadas,
+       // ignore: prefer_initializing_formals
+       _ocupadasViva = ocupadasViva,
        _ahora = ahora ?? DateTime.now;
 
   final List<TurnoDemo> _turnos;
 
-  /// Ocupación demo inyectada (tests); null → semillas del mockup
+  /// Ocupación demo SNAPSHOT (tests); null → semillas del mockup
   /// (`reservasDemoPaciente`), resueltas contra el reloj inyectable.
   List<ReservaPaciente>? _ocupadas;
+
+  /// Ocupación VIVA del wiring del app (plan móvil 2 F1): precede al
+  /// snapshot; típicamente `ReservaRepoMock.reservasActuales` del mock
+  /// compartido, para que agenda y alta apunten al mismo estado.
+  final List<ReservaPaciente> Function()? _ocupadasViva;
   final DateTime Function() _ahora;
 
   List<ReservaPaciente> get _reservas =>
-      _ocupadas ??= reservasDemoPaciente(ahora: _ahora);
+      _ocupadasViva?.call() ??
+      (_ocupadas ??= reservasDemoPaciente(ahora: _ahora));
 
   /// Especialidades CON turnos derivadas de los turnos demo (no del
   /// catálogo), en el orden de los turnos (`cargarEspecialidades` del

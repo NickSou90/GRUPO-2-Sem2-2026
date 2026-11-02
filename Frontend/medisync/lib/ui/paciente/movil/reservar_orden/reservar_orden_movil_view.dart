@@ -12,6 +12,7 @@ import 'componentes/tarjeta_medico_movil.dart';
 import 'componentes/resumen_seleccion_movil.dart';
 import 'componentes/fechas_es.dart';
 import 'reservar_orden_movil_view_model.dart';
+import 'textos_reserva_orden.dart';
 
 /// Wizard «Reservar Orden» móvil (plan móvil 2 §2, M2/M3 — mockup
 /// `Paciente/movil/Reservar_Orden`): dropdown de especialidad, tarjetas de
@@ -41,7 +42,8 @@ class ReservarOrdenMovilView extends StatefulWidget {
   /// Repo de creación de reservas; null → mock demo (§5).
   final ReservaRepo? repositorio;
 
-  /// Agenda derivada demo; null → semillas del mockup.
+  /// Agenda derivada demo; null → semillas (el wiring del app en
+  /// `rutas_roles` inyecta la versión con ocupación viva del mock — F1).
   final DisponibilidadDemo? disponibilidad;
 
   /// Paciente en sesión; null → demo del plan 0.
@@ -82,6 +84,9 @@ class _ReservarOrdenMovilViewState extends State<ReservarOrdenMovilView> {
   void _refrescar() => setState(() {});
 
   Future<void> _confirmar() async {
+    // Fix review F5: el banner de éxito del fallback no puede convivir con
+    // el banner de error de un envío posterior — se limpia al (re)enviar.
+    setState(() => _reservaExitosa = null);
     final reserva = await _modelo.confirmarReserva();
     if (reserva == null || !mounted) return;
     if (widget.alConfirmar != null) {
@@ -147,7 +152,7 @@ class _ReservarOrdenMovilViewState extends State<ReservarOrdenMovilView> {
                 // Protección de doble envío del mockup: deshabilitado
                 // mientras viaja el alta (`enviando`, §5).
                 onPressed: modelo.enviando ? null : _confirmar,
-                child: const Text('Confirmar Reserva'),
+                child: const Text(TextosReservaOrden.botonConfirmar),
               ),
             ),
           ],
@@ -164,7 +169,7 @@ class _ReservarOrdenMovilViewState extends State<ReservarOrdenMovilView> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const Text('Médico', style: AppTheme.etiquetaCampo),
+          const Text(TextosReservaOrden.etiquetaMedico, style: AppTheme.etiquetaCampo),
           const SizedBox(height: AppTheme.espacioSm),
           for (final (indice, medico) in modelo.medicos.indexed)
             Padding(
@@ -237,8 +242,7 @@ class _ReservarOrdenMovilViewState extends State<ReservarOrdenMovilView> {
             )
           else if (modelo.dias.isEmpty)
             Text(
-              'No hay horarios disponibles para este médico '
-              'en las próximas cuatro semanas.',
+              TextosReservaOrden.sinHorariosDelMedico,
               style: AppTheme.subtituloCabeceraMovil,
             )
           else

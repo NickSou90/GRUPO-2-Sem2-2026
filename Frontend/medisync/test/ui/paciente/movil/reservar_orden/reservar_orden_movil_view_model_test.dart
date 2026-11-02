@@ -6,6 +6,7 @@ import 'package:medisync/data/repositories/datos_demo_disponibilidad.dart';
 import 'package:medisync/data/repositories/datos_demo_paciente.dart';
 import 'package:medisync/data/repositories/datos_demo_turnos.dart';
 import 'package:medisync/data/repositories/reserva_repo.dart';
+import 'package:medisync/data/repositories/reserva_repo_mock.dart';
 import 'package:medisync/data/services/api_error.dart';
 import 'package:medisync/domain/models/disponibilidad.dart';
 import 'package:medisync/domain/models/reserva_paciente.dart';
@@ -393,6 +394,97 @@ void main() {
     expect(vm.mensajeError, isNull);
     expect(vm.horario!.hora, '09:15');
   });
+
+  // ─── Ocupación VIVA compartida (revisión F1) ─────────────────────────────
+
+  test('F1 · tras el alta, el slot reservado YA NO se ofrece en el re-render',
+      () async {
+    final repo = ReservaRepoMock(ahora: () => ahoraFija, generarCodigo: () => 'C0DE0A50');
+    final disponibilidad = DisponibilidadDemo(
+      ahora: () => ahoraFija,
+      // Wiring del app (rutas_roles): la agenda LEe el estado del mock.
+      ocupadasViva: () => repo.reservasActuales,
+    );
+    final vm = modelo(repositorio: repo, disponibilidad: disponibilidad);
+    await vm.cargar();
+    vm.elegirEspecialidad('Terapia');
+    vm.elegirMedico(vm.medicos.first);
+    final slotLibre = vm.dias
+        .byFecha(DateTime(2026, 11, 18))
+        .grupos
+        .single
+        .horarios
+        .firstWhere((slot) => slot.numero == 1);
+
+    // Alta feliz por el MOCK compartido (como lo hace el wizard).
+    final reserva = await repo.reservarHorario(
+      pacienteId: pacienteDemoId,
+      horario: slotLibre,
+    );
+    expect(reserva.id, 'MS-C0DE0A50');
+
+    // Re-render (el VM re-consulta `diasDeMedico`): la franja 09:00 ya no
+    // está y el total del día baja a 11.
+    vm.elegirEspecialidad('Terapia');
+    vm.elegirMedico(vm.medicos.first);
+    final diaReconsultado = vm.dias.byFecha(DateTime(2026, 11, 18));
+    expect(diaReconsultado.total, 11);
+    expect(
+      diaReconsultado.grupos.single.horarios.any(
+        (slot) => slot.numero == 1 || slot.hora == '09:00',
+      ),
+      isFalse,
+    );
+    // Y el total de horarios libres del médico también bajó (46 → 45).
+    expect(vm.medicos.first.totalHorarios, 45);
+  });
+
+  test('F1 · ocupación externa (409): el slot conflictivo se descuenta',
+      () async {
+    final repo = ReservaRepoMock(ahora: () => ahoraFija, generarCodigo: () => 'C0DE0A50');
+    final disponibilidad = DisponibilidadDemo(
+      ahora: () => ahoraFija,
+      ocupadasViva: () => repo.reservasActuales,
+    );
+    final vm = modelo(repositorio: repo, disponibilidad: disponibilidad);
+    await vm.cargar();
+    vm.elegirEspecialidad('Terapia');
+    vm.elegirMedico(vm.medicos.first);
+
+    // OTRO paciente ocupa la franja con el mock compartido (el hueco que
+    // provocaría el 409 de hora ocupada en la recorrida): el re-render
+    // refleja el estado post-conflicto.
+    await repo.reservarHorario(
+      pacienteId: 'pac-02',
+      horario: HorarioDisponible(
+        turnoId: 'turno-1',
+        fecha: DateTime(2026, 11, 18),
+        hora: '10:15',
+        numero: 6,
+      ),
+    );
+    vm.elegirEspecialidad('Terapia');
+    vm.elegirMedico(vm.medicos.first);
+
+    final dia = vm.dias.byFecha(DateTime(2026, 11, 18));
+    expect(dia.total, 11);
+    expect(
+      dia.grupos.single.horarios.any(
+        (slot) => slot.numero == 6 || slot.hora == '10:15',
+      ),
+      isFalse,
+    );
+  });
+}
+
+extension on List<DiaAgenda> {
+  /// Día de la agenda con la fecha dada (con la fecha a medianoche).
+  DiaAgenda byFecha(DateTime fecha) => firstWhere(
+    (dia) =>
+        dia.fecha.year == fecha.year &&
+        dia.fecha.month == fecha.month &&
+        dia.fecha.day == fecha.day,
+  );
 }
 
 extension on HorarioDisponible {

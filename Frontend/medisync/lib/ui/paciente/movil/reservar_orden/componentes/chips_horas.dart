@@ -87,9 +87,7 @@ class _ChipHora extends StatelessWidget {
             ),
             child: Text(
               texto,
-              style: TextStyle(
-                fontSize: 14,
-                fontWeight: FontWeight.w500,
+              style: AppTheme.textoChipHora.copyWith(
                 color: activo ? AppTheme.superficie : AppTheme.texto,
               ),
             ),
