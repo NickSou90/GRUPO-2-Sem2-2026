@@ -43,11 +43,28 @@ class EspecialidadRepositoryIntegrationTest {
         guardarEspecialidad(clave + "-con-pase", true);
         guardarEspecialidad(clave + "-sin-pase", false);
 
-        var paginaConPase = especialidadRepository.buscar(
-                clave, true, PageRequest.of(0, 10)
+        var todasLasEspecialidades = especialidadRepository.findAll(
+                (root, query, cb) -> cb.and(),
+                PageRequest.of(0, 100)
         );
-        var paginaSinPase = especialidadRepository.buscar(
-                clave, false, PageRequest.of(0, 10)
+
+        assertTrue(todasLasEspecialidades.getContent().stream()
+                .anyMatch(especialidad -> especialidad.getNombre().equals(clave + "-con-pase")));
+        assertTrue(todasLasEspecialidades.getContent().stream()
+                .anyMatch(especialidad -> especialidad.getNombre().equals(clave + "-sin-pase")));
+        var paginaConPase = especialidadRepository.findAll(
+                (root, query, cb) -> cb.and(
+                        cb.like(cb.lower(root.get("nombre")), "%" + clave.toLowerCase() + "%"),
+                        cb.isTrue(root.get("requierePase"))
+                ),
+                PageRequest.of(0, 10)
+        );
+        var paginaSinPase = especialidadRepository.findAll(
+                (root, query, cb) -> cb.and(
+                        cb.like(cb.lower(root.get("nombre")), "%" + clave.toLowerCase() + "%"),
+                        cb.isFalse(root.get("requierePase"))
+                ),
+                PageRequest.of(0, 10)
         );
 
         assertEquals(1, paginaConPase.getTotalElements());

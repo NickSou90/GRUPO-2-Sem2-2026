@@ -39,6 +39,7 @@ import org.springframework.web.multipart.MultipartFile;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.Optional;
 
 /**
@@ -167,7 +168,21 @@ public class CatalogoService {
         Pageable paginado = pageable == null || pageable.isUnpaged()
                 ? Pageable.unpaged(ordenNombre)
                 : PageRequest.of(pageable.getPageNumber(), pageable.getPageSize(), ordenNombre);
-        return especialidadRepository.buscar(nombre, criterios.requierePase(), paginado)
+        Specification<Especialidad> spec = (root, query, cb) -> {
+            List<Predicate> predicates = new ArrayList<>();
+
+            if (nombre != null) {
+                String patron = "%" + nombre.toLowerCase(Locale.ROOT) + "%";
+                predicates.add(cb.like(cb.lower(root.get("nombre")), patron));
+            }
+            if (criterios.requierePase() != null) {
+                predicates.add(cb.equal(root.get("requierePase"), criterios.requierePase()));
+            }
+
+            return cb.and(predicates.toArray(new Predicate[0]));
+        };
+
+        return especialidadRepository.findAll(spec, paginado)
                 .map(especialidad -> new EspecialidadDTO(
                         especialidad.getId(),
                         especialidad.getNombre(),
