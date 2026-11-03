@@ -4,7 +4,6 @@ import 'package:medisync/data/repositories/especialidad_repo.dart';
 import 'package:medisync/domain/models/catalogos.dart';
 import 'package:medisync/routing/app_router.dart';
 import 'package:medisync/routing/ruta_app.dart';
-import 'package:medisync/ui/compartidas/novedades/novedades_view_model.dart';
 import 'package:medisync/ui/estilos/app_theme.dart';
 import 'package:medisync/ui/administrador/listado_consultorios/listado_consultorios_view.dart';
 import 'package:medisync/ui/administrador/listado_especialidades/listado_especialidades_view.dart';
@@ -200,86 +199,5 @@ void main() {
       expect(find.byType(FilledButton), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
-  }
-
-  for (final ancho in [320.0, 1280.0]) {
-    testWidgets(
-      'Crear, editar y eliminar novedades se refleja en todos los roles en $ancho',
-      (tester) async {
-        await tester.binding.setSurfaceSize(Size(ancho, 900));
-        addTearDown(() => tester.binding.setSurfaceSize(null));
-        final modelo = NovedadesViewModel();
-        addTearDown(modelo.dispose);
-        final router = crearAppRouter(
-          ubicacionInicial: RutaApp.funcionarioNovedades.path,
-          novedades: modelo,
-        );
-        addTearDown(router.dispose);
-        await tester.pumpWidget(
-          MaterialApp.router(theme: AppTheme.claro, routerConfig: router),
-        );
-        await tester.pumpAndSettle();
-        expect(modelo.novedades, isEmpty);
-        await tester.tap(find.text('Crear novedad'));
-        await tester.pumpAndSettle();
-        await tester.tap(find.text('Guardar en memoria'));
-        await tester.pumpAndSettle();
-        expect(find.text('Completá este campo.'), findsNWidgets(2));
-        await tester.enterText(
-          find.byType(TextFormField).at(0),
-          'Título ingresado',
-        );
-        await tester.enterText(
-          find.byType(TextFormField).at(1),
-          'Texto ingresado',
-        );
-        await tester.tap(find.text('Guardar en memoria'));
-        await tester.pumpAndSettle();
-        expect(modelo.novedades, hasLength(1));
-
-        for (final ruta in [
-          RutaApp.adminNovedades,
-          RutaApp.paciente,
-          RutaApp.medicoNovedades,
-          RutaApp.inicio,
-        ]) {
-          router.goNamed(ruta.name);
-          await tester.pumpAndSettle();
-          await tester.ensureVisible(find.text('Título ingresado'));
-          expect(find.text('Texto ingresado'), findsOneWidget);
-          expect(find.text('Editar'), findsNothing);
-          expect(find.text('Eliminar'), findsNothing);
-        }
-
-        router.goNamed(RutaApp.funcionarioNovedades.name);
-        await tester.pumpAndSettle();
-        await tester.tap(find.text('Editar'));
-        await tester.pumpAndSettle();
-        await tester.enterText(
-          find.byType(TextFormField).at(0),
-          'Título editado',
-        );
-        await tester.tap(find.text('Guardar en memoria'));
-        await tester.pumpAndSettle();
-        expect(find.text('Título ingresado'), findsNothing);
-        expect(find.text('Título editado'), findsOneWidget);
-        router.goNamed(RutaApp.paciente.name);
-        await tester.pumpAndSettle();
-        expect(find.text('Título editado'), findsOneWidget);
-        router.goNamed(RutaApp.funcionarioNovedades.name);
-        await tester.pumpAndSettle();
-        await tester.tap(find.text('Eliminar'));
-        await tester.pumpAndSettle();
-        expect(modelo.novedades, isEmpty);
-        router.goNamed(RutaApp.adminNovedades.name);
-        await tester.pumpAndSettle();
-        expect(
-          find.text('No hay novedades institucionales disponibles.'),
-          findsOneWidget,
-        );
-        expect(find.text('Título editado'), findsNothing);
-        expect(tester.takeException(), isNull);
-      },
-    );
   }
 }

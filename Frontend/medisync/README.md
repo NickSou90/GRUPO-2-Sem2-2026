@@ -38,6 +38,13 @@ junto con cada turno. También consulta `GET /api/especialidades` y filtra el
 listado localmente por nombre, mostrando si cada especialidad requiere pase
 previo.
 
+## Cartelera institucional
+
+Las novedades se muestran públicamente desde `GET /api/anuncios`, incluso antes
+de iniciar sesión. Solo el funcionario autenticado publica en `POST
+/api/anuncios` como `multipart/form-data`, con título, texto opcional y hasta
+cinco imágenes JPG, PNG o WEBP (5 MB por imagen).
+
 En `ui/componentes/` están:
 
 - `BarraNavegacion`: recibe opciones y callbacks; muestra enlaces en ventanas

@@ -50,8 +50,8 @@ public class CarteleraController {
     }
 
     /**
-     * GET /api/anuncios — RF-06: novedades de la cartelera para cualquier
-     * usuario autenticado, las más recientes primero.
+     * GET /api/anuncios — RF-06: cartelera pública, los anuncios más
+     * recientes primero.
      */
     @GetMapping("/api/anuncios")
     public PagedResponse<AnuncioDTO> listarAnuncios(

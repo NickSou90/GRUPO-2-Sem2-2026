@@ -170,8 +170,7 @@ public class CarteleraService {
     }
 
     /**
-     * RF-06 — Cartelera visible a todo usuario autenticado, los anuncios más
-     * recientes primero.
+     * RF-06 — Cartelera pública, con los anuncios más recientes primero.
      *
      * <p>El modelo de datos no define vencimiento de anuncios, así que
      * "vigentes" son todos los publicados.</p>
