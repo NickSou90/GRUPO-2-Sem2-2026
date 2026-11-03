@@ -73,8 +73,8 @@ enum TipoSuspension {
   }
 }
 
-/// `TurnoDTO` del backend: id, diaSemana, horaInicio, horaFin, medicoId,
-/// especialidadId, consultorioId, capacidadMaxima, estado, horasDisponibles.
+/// `TurnoDTO` del backend; `cantidadReservas` solo está presente en el
+/// listado del médico autenticado.
 class Turno {
   const Turno({
     required this.id,
@@ -87,6 +87,7 @@ class Turno {
     required this.capacidadMaxima,
     required this.estado,
     required this.horasDisponibles,
+    this.cantidadReservas,
   });
 
   final int id;
@@ -100,6 +101,9 @@ class Turno {
   final int consultorioId;
   final int capacidadMaxima;
   final EstadoTurno estado;
+
+  /// Reservas no canceladas, presente en la respuesta de `GET /api/turnos/mios`.
+  final int? cantidadReservas;
 
   /// `horasDisponibles` del TurnoDTO (backend); vacía si el backend aún no la
   /// manda. Formato «HH:mm:ss».
@@ -125,6 +129,15 @@ class Turno {
   }
 
   factory Turno.fromJson(Map<String, Object?> json) {
+    final cantidadReservasJson = json['cantidadReservas'];
+    if (cantidadReservasJson != null && cantidadReservasJson is! num) {
+      throw const FormatException(
+        'La respuesta del servidor contiene una cantidad de reservas inválida.',
+      );
+    }
+    final int? cantidadReservas = cantidadReservasJson is num
+        ? cantidadReservasJson.toInt()
+        : null;
     return Turno(
       id: (json['id'] as num).toInt(),
       diaSemana: DiaSemana.desdeJson(json['diaSemana']! as String),
@@ -138,7 +151,9 @@ class Turno {
       capacidadMaxima: (json['capacidadMaxima'] as num).toInt(),
       estado: EstadoTurno.desdeJson(json['estado']! as String),
       horasDisponibles:
-          (json['horasDisponibles'] as List<Object?>?)?.cast<String>() ?? const [],
+          (json['horasDisponibles'] as List<Object?>?)?.cast<String>() ??
+          const [],
+      cantidadReservas: cantidadReservas,
     );
   }
 
@@ -147,20 +162,20 @@ class Turno {
   /// Sin `capacidadMaxima` (D-1): el cupo lo calcula el server; el cliente
   /// no lo persiste en el alta.
   Map<String, Object?> toJsonAlta() => {
-        'diaSemana': diaSemana.name,
-        'horaInicio': horaInicio,
-        'horaFin': horaFin,
-        'medicoId': medicoId,
-        'especialidadId': especialidadId,
-        'consultorioId': consultorioId,
-      };
+    'diaSemana': diaSemana.name,
+    'horaInicio': horaInicio,
+    'horaFin': horaFin,
+    'medicoId': medicoId,
+    'especialidadId': especialidadId,
+    'consultorioId': consultorioId,
+  };
 
   /// Serialización de habilitación (`ModificacionTurnoRequest` del backend).
   Map<String, Object?> toJsonHabilitacion() => {
-        'diaSemana': diaSemana.name,
-        'horaInicio': horaInicio,
-        'horaFin': horaFin,
-      };
+    'diaSemana': diaSemana.name,
+    'horaInicio': horaInicio,
+    'horaFin': horaFin,
+  };
 }
 
 /// Ítem de los catálogos utilizados en la UI (id + texto de presentación).
@@ -168,7 +183,11 @@ class Turno {
 /// resolver médico y especialidad a partir de sus IDs (el `TurnoDTO` viaja
 /// desnormalizado por ID).
 class Referencia {
-  const Referencia({required this.id, required this.texto, this.especialidadId});
+  const Referencia({
+    required this.id,
+    required this.texto,
+    this.especialidadId,
+  });
 
   final int id;
   final String texto;
@@ -203,8 +222,9 @@ class DatosFormularioAlta {
     final consultorios = _listaDe(json, 'consultorios', (c) {
       final ubicacion = c['ubicacion'] as String?;
       final numero = (c['numero'] as num).toInt();
-      final texto =
-          ubicacion == null || ubicacion.isEmpty ? 'Consultorio $numero' : ubicacion;
+      final texto = ubicacion == null || ubicacion.isEmpty
+          ? 'Consultorio $numero'
+          : ubicacion;
       return Referencia(id: (c['id'] as num).toInt(), texto: texto);
     });
 

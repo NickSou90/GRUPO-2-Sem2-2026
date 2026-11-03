@@ -107,7 +107,10 @@ ShellRoute crearRutasPaciente(NovedadesViewModel novedades) => ShellRoute(
 /// [sesion] es la sesión iniciada del app (CU 1.1, single instancia en
 /// memoria): alta de turno y emitir orden la usan como fuente del JWT. Puede
 /// ser `null` en tests.
-ShellRoute crearRutasFuncionario(NovedadesViewModel novedades, SesionActual? sesion) => ShellRoute(
+ShellRoute crearRutasFuncionario(
+  NovedadesViewModel novedades,
+  SesionActual? sesion,
+) => ShellRoute(
   builder: (context, state, child) => Scaffold(
     appBar: NavbarFuncionario(
       seccionActual: SeccionFuncionario.values.firstWhere(
@@ -141,7 +144,10 @@ ShellRoute crearRutasFuncionario(NovedadesViewModel novedades, SesionActual? ses
   ],
 );
 
-ShellRoute crearRutasMedico(NovedadesViewModel novedades) => ShellRoute(
+ShellRoute crearRutasMedico(
+  NovedadesViewModel novedades,
+  SesionActual? sesion,
+) => ShellRoute(
   builder: (context, state, child) => Scaffold(
     appBar: NavbarMedico(
       seccionActual: SeccionMedico.values.firstWhere(
@@ -163,7 +169,7 @@ ShellRoute crearRutasMedico(NovedadesViewModel novedades) => ShellRoute(
           SeccionMedico.registrarConsulta =>
             const RegistrarConsultaMedicaView(),
           SeccionMedico.otorgarPase => const OtorgarPaseView(),
-          SeccionMedico.turnos => const ListadoTurnosView(),
+          SeccionMedico.turnos => ListadoTurnosView(sesion: sesion),
           SeccionMedico.novedades => NovedadesMedicoView(modelo: novedades),
           SeccionMedico.perfil => const PerfilView(),
         },

@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:medisync/data/repositories/especialidad_repo.dart';
-import 'package:medisync/domain/models/agenda.dart';
 import 'package:medisync/domain/models/catalogos.dart';
 import 'package:medisync/routing/app_router.dart';
 import 'package:medisync/routing/ruta_app.dart';
@@ -10,7 +9,6 @@ import 'package:medisync/ui/estilos/app_theme.dart';
 import 'package:medisync/ui/administrador/listado_consultorios/listado_consultorios_view.dart';
 import 'package:medisync/ui/administrador/listado_especialidades/listado_especialidades_view.dart';
 import 'package:medisync/ui/administrador/listado_usuarios/listado_usuarios_view.dart';
-import 'package:medisync/ui/medico/turnos/listado_turnos_view.dart';
 
 class _EspecialidadRepositoryFake implements EspecialidadRepository {
   final cambios = <({int id, bool requierePase})>[];
@@ -159,71 +157,6 @@ void main() {
     await tester.enterText(find.byType(TextField), '');
     await seleccionar(tester, 'Todos los pisos');
     expect(find.byType(ListTile), findsNWidgets(3));
-    expect(tester.takeException(), isNull);
-  });
-
-  testWidgets('Solo los turnos habilitados del médico muestran sus reservas', (
-    tester,
-  ) async {
-    await tester.pumpWidget(
-      MaterialApp(
-        theme: AppTheme.claro,
-        home: Scaffold(
-          body: ListadoTurnosView(
-            medicoId: 1,
-            turnos: const [
-              TurnoSemanal(
-                id: 10,
-                medicoId: 1,
-                diaSemana: 'LUNES',
-                horaInicio: '09:00',
-                horaFin: '10:00',
-                estado: EstadoTurno.habilitado,
-              ),
-              TurnoSemanal(
-                id: 11,
-                medicoId: 1,
-                diaSemana: 'MARTES',
-                horaInicio: '09:00',
-                horaFin: '10:00',
-                estado: EstadoTurno.habilitado,
-              ),
-              TurnoSemanal(
-                id: 12,
-                medicoId: 2,
-                diaSemana: 'MIÉRCOLES',
-                horaInicio: '09:00',
-                horaFin: '10:00',
-                estado: EstadoTurno.habilitado,
-              ),
-              TurnoSemanal(
-                id: 13,
-                medicoId: 1,
-                diaSemana: 'JUEVES',
-                horaInicio: '09:00',
-                horaFin: '10:00',
-                estado: EstadoTurno.suspendidoTemporal,
-              ),
-            ],
-            reservas: [
-              ReservaOrden(
-                turnoId: 10,
-                fecha: DateTime(2026, 10, 20),
-                numero: 2,
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-    expect(find.byType(ExpansionTile), findsNWidgets(2));
-    expect(find.text('Reserva 2'), findsNothing);
-    await tester.tap(find.text('LUNES · 09:00–10:00'));
-    await tester.pumpAndSettle();
-    expect(find.text('Reserva 2'), findsOneWidget);
-    await tester.tap(find.text('MARTES · 09:00–10:00'));
-    await tester.pumpAndSettle();
-    expect(find.text('Este turno no tiene reservas.'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
