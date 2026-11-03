@@ -7,6 +7,18 @@ import 'package:http/http.dart' as http;
 import 'api_error.dart';
 import 'token_provider.dart';
 
+class MultipartFormFile {
+  const MultipartFormFile({
+    required this.nombreCampo,
+    required this.nombreArchivo,
+    required this.bytes,
+  });
+
+  final String nombreCampo;
+  final String nombreArchivo;
+  final Uint8List bytes;
+}
+
 /// Único punto de contacto HTTP con el backend de MediSync.
 ///
 /// Reglas de arquitectura (README del frontend): las vistas no hacen HTTP;
@@ -47,12 +59,14 @@ class ApiClient {
        _timeout = timeout ?? const Duration(seconds: 10);
 
   /// GET con query opcional; devuelve el JSON decodificado.
+  /// [sinToken] permite consultar rutas públicas sin exigir sesión.
   /// Ej.: `get('/api/turnos', query: {'consultorioId': '2', 'tamano': '100'})`.
   Future<Map<String, Object?>> get(
     String ruta, {
     Map<String, String>? query,
+    bool sinToken = false,
   }) async {
-    final encabezados = await _headers();
+    final encabezados = await _headers(sinToken: sinToken);
     final respuesta = await _ejecutar(
       () => _cliente.get(_uri(ruta, query), headers: encabezados),
     );
@@ -68,9 +82,7 @@ class ApiClient {
     String ruta, {
     Object? cuerpo,
     bool sinToken = false,
-  }) =>
-      _enviar('POST', ruta, cuerpo, sinToken: sinToken);
-
+  }) => _enviar('POST', ruta, cuerpo, sinToken: sinToken);
 
   /// POST multipart/form-data con un CSV en la parte [nombreCampo].
   Future<Map<String, Object?>> postMultipart(
@@ -78,22 +90,41 @@ class ApiClient {
     required String nombreArchivo,
     required Uint8List bytes,
     String nombreCampo = 'archivo',
+  }) => postMultipartForm(
+    ruta,
+    campos: const {},
+    archivos: [
+      MultipartFormFile(
+        nombreCampo: nombreCampo,
+        nombreArchivo: nombreArchivo,
+        bytes: bytes,
+      ),
+    ],
+  );
+
+  /// POST multipart/form-data con campos de texto y uno o más archivos.
+  Future<Map<String, Object?>> postMultipartForm(
+    String ruta, {
+    required Map<String, String> campos,
+    required List<MultipartFormFile> archivos,
   }) async {
     final respuesta = await _ejecutar(() async {
       final peticion = http.MultipartRequest('POST', _uri(ruta));
       peticion.headers.addAll(await _headers());
-      peticion.files.add(
-        http.MultipartFile.fromBytes(
-          nombreCampo,
-          bytes,
-          filename: nombreArchivo,
+      peticion.fields.addAll(campos);
+      peticion.files.addAll(
+        archivos.map(
+          (archivo) => http.MultipartFile.fromBytes(
+            archivo.nombreCampo,
+            archivo.bytes,
+            filename: archivo.nombreArchivo,
+          ),
         ),
       );
       return http.Response.fromStream(await _cliente.send(peticion));
     });
     return _decodificado(respuesta);
   }
-
 
   /// PATCH, mismo contrato que [post].
   Future<Map<String, Object?>> patch(String ruta, {Object? cuerpo}) =>

@@ -136,6 +136,7 @@ ShellRoute crearRutasFuncionario(
 
           SeccionFuncionario.novedades => NovedadesFuncionarioView(
             modelo: novedades,
+            sesion: sesion,
           ),
           SeccionFuncionario.perfil => const PerfilView(),
           _ => PaginaProvisional(titulo: seccion.texto),
