@@ -8,6 +8,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 
 import java.util.Optional;
 
@@ -15,7 +16,8 @@ import java.util.Optional;
  * Acceso a datos de la Especialidad (tabla especialidad).
  * Método a método se completa en la pasada de firmas.
  */
-public interface EspecialidadRepository extends JpaRepository<Especialidad, Long> {
+public interface EspecialidadRepository extends JpaRepository<Especialidad, Long>,
+        JpaSpecificationExecutor<Especialidad> {
 
     /**
      * QUERY method day-0 (JPA derive). Consumen: CU 3.1 (P2), CU 4.1 (P3),
@@ -29,15 +31,4 @@ public interface EspecialidadRepository extends JpaRepository<Especialidad, Long
     @Query("select e from Especialidad e where e.id = :especialidadId")
     Optional<Especialidad> bloquearPorId(@Param("especialidadId") Long especialidadId);
 
-    @Query("""
-            select e
-            from Especialidad e
-            where (:nombre is null or lower(e.nombre) like lower(concat('%', :nombre, '%')))
-              and (:requierePase is null or e.requierePase = :requierePase)
-            """)
-    Page<Especialidad> buscar(
-            @Param("nombre") String nombre,
-            @Param("requierePase") Boolean requierePase,
-            Pageable pageable
-    );
 }

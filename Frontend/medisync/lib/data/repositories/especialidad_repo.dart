@@ -1,6 +1,6 @@
 import '../../domain/models/catalogos.dart';
 import '../services/api_client.dart';
-import '../services/token_provider.dart';
+import '../services/sesion_actual.dart';
 
 abstract interface class EspecialidadRepository {
   Future<List<Especialidad>> listar();
@@ -85,11 +85,10 @@ class EspecialidadRepositoryHttp implements EspecialidadRepository {
   }
 }
 
-EspecialidadRepository crearEspecialidadRepository() =>
+/// [sesion] es la sesión del app (CU 1.1) y alimenta el [TokenProviderSesion].
+/// Sin sesión (p. ej. tests aislados) se usa una [SesionActual] vacía: el
+/// [ApiClient] lanza `ErrorSesion` al primer uso, sin tokens de prueba.
+EspecialidadRepository crearEspecialidadRepository({SesionActual? sesion}) =>
     EspecialidadRepositoryHttp(
-      ApiClient(
-        tokenProvider: const TokenProviderFijo(
-          String.fromEnvironment('API_AUTH_TOKEN'),
-        ),
-      ),
+      ApiClient(tokenProvider: TokenProviderSesion(sesion ?? SesionActual())),
     );

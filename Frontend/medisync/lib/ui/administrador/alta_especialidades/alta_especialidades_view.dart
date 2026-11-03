@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../data/repositories/csv_import_repo.dart';
+import '../../../data/services/sesion_actual.dart';
 import '../../../routing/ruta_app.dart';
 import '../../estilos/app_theme.dart';
 import '../componentes_admin/formulario_carga_masiva.dart';
@@ -11,9 +12,13 @@ import '../navegacion/seccion_admin.dart';
 enum _MetodoRegistro { individual, masivo }
 
 class AltaEspecialidadesView extends StatefulWidget {
-  const AltaEspecialidadesView({super.key, this.repositorioCsv});
+  const AltaEspecialidadesView({super.key, this.repositorioCsv, this.sesion});
 
   final CsvImportRepository? repositorioCsv;
+
+  /// Sesión iniciada del app (CU 1.1): fuente del token del repo HTTP.
+  /// `null` en tests aislados (inyectan su repo por constructor).
+  final SesionActual? sesion;
 
   @override
   State<AltaEspecialidadesView> createState() => _AltaEspecialidadesViewState();
@@ -25,7 +30,7 @@ class _AltaEspecialidadesViewState extends State<AltaEspecialidadesView> {
   final _descripcionController = TextEditingController();
   final _csvFormKey = GlobalKey<FormularioCargaMasivaState>();
   late final CsvImportRepository _repositorioCsv =
-      widget.repositorioCsv ?? crearCsvImportRepository();
+      widget.repositorioCsv ?? crearCsvImportRepository(sesion: widget.sesion);
   _MetodoRegistro _metodo = _MetodoRegistro.individual;
   bool _requierePase = false;
 

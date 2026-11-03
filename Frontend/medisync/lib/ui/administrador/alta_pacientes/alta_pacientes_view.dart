@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../data/repositories/csv_import_repo.dart';
+import '../../../data/services/sesion_actual.dart';
 import '../../../domain/models/catalogos.dart';
 import '../../estilos/app_theme.dart';
 import '../componentes_admin/formulario_carga_masiva.dart';
@@ -10,9 +11,13 @@ import '../navegacion/seccion_admin.dart';
 enum _MetodoRegistro { individual, masivo }
 
 class AltaPacientesView extends StatefulWidget {
-  const AltaPacientesView({super.key, this.repositorioCsv});
+  const AltaPacientesView({super.key, this.repositorioCsv, this.sesion});
 
   final CsvImportRepository? repositorioCsv;
+
+  /// Sesión iniciada del app (CU 1.1): fuente del token del repo HTTP.
+  /// `null` en tests aislados (inyectan su repo por constructor).
+  final SesionActual? sesion;
 
   @override
   State<AltaPacientesView> createState() => _AltaPacientesViewState();
@@ -26,7 +31,7 @@ class _AltaPacientesViewState extends State<AltaPacientesView> {
   final _emailController = TextEditingController();
   final _csvFormKey = GlobalKey<FormularioCargaMasivaState>();
   late final CsvImportRepository _repositorioCsv =
-      widget.repositorioCsv ?? crearCsvImportRepository();
+      widget.repositorioCsv ?? crearCsvImportRepository(sesion: widget.sesion);
   _MetodoRegistro _metodo = _MetodoRegistro.individual;
 
   // Pacientes incorporados en sesión (simulado hasta integración)
@@ -347,8 +352,9 @@ class _AltaPacientesViewState extends State<AltaPacientesView> {
               focusedBorder: focusBorde,
             ),
             validator: (v) {
-              if (v == null || v.trim().isEmpty)
+              if (v == null || v.trim().isEmpty) {
                 return 'El correo es obligatorio';
+              }
               if (!v.contains('@')) return 'Ingresá un correo válido';
               return null;
             },

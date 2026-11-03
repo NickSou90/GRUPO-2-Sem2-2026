@@ -88,4 +88,19 @@ public interface ConsultaRepository extends JpaRepository<Consulta, Long>, JpaSp
             @Param("consultaId") Long consultaId,
             @Param("pacienteId") Long pacienteId
     );
+
+    /**
+     * RF-14: la misma consulta para el médico. No filtra por paciente porque el servicio
+     * valida si el médico puede ver la historia de ese paciente.
+     */
+    @Query("""
+            select c
+            from Consulta c
+            join fetch c.reserva r
+            join fetch r.turno t
+            join fetch t.medico
+            join fetch t.especialidad
+            where c.id = :consultaId
+            """)
+    Optional<Consulta> buscarDetalle(@Param("consultaId") Long consultaId);
 }

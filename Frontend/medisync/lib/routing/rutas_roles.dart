@@ -34,7 +34,12 @@ import '../ui/paciente/reservar_orden/reservar_orden_view.dart';
 import '../ui/paciente/reservar_orden/reservar_orden_view_model.dart';
 import 'ruta_app.dart';
 
-ShellRoute crearRutasAdmin(NovedadesViewModel novedades) => ShellRoute(
+/// [sesion] es la sesión iniciada del app (CU 1.1): las pantallas que llaman
+/// al backend la usan como fuente del JWT. Puede ser `null` en tests.
+ShellRoute crearRutasAdmin(
+  NovedadesViewModel novedades, {
+  SesionActual? sesion,
+}) => ShellRoute(
   pageBuilder: (context, state, child) => NoTransitionPage<void>(
     key: state.pageKey,
     child: AdminShell(
@@ -51,25 +56,30 @@ ShellRoute crearRutasAdmin(NovedadesViewModel novedades) => ShellRoute(
         name: seccion.ruta.name,
         pageBuilder: (context, state) => NoTransitionPage<void>(
           key: state.pageKey,
-          child: _vistaAdmin(seccion, novedades),
+          child: _vistaAdmin(seccion, novedades, sesion),
         ),
       ),
   ],
 );
 
-Widget _vistaAdmin(SeccionAdmin seccion, NovedadesViewModel novedades) =>
-    switch (seccion) {
-      SeccionAdmin.inicio => const InicioAdminView(),
-      SeccionAdmin.altaConsultorios => const AltaConsultoriosView(),
-      SeccionAdmin.altaEspecialidades => const AltaEspecialidadesView(),
-      SeccionAdmin.altaPacientes => const AltaPacientesView(),
-      SeccionAdmin.altaUsuarios => const AltaUsuariosView(),
-      SeccionAdmin.listadoEspecialidades => const ListadoEspecialidadesView(),
-      SeccionAdmin.listadoUsuarios => const ListadoUsuariosView(),
-      SeccionAdmin.listadoConsultorios => const ListadoConsultoriosView(),
-      SeccionAdmin.perfil => const PerfilView(),
-      SeccionAdmin.novedades => NovedadesAdminView(modelo: novedades),
-    };
+Widget _vistaAdmin(
+  SeccionAdmin seccion,
+  NovedadesViewModel novedades,
+  SesionActual? sesion,
+) => switch (seccion) {
+  SeccionAdmin.inicio => const InicioAdminView(),
+  SeccionAdmin.altaConsultorios => AltaConsultoriosView(sesion: sesion),
+  SeccionAdmin.altaEspecialidades => AltaEspecialidadesView(sesion: sesion),
+  SeccionAdmin.altaPacientes => AltaPacientesView(sesion: sesion),
+  SeccionAdmin.altaUsuarios => AltaUsuariosView(sesion: sesion),
+  SeccionAdmin.listadoEspecialidades => ListadoEspecialidadesView(
+    sesion: sesion,
+  ),
+  SeccionAdmin.listadoUsuarios => const ListadoUsuariosView(),
+  SeccionAdmin.listadoConsultorios => const ListadoConsultoriosView(),
+  SeccionAdmin.perfil => const PerfilView(),
+  SeccionAdmin.novedades => NovedadesAdminView(modelo: novedades),
+};
 
 ShellRoute crearRutasPaciente(
   NovedadesViewModel novedades, {
@@ -120,7 +130,10 @@ ShellRoute crearRutasPaciente(
   ],
 );
 
-ShellRoute crearRutasFuncionario(NovedadesViewModel novedades) => ShellRoute(
+/// [sesion] es la sesión iniciada del app (CU 1.1, single instancia en
+/// memoria): alta de turno y emitir orden la usan como fuente del JWT. Puede
+/// ser `null` en tests.
+ShellRoute crearRutasFuncionario(NovedadesViewModel novedades, SesionActual? sesion) => ShellRoute(
   builder: (context, state, child) => Scaffold(
     appBar: NavbarFuncionario(
       seccionActual: SeccionFuncionario.values.firstWhere(
@@ -139,8 +152,11 @@ ShellRoute crearRutasFuncionario(NovedadesViewModel novedades) => ShellRoute(
         name: seccion.ruta.name,
         builder: (context, state) => switch (seccion) {
           SeccionFuncionario.inicio => const InicioFuncionarioView(),
-          SeccionFuncionario.altaTurno => const AltaTurnoView(),
-          SeccionFuncionario.emitirOrden => const EmitirOrdenView(),
+
+          SeccionFuncionario.altaTurno => AltaTurnoView(sesion: sesion),
+
+          SeccionFuncionario.emitirOrden => EmitirOrdenView(sesion: sesion),
+
           SeccionFuncionario.novedades => NovedadesFuncionarioView(
             modelo: novedades,
           ),

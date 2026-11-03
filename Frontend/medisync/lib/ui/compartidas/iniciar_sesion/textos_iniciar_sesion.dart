@@ -4,6 +4,7 @@
 /// fallos sin detalle (transporte / 5xx sin JSON).
 abstract final class TextosIniciarSesion {
   static const titulo = 'Bienvenido';
+  static const tituloVentana = 'Iniciar sesión';
   static const subtitulo = 'Ingresa tus datos para iniciar sesión';
   static const etiquetaCorreo = 'Email';
   static const placeholderCorreo = 'tunombre@dominio.com';

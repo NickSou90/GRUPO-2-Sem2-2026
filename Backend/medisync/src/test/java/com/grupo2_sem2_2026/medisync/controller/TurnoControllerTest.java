@@ -1,12 +1,16 @@
 package com.grupo2_sem2_2026.medisync.controller;
 
 import com.grupo2_sem2_2026.medisync.dto.DatosFormularioAltaDTO;
+import com.grupo2_sem2_2026.medisync.dto.FiltroTurnosMedico;
 import com.grupo2_sem2_2026.medisync.dto.PreviewSuspensionDTO;
+import com.grupo2_sem2_2026.medisync.dto.ReservaDeTurnoDTO;
 import com.grupo2_sem2_2026.medisync.dto.SesionDTO;
 import com.grupo2_sem2_2026.medisync.dto.SuspenderTurnoRequest;
 import com.grupo2_sem2_2026.medisync.dto.TurnoDTO;
+import com.grupo2_sem2_2026.medisync.exception.AccesoNoAutorizadoException;
 import com.grupo2_sem2_2026.medisync.exception.TurnoInexistenteException;
 import com.grupo2_sem2_2026.medisync.model.DiaSemana;
+import com.grupo2_sem2_2026.medisync.model.EstadoReserva;
 import com.grupo2_sem2_2026.medisync.model.EstadoTurno;
 import com.grupo2_sem2_2026.medisync.model.Perfil;
 import com.grupo2_sem2_2026.medisync.model.TipoSuspension;
@@ -17,6 +21,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.Import;
+import org.springframework.data.domain.PageImpl;
 import org.springframework.http.MediaType;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
@@ -30,6 +35,8 @@ import java.time.LocalTime;
 import java.util.List;
 
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.authentication;
@@ -50,6 +57,10 @@ class TurnoControllerTest {
             new SesionDTO("access-jwt", null, "1", "funcionario@medisync.uy", "Luis Gómez", Perfil.FUNCIONARIO);
     private static final Authentication AUTENTICACION = UsernamePasswordAuthenticationToken.authenticated(
             SESION, null, List.of(new SimpleGrantedAuthority("ROLE_FUNCIONARIO")));
+    private static final SesionDTO MEDICO =
+            new SesionDTO("access-jwt", null, "17", "marta@medisync.uy", "Marta Suárez", Perfil.MEDICO);
+    private static final Authentication AUTENTICACION_MEDICO = UsernamePasswordAuthenticationToken.authenticated(
+            MEDICO, null, List.of(new SimpleGrantedAuthority("ROLE_MEDICO")));
 
     @MockitoBean
     private TurnoService turnoService;
@@ -70,14 +81,129 @@ class TurnoControllerTest {
                         .content("""
                                 {
                                   "diaSemana":"LUNES","horaInicio":"09:00:00","horaFin":"12:00:00",
-                                  "medicoId":17,"especialidadId":4,"consultorioId":2,"capacidadMaxima":12
+                                  "medicoId":17,"especialidadId":4,"consultorioId":2
                                 }
                                 """))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.id").value(51))
-                .andExpect(jsonPath("$.estado").value("HABILITADO"));
+                .andExpect(jsonPath("$.estado").value("HABILITADO"))
+                .andExpect(jsonPath("$.capacidadMaxima").value(6))
+                .andExpect(jsonPath("$.horasDisponibles[1]").value("09:30:00"));
 
         verify(turnoService).darAltaTurno(any(), any());
+    }
+
+    @Test
+    void listadoPasaLaFechaAlServicioCuandoViaja() throws Exception {
+        LocalDate fecha = LocalDate.of(2026, 11, 2);
+        when(turnoService.listarTurnosPorConsultorio(any(), eq(2L), eq(fecha), any()))
+                .thenReturn(new PageImpl<>(List.of(turno(51L, EstadoTurno.HABILITADO))));
+
+        mockMvc.perform(get("/api/turnos")
+                        .param("consultorioId", "2")
+                        .param("fecha", "2026-11-02")
+                        .with(authentication(AUTENTICACION)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.contenido[0].horasDisponibles[0]").value("09:00:00"));
+    }
+
+    @Test
+    void listadoSinFechaDelegaConFechaNula() throws Exception {
+        when(turnoService.listarTurnosPorConsultorio(any(), eq(2L), isNull(), any()))
+                .thenReturn(new PageImpl<>(List.of(turno(51L, EstadoTurno.HABILITADO))));
+
+        mockMvc.perform(get("/api/turnos")
+                        .param("consultorioId", "2")
+                        .with(authentication(AUTENTICACION)))
+                .andExpect(status().isOk());
+
+        verify(turnoService).listarTurnosPorConsultorio(any(), eq(2L), isNull(), any());
+    }
+
+    @Test
+    void listadoConFechaMalformadaResponde400() throws Exception {
+        mockMvc.perform(get("/api/turnos")
+                        .param("consultorioId", "2")
+                        .param("fecha", "02/11/2026")
+                        .with(authentication(AUTENTICACION)))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void turnosDelMedicoDevuelvenLaCantidadDeReservasYPasanElFiltro() throws Exception {
+        LocalDate fecha = LocalDate.of(2026, 11, 2);
+        TurnoDTO base = turno(51L, EstadoTurno.HABILITADO);
+        when(turnoService.listarTurnosDelMedico(eq(MEDICO), eq(new FiltroTurnosMedico(2, 5)), eq(fecha), any()))
+                .thenReturn(new PageImpl<>(List.of(new TurnoDTO(
+                        base.id(), base.diaSemana(), base.horaInicio(), base.horaFin(), base.medicoId(),
+                        base.especialidadId(), base.consultorioId(), base.capacidadMaxima(), base.estado(),
+                        base.horasDisponibles(), 3L))));
+
+        mockMvc.perform(get("/api/turnos/mios")
+                        .param("minimoReservas", "2")
+                        .param("maximoReservas", "5")
+                        .param("fecha", "2026-11-02")
+                        .with(authentication(AUTENTICACION_MEDICO)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.contenido[0].id").value(51))
+                .andExpect(jsonPath("$.contenido[0].cantidadReservas").value(3));
+    }
+
+    @Test
+    void laCantidadDeReservasNoViajaFueraDelListadoDelMedico() throws Exception {
+        when(turnoService.listarTurnosPorConsultorio(any(), eq(2L), any(), any()))
+                .thenReturn(new PageImpl<>(List.of(turno(51L, EstadoTurno.HABILITADO))));
+
+        mockMvc.perform(get("/api/turnos").param("consultorioId", "2")
+                        .with(authentication(AUTENTICACION)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.contenido[0].cantidadReservas").doesNotExist());
+    }
+
+    @Test
+    void turnosDelMedicoSonSoloParaElPerfilMedico() throws Exception {
+        mockMvc.perform(get("/api/turnos/mios").with(authentication(AUTENTICACION)))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void pacientesDelTurnoAceptaLaFechaIsoYDevuelveElListado() throws Exception {
+        LocalDate fecha = LocalDate.of(2026, 11, 2);
+        when(turnoService.listarPacientesDelTurno(MEDICO, 51L, fecha)).thenReturn(List.of(new ReservaDeTurnoDTO(
+                73L, 2, "Ana Pérez", "45678901", EstadoReserva.EMITIDO, 42L, LocalTime.of(9, 30))));
+
+        mockMvc.perform(get("/api/turnos/51/pacientes")
+                        .param("fecha", "2026-11-02")
+                        .with(authentication(AUTENTICACION_MEDICO)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].reservaId").value(73))
+                .andExpect(jsonPath("$[0].numeroEnTurno").value(2))
+                .andExpect(jsonPath("$[0].nombrePaciente").value("Ana Pérez"))
+                .andExpect(jsonPath("$[0].estado").value("EMITIDO"))
+                .andExpect(jsonPath("$[0].pacienteId").value(42))
+                .andExpect(jsonPath("$[0].hora").value("09:30:00"));
+    }
+
+    @Test
+    void pacientesDelTurnoSinFechaOConFechaMalformadaResponde400() throws Exception {
+        mockMvc.perform(get("/api/turnos/51/pacientes")
+                        .with(authentication(AUTENTICACION_MEDICO)))
+                .andExpect(status().isBadRequest());
+        mockMvc.perform(get("/api/turnos/51/pacientes")
+                        .param("fecha", "02/11/2026")
+                        .with(authentication(AUTENTICACION_MEDICO)))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void pacientesDelTurnoAjenoResponde403() throws Exception {
+        when(turnoService.listarPacientesDelTurno(any(), eq(51L), any()))
+                .thenThrow(new AccesoNoAutorizadoException("Solo el médico asignado al turno puede consultar sus pacientes."));
+
+        mockMvc.perform(get("/api/turnos/51/pacientes")
+                        .param("fecha", "2026-11-02")
+                        .with(authentication(AUTENTICACION_MEDICO)))
+                .andExpect(status().isForbidden());
     }
 
     @Test
@@ -148,7 +274,9 @@ class TurnoControllerTest {
     private TurnoDTO turno(Long id, EstadoTurno estado) {
         return new TurnoDTO(
                 id, DiaSemana.LUNES, LocalTime.of(9, 0), LocalTime.NOON,
-                17L, 4L, 2L, 12, estado
+                17L, 4L, 2L, 6, estado,
+                List.of(LocalTime.of(9, 0), LocalTime.of(9, 30), LocalTime.of(10, 0),
+                        LocalTime.of(10, 30), LocalTime.of(11, 0), LocalTime.of(11, 30))
         );
     }
 }
