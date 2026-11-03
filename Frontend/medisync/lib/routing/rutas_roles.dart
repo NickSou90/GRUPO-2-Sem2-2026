@@ -28,7 +28,10 @@ import '../ui/medico/otorgar_pase/otorgar_pase_view.dart';
 import '../ui/medico/registrar_consulta_medica/registrar_consulta_medica_view.dart';
 import '../ui/medico/turnos/listado_turnos_view.dart';
 import '../ui/paciente/componentes/navbar_paciente.dart';
+import '../ui/paciente/confirmacion_reserva/confirmacion_reserva_view.dart';
 import '../ui/paciente/inicio/inicio_paciente_view.dart';
+import '../ui/paciente/reservar_orden/reservar_orden_view.dart';
+import '../ui/paciente/reservar_orden/reservar_orden_view_model.dart';
 import 'ruta_app.dart';
 
 /// [sesion] es la sesión iniciada del app (CU 1.1): las pantallas que llaman
@@ -78,11 +81,18 @@ Widget _vistaAdmin(
   SeccionAdmin.novedades => NovedadesAdminView(modelo: novedades),
 };
 
-ShellRoute crearRutasPaciente(NovedadesViewModel novedades) => ShellRoute(
+ShellRoute crearRutasPaciente(
+  NovedadesViewModel novedades, {
+  SesionActual? sesion,
+}) => ShellRoute(
   builder: (context, state, child) => Scaffold(
     appBar: NavbarPaciente(
+      // Las rutas que no son secciones del navbar (puntual: la
+      // confirmación de reserva del CU 2.2) caen en `orElse`: la barra
+      // resalta «Reservar orden», su flujo padre.
       seccionActual: SeccionPaciente.values.firstWhere(
         (item) => item.ruta.name == state.topRoute?.name,
+        orElse: () => SeccionPaciente.reservarOrden,
       ),
       onSeleccionar: (seccion) => context.goNamed(seccion.ruta.name),
       onVerPerfil: () => context.goNamed(RutaApp.pacientePerfil.name),
@@ -97,10 +107,26 @@ ShellRoute crearRutasPaciente(NovedadesViewModel novedades) => ShellRoute(
         name: seccion.ruta.name,
         builder: (context, state) => switch (seccion) {
           SeccionPaciente.inicio => InicioPacienteView(novedades: novedades),
+          // CU 2.2: pantalla en fase HTTP — la [sesion] del app alimenta el
+          // `TokenProviderSesion` de la fábrica (swap del plan §2); `null`
+          // (tests/dashboard aislados) → HTTP sin token → `ErrorSesion`.
+          SeccionPaciente.reservarOrden => ReservarOrdenView(sesion: sesion),
           SeccionPaciente.perfil => const PerfilView(),
           _ => PaginaProvisional(titulo: seccion.texto),
         },
       ),
+    // Confirmación de reserva (CU 2.2): llega desde la V2 con el paquete
+    // `DatosConfirmacionReserva` como `extra`; sin datos (deep-link)
+    // la vista misma muestra el aviso y el botón de volver.
+    GoRoute(
+      path: RutaApp.pacienteReservaConfirmada.path,
+      name: RutaApp.pacienteReservaConfirmada.name,
+      builder: (context, state) => ConfirmacionReservaView(
+        datos: state.extra is DatosConfirmacionReserva
+            ? state.extra! as DatosConfirmacionReserva
+            : null,
+      ),
+    ),
   ],
 );
 

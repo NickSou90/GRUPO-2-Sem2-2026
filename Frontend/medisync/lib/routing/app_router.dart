@@ -27,7 +27,7 @@ GoRouter crearAppRouter({
         builder: (context, state) =>
             InicioView(novedades: modeloNovedades, sesion: sesion),
       ),
-      crearRutasPaciente(modeloNovedades),
+      crearRutasPaciente(modeloNovedades, sesion: sesion),
       crearRutasMedico(modeloNovedades, sesion),
       crearRutasFuncionario(modeloNovedades, sesion),
       crearRutasAdmin(modeloNovedades, sesion: sesion),
