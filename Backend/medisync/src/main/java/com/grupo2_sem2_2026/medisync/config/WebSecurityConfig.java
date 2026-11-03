@@ -84,7 +84,7 @@ public class WebSecurityConfig {
                 .requestMatchers(HttpMethod.POST, API_PREFIX + "/usuarios/internos").hasRole("ADMINISTRADOR")
                 // perfil propio (RF-05): declarado antes de GET /usuarios/*, que es solo de gestión
                 .requestMatchers(HttpMethod.GET, API_PREFIX + "/usuarios/perfil").authenticated()
-                .requestMatchers(HttpMethod.GET, API_PREFIX + "/usuarios").hasAnyRole("ADMINISTRADOR", "FUNCIONARIO")
+                .requestMatchers(HttpMethod.GET, API_PREFIX + "/usuarios").hasRole("ADMINISTRADOR")
                 .requestMatchers(HttpMethod.GET, API_PREFIX + "/usuarios/*").hasAnyRole("ADMINISTRADOR", "FUNCIONARIO")
                 // regla fina de pertenencia (cada usuario su perfil) es del service
                 .requestMatchers(HttpMethod.PUT, API_PREFIX + "/usuarios/*").authenticated()
@@ -95,10 +95,8 @@ public class WebSecurityConfig {
                 .requestMatchers(HttpMethod.GET, API_PREFIX + "/pacientes").hasAnyRole("ADMINISTRADOR", "FUNCIONARIO", "MEDICO")
                 .requestMatchers(HttpMethod.GET, API_PREFIX + "/pacientes/*").hasAnyRole("ADMINISTRADOR", "FUNCIONARIO", "MEDICO")
                 // catálogo (especialidades + consultorios)
-                .requestMatchers(HttpMethod.GET, API_PREFIX + "/especialidades").hasRole("ADMINISTRADOR")
                 .requestMatchers(HttpMethod.POST, API_PREFIX + "/especialidades").hasRole("ADMINISTRADOR")
                 .requestMatchers(HttpMethod.PATCH, API_PREFIX + "/especialidades/*/pase-previo").hasRole("ADMINISTRADOR")
-                .requestMatchers(HttpMethod.GET, API_PREFIX + "/consultorios").hasRole("ADMINISTRADOR")
                 .requestMatchers(HttpMethod.POST, API_PREFIX + "/consultorios").hasRole("ADMINISTRADOR")
                 // reservas — emisión y orden por identificadorOrden (PLAN §7)
                 .requestMatchers(HttpMethod.POST, API_PREFIX + "/reservas").hasRole("PACIENTE")
@@ -119,7 +117,7 @@ public class WebSecurityConfig {
                 .requestMatchers(HttpMethod.GET, API_PREFIX + "/turnos/{id}/pacientes").hasAnyRole("MEDICO", "FUNCIONARIO")
                 .requestMatchers(HttpMethod.POST, API_PREFIX + "/turnos/*/suspension/*").hasRole("FUNCIONARIO")
                 .requestMatchers(HttpMethod.POST, API_PREFIX + "/turnos/*/habilitacion").hasRole("FUNCIONARIO")
-                .requestMatchers(HttpMethod.GET, API_PREFIX + "/turnos").hasRole("FUNCIONARIO")
+                .requestMatchers(HttpMethod.GET, API_PREFIX + "/turnos").authenticated()
                 // consultas — acceso por pertenencia (service) para GET /{id}
                 .requestMatchers(HttpMethod.POST, API_PREFIX + "/consultas").hasRole("MEDICO")
                 .requestMatchers(HttpMethod.GET, API_PREFIX + "/consultas/*").hasAnyRole("MEDICO", "PACIENTE")

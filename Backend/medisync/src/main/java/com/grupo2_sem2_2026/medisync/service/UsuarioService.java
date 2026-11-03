@@ -16,7 +16,6 @@ import com.grupo2_sem2_2026.medisync.exception.DatosInvalidosException;
 import com.grupo2_sem2_2026.medisync.exception.EspecialidadInexistenteException;
 import com.grupo2_sem2_2026.medisync.exception.PacienteInexistenteException;
 import com.grupo2_sem2_2026.medisync.exception.UsuarioDuplicadoException;
-import com.grupo2_sem2_2026.medisync.exception.UsuarioConDependenciasException;
 import com.grupo2_sem2_2026.medisync.exception.UsuarioInexistenteException;
 import com.grupo2_sem2_2026.medisync.integration.SupabaseAuthIntegration;
 import com.grupo2_sem2_2026.medisync.model.Administrador;
@@ -452,11 +451,12 @@ public class UsuarioService {
     }
 
     /**
-     * RF-34 — baja física: elimina por completo el registro del usuario (y su cuenta de Supabase
-     * Auth). Los datos que cuelgan solo de él se eliminan con él (paciente: reservas, consultas,
-     * pases y notificaciones; médico: turnos sin reservas; funcionario: anuncios). Si tiene datos
-     * de terceros asociados (turnos con reservas, turnos creados, órdenes emitidas) la baja se
-     * rechaza con {@link UsuarioConDependenciasException} y no se modifica nada.
+     * RF-34 — baja según RN-09. Si el usuario tiene historial que conservar (paciente con
+     * reservas; médico con turnos reservados; funcionario que creó turnos o emitió órdenes) la
+     * baja es lógica: {@code activo = false}, que impide iniciar sesión y usar el token, y no se
+     * borra nada. Si no, la baja es física: se elimina el registro, lo que cuelga solo de él
+     * (paciente: notificaciones; médico: turnos sin reservas; funcionario: anuncios) y su cuenta
+     * de Supabase Auth.
      */
     @Transactional
     public TipoBaja darBajaUsuario(Long usuarioId) {
@@ -466,30 +466,18 @@ public class UsuarioService {
 
         Usuario usuario = usuarioRepository.findById(usuarioId)
                 .orElseThrow(() -> new UsuarioInexistenteException("El usuario a dar de baja no existe."));
+        Perfil perfil = usuario.getTipo() == null ? Perfil.ADMINISTRADOR : usuario.getTipo();
 
-        switch (usuario.getTipo() == null ? Perfil.ADMINISTRADOR : usuario.getTipo()) {
-            case PACIENTE -> {
-                usuarioRepository.eliminarNotificacionesDelPaciente(usuarioId);
-                usuarioRepository.desvincularPasesDelPaciente(usuarioId);
-                usuarioRepository.eliminarPasesDelPaciente(usuarioId);
-                usuarioRepository.eliminarConsultasDelPaciente(usuarioId);
-                usuarioRepository.eliminarReservasDelPaciente(usuarioId);
-            }
-            case MEDICO -> {
-                if (usuarioRepository.contarReservasEnTurnosDelMedico(usuarioId) > 0) {
-                    throw new UsuarioConDependenciasException(
-                            "El médico tiene turnos con reservas: cancele o reasigne las reservas antes de darlo de baja.");
-                }
-                usuarioRepository.eliminarTurnosDelMedico(usuarioId);
-            }
-            case FUNCIONARIO -> {
-                if (usuarioRepository.contarTurnosDelFuncionario(usuarioId) > 0
-                        || usuarioRepository.contarReservasEmitidasPor(usuarioId) > 0) {
-                    throw new UsuarioConDependenciasException(
-                            "El funcionario tiene turnos creados u órdenes emitidas asociadas y no puede eliminarse.");
-                }
-                usuarioRepository.eliminarAnunciosDelFuncionario(usuarioId);
-            }
+        if (tieneHistorial(perfil, usuarioId)) {
+            usuario.setActivo(false);
+            usuarioRepository.save(usuario);
+            return TipoBaja.LOGICA;
+        }
+
+        switch (perfil) {
+            case PACIENTE -> usuarioRepository.eliminarNotificacionesDelPaciente(usuarioId);
+            case MEDICO -> usuarioRepository.eliminarTurnosDelMedico(usuarioId);
+            case FUNCIONARIO -> usuarioRepository.eliminarAnunciosDelFuncionario(usuarioId);
             default -> { /* el administrador no tiene datos asociados */ }
         }
 
@@ -502,6 +490,17 @@ public class UsuarioService {
             eliminarCuentaAuthTrasCommit(authId);
         }
         return TipoBaja.FISICA;
+    }
+
+    /** RN-09: datos de terceros o clínicos que una baja física borraría. */
+    private boolean tieneHistorial(Perfil perfil, Long usuarioId) {
+        return switch (perfil) {
+            case PACIENTE -> usuarioRepository.contarReservasDelPaciente(usuarioId) > 0;
+            case MEDICO -> usuarioRepository.contarReservasEnTurnosDelMedico(usuarioId) > 0;
+            case FUNCIONARIO -> usuarioRepository.contarTurnosDelFuncionario(usuarioId) > 0
+                    || usuarioRepository.contarReservasEmitidasPor(usuarioId) > 0;
+            default -> false;
+        };
     }
 
     /**

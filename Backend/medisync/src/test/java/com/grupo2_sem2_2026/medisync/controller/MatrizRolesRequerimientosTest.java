@@ -34,8 +34,11 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 
 /**
- * Matriz de acceso por rol de RF-22, RF-24 y RF-30 a RF-34: RF-22 y RF-24 solo funcionarios;
- * RF-30 a RF-34 solo administradores. Se prueba cada ruta con los cuatro perfiles.
+ * Matriz de acceso por rol de RF-22, RF-24 y RF-30 a RF-34. RF-22 es solo de funcionarios y
+ * RF-32 a RF-34 solo de administradores. Los GET de RF-24, RF-30 y RF-31 los comparten otros
+ * casos de uso (el paciente reserva con especialidades, consultorios y turnos en CU 2.2; el
+ * médico filtra especialidades): quedan abiertos a cualquier sesión. Se prueba cada ruta con los
+ * cuatro perfiles.
  */
 @WebMvcTest({CatalogoController.class, UsuarioController.class, TurnoController.class, EstadisticasController.class})
 @Import({WebSecurityConfig.class, GlobalExceptionHandler.class})
@@ -73,16 +76,27 @@ class MatrizRolesRequerimientosTest {
                 descripcion + " sin token");
     }
 
-    @Test
-    void rf30ListadoDeEspecialidadesSoloAdministrador() throws Exception {
-        when(catalogoService.listarEspecialidades(any(), any())).thenReturn(Page.empty());
-        verificar("GET /especialidades", Perfil.ADMINISTRADOR, a -> get("/api/especialidades").with(a));
+    private void verificarAbiertoATodos(String descripcion,
+            java.util.function.Function<RequestPostProcessor, org.springframework.test.web.servlet.RequestBuilder> peticion)
+            throws Exception {
+        for (Perfil perfil : Perfil.values()) {
+            int status = mockMvc.perform(peticion.apply(como(perfil))).andReturn().getResponse().getStatus();
+            assertEquals(200, status, descripcion + " debe permitir a " + perfil);
+        }
+        assertEquals(401, mockMvc.perform(peticion.apply(r -> r)).andReturn().getResponse().getStatus(),
+                descripcion + " sin token");
     }
 
     @Test
-    void rf31ListadoDeConsultoriosSoloAdministrador() throws Exception {
+    void rf30ListadoDeEspecialidadesAbiertoATodaSesion() throws Exception {
+        when(catalogoService.listarEspecialidades(any(), any())).thenReturn(Page.empty());
+        verificarAbiertoATodos("GET /especialidades", a -> get("/api/especialidades").with(a));
+    }
+
+    @Test
+    void rf31ListadoDeConsultoriosAbiertoATodaSesion() throws Exception {
         when(catalogoService.listarConsultorios(any(), any())).thenReturn(Page.empty());
-        verificar("GET /consultorios", Perfil.ADMINISTRADOR, a -> get("/api/consultorios").with(a));
+        verificarAbiertoATodos("GET /consultorios", a -> get("/api/consultorios").with(a));
     }
 
     @Test
@@ -103,9 +117,9 @@ class MatrizRolesRequerimientosTest {
     }
 
     @Test
-    void rf24TurnosPorConsultorioSoloFuncionario() throws Exception {
+    void rf24TurnosPorConsultorioAbiertoATodaSesion() throws Exception {
         when(turnoService.listarTurnosPorConsultorio(any(), any(), any(), any())).thenReturn(Page.empty());
-        verificar("GET /turnos", Perfil.FUNCIONARIO, a -> get("/api/turnos").param("consultorioId", "1").with(a));
+        verificarAbiertoATodos("GET /turnos", a -> get("/api/turnos").param("consultorioId", "1").with(a));
     }
 
     @Test

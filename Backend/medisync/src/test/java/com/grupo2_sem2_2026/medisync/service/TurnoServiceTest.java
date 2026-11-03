@@ -331,6 +331,7 @@ class TurnoServiceTest {
     @Test
     void habilitacionRecalculaLaCapacidadAlCambiarLaFranja() {
         TurnoSemanal turno = turno(51L);
+        turno.setEstadoTurno(EstadoTurno.SUSPENDIDO_TEMPORAL);
         when(turnoRepository.findById(51L)).thenReturn(Optional.of(turno));
         when(turnoRepository.save(turno)).thenReturn(turno);
 
@@ -344,6 +345,7 @@ class TurnoServiceTest {
     @Test
     void habilitacionRechazaUnaFranjaNuevaDesalineada() {
         TurnoSemanal turno = turno(51L);
+        turno.setEstadoTurno(EstadoTurno.SUSPENDIDO_TEMPORAL);
         when(turnoRepository.findById(51L)).thenReturn(Optional.of(turno));
 
         assertThrows(DatosInvalidosException.class, () -> turnoService.habilitarTurno(

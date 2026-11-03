@@ -78,15 +78,6 @@ class BajaUsuarioControllerTest {
     }
 
     @Test
-    void usuarioConDatosAsociadosDevuelve409() throws Exception {
-        when(usuarioService.darBajaUsuario(any(SesionDTO.class), eq(10L)))
-                .thenThrow(new com.grupo2_sem2_2026.medisync.exception.UsuarioConDependenciasException("tiene reservas"));
-
-        mockMvc.perform(delete("/api/usuarios/10").with(authentication(sesion(Perfil.ADMINISTRADOR))))
-                .andExpect(status().isConflict());
-    }
-
-    @Test
     void sinTokenRecibe401() throws Exception {
         mockMvc.perform(delete("/api/usuarios/10")).andExpect(status().isUnauthorized());
     }

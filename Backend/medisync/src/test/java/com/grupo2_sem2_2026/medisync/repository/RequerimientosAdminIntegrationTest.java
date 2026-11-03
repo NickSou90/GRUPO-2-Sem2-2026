@@ -9,7 +9,6 @@ import com.grupo2_sem2_2026.medisync.dto.UsuarioFiltro;
 import com.grupo2_sem2_2026.medisync.exception.DatosInvalidosException;
 import com.grupo2_sem2_2026.medisync.exception.SolapamientoTurnoException;
 import com.grupo2_sem2_2026.medisync.exception.TurnoNoSuspendidoException;
-import com.grupo2_sem2_2026.medisync.exception.UsuarioConDependenciasException;
 import com.grupo2_sem2_2026.medisync.exception.UsuarioInexistenteException;
 import com.grupo2_sem2_2026.medisync.integration.SupabaseAuthIntegration;
 import com.grupo2_sem2_2026.medisync.model.Consultorio;
@@ -29,6 +28,7 @@ import com.grupo2_sem2_2026.medisync.model.TurnoSemanal;
 import com.grupo2_sem2_2026.medisync.model.Usuario;
 import com.grupo2_sem2_2026.medisync.service.CatalogoService;
 import com.grupo2_sem2_2026.medisync.service.CsvImportService;
+import com.grupo2_sem2_2026.medisync.service.EnlacesFront;
 import com.grupo2_sem2_2026.medisync.service.EstadisticasService;
 import com.grupo2_sem2_2026.medisync.service.NotificacionService;
 import com.grupo2_sem2_2026.medisync.service.ProcesadorConsultoriosCsv;
@@ -69,7 +69,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 @AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
 @EnabledIfEnvironmentVariable(named = "MEDISYNC_DB_INTEGRATION", matches = "true")
 @DirtiesContext(classMode = DirtiesContext.ClassMode.AFTER_CLASS) // libera el pool: Supabase limita las conexiones
-@Import({TurnoService.class, CatalogoService.class, UsuarioService.class, EstadisticasService.class})
+@Import({TurnoService.class, CatalogoService.class, UsuarioService.class, EstadisticasService.class, EnlacesFront.class})
 class RequerimientosAdminIntegrationTest {
 
     // año lejano para que el conteo de reservas por mes no se mezcle con datos reales
@@ -258,7 +258,7 @@ class RequerimientosAdminIntegrationTest {
     }
 
     @Test
-    void rf34PacienteSeEliminaConSusReservasConsultasPasesYNotificaciones() {
+    void rf34PacienteConHistoriaEsBajaLogicaYConservaReservasConsultasYPases() {
         Datos d = datos();
         TurnoSemanal turno = turno(d, d.medico, d.consultorio, DiaSemana.LUNES, 9, 12, EstadoTurno.HABILITADO);
         reserva(d, turno, LocalDate.of(ANIO, 5, 4), 1, EstadoReserva.RESERVADO);
@@ -274,27 +274,30 @@ class RequerimientosAdminIntegrationTest {
         jdbc.update("insert into notificacion (mensaje, id_paciente, id_consulta) values ('hola', ?, ?)",
                 d.paciente.getId(), consultaId);
 
-        assertEquals(TipoBaja.FISICA, usuarioService.darBajaUsuario(d.paciente.getId()));
+        assertEquals(TipoBaja.LOGICA, usuarioService.darBajaUsuario(d.paciente.getId()));
+        usuarioRepository.flush();
 
-        assertFalse(usuarioRepository.existsById(d.paciente.getId()));
+        // RN-09: la historia clínica se conserva; el usuario queda inactivo
+        assertFalse(jdbc.queryForObject("select activo from usuario where id = ?", Boolean.class, d.paciente.getId()));
         for (String tabla : List.of("reserva_orden", "pase", "notificacion")) {
-            assertEquals(0, jdbc.queryForObject("select count(*) from " + tabla + " where id_paciente = ?",
+            assertEquals(1, jdbc.queryForObject("select count(*) from " + tabla + " where id_paciente = ?",
                     Long.class, d.paciente.getId()), tabla);
         }
-        assertEquals(0, jdbc.queryForObject("select count(*) from consulta where id = ?", Long.class, consultaId));
-        // el turno y el médico no se tocan
+        assertEquals(1, jdbc.queryForObject("select count(*) from consulta where id = ?", Long.class, consultaId));
         assertTrue(turnoRepository.existsById(turno.getId()));
     }
 
     @Test
-    void rf34MedicoConReservasSeRechazaYSinReservasSeEliminaConSusTurnos() {
+    void rf34MedicoConReservasEsBajaLogicaYSinReservasSeEliminaConSusTurnos() {
         Datos d = datos();
         TurnoSemanal conReservas = turno(d, d.medico, d.consultorio, DiaSemana.LUNES, 9, 12, EstadoTurno.HABILITADO);
         reserva(d, conReservas, LocalDate.of(ANIO, 5, 4), 1, EstadoReserva.RESERVADO);
         TurnoSemanal libre = turno(d, d.otroMedico, d.otroConsultorio, DiaSemana.MARTES, 9, 12, EstadoTurno.HABILITADO);
 
-        assertThrows(UsuarioConDependenciasException.class, () -> usuarioService.darBajaUsuario(d.medico.getId()));
+        assertEquals(TipoBaja.LOGICA, usuarioService.darBajaUsuario(d.medico.getId()));
+        usuarioRepository.flush();
         assertTrue(usuarioRepository.existsById(d.medico.getId()));
+        assertFalse(jdbc.queryForObject("select activo from usuario where id = ?", Boolean.class, d.medico.getId()));
         assertTrue(turnoRepository.existsById(conReservas.getId()));
 
         usuarioService.darBajaUsuario(d.otroMedico.getId());
@@ -305,12 +308,14 @@ class RequerimientosAdminIntegrationTest {
     }
 
     @Test
-    void rf34FuncionarioConTurnosSeRechaza() {
+    void rf34FuncionarioConTurnosEsBajaLogica() {
         Datos d = datos();
         turno(d, d.medico, d.consultorio, DiaSemana.LUNES, 9, 12, EstadoTurno.HABILITADO);
 
-        assertThrows(UsuarioConDependenciasException.class, () -> usuarioService.darBajaUsuario(d.funcionario.getId()));
+        assertEquals(TipoBaja.LOGICA, usuarioService.darBajaUsuario(d.funcionario.getId()));
+        usuarioRepository.flush();
         assertTrue(usuarioRepository.existsById(d.funcionario.getId()));
+        assertFalse(jdbc.queryForObject("select activo from usuario where id = ?", Boolean.class, d.funcionario.getId()));
     }
 
     // ---- datos de prueba ----
