@@ -8,6 +8,7 @@ import com.grupo2_sem2_2026.medisync.model.Perfil;
 import com.grupo2_sem2_2026.medisync.service.HistoriaClinicaService;
 import com.grupo2_sem2_2026.medisync.service.ReservaService;
 import org.junit.jupiter.api.Test;
+import org.springframework.test.annotation.DirtiesContext;
 import org.junit.jupiter.api.condition.EnabledIfSystemProperty;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -34,6 +35,7 @@ import static org.junit.jupiter.api.Assertions.assertInstanceOf;
  */
 @SpringBootTest
 @EnabledIfSystemProperty(named = "medisync.integration", matches = "true")
+@DirtiesContext(classMode = DirtiesContext.ClassMode.AFTER_CLASS) // libera el pool: Supabase limita las conexiones
 class ConsultaPaseConcurrenciaIntegrationTest {
 
     private static final LocalDate FECHA = LocalDate.now(ZoneId.of("America/Montevideo")).minusDays(3);

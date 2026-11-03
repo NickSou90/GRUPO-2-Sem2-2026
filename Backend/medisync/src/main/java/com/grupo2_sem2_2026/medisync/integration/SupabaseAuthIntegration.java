@@ -299,24 +299,6 @@ public class SupabaseAuthIntegration {
     }
 
     /**
-     * Soporte RF-27 — Borra una cuenta de Supabase Auth recién creada cuando el
-     * alta local no llega a guardarse. Es la compensación de un error previo:
-     * si falla, se registra y no se lanza, para no tapar el error original.
-     */
-    public void eliminarCuenta(UUID authId) {
-        try {
-            verificarConfiguracionAdministracion();
-            restClient.delete()
-                    .uri(authUri("/auth/v1/admin/users/" + authId))
-                    .header("apikey", supabaseSecretKey)
-                    .retrieve()
-                    .toBodilessEntity();
-        } catch (RuntimeException exception) {
-            log.error("No se pudo borrar la cuenta huérfana {} de Supabase Auth: {}", authId, exception.getMessage());
-        }
-    }
-
-    /**
      * Soporte RF-27 — Canjea el código de activación por una sesión de la
      * cuenta invitada. El código queda consumido.
      *
@@ -325,6 +307,34 @@ public class SupabaseAuthIntegration {
      */
     public SesionDeCodigo verificarTokenActivacion(String tokenActivacion) {
         return canjearCodigo("invite", tokenActivacion, ENLACE_ACTIVACION_INVALIDO);
+    }
+
+    /**
+     * Soporte RF-27 y RF-34 — elimina una cuenta de Supabase Auth: la recién creada cuyo alta
+     * local no llegó a guardarse (RF-27, compensación de un error previo) o la del usuario dado
+     * de baja, para que su correo pueda volver a registrarse (RF-34). Es de mejor esfuerzo: sin
+     * {@code SUPABASE_SECRET_KEY} o ante un error solo se registra una advertencia y no se lanza,
+     * para no tapar el error original ni deshacer la baja ya hecha en la base.
+     */
+    public void eliminarCuenta(UUID authId) {
+        if (supabaseSecretKey == null || supabaseSecretKey.isBlank() || supabaseUrl == null || supabaseUrl.isBlank()) {
+            log.warn("SUPABASE_SECRET_KEY no configurada: la cuenta de Auth {} debe eliminarse a mano.", authId);
+            return;
+        }
+        try {
+            restClient.delete()
+                    .uri(authUri("/auth/v1/admin/users/" + authId))
+                    .header("apikey", supabaseSecretKey)
+                    .header("Authorization", "Bearer " + supabaseSecretKey)
+                    .retrieve()
+                    .body(String.class); // consumir el cuerpo evita un "Request cancelled" espurio al cerrarlo
+        } catch (RestClientResponseException exception) {
+            if (exception.getStatusCode().value() != 404) {
+                log.warn("Supabase Auth no eliminó la cuenta {} (HTTP {}).", authId, exception.getStatusCode().value());
+            }
+        } catch (RestClientException exception) {
+            log.warn("No fue posible eliminar la cuenta de Auth {}: {}", authId, exception.getMessage());
+        }
     }
 
     /**

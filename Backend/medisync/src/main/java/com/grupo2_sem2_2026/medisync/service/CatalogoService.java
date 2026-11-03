@@ -334,16 +334,13 @@ public class CatalogoService {
     /** RF-31 — Listado de consultorios con filtros por piso, ID y número. */
     @Transactional(readOnly = true)
     public Page<ConsultorioDTO> listarConsultorios(ConsultorioFiltro filtro, Pageable pageable) {
-        Pageable resolucionPageable = pageable != null ? pageable : PageRequest.of(0, 20);
-
-        if (filtro != null && filtro.orden() != null) {
-            Sort.Direction direccion = filtro.orden() == DireccionOrden.DESC ? Sort.Direction.DESC : Sort.Direction.ASC;
-            resolucionPageable = PageRequest.of(
-                    resolucionPageable.getPageNumber(),
-                    resolucionPageable.getPageSize(),
-                    Sort.by(direccion, "numero")
-            );
-        }
+        // Orden solo por número de consultorio (ASC por defecto); se ignora el sort libre del cliente
+        Pageable base = pageable != null ? pageable : PageRequest.of(0, 20);
+        Sort.Direction direccion = filtro != null && filtro.orden() == DireccionOrden.DESC
+                ? Sort.Direction.DESC : Sort.Direction.ASC;
+        Pageable resolucionPageable = base.isUnpaged()
+                ? Pageable.unpaged(Sort.by(direccion, "numero"))
+                : PageRequest.of(base.getPageNumber(), base.getPageSize(), Sort.by(direccion, "numero"));
 
         Specification<Consultorio> spec = (root, query, cb) -> {
             List<Predicate> predicates = new ArrayList<>();

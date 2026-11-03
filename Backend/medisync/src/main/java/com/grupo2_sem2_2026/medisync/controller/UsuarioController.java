@@ -110,11 +110,14 @@ public class UsuarioController {
     }
 
     /**
-     * DELETE /api/usuarios/{id} — Baja de usuario (RN-09)
+     * DELETE /api/usuarios/{id} — RF-34 baja del usuario según RN-09 (lógica si tiene historial, física si no)
      */
     @DeleteMapping("/{id}")
-    public ResponseEntity<Void> darBajaUsuario(@PathVariable Long id) {
-        usuarioService.darBajaUsuario(id);
+    public ResponseEntity<Void> darBajaUsuario(
+            @AuthenticationPrincipal SesionDTO sesion,
+            @PathVariable Long id
+    ) {
+        usuarioService.darBajaUsuario(sesion, id);
         return ResponseEntity.noContent().build();
     }
 
