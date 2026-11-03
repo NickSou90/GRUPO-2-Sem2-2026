@@ -10,6 +10,7 @@ import com.grupo2_sem2_2026.medisync.dto.TurnoDTO;
 import com.grupo2_sem2_2026.medisync.exception.AccesoNoAutorizadoException;
 import com.grupo2_sem2_2026.medisync.exception.DatosInvalidosException;
 import com.grupo2_sem2_2026.medisync.exception.SolapamientoTurnoException;
+import com.grupo2_sem2_2026.medisync.exception.TurnoNoSuspendidoException;
 import com.grupo2_sem2_2026.medisync.model.Consultorio;
 import com.grupo2_sem2_2026.medisync.model.DiaSemana;
 import com.grupo2_sem2_2026.medisync.model.Especialidad;
@@ -285,6 +286,7 @@ class TurnoServiceTest {
     @Test
     void habilitacionExcluyeElMismoTurnoDeLosDosChequeosDeConflicto() {
         TurnoSemanal turno = turno(51L);
+        turno.setEstadoTurno(EstadoTurno.SUSPENDIDO_TEMPORAL);
         SesionDTO sesion = sesion(Perfil.FUNCIONARIO, 1L);
         when(turnoRepository.findById(51L)).thenReturn(Optional.of(turno));
         when(turnoRepository.buscarSolapadosPorConsultorioExcluyendoTurno(
@@ -329,6 +331,7 @@ class TurnoServiceTest {
     @Test
     void habilitacionRecalculaLaCapacidadAlCambiarLaFranja() {
         TurnoSemanal turno = turno(51L);
+        turno.setEstadoTurno(EstadoTurno.SUSPENDIDO_TEMPORAL);
         when(turnoRepository.findById(51L)).thenReturn(Optional.of(turno));
         when(turnoRepository.save(turno)).thenReturn(turno);
 
@@ -342,6 +345,7 @@ class TurnoServiceTest {
     @Test
     void habilitacionRechazaUnaFranjaNuevaDesalineada() {
         TurnoSemanal turno = turno(51L);
+        turno.setEstadoTurno(EstadoTurno.SUSPENDIDO_TEMPORAL);
         when(turnoRepository.findById(51L)).thenReturn(Optional.of(turno));
 
         assertThrows(DatosInvalidosException.class, () -> turnoService.habilitarTurno(

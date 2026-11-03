@@ -43,6 +43,8 @@ import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.util.ArrayList;
@@ -371,16 +373,15 @@ public class UsuarioService {
     /** RF-33 — Listar y buscar usuarios */
     @Transactional(readOnly = true)
     public Page<UsuarioDTO> listarUsuarios(UsuarioFiltro filtro, Pageable pageable) {
-        Pageable resolucionPageable = pageable != null ? pageable : PageRequest.of(0, 20);
-
-        if (filtro != null && filtro.orden() != null) {
-            Sort.Direction direccion = filtro.orden() == DireccionOrden.DESC ? Sort.Direction.DESC : Sort.Direction.ASC;
-            resolucionPageable = PageRequest.of(
-                    resolucionPageable.getPageNumber(),
-                    resolucionPageable.getPageSize(),
-                    Sort.by(direccion, "apellido")
-            );
-        }
+        // El orden solo puede ser por apellido (ASC por defecto): ignorar el sort libre del cliente
+        // evita un 500 por propiedades inexistentes. El id desempata para paginar de forma estable.
+        Pageable base = pageable != null ? pageable : PageRequest.of(0, 20);
+        Sort.Direction direccion = filtro != null && filtro.orden() == DireccionOrden.DESC
+                ? Sort.Direction.DESC : Sort.Direction.ASC;
+        Pageable resolucionPageable = base.isUnpaged()
+                ? Pageable.unpaged(Sort.by(direccion, "apellido").and(Sort.by("id")))
+                : PageRequest.of(base.getPageNumber(), base.getPageSize(),
+                        Sort.by(direccion, "apellido").and(Sort.by("id")));
 
         Specification<Usuario> spec = (root, query, cb) -> {
             List<Predicate> predicates = new ArrayList<>();
@@ -441,6 +442,23 @@ public class UsuarioService {
      * RF-34 — Dar de baja un usuario (RN-09)
      */
     @Transactional
+    public TipoBaja darBajaUsuario(SesionDTO sesion, Long usuarioId) {
+        // RF-34: un administrador no puede darse de baja a sí mismo (perdería el acceso)
+        if (sesion != null && sesion.usuarioId() != null && sesion.usuarioId().equals(String.valueOf(usuarioId))) {
+            throw new DatosInvalidosException("No puede darse de baja a sí mismo.");
+        }
+        return darBajaUsuario(usuarioId);
+    }
+
+    /**
+     * RF-34 — baja según RN-09. Si el usuario tiene historial que conservar (paciente con
+     * reservas; médico con turnos reservados; funcionario que creó turnos o emitió órdenes) la
+     * baja es lógica: {@code activo = false}, que impide iniciar sesión y usar el token, y no se
+     * borra nada. Si no, la baja es física: se elimina el registro, lo que cuelga solo de él
+     * (paciente: notificaciones; médico: turnos sin reservas; funcionario: anuncios) y su cuenta
+     * de Supabase Auth.
+     */
+    @Transactional
     public TipoBaja darBajaUsuario(Long usuarioId) {
         if (usuarioId == null) {
             throw new DatosInvalidosException("El ID de usuario es obligatorio.");
@@ -448,12 +466,59 @@ public class UsuarioService {
 
         Usuario usuario = usuarioRepository.findById(usuarioId)
                 .orElseThrow(() -> new UsuarioInexistenteException("El usuario a dar de baja no existe."));
+        Perfil perfil = usuario.getTipo() == null ? Perfil.ADMINISTRADOR : usuario.getTipo();
 
-        // RN-09: Si tiene relaciones o historial se hace baja lógica (activo = false). Si no, física.
-        // En Sprint 1, como usuario interno o paciente con historial preservamos integridad mediante baja lógica:
-        usuario.setActivo(false);
-        usuarioRepository.save(usuario);
+        if (tieneHistorial(perfil, usuarioId)) {
+            usuario.setActivo(false);
+            usuarioRepository.save(usuario);
+            return TipoBaja.LOGICA;
+        }
 
-        return TipoBaja.LOGICA;
+        switch (perfil) {
+            case PACIENTE -> usuarioRepository.eliminarNotificacionesDelPaciente(usuarioId);
+            case MEDICO -> usuarioRepository.eliminarTurnosDelMedico(usuarioId);
+            case FUNCIONARIO -> usuarioRepository.eliminarAnunciosDelFuncionario(usuarioId);
+            default -> { /* el administrador no tiene datos asociados */ }
+        }
+
+        // find fresco: los borrados nativos limpiaron el contexto de persistencia
+        Usuario aEliminar = usuarioRepository.findById(usuarioId).orElseThrow();
+        UUID authId = aEliminar.getAuthId();
+        usuarioRepository.delete(aEliminar);
+        usuarioRepository.flush();
+        if (authId != null) {
+            eliminarCuentaAuthTrasCommit(authId);
+        }
+        return TipoBaja.FISICA;
+    }
+
+    /** RN-09: datos de terceros o clínicos que una baja física borraría. */
+    private boolean tieneHistorial(Perfil perfil, Long usuarioId) {
+        return switch (perfil) {
+            case PACIENTE -> usuarioRepository.contarReservasDelPaciente(usuarioId) > 0;
+            case MEDICO -> usuarioRepository.contarReservasEnTurnosDelMedico(usuarioId) > 0;
+            case FUNCIONARIO -> usuarioRepository.contarTurnosDelFuncionario(usuarioId) > 0
+                    || usuarioRepository.contarReservasEmitidasPor(usuarioId) > 0;
+            default -> false;
+        };
+    }
+
+    /**
+     * La cuenta de Auth se elimina después del commit: {@code usuario.auth_id} referencia a
+     * {@code auth.users} con ON DELETE SET NULL, así que Supabase necesita actualizar la fila de
+     * usuario y esperaría (hasta el timeout) mientras esta transacción siga abierta. Un fallo del
+     * servicio de autenticación no revierte la baja.
+     */
+    private void eliminarCuentaAuthTrasCommit(UUID authId) {
+        if (TransactionSynchronizationManager.isSynchronizationActive()) {
+            TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+                @Override
+                public void afterCommit() {
+                    supabaseAuthIntegration.eliminarCuenta(authId);
+                }
+            });
+        } else {
+            supabaseAuthIntegration.eliminarCuenta(authId);
+        }
     }
 }

@@ -18,6 +18,7 @@ import com.grupo2_sem2_2026.medisync.exception.AccesoNoAutorizadoException;
 import com.grupo2_sem2_2026.medisync.exception.DatosInvalidosException;
 import com.grupo2_sem2_2026.medisync.exception.SolapamientoTurnoException;
 import com.grupo2_sem2_2026.medisync.exception.TurnoInexistenteException;
+import com.grupo2_sem2_2026.medisync.exception.TurnoNoSuspendidoException;
 import com.grupo2_sem2_2026.medisync.model.Consultorio;
 import com.grupo2_sem2_2026.medisync.model.DiaSemana;
 import com.grupo2_sem2_2026.medisync.model.Especialidad;
@@ -206,14 +207,15 @@ public class TurnoService {
     public TurnoDTO habilitarTurno(SesionDTO sesion, Long turnoId, ModificacionTurnoRequest cambios)
             throws TurnoInexistenteException, SolapamientoTurnoException {
         validarPerfil(sesion, Perfil.FUNCIONARIO);
-        if (cambios == null || (cambios.diaSemana() == null && cambios.horaInicio() == null
-                && cambios.horaFin() == null)) {
-            throw new DatosInvalidosException("Debe indicar al menos un cambio para habilitar el turno.");
-        }
         TurnoSemanal turno = buscarTurno(turnoId);
-        DiaSemana dia = cambios.diaSemana() == null ? turno.getDia() : cambios.diaSemana();
-        LocalTime inicio = cambios.horaInicio() == null ? turno.getHoraInicio() : cambios.horaInicio();
-        LocalTime fin = cambios.horaFin() == null ? turno.getHoraFin() : cambios.horaFin();
+        // RF-22: solo se habilita un turno previamente suspendido (temporal o permanente)
+        if (turno.getEstadoTurno() == EstadoTurno.HABILITADO) {
+            throw new TurnoNoSuspendidoException("El turno ya está habilitado: solo se pueden habilitar turnos suspendidos.");
+        }
+        // los cambios de día y franja son opcionales: lo no informado se conserva
+        DiaSemana dia = cambios == null || cambios.diaSemana() == null ? turno.getDia() : cambios.diaSemana();
+        LocalTime inicio = cambios == null || cambios.horaInicio() == null ? turno.getHoraInicio() : cambios.horaInicio();
+        LocalTime fin = cambios == null || cambios.horaFin() == null ? turno.getHoraFin() : cambios.horaFin();
         if (inicio == null || fin == null || !inicio.isBefore(fin)) {
             throw new DatosInvalidosException("La hora de inicio debe ser anterior a la hora de fin.");
         }
