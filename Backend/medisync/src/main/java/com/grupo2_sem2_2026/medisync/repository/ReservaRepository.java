@@ -240,4 +240,23 @@ public interface ReservaRepository
               and r.estado <> com.grupo2_sem2_2026.medisync.model.EstadoReserva.CANCELADO
             """)
     List<ReservaOrden> buscarReservasConfirmadasPorTurno(@Param("turnoId") Long turnoId);
+
+    /**
+     * RF-32: cantidad de reservas no canceladas por mes de un año calendario, agrupadas en la
+     * base de datos. Devuelve filas {@code [mes (1-12), cantidad]} solo para los meses con
+     * reservas; el servicio completa con cero el resto.
+     */
+    @Query("""
+            select extract(month from r.fecha), count(r)
+            from ReservaOrden r
+            where r.fecha >= :desde
+              and r.fecha < :hasta
+              and r.estado <> com.grupo2_sem2_2026.medisync.model.EstadoReserva.CANCELADO
+            group by extract(month from r.fecha)
+            order by extract(month from r.fecha)
+            """)
+    List<Object[]> contarReservasPorMes(
+            @Param("desde") LocalDate desde,
+            @Param("hasta") LocalDate hasta
+    );
 }
