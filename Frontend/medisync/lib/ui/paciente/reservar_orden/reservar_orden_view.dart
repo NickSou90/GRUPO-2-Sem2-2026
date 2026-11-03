@@ -1,6 +1,6 @@
 // Pantalla «Reservar Orden V2» del paciente (CU 2.2, fase visual) — fiel al
 // mock-up `Mock-Ups-mediSync/src/Paciente/Reservar_Orden_V2`: tarjeta blanca
-// de 780px con título centrado + insignia «V2», cascada especialidad →
+// de 780px con título centrado, cascada especialidad →
 // médicos → horarios (secciones ocultas hasta elegir), resumen elegido y
 // confirmación.
 //
@@ -332,34 +332,6 @@ class _ReservarOrdenViewState extends State<ReservarOrdenView> {
 }
 
 // -- Piezas visuales menores ------------------------------------------------
-
-/// Insignia «V2» del título: pill sutil con texto primario (mock
-/// `badge text-bg-warning-subtle` ajustado al plan §9: fondo `fondoCaja` +
-/// `textoInsignia` primario).
-class _Insignia extends StatelessWidget {
-  const _Insignia({required this.texto});
-
-  final String texto;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(
-        horizontal: AppTheme.espacioSm,
-        vertical: AppTheme.espacioXs + 2,
-      ),
-      decoration: BoxDecoration(
-        color: AppTheme.fondoCaja,
-        border: Border.all(color: AppTheme.borde),
-        borderRadius: BorderRadius.circular(AppTheme.radioInsignia),
-      ),
-      child: Text(
-        texto,
-        style: AppTheme.textoInsignia.copyWith(color: AppTheme.primario),
-      ),
-    );
-  }
-}
 
 /// Badge del bloque «Horarios disponibles» con lo elegido (`badgeSeleccion`
 /// del mock, `rounded-pill` sobre verde sutil del plan).

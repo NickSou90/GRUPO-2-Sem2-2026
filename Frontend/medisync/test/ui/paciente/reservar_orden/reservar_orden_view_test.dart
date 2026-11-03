@@ -139,7 +139,7 @@ void main() {
     await _pumpFormulario(tester, ReservaRepoFalso());
 
     expect(find.text('Reservar Orden'), findsOneWidget);
-    expect(find.text('V2'), findsOneWidget);
+    expect(find.text('V2'), findsNothing); // la insignia del mock se quitó (afe9001)
     expect(find.text('Selecciona tu consulta médica'), findsOneWidget);
     expect(find.text('Especialidad'), findsOneWidget);
     expect(find.text('Seleccionar especialidad'), findsOneWidget);
