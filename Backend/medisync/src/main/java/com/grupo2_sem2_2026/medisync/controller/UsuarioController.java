@@ -110,7 +110,7 @@ public class UsuarioController {
     }
 
     /**
-     * DELETE /api/usuarios/{id} — RF-34 baja física del usuario
+     * DELETE /api/usuarios/{id} — RF-34 baja del usuario según RN-09 (lógica si tiene historial, física si no)
      */
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> darBajaUsuario(
