@@ -9,6 +9,7 @@ import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
+import java.time.LocalDate;
 import java.time.LocalTime;
 import java.util.List;
 
@@ -97,19 +98,19 @@ public interface TurnoRepository
 
     /**
      * RF-18: turnos del médico, filtrando opcionalmente por cantidad de reservas que no estén
-     * en el estado {@code cancelado}. Los filtros en {@code null} no se aplican: con
-     * «(:minimo is null or ...)» en un {@code @Query}, Hibernate ata el null como bytea y
-     * PostgreSQL falla (spring-data-jpa #3928).
+     * en el estado {@code cancelado}. Con {@code fecha}, cuenta solo las de ese día. Los filtros
+     * en {@code null} no se aplican: con «(:minimo is null or ...)» en un {@code @Query},
+     * Hibernate ata el null como bytea y PostgreSQL falla (spring-data-jpa #3928).
      */
     default Page<TurnoSemanal> buscarPorMedico(
-            Long medicoId, Integer minimo, Integer maximo, EstadoReserva cancelado, Pageable pageable
+            Long medicoId, Integer minimo, Integer maximo, LocalDate fecha, EstadoReserva cancelado, Pageable pageable
     ) {
         Specification<TurnoSemanal> filtros = FiltrosDeTurno.delMedico(medicoId);
         if (minimo != null) {
-            filtros = filtros.and(FiltrosDeTurno.conAlMenosReservas(minimo, cancelado));
+            filtros = filtros.and(FiltrosDeTurno.conAlMenosReservas(minimo, fecha, cancelado));
         }
         if (maximo != null) {
-            filtros = filtros.and(FiltrosDeTurno.conHastaReservas(maximo, cancelado));
+            filtros = filtros.and(FiltrosDeTurno.conHastaReservas(maximo, fecha, cancelado));
         }
         return findAll(filtros, pageable);
     }

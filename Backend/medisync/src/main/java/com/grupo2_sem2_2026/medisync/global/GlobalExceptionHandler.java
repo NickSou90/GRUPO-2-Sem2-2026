@@ -53,6 +53,7 @@ import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
+import org.springframework.web.bind.MissingServletRequestParameterException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.HttpRequestMethodNotSupportedException;
 import org.springframework.web.bind.MissingServletRequestParameterException;
@@ -189,16 +190,15 @@ public class GlobalExceptionHandler {
     }
 
     /**
-     * 400 Solicitud inválida — falta un parámetro de query obligatorio (por ejemplo
-     * {@code consultorioId} en {@code GET /api/turnos}). Sin este handler el catch-all lo
-     * convertía en un 500.
+     * 400 Solicitud inválida — falta un parámetro de query obligatorio. Sin este
+     * handler el catch-all lo convertía en un 500.
      */
     @ExceptionHandler(MissingServletRequestParameterException.class)
-    public ProblemDetail parametroObligatorioAusente(MissingServletRequestParameterException e,
+    public ProblemDetail parametroFaltante(MissingServletRequestParameterException e,
             HttpServletRequest request) {
         log.warn("{}: {}", e.getClass().getSimpleName(), e.getMessage());
         return problema(HttpStatus.BAD_REQUEST, "Solicitud inválida", slug(e.getClass()),
-            "El parámetro '" + e.getParameterName() + "' es obligatorio.", request);
+            "Falta el parámetro obligatorio '" + e.getParameterName() + "'.", request);
     }
 
     /**
