@@ -6,7 +6,7 @@ una cuarta sección.
 
 **Los escenarios de paciente de esta guía son ejemplos para implementar a futuro.**
 Actualmente existen las rutas de inicio público, los cuatro inicios por rol
-y los siete módulos mínimos de administrador. Administrador ya comparte su
+y los módulos de administrador. Administrador ya comparte su
 barra entre secciones con `ShellRoute` y usa cambios sin animaciones.
 Ver [navegación de administrador](../ui/administrador/README.md) para el flujo
 implementado, sus URLs y cómo agregar otra pantalla.
@@ -145,6 +145,7 @@ enum RutaApp {
   adminAltaUsuarios('/administrador/alta-usuarios'),
   adminListadoEspecialidades('/administrador/listado-especialidades'),
   adminListadoUsuarios('/administrador/listado-usuarios'),
+  adminEstadisticas('/administrador/estadisticas'),
   adminNovedades('/administrador/novedades');
 
   const RutaApp(this.path);

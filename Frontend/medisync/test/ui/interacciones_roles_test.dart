@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:medisync/data/repositories/especialidad_repo.dart';
+import 'package:medisync/data/repositories/usuario_repo.dart';
 import 'package:medisync/domain/models/catalogos.dart';
 import 'package:medisync/routing/app_router.dart';
 import 'package:medisync/routing/ruta_app.dart';
@@ -27,6 +28,21 @@ class _EspecialidadRepositoryFake implements EspecialidadRepository {
       descripcion: '',
       requierePase: requierePase,
     );
+  }
+}
+
+class _UsuarioRepositoryFake implements UsuarioRepository {
+  _UsuarioRepositoryFake(this.usuarios);
+
+  final List<Usuario> usuarios;
+  final bajas = <int>[];
+
+  @override
+  Future<List<Usuario>> listar() async => usuarios;
+
+  @override
+  Future<void> darDeBaja(int usuarioId) async {
+    bajas.add(usuarioId);
   }
 }
 
@@ -164,7 +180,9 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('Los usuarios combinan nombre y perfil', (tester) async {
+  testWidgets('Los usuarios combinan filtros de nombre, CI, género y perfil', (
+    tester,
+  ) async {
     await tester.pumpWidget(
       MaterialApp(
         theme: AppTheme.claro,
@@ -178,29 +196,104 @@ void main() {
                 apellido: '',
                 email: '',
                 perfil: Perfil.paciente,
+                genero: 'FEMENINO',
               ),
               Usuario(
                 id: 2,
-                cedula: '',
+                cedula: '12345678',
                 nombre: 'Entrada B',
-                apellido: '',
+                apellido: 'Apellido',
                 email: '',
                 perfil: Perfil.medico,
+                genero: 'MASCULINO',
               ),
             ],
           ),
         ),
       ),
     );
-    await tester.enterText(find.byType(TextField), 'entrada');
-    await seleccionar(tester, 'Paciente');
-    expect(find.text('Entrada A '), findsOneWidget);
-    expect(find.text('Entrada B '), findsNothing);
-    await tester.enterText(find.byType(TextField), 'entrada b');
+    await tester.enterText(
+      find.byKey(const ValueKey('filtro-usuario-nombre')),
+      'entrada',
+    );
+    await seleccionarPorClave(tester, 'filtro-usuario-perfil', 'Paciente');
+    expect(find.text('Entrada A'), findsOneWidget);
+    expect(find.text('Entrada B Apellido'), findsNothing);
+    await seleccionarPorClave(tester, 'filtro-usuario-genero', 'Masculino');
+    expect(find.text('Entrada A'), findsNothing);
+    await seleccionarPorClave(
+      tester,
+      'filtro-usuario-perfil',
+      'Todos los tipos',
+    );
+    await tester.enterText(
+      find.byKey(const ValueKey('filtro-usuario-cedula')),
+      '1234',
+    );
     await tester.pumpAndSettle();
-    expect(find.byType(ListTile), findsNothing);
-    await seleccionar(tester, 'Todos');
-    expect(find.text('Entrada B '), findsOneWidget);
+    expect(find.text('Entrada B Apellido'), findsOneWidget);
+    expect(find.text('1 usuario encontrado'), findsOneWidget);
+
+    await tester.tap(find.text('Limpiar filtros'));
+    await tester.pumpAndSettle();
+    expect(find.text('2 usuarios encontrados'), findsOneWidget);
+    await seleccionarPorClave(tester, 'orden-usuario-campo', 'Nombre');
+    await seleccionarPorClave(tester, 'orden-usuario-direccion', 'Ascendente');
+    expect(
+      tester.getTopLeft(find.text('Entrada A')).dy,
+      lessThan(tester.getTopLeft(find.text('Entrada B Apellido')).dy),
+    );
+    await seleccionarPorClave(tester, 'orden-usuario-direccion', 'Descendente');
+    expect(
+      tester.getTopLeft(find.text('Entrada B Apellido')).dy,
+      lessThan(tester.getTopLeft(find.text('Entrada A')).dy),
+    );
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('La baja de usuario pide confirmación y reporta el resultado', (
+    tester,
+  ) async {
+    final usuario = Usuario(
+      id: 15,
+      cedula: '12345678',
+      nombre: 'Ada',
+      apellido: 'Lovelace',
+      email: 'ada@example.test',
+      perfil: Perfil.paciente,
+    );
+    final repositorio = _UsuarioRepositoryFake([usuario]);
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.claro,
+        home: Scaffold(
+          body: ListadoUsuariosView(
+            usuarios: [usuario],
+            repositorio: repositorio,
+          ),
+        ),
+      ),
+    );
+
+    final botonBaja = find.byKey(const ValueKey('dar-baja-usuario-15'));
+    await tester.ensureVisible(botonBaja);
+    await tester.tap(botonBaja);
+    await tester.pumpAndSettle();
+    expect(find.text('Confirmar baja'), findsOneWidget);
+    expect(find.textContaining('si no tiene historial'), findsOneWidget);
+    await tester.tap(find.text('Cancelar'));
+    await tester.pumpAndSettle();
+    expect(repositorio.bajas, isEmpty);
+    expect(find.text('Ada Lovelace'), findsOneWidget);
+
+    await tester.ensureVisible(botonBaja);
+    await tester.tap(botonBaja);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Dar de baja'));
+    await tester.pumpAndSettle();
+    expect(repositorio.bajas, [15]);
+    expect(find.text('Ada Lovelace'), findsNothing);
+    expect(find.textContaining('fue dado de baja'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 

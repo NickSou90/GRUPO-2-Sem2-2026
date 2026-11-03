@@ -18,6 +18,8 @@ class Usuario {
     required this.email,
     required this.perfil,
     this.genero,
+    this.estado,
+    this.especialidadId,
   });
 
   final int id;
@@ -27,6 +29,55 @@ class Usuario {
   final String email;
   final Perfil perfil;
   final String? genero;
+  final String? estado;
+  final int? especialidadId;
+
+  factory Usuario.fromJson(Map<String, Object?> json) {
+    final id = json['id'];
+    final cedula = json['cedula'];
+    final nombre = json['nombre'];
+    final apellido = json['apellido'];
+    final email = json['email'];
+    final genero = json['genero'];
+    final perfil = json['perfil'];
+    final estado = json['estado'];
+    final especialidadId = json['especialidadId'];
+    if (id is! num ||
+        cedula is! String ||
+        nombre is! String ||
+        apellido is! String ||
+        email is! String ||
+        (genero != null && genero is! String) ||
+        perfil is! String ||
+        (estado != null && estado is! String) ||
+        (especialidadId != null && especialidadId is! num)) {
+      throw const FormatException(
+        'La respuesta del servidor contiene un usuario inválido.',
+      );
+    }
+
+    final perfilDecodificado = switch (perfil) {
+      'PACIENTE' => Perfil.paciente,
+      'MEDICO' => Perfil.medico,
+      'FUNCIONARIO' => Perfil.funcionario,
+      'ADMINISTRADOR' => Perfil.administrador,
+      _ => throw const FormatException(
+        'La respuesta del servidor contiene un perfil desconocido.',
+      ),
+    };
+
+    return Usuario(
+      id: id.toInt(),
+      cedula: cedula,
+      nombre: nombre,
+      apellido: apellido,
+      email: email,
+      genero: genero as String?,
+      perfil: perfilDecodificado,
+      estado: estado as String?,
+      especialidadId: (especialidadId as num?)?.toInt(),
+    );
+  }
 }
 
 class Especialidad {

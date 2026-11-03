@@ -43,7 +43,7 @@ enum SeccionAdmin {
   ),
   listadoUsuarios(
     texto: 'Listado de Usuarios',
-    descripcion: 'Consulta las cuentas, filtra por perfil y busca por nombre.',
+    descripcion: 'Consulta usuarios, combina filtros de género, nombre, cédula y tipo, y ordena los resultados.',
     icono: Icons.contacts_outlined,
     ruta: RutaApp.adminListadoUsuarios,
   ),
@@ -52,6 +52,13 @@ enum SeccionAdmin {
     descripcion: 'Consultá los consultorios por piso, ID y número, y ordená los resultados.',
     icono: Icons.meeting_room_outlined,
     ruta: RutaApp.adminListadoConsultorios,
+  ),
+  estadisticas(
+    texto: 'Estadísticas',
+    descripcion:
+        'Consulta las cantidades de reservas por mes para un mes o período.',
+    icono: Icons.bar_chart_outlined,
+    ruta: RutaApp.adminEstadisticas,
   ),
   novedades(
     texto: 'Ver novedades',

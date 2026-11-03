@@ -6,6 +6,7 @@ import '../ui/administrador/alta_consultorios/alta_consultorios_view.dart';
 import '../ui/administrador/alta_especialidades/alta_especialidades_view.dart';
 import '../ui/administrador/alta_pacientes/alta_pacientes_view.dart';
 import '../ui/administrador/alta_usuarios/alta_usuarios_view.dart';
+import '../ui/administrador/estadisticas/estadisticas_admin_view.dart';
 import '../ui/administrador/inicio/inicio_admin_view.dart';
 import '../ui/administrador/listado_consultorios/listado_consultorios_view.dart';
 import '../ui/administrador/listado_especialidades/listado_especialidades_view.dart';
@@ -75,8 +76,9 @@ Widget _vistaAdmin(
   SeccionAdmin.listadoEspecialidades => ListadoEspecialidadesView(
     sesion: sesion,
   ),
-  SeccionAdmin.listadoUsuarios => const ListadoUsuariosView(),
+  SeccionAdmin.listadoUsuarios => ListadoUsuariosView(sesion: sesion),
   SeccionAdmin.listadoConsultorios => ListadoConsultoriosView(sesion: sesion),
+  SeccionAdmin.estadisticas => EstadisticasAdminView(sesion: sesion),
   SeccionAdmin.perfil => const PerfilView(),
   SeccionAdmin.novedades => NovedadesAdminView(modelo: novedades),
 };
