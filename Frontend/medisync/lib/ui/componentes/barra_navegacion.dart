@@ -84,8 +84,10 @@ class BarraNavegacion extends StatelessWidget implements PreferredSizeWidget {
     return LayoutBuilder(
       builder: (context, constraints) {
         final extendida =
-            constraints.maxWidth >= 1120 &&
-            MediaQuery.textScalerOf(context).scale(14) <= 20;
+            opcionesExtendidas != null ||
+            (opcionesCompactas == null &&
+                constraints.maxWidth >= 1120 &&
+                MediaQuery.textScalerOf(context).scale(14) <= 20);
 
         return AppBar(
           automaticallyImplyLeading: false,

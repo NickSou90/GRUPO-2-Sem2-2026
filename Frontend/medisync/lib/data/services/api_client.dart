@@ -73,6 +73,34 @@ class ApiClient {
     return _decodificado(respuesta);
   }
 
+  /// GET que devuelve una lista JSON en el nivel superior.
+  Future<List<Object?>> getList(
+    String ruta, {
+    Map<String, String>? query,
+  }) async {
+    final encabezados = await _headers();
+    final respuesta = await _ejecutar(
+      () => _cliente.get(_uri(ruta, query), headers: encabezados),
+    );
+    if (respuesta.statusCode < 200 || respuesta.statusCode >= 300) {
+      _decodificado(respuesta);
+    }
+    if (respuesta.body.isEmpty) return const [];
+    try {
+      final json = jsonDecode(respuesta.body);
+      if (json is List) return List<Object?>.from(json);
+    } on FormatException {
+      throw ErrorServidor(
+        'La respuesta del servidor no tiene el formato esperado.',
+        respuesta.statusCode,
+      );
+    }
+    throw ErrorServidor(
+      'La respuesta del servidor no tiene el formato esperado.',
+      respuesta.statusCode,
+    );
+  }
+
   /// POST con body JSON. [cuerpo] admite `Map`/`List` o valores primitivos,
   /// necesario para rutas que esperan JSON crudo (p. ej. el preview de
   /// suspensión espera la string `"TEMPORAL"`).
