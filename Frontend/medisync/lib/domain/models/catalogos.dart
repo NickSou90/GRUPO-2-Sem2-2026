@@ -70,9 +70,33 @@ class Consultorio {
     required this.id,
     required this.numero,
     required this.piso,
+    this.ubicacion = '',
   });
 
   final int id;
   final int numero;
   final int piso;
+  final String ubicacion;
+
+  factory Consultorio.fromJson(Map<String, Object?> json) {
+    final id = json['id'];
+    final numero = json['numero'];
+    final piso = json['piso'];
+    final ubicacion = json['ubicacion'];
+    if (id is! num ||
+        numero is! num ||
+        piso is! num ||
+        (ubicacion != null && ubicacion is! String)) {
+      throw const FormatException(
+        'La respuesta del servidor contiene un consultorio inválido.',
+      );
+    }
+
+    return Consultorio(
+      id: id.toInt(),
+      numero: numero.toInt(),
+      piso: piso.toInt(),
+      ubicacion: ubicacion as String? ?? '',
+    );
+  }
 }

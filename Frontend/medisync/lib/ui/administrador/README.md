@@ -4,7 +4,11 @@ Administrador comparte un `Scaffold` y una `NavbarAdmin` mediante `ShellRoute`.
 Cada pantalla de contenido es un `StatelessWidget` sin barra ni `Scaffold`
 propios. El inicio muestra los siete módulos de la referencia como tarjetas.
 El listado de especialidades carga el catálogo del backend, permite buscar y
-filtrar por requisito de pase previo, y guarda cada cambio con confirmación.
+filtrar por requisito de pase previo, ordenar por nombre o requisito de pase en
+sentido ascendente o descendente, y guarda cada cambio con confirmación.
+El listado de consultorios carga el catálogo paginado del backend con el token
+de sesión y permite filtrar por piso, ID y número, además de ordenar por esos
+campos en sentido ascendente o descendente.
 Las demás pantallas aún pueden mostrar su título, descripción y el mensaje
 «Pantalla en construcción».
 

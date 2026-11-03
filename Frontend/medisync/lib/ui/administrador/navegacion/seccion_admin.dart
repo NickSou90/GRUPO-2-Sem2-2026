@@ -49,7 +49,7 @@ enum SeccionAdmin {
   ),
   listadoConsultorios(
     texto: 'Listado de Consultorios',
-    descripcion: 'Consultá los consultorios por número y piso.',
+    descripcion: 'Consultá los consultorios por piso, ID y número, y ordená los resultados.',
     icono: Icons.meeting_room_outlined,
     ruta: RutaApp.adminListadoConsultorios,
   ),

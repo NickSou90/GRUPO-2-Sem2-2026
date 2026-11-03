@@ -32,7 +32,29 @@ class _EspecialidadRepositoryFake implements EspecialidadRepository {
 
 void main() {
   Future<void> seleccionar(WidgetTester tester, String opcion) async {
-    await tester.tap(find.byType(DropdownButtonFormField<String>));
+    await tester.tap(find.byType(DropdownButtonFormField<String>).first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(opcion).last);
+    await tester.pumpAndSettle();
+  }
+
+  Future<void> seleccionarOrden(
+    WidgetTester tester,
+    String clave,
+    String opcion,
+  ) async {
+    await tester.tap(find.byKey(ValueKey(clave)));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(opcion).last);
+    await tester.pumpAndSettle();
+  }
+
+  Future<void> seleccionarPorClave(
+    WidgetTester tester,
+    String clave,
+    String opcion,
+  ) async {
+    await tester.tap(find.byKey(ValueKey(clave)));
     await tester.pumpAndSettle();
     await tester.tap(find.text(opcion).last);
     await tester.pumpAndSettle();
@@ -89,6 +111,59 @@ void main() {
     },
   );
 
+  testWidgets('Ordena especialidades por nombre o pase en ambos sentidos', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.claro,
+        home: Scaffold(
+          body: ListadoEspecialidadesView(
+            especialidades: [
+              Especialidad(
+                id: 1,
+                nombre: 'Zeta',
+                descripcion: '',
+                requierePase: false,
+              ),
+              Especialidad(
+                id: 2,
+                nombre: 'Alfa',
+                descripcion: '',
+                requierePase: true,
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+
+    double posicionDe(String nombre) => tester.getTopLeft(find.text(nombre)).dy;
+
+    expect(posicionDe('Alfa'), lessThan(posicionDe('Zeta')));
+    await seleccionarOrden(
+      tester,
+      'orden-especialidades-direccion',
+      'Descendente',
+    );
+    expect(posicionDe('Zeta'), lessThan(posicionDe('Alfa')));
+
+    await seleccionarOrden(tester, 'orden-especialidades-campo', 'Pase previo');
+    await seleccionarOrden(
+      tester,
+      'orden-especialidades-direccion',
+      'Ascendente',
+    );
+    expect(posicionDe('Zeta'), lessThan(posicionDe('Alfa')));
+    await seleccionarOrden(
+      tester,
+      'orden-especialidades-direccion',
+      'Descendente',
+    );
+    expect(posicionDe('Alfa'), lessThan(posicionDe('Zeta')));
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('Los usuarios combinan nombre y perfil', (tester) async {
     await tester.pumpWidget(
       MaterialApp(
@@ -129,7 +204,7 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('Los consultorios combinan número y piso', (tester) async {
+  testWidgets('Los consultorios combinan piso, ID y número', (tester) async {
     await tester.pumpWidget(
       MaterialApp(
         theme: AppTheme.claro,
@@ -144,18 +219,51 @@ void main() {
         ),
       ),
     );
-    await tester.enterText(find.byType(TextField), '101');
+    await tester.enterText(
+      find.byKey(const ValueKey('filtro-consultorio-numero')),
+      '101',
+    );
     await tester.pumpAndSettle();
-    expect(find.byType(ListTile), findsNWidgets(2));
+    expect(find.text('2 consultorios encontrados'), findsOneWidget);
     await seleccionar(tester, 'Piso 2');
-    expect(find.byType(ListTile), findsOneWidget);
+    expect(find.text('1 consultorio encontrado'), findsOneWidget);
     expect(find.text('Consultorio 101'), findsOneWidget);
-    await tester.enterText(find.byType(TextField), '999');
+    await tester.enterText(
+      find.byKey(const ValueKey('filtro-consultorio-numero')),
+      '999',
+    );
     await tester.pumpAndSettle();
-    expect(find.byType(ListTile), findsNothing);
-    await tester.enterText(find.byType(TextField), '');
+    expect(
+      find.text('No hay consultorios que coincidan con los filtros.'),
+      findsOneWidget,
+    );
+    await tester.enterText(
+      find.byKey(const ValueKey('filtro-consultorio-numero')),
+      '',
+    );
     await seleccionar(tester, 'Todos los pisos');
-    expect(find.byType(ListTile), findsNWidgets(3));
+    expect(find.text('3 consultorios encontrados'), findsOneWidget);
+    await seleccionarPorClave(tester, 'orden-consultorio-campo', 'ID');
+    await seleccionarPorClave(
+      tester,
+      'orden-consultorio-direccion',
+      'Descendente',
+    );
+    expect(
+      tester.getTopLeft(find.text('ID 3 · Piso 2')).dy,
+      lessThan(tester.getTopLeft(find.text('ID 2 · Piso 1')).dy),
+    );
+    expect(
+      tester.getTopLeft(find.text('ID 2 · Piso 1')).dy,
+      lessThan(tester.getTopLeft(find.text('ID 1 · Piso 1')).dy),
+    );
+    await tester.enterText(
+      find.byKey(const ValueKey('filtro-consultorio-id')),
+      '2',
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Consultorio 102'), findsOneWidget);
+    expect(find.text('1 consultorio encontrado'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 

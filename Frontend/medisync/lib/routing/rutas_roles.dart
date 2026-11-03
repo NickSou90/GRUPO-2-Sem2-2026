@@ -76,7 +76,7 @@ Widget _vistaAdmin(
     sesion: sesion,
   ),
   SeccionAdmin.listadoUsuarios => const ListadoUsuariosView(),
-  SeccionAdmin.listadoConsultorios => const ListadoConsultoriosView(),
+  SeccionAdmin.listadoConsultorios => ListadoConsultoriosView(sesion: sesion),
   SeccionAdmin.perfil => const PerfilView(),
   SeccionAdmin.novedades => NovedadesAdminView(modelo: novedades),
 };
