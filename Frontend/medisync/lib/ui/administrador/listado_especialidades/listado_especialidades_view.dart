@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../data/repositories/especialidad_repo.dart';
 import '../../../data/services/api_error.dart';
+import '../../../data/services/sesion_actual.dart';
 import '../../../domain/models/catalogos.dart';
 import '../../../routing/ruta_app.dart';
 import '../../componentes/tarjeta.dart';
@@ -15,10 +16,15 @@ class ListadoEspecialidadesView extends StatefulWidget {
     super.key,
     this.especialidades,
     this.repositorio,
+    this.sesion,
   });
 
   final List<Especialidad>? especialidades;
   final EspecialidadRepository? repositorio;
+
+  /// Sesión iniciada del app (CU 1.1): fuente del token del repo HTTP.
+  /// `null` en tests aislados (inyectan su repo por constructor).
+  final SesionActual? sesion;
 
   @override
   State<ListadoEspecialidadesView> createState() =>
@@ -27,8 +33,8 @@ class ListadoEspecialidadesView extends StatefulWidget {
 
 class _ListadoEspecialidadesViewState extends State<ListadoEspecialidadesView> {
   EspecialidadRepository? _repositorio;
-  EspecialidadRepository get _repo =>
-      _repositorio ??= widget.repositorio ?? crearEspecialidadRepository();
+  EspecialidadRepository get _repo => _repositorio ??=
+      widget.repositorio ?? crearEspecialidadRepository(sesion: widget.sesion);
 
   List<Especialidad> _especialidades = const [];
   final _cambiosEnCurso = <int>{};

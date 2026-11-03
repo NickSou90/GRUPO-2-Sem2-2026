@@ -2,7 +2,7 @@ import 'dart:typed_data';
 
 import '../../domain/models/reporte_importacion.dart';
 import '../services/api_client.dart';
-import '../services/token_provider.dart';
+import '../services/sesion_actual.dart';
 
 enum TipoImportacionCsv {
   especialidad('/api/altaMasiva/especialidad'),
@@ -43,10 +43,10 @@ class CsvImportRepositoryHttp implements CsvImportRepository {
   }
 }
 
-CsvImportRepository crearCsvImportRepository() => CsvImportRepositoryHttp(
-  ApiClient(
-    tokenProvider: const TokenProviderFijo(
-      String.fromEnvironment('API_AUTH_TOKEN'),
-    ),
-  ),
-);
+/// [sesion] es la sesión del app (CU 1.1) y alimenta el [TokenProviderSesion].
+/// Sin sesión (p. ej. tests aislados) se usa una [SesionActual] vacía: el
+/// [ApiClient] lanza `ErrorSesion` al primer uso, sin tokens de prueba.
+CsvImportRepository crearCsvImportRepository({SesionActual? sesion}) =>
+    CsvImportRepositoryHttp(
+      ApiClient(tokenProvider: TokenProviderSesion(sesion ?? SesionActual())),
+    );

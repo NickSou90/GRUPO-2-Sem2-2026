@@ -1,6 +1,6 @@
 import '../../domain/models/catalogos.dart';
 import '../services/api_client.dart';
-import '../services/token_provider.dart';
+import '../services/sesion_actual.dart';
 
 abstract interface class UsuarioRepository {
   Future<Usuario> darAlta({
@@ -49,12 +49,10 @@ class UsuarioRepositoryHttp implements UsuarioRepository {
   }
 }
 
-UsuarioRepository crearUsuarioRepository([ApiClient? api]) =>
-    UsuarioRepositoryHttp(
-      api ??
-          ApiClient(
-            tokenProvider: const TokenProviderFijo(
-              String.fromEnvironment('API_AUTH_TOKEN'),
-            ),
-          ),
-    );
+UsuarioRepository crearUsuarioRepository({
+  ApiClient? api,
+  SesionActual? sesion,
+}) => UsuarioRepositoryHttp(
+  api ??
+      ApiClient(tokenProvider: TokenProviderSesion(sesion ?? SesionActual())),
+);

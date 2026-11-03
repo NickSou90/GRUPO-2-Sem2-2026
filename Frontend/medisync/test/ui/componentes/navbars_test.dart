@@ -1,8 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:go_router/go_router.dart';
 import 'package:medisync/routing/app_router.dart';
-import 'package:medisync/routing/ruta_app.dart';
 import 'package:medisync/ui/compartidas/iniciar_sesion/iniciar_sesion_view.dart';
 import 'package:medisync/ui/paciente/registrarse/registro_view.dart';
 import 'package:medisync/ui/compartidas/inicio/inicio_view.dart';
@@ -293,10 +291,11 @@ void main() {
     });
   }
 
-  // CU 1.1 M1: «Iniciar sesión» del navbar público NAVEGA a /iniciar-sesion
-  // (el diálogo demo se retiró); «Registrarse» mantiene su diálogo demo.
+  // CU 1.1 M3: «Iniciar sesión» del navbar público ABRE UN POP-UP sobre la
+  // landing (la ruta /iniciar-sesion ya no existe); «Registrarse» mantiene su
+  // diálogo demo. Todo el flujo del login corre dentro del `Dialog`.
   for (final ancho in [320.0, 1280.0]) {
-    testWidgets('Inicio navega a la página de Iniciar sesión en $ancho', (
+    testWidgets('Inicio abre el pop-up de Iniciar sesión en $ancho', (
       tester,
     ) async {
       await tester.binding.setSurfaceSize(Size(ancho, 800));
@@ -312,31 +311,43 @@ void main() {
 
       await tester.tap(find.text('Iniciar sesión'));
       await tester.pumpAndSettle();
-      expect(
-        router.routeInformationProvider.value.uri.path,
-        RutaApp.iniciarSesion.path,
-      );
+
+      // Pop-up: la URI NO cambia (sigue en la landing pública).
+      expect(find.byType(Dialog), findsOneWidget);
+      expect(router.routeInformationProvider.value.uri.path, '/');
       expect(find.text('Bienvenido'), findsOneWidget);
+      // No se cuela el contenido de un rol detrás del login.
       expect(find.byType(NavbarAdmin), findsNothing);
-      expect(find.byType(Dialog), findsNothing);
       expect(find.byType(Form), findsOneWidget);
       expect(find.byType(TextFormField), findsNWidgets(2));
 
-      // La validación local corre y nada cruza a la red (sin resultado demo).
-      // M2: los chips agrandan la tarjeta; a 320px el botón requiere scroll.
+      // La validación local corre dentro del dialog: nada cruza a la red.
+      // A 320px el botón puede requerir scroll.
       await tester.ensureVisible(find.text('Iniciar Sesión'));
       await tester.tap(find.text('Iniciar Sesión'));
       await tester.pumpAndSettle();
       expect(find.text('Ingresá un correo válido.'), findsOneWidget);
       expect(find.text('Ingresá una contraseña.'), findsOneWidget);
 
-      // Al volver al inicio y reabrir la página, el estado arranca limpio.
-      final contexto = tester.element(find.text('Bienvenido'));
-      contexto.goNamed(RutaApp.inicio.name);
+      // Escribir en los campos no cierra el pop-up.
+      await tester.enterText(find.byType(TextFormField).first, 'paciente@prueba.com');
+      await tester.enterText(find.byType(TextFormField).at(1), 'clave');
       await tester.pumpAndSettle();
+      expect(find.byType(Dialog), findsOneWidget);
+      expect(find.text('Bienvenido'), findsOneWidget);
+
+      // ✕ cierra el pop-up y vuelve a la landing (a 320px puede requerir
+      // scroll: la tarjeta creció con los chips y los errores de validación).
+      await tester.ensureVisible(find.byTooltip('Cerrar'));
+      await tester.tap(find.byTooltip('Cerrar'));
+      await tester.pumpAndSettle();
+      expect(find.byType(Dialog), findsNothing);
       expect(find.text('Novedades'), findsOneWidget);
+
+      // Reabrir arranca con estado limpio (nueva instancia del formulario).
       await tester.tap(find.text('Iniciar sesión').hitTestable());
       await tester.pumpAndSettle();
+      expect(find.byType(Dialog), findsOneWidget);
       expect(find.text('Bienvenido'), findsOneWidget);
       expect(
         tester

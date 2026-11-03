@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import '../../../data/repositories/consultorio_repo.dart';
 import '../../../data/repositories/csv_import_repo.dart';
 import '../../../data/services/api_error.dart';
+import '../../../data/services/sesion_actual.dart';
 import '../../../routing/ruta_app.dart';
 import '../../componentes/banner_mensaje.dart';
 import '../../estilos/app_theme.dart';
@@ -18,10 +19,12 @@ class AltaConsultoriosView extends StatefulWidget {
     super.key,
     this.repositorioCsv,
     this.repositorio,
+    this.sesion,
   });
 
   final CsvImportRepository? repositorioCsv;
   final ConsultorioRepository? repositorio;
+  final SesionActual? sesion;
 
   @override
   State<AltaConsultoriosView> createState() => _AltaConsultoriosViewState();
@@ -35,9 +38,9 @@ class _AltaConsultoriosViewState extends State<AltaConsultoriosView> {
   final _csvFormKey = GlobalKey<FormularioCargaMasivaState>();
 
   late final CsvImportRepository _repositorioCsv =
-      widget.repositorioCsv ?? crearCsvImportRepository();
+      widget.repositorioCsv ?? crearCsvImportRepository(sesion: widget.sesion);
   late final ConsultorioRepository _repositorio =
-      widget.repositorio ?? crearConsultorioRepository();
+      widget.repositorio ?? crearConsultorioRepository(sesion: widget.sesion);
 
   _MetodoRegistro _metodo = _MetodoRegistro.individual;
   bool _guardando = false;
@@ -400,8 +403,8 @@ class _AltaConsultoriosViewState extends State<AltaConsultoriosView> {
         _guardando
             ? 'Guardando...'
             : (_metodo == _MetodoRegistro.individual
-                ? 'Confirmar alta'
-                : 'Importar CSV'),
+                  ? 'Confirmar alta'
+                  : 'Importar CSV'),
         style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
       ),
       style: FilledButton.styleFrom(

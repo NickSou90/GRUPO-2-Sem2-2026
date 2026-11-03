@@ -1,6 +1,6 @@
 import '../../domain/models/catalogos.dart';
 import '../services/api_client.dart';
-import '../services/token_provider.dart';
+import '../services/sesion_actual.dart';
 
 abstract interface class PacienteRepository {
   Future<Paciente> darAlta({
@@ -36,13 +36,10 @@ class PacienteRepositoryHttp implements PacienteRepository {
   }
 }
 
-PacienteRepository crearPacienteRepository([ApiClient? api]) =>
-    PacienteRepositoryHttp(
-      api ??
-          ApiClient(
-            tokenProvider: const TokenProviderFijo(
-              String.fromEnvironment('API_AUTH_TOKEN'),
-            ),
-          ),
-    );
-
+PacienteRepository crearPacienteRepository({
+  ApiClient? api,
+  SesionActual? sesion,
+}) => PacienteRepositoryHttp(
+  api ??
+      ApiClient(tokenProvider: TokenProviderSesion(sesion ?? SesionActual())),
+);

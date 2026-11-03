@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../data/repositories/csv_import_repo.dart';
 import '../../../data/repositories/paciente_repo.dart';
 import '../../../data/services/api_error.dart';
+import '../../../data/services/sesion_actual.dart';
 import '../../../domain/models/catalogos.dart';
 import '../../componentes/banner_mensaje.dart';
 import '../../estilos/app_theme.dart';
@@ -17,10 +18,12 @@ class AltaPacientesView extends StatefulWidget {
     super.key,
     this.repositorioCsv,
     this.repositorio,
+    this.sesion,
   });
 
   final CsvImportRepository? repositorioCsv;
   final PacienteRepository? repositorio;
+  final SesionActual? sesion;
 
   @override
   State<AltaPacientesView> createState() => _AltaPacientesViewState();
@@ -35,11 +38,11 @@ class _AltaPacientesViewState extends State<AltaPacientesView> {
   final _csvFormKey = GlobalKey<FormularioCargaMasivaState>();
 
   late final CsvImportRepository _repositorioCsv =
-      widget.repositorioCsv ?? crearCsvImportRepository();
+      widget.repositorioCsv ?? crearCsvImportRepository(sesion: widget.sesion);
   late final PacienteRepository _repositorio =
-      widget.repositorio ?? crearPacienteRepository();
-
+      widget.repositorio ?? crearPacienteRepository(sesion: widget.sesion);
   _MetodoRegistro _metodo = _MetodoRegistro.individual;
+
   bool _guardando = false;
   (TipoBanner, String)? _banner;
 
@@ -474,8 +477,8 @@ class _AltaPacientesViewState extends State<AltaPacientesView> {
         _guardando
             ? 'Guardando...'
             : (_metodo == _MetodoRegistro.individual
-                ? 'Confirmar alta'
-                : 'Importar CSV'),
+                  ? 'Confirmar alta'
+                  : 'Importar CSV'),
         style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
       ),
       style: FilledButton.styleFrom(

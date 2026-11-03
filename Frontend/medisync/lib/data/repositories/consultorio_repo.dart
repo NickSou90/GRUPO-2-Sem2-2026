@@ -1,6 +1,6 @@
 import '../../domain/models/catalogos.dart';
 import '../services/api_client.dart';
-import '../services/token_provider.dart';
+import '../services/sesion_actual.dart';
 
 abstract interface class ConsultorioRepository {
   Future<Consultorio> darAlta({
@@ -43,19 +43,15 @@ class ConsultorioRepositoryHttp implements ConsultorioRepository {
     }
     return [
       for (final item in contenido)
-        if (item is Map)
-          Consultorio.fromJson(Map<String, Object?>.from(item)),
+        if (item is Map) Consultorio.fromJson(Map<String, Object?>.from(item)),
     ];
   }
 }
 
-ConsultorioRepository crearConsultorioRepository([ApiClient? api]) =>
-    ConsultorioRepositoryHttp(
-      api ??
-          ApiClient(
-            tokenProvider: const TokenProviderFijo(
-              String.fromEnvironment('API_AUTH_TOKEN'),
-            ),
-          ),
-    );
-
+ConsultorioRepository crearConsultorioRepository({
+  ApiClient? api,
+  SesionActual? sesion,
+}) => ConsultorioRepositoryHttp(
+  api ??
+      ApiClient(tokenProvider: TokenProviderSesion(sesion ?? SesionActual())),
+);

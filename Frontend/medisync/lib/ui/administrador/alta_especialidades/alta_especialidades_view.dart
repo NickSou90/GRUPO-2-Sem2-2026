@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import '../../../data/repositories/csv_import_repo.dart';
 import '../../../data/repositories/especialidad_repo.dart';
 import '../../../data/services/api_error.dart';
+import '../../../data/services/sesion_actual.dart';
 import '../../../routing/ruta_app.dart';
 import '../../componentes/banner_mensaje.dart';
 import '../../estilos/app_theme.dart';
@@ -18,10 +19,12 @@ class AltaEspecialidadesView extends StatefulWidget {
     super.key,
     this.repositorioCsv,
     this.repositorio,
+    this.sesion,
   });
 
   final CsvImportRepository? repositorioCsv;
   final EspecialidadRepository? repositorio;
+  final SesionActual? sesion;
 
   @override
   State<AltaEspecialidadesView> createState() => _AltaEspecialidadesViewState();
@@ -34,10 +37,9 @@ class _AltaEspecialidadesViewState extends State<AltaEspecialidadesView> {
   final _csvFormKey = GlobalKey<FormularioCargaMasivaState>();
 
   late final CsvImportRepository _repositorioCsv =
-      widget.repositorioCsv ?? crearCsvImportRepository();
+      widget.repositorioCsv ?? crearCsvImportRepository(sesion: widget.sesion);
   late final EspecialidadRepository _repositorio =
-      widget.repositorio ?? crearEspecialidadRepository();
-
+      widget.repositorio ?? crearEspecialidadRepository(sesion: widget.sesion);
   _MetodoRegistro _metodo = _MetodoRegistro.individual;
   bool _requierePase = false;
   bool _guardando = false;
@@ -391,8 +393,8 @@ class _AltaEspecialidadesViewState extends State<AltaEspecialidadesView> {
         _guardando
             ? 'Guardando...'
             : (_metodo == _MetodoRegistro.individual
-                ? 'Confirmar Alta'
-                : 'Importar CSV'),
+                  ? 'Confirmar Alta'
+                  : 'Importar CSV'),
         style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
       ),
       style: FilledButton.styleFrom(

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
+import '../data/services/sesion_actual.dart';
 import '../ui/administrador/alta_consultorios/alta_consultorios_view.dart';
 import '../ui/administrador/alta_especialidades/alta_especialidades_view.dart';
 import '../ui/administrador/alta_pacientes/alta_pacientes_view.dart';
@@ -30,7 +31,12 @@ import '../ui/paciente/componentes/navbar_paciente.dart';
 import '../ui/paciente/inicio/inicio_paciente_view.dart';
 import 'ruta_app.dart';
 
-ShellRoute crearRutasAdmin(NovedadesViewModel novedades) => ShellRoute(
+/// [sesion] es la sesión iniciada del app (CU 1.1): las pantallas que llaman
+/// al backend la usan como fuente del JWT. Puede ser `null` en tests.
+ShellRoute crearRutasAdmin(
+  NovedadesViewModel novedades, {
+  SesionActual? sesion,
+}) => ShellRoute(
   pageBuilder: (context, state, child) => NoTransitionPage<void>(
     key: state.pageKey,
     child: AdminShell(
@@ -47,25 +53,30 @@ ShellRoute crearRutasAdmin(NovedadesViewModel novedades) => ShellRoute(
         name: seccion.ruta.name,
         pageBuilder: (context, state) => NoTransitionPage<void>(
           key: state.pageKey,
-          child: _vistaAdmin(seccion, novedades),
+          child: _vistaAdmin(seccion, novedades, sesion),
         ),
       ),
   ],
 );
 
-Widget _vistaAdmin(SeccionAdmin seccion, NovedadesViewModel novedades) =>
-    switch (seccion) {
-      SeccionAdmin.inicio => const InicioAdminView(),
-      SeccionAdmin.altaConsultorios => const AltaConsultoriosView(),
-      SeccionAdmin.altaEspecialidades => const AltaEspecialidadesView(),
-      SeccionAdmin.altaPacientes => const AltaPacientesView(),
-      SeccionAdmin.altaUsuarios => const AltaUsuariosView(),
-      SeccionAdmin.listadoEspecialidades => const ListadoEspecialidadesView(),
-      SeccionAdmin.listadoUsuarios => const ListadoUsuariosView(),
-      SeccionAdmin.listadoConsultorios => const ListadoConsultoriosView(),
-      SeccionAdmin.perfil => const PerfilView(),
-      SeccionAdmin.novedades => NovedadesAdminView(modelo: novedades),
-    };
+Widget _vistaAdmin(
+  SeccionAdmin seccion,
+  NovedadesViewModel novedades,
+  SesionActual? sesion,
+) => switch (seccion) {
+  SeccionAdmin.inicio => const InicioAdminView(),
+  SeccionAdmin.altaConsultorios => AltaConsultoriosView(sesion: sesion),
+  SeccionAdmin.altaEspecialidades => AltaEspecialidadesView(sesion: sesion),
+  SeccionAdmin.altaPacientes => AltaPacientesView(sesion: sesion),
+  SeccionAdmin.altaUsuarios => AltaUsuariosView(sesion: sesion),
+  SeccionAdmin.listadoEspecialidades => ListadoEspecialidadesView(
+    sesion: sesion,
+  ),
+  SeccionAdmin.listadoUsuarios => const ListadoUsuariosView(),
+  SeccionAdmin.listadoConsultorios => const ListadoConsultoriosView(),
+  SeccionAdmin.perfil => const PerfilView(),
+  SeccionAdmin.novedades => NovedadesAdminView(modelo: novedades),
+};
 
 ShellRoute crearRutasPaciente(NovedadesViewModel novedades) => ShellRoute(
   builder: (context, state, child) => Scaffold(
@@ -93,7 +104,10 @@ ShellRoute crearRutasPaciente(NovedadesViewModel novedades) => ShellRoute(
   ],
 );
 
-ShellRoute crearRutasFuncionario(NovedadesViewModel novedades) => ShellRoute(
+/// [sesion] es la sesión iniciada del app (CU 1.1, single instancia en
+/// memoria): alta de turno y emitir orden la usan como fuente del JWT. Puede
+/// ser `null` en tests.
+ShellRoute crearRutasFuncionario(NovedadesViewModel novedades, SesionActual? sesion) => ShellRoute(
   builder: (context, state, child) => Scaffold(
     appBar: NavbarFuncionario(
       seccionActual: SeccionFuncionario.values.firstWhere(
@@ -112,8 +126,11 @@ ShellRoute crearRutasFuncionario(NovedadesViewModel novedades) => ShellRoute(
         name: seccion.ruta.name,
         builder: (context, state) => switch (seccion) {
           SeccionFuncionario.inicio => const InicioFuncionarioView(),
-          SeccionFuncionario.altaTurno => const AltaTurnoView(),
-          SeccionFuncionario.emitirOrden => const EmitirOrdenView(),
+
+          SeccionFuncionario.altaTurno => AltaTurnoView(sesion: sesion),
+
+          SeccionFuncionario.emitirOrden => EmitirOrdenView(sesion: sesion),
+
           SeccionFuncionario.novedades => NovedadesFuncionarioView(
             modelo: novedades,
           ),

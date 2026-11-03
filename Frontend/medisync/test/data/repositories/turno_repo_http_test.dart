@@ -62,7 +62,13 @@ final turnoJson = <String, Object?>{
   'consultorioId': 2,
   'capacidadMaxima': 12,
   'estado': 'HABILITADO',
+  'horasDisponibles': ['09:00:00'],
 };
+
+// Mismo TurnoDTO pero SIN `horasDisponibles` (backend previo al CU 4.1): el
+// parseo debe tolerar la clave ausente.
+final turnoJsonSinHoras = Map<String, Object?>.from(turnoJson)
+  ..remove('horasDisponibles');
 
 final previewJson = <String, Object?>{
   'turno': turnoJson,
@@ -149,7 +155,6 @@ void main() {
         medicoId: 17,
         especialidadId: 4,
         consultorioId: 2,
-        capacidadMaxima: 12,
       );
 
       expect(capturada.method, 'POST');
@@ -163,12 +168,54 @@ void main() {
           'medicoId': 17,
           'especialidadId': 4,
           'consultorioId': 2,
-          'capacidadMaxima': 12,
         },
-        reason: 'AltaTurnoRequest no trae ni id ni estado.',
+        reason: 'AltaTurnoRequest no trae ni id ni estado ni capacidadMaxima '
+            '(D-1: el cupo lo calcula el server).',
+      );
+      expect(
+        (jsonDecode(capturada.body) as Map<String, Object?>),
+        isNot(contains('capacidadMaxima')),
+        reason: 'D-1: el cliente no persiste el cupo en el alta.',
       );
       expect(turno.id, 51);
       expect(turno.estado, EstadoTurno.HABILITADO);
+    });
+
+    test('el 201 con horasDisponibles las parsea; sin la clave tolera y deja vacía',
+        () async {
+      final repoConHoras = TurnoRepoHttp(clienteCon(
+        MockClient((p) async => respuesta(201, turnoJson)),
+      ));
+      final repoSinHoras = TurnoRepoHttp(clienteCon(
+        MockClient((p) async => respuesta(201, turnoJsonSinHoras)),
+      ));
+
+      final conHoras = await repoConHoras.crearTurno(
+        diaSemana: DiaSemana.LUNES,
+        horaInicio: '09:00:00',
+        horaFin: '12:00:00',
+        medicoId: 17,
+        especialidadId: 4,
+        consultorioId: 2,
+      );
+      final sinHoras = await repoSinHoras.crearTurno(
+        diaSemana: DiaSemana.LUNES,
+        horaInicio: '09:00:00',
+        horaFin: '12:00:00',
+        medicoId: 17,
+        especialidadId: 4,
+        consultorioId: 2,
+      );
+
+      expect(conHoras.horasDisponibles, ['09:00:00']);
+      expect(conHoras.horasDisponiblesCortas, ['09:00']);
+      expect(
+        sinHoras.horasDisponibles,
+        isEmpty,
+        reason: 'respuesta del backend sin horasDisponibles no debe romper '
+            'el parseo (tolerante)',
+      );
+      expect(sinHoras.horasDisponiblesCortas, isEmpty);
     });
   });
 
@@ -323,7 +370,6 @@ void main() {
           medicoId: 17,
           especialidadId: 4,
           consultorioId: 2,
-          capacidadMaxima: 12,
         ),
         ErrorDatosInvalidos,
       );
@@ -349,7 +395,6 @@ void main() {
           medicoId: 17,
           especialidadId: 4,
           consultorioId: 2,
-          capacidadMaxima: 12,
         ),
         ErrorConflicto,
       );

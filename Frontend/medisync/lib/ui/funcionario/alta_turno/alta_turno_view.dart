@@ -1,12 +1,11 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 
 import '../../../data/repositories/turno_repo.dart';
 import '../../../data/repositories/turno_repo_http.dart';
 import '../../../data/services/api_client.dart';
-import '../../../data/services/token_provider.dart';
+import '../../../data/services/sesion_actual.dart';
 import '../../../domain/models/turno.dart';
 import '../../componentes/banner_mensaje.dart';
 import '../../componentes/boton_principal.dart';
@@ -20,12 +19,18 @@ import 'alta_turno_view_model.dart';
 ///
 /// La vista NO hace HTTP: instancia el ViewModel con un [TurnoRepo] (por
 /// defecto el HTTP sobre [ApiClient]) y reacciona a sus notificaciones.
+/// El token del `ApiClient` sale de la [sesion] del app (CU 1.1) vía
+/// [TokenProviderSesion]; sin sesión, el `ApiClient` lanza `ErrorSesion`.
 /// En los tests el repo entra por [repositorio] — método constructor del
 /// `ApiClient` con su `TokenProvider` (ver `token_provider.dart`).
 class AltaTurnoView extends StatefulWidget {
-  const AltaTurnoView({super.key, this.repositorio});
+  const AltaTurnoView({super.key, this.repositorio, this.sesion});
 
   final TurnoRepo? repositorio;
+
+  /// Sesión iniciada del app (single instancia en memoria, CU 1.1);
+  /// `null` en tests sin sesión → el `ApiClient` lanza `ErrorSesion`.
+  final SesionActual? sesion;
 
   @override
   State<AltaTurnoView> createState() => _AltaTurnoViewState();
@@ -46,24 +51,18 @@ class _AltaTurnoViewState extends State<AltaTurnoView> {
   static const _etiquetaHoraFin = 'Hora de fin';
   static const _etiquetaMedico = 'Médico';
   static const _etiquetaConsultorio = 'Consultorio';
-  static const _etiquetaCapacidad = 'Cantidad máxima de números';
   static const _placeholderDia = 'Seleccionar día';
   static const _placeholderEspecialidad = 'Seleccionar especialidad';
   static const _placeholderMedico = 'Seleccionar médico';
   static const _placeholderConsultorio = 'Seleccionar consultorio';
   static const _placeholderMedicoSinEspecialidad =
       'Selecciona una especialidad primero';
-  static const _placeholderCapacidad = 'Ej.: 12';
-  static const _ayudaCapacidad =
-      'Cantidad de pacientes que podrán reservar por jornada.';
   static const _ayudaMedicoVacio = 'No hay médicos registrados para esta especialidad.';
   static const _mensajeDia = 'Selecciona el día';
   static const _mensajeEspecialidad = 'Selecciona la especialidad';
   static const _mensajeHora = 'Selecciona la hora';
   static const _mensajeMedico = 'Selecciona el médico';
   static const _mensajeConsultorio = 'Selecciona el consultorio';
-  static const _mensajeCapacidad = 'Ingresa la cantidad de números';
-  static const _mensajeCapacidadRango = 'Entre 1 y 100';
   static const _botonLimpiar = 'Limpiar';
   static const _botonAlta = 'Dar de alta turno';
   static const _botonReintentar = 'Reintentar';
@@ -76,15 +75,11 @@ class _AltaTurnoViewState extends State<AltaTurnoView> {
   static const _resumenConsultorio = 'Consultorio';
   static const _resumenNumeros = 'Números disponibles';
 
-  static const _capacidadMinima = 1;
-  static const _capacidadMaxima = 100;
-
   late final AltaTurnoViewModel _modelo;
 
   final _formKey = GlobalKey<FormState>();
   final _controlHoraInicio = TextEditingController();
   final _controlHoraFin = TextEditingController();
-  final _controlCapacidad = TextEditingController();
 
   // Estado interno de los selects (semántica `FormField`): el valor se lee
   // y se limpia con sus claves; la vista no duplica la selección.
@@ -100,9 +95,11 @@ class _AltaTurnoViewState extends State<AltaTurnoView> {
       widget.repositorio ??
           TurnoRepoHttp(
             ApiClient(
-              // STUB session — el módulo de sesión todavía no existe (ver
-              // token_provider.dart); misma construcción que en los tests.
-              tokenProvider: const TokenProviderFijo('jwt-de-prueba'),
+              // Sin sesión inyectada (tests aislados) se usa una vacía: sin
+              // tokens de prueba, igual que las fábricas de los demás repos.
+              tokenProvider: TokenProviderSesion(
+                widget.sesion ?? SesionActual(),
+              ),
             ),
           ),
     );
@@ -115,7 +112,6 @@ class _AltaTurnoViewState extends State<AltaTurnoView> {
   void dispose() {
     _controlHoraInicio.dispose();
     _controlHoraFin.dispose();
-    _controlCapacidad.dispose();
     _modelo.dispose();
     super.dispose();
   }
@@ -256,6 +252,7 @@ class _AltaTurnoViewState extends State<AltaTurnoView> {
               ],
             ),
             const SizedBox(height: AppTheme.espacioMd),
+            _lineaNumeros(),
             Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -277,29 +274,6 @@ class _AltaTurnoViewState extends State<AltaTurnoView> {
                         valor == null ? _mensajeConsultorio : null,
                   ),
                 ),
-              ],
-            ),
-            const SizedBox(height: AppTheme.espacioMd),
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Expanded(
-                  child: TextFormField(
-                    key: const Key('campo-capacidad'),
-                    controller: _controlCapacidad,
-                    keyboardType: TextInputType.number,
-                    inputFormatters: [
-                      FilteringTextInputFormatter.digitsOnly,
-                    ],
-                    decoration: const InputDecoration(
-                      labelText: _etiquetaCapacidad,
-                      hintText: _placeholderCapacidad,
-                      helperText: _ayudaCapacidad,
-                    ),
-                    validator: _validarCapacidad,
-                  ),
-                ),
-                const Expanded(child: SizedBox.shrink()),
               ],
             ),
             const SizedBox(height: AppTheme.espacioXl),
@@ -371,13 +345,23 @@ class _AltaTurnoViewState extends State<AltaTurnoView> {
     );
   }
 
-  String? _validarCapacidad(String? valor) {
-    final numero = int.tryParse(valor ?? '');
-    if (numero == null) return _mensajeCapacidad;
-    if (numero < _capacidadMinima || numero > _capacidadMaxima) {
-      return _mensajeCapacidadRango;
-    }
-    return null;
+  /// Línea informativa de solo lectura con el cupo automático calculado por
+  /// el ViewModel (`numerosCalculados`, 1 número cada 30 minutos). Sólo es
+  /// ayuda visual: NO es campo, NO valida, NO bloquea el envío; los tests
+  /// la localizan por key, no por texto.
+  Widget _lineaNumeros() {
+    final numeros = _modelo.numerosCalculados;
+    final texto = numeros == null
+        ? '${TextosAltaTurno.textoNumeros}'
+            '${TextosAltaTurno.textoNumerosPendiente}'
+        : '${TextosAltaTurno.textoNumeros}$numeros '
+            '${TextosAltaTurno.textoNumerosDetalle}';
+
+    return Padding(
+      key: const Key('texto-numeros'),
+      padding: const EdgeInsets.only(bottom: AppTheme.espacioMd),
+      child: Text(texto, style: AppTheme.textoAyudaCampo),
+    );
   }
 
   /// `showTimePicker` nativo (mock-up: pickers de Material; sin paquetes
@@ -413,7 +397,6 @@ class _AltaTurnoViewState extends State<AltaTurnoView> {
       consultorioId: _claveConsultorio.currentState?.value,
       horaInicio: _modelo.horaInicio,
       horaFin: _modelo.horaFin,
-      capacidadMaxima: int.tryParse(_controlCapacidad.text),
     );
     if (_modelo.exito != null) {
       // Éxito (201): formulario limpio para el próximo alta (mock-up:
@@ -437,7 +420,6 @@ class _AltaTurnoViewState extends State<AltaTurnoView> {
       _claveConsultorio.currentState?.reset();
       _controlHoraInicio.clear();
       _controlHoraFin.clear();
-      _controlCapacidad.clear();
     });
   }
 

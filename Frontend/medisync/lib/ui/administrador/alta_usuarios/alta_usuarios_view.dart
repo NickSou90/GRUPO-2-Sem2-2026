@@ -5,6 +5,7 @@ import '../../../data/repositories/csv_import_repo.dart';
 import '../../../data/repositories/especialidad_repo.dart';
 import '../../../data/repositories/usuario_repo.dart';
 import '../../../data/services/api_error.dart';
+import '../../../data/services/sesion_actual.dart';
 import '../../../domain/models/catalogos.dart';
 import '../../../routing/ruta_app.dart';
 import '../../componentes/banner_mensaje.dart';
@@ -21,11 +22,13 @@ class AltaUsuariosView extends StatefulWidget {
     this.repositorioCsv,
     this.repositorio,
     this.repositorioEspecialidades,
+    this.sesion,
   });
 
   final CsvImportRepository? repositorioCsv;
   final UsuarioRepository? repositorio;
   final EspecialidadRepository? repositorioEspecialidades;
+  final SesionActual? sesion;
 
   @override
   State<AltaUsuariosView> createState() => _AltaUsuariosViewState();
@@ -40,12 +43,12 @@ class _AltaUsuariosViewState extends State<AltaUsuariosView> {
   final _csvFormKey = GlobalKey<FormularioCargaMasivaState>();
 
   late final CsvImportRepository _repositorioCsv =
-      widget.repositorioCsv ?? crearCsvImportRepository();
+      widget.repositorioCsv ?? crearCsvImportRepository(sesion: widget.sesion);
   late final UsuarioRepository _repositorio =
-      widget.repositorio ?? crearUsuarioRepository();
+      widget.repositorio ?? crearUsuarioRepository(sesion: widget.sesion);
   late final EspecialidadRepository _repositorioEspecialidades =
-      widget.repositorioEspecialidades ?? crearEspecialidadRepository();
-
+      widget.repositorioEspecialidades ??
+      crearEspecialidadRepository(sesion: widget.sesion);
   _MetodoRegistroU _metodo = _MetodoRegistroU.individual;
   Perfil _perfilSeleccionado = Perfil.medico;
   List<Especialidad> _especialidades = [];
@@ -137,7 +140,7 @@ class _AltaUsuariosViewState extends State<AltaUsuariosView> {
           _banner = (
             TipoBanner.exito,
             'Usuario "${nuevoUsuario.nombre} ${nuevoUsuario.apellido}" '
-            '(${nuevoUsuario.perfil.texto}) registrado con éxito.',
+                '(${nuevoUsuario.perfil.texto}) registrado con éxito.',
           );
         });
         ScaffoldMessenger.of(context).showSnackBar(
@@ -661,8 +664,8 @@ class _AltaUsuariosViewState extends State<AltaUsuariosView> {
         _guardando
             ? 'Guardando...'
             : (_metodo == _MetodoRegistroU.individual
-                ? 'Confirmar alta'
-                : 'Importar CSV'),
+                  ? 'Confirmar alta'
+                  : 'Importar CSV'),
         style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
       ),
       style: FilledButton.styleFrom(
