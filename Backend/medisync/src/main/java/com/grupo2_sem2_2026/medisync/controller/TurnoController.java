@@ -14,6 +14,7 @@ import com.grupo2_sem2_2026.medisync.exception.AccesoNoAutorizadoException;
 import com.grupo2_sem2_2026.medisync.exception.DatosInvalidosException;
 import com.grupo2_sem2_2026.medisync.exception.SolapamientoTurnoException;
 import com.grupo2_sem2_2026.medisync.exception.TurnoInexistenteException;
+import com.grupo2_sem2_2026.medisync.exception.TurnoNoSuspendidoException;
 import com.grupo2_sem2_2026.medisync.model.TipoSuspension;
 import com.grupo2_sem2_2026.medisync.service.TurnoService;
 import org.springframework.data.domain.Page;
@@ -141,7 +142,7 @@ public class TurnoController {
     public TurnoDTO habilitarTurno(
             @AuthenticationPrincipal SesionDTO sesion,
             @PathVariable Long id,
-            @RequestBody ModificacionTurnoRequest cambios
+            @RequestBody(required = false) ModificacionTurnoRequest cambios
     ) {
         return turnoService.habilitarTurno(sesion, id, cambios);
     }
@@ -159,6 +160,11 @@ public class TurnoController {
     @ExceptionHandler(SolapamientoTurnoException.class)
     public ResponseEntity<ProblemDetail> turnoSolapado(SolapamientoTurnoException exception) {
         return problema(HttpStatus.CONFLICT, "Solapamiento de turno", exception.getMessage());
+    }
+
+    @ExceptionHandler(TurnoNoSuspendidoException.class)
+    public ResponseEntity<ProblemDetail> turnoNoSuspendido(TurnoNoSuspendidoException exception) {
+        return problema(HttpStatus.CONFLICT, "Turno no suspendido", exception.getMessage());
     }
 
     @ExceptionHandler(AccesoNoAutorizadoException.class)
