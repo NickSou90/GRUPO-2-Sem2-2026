@@ -16,7 +16,10 @@ class SesionRepoHttp implements SesionRepo {
   final ApiClient _api;
 
   @override
-  Future<Sesion> iniciarSesion({required String correo, required String clave}) async {
+  Future<Sesion> iniciarSesion({
+    required String correo,
+    required String clave,
+  }) async {
     try {
       final respuesta = await _api.post(
         '/api/auth/login',
@@ -26,9 +29,16 @@ class SesionRepoHttp implements SesionRepo {
       return Sesion.desdeJson(respuesta);
     } on ArgumentError {
       // SesionDTO malformado / perfil desconocido: la UI no lo ve tal cual.
-      throw const ErrorServidor('La respuesta del servidor no es una sesión válida.');
+      throw const ErrorServidor(
+        'La respuesta del servidor no es una sesión válida.',
+      );
     }
     // Lo demás (401/403/400/409/5xx/transporte) sube tal cual como `ApiError`:
     // el ViewModel pega su `mensajeDeBackend` al banner (§6.5, §8.3).
+  }
+
+  @override
+  Future<void> cerrarSesion() async {
+    await _api.post('/api/auth/logout');
   }
 }

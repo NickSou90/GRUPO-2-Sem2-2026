@@ -30,8 +30,8 @@ A la derecha aparecen el nombre y el botón «Cerrar sesión».
 
 Por ahora el nombre es `admin`. En `navegacion/admin_shell.dart`, el comentario
 TODO junto a `nombreUsuario` señala dónde colocar el nombre obtenido del usuario.
-El cierre vuelve al inicio público; cuando exista autenticación real, se debe
-cerrar esa sesión en el callback `onCerrarSesion` antes de navegar.
+«Cerrar sesión» revoca la sesión mediante `POST /api/auth/logout`, limpia el
+estado local y vuelve al inicio público.
 
 | Pantalla | Path |
 | --- | --- |

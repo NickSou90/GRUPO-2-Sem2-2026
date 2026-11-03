@@ -7,12 +7,12 @@ class AccionesUsuario extends StatelessWidget {
     super.key,
     required this.nombre,
     this.onVerPerfil,
-    this.onVolver,
+    this.onCerrarSesion,
   });
 
   final String nombre;
   final VoidCallback? onVerPerfil;
-  final VoidCallback? onVolver;
+  final VoidCallback? onCerrarSesion;
 
   @override
   Widget build(BuildContext context) => Row(
@@ -30,8 +30,8 @@ class AccionesUsuario extends StatelessWidget {
         ),
       ),
       IconButton(
-        tooltip: 'Volver al inicio público',
-        onPressed: onVolver,
+        tooltip: 'Cerrar sesión',
+        onPressed: onCerrarSesion,
         icon: const Icon(Icons.logout),
       ),
     ],

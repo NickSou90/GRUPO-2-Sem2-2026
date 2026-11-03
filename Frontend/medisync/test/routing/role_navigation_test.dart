@@ -84,7 +84,7 @@ void main() {
           findsOneWidget,
         );
         expect(find.byType(TextField), findsNothing);
-        await tester.tap(find.byTooltip('Volver al inicio público'));
+        await tester.tap(find.byTooltip('Cerrar sesión'));
         await tester.pumpAndSettle();
         expect(router.routeInformationProvider.value.uri.path, '/');
         expect(tester.takeException(), isNull);
