@@ -1,16 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:medisync/data/repositories/especialidad_repo.dart';
-import 'package:medisync/domain/models/agenda.dart';
 import 'package:medisync/domain/models/catalogos.dart';
 import 'package:medisync/routing/app_router.dart';
 import 'package:medisync/routing/ruta_app.dart';
-import 'package:medisync/ui/compartidas/novedades/novedades_view_model.dart';
 import 'package:medisync/ui/estilos/app_theme.dart';
 import 'package:medisync/ui/administrador/listado_consultorios/listado_consultorios_view.dart';
 import 'package:medisync/ui/administrador/listado_especialidades/listado_especialidades_view.dart';
 import 'package:medisync/ui/administrador/listado_usuarios/listado_usuarios_view.dart';
-import 'package:medisync/ui/medico/turnos/listado_turnos_view.dart';
 
 class _EspecialidadRepositoryFake implements EspecialidadRepository {
   final cambios = <({int id, bool requierePase})>[];
@@ -162,71 +159,6 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('Solo los turnos habilitados del médico muestran sus reservas', (
-    tester,
-  ) async {
-    await tester.pumpWidget(
-      MaterialApp(
-        theme: AppTheme.claro,
-        home: Scaffold(
-          body: ListadoTurnosView(
-            medicoId: 1,
-            turnos: const [
-              TurnoSemanal(
-                id: 10,
-                medicoId: 1,
-                diaSemana: 'LUNES',
-                horaInicio: '09:00',
-                horaFin: '10:00',
-                estado: EstadoTurno.habilitado,
-              ),
-              TurnoSemanal(
-                id: 11,
-                medicoId: 1,
-                diaSemana: 'MARTES',
-                horaInicio: '09:00',
-                horaFin: '10:00',
-                estado: EstadoTurno.habilitado,
-              ),
-              TurnoSemanal(
-                id: 12,
-                medicoId: 2,
-                diaSemana: 'MIÉRCOLES',
-                horaInicio: '09:00',
-                horaFin: '10:00',
-                estado: EstadoTurno.habilitado,
-              ),
-              TurnoSemanal(
-                id: 13,
-                medicoId: 1,
-                diaSemana: 'JUEVES',
-                horaInicio: '09:00',
-                horaFin: '10:00',
-                estado: EstadoTurno.suspendidoTemporal,
-              ),
-            ],
-            reservas: [
-              ReservaOrden(
-                turnoId: 10,
-                fecha: DateTime(2026, 10, 20),
-                numero: 2,
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-    expect(find.byType(ExpansionTile), findsNWidgets(2));
-    expect(find.text('Reserva 2'), findsNothing);
-    await tester.tap(find.text('LUNES · 09:00–10:00'));
-    await tester.pumpAndSettle();
-    expect(find.text('Reserva 2'), findsOneWidget);
-    await tester.tap(find.text('MARTES · 09:00–10:00'));
-    await tester.pumpAndSettle();
-    expect(find.text('Este turno no tiene reservas.'), findsOneWidget);
-    expect(tester.takeException(), isNull);
-  });
-
   for (final ruta in [
     RutaApp.adminAltaPacientes,
     RutaApp.adminAltaUsuarios,
@@ -267,86 +199,5 @@ void main() {
       expect(find.byType(FilledButton), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
-  }
-
-  for (final ancho in [320.0, 1280.0]) {
-    testWidgets(
-      'Crear, editar y eliminar novedades se refleja en todos los roles en $ancho',
-      (tester) async {
-        await tester.binding.setSurfaceSize(Size(ancho, 900));
-        addTearDown(() => tester.binding.setSurfaceSize(null));
-        final modelo = NovedadesViewModel();
-        addTearDown(modelo.dispose);
-        final router = crearAppRouter(
-          ubicacionInicial: RutaApp.funcionarioNovedades.path,
-          novedades: modelo,
-        );
-        addTearDown(router.dispose);
-        await tester.pumpWidget(
-          MaterialApp.router(theme: AppTheme.claro, routerConfig: router),
-        );
-        await tester.pumpAndSettle();
-        expect(modelo.novedades, isEmpty);
-        await tester.tap(find.text('Crear novedad'));
-        await tester.pumpAndSettle();
-        await tester.tap(find.text('Guardar en memoria'));
-        await tester.pumpAndSettle();
-        expect(find.text('Completá este campo.'), findsNWidgets(2));
-        await tester.enterText(
-          find.byType(TextFormField).at(0),
-          'Título ingresado',
-        );
-        await tester.enterText(
-          find.byType(TextFormField).at(1),
-          'Texto ingresado',
-        );
-        await tester.tap(find.text('Guardar en memoria'));
-        await tester.pumpAndSettle();
-        expect(modelo.novedades, hasLength(1));
-
-        for (final ruta in [
-          RutaApp.adminNovedades,
-          RutaApp.paciente,
-          RutaApp.medicoNovedades,
-          RutaApp.inicio,
-        ]) {
-          router.goNamed(ruta.name);
-          await tester.pumpAndSettle();
-          await tester.ensureVisible(find.text('Título ingresado'));
-          expect(find.text('Texto ingresado'), findsOneWidget);
-          expect(find.text('Editar'), findsNothing);
-          expect(find.text('Eliminar'), findsNothing);
-        }
-
-        router.goNamed(RutaApp.funcionarioNovedades.name);
-        await tester.pumpAndSettle();
-        await tester.tap(find.text('Editar'));
-        await tester.pumpAndSettle();
-        await tester.enterText(
-          find.byType(TextFormField).at(0),
-          'Título editado',
-        );
-        await tester.tap(find.text('Guardar en memoria'));
-        await tester.pumpAndSettle();
-        expect(find.text('Título ingresado'), findsNothing);
-        expect(find.text('Título editado'), findsOneWidget);
-        router.goNamed(RutaApp.paciente.name);
-        await tester.pumpAndSettle();
-        expect(find.text('Título editado'), findsOneWidget);
-        router.goNamed(RutaApp.funcionarioNovedades.name);
-        await tester.pumpAndSettle();
-        await tester.tap(find.text('Eliminar'));
-        await tester.pumpAndSettle();
-        expect(modelo.novedades, isEmpty);
-        router.goNamed(RutaApp.adminNovedades.name);
-        await tester.pumpAndSettle();
-        expect(
-          find.text('No hay novedades institucionales disponibles.'),
-          findsOneWidget,
-        );
-        expect(find.text('Título editado'), findsNothing);
-        expect(tester.takeException(), isNull);
-      },
-    );
   }
 }

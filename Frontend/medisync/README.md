@@ -30,6 +30,21 @@ bordes, anchos y los estilos de botones, formularios y tarjetas. Los colores
 iniciales provienen de `src/styles.css` del mockup. `app.dart` aplica el tema
 a toda la aplicación; las pantallas usan `Theme.of(context)`.
 
+## Mis turnos del médico
+
+La sección consulta `GET /api/turnos/mios` con la sesión activa y permite filtrar
+por `minimoReservas` y `maximoReservas`. El backend devuelve `cantidadReservas`
+junto con cada turno. También consulta `GET /api/especialidades` y filtra el
+listado localmente por nombre, mostrando si cada especialidad requiere pase
+previo.
+
+## Cartelera institucional
+
+Las novedades se muestran públicamente desde `GET /api/anuncios`, incluso antes
+de iniciar sesión. Solo el funcionario autenticado publica en `POST
+/api/anuncios` como `multipart/form-data`, con título, texto opcional y hasta
+cinco imágenes JPG, PNG o WEBP (5 MB por imagen).
+
 En `ui/componentes/` están:
 
 - `BarraNavegacion`: recibe opciones y callbacks; muestra enlaces en ventanas
