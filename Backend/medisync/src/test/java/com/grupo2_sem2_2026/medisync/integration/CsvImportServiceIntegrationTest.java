@@ -74,7 +74,7 @@ class CsvImportServiceIntegrationTest {
                 .mapToObj(i -> String.format("%08d", Math.floorMod(sufijo.hashCode() + i, 100_000_000)))
                 .toList();
         List<String> emails = IntStream.range(0, 3)
-                .mapToObj(i -> sufijo + "-" + i + "@example.invalid")
+                .mapToObj(i -> "delivered+" + sufijo + "-" + i + "@resend.dev")
                 .toList();
         int numeroConsultorioBase = 100_000 + Math.floorMod(sufijo.hashCode(), 1_000_000);
         int pisoBase = 900 + Math.floorMod(sufijo.hashCode(), 100);

@@ -238,7 +238,7 @@ class TurnoRepositoryIntegrationTest {
         usuario.setDni(Math.floorMod(identificador.hashCode(), 2_000_000_000));
         usuario.setNombre("Prueba");
         usuario.setApellido("Integracion");
-        usuario.setCorreo(identificador + "@example.invalid");
+        usuario.setCorreo("delivered+" + identificador + "@resend.dev");
         usuario.setActivo(true);
         usuarioRepository.saveAndFlush(usuario);
         return usuario;

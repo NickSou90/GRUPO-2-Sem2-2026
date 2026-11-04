@@ -346,7 +346,7 @@ class RequerimientosAdminIntegrationTest {
         u.setNombre(nombre);
         u.setApellido(apellido.length() > 40 ? apellido.substring(0, 40) : apellido);
         u.setGenero(genero);
-        u.setCorreo(id + "@example.invalid");
+        u.setCorreo("delivered+" + id + "@resend.dev");
         u.setActivo(true);
         return usuarioRepository.saveAndFlush(u);
     }

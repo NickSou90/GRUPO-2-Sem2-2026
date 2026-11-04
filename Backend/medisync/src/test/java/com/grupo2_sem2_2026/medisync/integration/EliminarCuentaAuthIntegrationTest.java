@@ -38,7 +38,7 @@ class EliminarCuentaAuthIntegrationTest {
     @Test
     void eliminaLaCuentaDeAuthYEsIdempotente() {
         RestClient cliente = RestClient.create();
-        String email = "qa.tmp." + UUID.randomUUID().toString().substring(0, 8) + "@example.com";
+        String email = "delivered+qa.tmp." + UUID.randomUUID().toString().substring(0, 8) + "@resend.dev";
         Map<?, ?> creada = cliente.post().uri(url + "/auth/v1/admin/users")
                 .header("apikey", claveServicio).header("Authorization", "Bearer " + claveServicio)
                 .header("Content-Type", "application/json")
