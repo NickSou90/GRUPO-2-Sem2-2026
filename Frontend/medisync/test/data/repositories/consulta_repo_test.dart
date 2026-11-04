@@ -5,6 +5,8 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:medisync/data/repositories/consulta_repo.dart';
 import 'package:medisync/data/services/api_client.dart';
+import 'package:medisync/data/services/api_error.dart';
+import 'package:medisync/data/services/sesion_actual.dart';
 import 'package:medisync/data/services/token_provider.dart';
 
 void main() {
@@ -104,5 +106,52 @@ void main() {
     expect(consulta.id, 11);
     expect(consulta.otrosDatos, isNull);
   });
+
+// ---------------------------------------------------------------------------
+// Fábrica única `crearConsultaRepository`: punto de swap a TokenProviderSesion
+// (mismo plan/§2 que `crearReservaRepo` — el TIPO interno del TokenProvider no
+// es observable, así que la sesión se aserta por COMPORTAMIENTO observable).
+// ---------------------------------------------------------------------------
+group('crearConsultaRepository · el punto de swap (CU 5.1)', () {
+  test('devuelve ConsultaRepositoryHttp (composición única ApiClient + '
+      'TokenProvider; sin tokens define-driven)', () {
+    expect(crearConsultaRepository(sesion: null), isA<ConsultaRepositoryHttp>());
+  });
+
+  test('sin sesion (null) → registrarConsulta lanza ErrorSesion al primer uso '
+      '(guard del ApiClient ANTES de la red; nada de tokens falsos)', () async {
+    final repo = crearConsultaRepository(sesion: null);
+
+    expect(
+      repo.registrarConsulta(
+        cedulaPaciente: '49876543',
+        idReserva: 1,
+        motivoConsulta: 'Fiebre',
+        diagnostico: 'Gripe',
+        tratamientoIndicado: 'Antitérmicos',
+        instruccionesSeguimiento: 'Reconsultar',
+      ),
+      throwsA(isA<ErrorSesion>()),
+    );
+  });
+
+  test('sesion poblada pero vacía en memoria → ErrorSesion igual (el JWT '
+      'llega cuando el login guarda la sesión; test de regresión del '
+      'TokenProviderFijo: «API_AUTH_TOKEN» NO vuelve a colarse)', () async {
+    final repo = crearConsultaRepository(sesion: SesionActual());
+
+    expect(
+      repo.registrarConsulta(
+        cedulaPaciente: '49876543',
+        idReserva: 1,
+        motivoConsulta: 'Fiebre',
+        diagnostico: 'Gripe',
+        tratamientoIndicado: 'Antitérmicos',
+        instruccionesSeguimiento: 'Reconsultar',
+      ),
+      throwsA(isA<ErrorSesion>()),
+    );
+  });
+});
 }
 
