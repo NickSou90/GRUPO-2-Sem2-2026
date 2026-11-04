@@ -15,8 +15,10 @@ public final class EsquemasImportacionCsv {
             new EsquemaCsv("paciente", List.of("cedula", "nombre", "apellido", "email"));
     public static final EsquemaCsv CONSULTORIOS =
             new EsquemaCsv("consultorio", List.of("numero", "piso"));
+    public static final EsquemaCsv USUARIOS =
+            new EsquemaCsv("usuario", List.of("perfil", "cedula", "nombre", "apellido", "email", "especialidad"));
     public static final List<EsquemaCsv> FORMATOS =
-            List.of(ESPECIALIDADES, PACIENTES, CONSULTORIOS);
+            List.of(ESPECIALIDADES, PACIENTES, CONSULTORIOS, USUARIOS);
 
     private EsquemasImportacionCsv() {
     }

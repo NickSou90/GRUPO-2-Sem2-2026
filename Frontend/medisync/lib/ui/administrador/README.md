@@ -1,20 +1,37 @@
 # Navegación de administrador
 
 Administrador comparte un `Scaffold` y una `NavbarAdmin` mediante `ShellRoute`.
-Cada pantalla de contenido es un `StatelessWidget` sin barra ni `Scaffold`
-propios. El inicio muestra los siete módulos de la referencia como tarjetas.
-Las pantallas de módulo muestran por ahora su título, descripción y el mensaje
+Las pantallas de contenido no tienen barra ni `Scaffold` propios. El inicio
+muestra los módulos disponibles como tarjetas.
+El listado de especialidades carga el catálogo del backend, permite buscar y
+filtrar por requisito de pase previo, ordenar por nombre o requisito de pase en
+sentido ascendente o descendente, y guarda cada cambio con confirmación.
+El listado de consultorios carga el catálogo paginado del backend con el token
+de sesión y permite filtrar por piso, ID y número, además de ordenar por esos
+campos en sentido ascendente o descendente.
+El listado de usuarios carga el catálogo paginado del backend con el token de
+sesión, permite combinar filtros por género, nombre, cédula y tipo de usuario,
+y ordena por apellido, nombre, cédula, género o tipo en ambos sentidos.
+Desde cada tarjeta se puede solicitar la baja con confirmación. Se conserva la
+regla RN-09 del backend: si existe historial se desactiva la cuenta; sin
+historial, el backend elimina físicamente el registro y sus datos asociados.
+La sección Estadísticas muestra la cantidad de reservas no canceladas por mes.
+Permite consultar un mes puntual o un período de meses, incluso entre años;
+el backend expone actualmente esta estadística mensual (con cero para meses
+sin reservas).
+Las demás pantallas aún pueden mostrar su título, descripción y el mensaje
 «Pantalla en construcción».
 
-La barra alinea las opciones a la izquierda junto a mediSync: Inicio, Altas,
-Especialidades, Usuarios y Novedades. Altas despliega Pacientes, Usuarios,
-Especialidades y Consultorios. El grupo y la opción activa se marcan según la URL.
+La barra alinea las opciones junto a mediSync: Inicio, Altas, Especialidades,
+Usuarios, Consultorios, Estadísticas y Novedades. Altas despliega Pacientes,
+Usuarios, Especialidades y Consultorios. El grupo y la opción activa se marcan
+según la URL. En anchos menores, las opciones se agrupan en el menú compacto.
 A la derecha aparecen el nombre y el botón «Cerrar sesión».
 
 Por ahora el nombre es `admin`. En `navegacion/admin_shell.dart`, el comentario
 TODO junto a `nombreUsuario` señala dónde colocar el nombre obtenido del usuario.
-El cierre vuelve al inicio público; cuando exista autenticación real, se debe
-cerrar esa sesión en el callback `onCerrarSesion` antes de navegar.
+«Cerrar sesión» revoca la sesión mediante `POST /api/auth/logout`, limpia el
+estado local y vuelve al inicio público.
 
 | Pantalla | Path |
 | --- | --- |
@@ -25,6 +42,8 @@ cerrar esa sesión en el callback `onCerrarSesion` antes de navegar.
 | Alta de Usuarios | `/administrador/alta-usuarios` |
 | Listado de Especialidades Médicas | `/administrador/listado-especialidades` |
 | Listado de Usuarios | `/administrador/listado-usuarios` |
+| Listado de Consultorios | `/administrador/listado-consultorios` |
+| Estadísticas | `/administrador/estadisticas` |
 | Ver novedades | `/administrador/novedades` |
 
 La estrategia web sigue usando `#`, por ejemplo

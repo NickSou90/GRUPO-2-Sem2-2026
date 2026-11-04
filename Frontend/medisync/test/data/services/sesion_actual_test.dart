@@ -1,0 +1,102 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:medisync/data/services/sesion_actual.dart';
+import 'package:medisync/domain/models/sesion.dart';
+
+const Sesion _sesionDePrueba = Sesion(
+  tokenAcceso: 'jwt-acceso-de-prueba',
+  tokenRefresco: null,
+  usuarioId: 'usr-0001',
+  correo: 'juan.perez@dominio.com',
+  nombreCompleto: 'Juan Pérez González',
+  perfil: Perfil.PACIENTE,
+);
+
+const Sesion _otra = Sesion(
+  tokenAcceso: 'jwt-otra',
+  tokenRefresco: null,
+  usuarioId: 'usr-0002',
+  correo: 'maria.lopez@dominio.com',
+  nombreCompleto: 'María López',
+  perfil: Perfil.MEDICO,
+);
+
+void main() {
+  group('SesionActual (§6.6, estado en memoria)', () {
+    test('arranca sin sesión', () {
+      final sesionActual = SesionActual();
+      addTearDown(sesionActual.dispose);
+
+      expect(sesionActual.sesion, isNull);
+    });
+
+    test('guardar → sesion no-null y listener notificado', () {
+      final sesionActual = SesionActual();
+      addTearDown(sesionActual.dispose);
+      var notificaciones = 0;
+      sesionActual.addListener(() => notificaciones++);
+
+      sesionActual.guardar(_sesionDePrueba);
+
+      expect(sesionActual.sesion, same(_sesionDePrueba));
+      expect(notificaciones, 1);
+    });
+
+    test('cada guardar notifica y reemplaza la sesión anterior', () {
+      final sesionActual = SesionActual();
+      addTearDown(sesionActual.dispose);
+      var notificaciones = 0;
+      sesionActual.addListener(() => notificaciones++);
+
+      sesionActual.guardar(_sesionDePrueba);
+      sesionActual.guardar(_otra);
+
+      expect(sesionActual.sesion, same(_otra));
+      expect(notificaciones, 2);
+    });
+
+    test('limpiar → null y listener notificado', () {
+      final sesionActual = SesionActual();
+      addTearDown(sesionActual.dispose);
+      sesionActual.guardar(_sesionDePrueba);
+      var notificaciones = 0;
+      sesionActual.addListener(() => notificaciones++);
+
+      sesionActual.limpiar();
+
+      expect(sesionActual.sesion, isNull);
+      expect(notificaciones, 1);
+    });
+  });
+
+  group('TokenProviderSesion (seam oficial TokenProvider)', () {
+    test('con sesión entrega el tokenAcceso', () async {
+      final sesionActual = SesionActual();
+      addTearDown(sesionActual.dispose);
+      sesionActual.guardar(_sesionDePrueba);
+
+      final provider = TokenProviderSesion(sesionActual);
+
+      expect(await provider.obtenerToken(), 'jwt-acceso-de-prueba');
+    });
+
+    test('sin sesión entrega null', () async {
+      final sesionActual = SesionActual();
+      addTearDown(sesionActual.dispose);
+
+      final provider = TokenProviderSesion(sesionActual);
+
+      expect(await provider.obtenerToken(), isNull);
+    });
+
+    test('tras limpiar entrega null (el token muere con la sesión)', () async {
+      final sesionActual = SesionActual();
+      addTearDown(sesionActual.dispose);
+      sesionActual.guardar(_sesionDePrueba);
+      final provider = TokenProviderSesion(sesionActual);
+
+      sesionActual.limpiar();
+
+      expect(await provider.obtenerToken(), isNull);
+    });
+  });
+}

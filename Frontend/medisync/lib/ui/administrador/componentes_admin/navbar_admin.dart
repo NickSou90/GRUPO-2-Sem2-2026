@@ -103,6 +103,12 @@ class NavbarAdmin extends StatelessWidget implements PreferredSizeWidget {
       ),
       _opcion(
         context,
+        SeccionAdmin.estadisticas,
+        'Estadísticas',
+        conIcono: !extendida,
+      ),
+      _opcion(
+        context,
         SeccionAdmin.novedades,
         'Novedades',
         conIcono: !extendida,
@@ -118,7 +124,8 @@ class NavbarAdmin extends StatelessWidget implements PreferredSizeWidget {
     return LayoutBuilder(
       builder: (context, constraints) {
         final extendida =
-            constraints.maxWidth >= 1120 && MediaQuery.textScalerOf(context).scale(14) <= 20;
+            constraints.maxWidth >= 1440 &&
+            MediaQuery.textScalerOf(context).scale(14) <= 20;
         final tema = Theme.of(context);
 
         return BarraNavegacion(

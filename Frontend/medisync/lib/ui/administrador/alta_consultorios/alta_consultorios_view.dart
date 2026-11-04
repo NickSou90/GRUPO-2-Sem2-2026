@@ -1,14 +1,30 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 
+import '../../../data/repositories/consultorio_repo.dart';
+import '../../../data/repositories/csv_import_repo.dart';
+import '../../../data/services/api_error.dart';
+import '../../../data/services/sesion_actual.dart';
+import '../../../routing/ruta_app.dart';
+import '../../componentes/banner_mensaje.dart';
 import '../../estilos/app_theme.dart';
 import '../componentes_admin/formulario_carga_masiva.dart';
 import '../componentes_admin/seccion_admin_view.dart';
 import '../navegacion/seccion_admin.dart';
 
-enum _MetodoRegistroC { individual, masivo }
+enum _MetodoRegistro { individual, masivo }
 
 class AltaConsultoriosView extends StatefulWidget {
-  const AltaConsultoriosView({super.key});
+  const AltaConsultoriosView({
+    super.key,
+    this.repositorioCsv,
+    this.repositorio,
+    this.sesion,
+  });
+
+  final CsvImportRepository? repositorioCsv;
+  final ConsultorioRepository? repositorio;
+  final SesionActual? sesion;
 
   @override
   State<AltaConsultoriosView> createState() => _AltaConsultoriosViewState();
@@ -18,60 +34,111 @@ class _AltaConsultoriosViewState extends State<AltaConsultoriosView> {
   final _formKey = GlobalKey<FormState>();
   final _numeroController = TextEditingController();
   final _pisoController = TextEditingController();
-  _MetodoRegistroC _metodo = _MetodoRegistroC.individual;
-  String? _archivoCsv;
+  final _ubicacionController = TextEditingController();
+  final _csvFormKey = GlobalKey<FormularioCargaMasivaState>();
+
+  late final CsvImportRepository _repositorioCsv =
+      widget.repositorioCsv ?? crearCsvImportRepository(sesion: widget.sesion);
+  late final ConsultorioRepository _repositorio =
+      widget.repositorio ?? crearConsultorioRepository(sesion: widget.sesion);
+
+  _MetodoRegistro _metodo = _MetodoRegistro.individual;
+  bool _guardando = false;
+  (TipoBanner, String)? _banner;
 
   @override
   void dispose() {
     _numeroController.dispose();
     _pisoController.dispose();
+    _ubicacionController.dispose();
     super.dispose();
   }
 
-  void _limpiar() {
+  void _limpiar({bool limpiarBanner = true}) {
+    _csvFormKey.currentState?.limpiar();
     setState(() {
       _numeroController.clear();
       _pisoController.clear();
-      _archivoCsv = null;
+      _ubicacionController.clear();
+      if (limpiarBanner) {
+        _banner = null;
+      }
     });
     _formKey.currentState?.reset();
   }
 
-  void _confirmarAlta() {
-    if (_metodo == _MetodoRegistroC.individual) {
+  Future<void> _confirmarAlta() async {
+    if (_metodo == _MetodoRegistro.individual) {
       if (!_formKey.currentState!.validate()) return;
-      final numero = _numeroController.text.trim();
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            'Consultorio $numero registrado con éxito (pendiente de integración).',
-          ),
-          backgroundColor: AppTheme.primario,
-          behavior: SnackBarBehavior.floating,
-        ),
-      );
-      _limpiar();
-    } else {
-      if (_archivoCsv == null) {
+      setState(() {
+        _guardando = true;
+        _banner = null;
+      });
+      try {
+        final numero = int.parse(_numeroController.text.trim());
+        final piso = int.parse(_pisoController.text.trim());
+        final ubicacion = _ubicacionController.text.trim().isEmpty
+            ? null
+            : _ubicacionController.text.trim();
+
+        final consultorio = await _repositorio.darAlta(
+          numero: numero,
+          piso: piso,
+          ubicacion: ubicacion,
+        );
+
+        if (!mounted) return;
+        setState(() {
+          _banner = (
+            TipoBanner.exito,
+            'Consultorio ${consultorio.numero} (Piso ${consultorio.piso}) registrado con éxito.',
+          );
+        });
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Por favor, seleccioná un archivo CSV primero.'),
-            backgroundColor: Colors.orange,
+          SnackBar(
+            content: Text(
+              'Consultorio ${consultorio.numero} (Piso ${consultorio.piso}) registrado con éxito.',
+            ),
+            backgroundColor: AppTheme.exito,
             behavior: SnackBarBehavior.floating,
           ),
         );
-        return;
-      }
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            'Archivo "$_archivoCsv" cargado con éxito (pendiente de integración).',
+        _limpiar(limpiarBanner: false);
+      } on ApiError catch (error) {
+        if (!mounted) return;
+        setState(() {
+          _banner = (TipoBanner.error, error.mensajeDeBackend);
+        });
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(error.mensajeDeBackend),
+            backgroundColor: AppTheme.peligro,
+            behavior: SnackBarBehavior.floating,
           ),
-          backgroundColor: AppTheme.primario,
-          behavior: SnackBarBehavior.floating,
-        ),
-      );
-      _limpiar();
+        );
+      } catch (error) {
+        if (!mounted) return;
+        final mensaje =
+            'Ocurrió un error inesperado al registrar el consultorio: $error';
+        setState(() {
+          _banner = (TipoBanner.error, mensaje);
+        });
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(mensaje),
+            backgroundColor: AppTheme.peligro,
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+      } finally {
+        if (mounted) {
+          setState(() {
+            _guardando = false;
+          });
+        }
+      }
+    } else {
+      await _csvFormKey.currentState?.importar();
     }
   }
 
@@ -86,14 +153,14 @@ class _AltaConsultoriosViewState extends State<AltaConsultoriosView> {
         children: [
           Expanded(
             child: _opcionMetodo(
-              _MetodoRegistroC.individual,
+              _MetodoRegistro.individual,
               Icons.add_circle_outline,
               'Alta individual',
             ),
           ),
           Expanded(
             child: _opcionMetodo(
-              _MetodoRegistroC.masivo,
+              _MetodoRegistro.masivo,
               Icons.description_outlined,
               'Carga masiva',
             ),
@@ -103,7 +170,7 @@ class _AltaConsultoriosViewState extends State<AltaConsultoriosView> {
     );
   }
 
-  Widget _opcionMetodo(_MetodoRegistroC metodo, IconData icono, String titulo) {
+  Widget _opcionMetodo(_MetodoRegistro metodo, IconData icono, String titulo) {
     final sel = _metodo == metodo;
     return InkWell(
       onTap: () => setState(() => _metodo = metodo),
@@ -196,8 +263,9 @@ class _AltaConsultoriosViewState extends State<AltaConsultoriosView> {
               if (v == null || v.trim().isEmpty) {
                 return 'El número de consultorio es obligatorio';
               }
-              if (int.tryParse(v.trim()) == null) {
-                return 'Ingresá un número válido';
+              final n = int.tryParse(v.trim());
+              if (n == null || n <= 0) {
+                return 'Ingresá un número entero positivo';
               }
               return null;
             },
@@ -240,8 +308,9 @@ class _AltaConsultoriosViewState extends State<AltaConsultoriosView> {
               if (v == null || v.trim().isEmpty) {
                 return 'El piso es obligatorio';
               }
-              if (int.tryParse(v.trim()) == null) {
-                return 'Ingresá un número entero (negativo para subsuelos)';
+              final p = int.tryParse(v.trim());
+              if (p == null || p < 0) {
+                return 'Ingresá un número mayor o igual a 0';
               }
               return null;
             },
@@ -251,6 +320,36 @@ class _AltaConsultoriosViewState extends State<AltaConsultoriosView> {
             'Usá 0 para planta baja.',
             style: AppTheme.textoAyudaCampo,
           ),
+          const SizedBox(height: AppTheme.espacioLg - 4),
+          // Ubicación
+          Row(
+            children: const [
+              Expanded(
+                child: Text(
+                  'Ubicación o referencia',
+                  style: AppTheme.etiquetaCampo,
+                ),
+              ),
+              Text('Opcional', style: AppTheme.etiquetaOpcional),
+            ],
+          ),
+          const SizedBox(height: AppTheme.espacioSm),
+          TextFormField(
+            controller: _ubicacionController,
+            decoration: const InputDecoration(
+              hintText: 'Ej. Ala Norte, Sector B...',
+              hintStyle: TextStyle(color: AppTheme.textoAtenuado, fontSize: 14),
+              filled: true,
+              fillColor: AppTheme.superficie,
+              contentPadding: EdgeInsets.symmetric(
+                horizontal: AppTheme.espacioMd - 2,
+                vertical: AppTheme.espacioSm + 4,
+              ),
+              border: bordeEstilo,
+              enabledBorder: bordeEstilo,
+              focusedBorder: focusBorde,
+            ),
+          ),
         ],
       ),
     );
@@ -258,17 +357,16 @@ class _AltaConsultoriosViewState extends State<AltaConsultoriosView> {
 
   Widget _formularioMasivo() {
     return FormularioCargaMasiva(
-      columnasEsperadas: 'numero, piso',
-      nombreArchivo: _archivoCsv,
-      onArchivoSeleccionado: (nombre) {
-        if (mounted) setState(() => _archivoCsv = nombre);
-      },
+      key: _csvFormKey,
+      tipo: TipoImportacionCsv.consultorio,
+      repositorio: _repositorioCsv,
+      columnasEsperadas: 'numero,piso',
     );
   }
 
   Widget _botonesAccion(bool esCompacto) {
     final botonLimpiar = OutlinedButton(
-      onPressed: _limpiar,
+      onPressed: _guardando ? null : () => _limpiar(),
       style: OutlinedButton.styleFrom(
         foregroundColor: AppTheme.textoBotonSecundario,
         backgroundColor: AppTheme.superficie,
@@ -285,11 +383,29 @@ class _AltaConsultoriosViewState extends State<AltaConsultoriosView> {
     );
 
     final botonConfirmar = FilledButton.icon(
-      onPressed: _confirmarAlta,
-      icon: const Icon(Icons.check, size: 18),
-      label: const Text(
-        'Confirmar alta',
-        style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
+      onPressed: _guardando ? null : _confirmarAlta,
+      icon: _guardando
+          ? const SizedBox(
+              width: 18,
+              height: 18,
+              child: CircularProgressIndicator(
+                strokeWidth: 2,
+                color: AppTheme.superficie,
+              ),
+            )
+          : Icon(
+              _metodo == _MetodoRegistro.individual
+                  ? Icons.check
+                  : Icons.upload_file,
+              size: 18,
+            ),
+      label: Text(
+        _guardando
+            ? 'Guardando...'
+            : (_metodo == _MetodoRegistro.individual
+                  ? 'Confirmar alta'
+                  : 'Importar CSV'),
+        style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
       ),
       style: FilledButton.styleFrom(
         backgroundColor: AppTheme.primario,
@@ -367,16 +483,40 @@ class _AltaConsultoriosViewState extends State<AltaConsultoriosView> {
                       textAlign: TextAlign.center,
                       style: AppTheme.subtituloTarjetaModal,
                     ),
+                    if (_banner case final banner?) ...[
+                      const SizedBox(height: AppTheme.espacioLg),
+                      BannerMensaje(tipo: banner.$1, texto: banner.$2),
+                    ],
                     const SizedBox(height: AppTheme.espacioLg),
                     _selectorMetodo(),
                     const SizedBox(height: AppTheme.espacioLg),
                     IndexedStack(
                       alignment: Alignment.center,
-                      index: _metodo == _MetodoRegistroC.individual ? 0 : 1,
+                      index: _metodo == _MetodoRegistro.individual ? 0 : 1,
                       children: [_formularioIndividual(), _formularioMasivo()],
                     ),
                     const SizedBox(height: AppTheme.espacioLg),
                     _botonesAccion(esCompacto),
+                    const SizedBox(height: AppTheme.espacioMd),
+                    Center(
+                      child: TextButton(
+                        onPressed: () {
+                          context.goNamed(
+                            RutaApp.adminListadoConsultorios.name,
+                          );
+                        },
+                        style: TextButton.styleFrom(
+                          foregroundColor: AppTheme.primario,
+                        ),
+                        child: const Text(
+                          'Ver listado de consultorios',
+                          style: TextStyle(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w500,
+                          ),
+                        ),
+                      ),
+                    ),
                   ],
                 ),
               ),

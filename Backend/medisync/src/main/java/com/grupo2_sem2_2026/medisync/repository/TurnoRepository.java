@@ -3,10 +3,13 @@ package com.grupo2_sem2_2026.medisync.repository;
 import com.grupo2_sem2_2026.medisync.model.DiaSemana;
 import com.grupo2_sem2_2026.medisync.model.EstadoReserva;
 import com.grupo2_sem2_2026.medisync.model.TurnoSemanal;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
+import java.time.LocalDate;
 import java.time.LocalTime;
 import java.util.List;
 
@@ -17,7 +20,8 @@ import org.springframework.data.domain.Pageable;
  * Acceso a datos del TurnoSemanal (tabla turno_semanal).
  * Método a método se completa en la pasada de firmas.
  */
-public interface TurnoRepository extends JpaRepository<TurnoSemanal, Long> {
+public interface TurnoRepository
+        extends JpaRepository<TurnoSemanal, Long>, JpaSpecificationExecutor<TurnoSemanal> {
 
     /** Turnos de un consultorio, paginados. */
     @Query("select t from TurnoSemanal t where t.consultorio.id = :consultorioId")
@@ -92,35 +96,22 @@ public interface TurnoRepository extends JpaRepository<TurnoSemanal, Long> {
             @Param("turnoId") Long turnoId
     );
 
-    @Query(
-            value = """
-                    select t
-                    from TurnoSemanal t
-                    where t.medico.id = :medicoId
-                      and (:minimo is null or
-                           (select count(r) from ReservaOrden r
-                            where r.turno.id = t.id and r.estado <> :cancelado) >= :minimo)
-                      and (:maximo is null or
-                           (select count(r) from ReservaOrden r
-                            where r.turno.id = t.id and r.estado <> :cancelado) <= :maximo)
-                    """,
-            countQuery = """
-                    select count(t)
-                    from TurnoSemanal t
-                    where t.medico.id = :medicoId
-                      and (:minimo is null or
-                           (select count(r) from ReservaOrden r
-                            where r.turno.id = t.id and r.estado <> :cancelado) >= :minimo)
-                      and (:maximo is null or
-                           (select count(r) from ReservaOrden r
-                            where r.turno.id = t.id and r.estado <> :cancelado) <= :maximo)
-                    """
-    )
-    Page<TurnoSemanal> buscarPorMedico(
-            @Param("medicoId") Long medicoId,
-            @Param("minimo") Integer minimo,
-            @Param("maximo") Integer maximo,
-            @Param("cancelado") EstadoReserva cancelado,
-            Pageable pageable
-    );
+    /**
+     * RF-18: turnos del médico, filtrando opcionalmente por cantidad de reservas que no estén
+     * en el estado {@code cancelado}. Con {@code fecha}, cuenta solo las de ese día. Los filtros
+     * en {@code null} no se aplican: con «(:minimo is null or ...)» en un {@code @Query},
+     * Hibernate ata el null como bytea y PostgreSQL falla (spring-data-jpa #3928).
+     */
+    default Page<TurnoSemanal> buscarPorMedico(
+            Long medicoId, Integer minimo, Integer maximo, LocalDate fecha, EstadoReserva cancelado, Pageable pageable
+    ) {
+        Specification<TurnoSemanal> filtros = FiltrosDeTurno.delMedico(medicoId);
+        if (minimo != null) {
+            filtros = filtros.and(FiltrosDeTurno.conAlMenosReservas(minimo, fecha, cancelado));
+        }
+        if (maximo != null) {
+            filtros = filtros.and(FiltrosDeTurno.conHastaReservas(maximo, fecha, cancelado));
+        }
+        return findAll(filtros, pageable);
+    }
 }
