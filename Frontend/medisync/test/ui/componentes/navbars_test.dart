@@ -186,10 +186,12 @@ void main() {
           'Inicio',
           'Alta de turno',
           'Suspender turno',
+          'Habilitar turno',
+          'Turnos por consultorio',
           'Emitir orden',
           'Novedades',
         ]);
-        expect(opciones.where((opcion) => opcion.checked).single.value, 3);
+        expect(opciones.where((opcion) => opcion.checked).single.value, 5);
         await tester.tap(
           find.widgetWithText(CheckedPopupMenuItem<int>, 'Emitir orden'),
         );
@@ -216,6 +218,8 @@ void main() {
               .first,
         );
         expect(inicio.properties.selected, isFalse);
+        await tester.ensureVisible(find.text('Emitir orden'));
+        await tester.pumpAndSettle();
         await tester.tap(find.text('Emitir orden'));
       }
       await tester.pumpAndSettle();

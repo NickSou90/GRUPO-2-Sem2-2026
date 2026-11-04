@@ -24,8 +24,10 @@ import '../ui/componentes/pagina_contenido.dart';
 import '../ui/funcionario/alta_turno/alta_turno_view.dart';
 import '../ui/funcionario/emitir_orden/emitir_orden_view.dart';
 import '../ui/funcionario/componentes/navbar_funcionario.dart';
+import '../ui/funcionario/habilitar_turno/habilitar_turno_view.dart';
 import '../ui/funcionario/inicio/inicio_funcionario_view.dart';
 import '../ui/funcionario/novedades/novedades_funcionario_view.dart';
+import '../ui/funcionario/turnos_consultorio/turnos_consultorio_view.dart';
 import '../ui/medico/componentes/navbar_medico.dart';
 import '../ui/medico/inicio/inicio_medico_view.dart';
 import '../ui/medico/novedades/novedades_medico_view.dart';
@@ -167,6 +169,14 @@ ShellRoute crearRutasFuncionario(
           SeccionFuncionario.inicio => const InicioFuncionarioView(),
 
           SeccionFuncionario.altaTurno => AltaTurnoView(sesion: sesion),
+
+          SeccionFuncionario.habilitarTurno => HabilitarTurnoView(
+            sesion: sesion,
+          ),
+
+          SeccionFuncionario.turnosConsultorio => TurnosConsultorioView(
+            sesion: sesion,
+          ),
 
           SeccionFuncionario.emitirOrden => EmitirOrdenView(sesion: sesion),
 
