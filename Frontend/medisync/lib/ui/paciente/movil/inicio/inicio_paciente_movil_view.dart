@@ -73,16 +73,24 @@ class InicioPacienteMovilView extends StatefulWidget {
       _InicioPacienteMovilViewState();
 }
 
+/// Estado de la vista: `late final ReservaRepo _repositorio` y el VM del
+/// portal. La hoja «Mis reservas» (RF-10, plan Móvil 5 §4.2) y el VM
+/// REUSAN la MISMA instancia de `ReservaRepo`: la del shell en modo real
+/// (`crearReservaRepo`, F7) o el fallback mock demo/tests. Nunca hay una
+/// segunda instancia (una sola fuente de verdad para el repo compartido).
 class _InicioPacienteMovilViewState extends State<InicioPacienteMovilView> {
+  /// ÚNICA instancia del repo (plan Móvil 5 §4.2): `widget.repositorio` del
+  /// shell; mock demo como fallback en tests/uso aislado. La usan el VM del
+  /// portal (cargando) y el call site de la hoja «Mis reservas».
+  late final ReservaRepo _repositorio = widget.repositorio ?? ReservaRepoMock();
+
   late final InicioPacienteMovilViewModel _modelo;
 
   @override
   void initState() {
     super.initState();
     _modelo = InicioPacienteMovilViewModel(
-      // El shell inyecta el repo compartido (fase de conexión §2.1); el
-      // fallback demo queda para tests/uso aislado de la vista.
-      repositorio: widget.repositorio ?? ReservaRepoMock(),
+      repositorio: _repositorio,
       novedades: widget.novedades,
       pacienteId: widget.pacienteId ?? pacienteDemoId,
     );
@@ -199,10 +207,19 @@ class _InicioPacienteMovilViewState extends State<InicioPacienteMovilView> {
             TarjetaAccionMovil(
               titulo: 'Mis reservas',
               icono: Icons.watch_later,
+              // RF-10 (plan Móvil 5 §4.2): la hoja recibe el MISMO repo
+              // compartido del portal + `pacienteId` (RN-08) + el contexto
+              // de nombres ya cargado (`turnos`/`catalogo` del VM) — así
+              // abrir la hoja sigue siendo GRATUITO (cero HTTP extra) y el
+              // dropdown de la solapa «Pasadas» busca el catálogo vivo.
               onTap: () => mostrarHojaReservas(
                 context,
                 reservas: _modelo.reservasProximas,
                 reservasPasadas: _modelo.reservasPasadas,
+                repositorio: _repositorio,
+                pacienteId: _modelo.pacienteId,
+                contextoTurnos: _modelo.turnos,
+                contextoCatalogo: _modelo.catalogo,
               ),
             ),
             const SizedBox(height: AppTheme.espacioAcceso),

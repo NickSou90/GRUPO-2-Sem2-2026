@@ -73,6 +73,18 @@ class InicioPacienteMovilViewModel extends ChangeNotifier {
   /// La consulta más próxima (nada si no hay reservas a futuro).
   VistaReserva? get proximaConsulta => _proximas.isEmpty ? null : _proximas.first;
 
+  /// Turnos de la agenda ya cargados por la carga del portal (LECTURA
+  /// pública para la hoja «Mis reservas» — RF-10, plan Móvil 5 §4.2): la
+  /// hoja resuelve nombres con ESTE contexto, SIN segunda carga del
+  /// catálogo/turnos (cero HTTP extra al abrir la hoja).
+  List<TurnoReservable> get turnos => List.unmodifiable(_turnos);
+
+  /// Catálogo ya cargado del MISMO repo (LECTURA pública para la hoja,
+  /// §4.2). null ⇒ sin contexto: el dropdown de especialidad se
+  /// deshabilita y los nombres caen a los fallbacks «`#<id>`» de
+  /// `VistaReserva` (regla 1 de AGENTS.md — nada hardcodeado).
+  CatalogoReserva? get catalogo => _catalogo;
+
   /// Vista de presentación con el contexto ya cargado (portal).
   VistaReserva vistaDe(Reserva reserva) => VistaReserva(
         reserva,
