@@ -9,6 +9,7 @@ import 'package:medisync/data/repositories/reserva_repo.dart';
 import 'package:medisync/data/repositories/reserva_repo_mock.dart';
 import 'package:medisync/data/services/api_error.dart';
 import 'package:medisync/domain/models/disponibilidad.dart';
+import 'package:medisync/domain/models/filtro_historial.dart';
 import 'package:medisync/domain/models/reserva.dart';
 import 'package:medisync/domain/models/turno.dart' show DiaSemana, EstadoTurno;
 import 'package:medisync/routing/ruta_app.dart';
@@ -107,6 +108,13 @@ class _RepoCreacion implements ReservaRepo {
   @override
   Future<List<Reserva>> obtenerReservasPaciente(String pacienteId) =>
       _interior.obtenerReservasPaciente(pacienteId);
+
+  @override
+  Future<List<Reserva>> historialReservasPaciente(
+    String pacienteId, {
+    FiltroHistorialReservas? filtros,
+  }) =>
+      _interior.historialReservasPaciente(pacienteId, filtros: filtros);
 }
 
 Reserva _reserva() => Reserva(
@@ -164,6 +172,13 @@ class _RepoExitoLuegoConflicto implements ReservaRepo {
   @override
   Future<List<Reserva>> obtenerReservasPaciente(String pacienteId) =>
       _interior.obtenerReservasPaciente(pacienteId);
+
+  @override
+  Future<List<Reserva>> historialReservasPaciente(
+    String pacienteId, {
+    FiltroHistorialReservas? filtros,
+  }) =>
+      _interior.historialReservasPaciente(pacienteId, filtros: filtros);
 }
 
 /// Router mínimo de prueba (mismo contorno que los tests del plan 0): la

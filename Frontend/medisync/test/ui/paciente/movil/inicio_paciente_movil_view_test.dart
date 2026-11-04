@@ -10,6 +10,7 @@ import 'package:medisync/data/repositories/reserva_repo_mock.dart';
 import 'package:medisync/domain/models/anuncio.dart';
 import 'package:medisync/domain/models/catalogo_reserva.dart';
 import 'package:medisync/domain/models/disponibilidad.dart';
+import 'package:medisync/domain/models/filtro_historial.dart';
 import 'package:medisync/domain/models/reserva.dart';
 import 'package:medisync/routing/ruta_app.dart';
 import 'package:medisync/ui/compartidas/novedades/novedades_view_model.dart';
@@ -30,6 +31,15 @@ class _LectorFalso implements ReservaRepo {
 
   @override
   Future<List<Reserva>> obtenerReservasPaciente(String pacienteId) async {
+    final ordenadas = [...reservas]..sort((a, b) => a.fecha.compareTo(b.fecha));
+    return List.unmodifiable(ordenadas);
+  }
+
+  @override
+  Future<List<Reserva>> historialReservasPaciente(
+    String pacienteId, {
+    FiltroHistorialReservas? filtros,
+  }) async {
     final ordenadas = [...reservas]..sort((a, b) => a.fecha.compareTo(b.fecha));
     return List.unmodifiable(ordenadas);
   }
@@ -71,6 +81,13 @@ class _RepoLento implements ReservaRepo {
 
   @override
   Future<List<Reserva>> obtenerReservasPaciente(String pacienteId) =>
+      pendiente.future;
+
+  @override
+  Future<List<Reserva>> historialReservasPaciente(
+    String pacienteId, {
+    FiltroHistorialReservas? filtros,
+  }) =>
       pendiente.future;
 
   @override

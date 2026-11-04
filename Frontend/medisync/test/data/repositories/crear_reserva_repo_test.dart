@@ -90,4 +90,38 @@ void main() {
       );
     });
   });
+
+  // ===========================================================================
+  // `historialReservasPaciente` (RF-10 §5.2): el TIPO de la fábrica decide la
+  // vía — el guard de sesión corta ANTES de la red también en la lectura
+  // filtrada; el mock sirve el historial demo con filtros.
+  // ===========================================================================
+  group('crearReservaRepo · historialReservasPaciente (RF-10 con filtros)', () {
+    test('demo → ReservaRepoMock sirve el historial filtrado del seed '
+        '(las pasadas relativas al reloj SIEMPRE existen)', () async {
+      final repo = crearReservaRepo(demo: true) as ReservaRepoMock;
+
+      final historial = await repo.historialReservasPaciente(
+        'pac-01',
+        filtros: (especialidadId: 1, desde: null, hasta: null, orden: null),
+      );
+
+      // Turno-1 (Terapia): MS-74921/MS-74922 (próximas, si el reloj las
+      // deja existir) y MS-74170 (hace 7 días, SIEMPRE). Al menos la pasada.
+      expect(historial.map((r) => r.id), contains(74170));
+      expect(historial.every((r) => r.especialidadId == 1), isTrue);
+    });
+
+    test('sin sesion → la lectura filtrada TAMBIÉN corta ANTES de la red '
+        '(ErrorSesion del guard, sin tokens falsos)', () async {
+      final repo = crearReservaRepo(demo: false, sesion: null);
+
+      expect(
+        repo.historialReservasPaciente('1',
+            filtros: (especialidadId: 3, desde: null, hasta: null,
+                orden: null)),
+        throwsA(isA<ErrorSesion>()),
+      );
+    });
+  });
 }
