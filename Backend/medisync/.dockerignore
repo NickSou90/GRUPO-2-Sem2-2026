@@ -1,0 +1,11 @@
+# Solo el pom y src entran al build: nunca credenciales ni compilaciones locales
+.env
+.env.*
+target/
+.mvn/
+mvnw
+mvnw.cmd
+.idea/
+.vscode/
+*.iml
+HELP.md
