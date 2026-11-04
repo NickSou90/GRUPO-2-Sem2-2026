@@ -215,7 +215,9 @@ ShellRoute crearRutasMedico(
         builder: (context, state) => switch (seccion) {
           SeccionMedico.inicio => const InicioMedicoView(),
           SeccionMedico.registrarConsulta =>
-            const RegistrarConsultaMedicaView(),
+            // La sesión del shell alimenta al `TokenProviderSesion` de la
+            // fábrica (mismo patrón que `ListadoTurnosView` acá al lado).
+            RegistrarConsultaMedicaView(sesion: sesion),
           SeccionMedico.otorgarPase => const OtorgarPaseView(),
           SeccionMedico.turnos => ListadoTurnosView(sesion: sesion),
           SeccionMedico.novedades => NovedadesMedicoView(modelo: novedades),

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../data/repositories/consulta_repo.dart';
 import '../../../data/services/api_error.dart';
+import '../../../data/services/sesion_actual.dart';
 import '../../componentes/banner_mensaje.dart';
 import '../../componentes/tarjeta.dart';
 import '../../estilos/app_theme.dart';
@@ -10,11 +11,17 @@ class RegistrarConsultaMedicaView extends StatefulWidget {
   const RegistrarConsultaMedicaView({
     super.key,
     this.repositorio,
+    this.sesion,
     this.idReservaInicial,
     this.cedulaPacienteInicial,
   });
 
   final ConsultaRepository? repositorio;
+
+  /// Sesión del app (CU 1.1), que alimenta al `TokenProviderSesion` dentro de
+  /// `crearConsultaRepository`; `null` en tests (que inyectan su fake repo y
+  /// jamás tocan el cable de la fábrica).
+  final SesionActual? sesion;
   final int? idReservaInicial;
   final String? cedulaPacienteInicial;
 
@@ -48,7 +55,7 @@ class _RegistrarConsultaMedicaViewState
   final _otrosDatosFocusNode = FocusNode();
 
   late final ConsultaRepository _repositorio =
-      widget.repositorio ?? crearConsultaRepository();
+      widget.repositorio ?? crearConsultaRepository(sesion: widget.sesion);
 
   bool _guardando = false;
   (TipoBanner, String)? _banner;
