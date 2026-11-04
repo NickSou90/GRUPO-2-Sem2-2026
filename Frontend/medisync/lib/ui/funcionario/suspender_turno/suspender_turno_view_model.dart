@@ -1,7 +1,7 @@
 // View model del CU 4.2 «Suspender turno» — `ChangeNotifier` puro.
 //
-// La vista NO hace HTTP: delega en `TurnoRepo` (mock de demo; la HTTP llega
-// con el CU 4.1) y traduce los `ApiError` a estado de UI (banner global y
+// La vista NO hace HTTP: delega en `TurnoRepo` y traduce los `ApiError` a
+// estado de UI (banner global y
 // banners internos de los diálogos), siempre con `mensajeDeBackend`
 // (RNF-09, español, nunca JSON crudo).
 //
@@ -105,8 +105,8 @@ String _normalizarBusqueda(String texto) {
 }
 
 class SuspenderTurnoViewModel extends ChangeNotifier {
-  /// Recibe el repo por constructor (la vista inyecta `TurnoRepoMock()` por
-  /// defecto; los tests inyectan su fake). Al construir carga el listado.
+  /// Recibe el repo por constructor (HTTP en la aplicación; fake en tests).
+  /// Al construir carga el listado.
   SuspenderTurnoViewModel(this._repo) {
     cargarListado();
   }
@@ -125,6 +125,12 @@ class SuspenderTurnoViewModel extends ChangeNotifier {
   /// Texto del campo de búsqueda (filtra en memoria, nunca server-side).
   String _consulta = '';
   String get consulta => _consulta;
+
+  DiaSemana? _diaFiltro;
+  DiaSemana? get diaFiltro => _diaFiltro;
+
+  EstadoTurno? _estadoFiltro;
+  EstadoTurno? get estadoFiltro => _estadoFiltro;
 
   /// Banner global de la pantalla (éxito o error), `null` si no hay aviso.
   AvisoPantalla? _banner;
@@ -177,16 +183,20 @@ class SuspenderTurnoViewModel extends ChangeNotifier {
   final Map<int, String> _nombresMedicos = {};
   final Map<int, String> _textosEspecialidades = {};
   final Map<int, String> _textosConsultorios = {};
+  List<int> _consultorioIds = const [];
   bool _catalogosCargados = false;
 
-  /// Carga el listado SIN filtros server-side (la búsqueda filtra en
-  /// memoria) y resuelve los catálogos una única vez.
+  /// Carga los turnos de cada consultorio (la búsqueda filtra en memoria) y
+  /// resuelve los catálogos una única vez.
   Future<void> cargarListado() async {
     _cargando = true;
     notifyListeners();
     await _cargarCatalogos();
     try {
-      _turnos = await _repo.listarTurnos();
+      final turnosPorConsultorio = await Future.wait(
+        _consultorioIds.map(_repo.listarTurnosDeConsultorio),
+      );
+      _turnos = turnosPorConsultorio.expand((turnos) => turnos).toList();
     } on ApiError catch (error) {
       _banner = AvisoPantalla(
         tipo: TipoAviso.error,
@@ -213,6 +223,9 @@ class SuspenderTurnoViewModel extends ChangeNotifier {
       for (final consultorio in datos.consultorios) {
         _textosConsultorios[consultorio.id] = consultorio.texto;
       }
+      _consultorioIds = datos.consultorios
+          .map((consultorio) => consultorio.id)
+          .toList(growable: false);
       _catalogosCargados = true;
     } on ApiError catch (error) {
       _banner = AvisoPantalla(
@@ -229,14 +242,30 @@ class SuspenderTurnoViewModel extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Turnos visibles: la consulta normalizada (como el mock-up) filtra por
-  /// médico o especialidad resueltos de los catálogos.
+  void filtrarPorDia(DiaSemana? dia) {
+    _diaFiltro = dia;
+    notifyListeners();
+  }
+
+  void filtrarPorEstado(EstadoTurno? estado) {
+    _estadoFiltro = estado;
+    notifyListeners();
+  }
+
+  /// Turnos visibles: combina búsqueda por médico/especialidad con filtros
+  /// locales de día de la semana y estado.
   List<Turno> get turnosFiltrados {
     final busqueda = _normalizarBusqueda(_consulta);
-    if (busqueda.isEmpty) {
-      return _turnos;
-    }
     return _turnos.where((turno) {
+      if (_diaFiltro != null && turno.diaSemana != _diaFiltro) {
+        return false;
+      }
+      if (_estadoFiltro != null && turno.estado != _estadoFiltro) {
+        return false;
+      }
+      if (busqueda.isEmpty) {
+        return true;
+      }
       final medico = _normalizarBusqueda(nombreMedicoDe(turno));
       final especialidad = _normalizarBusqueda(textoEspecialidadDe(turno));
       return medico.contains(busqueda) || especialidad.contains(busqueda);

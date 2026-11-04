@@ -255,6 +255,29 @@ class TurnoRepoMock implements TurnoRepo {
   }
 
   @override
+  Future<List<Turno>> listarMisTurnos({
+    int? minimoReservas,
+    int? maximoReservas,
+  }) async {
+    return _turnos
+        .where((turno) {
+          final reservas = turno.cantidadReservas ?? 0;
+          return (minimoReservas == null || reservas >= minimoReservas) &&
+              (maximoReservas == null || reservas <= maximoReservas);
+        })
+        .toList(growable: false);
+  }
+
+  @override
+  Future<List<Turno>> listarTurnosSuspendidosTemporales() async => _turnos
+      .where((turno) => turno.estado == EstadoTurno.SUSPENDIDO_TEMPORAL)
+      .toList(growable: false);
+
+  @override
+  Future<List<Turno>> listarTurnosDeConsultorio(int consultorioId) async =>
+      listarTurnos(consultorioId: consultorioId);
+
+  @override
   Future<Turno> crearTurno({
     required DiaSemana diaSemana,
     required String horaInicio,
@@ -262,7 +285,7 @@ class TurnoRepoMock implements TurnoRepo {
     required int medicoId,
     required int especialidadId,
     required int consultorioId,
-    required int capacidadMaxima,
+    int capacidadMaxima = 12,
   }) async {
     // Validación mínima del demo (espejo de `altaTurno` del JS): médico de
     // la semilla, fin posterior al inicio y capacidad 1..100. ⚠ Duplicados

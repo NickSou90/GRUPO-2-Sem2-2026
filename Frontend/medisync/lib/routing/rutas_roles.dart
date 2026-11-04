@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
+import '../data/repositories/turno_repo.dart';
 import '../data/repositories/sesion_repo.dart';
 import '../data/repositories/sesion_repo_http.dart';
 import '../data/services/api_client.dart';
@@ -149,6 +150,7 @@ ShellRoute crearRutasFuncionario(
   NovedadesViewModel novedades,
   SesionActual? sesion,
   SesionRepo? repositorioSesion,
+  TurnoRepo? repositorioTurnos,
 ) => ShellRoute(
   builder: (context, state, child) => Scaffold(
     appBar: NavbarFuncionario(
@@ -168,9 +170,15 @@ ShellRoute crearRutasFuncionario(
         name: seccion.ruta.name,
         builder: (context, state) => switch (seccion) {
           SeccionFuncionario.inicio => const InicioFuncionarioView(),
-          SeccionFuncionario.suspenderTurno => const SuspenderTurnoView(),
+          SeccionFuncionario.suspenderTurno => SuspenderTurnoView(
+            repo: repositorioTurnos,
+            sesion: sesion,
+          ),
 
-          SeccionFuncionario.altaTurno => AltaTurnoView(sesion: sesion),
+          SeccionFuncionario.altaTurno => AltaTurnoView(
+            repositorio: repositorioTurnos,
+            sesion: sesion,
+          ),
 
           SeccionFuncionario.habilitarTurno => HabilitarTurnoView(
             sesion: sesion,
@@ -187,7 +195,6 @@ ShellRoute crearRutasFuncionario(
             sesion: sesion,
           ),
           SeccionFuncionario.perfil => PerfilView(sesion: sesion),
-          _ => PaginaProvisional(titulo: seccion.texto),
         },
       ),
   ],

@@ -1,10 +1,15 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 
+import '../../../routing/ruta_app.dart';
 import '../../../data/repositories/turno_repo.dart';
-import '../../../data/repositories/turno_repo_mock.dart';
+import '../../../data/repositories/turno_repo_http.dart';
+import '../../../data/services/api_client.dart';
+import '../../../data/services/sesion_actual.dart';
 import '../../../domain/models/turno.dart';
 import '../../componentes/banner_mensaje.dart';
 import '../../componentes/campo_formulario.dart';
+import '../../componentes/campo_selector.dart';
 import '../../componentes/tarjeta.dart';
 import '../../estilos/app_theme.dart';
 import 'componentes/dialogo_habilitacion.dart';
@@ -17,11 +22,11 @@ import 'suspender_turno_view_model.dart';
 /// badge por estado y acceso a la suspensión en dos pasos (turnos
 /// `HABILITADO`) y a la habilitación (turnos `SUSPENDIDO_*`).
 class SuspenderTurnoView extends StatefulWidget {
-  const SuspenderTurnoView({super.key, this.repo});
+  const SuspenderTurnoView({super.key, this.repo, this.sesion});
 
-  /// Fuente de datos de turnos: `null` → `TurnoRepoMock()` (demo completo sin
-  /// backend); los tests inyectan aquí su fake.
+  /// Punto de inyección para tests; la aplicación usa el backend HTTP.
   final TurnoRepo? repo;
+  final SesionActual? sesion;
 
   @override
   State<SuspenderTurnoView> createState() => _SuspenderTurnoViewState();
@@ -33,7 +38,14 @@ class _SuspenderTurnoViewState extends State<SuspenderTurnoView> {
   @override
   void initState() {
     super.initState();
-    _viewModel = SuspenderTurnoViewModel(widget.repo ?? TurnoRepoMock());
+    final repositorio =
+        widget.repo ??
+        TurnoRepoHttp(
+          ApiClient(
+            tokenProvider: TokenProviderSesion(widget.sesion ?? SesionActual()),
+          ),
+        );
+    _viewModel = SuspenderTurnoViewModel(repositorio);
   }
 
   @override
@@ -116,8 +128,9 @@ class _SuspenderTurnoViewState extends State<SuspenderTurnoView> {
                         LayoutBuilder(
                           builder: (context, constraints) {
                             final boton = OutlinedButton.icon(
-                              // Se habilita con el rebase del M5 tras fusionar CU 4.1.
-                              onPressed: null,
+                              onPressed: () => context.goNamed(
+                                RutaApp.funcionarioAltaTurno.name,
+                              ),
                               icon: const Icon(Icons.add_circle_outline),
                               label: const Text('Alta de turno'),
                             );
@@ -156,6 +169,61 @@ class _SuspenderTurnoViewState extends State<SuspenderTurnoView> {
                           ayuda: 'Escribe un nombre o especialidad...',
                           icono: Icons.search,
                           onChanged: _viewModel.buscar,
+                        ),
+                        const SizedBox(height: AppTheme.espacioMd),
+                        LayoutBuilder(
+                          builder: (context, constraints) {
+                            final anchoCampo = constraints.maxWidth < 600
+                                ? constraints.maxWidth
+                                : (constraints.maxWidth - AppTheme.espacioMd) /
+                                      2;
+                            return Wrap(
+                              spacing: AppTheme.espacioMd,
+                              runSpacing: AppTheme.espacioSm,
+                              children: [
+                                SizedBox(
+                                  width: anchoCampo,
+                                  child: CampoSelector<DiaSemana?>(
+                                    etiqueta: 'Día de la semana',
+                                    textoVacio: 'Todos los días',
+                                    valor: _viewModel.diaFiltro,
+                                    items: [
+                                      const OpcionSelector<DiaSemana?>(
+                                        null,
+                                        'Todos los días',
+                                      ),
+                                      for (final dia in DiaSemana.values)
+                                        OpcionSelector<DiaSemana?>(
+                                          dia,
+                                          dia.etiqueta,
+                                        ),
+                                    ],
+                                    onChanged: _viewModel.filtrarPorDia,
+                                  ),
+                                ),
+                                SizedBox(
+                                  width: anchoCampo,
+                                  child: CampoSelector<EstadoTurno?>(
+                                    etiqueta: 'Estado del turno',
+                                    textoVacio: 'Todos los estados',
+                                    valor: _viewModel.estadoFiltro,
+                                    items: [
+                                      const OpcionSelector<EstadoTurno?>(
+                                        null,
+                                        'Todos los estados',
+                                      ),
+                                      for (final estado in EstadoTurno.values)
+                                        OpcionSelector<EstadoTurno?>(
+                                          estado,
+                                          estado.etiqueta,
+                                        ),
+                                    ],
+                                    onChanged: _viewModel.filtrarPorEstado,
+                                  ),
+                                ),
+                              ],
+                            );
+                          },
                         ),
                       ],
                     ),

@@ -299,11 +299,11 @@ public class ReservaService {
             throw new ReservaNoPermitidaException("La orden ya fue emitida o la reserva fue cancelada.");
         }
         TurnoSemanal turno = reserva.getTurno();
-        if (turno == null || turno.getHoraInicio() == null || turno.getMedico() == null
+        if (turno == null || reserva.getHora() == null || turno.getMedico() == null
                 || turno.getEspecialidad() == null) {
             throw new ReservaNoPermitidaException("La reserva no tiene un turno válido para emitir la orden.");
         }
-        if (LocalTime.now(reloj).isAfter(turno.getHoraInicio().minus(ANTICIPACION_PRESENTACION))) {
+        if (LocalTime.now(reloj).isAfter(reserva.getHora().minus(ANTICIPACION_PRESENTACION))) {
             throw new PresentacionFueraDePlazoException(
                     "La orden no puede emitirse: debe presentarse al menos 15 minutos antes de la consulta."
             );

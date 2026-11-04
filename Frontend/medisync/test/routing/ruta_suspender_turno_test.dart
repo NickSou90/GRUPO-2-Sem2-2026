@@ -4,22 +4,18 @@
 // funcionario navega a ella y su opción queda marcada activa (patrón de
 // `navbars_test.dart`: el `Semantics` de la opción marcada queda `selected`).
 //
-// El `GoRoute` del router construye `const SuspenderTurnoView()` → usa el
-// `TurnoRepoMock` por defecto, que es DETERMINISTA para el listado (siembra
-// siempre los mismos 8 turnos; las fechas internas de las reservas solo
-// alimentan la RN-11 del preview y no afectan al smoke de la ruta). Para el
-// smoke del navbar tampoco hace falta un repo fake: se documenta acá la
-// decisión.
+// Las pruebas inyectan `FakeTurnoRepo`; en la aplicación la vista usa HTTP.
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
-import 'package:medisync/app.dart';
 import 'package:medisync/routing/app_router.dart';
 import 'package:medisync/routing/ruta_app.dart';
 import 'package:medisync/ui/estilos/app_theme.dart';
 import 'package:medisync/ui/funcionario/componentes/navbar_funcionario.dart';
 import 'package:medisync/ui/funcionario/suspender_turno/suspender_turno_view.dart';
+
+import '../ui/funcionario/suspender_turno/fakes.dart';
 
 /// El H1 «Suspender turno»: su texto se repite en los botones de las tarjetas
 /// `HABILITADO` (sin estilo propio) y en la opción homónima del navbar del
@@ -41,13 +37,14 @@ void main() {
   ) async {
     final router = crearAppRouter(
       ubicacionInicial: RutaApp.funcionarioSuspenderTurno.path,
+      repositorioTurnos: FakeTurnoRepo(),
     );
     addTearDown(router.dispose);
     await tester.pumpWidget(MaterialApp.router(routerConfig: router));
     await tester.pumpAndSettle();
 
     // la pantalla monta: encabezado e H1 propios del CU + el contador del
-    // listado del mock (determinista: siempre 8 turnos)
+    // fake inyectado para esta prueba.
     expect(find.text('Funcionario · Atención semanal'), findsOneWidget);
     expect(tituloH1, findsOneWidget);
     expect(find.text('8 turno(s) de atención'), findsOneWidget);
@@ -63,15 +60,12 @@ void main() {
   ) async {
     await tester.binding.setSurfaceSize(const Size(1280, 800));
     addTearDown(() => tester.binding.setSurfaceSize(null));
-    await tester.pumpWidget(const MediSyncApp());
+    final repositorio = FakeTurnoRepo();
+    final router = crearAppRouter(repositorioTurnos: repositorio);
+    addTearDown(router.dispose);
+    await tester.pumpWidget(MaterialApp.router(routerConfig: router));
     await tester.pumpAndSettle();
-
-    // acceso temporal público → inicio de funcionario (patrón de
-    // app_router_test: botón «Funcionario» del bloque de accesos)
-    await tester.ensureVisible(
-      find.widgetWithText(OutlinedButton, 'Funcionario'),
-    );
-    await tester.tap(find.widgetWithText(OutlinedButton, 'Funcionario'));
+    router.goNamed(RutaApp.funcionario.name);
     await tester.pumpAndSettle();
     expect(find.text('Inicio de funcionario'), findsOneWidget);
 
@@ -86,10 +80,42 @@ void main() {
 
     // aterrizó en la pantalla del CU 4.2 y la URL del router cambió
     expect(find.text('8 turno(s) de atención'), findsOneWidget);
-    final router = GoRouter.of(tester.element(find.text('Turnos de atención')));
+    final routerActual = GoRouter.of(
+      tester.element(find.text('Turnos de atención')),
+    );
+    expect(
+      routerActual.routeInformationProvider.value.uri.path,
+      RutaApp.funcionarioSuspenderTurno.path,
+    );
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('el botón «Alta de turno» abre el módulo de alta', (
+    tester,
+  ) async {
+    final router = crearAppRouter(
+      ubicacionInicial: RutaApp.funcionarioSuspenderTurno.path,
+      repositorioTurnos: FakeTurnoRepo(),
+    );
+    addTearDown(router.dispose);
+    await tester.pumpWidget(MaterialApp.router(routerConfig: router));
+    await tester.pumpAndSettle();
+
+    await tester.tap(
+      find.descendant(
+        of: find.byType(SuspenderTurnoView),
+        matching: find.widgetWithText(OutlinedButton, 'Alta de turno'),
+      ),
+    );
+    await tester.pumpAndSettle();
+
     expect(
       router.routeInformationProvider.value.uri.path,
-      RutaApp.funcionarioSuspenderTurno.path,
+      RutaApp.funcionarioAltaTurno.path,
+    );
+    expect(
+      find.text('Registra un horario de atención que se repetirá cada semana.'),
+      findsOneWidget,
     );
     expect(tester.takeException(), isNull);
   });
@@ -102,8 +128,7 @@ void main() {
 
     // Harness de las pantallas del rol del proyecto: `Scaffold` con el
     // `NavbarFuncionario` de la sección actual en `appBar` (la vista del CU
-    // 4.2 no define `appBar` propio; el mock por defecto es determinista
-    // para el listado, así que el smoke no necesita un repo fake).
+    // 4.2 no define `appBar` propio.
     await tester.pumpWidget(
       MaterialApp(
         theme: AppTheme.claro,
@@ -112,7 +137,7 @@ void main() {
             seccionActual: SeccionFuncionario.suspenderTurno,
             onSeleccionar: (seccion) {},
           ),
-          body: const SuspenderTurnoView(),
+          body: SuspenderTurnoView(repo: FakeTurnoRepo()),
         ),
       ),
     );

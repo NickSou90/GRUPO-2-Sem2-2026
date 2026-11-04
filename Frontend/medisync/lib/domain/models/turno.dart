@@ -86,7 +86,7 @@ class Turno {
     required this.consultorioId,
     required this.capacidadMaxima,
     required this.estado,
-    required this.horasDisponibles,
+    this.horasDisponibles = const [],
     this.cantidadReservas,
   });
 
@@ -168,7 +168,6 @@ class Turno {
     'medicoId': medicoId,
     'especialidadId': especialidadId,
     'consultorioId': consultorioId,
-    'capacidadMaxima': capacidadMaxima,
   };
 
   /// Serialización de habilitación (`ModificacionTurnoRequest` del backend).

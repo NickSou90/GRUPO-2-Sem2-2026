@@ -566,6 +566,31 @@ class ReservaServiceTest {
     }
 
     @Test
+    void emitirOrdenEvaluaLosQuinceMinutosContraLaHoraDeLaReserva() {
+        LocalDate hoy = LocalDate.of(2026, 10, 20);
+        reservaService.setReloj(relojEn(hoy, java.time.LocalTime.of(9, 30)));
+        Funcionario funcionario = new Funcionario();
+        funcionario.setId(7L);
+        funcionario.setActivo(true);
+        ReservaOrden reserva = reservaParaEmision(hoy);
+        reserva.setHora(java.time.LocalTime.of(10, 0));
+
+        when(usuarioRepository.findById(7L)).thenReturn(Optional.of(funcionario));
+        when(reservaRepository.bloquearReservaParaEmision(73L)).thenReturn(Optional.of(reserva));
+        when(pdfGenerator.generarOrdenPdf(
+                reserva, reserva.getTurno(), reserva.getPaciente(), reserva.getTurno().getMedico()
+        )).thenReturn("%PDF-test".getBytes());
+        when(reservaRepository.saveAndFlush(reserva)).thenReturn(reserva);
+
+        OrdenDTO orden = reservaService.emitirOrden(sesionFuncionario(), 73L);
+
+        assertEquals(EstadoReserva.EMITIDO, orden.reserva().estado());
+        verify(pdfGenerator).generarOrdenPdf(
+                reserva, reserva.getTurno(), reserva.getPaciente(), reserva.getTurno().getMedico()
+        );
+    }
+
+    @Test
     void buscarPendientesDeEmisionFiltraPorNombreCiYMedicoYDevuelveDatosDePantalla() {
         LocalDate hoy = LocalDate.of(2026, 10, 20);
         reservaService.setReloj(relojEn(hoy, java.time.LocalTime.of(8, 0)));

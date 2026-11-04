@@ -156,6 +156,61 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('el filtro por día muestra solo turnos de ese día', (
+    tester,
+  ) async {
+    await montarPantalla(tester);
+
+    await tester.tap(find.byType(DropdownButtonFormField<DiaSemana?>).first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Miércoles').last);
+    await tester.pumpAndSettle();
+
+    expect(find.text('2 turno(s) de atención'), findsOneWidget);
+    expect(find.text('Dr. Orlando Fernández — Terapia'), findsOneWidget);
+    expect(find.text('Dr. Gonzalo Morales — Urología'), findsOneWidget);
+    expect(find.text('Dra. María Ortega — Pediatría'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('el filtro por estado se combina con el día de la semana', (
+    tester,
+  ) async {
+    await montarPantalla(tester);
+
+    await tester.tap(find.byType(DropdownButtonFormField<DiaSemana?>).first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Viernes').last);
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byType(DropdownButtonFormField<EstadoTurno?>).first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Suspendido permanentemente').last);
+    await tester.pumpAndSettle();
+
+    expect(find.text('1 turno(s) de atención'), findsOneWidget);
+    expect(find.text('Dr. Andrés Silva — Psiquiatría'), findsOneWidget);
+    expect(find.text('Dr. Orlando Fernández — Terapia'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('el filtro por estado se puede usar junto a la búsqueda', (
+    tester,
+  ) async {
+    await montarPantalla(tester);
+
+    await tester.enterText(campoBusqueda, 'mendez');
+    await tester.tap(find.byType(DropdownButtonFormField<EstadoTurno?>).first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Suspendido temporalmente').last);
+    await tester.pumpAndSettle();
+
+    expect(find.text('1 turno(s) de atención'), findsOneWidget);
+    expect(find.text('Dra. Laura Méndez — Oftalmología'), findsOneWidget);
+    expect(find.text('Dra. María Ortega — Pediatría'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('sin coincidencias muestra el estado vacío del mock-up', (
     tester,
   ) async {
@@ -314,7 +369,7 @@ void main() {
     expect(find.byType(Dialog), findsNothing);
     expect(fake.llamadasConfirmar, 0);
     // sin refresco del listado ni banner de éxito
-    expect(fake.llamadasListarTurnos, 1);
+    expect(fake.llamadasListarTurnos, FakeTurnoRepo.cantidadConsultorios);
     expect(
       find.text(
         'Suspensión confirmada desde el 29 de octubre de 2026. Las reservas '
@@ -363,7 +418,7 @@ void main() {
 
       // el listado refresca: la tarjeta de Ortega queda suspendida temporal
       // con la acción «Habilitar» (el fake aplicó el cambio en memoria)
-      expect(fake.llamadasListarTurnos, 2);
+      expect(fake.llamadasListarTurnos, FakeTurnoRepo.cantidadConsultorios * 2);
       expect(find.text('Suspendido temporalmente'), findsOneWidget);
       expect(find.widgetWithText(OutlinedButton, 'Habilitar'), findsOneWidget);
       expect(
@@ -452,7 +507,7 @@ void main() {
     expect(find.text('Turno habilitado correctamente.'), findsOneWidget);
 
     // el listado refresca: la tarjeta de Méndez muestra «Disponible»
-    expect(fake.llamadasListarTurnos, 2);
+    expect(fake.llamadasListarTurnos, FakeTurnoRepo.cantidadConsultorios * 2);
     expect(find.text('Disponible'), findsOneWidget);
     expect(
       find.widgetWithText(OutlinedButton, 'Suspender turno'),
@@ -528,7 +583,10 @@ void main() {
       ..erroresHabilitar.add(const ErrorNoEncontrado(mensaje));
     await montarPantalla(tester, repo: fake);
     final dialogo = await abrirDialogoHabilitacionDeMendez(tester);
-    expect(fake.llamadasListarTurnos, 1); // solo la carga inicial
+    expect(
+      fake.llamadasListarTurnos,
+      FakeTurnoRepo.cantidadConsultorios,
+    ); // solo la carga inicial
 
     await tocar(
       tester,
@@ -541,7 +599,7 @@ void main() {
 
     expect(fake.llamadasHabilitar, 1);
     // el 404 recargó el listado (carga inicial + refresco)
-    expect(fake.llamadasListarTurnos, 2);
+    expect(fake.llamadasListarTurnos, FakeTurnoRepo.cantidadConsultorios * 2);
 
     // el diálogo se cierra y el aviso queda en el banner global
     expect(find.byType(Dialog), findsNothing);
@@ -560,13 +618,16 @@ void main() {
         ..erroresPrevisualizar.add(const ErrorNoEncontrado(mensaje));
       await montarPantalla(tester, repo: fake);
       final dialogo = await abrirDialogoSuspensionDeOrtega(tester);
-      expect(fake.llamadasListarTurnos, 1); // solo la carga inicial
+      expect(
+        fake.llamadasListarTurnos,
+        FakeTurnoRepo.cantidadConsultorios,
+      ); // solo la carga inicial
 
       await revisarSuspension(tester, dialogo);
 
       expect(fake.llamadasPrevisualizar, 1);
       // el 404 recargó el listado (carga inicial + refresco)
-      expect(fake.llamadasListarTurnos, 2);
+      expect(fake.llamadasListarTurnos, FakeTurnoRepo.cantidadConsultorios * 2);
 
       // el diálogo se cierra y el aviso queda en el banner global
       expect(find.byType(Dialog), findsNothing);

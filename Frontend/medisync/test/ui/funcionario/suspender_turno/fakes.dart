@@ -133,6 +133,8 @@ const List<ReservaDeTurno> reservasDemo = [
 ];
 
 class FakeTurnoRepo implements TurnoRepo {
+  static const cantidadConsultorios = 6;
+
   FakeTurnoRepo({List<Turno>? turnos})
     : _turnos = [...turnos ?? semillaTurnosFake()];
 
@@ -242,6 +244,29 @@ class FakeTurnoRepo implements TurnoRepo {
   }
 
   @override
+  Future<List<Turno>> listarMisTurnos({
+    int? minimoReservas,
+    int? maximoReservas,
+  }) async => _turnos.where((turno) {
+    final reservas = turno.cantidadReservas ?? 0;
+    return (minimoReservas == null || reservas >= minimoReservas) &&
+        (maximoReservas == null || reservas <= maximoReservas);
+  }).toList();
+
+  @override
+  Future<List<Turno>> listarTurnosSuspendidosTemporales() async => _turnos
+      .where((turno) => turno.estado == EstadoTurno.SUSPENDIDO_TEMPORAL)
+      .toList();
+
+  @override
+  Future<List<Turno>> listarTurnosDeConsultorio(int consultorioId) async {
+    llamadasListarTurnos++;
+    return _turnos
+        .where((turno) => turno.consultorioId == consultorioId)
+        .toList();
+  }
+
+  @override
   Future<DatosFormularioAlta> obtenerDatosFormularioAlta() async {
     llamadasObtenerDatosFormulario++;
     return const DatosFormularioAlta(
@@ -259,7 +284,7 @@ class FakeTurnoRepo implements TurnoRepo {
     required int medicoId,
     required int especialidadId,
     required int consultorioId,
-    required int capacidadMaxima,
+    int capacidadMaxima = 12,
   }) => throw UnimplementedError('El CU 4.2 no da de alta turnos.');
 
   @override
