@@ -85,7 +85,7 @@ Widget _vistaAdmin(
   SeccionAdmin.listadoUsuarios => ListadoUsuariosView(sesion: sesion),
   SeccionAdmin.listadoConsultorios => ListadoConsultoriosView(sesion: sesion),
   SeccionAdmin.estadisticas => EstadisticasAdminView(sesion: sesion),
-  SeccionAdmin.perfil => const PerfilView(),
+  SeccionAdmin.perfil => PerfilView(sesion: sesion),
   SeccionAdmin.novedades => NovedadesAdminView(modelo: novedades),
 };
 
@@ -120,7 +120,7 @@ ShellRoute crearRutasPaciente(
           // `TokenProviderSesion` de la fábrica (swap del plan §2); `null`
           // (tests/dashboard aislados) → HTTP sin token → `ErrorSesion`.
           SeccionPaciente.reservarOrden => ReservarOrdenView(sesion: sesion),
-          SeccionPaciente.perfil => const PerfilView(),
+          SeccionPaciente.perfil => PerfilView(sesion: sesion),
           _ => PaginaProvisional(titulo: seccion.texto),
         },
       ),
@@ -174,7 +174,7 @@ ShellRoute crearRutasFuncionario(
             modelo: novedades,
             sesion: sesion,
           ),
-          SeccionFuncionario.perfil => const PerfilView(),
+          SeccionFuncionario.perfil => PerfilView(sesion: sesion),
           _ => PaginaProvisional(titulo: seccion.texto),
         },
       ),
@@ -209,7 +209,7 @@ ShellRoute crearRutasMedico(
           SeccionMedico.otorgarPase => const OtorgarPaseView(),
           SeccionMedico.turnos => ListadoTurnosView(sesion: sesion),
           SeccionMedico.novedades => NovedadesMedicoView(modelo: novedades),
-          SeccionMedico.perfil => const PerfilView(),
+          SeccionMedico.perfil => PerfilView(sesion: sesion),
         },
       ),
   ],

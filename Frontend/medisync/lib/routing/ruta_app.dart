@@ -1,6 +1,9 @@
 enum RutaApp {
   inicio('/'),
 
+  // RF-04 paso 2 (pública): abre el enlace del correo de recuperación
+  restablecerPassword('/restablecer-password'),
+
   //paciente
   paciente('/paciente'),
   pacienteReservarOrden('/paciente/reservar-orden'),
