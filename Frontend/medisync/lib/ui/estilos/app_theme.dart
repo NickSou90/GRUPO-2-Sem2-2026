@@ -19,6 +19,9 @@ abstract final class AppTheme {
   static const textoBotonSecundario = Color(0xFF334155);
   static const peligroSuave = Color(0xFFFCE8E8); // fondo tenue de alertas de error (mockup .alert-danger)
   static const trackInactivo = Color(0xFFCBD5E1);
+  // Campos de solo lectura (no editables): sombreado gris
+  static const fondoCampoBloqueado = Color(0xFFE9EEF3);
+  static const bordeCampoBloqueado = Color(0xFFD5DEE8);
 
   static const espacioXs = 4.0;
   static const espacioSm = 8.0;
@@ -110,6 +113,13 @@ abstract final class AppTheme {
     fontSize: 12,
     color: textoSecundario,
     height: 1.3,
+  );
+
+  /// Valor de un campo de solo lectura (sobre [fondoCampoBloqueado]).
+  static const textoCampoBloqueado = TextStyle(
+    fontSize: 14,
+    fontWeight: FontWeight.w500,
+    color: textoSecundario,
   );
 
   static const textoErrorCampo = TextStyle(fontSize: 12, color: peligro);

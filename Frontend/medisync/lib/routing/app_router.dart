@@ -1,14 +1,29 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
+import '../data/repositories/cuenta_repo.dart';
+import '../data/repositories/cuenta_repo_http.dart';
 import '../data/repositories/sesion_repo.dart';
 import '../data/repositories/sesion_repo_http.dart';
 import '../data/services/api_client.dart';
 import '../data/services/sesion_actual.dart';
 import '../ui/compartidas/inicio/inicio_view.dart';
 import '../ui/compartidas/novedades/novedades_view_model.dart';
+import '../ui/compartidas/recuperar_password/restablecer_password_view.dart';
 import 'ruta_app.dart';
 import 'rutas_roles.dart';
+
+/// RF-04 — el correo de recuperación abre `FRONT_URL/restablecer-password?token=…`
+/// (ruta real, sin `#`). Con la estrategia de URL por hash (default de
+/// Flutter web) ese path no le llega a GoRouter, así que se traduce acá a la
+/// ubicación inicial. Para cualquier otra URL devuelve `null`.
+String? ubicacionDesdeEnlace(Uri url) {
+  if (!url.path.endsWith(RutaApp.restablecerPassword.path)) return null;
+  return Uri(
+    path: RutaApp.restablecerPassword.path,
+    queryParameters: url.queryParameters.isEmpty ? null : url.queryParameters,
+  ).toString();
+}
 
 /// Construye el router del app.
 ///
@@ -20,6 +35,7 @@ GoRouter crearAppRouter({
   NovedadesViewModel? novedades,
   SesionActual? sesion,
   SesionRepo? repositorioSesion,
+  CuentaRepo? repositorioCuenta,
 }) {
   final modeloNovedades = novedades ?? NovedadesViewModel();
   final repoSesion =
@@ -37,6 +53,23 @@ GoRouter crearAppRouter({
         name: RutaApp.inicio.name,
         builder: (context, state) =>
             InicioView(novedades: modeloNovedades, sesion: sesion),
+      ),
+      // RF-04 paso 2 (pública): destino del enlace del correo de
+      // recuperación (`EnlacesFront.recuperacion` del backend).
+      GoRoute(
+        path: RutaApp.restablecerPassword.path,
+        name: RutaApp.restablecerPassword.name,
+        builder: (context, state) => RestablecerPasswordView(
+          token: state.uri.queryParameters['token'],
+          repositorio:
+              repositorioCuenta ??
+              CuentaRepoHttp(
+                api: ApiClient(
+                  tokenProvider: TokenProviderSesion(sesion ?? SesionActual()),
+                ),
+              ),
+          onIrAlInicio: () => context.goNamed(RutaApp.inicio.name),
+        ),
       ),
       crearRutasPaciente(
         modeloNovedades,

@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../data/repositories/cuenta_repo.dart';
+import '../../../data/repositories/cuenta_repo_http.dart';
 import '../../../data/repositories/sesion_repo.dart';
 import '../../../data/repositories/sesion_repo_demo.dart';
 import '../../../data/repositories/sesion_repo_http.dart';
@@ -13,6 +15,7 @@ import '../../componentes/campo_formulario.dart';
 import '../../componentes/tarjeta.dart';
 import '../../estilos/app_theme.dart';
 import '../../paciente/registrarse/registro_view.dart';
+import '../recuperar_password/recuperar_password_view.dart';
 import 'componentes/banner_error_sesion.dart';
 import 'componentes/cabecera_login.dart';
 import 'componentes/enlaces_ayuda_login.dart';
@@ -73,6 +76,7 @@ class IniciarSesionView extends StatefulWidget {
     super.key,
     this.sesion,
     this.repositorio,
+    this.repositorioCuenta,
     this.onCerrar,
   });
 
@@ -83,6 +87,10 @@ class IniciarSesionView extends StatefulWidget {
   /// Inyección para tests (fake) y futuras variantes; default = demo (M2),
   /// real a partir de M3 según `sesion`.
   final SesionRepo? repositorio;
+
+  /// RF-04: repo de «¿Olvidaste tu contraseña?» (fake en tests). Por defecto,
+  /// el real HTTP (rutas públicas, sin token).
+  final CuentaRepo? repositorioCuenta;
 
   /// En el pop-up el dialog la conecta a `Navigator.pop`; al montar la vista
   /// sin dialog (tests) el cierre por defecto es seguro (no-op si no hay
@@ -182,9 +190,21 @@ class _IniciarSesionViewState extends State<IniciarSesionView> {
         : null;
   }
 
+  /// RF-04 paso 1: abre el pop-up de recuperación encima del login, con el
+  /// correo ya escrito (si lo hay) precargado.
   void _olvidePassword() {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(TextosIniciarSesion.avisoProximamentePassword)),
+    mostrarRecuperarPassword(
+      context,
+      repositorio:
+          widget.repositorioCuenta ??
+          CuentaRepoHttp(
+            api: ApiClient(
+              tokenProvider: TokenProviderSesion(
+                widget.sesion ?? SesionActual(),
+              ),
+            ),
+          ),
+      correoInicial: _correoController.text,
     );
   }
 
