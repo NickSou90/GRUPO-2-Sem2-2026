@@ -118,3 +118,40 @@ class VistaReserva {
     return id == null ? 'Consultorio ?' : 'Consultorio $id';
   }
 }
+
+/// Segmentación F4 + mapeo a `VistaReserva` por contexto (§5.2 del plan
+/// Móvil 6): pasadas = lo que NO es (RESERVADO ∧ fecha ≥ hoy). Orden COMO
+/// LLEGA (el contrato ya ordena) — la segmentación NUNCA reordena: el asc/
+/// desc de presentación es de cada vista (el portal aplica su desc; la
+/// hoja «Pasadas» confía tal cual).
+///
+/// La comparación de fecha es la MISMA de ambos `_segmentar` que hoy viven
+/// privados (portal M1.4 y VM RF-10): «hoy» es la fecha local SIN hora
+/// (medianoche) — una `Reserva` de HOY con RESERVADO queda como «próxima»
+/// (fuera), aunque traiga hora; la fecha de ayer (con cualquier hora) ya
+/// es «pasada» (dentro). Órdenes mezclados del historial salen EN EL ORDEN
+/// EN QUE LLEGAN.
+///
+/// - [historial]: UNA única lectura del repo (`historialReservasPaciente`
+///   sin filtros — §5.1). NO se muta (el helper nunca agrega/quita/ordena
+///   sus entradas).
+/// - [turnos]/[catalogo]: contexto de nombres (RN-08, regla 1 AGENTS.md);
+///   sin contexto, cada `VistaReserva` cae a sus fallbacks «`#<id>`»/
+///   «`?`» — nada hardcodeado.
+/// - Determinista: misma entrada ⇒ misma salida (dos llamadas seguidas
+///   devuelven segmentos y nombres idénticos).
+List<VistaReserva> pasadasDelHistorial({
+  required List<Reserva> historial,
+  List<TurnoReservable> turnos = const [],
+  CatalogoReserva? catalogo,
+}) {
+  final hoy = DateTime.now();
+  final hoySolo = DateTime(hoy.year, hoy.month, hoy.day);
+  final pasadas = <VistaReserva>[];
+  for (final reserva in historial) {
+    final vencida = reserva.fecha.isBefore(hoySolo);
+    if (reserva.estado == EstadoReserva.RESERVADO && !vencida) continue;
+    pasadas.add(VistaReserva(reserva, turnos: turnos, catalogo: catalogo));
+  }
+  return pasadas;
+}

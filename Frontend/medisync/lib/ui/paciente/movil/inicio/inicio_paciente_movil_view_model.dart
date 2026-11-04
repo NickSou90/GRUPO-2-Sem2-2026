@@ -151,17 +151,25 @@ class InicioPacienteMovilViewModel extends ChangeNotifier {
 
   /// Separa próximas/pasadas por FECHA+ESTADO (RF-10/11) y las ordena
   /// (próximas asc; pasadas desc).
+  ///
+  /// El lado «pasadas» DELEGA en el helper público `pasadasDelHistorial`
+  /// (plan Móvil 6 §5.2 — su predicado, su comparación de fecha y su línea
+  /// de orden COMO LLEGA eran EXACTamente los de acá); este portal aplica
+  /// SU re-orden de presentación desc sobre ese resultado (misma lista
+  /// entrada ⇒ mismo resultado, cero cambio observable — §4.2, "mínimo").
+  ///
+  /// El lado «próximas» NO lo segmenta el helper (F4 solo segrega pasadas):
+  /// es el COMPLEMENTO EXACTO de la regla del helper (RESERVADO ∧ fecha ≥
+  /// hoy), con la MISMA comparación de fecha literal, ordenado asc aquí
+  /// (portal F4) y construido con este VM `vistaDe` (mismo contexto).
   void _segmentar(List<Reserva> historial) {
     final hoy = DateTime.now();
     final hoySolo = DateTime(hoy.year, hoy.month, hoy.day);
     final proximas = <Reserva>[];
-    final pasadas = <Reserva>[];
     for (final reserva in historial) {
       final vencida = reserva.fecha.isBefore(hoySolo);
       if (reserva.estado == EstadoReserva.RESERVADO && !vencida) {
         proximas.add(reserva);
-      } else {
-        pasadas.add(reserva);
       }
     }
     // El histórico del repo viene recientes PRIMERO (desc): reordeno cada
@@ -171,8 +179,11 @@ class InicioPacienteMovilViewModel extends ChangeNotifier {
         ..sort((a, b) => a.reserva.fecha.compareTo(b.reserva.fecha)),
     );
     _pasadas = List.unmodifiable(
-      pasadas.map(vistaDe).toList()
-        ..sort((a, b) => b.reserva.fecha.compareTo(a.reserva.fecha)),
+      pasadasDelHistorial(
+        historial: historial,
+        turnos: _turnos,
+        catalogo: _catalogo,
+      )..sort((a, b) => b.reserva.fecha.compareTo(a.reserva.fecha)),
     );
   }
 

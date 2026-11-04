@@ -208,26 +208,14 @@ class MisReservasMovilViewModel extends ChangeNotifier {
     _notificar();
   }
 
-  /// Segmentación exacta a F4 (portal `_segmentar`, el lado «pasadas»):
+  /// Segmentación F4 (plan Móvil 6 §5.2): DELEGA en el helper público
+  /// `pasadasDelHistorial` — su cuerpo era EXACTamente el de este helper:
   /// queda TODO lo que NO es (RESERVADO y fecha ≥ hoy), preservando el
   /// orden en que llega el repo (ningún re-sort; el asc/desc ya lo aplicó
-  /// el servidor/mock).
-  List<VistaReserva> _segmentar(List<Reserva> historial) {
-    final hoy = DateTime.now();
-    final hoySolo = DateTime(hoy.year, hoy.month, hoy.day);
-    final pasadas = <VistaReserva>[];
-    for (final reserva in historial) {
-      final vencida = reserva.fecha.isBefore(hoySolo);
-      if (reserva.estado == EstadoReserva.RESERVADO && !vencida) continue;
-      pasadas.add(_vistaDe(reserva));
-    }
-    return pasadas;
-  }
-
-  /// Presentación por contexto (portal `vistaDe`): nombres del turno
-  /// reservado o del catálogo; fallback «`#<id>`» sin contexto.
-  VistaReserva _vistaDe(Reserva reserva) => VistaReserva(
-        reserva,
+  /// el servidor/mock). El contexto de nombres (`_vistaDe` de F4) es el
+  /// turno+catálogo que el helper recibe.
+  List<VistaReserva> _segmentar(List<Reserva> historial) => pasadasDelHistorial(
+        historial: historial,
         turnos: _contextoTurnos,
         catalogo: _contextoCatalogo,
       );
