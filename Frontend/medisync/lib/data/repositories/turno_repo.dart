@@ -33,6 +33,13 @@ abstract interface class TurnoRepo {
     int? maximoReservas,
   });
 
+  /// Lista los turnos suspendidos temporalmente en todos los consultorios
+  /// disponibles para el funcionario.
+  Future<List<Turno>> listarTurnosSuspendidosTemporales();
+
+  /// Lista todos los turnos de un consultorio (incluidos estados suspendidos).
+  Future<List<Turno>> listarTurnosDeConsultorio(int consultorioId);
+
   /// `obtenerDatosFormularioAlta()` — paso 1–2 de CU 4.1 (una sola llamada).
   /// ⚠ Ruta REST a congelar con P3; mientras tanto la impl HTTP usa el plan B
   /// (catálogos de P2) y la impl mock devuelve datos demo (patrón `turnos.js`).

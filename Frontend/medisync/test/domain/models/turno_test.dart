@@ -267,6 +267,8 @@ void main() {
         expect(datos.especialidades.single.texto, 'Terapia');
         expect(datos.especialidades.single.especialidadId, isNull);
         expect(datos.consultorios.single.texto, 'Planta baja');
+        expect(datos.consultorios.single.numero, 3);
+        expect(datos.consultorios.single.piso, 1);
         expect(datos.medicos.single.texto, 'Ana Pérez');
         expect(datos.medicos.single.especialidadId, 4);
       },
@@ -285,6 +287,8 @@ void main() {
 
         expect(datos.consultorios.single.id, 5);
         expect(datos.consultorios.single.texto, 'Consultorio 7');
+        expect(datos.consultorios.single.numero, 7);
+        expect(datos.consultorios.single.piso, 2);
       },
     );
   });
