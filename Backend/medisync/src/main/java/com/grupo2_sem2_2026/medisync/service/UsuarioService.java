@@ -63,7 +63,6 @@ public class UsuarioService {
     private static final Logger log = LoggerFactory.getLogger(UsuarioService.class);
 
     private static final Pattern CI_PATTERN = Pattern.compile("\\d{7,8}");
-    private static final Pattern EMAIL_PATTERN = Pattern.compile("^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$");
     /** RN-07 — dominio de los correos institucionales si no se define DOMINIO_INSTITUCIONAL. */
     private static final String DOMINIO_INSTITUCIONAL_POR_DEFECTO = "medisync.uy";
     private static final int LARGO_MAXIMO_TELEFONO = 30;
@@ -244,7 +243,7 @@ public class UsuarioService {
         if (ci == null || !CI_PATTERN.matcher(ci).matches()) {
             throw new DatosInvalidosException("La cédula debe contener 7 u 8 dígitos.");
         }
-        if (email == null || email.length() > 254 || !EMAIL_PATTERN.matcher(email).matches()) {
+        if (email == null || email.length() > 254 || !ValidacionCorreo.esValido(email)) {
             throw new DatosInvalidosException("El correo electrónico no es válido.");
         }
         if (password == null || password.isBlank()) {
@@ -281,7 +280,7 @@ public class UsuarioService {
         if (apellido == null || apellido.isBlank()) {
             throw new DatosInvalidosException("El apellido es obligatorio.");
         }
-        if (email == null || email.isBlank() || !EMAIL_PATTERN.matcher(email).matches()) {
+        if (email == null || email.isBlank() || !ValidacionCorreo.esValido(email)) {
             throw new DatosInvalidosException("El correo electrónico tiene un formato inválido.");
         }
 

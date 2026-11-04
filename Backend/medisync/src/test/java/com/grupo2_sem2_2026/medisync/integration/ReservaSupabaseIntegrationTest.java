@@ -37,7 +37,8 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.when;
 
-@SpringBootTest
+// sin clave de Resend: aunque el .env la tenga, los tests nunca mandan correos reales
+@SpringBootTest(properties = "RESEND_API_KEY=")
 @EnabledIfSystemProperty(named = "medisync.integration", matches = "true")
 @DirtiesContext(classMode = DirtiesContext.ClassMode.AFTER_CLASS) // libera el pool: Supabase limita las conexiones
 class ReservaSupabaseIntegrationTest {
@@ -80,7 +81,7 @@ class ReservaSupabaseIntegrationTest {
     @BeforeEach
     void resolverFixture() {
         pacienteId = pacienteIdConfigurado != null ? pacienteIdConfigurado : jdbcTemplate.queryForObject(
-                "select id from public.usuario where email = 'qa.pac01@example.com'", Long.class);
+                "select id from public.usuario where email = 'delivered+qa.pac01@resend.dev'", Long.class);
         turnoId = turnoIdConfigurado != null ? turnoIdConfigurado : jdbcTemplate.queryForObject("""
                 select t.id from public.turno_semanal t
                 join public.usuario m on m.id = t.id_medico
