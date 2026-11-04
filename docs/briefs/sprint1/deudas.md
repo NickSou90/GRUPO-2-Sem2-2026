@@ -352,6 +352,10 @@ es la documentación viva. Si el grupo alinea una divergencia, se hace en UN PR 
   - El bucket de Storage `anuncios`, **público**, con límite de 5 MB y tipos `image/jpeg`,
     `image/png` e `image/webp`. Se crea a mano en el panel: no va en Flyway porque el esquema
     `storage` es de Supabase.
+- **Avance 2026-11-04**: `Backend/medisync/Dockerfile` listo (Arquitectura §4.2). En Render: Web
+  Service con runtime *Docker* y *Root Directory* `Backend/medisync`; el puerto lo toma de `PORT`.
+  Probado en local con 512 MB y 0,1 CPU (como el plan gratis): usa ~320 MB y tarda ~2 min en
+  arrancar. Sumar `DB_POOL_SIZE=3` y, cuando corresponda, `RESEND_API_KEY` y `RESEND_FROM`.
 - **Motivo del diferimiento**: Render todavía no tiene estas variables.
 - **Criterio de cierre**: variables cargadas en Render, bucket creado en cada proyecto de Supabase
   que se use y los pasos documentados en el instructivo de despliegue.
