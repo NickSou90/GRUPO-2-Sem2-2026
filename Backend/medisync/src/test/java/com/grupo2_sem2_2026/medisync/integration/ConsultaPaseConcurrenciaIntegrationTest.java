@@ -33,7 +33,8 @@ import static org.junit.jupiter.api.Assertions.assertInstanceOf;
  * {@code -Dmedisync.integration=true}). Necesita el médico y el paciente demo del
  * seed. Las filas se confirman (los hilos usan transacciones propias) y se borran al final.
  */
-@SpringBootTest
+// sin clave de Resend: aunque el .env la tenga, los tests nunca mandan correos reales
+@SpringBootTest(properties = "RESEND_API_KEY=")
 @EnabledIfSystemProperty(named = "medisync.integration", matches = "true")
 @DirtiesContext(classMode = DirtiesContext.ClassMode.AFTER_CLASS) // libera el pool: Supabase limita las conexiones
 class ConsultaPaseConcurrenciaIntegrationTest {

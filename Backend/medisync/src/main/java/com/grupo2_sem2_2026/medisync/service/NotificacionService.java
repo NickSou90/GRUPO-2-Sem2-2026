@@ -5,9 +5,6 @@ import com.grupo2_sem2_2026.medisync.dto.NotificacionDTO;
 import com.grupo2_sem2_2026.medisync.dto.SesionDTO;
 import com.grupo2_sem2_2026.medisync.exception.ConsultaInexistenteException;
 import com.grupo2_sem2_2026.medisync.exception.PacienteInexistenteException;
-import com.grupo2_sem2_2026.medisync.integration.FirebaseMessagingIntegration;
-import com.grupo2_sem2_2026.medisync.integration.ResendIntegration;
-import com.grupo2_sem2_2026.medisync.model.CanalNotificacion;
 import com.grupo2_sem2_2026.medisync.model.Consulta;
 import com.grupo2_sem2_2026.medisync.model.EstadoReserva;
 import com.grupo2_sem2_2026.medisync.model.Medico;
@@ -20,12 +17,12 @@ import com.grupo2_sem2_2026.medisync.repository.NotificacionRepository;
 import com.grupo2_sem2_2026.medisync.repository.PaseRepository;
 import com.grupo2_sem2_2026.medisync.repository.ReservaRepository;
 import com.grupo2_sem2_2026.medisync.repository.UsuarioRepository;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 import java.time.Clock;
 import java.time.Duration;
@@ -39,18 +36,20 @@ import java.util.List;
  * interfaz), con las integraciones externas aisladas en la capa de
  * integraciones. Soporta RF-04, RF-16, RF-17, RF-27 y RF-35; RNF-10: envío
  * ≤ 5 min desde el evento con al menos 1 reintento por canal.
+ *
+ * <p>Correo y push salen en un hilo secundario ({@link EnvioNotificacionesExternas})
+ * y, si hay una transacción en curso, recién cuando confirma: si el evento se
+ * revierte, no se avisa nada que no ocurrió.</p>
  */
 @Service
 public class NotificacionService {
 
-    private static final Logger log = LoggerFactory.getLogger(NotificacionService.class);
     private static final DateTimeFormatter FORMATO_FECHA = DateTimeFormatter.ofPattern("dd/MM/yyyy");
     private static final DateTimeFormatter FORMATO_HORA = DateTimeFormatter.ofPattern("HH:mm");
     private static final ZoneId ZONA_MONTEVIDEO = ZoneId.of("America/Montevideo");
     private static final Duration ANTICIPACION_RECORDATORIO = Duration.ofHours(48);
 
-    private final ResendIntegration resendIntegration;
-    private final FirebaseMessagingIntegration firebaseIntegration;
+    private final EnvioNotificacionesExternas envioExterno;
     private final NotificacionRepository notificacionRepository;
     private final UsuarioRepository usuarioRepository;
     private final ConsultaRepository consultaRepository;
@@ -61,16 +60,14 @@ public class NotificacionService {
     private Clock reloj = Clock.system(ZONA_MONTEVIDEO);
 
     public NotificacionService(
-            ResendIntegration resendIntegration,
-            FirebaseMessagingIntegration firebaseIntegration,
+            EnvioNotificacionesExternas envioExterno,
             NotificacionRepository notificacionRepository,
             UsuarioRepository usuarioRepository,
             ConsultaRepository consultaRepository,
             PaseRepository paseRepository,
             ReservaRepository reservaRepository
     ) {
-        this.resendIntegration = resendIntegration;
-        this.firebaseIntegration = firebaseIntegration;
+        this.envioExterno = envioExterno;
         this.notificacionRepository = notificacionRepository;
         this.usuarioRepository = usuarioRepository;
         this.consultaRepository = consultaRepository;
@@ -102,7 +99,7 @@ public class NotificacionService {
                 + "<p><a href=\"" + enlaceEscapado + "\">Activar mi cuenta</a></p>"
                 + "<p>El enlace vence en 1 hora y se puede usar una sola vez. "
                 + "Si vence, comunícate con un administrador.</p>";
-        resendIntegration.enviarCorreo(email, asunto, contenidoHtml);
+        enviarTrasConfirmar(() -> envioExterno.enviarCorreo(email, asunto, contenidoHtml));
     }
 
     /** RF-04 — Correo con el enlace de recuperación de contraseña. */
@@ -113,7 +110,7 @@ public class NotificacionService {
                 + "<p><a href=\"" + escaparHtml(enlaceRecuperacion) + "\">Restablecer mi contraseña</a></p>"
                 + "<p>El enlace vence en 1 hora y se puede usar una sola vez. "
                 + "Si no pediste el cambio, ignora este correo: tu contraseña sigue siendo la misma.</p>";
-        resendIntegration.enviarCorreo(email, asunto, contenidoHtml);
+        enviarTrasConfirmar(() -> envioExterno.enviarCorreo(email, asunto, contenidoHtml));
     }
 
     /**
@@ -195,27 +192,29 @@ public class NotificacionService {
         notificacionRepository.save(notificacion);
 
         DestinatarioDTO destino = new DestinatarioDTO(paciente.getCorreo(), null, paciente.getId());
-        enviarConReintento(CanalNotificacion.CORREO, destino, titulo, mensaje);
-        enviarConReintento(CanalNotificacion.PUSH, destino, titulo, mensaje);
+        String contenidoHtml = "<p>" + escaparHtml(mensaje) + "</p>";
+        enviarTrasConfirmar(() -> {
+            envioExterno.enviarCorreo(destino.email(), titulo, contenidoHtml);
+            envioExterno.enviarPush(destino, titulo, mensaje);
+        });
     }
 
-    /** RNF-10 — Envío con reintento por canal antes de registrar el fallo. */
-    private void enviarConReintento(CanalNotificacion canal, DestinatarioDTO destino, String titulo, String mensaje) {
-        for (int intento = 1; intento <= 2; intento++) {
-            try {
-                switch (canal) {
-                    case CORREO -> resendIntegration.enviarCorreo(destino.email(), titulo,
-                            "<p>" + escaparHtml(mensaje) + "</p>");
-                    case PUSH -> firebaseIntegration.enviarPush(destino, titulo, mensaje);
-                    case INTERFAZ -> throw new IllegalArgumentException("La interfaz se persiste, no se reintenta.");
+    /**
+     * Dentro de una transacción, deja el envío para después del commit (patrón de
+     * UsuarioService.eliminarCuentaAuthTrasCommit); sin transacción, lo pide ya.
+     * En los dos casos el envío en sí corre en otro hilo.
+     */
+    private static void enviarTrasConfirmar(Runnable envio) {
+        if (TransactionSynchronizationManager.isSynchronizationActive()) {
+            TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+                @Override
+                public void afterCommit() {
+                    envio.run();
                 }
-                return;
-            } catch (RuntimeException e) {
-                log.warn("Falló el envío por {} al usuario {} (intento {}/2): {}",
-                        canal, destino.usuarioId(), intento, e.getMessage());
-            }
+            });
+        } else {
+            envio.run();
         }
-        log.error("No se pudo enviar la notificación por {} al usuario {}", canal, destino.usuarioId());
     }
 
     private static String escaparHtml(String texto) {

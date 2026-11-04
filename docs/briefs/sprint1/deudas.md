@@ -356,10 +356,19 @@ es la documentación viva. Si el grupo alinea una divergencia, se hace en UN PR 
 - **Criterio de cierre**: variables cargadas en Render, bucket creado en cada proyecto de Supabase
   que se use y los pasos documentados en el instructivo de despliegue.
 
-## D-026 — Correo (Resend) y push (FCM) siguen como mock (abierta — decisión del grupo)
+## D-026 — Correo (Resend) y push (FCM) siguen como mock (abierta — Resend resuelto en código)
 
 - **Fecha**: 2026-10-30. **Origen**: RF-04 y RF-27.
-- **Estado**: abierta.
+- **Estado**: abierta. **Avance 2026-11-04**: `ResendIntegration` envía de verdad por la API REST
+  de Resend (`RestClient`) cuando hay `RESEND_API_KEY`; sin clave sigue el mock. Correo y push salen
+  en un hilo secundario después del commit, con reintento y la misma `Idempotency-Key` en cada
+  intento (Arquitectura §6, RNF-10). Probado en vivo el correo de recuperación (RF-04). Falta:
+  la clave en Render, probar la activación (RF-27) de punta a punta y FCM real (no existe todavía
+  el token del dispositivo: ni columna, ni endpoint, ni `firebase_messaging` en la app).
+- **Ojo**: el dominio institucional (`DOMINIO_INSTITUCIONAL`, por defecto `medisync.uy`) tiene que
+  recibir correo para que llegue la activación de usuarios internos; y con la clave cargada, los
+  recordatorios (RF-35) salen a los correos de los pacientes de la base. Correos inexistentes
+  rebotan y Resend puede suspender la cuenta por rebotes.
 - **Contexto**: por decisión del grupo, `ResendIntegration` y `FirebaseMessagingIntegration` solo
   escriben en el log. La lógica de los correos de recuperación y de activación está completa, pero
   no sale ningún correo: sin el enlace, los usuarios no pueden recuperar la contraseña ni activar
