@@ -24,29 +24,31 @@ import java.util.Optional;
 public interface ReservaRepository
         extends JpaRepository<ReservaOrden, Long>, JpaSpecificationExecutor<ReservaOrden> {
 
-    @Query("""
-            select r
-            from ReservaOrden r
-            join r.paciente p
-            join r.turno t
-            join t.medico m
-            where r.fecha = :fecha
-              and r.estado = com.grupo2_sem2_2026.medisync.model.EstadoReserva.RESERVADO
-              and (:identificador is null or r.id = :identificador)
-              and (:nombre is null or lower(concat(p.nombre, concat(' ', p.apellido)))
-                    like lower(concat('%', :nombre, '%')))
-              and (:cedula is null or p.dni like concat('%', :cedula, '%'))
-              and (:medico is null or lower(concat(m.nombre, concat(' ', m.apellido)))
-                    like lower(concat('%', :medico, '%')))
-            """)
-    Page<ReservaOrden> buscarPendientesDeEmision(
-            @Param("fecha") LocalDate fecha,
-            @Param("identificador") Long identificador,
-            @Param("nombre") String nombre,
-            @Param("cedula") String cedula,
-            @Param("medico") String medico,
+    /**
+     * CU 4.3: reservas RESERVADO de la fecha para la búsqueda de ventanilla. Los filtros en
+     * {@code null} no se aplican: con «(:filtro is null or ...)» en un {@code @Query}, Hibernate
+     * ata el null como bytea y PostgreSQL falla en {@code lower(bytea)} (spring-data-jpa #3928).
+     * El orden lo define el {@link Pageable}.
+     */
+    default Page<ReservaOrden> buscarPendientesDeEmision(
+            LocalDate fecha, Long identificador, String nombre, String cedula, String medico,
             Pageable pageable
-    );
+    ) {
+        Specification<ReservaOrden> filtros = FiltrosDeReserva.pendientesDeEmisionDel(fecha);
+        if (identificador != null) {
+            filtros = filtros.and(FiltrosDeReserva.conIdentificador(identificador));
+        }
+        if (nombre != null) {
+            filtros = filtros.and(FiltrosDeReserva.dePacienteLlamado(nombre));
+        }
+        if (cedula != null) {
+            filtros = filtros.and(FiltrosDeReserva.dePacienteConCedula(cedula));
+        }
+        if (medico != null) {
+            filtros = filtros.and(FiltrosDeReserva.conMedicoLlamado(medico));
+        }
+        return findAll(filtros, pageable);
+    }
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select t from TurnoSemanal t where t.id = :turnoId")
@@ -116,6 +118,26 @@ public interface ReservaRepository
             @Param("pacienteId") Long pacienteId
     );
 
+    /**
+     * RF-35: reservas no canceladas de pacientes activos entre dos fechas, sin recordatorio.
+     * La hora exacta la filtra el servicio, en la zona horaria de la institución.
+     */
+    @Query("""
+            select r
+            from ReservaOrden r
+            where r.fecha between :desde and :hasta
+              and r.estado <> com.grupo2_sem2_2026.medisync.model.EstadoReserva.CANCELADO
+              and r.paciente.activo = true
+              and not exists (select 1 from Notificacion n where n.reserva = r)
+            order by r.fecha, r.hora, r.id
+            """)
+    List<ReservaOrden> buscarSinRecordatorio(@Param("desde") LocalDate desde, @Param("hasta") LocalDate hasta);
+
+    /** RF-35: serializa el recordatorio para que dos instancias no lo envíen dos veces. */
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select r from ReservaOrden r where r.id = :reservaId")
+    Optional<ReservaOrden> bloquearReservaParaRecordatorio(@Param("reservaId") Long reservaId);
+
     /** CU 4.3: serializa emisiones simultáneas de la misma orden. */
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select r from ReservaOrden r where r.id = :reservaId")
@@ -123,14 +145,15 @@ public interface ReservaRepository
 
     /**
      * QUERY method day-0 (JPA derive). Consumen: CU 2.2 (P4) y CU 5.2 (P4) —
-     * cupo disponible: reservas activas (estado RESERVADO) del turno en la fecha.
+     * cupo consumido (RN-04): reservas activas (estado distinto de CANCELADO) del
+     * turno en la fecha; el mismo criterio que usa la disponibilidad de horas.
      */
     @Query("""
             select count(r)
             from ReservaOrden r
             where r.turno.id = :turnoId
               and r.fecha = :fecha
-              and r.estado = com.grupo2_sem2_2026.medisync.model.EstadoReserva.RESERVADO
+              and r.estado <> com.grupo2_sem2_2026.medisync.model.EstadoReserva.CANCELADO
             """)
     long contarReservasActivas(
             @Param("turnoId") Long turnoId,
@@ -166,6 +189,49 @@ public interface ReservaRepository
             """)
     List<Integer> numerosEnUso(@Param("turnoId") Long turnoId, @Param("fecha") LocalDate fecha);
 
+    /** Reservas activas (estado distinto de CANCELADO) del turno en una fecha, por hora y número. */
+    @Query("""
+            select r
+            from ReservaOrden r
+            where r.turno.id = :turnoId
+              and r.fecha = :fecha
+              and r.estado <> com.grupo2_sem2_2026.medisync.model.EstadoReserva.CANCELADO
+            order by r.hora, r.numero
+            """)
+    List<ReservaOrden> buscarActivasPorTurnoYFecha(
+            @Param("turnoId") Long turnoId,
+            @Param("fecha") LocalDate fecha
+    );
+
+    /** RF-18: reservas activas del turno en todas las fechas. */
+    @Query("""
+            select count(r)
+            from ReservaOrden r
+            where r.turno.id = :turnoId
+              and r.estado <> com.grupo2_sem2_2026.medisync.model.EstadoReserva.CANCELADO
+            """)
+    long contarReservasActivasDelTurno(@Param("turnoId") Long turnoId);
+
+    /**
+     * RF-14: el paciente es de este médico si lo atendió (orden emitida en uno de sus turnos)
+     * o lo tiene agendado (reserva vigente desde {@code hoy}). Una reserva vencida sin
+     * emitir no cuenta: el paciente no se presentó.
+     */
+    @Query("""
+            select case when count(r) > 0 then true else false end
+            from ReservaOrden r
+            where r.paciente.id = :pacienteId
+              and r.turno.medico.id = :medicoId
+              and (r.estado = com.grupo2_sem2_2026.medisync.model.EstadoReserva.EMITIDO
+                   or (r.estado = com.grupo2_sem2_2026.medisync.model.EstadoReserva.RESERVADO
+                       and r.fecha >= :hoy))
+            """)
+    boolean medicoAtendioOTieneAgendado(
+            @Param("medicoId") Long medicoId,
+            @Param("pacienteId") Long pacienteId,
+            @Param("hoy") LocalDate hoy
+    );
+
     /** Reservas no canceladas asociadas al turno. */
     @Query("""
             select r
@@ -174,4 +240,23 @@ public interface ReservaRepository
               and r.estado <> com.grupo2_sem2_2026.medisync.model.EstadoReserva.CANCELADO
             """)
     List<ReservaOrden> buscarReservasConfirmadasPorTurno(@Param("turnoId") Long turnoId);
+
+    /**
+     * RF-32: cantidad de reservas no canceladas por mes de un año calendario, agrupadas en la
+     * base de datos. Devuelve filas {@code [mes (1-12), cantidad]} solo para los meses con
+     * reservas; el servicio completa con cero el resto.
+     */
+    @Query("""
+            select extract(month from r.fecha), count(r)
+            from ReservaOrden r
+            where r.fecha >= :desde
+              and r.fecha < :hasta
+              and r.estado <> com.grupo2_sem2_2026.medisync.model.EstadoReserva.CANCELADO
+            group by extract(month from r.fecha)
+            order by extract(month from r.fecha)
+            """)
+    List<Object[]> contarReservasPorMes(
+            @Param("desde") LocalDate desde,
+            @Param("hasta") LocalDate hasta
+    );
 }

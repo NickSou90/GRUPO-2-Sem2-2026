@@ -19,13 +19,16 @@ import com.grupo2_sem2_2026.medisync.dto.SuspenderTurnoRequest;
 import com.grupo2_sem2_2026.medisync.exception.DatosInvalidosException;
 import com.grupo2_sem2_2026.medisync.exception.SolapamientoTurnoException;
 import com.grupo2_sem2_2026.medisync.exception.TurnoInexistenteException;
+import com.grupo2_sem2_2026.medisync.integration.PdfGenerator;
 import com.grupo2_sem2_2026.medisync.service.CatalogoService;
+import com.grupo2_sem2_2026.medisync.service.NotificacionService;
 import com.grupo2_sem2_2026.medisync.service.ReservaService;
 import com.grupo2_sem2_2026.medisync.service.TurnoService;
 import com.grupo2_sem2_2026.medisync.dto.ReservaRequest;
 import com.grupo2_sem2_2026.medisync.repository.ReservaRepository;
 import com.grupo2_sem2_2026.medisync.repository.UsuarioRepository;
 import org.junit.jupiter.api.Test;
+import org.springframework.test.annotation.DirtiesContext;
 import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
@@ -51,6 +54,7 @@ import static org.mockito.Mockito.when;
 @DataJpaTest(properties = "spring.jpa.hibernate.ddl-auto=validate")
 @AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
 @EnabledIfEnvironmentVariable(named = "MEDISYNC_DB_INTEGRATION", matches = "true")
+@DirtiesContext(classMode = DirtiesContext.ClassMode.AFTER_CLASS) // libera el pool: Supabase limita las conexiones
 @Import({TurnoService.class, ReservaService.class})
 class TurnoRepositoryIntegrationTest {
 
@@ -81,6 +85,12 @@ class TurnoRepositoryIntegrationTest {
     @MockitoBean
     private CatalogoService catalogoService;
 
+    @MockitoBean
+    private NotificacionService notificacionService;
+
+    @MockitoBean
+    private PdfGenerator pdfGenerator;
+
     @Test
     void queriesDeTurnosSeValidanYEjecutanContraPostgresSinModificarDatos() {
         var pagina = PageRequest.of(0, 1, Sort.by("id"));
@@ -99,8 +109,45 @@ class TurnoRepositoryIntegrationTest {
                 -1L, DiaSemana.LUNES, LocalTime.MIN, LocalTime.MAX, -1L
         ).isEmpty());
         assertTrue(turnoRepository.buscarPorMedico(
-                -1L, null, null, EstadoReserva.CANCELADO, pagina
+                -1L, null, null, null, EstadoReserva.CANCELADO, pagina
         ).isEmpty());
+    }
+
+    // Los filtros opcionales en null rompían en PostgreSQL con «lower(bytea)»
+    // (spring-data-jpa #3928): se ejecutan vacíos y llenos contra la base real.
+    @Test
+    void busquedasConFiltrosOpcionalesSeEjecutanContraPostgresSinModificarDatos() {
+        var pagina = PageRequest.of(0, 1, Sort.by("id"));
+        var fechaSinReservas = LocalDate.of(2000, 1, 1);
+
+        assertTrue(turnoRepository.buscarPorMedico(
+                -1L, 1, 5, LocalDate.of(2000, 1, 1), EstadoReserva.CANCELADO, pagina
+        ).isEmpty());
+        assertTrue(reservaRepository.buscarPendientesDeEmision(
+                fechaSinReservas, null, null, null, null, pagina
+        ).isEmpty());
+        assertTrue(reservaRepository.buscarPendientesDeEmision(
+                fechaSinReservas, 1L, "Ana Pérez", "1234", "Gómez", pagina
+        ).isEmpty());
+    }
+
+    @Test
+    void reservasActivasDelTurnoIncluyenEmitidasYExcluyenCanceladasYOtrasFechas() {
+        DatosPrueba datos = crearDatosPrueba();
+        TurnoSemanal turno = guardarTurno(datos, datos.medico(), datos.consultorio());
+        ReservaOrden emitida = reserva(datos, turno, FECHA_RESERVA);
+        emitida.setEstado(EstadoReserva.EMITIDO);
+        emitida.setFuncionario(datos.funcionario());
+        reservaRepository.saveAndFlush(emitida);
+        ReservaOrden cancelada = reserva(datos, turno, FECHA_RESERVA);
+        cancelada.setEstado(EstadoReserva.CANCELADO);
+        reservaRepository.saveAndFlush(cancelada);
+        reservaRepository.saveAndFlush(reserva(datos, turno, FECHA_RESERVA.plusWeeks(1)));
+
+        assertEquals(List.of(emitida.getId()), reservaRepository
+                .buscarActivasPorTurnoYFecha(turno.getId(), FECHA_RESERVA).stream()
+                .map(ReservaOrden::getId).toList());
+        assertEquals(1L, reservaRepository.contarReservasActivas(turno.getId(), FECHA_RESERVA));
     }
 
     @Test
@@ -153,11 +200,11 @@ class TurnoRepositoryIntegrationTest {
         SesionDTO sesion = sesion(datos.paciente().getId(), Perfil.PACIENTE);
 
         var reserva = reservaService.reservarOrden(
-                sesion, new ReservaRequest(turno.getId(), FECHA_RESERVA)
+                sesion, new ReservaRequest(turno.getId(), FECHA_RESERVA, LocalTime.of(9, 0))
         );
         assertEquals(EstadoReserva.RESERVADO, reserva.estado());
         assertThrows(TurnoInexistenteException.class, () -> reservaService.reservarOrden(
-                sesion, new ReservaRequest(turno.getId(), fechaVigencia)
+                sesion, new ReservaRequest(turno.getId(), fechaVigencia, LocalTime.of(9, 0))
         ));
     }
 
@@ -232,7 +279,7 @@ class TurnoRepositoryIntegrationTest {
     private AltaTurnoRequest request(Medico medico, Consultorio consultorio) {
         return new AltaTurnoRequest(diaSemana(FECHA_RESERVA), LocalTime.of(9, 0), LocalTime.NOON,
                 medico.getId(), medico.getEspecialidades().iterator().next().getId(),
-                consultorio.getId(), 12);
+                consultorio.getId());
     }
 
     private SesionDTO sesion(Long usuarioId, Perfil perfil) {

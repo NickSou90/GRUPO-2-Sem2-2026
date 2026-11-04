@@ -124,9 +124,8 @@ void main() {
       expect(find.byType(Image), findsOneWidget);
       expect(find.text('Bienvenido'), findsOneWidget);
       expect(find.text('Ingresa tus datos para iniciar sesión'), findsOneWidget);
-      // CU 1.1 M3 upstream: los accesos rápidos (chips) se retiraron de la
-      // vista (0d9e18b); el login móvil del Plan Móvil 1 tendrá su propio
-      // componente demo. Solo quedan los campos + links + botón.
+      // Los accesos rápidos de prueba del mock-up se quitaron (0d9e18b).
+      expect(find.byType(ActionChip), findsNothing);
       expect(find.byType(TextFormField), findsNWidgets(2));
       expect(find.text('Email'), findsOneWidget);
       expect(find.text('Contraseña'), findsOneWidget);
@@ -154,9 +153,6 @@ void main() {
       expect(find.byType(CircularProgressIndicator), findsNothing);
       expect(tester.takeException(), isNull);
     });
-
-    // (Los accesos rápidos demo se retiraron de la vista web — 0d9e18b;
-    // «escribir esconde la alerta» queda cubierto por el test siguiente.)
 
     testWidgets('banner demo 401 con mensaje exacto, campos preservados y re-habilitado',
         (tester) async {
@@ -247,13 +243,9 @@ void main() {
         expect(find.byType(Dialog), findsOneWidget);
         expect(find.text('Bienvenido'), findsOneWidget);
 
-        // La demo deriva el perfil del PREFIJO del correo (repo demo):
-        // medico@… → Perfil.MEDICO (los chips ya no existen en la web).
-        await tester.enterText(
-          find.byType(TextFormField).first,
-          'medico@medisync.com',
-        );
-        await tester.enterText(find.byType(TextFormField).at(1), '123');
+        // El repo demo deriva el perfil del prefijo del correo (`medico@…`).
+        await tester.enterText(find.byType(TextFormField).first, 'medico@prueba.com');
+        await tester.enterText(find.byType(TextFormField).at(1), 'clave');
 
         await tester.ensureVisible(find.text('Iniciar Sesión'));
         await tester.tap(find.text('Iniciar Sesión'));

@@ -32,6 +32,7 @@ import '../data/repositories/reserva_repo_mock.dart';
 import '../data/repositories/datos_demo_disponibilidad.dart';
 import '../domain/models/reserva_paciente.dart';
 import '../ui/paciente/componentes/navbar_paciente.dart';
+import '../ui/paciente/confirmacion_reserva/confirmacion_reserva_view.dart';
 import '../ui/paciente/inicio/inicio_paciente_view.dart';
 import '../ui/paciente/movil/componentes/barra_navegacion_inferior.dart';
 import '../ui/paciente/movil/confirmacion_reserva/confirmacion_reserva_movil_view.dart';
@@ -40,11 +41,18 @@ import '../ui/paciente/movil/inicio/inicio_paciente_movil_view.dart';
 import '../ui/paciente/movil/plataforma_cliente.dart';
 import '../ui/paciente/movil/reservar_orden/reservar_orden_movil_view.dart';
 import '../ui/paciente/movil/shell_paciente_movil.dart';
+import '../ui/paciente/reservar_orden/reservar_orden_view.dart';
+import '../ui/paciente/reservar_orden/reservar_orden_view_model.dart';
 import '../data/repositories/datos_demo_paciente.dart';
 import '../domain/models/sesion.dart';
 import 'ruta_app.dart';
 
-ShellRoute crearRutasAdmin(NovedadesViewModel novedades) => ShellRoute(
+/// [sesion] es la sesión iniciada del app (CU 1.1): las pantallas que llaman
+/// al backend la usan como fuente del JWT. Puede ser `null` en tests.
+ShellRoute crearRutasAdmin(
+  NovedadesViewModel novedades, {
+  SesionActual? sesion,
+}) => ShellRoute(
   pageBuilder: (context, state, child) => NoTransitionPage<void>(
     key: state.pageKey,
     child: AdminShell(
@@ -61,25 +69,30 @@ ShellRoute crearRutasAdmin(NovedadesViewModel novedades) => ShellRoute(
         name: seccion.ruta.name,
         pageBuilder: (context, state) => NoTransitionPage<void>(
           key: state.pageKey,
-          child: _vistaAdmin(seccion, novedades),
+          child: _vistaAdmin(seccion, novedades, sesion),
         ),
       ),
   ],
 );
 
-Widget _vistaAdmin(SeccionAdmin seccion, NovedadesViewModel novedades) =>
-    switch (seccion) {
-      SeccionAdmin.inicio => const InicioAdminView(),
-      SeccionAdmin.altaConsultorios => const AltaConsultoriosView(),
-      SeccionAdmin.altaEspecialidades => const AltaEspecialidadesView(),
-      SeccionAdmin.altaPacientes => const AltaPacientesView(),
-      SeccionAdmin.altaUsuarios => const AltaUsuariosView(),
-      SeccionAdmin.listadoEspecialidades => const ListadoEspecialidadesView(),
-      SeccionAdmin.listadoUsuarios => const ListadoUsuariosView(),
-      SeccionAdmin.listadoConsultorios => const ListadoConsultoriosView(),
-      SeccionAdmin.perfil => const PerfilView(),
-      SeccionAdmin.novedades => NovedadesAdminView(modelo: novedades),
-    };
+Widget _vistaAdmin(
+  SeccionAdmin seccion,
+  NovedadesViewModel novedades,
+  SesionActual? sesion,
+) => switch (seccion) {
+  SeccionAdmin.inicio => const InicioAdminView(),
+  SeccionAdmin.altaConsultorios => AltaConsultoriosView(sesion: sesion),
+  SeccionAdmin.altaEspecialidades => AltaEspecialidadesView(sesion: sesion),
+  SeccionAdmin.altaPacientes => AltaPacientesView(sesion: sesion),
+  SeccionAdmin.altaUsuarios => AltaUsuariosView(sesion: sesion),
+  SeccionAdmin.listadoEspecialidades => ListadoEspecialidadesView(
+    sesion: sesion,
+  ),
+  SeccionAdmin.listadoUsuarios => const ListadoUsuariosView(),
+  SeccionAdmin.listadoConsultorios => const ListadoConsultoriosView(),
+  SeccionAdmin.perfil => const PerfilView(),
+  SeccionAdmin.novedades => NovedadesAdminView(modelo: novedades),
+};
 
 /// Pestañas del tab bar inferior del shell móvil del paciente (F2):
 /// Inicio / Reservar / Historia / Novedades. La ruta de novedades no existe
@@ -203,7 +216,7 @@ Widget vistaInicioPaciente({
 /// Función PURA y testeable (los tests pueden fijar `clienteMovil` contra
 /// la constante `esClienteMovil`, igual que `seleccionarShellPaciente`).
 /// Cómo queda el behavior:
-///   * sin [sesion] (todo moder/demo, tests y las rutas sin sesión real) →
+///   * sin [sesion] (modo/demo, tests y las rutas sin sesión real) →
 ///     SIN guard: el shell queda abierto (fijado por
 ///     `rutas_paciente_movil_test`; el guard exige sesión REAL).
 ///   * cliente MÓVIL con `SesionActual` vacía → redirige a `/iniciar-sesion`
@@ -228,7 +241,8 @@ ShellRoute crearRutasPaciente(
   ReservaRepo? repositorioReservas,
   // §2.5 (M3): sesión del app; si viene (app real móvil) activa el guard
   // del portal: sin sesión → login móvil, otro perfil → portal público.
-  // `null` (tests/demo) → nunca redirige, modo demo como siempre.
+  // `null` (tests/demo) → nunca redirige, modo demo como siempre. La WEB
+  // (CU 1.1 merged) la recibe igual para el wizard de escritorio (D-FE2).
   SesionActual? sesion,
 }) {
   // ÚNICA instancia del repo de reservas del paciente en el shell (plan
@@ -272,9 +286,12 @@ ShellRoute crearRutasPaciente(
               novedades: novedades,
               repositorioReservas: reservas,
             ),
-            // Wizard «Reservar orden» móvil (plan móvil 2 M4): el portal ya
-            // apuntaba acá con el dato compartido; en web queda provisional
-            // (sin regresión).
+            // Wizard «Reservar orden» (plan móvil 2 M4 + CU 2.2 web fase
+            // HTTP): el switch por `esClienteMovil` es el ÚNICO selector
+            // por ruta — móvil usa el mock compartido; la web queda la
+            // pantalla en fase HTTP ([sesion] alimenta el
+            // `TokenProviderSesion` de su fábrica; `null` en tests →
+            // `ErrorSesion` con banner).
             SeccionPaciente.reservarOrden when esClienteMovil =>
               ReservarOrdenMovilView(
                 repositorio: reservas,
@@ -284,6 +301,7 @@ ShellRoute crearRutasPaciente(
                   extra: reserva,
                 ),
               ),
+            SeccionPaciente.reservarOrden => ReservarOrdenView(sesion: sesion),
             // La Historia Clínica solo existe en móvil (plan móvil 3):
             // /paciente/historia-clinica monta la pantalla de la tab
             // "Historia"; en web no hay vista → sigue provisional.
@@ -304,32 +322,42 @@ ShellRoute crearRutasPaciente(
         builder: (context, state) =>
             const PaginaProvisional(titulo: 'Novedades'),
       ),
-      // ¡Reserva Confirmada! (plan móvil 2 §2.5/M4): navega CON la reserva
-      // (`state.extra`, patrón del brief web CU 2.2); el guard redirige al
-      // wizard si llega SIN datos (deep link pegado, como el mockup
-      // `location.replace`). La tab activa es «Reservar» vía el mapeo del
-      // shell de arriba.
+      // ¡Reserva Confirmada! (plan móvil 2 §2.5/M4 + CU 2.2 web): navega
+      // CON datos (`state.extra`). El switch por `esClienteMovil` decide
+      // la pantalla: móvil espera la `ReservaPaciente` del wizard (y
+      // redirige a la agenda si llega SIN datos, deep link pegado como el
+      // mockup `location.replace`); la web recibe el paquete
+      // `DatosConfirmacionReserva` y, sin datos, la vista misma muestra el
+      // aviso y el botón de volver. La tab activa es «Reservar» vía el
+      // mapeo del shell de arriba.
       GoRoute(
         path: RutaApp.pacienteReservaConfirmada.path,
         name: RutaApp.pacienteReservaConfirmada.name,
         redirect: (context, state) {
+          if (!esClienteMovil) return null; // web: la vista maneja el deep-link
           final extra = state.extra;
           if (extra is! ReservaPaciente) {
             return RutaApp.pacienteReservarOrden.path;
           }
           return null; // Con datos, sigue a la confirmación.
         },
-        builder: (context, state) => ConfirmacionReservaMovilView(
-          reserva: state.extra! as ReservaPaciente,
-        ),
+        builder: (context, state) => esClienteMovil
+            ? ConfirmacionReservaMovilView(
+                reserva: state.extra! as ReservaPaciente,
+              )
+            : ConfirmacionReservaView(
+                datos: state.extra is DatosConfirmacionReserva
+                    ? state.extra! as DatosConfirmacionReserva
+                    : null,
+              ),
       ),
     ],
   );
 }
 
 /// [sesion] es la sesión iniciada del app (CU 1.1, single instancia en
-/// memoria): la vista de alta de turno la usa como fuente del JWT. Puede
-/// ser `null` en tests; entonces la vista usa su token stub.
+/// memoria): alta de turno y emitir orden la usan como fuente del JWT. Puede
+/// ser `null` en tests.
 ShellRoute crearRutasFuncionario(
   NovedadesViewModel novedades,
   SesionActual? sesion,
@@ -355,10 +383,11 @@ ShellRoute crearRutasFuncionario(
 
           SeccionFuncionario.altaTurno => AltaTurnoView(sesion: sesion),
 
-          SeccionFuncionario.emitirOrden => const EmitirOrdenView(),
+          SeccionFuncionario.emitirOrden => EmitirOrdenView(sesion: sesion),
 
           SeccionFuncionario.novedades => NovedadesFuncionarioView(
             modelo: novedades,
+            sesion: sesion,
           ),
           SeccionFuncionario.perfil => const PerfilView(),
           _ => PaginaProvisional(titulo: seccion.texto),
@@ -367,7 +396,10 @@ ShellRoute crearRutasFuncionario(
   ],
 );
 
-ShellRoute crearRutasMedico(NovedadesViewModel novedades) => ShellRoute(
+ShellRoute crearRutasMedico(
+  NovedadesViewModel novedades,
+  SesionActual? sesion,
+) => ShellRoute(
   builder: (context, state, child) => Scaffold(
     appBar: NavbarMedico(
       seccionActual: SeccionMedico.values.firstWhere(
@@ -389,7 +421,7 @@ ShellRoute crearRutasMedico(NovedadesViewModel novedades) => ShellRoute(
           SeccionMedico.registrarConsulta =>
             const RegistrarConsultaMedicaView(),
           SeccionMedico.otorgarPase => const OtorgarPaseView(),
-          SeccionMedico.turnos => const ListadoTurnosView(),
+          SeccionMedico.turnos => ListadoTurnosView(sesion: sesion),
           SeccionMedico.novedades => NovedadesMedicoView(modelo: novedades),
           SeccionMedico.perfil => const PerfilView(),
         },

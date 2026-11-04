@@ -30,6 +30,21 @@ bordes, anchos y los estilos de botones, formularios y tarjetas. Los colores
 iniciales provienen de `src/styles.css` del mockup. `app.dart` aplica el tema
 a toda la aplicación; las pantallas usan `Theme.of(context)`.
 
+## Mis turnos del médico
+
+La sección consulta `GET /api/turnos/mios` con la sesión activa y permite filtrar
+por `minimoReservas` y `maximoReservas`. El backend devuelve `cantidadReservas`
+junto con cada turno. También consulta `GET /api/especialidades` y filtra el
+listado localmente por nombre, mostrando si cada especialidad requiere pase
+previo.
+
+## Cartelera institucional
+
+Las novedades se muestran públicamente desde `GET /api/anuncios`, incluso antes
+de iniciar sesión. Solo el funcionario autenticado publica en `POST
+/api/anuncios` como `multipart/form-data`, con título, texto opcional y hasta
+cinco imágenes JPG, PNG o WEBP (5 MB por imagen).
+
 En `ui/componentes/` están:
 
 - `BarraNavegacion`: recibe opciones y callbacks; muestra enlaces en ventanas
@@ -147,8 +162,8 @@ la lógica compleja o compartida lo requiera.
 
 Todo el transporte queda en `lib/data/services/api_client.dart` (paquete
 `http`). Un `ApiClient` recibe el token por constructor (`TokenProvider`;
-hoy `TokenProviderFijo` con `// STUB session` hasta que exista el módulo de
-sesión) y clasifica los errores por código de estado en `api_error.dart`
+`TokenProviderSesion`, que lee el JWT de la sesión iniciada en `SesionActual`)
+y clasifica los errores por código de estado en `api_error.dart`
 (`ProblemDetail` RFC 7807 del backend; el `detail` llega en español y se
 muestra tal cual).
 
@@ -191,11 +206,12 @@ frontend lo descarga en la versión web. La búsqueda devuelve reservas del día
 que sigan pendientes; el backend conserva las validaciones de fecha, horario,
 rol y estado al emitir.
 
-La aplicación todavía no tiene una sesión real conectada. Para probar las
-llamadas desde una ejecución local se puede inyectar un token temporal mediante
-`--dart-define=API_AUTH_TOKEN=...`; no se debe guardar ni distribuir un token
-en el código o en builds de producción. Cuando se integre el inicio de sesión,
-el `TokenProvider` debe leer el token de la sesión activa. La creación de
+Las pantallas que llaman al backend toman el token de la sesión iniciada (CU
+1.1): el router entrega `SesionActual` a cada vista y la vista se la pasa a la
+fábrica de su repositorio (`crear...Repository(sesion: ...)`), que arma el
+`ApiClient` con `TokenProviderSesion`. Sin sesión iniciada, el `ApiClient` lanza
+`ErrorSesion` antes de llamar al backend. No se debe guardar ni distribuir un
+token en el código o en builds de producción. La creación de
 usuarios internos depende además de que el backend tenga habilitada la
 integración de activación en Supabase Auth.
 

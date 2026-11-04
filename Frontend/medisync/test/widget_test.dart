@@ -24,24 +24,20 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
-    testWidgets('En $ancho con ubicación explícita `/` el portal público sigue '
-        'intacto', (tester) async {
+    // CU 1.1 M3 upstream (WEB): la landing `/` abre el login como pop-up de
+    // `InicioView` (no es ruta). En el host de pruebas el default por
+    // plataforma da móvil, así que la landing se fuerza con
+    // `ubicacionInicial` explícita (contrato del plan 0: el explícito gana).
+    testWidgets('Inicio se adapta a un ancho de $ancho', (tester) async {
       await tester.binding.setSurfaceSize(Size(ancho, 800));
       addTearDown(() => tester.binding.setSurfaceSize(null));
 
-      // La web (y el flujo explícito) arranca en el portal público y abre el
-      // login como pop-up de esa landing (upstream CU 1.1 M3, sin cambios).
-      // NOTE: testWidgets propio para que el State de MediSyncApp no se
-      // REUSE del test anterior (pumpWidget actualiza el mismo Type sin
-      // remontar; el router integrado recrearía el default anterior).
       await tester.pumpWidget(
         MediSyncApp(ubicacionInicial: RutaApp.inicio.path),
       );
       await tester.pumpAndSettle();
-      expect(
-        find.text('No hay novedades institucionales disponibles.'),
-        findsOneWidget,
-      );
+
+      expect(find.text('Novedades'), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
   }

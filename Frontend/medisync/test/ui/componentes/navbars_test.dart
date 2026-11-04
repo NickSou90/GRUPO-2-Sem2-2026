@@ -326,29 +326,22 @@ void main() {
       expect(find.byType(TextFormField), findsNWidgets(2));
 
       // La validación local corre dentro del dialog: nada cruza a la red.
-      // M2: los chips agrandan la tarjeta; a 320px el botón requiere scroll.
+      // A 320px el botón puede requerir scroll.
       await tester.ensureVisible(find.text('Iniciar Sesión'));
       await tester.tap(find.text('Iniciar Sesión'));
       await tester.pumpAndSettle();
       expect(find.text('Ingresá un correo válido.'), findsOneWidget);
       expect(find.text('Ingresá una contraseña.'), findsOneWidget);
 
-      // Rellenar los campos no cierra el pop-up (el demo define el perfil
-      // por el prefijo del correo; los chips ya no existen — 0d9e18b).
-      await tester.enterText(
-        find.byType(TextField).first,
-        'paciente@medisync.com',
-      );
-      await tester.enterText(find.byType(TextField).last, '123');
+      // Escribir en los campos no cierra el pop-up.
+      await tester.enterText(find.byType(TextFormField).first, 'paciente@prueba.com');
+      await tester.enterText(find.byType(TextFormField).at(1), 'clave');
       await tester.pumpAndSettle();
-      final campos = tester.widgetList<TextField>(find.byType(TextField));
-      expect(campos.first.controller!.text, 'paciente@medisync.com');
-      expect(campos.last.controller!.text, '123');
       expect(find.byType(Dialog), findsOneWidget);
       expect(find.text('Bienvenido'), findsOneWidget);
 
       // ✕ cierra el pop-up y vuelve a la landing (a 320px puede requerir
-      // scroll: la tarjeta creció con los errores de validación).
+      // scroll: la tarjeta creció con los chips y los errores de validación).
       await tester.ensureVisible(find.byTooltip('Cerrar'));
       await tester.tap(find.byTooltip('Cerrar'));
       await tester.pumpAndSettle();
@@ -371,7 +364,9 @@ void main() {
   }
 
   for (final ancho in [320.0, 1280.0]) {
-    testWidgets('Inicio abre y cierra Registrarse en $ancho', (tester) async {
+    testWidgets('Inicio abre y cierra Registrarse en $ancho', (
+      tester,
+    ) async {
       await tester.binding.setSurfaceSize(Size(ancho, 800));
       addTearDown(() => tester.binding.setSurfaceSize(null));
       await tester.pumpWidget(

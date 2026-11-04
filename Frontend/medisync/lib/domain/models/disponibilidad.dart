@@ -1,40 +1,95 @@
-// Modelos de disponibilidad del CU 2.2 (móvil). Port de la interface
-// CONGELADA del plan web (plan-cu2.2-reservar-orden-front-fase-visual,
-// domain/models/disponibilidad.dart), con UNA divergencia móvil: los ids del
-// repo móvil son `String` con el formato del mockup (`turno-1`, `MS-74921`;
-// ver ReservaPaciente), no `int` como el `TurnoDTO` HTTP. La fase de conexión
-// adaptará ese id en el repo HTTP (una línea por vista, como fija el plan).
-// El resto de los modelos (`TurnoReservable`, `DiaDisponible`…) se agrega en
-// el milestone del wizard SIN cambiar este archivo ya usado por el repo.
+// Agenda legible del CU 2.2 (pantalla V2). Los nombres de
+// médico/especialidad/consultorio son OPCIONALES: en el modo demo llegan del
+// mock; con HTTP (fase lógica) el `TurnoDTO` viaja solo con IDs y se muestra
+// «Médico #<id>» hasta congelar con P4. Nada de estos nombres viaja en la API.
+import 'turno.dart'; // DiaSemana / EstadoTurno — ya existen (CU 4.1)
+
+class TurnoReservable {
+  const TurnoReservable({
+    required this.id,
+    required this.medicoId,
+    required this.especialidadId,
+    required this.consultorioId,
+    required this.diaSemana,
+    required this.horaInicio,
+    required this.horaFin,
+    required this.estado,
+    this.capacidadMaxima,
+    this.nombreMedico,
+    this.nombreEspecialidad,
+    this.nombreConsultorio,
+  });
+
+  final int id;
+  final int medicoId;
+  final int especialidadId;
+  final int consultorioId;
+  final DiaSemana diaSemana;
+  final String horaInicio; // 'HH:mm:ss' (transporte); presentación «09:00»
+  final String horaFin;
+  final EstadoTurno estado; // solo se listan/reciben turnos HABILITADO
+  final int? capacidadMaxima;
+  final String? nombreMedico;
+  final String? nombreEspecialidad;
+  final String? nombreConsultorio;
+
+  String get horaInicioCorta => horaInicio.split(':').take(2).join(':');
+}
 
 /// Un horario concreto reservable (o elegido) del mock-up V2.
 class HorarioDisponible {
   const HorarioDisponible({
     required this.turnoId,
-    required this.fecha,
-    required this.hora,
-    required this.numero,
+    required this.fecha, // DateTime con zona local (yyyy-MM-dd en transporte)
+    required this.hora, // 'HH:mm'
+    required this.numero, // 1..capacidadMaxima (numeración del mock)
   });
 
-  /// Turno del que proviene el horario («turno-1» en el modo demo).
-  final String turnoId;
-
-  /// Día de la consulta (medianoche local de esa fecha; en transporte
-  /// HTTP será `yyyy-MM-dd`).
+  final int turnoId;
   final DateTime fecha;
-
-  /// Hora de la franja, «HH:mm» (formato de presentación del mock-up).
   final String hora;
-
-  /// Número de orden dentro del turno (1..maxNumeros, numeración del mock).
   final int numero;
 
-  /// Fecha y hora completas de la franja (lo que viaja como `fechaISO` del
-  /// horario elegido en `turnos.js`).
+  /// La hora en el formato de transporte del contrato (D-5): `'HH:mm:ss'` —
+  /// conversión única y mecánica (D-2: la grilla viva alineada a :00/:30,
+  /// así que los segundos siempre cayeron en cero). Si algún día un backend
+  /// devuelve slots con segundos ≠ 00, se ajusta acá (un solo lugar).
+  String get horaTransporte => '$hora:00';
+
+  /// ADICIÓN ÚNICA porteada del modelo móvil (unificación de firmas de la
+  /// consolidación §2.1 del plan Móvil 4): fecha y hora completas de la
+  /// franja (lo que viajaba como `fechaISO` del horario elegido en
+  /// `turnos.js`). El wizard/tarjetas móviles y la agenda demo la usan para
+  /// ordenar y presentar «Lunes __ de ___ · __:__ h».
   DateTime get fechaHora {
     final partes = hora.split(':');
     final h = int.tryParse(partes.first) ?? 0;
     final m = partes.length > 1 ? (int.tryParse(partes[1]) ?? 0) : 0;
     return DateTime(fecha.year, fecha.month, fecha.day, h, m);
   }
+}
+
+/// Fecha con sus horarios agrupados por consultorio (tarjeta del mock).
+class DiaDisponible {
+  const DiaDisponible({
+    required this.fecha,
+    required this.grupos, // List<GrupoHorarios>, ordenados por hora
+    required this.total,
+  });
+
+  final DateTime fecha;
+  final List<GrupoHorarios> grupos;
+  final int total;
+}
+
+class GrupoHorarios {
+  const GrupoHorarios({
+    required this.consultorio, // nombre cuando está resuelto; si no, null
+    required this.consultorioId,
+    required this.horarios,
+  });
+
+  final String? consultorio;
+  final int consultorioId;
+  final List<HorarioDisponible> horarios;
 }

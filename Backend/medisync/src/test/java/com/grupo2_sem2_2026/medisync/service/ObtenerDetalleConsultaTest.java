@@ -103,7 +103,7 @@ class ObtenerDetalleConsultaTest {
     void rechazaSesionNulaDeOtroPerfilOUsuarioNoPaciente() {
         assertThrows(AccessDeniedException.class, () -> historiaClinicaService.obtenerDetalleConsulta(null, 5L));
         assertThrows(AccessDeniedException.class, () -> historiaClinicaService.obtenerDetalleConsulta(
-                new SesionDTO("t", null, "9", "m@x.uy", "M", Perfil.MEDICO), 5L));
+                new SesionDTO("t", null, "1", "f@x.uy", "F", Perfil.FUNCIONARIO), 5L));
         when(usuarioRepository.findById(5L)).thenReturn(Optional.of(new Funcionario()));
         assertThrows(AccesoNoAutorizadoException.class,
                 () -> historiaClinicaService.obtenerDetalleConsulta(sesionPaciente(5L), 5L));

@@ -45,9 +45,6 @@ class CarteleraControllerTest {
 
     private static final SesionDTO PACIENTE =
             new SesionDTO("jwt", null, "42", "ana@example.uy", "Ana Pérez", Perfil.PACIENTE);
-    private static final SesionDTO MEDICO =
-            new SesionDTO("jwt", null, "9", "marta@medisync.uy", "Marta Suárez", Perfil.MEDICO);
-
     @Autowired
     private MockMvc mockMvc;
 
@@ -85,18 +82,13 @@ class CarteleraControllerTest {
     }
 
     @Test
-    void cualquierPerfilAutenticadoPuedeVerLaCartelera() throws Exception {
+    void cualquieraPuedeVerLaCarteleraSinAutenticarse() throws Exception {
         when(carteleraService.listarAnuncios(any())).thenReturn(new PageImpl<>(List.of()));
 
-        mockMvc.perform(get("/api/anuncios").with(authentication(sesion(MEDICO, "MEDICO"))))
+        mockMvc.perform(get("/api/anuncios"))
                 .andExpect(status().isOk());
-    }
 
-    @Test
-    void sinTokenResponde401() throws Exception {
-        mockMvc.perform(get("/api/anuncios")).andExpect(status().isUnauthorized());
-
-        verifyNoInteractions(carteleraService);
+        verify(carteleraService).listarAnuncios(any());
     }
 
     @Test

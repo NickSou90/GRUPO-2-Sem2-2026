@@ -1,488 +1,513 @@
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:medisync/data/repositories/datos_demo_paciente.dart';
-import 'package:medisync/data/repositories/datos_demo_turnos.dart';
+import 'package:medisync/data/repositories/datos_demo_reserva.dart';
 import 'package:medisync/data/repositories/reserva_repo_mock.dart';
-import 'package:medisync/data/services/api_error.dart';
 import 'package:medisync/domain/models/disponibilidad.dart';
-import 'package:medisync/domain/models/reserva_paciente.dart';
-import 'package:medisync/domain/models/turno.dart' show DiaSemana;
+import 'package:medisync/domain/models/reserva.dart';
+import 'package:medisync/domain/models/turno.dart';
+import 'package:medisync/data/services/api_error.dart';
+
+/// Tests del `ReservaRepoMock` (fase visual — sin red, reloj fijo).
+///
+/// Interfaz UNIFICADA (plan Móvil 4 §2.1): firmas congeladas D-5 de la web +
+/// la lectura `obtenerReservasPaciente`. El seed default lleva además la
+/// re-siembra del móvil: pases demo (Cardiología/Oftalmología) y reservas
+/// pasadas (MS-74170/73152/72980 → ids 74170/73152/72980); el código
+/// MS-74921 queda como id numérico 74921 con formato de presentación
+/// `MS-<id>`.
+///
+/// Reloj fijo: lunes 26/10/2026 08:00 local. Fechas derivadas:
+///  · Reserva demo MS-74921 (turno-1, Terapia/Miércoles): 28/10 10:30 n.º 7.
+///  · Reserva demo MS-74922: 04/11 09:00 n.º 1.
+///  · Reserva demo cupo (turno-2, Oftalmología, otro paciente): 29/10 15:30
+///    n.º 2 (ve la franja 14:00 «libre» y el POST reprueba por cupo).
+///  · Reservas pasadas demo del paciente: MS-74170 19/10 10:30 n.º 6 (hace
+///    7 días), MS-73152 26/09 09:00 n.º 2 (hace 30) y MS-72980 27/08 16:30
+///    n.º 3 (hace 60).
+const fija = 'lunes 26 de octubre de 2026 08:00';
+final ahoraFija = DateTime(2026, 10, 26, 8, 0);
+
+/// Los cuatro errores demo del contrato BEYAN con estado y mensaje EXACTOS.
+Future<ApiError> errorEsperado(
+  Future<Object?> Function() accion,
+  Type tipo,
+) async {
+  try {
+    await accion();
+    fail('Esperaba $tipo y la llamada terminó sin error.');
+  } on ApiError catch (error) {
+    expect(error.runtimeType, tipo);
+    return error;
+  }
+}
+
+DatosDemoReserva seedNormal() => DatosDemoReserva.demo(ahora: () => ahoraFija);
+
+ReservaRepoMock repo({DatosDemoReserva? datos, DateTime Function()? ahora}) =>
+    ReservaRepoMock(ahora: ahora ?? () => ahoraFija, datos: datos);
 
 void main() {
-  // Reloj fijo: domingo 1/11/2026 a las 08:00 (el "hoy" de la demo).
-  final ahoraFija = DateTime(2026, 11, 1, 8);
-
-  test('El mock entrega las reservas demo relativas a "hoy", en asc', () async {
-    final repo = ReservaRepoMock(ahora: () => ahoraFija);
-
-    final reservas = await repo.obtenerReservasPaciente(pacienteDemoId);
-
-    expect(reservas, hasLength(2));
-    // Próximo miércoles a las 10:30 (MS-74921, número 7) primero.
-    expect(reservas[0].id, 'MS-74921');
-    expect(reservas[0].fecha, DateTime(2026, 11, 4, 10, 30));
-    expect(reservas[0].numero, 7);
-    expect(reservas[0].especialidad, 'Terapia');
-    expect(reservas[0].consultorio, 'Consultorio 3');
-    expect(reservas[0].medico, 'Dr. Orlando Fernández');
-    expect(reservas[0].estado, EstadoReservaPaciente.confirmada);
-    // Una semana después a las 09:00 (MS-74922, número 1).
-    expect(reservas[1].id, 'MS-74922');
-    expect(reservas[1].fecha, DateTime(2026, 11, 11, 9, 0));
-    expect(reservas[1].numero, 1);
-  });
-
-  test('Con el reloj pasado del miércoles salta a la semana siguiente', () async {
-    // Miércoles 4/11 a las 11:00: la demo MS-74921 de ese día ya pasó.
-    final repo = ReservaRepoMock(ahora: () => DateTime(2026, 11, 4, 11));
-
-    final reservas = await repo.obtenerReservasPaciente(pacienteDemoId);
-
-    expect(reservas, hasLength(2));
-    expect(
-      reservas.every((reserva) => reserva.fecha.isAfter(DateTime(2026, 11, 4, 11))),
-      isTrue,
-    );
-    expect(reservas[0].fecha, DateTime(2026, 11, 11, 10, 30));
-    expect(reservas[1].fecha, DateTime(2026, 11, 18, 9, 0));
-  });
-
-  test('Solo devuelve las reservas del paciente pedido', () async {
-    final repo = ReservaRepoMock(ahora: () => ahoraFija);
-
-    final reservas = await repo.obtenerReservasPaciente('otro-paciente');
-
-    expect(reservas, isEmpty);
-  });
-
-  test('Filtra pasadas, ordena asc y solo confirma confirmadas', () async {
-    final repo = ReservaRepoMock(
-      ahora: () => DateTime(2026, 11, 6, 12),
-      semillas: [
-        // Desordenadas a propósito; incluye un estado distinto y pasadas.
-        ReservaPaciente(
-          id: 'MS-A0001',
-          turnoId: 't',
-          pacienteId: pacienteDemoId,
-          medico: 'médico',
-          especialidad: 'Esp.',
-          consultorio: 'C1',
-          fecha: DateTime(2026, 11, 20, 9),
-          numero: 3,
-        ),
-        ReservaPaciente(
-          id: 'MS-A0002',
-          turnoId: 't',
-          pacienteId: pacienteDemoId,
-          medico: 'médico',
-          especialidad: 'Esp.',
-          consultorio: 'C1',
-          fecha: DateTime(2026, 11, 6, 9), // pasada respecto al reloj
-          numero: 2,
-          estado: EstadoReservaPaciente.confirmada,
-        ),
-        ReservaPaciente(
-          id: 'MS-A0003',
-          turnoId: 't',
-          pacienteId: pacienteDemoId,
-          medico: 'médico',
-          especialidad: 'Esp.',
-          consultorio: 'C1',
-          fecha: DateTime(2026, 11, 10, 15),
-          numero: 4,
-        ),
-        ReservaPaciente(
-          id: 'MS-B0004',
-          turnoId: 't',
-          pacienteId: 'otro',
-          medico: 'médico',
-          especialidad: 'Esp.',
-          consultorio: 'C1',
-          fecha: DateTime(2026, 12, 1, 9),
-          numero: 1,
-        ),
-      ],
-    );
-
-    final reservas = await repo.obtenerReservasPaciente(pacienteDemoId);
-
-    expect(reservas.map((reserva) => reserva.id), ['MS-A0003', 'MS-A0001']);
-  });
-
-  test('Con reservas demo del paciente vacías devuelve lista inmutable', () async {
-    final repo = ReservaRepoMock(
-      ahora: () => ahoraFija,
-      semillas: const [],
-    );
-
-    final reservas = await repo.obtenerReservasPaciente(pacienteDemoId);
-
-    expect(reservas, isEmpty);
-    expect(() => reservas.clear(), throwsA(isA<UnsupportedError>()));
-  });
-
-  // ===========================================================================
-  // Creación — `reservarHorario` (plan móvil 2, M1 · `reservarOrdenTurno`)
-  // ===========================================================================
-
-  group('reservarHorario', () {
-    test('Alta feliz: id MS-XXXXXXXX, número del slot y queda en "Mis reservas"',
+  group('ReservaRepoMock · catálogo y turnos', () {
+    test('catálogo: 7 especialidades (Cardiología sin turnos) + 6 consultorios',
         () async {
-      final repo = ReservaRepoMock(
-        ahora: () => ahoraFija,
-        generarCodigo: () => 'C0DE0A50',
-      );
+      final catalogo = await repo().cargarCatalogo();
 
-      final reserva = await repo.reservarHorario(
-        pacienteId: pacienteDemoId,
-        horario: HorarioDisponible(
-          turnoId: 'turno-1',
-          fecha: DateTime(2026, 11, 18),
-          hora: '09:00',
-          numero: 1,
-        ),
-      );
-
-      expect(reserva.id, 'MS-C0DE0A50');
-      expect(reserva.turnoId, 'turno-1');
-      expect(reserva.pacienteId, pacienteDemoId);
-      expect(reserva.medico, 'Dr. Orlando Fernández');
-      expect(reserva.especialidad, 'Terapia');
-      expect(reserva.consultorio, 'Consultorio 3');
-      // La franja 1 del turno-1 (09:00 a 12:00, 12 números) son las 09:00.
-      expect(reserva.fecha, DateTime(2026, 11, 18, 9, 0));
-      expect(reserva.numero, 1);
-      expect(reserva.estado, EstadoReservaPaciente.confirmada);
-
-      // Persistencia en memoria: aparece en la lectura junto a las demo.
-      final reservas = await repo.obtenerReservasPaciente(pacienteDemoId);
+      expect(catalogo.especialidades, hasLength(7));
+      expect(catalogo.especialidades.map((e) => e.nombre).toList(), [
+        'Terapia',
+        'Oftalmología',
+        'Pediatría',
+        'Psiquiatría',
+        'Psicología',
+        'Urología',
+        'Cardiología',
+      ]);
       expect(
-        reservas.map((reserva) => reserva.id),
-        ['MS-74921', 'MS-74922', 'MS-C0DE0A50'],
+        catalogo.especialidades.firstWhere((e) => e.nombre == 'Psiquiatría').requierePase,
+        isTrue,
+      );
+      expect(
+        catalogo.especialidades.firstWhere((e) => e.nombre == 'Cardiología').requierePase,
+        isTrue,
+      );
+      expect(catalogo.consultorios.map((c) => c.nombre).take(3).toList(),
+          ['Consultorio 1', 'Consultorio 2', 'Consultorio 3']);
+    });
+
+    test('turnos habilitados: los 8 del seed con nombres resueltos', () async {
+      final turnos = await repo().listarTurnosHabilitados();
+
+      expect(turnos, hasLength(8));
+      expect(turnos.every((t) => t.estado == EstadoTurno.HABILITADO), isTrue);
+      expect(turnos.every((t) => t.nombreMedico != null), isTrue);
+      expect(turnos.every((t) => t.nombreEspecialidad != null), isTrue);
+      // Ajuste demo 2: Oftalmología (turno-2) con capacidad 1.
+      expect(
+        turnos
+            .firstWhere((t) => t.nombreEspecialidad == 'Oftalmología')
+            .capacidadMaxima,
+        1,
       );
     });
 
-    test('Cada alta genera un id distinto (generador por defecto)', () async {
-      final repo = ReservaRepoMock(ahora: () => ahoraFija);
-
-      final primera = await repo.reservarHorario(
-        pacienteId: pacienteDemoId,
-        horario: HorarioDisponible(
-          turnoId: 'turno-8',
-          fecha: DateTime(2026, 11, 4),
-          hora: '08:00',
-          numero: 1,
-        ),
-      );
-      final segunda = await repo.reservarHorario(
-        pacienteId: pacienteDemoId,
-        horario: HorarioDisponible(
-          turnoId: 'turno-8',
-          fecha: DateTime(2026, 11, 11),
-          hora: '08:00',
-          numero: 1,
-        ),
-      );
-
-      expect(primera.id, isNot(equals(segunda.id)));
-      for (final reserva in [primera, segunda]) {
-        expect(reserva.id, matches(RegExp(r'^MS-[0-9A-F]{8}$')));
-      }
-    });
-
-    test('409 · slot ya tomado (otro paciente lo reservó en el estado)',
+    test('datos del paciente del ticket vienen del seed (sin hardcodear en vistas)',
         () async {
-      final repo = ReservaRepoMock(ahora: () => ahoraFija);
+      final datos = await repo().datosDelPaciente();
 
-      await repo.reservarHorario(
-        pacienteId: pacienteDemoId,
-        horario: HorarioDisponible(
-          turnoId: 'turno-8',
-          fecha: DateTime(2026, 11, 4),
-          hora: '08:00',
-          numero: 1,
-        ),
-      );
-
-      await expectLater(
-        repo.reservarHorario(
-          pacienteId: 'pac-02',
-          horario: HorarioDisponible(
-            turnoId: 'turno-8',
-            fecha: DateTime(2026, 11, 4),
-            hora: '08:00',
-            numero: 1,
-          ),
-        ),
-        throwsA(
-          isA<ErrorConflicto>()
-              .having((error) => error.status, 'status', 409)
-              .having(
-                (error) => error.mensajeDeBackend,
-                'mensaje',
-                'La hora seleccionada ya no está disponible para esa fecha.',
-              ),
-        ),
-      );
+      expect(datos, isNotNull);
+      expect(datos!.nombre, 'Romina Oliveira');
+      expect(datos.cedula, '4.821.934-2');
+      expect(datos.correo, 'paciente@medisync.com');
     });
+  });
 
-    test('409 · duplicado del paciente para el mismo turno+fecha', () async {
-      final repo = ReservaRepoMock(ahora: () => ahoraFija);
-
-      await expectLater(
-        // El seed demo MS-74921 ya ocupa el turno-1 del 4/11 para pac-01.
-        repo.reservarHorario(
-          pacienteId: pacienteDemoId,
-          horario: HorarioDisponible(
-            turnoId: 'turno-1',
-            fecha: DateTime(2026, 11, 4),
-            hora: '09:00',
-            numero: 1,
-          ),
-        ),
-        throwsA(
-          isA<ErrorConflicto>()
-              .having((error) => error.status, 'status', 409)
-              .having(
-                (error) => error.mensajeDeBackend,
-                'mensaje',
-                'Ya tiene una reserva para ese turno en esa fecha.',
-              ),
-        ),
-      );
-    });
-
-    test('409 · especialidad con pase requerido sin pase vigente (pases.js)',
+  group('ReservaRepoMock · horarios de turno (turnos.js port)', () {
+    test(
+        'turno-1 (Miércoles 09:00–12:00, capacidad 12): 4 fechas dentro de las 4 semanas',
         () async {
-      final repo = ReservaRepoMock(ahora: () => ahoraFija);
+      final dias = await repo().horariosDeTurno(_turnoDe(1));
 
-      await expectLater(
-        // Psiquiatría (turno-6, viernes) exige pase y pac-01 no lo tiene.
-        repo.reservarHorario(
-          pacienteId: pacienteDemoId,
-          horario: HorarioDisponible(
-            turnoId: 'turno-6',
-            fecha: DateTime(2026, 11, 6),
-            hora: '09:00',
-            numero: 1,
-          ),
-        ),
-        throwsA(
-          isA<ErrorConflicto>()
-              .having((error) => error.status, 'status', 409)
-              .having(
-                (error) => error.mensajeDeBackend,
-                'mensaje',
-                'La especialidad Psiquiatría requiere un pase médico previo '
-                'otorgado por un profesional. No posees un pase vigente '
-                'para esta especialidad.',
-              ),
-        ),
+      expect(dias.map((d) => d.fecha), [
+        DateTime(2026, 10, 28),
+        DateTime(2026, 11, 4),
+        DateTime(2026, 11, 11),
+        DateTime(2026, 11, 18),
+      ]);
+      // $fija + reservas demo (28/10 n.º7 y 04/11 n.º1 ocupadas).
+      expect(dias.map((d) => d.total), [11, 11, 12, 12]);
+    });
+
+    test('franja dividida en capacidad franjas (excluye horaFin)', () async {
+      // Turno-8: Miércoles 08:00–12:00 con capacidad 16 → franjas de 15
+      // minutos; la última franja es 11:45 (12:00 = horaFin EXCLUDED).
+      final dias = await repo().horariosDeTurno(_turnoDe(8));
+
+      final sinReservas = dias.lastWhere((d) => !d.fecha.isBefore(DateTime(2026, 11, 11)));
+      final horas = (sinReservas.grupos.single.horarios).map((h) => h.hora).toList();
+
+      expect(horas.first, '08:00');
+      expect(horas.last, '11:45');
+      expect(horas, hasLength(16));
+      expect((sinReservas.grupos.single.horarios).last.numero, 16);
+    });
+
+    test('horas ocupadas por las reservas demo no se ofrecen', () async {
+      final dias = await repo().horariosDeTurno(_turnoDe(1));
+
+      final veintiocho = dias.first; // 28/10 — MS-74921 ocupa 10:30 (n.º 7)
+      final elDeNoviembre = dias[1]; // 04/11 — MS-74922 ocupa 09:00 (n.º 1)
+
+      expect(
+        veintiocho.grupos.single.horarios.any((h) => h.hora == '10:30'),
+        isFalse,
+      );
+      expect(
+        veintiocho.grupos.single.horarios.any((h) => h.hora == '09:00'),
+        isTrue,
+      );
+      expect(
+        elDeNoviembre.grupos.single.horarios.any((h) => h.hora == '09:00'),
+        isFalse,
       );
     });
 
-    test('Con pase vigente para la especialidad la reserva se confirma',
+    test('RN-06: franjas de hoy a menos de 15 minutos quedan excluidas',
         () async {
-      // Turno de Cardiología (requierePase) inyectado para probar la rama
-      // positiva de `tienePaseVigente`: pac-01 trae el pase demo PAS-91823
-      // de Cardiología vigente (pases.js · PASES_INICIALES).
-      final repo = ReservaRepoMock(
-        ahora: () => ahoraFija,
-        turnos: const [
-          TurnoDemo(
-            id: 'turno-cardio',
-            diaSemana: DiaSemana.LUNES,
-            horaInicio: '09:00',
-            horaFin: '12:00',
-            medico: 'médico',
-            especialidad: 'Cardiología',
-            consultorio: 'Consultorio 2',
-            maxNumeros: 6,
-          ),
-        ],
+      // Miércoles 28/10 09:45 → RN-06 excluye franjas 09:00–09:45 (menos de
+      // 15 min) y la ocupada 10:30 → quedan 10:00–11:45 sin esa hora: 7.
+      final repoM = ReservaRepoMock(
+        ahora: () => DateTime(2026, 10, 28, 9, 45),
+        datos: seedNormal(),
       );
 
-      final reserva = await repo.reservarHorario(
-        pacienteId: pacienteDemoId,
-        horario: HorarioDisponible(
-          turnoId: 'turno-cardio',
-          fecha: DateTime(2026, 11, 2),
-          hora: '09:00',
-          numero: 1,
-        ),
-      );
+      final dias = await repoM.horariosDeTurno(_turnoDe(1));
 
-      expect(reserva.especialidad, 'Cardiología');
-      expect(reserva.fecha, DateTime(2026, 11, 2, 9, 0));
-    });
-
-    test('404 · turno inexistente o fecha ajena al turno/suspendida', () async {
-      final repo = ReservaRepoMock(
-        ahora: () => ahoraFija,
-        turnos: const [
-          TurnoDemo(
-            id: 'turno-dom',
-            diaSemana: DiaSemana.DOMINGO,
-            horaInicio: '09:00',
-            horaFin: '12:00',
-            medico: 'médico',
-            especialidad: 'Terapia',
-            consultorio: 'Consultorio 1',
-            maxNumeros: 4,
-          ),
-        ],
-      );
-
-      // Turno inexistente.
-      await expectLater(
-        repo.reservarHorario(
-          pacienteId: pacienteDemoId,
-          horario: HorarioDisponible(
-            turnoId: 'turno-inexistente',
-            fecha: DateTime(2026, 11, 1),
-            hora: '09:00',
-            numero: 1,
-          ),
-        ),
-        throwsA(
-          isA<ErrorNoEncontrado>()
-              .having((error) => error.status, 'status', 404)
-              .having(
-                (error) => error.mensajeDeBackend,
-                'mensaje',
-                'El turno no está disponible para la fecha indicada.',
-              ),
-        ),
-      );
-
-      // Fecha ajena al día del turno.
-      await expectLater(
-        repo.reservarHorario(
-          pacienteId: pacienteDemoId,
-          horario: HorarioDisponible(
-            turnoId: 'turno-dom',
-            fecha: DateTime(2026, 11, 2), // lunes
-            hora: '09:00',
-            numero: 1,
-          ),
-        ),
-        throwsA(isA<ErrorNoEncontrado>()),
+      expect(dias.first.fecha, DateTime(2026, 10, 28));
+      expect(dias.first.total, 7);
+      expect(
+        dias.first.grupos.single.horarios.first.hora,
+        '10:00',
       );
     });
 
-    test('404 · horario fuera de la grilla, pasado o suspendido', () async {
-      final repo = ReservaRepoMock(
-        ahora: () => ahoraFija,
-        // `final` (no `const`): `SuspensionTurnoDemo` lleva `DateTime`.
-        turnos: [
-          const TurnoDemo(
-            id: 'turno-dom',
-            diaSemana: DiaSemana.DOMINGO,
-            horaInicio: '09:00',
-            horaFin: '12:00',
-            medico: 'médico',
-            especialidad: 'Terapia',
-            consultorio: 'Consultorio 1',
-            maxNumeros: 4,
-          ),
-          TurnoDemo(
-            id: 'turno-dom-suspendido',
-            diaSemana: DiaSemana.DOMINGO,
-            horaInicio: '09:00',
-            horaFin: '12:00',
-            medico: 'médico',
-            especialidad: 'Terapia',
-            consultorio: 'Consultorio 1',
-            maxNumeros: 4,
-            suspension: SuspensionTurnoDemo(
-              desde: DateTime(2026, 11, 8),
-              hasta: DateTime(2026, 11, 15),
-            ),
-          ),
-        ],
+    test('sin franjas del día de hoy (todas vencidas): la fecha no se lista',
+        () async {
+      final repoM = ReservaRepoMock(
+        ahora: () => DateTime(2026, 10, 28, 15, 0),
+        datos: seedNormal(),
       );
 
-      Future<Object?> intentar(
-        String hora, {
-        DateTime? fecha,
-        String? turnoId,
-        int numero = 1,
-      }) =>
-          repo.reservarHorario(
-            pacienteId: pacienteDemoId,
-            horario: HorarioDisponible(
-              turnoId: turnoId ?? 'turno-dom',
-              fecha: fecha ?? DateTime(2026, 11, 1),
-              hora: hora,
-              numero: numero,
-            ),
-          );
+      final dias = await repoM.horariosDeTurno(_turnoDe(1));
 
-      final mensaje =
-          'El horario ya no está disponible. Selecciona otro horario.';
-      // Hora ajena a la grilla del número pedido (09:00 → 10:30).
-      await expectLater(
-        intentar('10:30'),
-        throwsA(
-          isA<ErrorNoEncontrado>()
-              .having((error) => error.status, 'status', 404)
-              .having((error) => error.mensajeDeBackend, 'mensaje', mensaje),
-        ),
-      );
-      // Fecha suspendida → el 404 general del contrato («turno no
-      // disponible para la fecha»), como el backend (TurnoInexistente).
-      await expectLater(
-        intentar('09:00', turnoId: 'turno-dom-suspendido', fecha: DateTime(2026, 11, 8)),
-        throwsA(
-          isA<ErrorNoEncontrado>()
-              .having((error) => error.status, 'status', 404)
-              .having(
-                (error) => error.mensajeDeBackend,
-                'mensaje',
-                'El turno no está disponible para la fecha indicada.',
-              ),
-        ),
-      );
+      expect(dias.first.fecha, DateTime(2026, 11, 4));
     });
 
-    test('404 · franja ya pasada del día en curso', () async {
-      // Domingo 1/11 a las 09:30: la franja de las 09:00 ya pasó.
-      final repo = ReservaRepoMock(
-        ahora: () => DateTime(2026, 11, 1, 9, 30),
-        turnos: const [
-          TurnoDemo(
-            id: 'turno-dom',
-            diaSemana: DiaSemana.DOMINGO,
-            horaInicio: '09:00',
-            horaFin: '12:00',
-            medico: 'médico',
-            especialidad: 'Terapia',
-            consultorio: 'Consultorio 1',
-            maxNumeros: 4,
-          ),
-        ],
+    test('suspensión demo excluye la fecha (variante de test del seed)',
+        () async {
+      final base = seedNormal();
+      final conSuspension = DatosDemoReserva(
+        especialidades: base.especialidades,
+        consultorios: base.consultorios,
+        turnos: base.turnos,
+        reservasDemo: base.reservasDemo,
+        pases: base.pases,
+        suspensiones: {1: DateTime(2026, 11, 4)},
+        paciente: base.paciente,
+        idPaciente: base.idPaciente,
+        idPrimeraReservaNueva: base.idPrimeraReservaNueva,
       );
 
-      await expectLater(
-        repo.reservarHorario(
-          pacienteId: pacienteDemoId,
-          horario: HorarioDisponible(
-            turnoId: 'turno-dom',
-            fecha: DateTime(2026, 11, 1),
-            hora: '09:00',
-            numero: 1,
-          ),
-        ),
-        throwsA(
-          isA<ErrorNoEncontrado>()
-              .having((error) => error.status, 'status', 404)
-              .having(
-                (error) => error.mensajeDeBackend,
-                'mensaje',
-                'El horario ya no está disponible. Selecciona otro horario.',
-              ),
-        ),
+      final dias = await repo(datos: conSuspension).horariosDeTurno(_turnoDe(1));
+
+      // Regla del plan §6.2: TODA fecha igual o posterior a `desde` (04/11)
+      // se descarta — quedan solo las anteriores.
+      expect(dias.map((d) => d.fecha), [DateTime(2026, 10, 28)]);
+    });
+
+    test('grupos por consultorio: un grupo del turno con su consultorio',
+        () async {
+      final dias = await repo().horariosDeTurno(_turnoDe(1));
+
+      expect(dias.first.grupos, hasLength(1));
+      expect(dias.first.grupos.single.consultorio, 'Consultorio 3');
+      expect(dias.first.grupos.single.consultorioId, 3);
+      expect(dias.first.grupos.single.horarios.isSortedByHora, isTrue);
+    });
+
+    test(
+        'cupo demo (Oftalmología, capacidad 1): la franja 14:00 se ve «libre»',
+        () async {
+      final dias = await repo().horariosDeTurno(_turnoDe(2));
+
+      // 27/10 ya «cuenta» con la reserva demo de otro paciente y, aunque su
+      // n.º/hora no coinciden con la única franja (se ve libre), el POST
+      // demo reprueba por cupo (ver test de abajo).
+      expect(dias.map((d) => d.fecha), [
+        DateTime(2026, 10, 29),
+        DateTime(2026, 11, 5),
+        DateTime(2026, 11, 12),
+        DateTime(2026, 11, 19),
+      ]);
+      expect(
+        dias.every((d) => d.grupos.single.horarios.any((h) => h.hora == '14:00')),
+        isTrue,
       );
     });
   });
+
+  group('ReservaRepoMock · confirmarReserva (pasos del CU en demo)', () {
+    test('404 con mensaje EXACTO: turno inexistente', () async {
+      final error = await errorEsperado(
+        () => repo().confirmarReserva(
+          turnoId: 99,
+          fecha: DateTime(2026, 10, 28),
+          hora: '09:00',
+        ),
+        ErrorNoEncontrado,
+      );
+
+      expect(error.mensajeDeBackend,
+          'El turno no está disponible para la fecha indicada.');
+      expect(error.status, 404);
+    });
+
+    test('404 con mensaje EXACTO: fecha no aplicable al día del turno',
+        () async {
+      // 03/11/2026 es martes — turno-1 es Miércoles.
+      final error = await errorEsperado(
+        () => repo().confirmarReserva(
+          turnoId: 1,
+          fecha: DateTime(2026, 11, 3),
+          hora: '09:00',
+        ),
+        ErrorNoEncontrado,
+      );
+
+      expect(error.mensajeDeBackend,
+          'El turno no está disponible para la fecha indicada.');
+    });
+
+    test('400 con mensaje EXACTO: hora fuera de la grilla de franjas (D-5)',
+        () async {
+      // Turno-1: grilla de 12 franjas de 15 min (09:00 … 11:45). «09:10» no
+      // es una franja del turno → 400 demo con el detail EXACTO del brief.
+      // (D-5: la hora la eligió el paciente y el backend la valida.)
+      final repoM = repo();
+      final error = await errorEsperado(
+        () => repoM.confirmarReserva(
+          turnoId: 1,
+          fecha: DateTime(2026, 11, 11),
+          hora: '09:10',
+        ),
+        ErrorDatosInvalidos,
+      );
+
+      expect(error.mensajeDeBackend,
+          'La hora indicada no corresponde a la grilla del turno.');
+      expect(error.status, 400);
+
+      // El 400 demo no registra reserva ni quema id del correlativo.
+      final rescate = await repoM.confirmarReserva(
+        turnoId: 1,
+        fecha: DateTime(2026, 11, 11),
+        hora: '09:00:00', // formato de transporte 'HH:mm:ss' es aceptado
+      );
+      expect(rescate.id, 74924);
+    });
+
+    test('404 con mensaje EXACTO: corte RN-06 de hoy sin tiempo de ventanilla',
+        () async {
+      final repoM = ReservaRepoMock(
+        ahora: () => DateTime(2026, 10, 28, 15, 0),
+        datos: seedNormal(),
+      );
+
+      final error = await errorEsperado(
+        () => repoM.confirmarReserva(
+          turnoId: 1,
+          fecha: DateTime(2026, 10, 28),
+          hora: '09:15', // franja n.º 2 de la grilla, ya pasada de la ventanilla
+        ),
+        ErrorNoEncontrado,
+      );
+
+      expect(error.mensajeDeBackend,
+          'El turno de hoy ya no admite reservas: no queda tiempo para presentarse en ventanilla.');
+      expect(error.status, 404);
+    });
+
+    test('409 con mensaje EXACTO: especialidad requiere pase sin pase demo',
+        () async {
+      // Turno-6 (Psiquiatría, Viernes 09:00–12:00): 06/11 es viernes.
+      final error = await errorEsperado(
+        () => repo().confirmarReserva(
+          turnoId: 6,
+          fecha: DateTime(2026, 11, 6),
+          hora: '09:00',
+        ),
+        ErrorConflicto,
+      );
+
+      expect(error.mensajeDeBackend,
+          'La especialidad requiere un pase habilitado y vigente.');
+      expect(error.status, 409);
+    });
+
+    test('con pase demo vigente la misma reserva tiene éxito', () async {
+      final reserva = await repo(datos: DatosDemoReserva.conPasesDemo())
+          .confirmarReserva(
+        turnoId: 6,
+        fecha: DateTime(2026, 11, 6),
+        hora: '09:00',
+      );
+
+      expect(reserva.estado, EstadoReserva.RESERVADO);
+      expect(reserva.numeroEnTurno, 1);
+      expect(reserva.id, 74924);
+    });
+
+    test('409 con mensaje EXACTO: cupo agotado (Oftalmología, capacidad 1)',
+        () async {
+      // 29/10: el slot 14:00 se ve «libre» con la reserva demo de OTRO
+      // paciente (no duplicado) — el POST demo revalida el cupo.
+      final error = await errorEsperado(
+        () => repo().confirmarReserva(
+          turnoId: 2,
+          fecha: DateTime(2026, 10, 29),
+          hora: '14:00', // la franja única del turno-2
+        ),
+        ErrorConflicto,
+      );
+
+      expect(error.mensajeDeBackend,
+          'El turno no tiene cupos disponibles para esa fecha.');
+      expect(error.status, 409);
+    });
+
+    test('éxito: reserva con id autoincremental, estado RESERVADO y correlativo',
+        () async {
+      final repoM = repo();
+      final reserva = await repoM.confirmarReserva(
+        turnoId: 1,
+        fecha: DateTime(2026, 11, 11),
+        hora: '09:00',
+      );
+
+      expect(reserva.id, 74924);
+      expect(reserva.turnoId, 1);
+      expect(reserva.fecha, DateTime(2026, 11, 11));
+      expect(reserva.numeroEnTurno, 1);
+      expect(reserva.estado, EstadoReserva.RESERVADO);
+      expect(reserva.medicoId, 1);
+      expect(reserva.especialidadId, 1);
+      expect(reserva.pacienteId, 1);
+    });
+
+    test('duplicado en vivo: misma turno+fecha dos veces → 409 EXACTO', () async {
+      final repoM = repo();
+      await repoM.confirmarReserva(
+        turnoId: 1,
+        fecha: DateTime(2026, 11, 11),
+        hora: '09:00',
+      );
+
+      final error = await errorEsperado(
+        () => repoM.confirmarReserva(
+          turnoId: 1,
+          fecha: DateTime(2026, 11, 11),
+          hora: '09:00',
+        ),
+        ErrorConflicto,
+      );
+
+      expect(error.mensajeDeBackend,
+          'Ya tiene una reserva para ese turno en esa fecha.');
+      expect(error.status, 409);
+    });
+
+    test('otro paciente en la misma fecha NO es duplicado del demo, respeta cupo',
+        () async {
+      // Turno-4 (Jueves 08:00–12:00, capacidad 16): la duplicidad demo es
+      // por PACIENTE — reservar 29/10 (jueves) del turno-4 está permitido.
+      final reserva = await repo().confirmarReserva(
+        turnoId: 4,
+        fecha: DateTime(2026, 10, 29),
+        hora: '08:00', // franja n.º 1 del turno-4
+      );
+
+      expect(reserva.estado, EstadoReserva.RESERVADO);
+      expect(reserva.numeroEnTurno, 1);
+    });
+  });
+
+  // ===========================================================================
+  // Lectura — `obtenerReservasPaciente` (interfaz unificada §2.1 · RF-10)
+  // ===========================================================================
+  group('ReservaRepoMock · obtenerReservasPaciente (lectura del paciente)', () {
+    test('historial completo del paciente demo: próximas y pasadas, recientes primero',
+        () async {
+      final reservas = await repo()
+          .obtenerReservasPaciente('pac-01');
+
+      // Próximas demo (MS-74922 / MS-74921) y pasadas (hace 7/30/60 días),
+      // del más reciente al más antiguo.
+      expect(reservas.map((reserva) => reserva.id),
+          [74922, 74921, 74170, 73152, 72980]);
+
+      // MS-74921: núm. 7 del turno-1 (Terapia), 28/10 — ítem del checklist.
+      expect(reservas[1].turnoId, 1);
+      expect(reservas[1].numeroEnTurno, 7);
+      expect(reservas[1].fecha, DateTime(2026, 10, 28));
+      expect(reservas[1].estado, EstadoReserva.RESERVADO);
+      expect(reservas[1].medicoId, 1);
+      expect(reservas[1].especialidadId, 1);
+
+      // Pasadas demo relativas al mismo reloj fijo (hace 7/30/60 días).
+      expect(reservas[2].id, 74170);
+      expect(reservas[2].fecha, DateTime(2026, 10, 19));
+      expect(reservas[2].numeroEnTurno, 6);
+      expect(reservas[3].id, 73152);
+      expect(reservas[3].fecha, DateTime(2026, 9, 26));
+      expect(reservas[4].id, 72980);
+      expect(reservas[4].fecha, DateTime(2026, 8, 27));
+    });
+
+    test('acepta el id numérico del formato web como identidad del paciente',
+        () async {
+      final porTexto = await repo().obtenerReservasPaciente('pac-01');
+      final porNumero = await repo().obtenerReservasPaciente('1');
+
+      expect(porNumero.map((reserva) => reserva.id), porTexto.map((r) => r.id));
+    });
+
+    test('solo devuelve las reservas del paciente pedido', () async {
+      final reservas = await repo().obtenerReservasPaciente('otro-paciente');
+
+      expect(reservas, isEmpty);
+    });
+
+    test('la reserva confirmada en vivo entra en la lectura (estado del mock)',
+        () async {
+      final repoM = repo();
+      final nueva = await repoM.confirmarReserva(
+        turnoId: 1,
+        fecha: DateTime(2026, 11, 11),
+        hora: '09:00',
+      );
+
+      final reservas = await repoM.obtenerReservasPaciente('pac-01');
+
+      expect(reservas.first.id, nueva.id); // recientes primero
+      expect(reservas.first.fecha, DateTime(2026, 11, 11));
+      expect(reservas.map((reserva) => reserva.id),
+          [74924, 74922, 74921, 74170, 73152, 72980]);
+    });
+
+    test('la lectura es una lista inmutable (estado del mock no manipulable)',
+        () async {
+      final reservas = await repo().obtenerReservasPaciente('pac-01');
+
+      expect(() => reservas.clear(), throwsA(isA<UnsupportedError>()));
+    });
+  });
+}
+
+// ---------------------------------------------------------------------------
+// Helpers de test
+// ---------------------------------------------------------------------------
+
+TurnoReservable _turnoDe(int id) {
+  final turno = seedNormal()
+      .turnos
+      .firstWhere((t) => t.id == id, orElse: () => throw StateError('turno $id'));
+  return turno;
+}
+
+extension _OrdenPorHora on List<HorarioDisponible> {
+  bool get isSortedByHora {
+    for (var i = 1; i < length; i++) {
+      if (this[i - 1].hora.compareTo(this[i].hora) > 0) return false;
+    }
+    return true;
+  }
 }

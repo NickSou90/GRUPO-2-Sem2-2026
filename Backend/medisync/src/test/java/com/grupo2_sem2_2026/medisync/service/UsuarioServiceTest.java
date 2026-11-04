@@ -20,6 +20,7 @@ import com.grupo2_sem2_2026.medisync.model.EstadoCuenta;
 import com.grupo2_sem2_2026.medisync.model.Funcionario;
 import com.grupo2_sem2_2026.medisync.model.Genero;
 import com.grupo2_sem2_2026.medisync.model.Medico;
+import com.grupo2_sem2_2026.medisync.model.Paciente;
 import com.grupo2_sem2_2026.medisync.model.Perfil;
 import com.grupo2_sem2_2026.medisync.model.TipoBaja;
 import com.grupo2_sem2_2026.medisync.model.Usuario;
@@ -243,18 +244,123 @@ class UsuarioServiceTest {
     }
 
     @Test
-    void darBajaUsuario_usuarioExistente_aplicaBajaLogica() {
+    void darBajaUsuario_funcionarioSinDependencias_eliminaElRegistro() {
         Funcionario f = new Funcionario();
         f.setId(10L);
-        f.setActivo(true);
+        f.setTipo(Perfil.FUNCIONARIO);
         when(usuarioRepository.findById(10L)).thenReturn(Optional.of(f));
-        when(usuarioRepository.save(any(Usuario.class))).thenReturn(f);
 
-        TipoBaja tipoBaja = usuarioService.darBajaUsuario(10L);
+        assertEquals(TipoBaja.FISICA, usuarioService.darBajaUsuario(10L));
 
-        assertEquals(TipoBaja.LOGICA, tipoBaja);
+        verify(usuarioRepository).eliminarAnunciosDelFuncionario(10L);
+        verify(usuarioRepository).delete(f);
+        verify(supabaseAuthIntegration, never()).eliminarCuenta(any());
+    }
+
+    @Test
+    void darBajaUsuario_conCuentaAuth_laEliminaTambienDeSupabase() {
+        java.util.UUID authId = java.util.UUID.randomUUID();
+        Funcionario f = new Funcionario();
+        f.setId(10L);
+        f.setTipo(Perfil.ADMINISTRADOR);
+        f.setAuthId(authId);
+        when(usuarioRepository.findById(10L)).thenReturn(Optional.of(f));
+
+        usuarioService.darBajaUsuario(10L);
+
+        verify(usuarioRepository).delete(f);
+        verify(supabaseAuthIntegration).eliminarCuenta(authId);
+    }
+
+    @Test
+    void darBajaUsuario_pacienteSinReservas_eliminaSusNotificacionesYLuegoElRegistro() {
+        Paciente p = new Paciente();
+        p.setId(20L);
+        p.setTipo(Perfil.PACIENTE);
+        when(usuarioRepository.findById(20L)).thenReturn(Optional.of(p));
+
+        assertEquals(TipoBaja.FISICA, usuarioService.darBajaUsuario(20L));
+
+        var orden = org.mockito.Mockito.inOrder(usuarioRepository);
+        orden.verify(usuarioRepository).eliminarNotificacionesDelPaciente(20L);
+        orden.verify(usuarioRepository).delete(p);
+    }
+
+    @Test
+    void darBajaUsuario_pacienteConReservas_esLogicaYConservaSuHistoria() {
+        Paciente p = new Paciente();
+        p.setId(21L);
+        p.setTipo(Perfil.PACIENTE);
+        p.setActivo(true);
+        when(usuarioRepository.findById(21L)).thenReturn(Optional.of(p));
+        when(usuarioRepository.contarReservasDelPaciente(21L)).thenReturn(3L);
+
+        assertEquals(TipoBaja.LOGICA, usuarioService.darBajaUsuario(21L));
+
+        assertFalse(p.isActivo());
+        verify(usuarioRepository).save(p);
+        verify(usuarioRepository, never()).eliminarNotificacionesDelPaciente(any());
+        verify(usuarioRepository, never()).delete(any(Usuario.class));
+        verifyNoInteractions(supabaseAuthIntegration);
+    }
+
+    @Test
+    void darBajaUsuario_medicoConReservas_esLogicaSinEliminarNada() {
+        Medico m = new Medico();
+        m.setId(30L);
+        m.setTipo(Perfil.MEDICO);
+        m.setActivo(true);
+        when(usuarioRepository.findById(30L)).thenReturn(Optional.of(m));
+        when(usuarioRepository.contarReservasEnTurnosDelMedico(30L)).thenReturn(2L);
+
+        assertEquals(TipoBaja.LOGICA, usuarioService.darBajaUsuario(30L));
+
+        assertFalse(m.isActivo());
+        verify(usuarioRepository, never()).eliminarTurnosDelMedico(any());
+        verify(usuarioRepository, never()).delete(any(Usuario.class));
+    }
+
+    @Test
+    void darBajaUsuario_medicoSinReservas_eliminaSusTurnosYElRegistro() {
+        Medico m = new Medico();
+        m.setId(31L);
+        m.setTipo(Perfil.MEDICO);
+        when(usuarioRepository.findById(31L)).thenReturn(Optional.of(m));
+
+        usuarioService.darBajaUsuario(31L);
+
+        verify(usuarioRepository).eliminarTurnosDelMedico(31L);
+        verify(usuarioRepository).delete(m);
+    }
+
+    @Test
+    void darBajaUsuario_funcionarioConTurnosOOrdenes_esLogica() {
+        Funcionario f = new Funcionario();
+        f.setId(40L);
+        f.setTipo(Perfil.FUNCIONARIO);
+        f.setActivo(true);
+        when(usuarioRepository.findById(40L)).thenReturn(Optional.of(f));
+        when(usuarioRepository.contarTurnosDelFuncionario(40L)).thenReturn(1L);
+
+        assertEquals(TipoBaja.LOGICA, usuarioService.darBajaUsuario(40L));
+
         assertFalse(f.isActivo());
-        verify(usuarioRepository).save(f);
+        verify(usuarioRepository, never()).eliminarAnunciosDelFuncionario(any());
+        verify(usuarioRepository, never()).delete(any(Usuario.class));
+    }
+
+    @Test
+    void darBajaUsuario_autobaja_seRechazaSinTocarLaBase() {
+        SesionDTO admin = new SesionDTO(null, null, "10", null, null, Perfil.ADMINISTRADOR);
+
+        assertThrows(DatosInvalidosException.class, () -> usuarioService.darBajaUsuario(admin, 10L));
+        verify(usuarioRepository, never()).findById(any());
+        verify(usuarioRepository, never()).delete(any(Usuario.class));
+    }
+
+    @Test
+    void darBajaUsuario_idNulo_seRechaza() {
+        assertThrows(DatosInvalidosException.class, () -> usuarioService.darBajaUsuario((Long) null));
     }
 
     @Test
@@ -262,7 +368,7 @@ class UsuarioServiceTest {
         when(usuarioRepository.findById(999L)).thenReturn(Optional.empty());
 
         assertThrows(UsuarioInexistenteException.class, () -> usuarioService.darBajaUsuario(999L));
-        verify(usuarioRepository, never()).save(any());
+        verify(usuarioRepository, never()).delete(any(Usuario.class));
     }
 
     @Test

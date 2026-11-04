@@ -29,8 +29,9 @@ String ubicacionInicialPorPlataforma({required bool clienteMovil}) =>
 /// [sesion] (§7.5 del plan CU 1.1) es la sesión del app entregada a
 /// `InicioView` (la web abre el login como pop-up vía `mostrarIniciarSesion`,
 /// no es una ruta), a las pantallas de login/registro propias del MÓVIL con
-/// el MISMO wiring (repo HTTP + guardado en `SesionActual`, M3) y al guard
-/// del portal (`crearRutasPaciente`, §2.5 del plan móvil).
+/// el MISMO wiring (repo HTTP + guardado en `SesionActual`, M3), al wizard
+/// de reserva de escritorio y al guard del portal (`crearRutasPaciente`,
+/// §2.5 del plan móvil).
 GoRouter crearAppRouter({
   String? ubicacionInicial,
   NovedadesViewModel? novedades,
@@ -69,9 +70,9 @@ GoRouter crearAppRouter({
         ),
       ],
       crearRutasPaciente(modeloNovedades, sesion: sesion),
-      crearRutasMedico(modeloNovedades),
+      crearRutasMedico(modeloNovedades, sesion),
       crearRutasFuncionario(modeloNovedades, sesion),
-      crearRutasAdmin(modeloNovedades),
+      crearRutasAdmin(modeloNovedades, sesion: sesion),
     ],
     errorBuilder: (context, state) => Scaffold(
       body: SafeArea(

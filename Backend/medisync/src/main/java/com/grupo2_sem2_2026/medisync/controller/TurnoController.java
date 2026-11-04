@@ -14,12 +14,14 @@ import com.grupo2_sem2_2026.medisync.exception.AccesoNoAutorizadoException;
 import com.grupo2_sem2_2026.medisync.exception.DatosInvalidosException;
 import com.grupo2_sem2_2026.medisync.exception.SolapamientoTurnoException;
 import com.grupo2_sem2_2026.medisync.exception.TurnoInexistenteException;
+import com.grupo2_sem2_2026.medisync.exception.TurnoNoSuspendidoException;
 import com.grupo2_sem2_2026.medisync.model.TipoSuspension;
 import com.grupo2_sem2_2026.medisync.service.TurnoService;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
+import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
@@ -78,12 +80,13 @@ public class TurnoController {
     public PagedResponse<TurnoDTO> listarTurnosPorConsultorio(
             @AuthenticationPrincipal SesionDTO sesion,
             @RequestParam Long consultorioId,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate fecha,
             @RequestParam(defaultValue = "0") int pagina,
             @RequestParam(defaultValue = "20") int tamano,
             @RequestParam(defaultValue = "id,asc") String orden
     ) {
         Page<TurnoDTO> resultado = turnoService.listarTurnosPorConsultorio(
-                sesion, consultorioId, pageable(pagina, tamano, orden)
+                sesion, consultorioId, fecha, pageable(pagina, tamano, orden)
         );
         return pagina(resultado);
     }
@@ -93,12 +96,13 @@ public class TurnoController {
             @AuthenticationPrincipal SesionDTO sesion,
             @RequestParam(required = false) Integer minimoReservas,
             @RequestParam(required = false) Integer maximoReservas,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate fecha,
             @RequestParam(defaultValue = "0") int pagina,
             @RequestParam(defaultValue = "20") int tamano,
             @RequestParam(defaultValue = "id,asc") String orden
     ) {
         Page<TurnoDTO> resultado = turnoService.listarTurnosDelMedico(
-                sesion, new FiltroTurnosMedico(minimoReservas, maximoReservas),
+                sesion, new FiltroTurnosMedico(minimoReservas, maximoReservas), fecha,
                 pageable(pagina, tamano, orden)
         );
         return pagina(resultado);
@@ -108,7 +112,7 @@ public class TurnoController {
     public List<ReservaDeTurnoDTO> listarPacientesDelTurno(
             @AuthenticationPrincipal SesionDTO sesion,
             @PathVariable Long id,
-            @RequestParam LocalDate fecha
+            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate fecha
     ) {
         return turnoService.listarPacientesDelTurno(sesion, id, fecha);
     }
@@ -138,7 +142,7 @@ public class TurnoController {
     public TurnoDTO habilitarTurno(
             @AuthenticationPrincipal SesionDTO sesion,
             @PathVariable Long id,
-            @RequestBody ModificacionTurnoRequest cambios
+            @RequestBody(required = false) ModificacionTurnoRequest cambios
     ) {
         return turnoService.habilitarTurno(sesion, id, cambios);
     }
@@ -156,6 +160,11 @@ public class TurnoController {
     @ExceptionHandler(SolapamientoTurnoException.class)
     public ResponseEntity<ProblemDetail> turnoSolapado(SolapamientoTurnoException exception) {
         return problema(HttpStatus.CONFLICT, "Solapamiento de turno", exception.getMessage());
+    }
+
+    @ExceptionHandler(TurnoNoSuspendidoException.class)
+    public ResponseEntity<ProblemDetail> turnoNoSuspendido(TurnoNoSuspendidoException exception) {
+        return problema(HttpStatus.CONFLICT, "Turno no suspendido", exception.getMessage());
     }
 
     @ExceptionHandler(AccesoNoAutorizadoException.class)

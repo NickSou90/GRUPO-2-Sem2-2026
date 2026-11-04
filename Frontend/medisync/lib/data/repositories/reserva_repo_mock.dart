@@ -1,239 +1,475 @@
+import '../../domain/models/turno.dart';
 import '../../domain/models/disponibilidad.dart';
-import '../../domain/models/reserva_paciente.dart';
+import '../../domain/models/reserva.dart';
 import '../services/api_error.dart';
-import 'datos_demo_paciente.dart';
-import 'datos_demo_turnos.dart';
+// El catálogo (CatalogoReserva/Referencia*) llega por el export de compat de
+// `datos_demo_reserva.dart` (§M1); este import es el mismo que trae la semilla.
+import 'datos_demo_reserva.dart';
 import 'reserva_repo.dart';
 
-/// Generador del código de id (`MS-XXXXXXXX`, 8 hex) — replica el
-/// `crypto.randomUUID().slice(0, 8).toUpperCase()` de `turnos.js
-/// · reservarOrdenTurno`. Función top-level para que sea tear-off constante
-/// (valor por defecto del parámetro del mock).
-String _generarCodigoAleatorio() {
-  const caracteres = '0123456789ABCDEF';
-  final posicion = DateTime.now().microsecondsSinceEpoch;
-  // Pseudoaleatoriedad suficiente para una demo (los tests inyectan un
-  // generador fijo): mezcla el reloj para no repetir códigos en la corrida.
-  var semilla = posicion;
-  String codigo() {
-    semilla = (semilla * 1103515245 + 12345) % 2147483647;
-    return caracteres[semilla % 16];
-  }
-
-  return '${codigo()}${codigo()}${codigo()}${codigo()}'
-      '${codigo()}${codigo()}${codigo()}${codigo()}';
-}
-
-/// Implementación DEMO de `ReservaRepo`: portal (plan móvil 0 §5.5) + reserva
-/// de orden (plan móvil 2, milestone M1). Sin red; los modelos de dominio son
-/// del mockup y la lógica replica los scripts demo:
-///   · `turnos.js · reservarOrdenTurno`: validaciones del POST demo
-///     (pase → duplicado → disponibilidad), alta con id `MS-XXXXXXXX`
-///     y número de orden dentro del turno, y persistencia en memoria del
-///     estado demo (lo reservado aparece en «Mis reservas» del portal).
-///   · `turnos.js · obtenerHorariosReservables`: grilla del turno partida en
-///     `maxNumeros` franjas entre horaInicio y horaFin (excluye horaFin),
-///     fechas del día del turno dentro del horizonte de 28 días y fuera de
-///     suspensiones, horas pasadas excluidas, ocupación por reservas.
-///   · `pases.js · tienePaseVigente` (en `datos_demo_turnos.dart`).
-/// Los errores se lanzan TIPADOS (`ApiError`) con la clasificación que haría
-/// el `ApiClient` contra el contrato del CU 2.2 (409 conflictos, 404 no
-/// encontrado); el mock no silencia errores, los propaga como el HTTP.
+/// Fuente de datos DEMO del CU 2.2 (fase visual): replica `obtenerHorariosReservables`
+/// y `reservarOrdenTurno` de `turnos.js` + `tienePaseVigente` de `pases.js`,
+/// lanzando los errores tipados como los clasificaría el `ApiClient` con los
+/// mensajes EXACTOS del contrato (`BRIEF_F3_Frontend_CU2.2.md` §Shapes).
 ///
-/// El [semillas]/[turnos]/[pases]/[generarCodigo] inyectables permiten a los
-/// tests fijar variantes sin tocar la demo. En la fase de conexión el mock se
-/// sustituye por `ReservaRepoHttp` en el único punto de swap (§ plan 0 §5.6).
+/// La fase de lógica agrega `ReservaRepoHttp implements ReservaRepo` sin
+/// modificar esta clase ni la interface: las vistas/VMs solo conocen la
+/// interface (plan §4.3 — el punto de swap es el default del constructor de
+/// la vista, `ReservaRepoMock()` → `ReservaRepoHttp(...)`).
+///
+/// Regla de la demo: la agenda visible replica la presentación del mock-up;
+/// la validación fina del POST es la del backend (mural 409/404). Por eso el
+/// `confirmarReserva` demo REVALIDA la grilla de la hora (400, detail EXACTO
+/// del brief), el corte RN-06, el cupo y el duplicado aunque el slot se
+/// viera libre — mismo rol que el POST real. Sin validación espejo adicional
+/// (la agenda demo quita los slots ocupados: «hora ya ocupada» no puede
+/// ocurrir).
+///
+/// RE-SIEMBRA de la consolidación §2.1 (plan Móvil 4 · M1): sobre el seed de
+/// `DatosDemoReserva.demo` (ya port de `turnos.js`) se conservan las
+/// identidades demo del MÓVIL para que el checklist E2E no cambie:
+///  · el código de reserva MS-74921 (turno-1, próximo miércoles 10:30,
+///    número 7) y MS-74922 — en el mock son ids numéricos 74921/74922 y el
+///    `MS-<id>` queda como formato de presentación;
+///  · los PASES demo del paciente (`pases.js · PASES_INICIALES` en el móvil
+///    `datos_demo_turnos.dart`): Cardiología hasta el 31/12/2026 y
+///    Oftalmología hasta el 30/11/2026 (el paciente demo «pac-01» → id 1);
+///  · las RESERVAS PASADAS demo (`reservasDemoPasadas` del móvil,
+///    `datos_demo_reservas_pasadas.dart`): MS-74170 hace 7 días, MS-73152
+///    hace 30 y MS-72980 hace 60 (relativas al reloj, idem móvil).
+/// La variante `datos:` por parámetro sigue disponible para los tests; al
+/// inyectarla el seed es EXACTAMENTE el dado (sin enriquecer).
 class ReservaRepoMock implements ReservaRepo {
-  ReservaRepoMock({
-    DateTime Function()? ahora,
-    List<ReservaPaciente>? semillas,
-    List<TurnoDemo>? turnos,
-    List<PaseDemo>? pases,
-    String Function()? generarCodigo,
-  }) : _ahora = ahora ?? DateTime.now,
-       _turnos = turnos ?? turnosDemo,
-       _pases = pases ?? pasesDemo,
-       _generarCodigo = generarCodigo ?? _generarCodigoAleatorio {
-    // El estado DEMO nace de las semillas: reservas del portal (implícitas
-    // con `reservasDemoPaciente`) o las inyectadas por los tests. Lo que se
-    // confirma queda en ESTE estado (persistencia en memoria, sin red).
-    final reloj = _ahora;
-    _reservas = List.of(semillas ?? reservasDemoPaciente(ahora: () => reloj()));
+  /// [ahora] reloj inyectable (imprescindible para tests con «hoy» fijo).
+  /// [datos] semilla inyectable para variantes de test (pases, suspensiones);
+  /// el default es el seed demo de `datos_demo_reserva.dart`
+  /// re-semillado con las identidades demo del móvil (ver doc de clase).
+  ReservaRepoMock({DateTime Function()? ahora, DatosDemoReserva? datos})
+      : _ahora = ahora ?? DateTime.now,
+        _datos = datos ?? _seedUnificado(reloj: (ahora ?? DateTime.now)()) {
+    _reservas = List<ReservaDemo>.of(_datos.reservasDemo);
+    _siguienteId = _datos.idPrimeraReservaNueva;
   }
 
-  /// Horizonte de lanzamiento de la agenda demo (28 días), `turnos.js`.
-  static const _horizonteDias = 28;
-
-  /// Reloj del mock (los seeds se construyen relativos a este "hoy").
   final DateTime Function() _ahora;
+  final DatosDemoReserva _datos;
 
-  /// Semillas de lectura (recibidas o demo) aisladas por instancia.
-  final List<TurnoDemo> _turnos;
-  final List<PaseDemo> _pases;
-  final String Function() _generarCodigo;
+  late final List<ReservaDemo> _reservas;
+  late int _siguienteId;
 
-  /// Estado demo en memoria: reservas del paciente (semillas + altas).
-  late final List<ReservaPaciente> _reservas;
+  static const _margenVentanilla = Duration(minutes: 15); // RN-06
 
-  /// VISTA VIVA del estado demo (copia unmodifiable) para wiring de la
-  /// agenda (plan móvil 2, revisión F1): `DisponibilidadDemo.ocupadasViva`
-  /// la consulta en cada cálculo, así lo reservado —y lo que otro flujo
-  /// agregue al estado— deja de ofrecerse como libre al re-renderizar.
-  /// La interface `ReservaRepo` congelada NO cambia: método EXCLUSIVO del
-  /// mock que se reemplaza entero en la fase de conexión.
-  List<ReservaPaciente> get reservasActuales => List.unmodifiable(_reservas);
+  /// Identidad demo del paciente (móvil `pacienteDemoId` = «pac-01»); el id
+  /// numérico del seed es 1. La lectura del paciente acepta ambas formas
+  /// mientras `pacienteDemoId` alimenta los VMs (invariante §2.1; RN-08).
+  static const _idPacienteDemoTexto = 'pac-01';
 
-  // -- Lectura (plan móvil 0, contrato sin cambios) --------------------------
+  /// Seed unificado: base de `turnos.js` + pases y pasadas del móvil.
+  static DatosDemoReserva _seedUnificado({required DateTime reloj}) {
+    final base = DatosDemoReserva.demo(ahora: () => reloj);
 
-  @override
-  Future<List<ReservaPaciente>> obtenerReservasPaciente(
-    String pacienteId,
-  ) async {
-    final ahora = _ahora();
-    final futuras =
-        _reservas
-            .where(
-              (reserva) =>
-                  reserva.pacienteId == pacienteId &&
-                  reserva.estado == EstadoReservaPaciente.confirmada &&
-                  reserva.fecha.isAfter(ahora),
-            )
-            .toList()
-          ..sort((a, b) => a.fecha.compareTo(b.fecha));
-    return List.unmodifiable(futuras);
+    /// Solo fecha (medianoche local) de «hace [dias]» — la hora del día de
+    /// la franja viaja en el campo `hora` de la `ReservaDemo`.
+    DateTime haceFecha(int dias) {
+      final fecha = reloj.subtract(Duration(days: dias));
+      return DateTime(fecha.year, fecha.month, fecha.day);
+    }
+
+    return DatosDemoReserva(
+      especialidades: base.especialidades,
+      consultorios: base.consultorios,
+      turnos: base.turnos,
+      reservasDemo: [
+        ...base.reservasDemo,
+        // Reservas PASADAS demo (móvil `datos_demo_reservas_pasadas.dart`,
+        // ids «MS-74170»/«MS-73152»/«MS-72980» → numéricos; fechas relativas
+        // al reloj, devueltas por la lectura en el mismo orden del mockup:
+        // más reciente primero).
+        ReservaDemo(
+          id: 74170,
+          turnoId: 1, // «turno-1» — Terapia
+          pacienteId: base.idPaciente,
+          fecha: haceFecha(7),
+          hora: '10:30',
+          numero: 6,
+        ),
+        ReservaDemo(
+          id: 73152,
+          turnoId: 2, // Oftalmología («turno-oftalm»)
+          pacienteId: base.idPaciente,
+          fecha: haceFecha(30),
+          hora: '09:00',
+          numero: 2,
+        ),
+        ReservaDemo(
+          id: 72980,
+          turnoId: 7, // Psicología («turno-psico»)
+          pacienteId: base.idPaciente,
+          fecha: haceFecha(60),
+          hora: '16:30',
+          numero: 3,
+        ),
+      ],
+      // Pases demo del paciente (móvil `pasesDemo` — pases.js
+      // PASES_INICIALES); Psiquiatría queda SIN pase para reproducir el 409.
+      pases: [
+        ...base.pases,
+        PaseDemo(
+          pacienteId: base.idPaciente,
+          especialidadDestino: 'Cardiología',
+          fechaVencimiento: DateTime(2026, 12, 31),
+        ),
+        PaseDemo(
+          pacienteId: base.idPaciente,
+          especialidadDestino: 'Oftalmología',
+          fechaVencimiento: DateTime(2026, 11, 30),
+        ),
+      ],
+      suspensiones: base.suspensiones,
+      paciente: base.paciente,
+      idPaciente: base.idPaciente,
+      idPrimeraReservaNueva: base.idPrimeraReservaNueva,
+    );
   }
 
-  // -- Creación (plan móvil 2, M1 · `reservarOrdenTurno`) --------------------
+  /// VISTA VIVA del estado demo (copia unmodifiable) — la ocupación de la
+  /// agenda y del portal se sirve de acá en cada cálculo, así lo reservado
+  /// deja de ofrecerse como libre al re-renderizar («ocupación viva» del
+  /// wiring móvil, revisión F1). Miembro EXCLUSIVO del mock: la interfaz
+  /// congelada no lo declara.
+  List<Reserva> get reservasActuales => List.unmodifiable(_reservas);
 
   @override
-  Future<ReservaPaciente> reservarHorario({
-    required String pacienteId,
-    required HorarioDisponible horario,
+  Future<CatalogoReserva> cargarCatalogo() async => _datos.catalogo;
+
+  @override
+  Future<List<TurnoReservable>> listarTurnosHabilitados() async =>
+      [
+        for (final turno in _datos.turnos)
+          if (turno.estado == EstadoTurno.HABILITADO) turno,
+      ];
+
+  @override
+  Future<DatosPacienteReserva?> datosDelPaciente() async {
+    return _datos.paciente;
+  }
+
+  // ---------------------------------------------------------------------------
+  // Horarios reservables — port de `obtenerHorariosReservables` (turnos.js)
+  // ---------------------------------------------------------------------------
+
+  @override
+  Future<List<DiaDisponible>> horariosDeTurno(TurnoReservable turno) async {
+    final ahora = _ahora();
+    final hoy = _soloFecha(ahora);
+    final limite = ahora.add(_margenVentanilla);
+    final inicioMinutos = _minutosDe(turno.horaInicio);
+    final finMinutos = _minutosDe(turno.horaFin);
+    final capacidad = turno.capacidadMaxima;
+    final desde = _datos.suspensiones[turno.id];
+
+    final dias = <DiaDisponible>[];
+    for (var i = 0; i < 28; i++) {
+      // Horizonte de 28 días (plan §6.2) desde hoy.
+      final fecha = hoy.add(Duration(days: i));
+      if (fecha.weekday != _diaDe(turno.diaSemana)) continue;
+      // Suspensión demo: fechas iguales o posteriores a `desde` descartadas.
+      if (desde != null && !fecha.isBefore(desde)) continue;
+
+      final enFecha = _reservasEn(turno.id, fecha);
+      final numerosOcupados = {for (final r in enFecha) r.numero};
+      final horasOcupadas = {for (final r in enFecha) r.hora};
+
+      // Franja n: minuto de inicio = inicio + floor(n*(fin-inicio)/capacidad)
+      // (turnos.js); cada franja lleva su número 1..capacidadMaxima.
+      final horarios = <HorarioDisponible>[];
+      if (capacidad != null && capacidad > 0 && finMinutos > inicioMinutos) {
+        for (var n = 0; n < capacidad; n++) {
+          final minuto =
+              inicioMinutos + (n * (finMinutos - inicioMinutos)) ~/ capacidad;
+          final hora = _horaDe(minuto);
+          final franja = DateTime(
+            fecha.year,
+            fecha.month,
+            fecha.day,
+            minuto ~/ 60,
+            minuto % 60,
+          );
+          // RN-06: franjas pasadas y las de hoy a menos de 15 minutos.
+          if (franja.isBefore(limite)) continue;
+          final numero = n + 1;
+          // Ocupadas removidas (turnos.js: por numero o por fecha-hora).
+          if (numerosOcupados.contains(numero) ||
+              horasOcupadas.contains(hora)) {
+            continue;
+          }
+          horarios.add(
+            HorarioDisponible(
+              turnoId: turno.id,
+              fecha: fecha,
+              hora: hora,
+              numero: numero,
+            ),
+          );
+        }
+      }
+      if (horarios.isEmpty) continue; // La fecha no se lista sin franjas.
+      dias.add(
+        DiaDisponible(
+          fecha: fecha,
+          grupos: [
+            GrupoHorarios(
+              consultorio: turno.nombreConsultorio,
+              consultorioId: turno.consultorioId,
+              horarios: horarios,
+            ),
+          ],
+          total: horarios.length,
+        ),
+      );
+    }
+    return dias;
+  }
+
+  // ---------------------------------------------------------------------------
+  // Confirmación — pasos del CU sobre la demo (plan §6.3)
+  // ---------------------------------------------------------------------------
+
+  @override
+  Future<Reserva> confirmarReserva({
+    required int turnoId,
+    required DateTime fecha,
+    required String hora,
   }) async {
     final ahora = _ahora();
-    final fecha = soloFecha(horario.fecha);
-    final turno = _turnoDe(horario.turnoId);
+    final hoy = _soloFecha(ahora);
+    final f = _soloFecha(fecha);
 
-    // 1) Turno/horario no aplicable (inexistente, fecha ajena al turno,
-    //    pasada, suspendida o fuera del horizonte) → 404 con el mensaje del
-    //    contrato (`TurnoInexistenteException` del backend).
+    final turno = _turnoDe(turnoId);
+    // 1) Turno inexistente o fecha no aplicable → 404 con el mensaje EXACTO
+    //    del contrato.
     if (turno == null ||
-        fecha.isBefore(soloFecha(ahora)) ||
-        fecha.isAfter(soloFecha(ahora).add(const Duration(days: _horizonteDias - 1))) ||
-        fecha.weekday != diaDe(turno.diaSemana) ||
-        !turnoDisponibleEnFecha(turno.suspension, fecha)) {
+        f.isBefore(hoy) ||
+        f.weekday != _diaDe(turno.diaSemana)) {
       throw const ErrorNoEncontrado(
         'El turno no está disponible para la fecha indicada.',
         404,
       );
     }
 
-    // 2) Pase habilitante (RN: `pases.js · tienePaseVigente`, mensaje del
-    //    mockup `turnos.js · reservarOrdenTurno`) → 409.
-    if (especialidadRequierePase(turno.especialidad) &&
-        !tienePaseVigente(
-          _pases,
-          pacienteId: pacienteId,
-          especialidad: turno.especialidad,
-          ahora: ahora,
-        )) {
-      throw ErrorConflicto(
-        'La especialidad ${turno.especialidad} requiere un pase médico '
-        'previo otorgado por un profesional. No posees un pase vigente '
-        'para esta especialidad.',
-        409,
+    final desde = _datos.suspensiones[turno.id];
+    if (desde != null && !f.isBefore(desde)) {
+      // Fecha suspendida → 404 (TurnoInexistenteException del backend).
+      throw const ErrorNoEncontrado(
+        'El turno no está disponible para la fecha indicada.',
+        404,
       );
     }
 
-    // 3) Duplicado del paciente para el mismo turno+fecha → 409 con el
-    //    mensaje EXACTO del contrato (`ReservaNoPermitidaException`).
-    final yaReservada = _reservas.any(
-      (reserva) =>
-          reserva.pacienteId == pacienteId &&
-          reserva.turnoId == turno.id &&
-          reserva.estado == EstadoReservaPaciente.confirmada &&
-          soloFecha(reserva.fecha) == fecha,
-    );
-    if (yaReservada) {
+    // 2) La hora elegida DEBE caer en la grilla de franjas del turno (D-2:
+    //    franjas equidistantes entre horaInicio y horaFin, excluye el fin).
+    //    Fuera de la grilla → 400 con el detail EXACTO del brief. Acepta
+    //    ambos formatos ('HH:mm' y 'HH:mm:ss' con segundos :00, D-5).
+    final horaElegida = _horaDe(_minutosDe(hora)); // normalizada a 'HH:mm'
+    if (!_grillaDeTurno(turno).contains(horaElegida)) {
+      throw const ErrorDatosInvalidos(
+        'La hora indicada no corresponde a la grilla del turno.',
+        400,
+      );
+    }
+
+    final enFecha = _reservasEn(turno.id, f);
+    final capacidad = turno.capacidadMaxima;
+    final numero = enFecha.length + 1; // correlativo turno+fecha (D-5: el
+    // backend asigna el numeroEnTurno; la hora NO la impone el turno).
+
+    // Corte RN-06 de HOY: la franja de la hora ELEGIDA a menos de 15 minutos
+    // ya no da tiempo de ventanilla → 404 con su mensaje EXACTO. (Con D-5 el
+    // paciente elige la hora; la franja correlativa perdió sentido.)
+    if (f.isAtSameMomentAs(hoy)) {
+      final horaLimite = ahora.add(_margenVentanilla);
+      final franja = DateTime(
+        f.year,
+        f.month,
+        f.day,
+        _minutosDe(horaElegida) ~/ 60,
+        _minutosDe(horaElegida) % 60,
+      );
+      if (franja.isBefore(horaLimite)) {
+        throw const ErrorNoEncontrado(
+          'El turno de hoy ya no admite reservas: no queda tiempo para '
+          'presentarse en ventanilla.',
+          404,
+        );
+      }
+    }
+
+    // 3) Especialidad con requierePase sin pase demo vigente → 409 EXACTO.
+    final especialidad = _especialidadDe(turno.especialidadId);
+    if (especialidad != null && especialidad.requierePase) {
+      final tienePase = tienePaseTipado(
+        _datos.pases,
+        pacienteId: _datos.idPaciente,
+        especialidad: especialidad.nombre,
+        ahora: ahora,
+      );
+      if (!tienePase) {
+        throw const ErrorConflicto(
+          'La especialidad requiere un pase habilitado y vigente.',
+          409,
+        );
+      }
+    }
+
+    // 4) Duplicado paciente/turno/fecha → 409 EXACTO (una reserva activa
+    //    del paciente demo por turno+fecha).
+    if (enFecha.any((r) => r.pacienteId == _datos.idPaciente)) {
       throw const ErrorConflicto(
         'Ya tiene una reserva para ese turno en esa fecha.',
         409,
       );
     }
 
-    // 4) Disponibilidad del slot (`obtenerHorariosReservables` de
-    //    `turnos.js`): grilla del día + franja futura + ocupación. Un slot
-    //    inexistente o pasado → 404 («horario ya no disponible»); un slot
-    //    de la grilla que ya quedó ocupado → 409 (`CapacidadTurnoAgotada`
-    //    / hora ya ocupada del contrato).
-    final franja = _franjaDe(turno, fecha, horario);
-    if (franja == null || !franja.isAfter(ahora)) {
-      throw const ErrorNoEncontrado(
-        'El horario ya no está disponible. Selecciona otro horario.',
-        404,
-      );
-    }
-    final horaCompartida = _horasIguales(horario.hora, franja);
-    final ocupado = _reservas.any(
-      (reserva) =>
-          reserva.turnoId == turno.id &&
-          reserva.estado == EstadoReservaPaciente.confirmada &&
-          soloFecha(reserva.fecha) == fecha &&
-          (reserva.numero == horario.numero ||
-              (horaCompartida && reserva.fecha.isAtSameMomentAs(franja))),
-    );
-    if (ocupado) {
+    // 5) Sin cupo en ese turno+fecha → 409 EXACTO (revalidación del POST,
+    //    aunque el slot se viera «libre» en la agenda demo).
+    if (capacidad != null && capacidad > 0 && enFecha.length >= capacidad) {
       throw const ErrorConflicto(
-        'La hora seleccionada ya no está disponible para esa fecha.',
+        'El turno no tiene cupos disponibles para esa fecha.',
         409,
       );
     }
 
-    // 5) Éxito: alta con id «MS-XXXXXXXX» y número de orden dentro del
-    //    turno; queda en el estado demo (la lectura del portal la muestra).
-    final reserva = ReservaPaciente(
-      id: 'MS-${_generarCodigo()}',
+    // 6) Éxito: agrega la reserva demo (id autoincremental) con la hora
+    //    ELEGIDA por el paciente (D-5 — antes viajaba la franja correlativa)
+    //    y devuelve el `Reserva` del 201 (el ViewModel navega con ella).
+    final reserva = ReservaDemo(
+      id: _siguienteId++,
       turnoId: turno.id,
-      pacienteId: pacienteId,
-      medico: turno.medico,
-      especialidad: turno.especialidad,
-      consultorio: turno.consultorio,
-      fecha: franja,
-      numero: horario.numero,
+      pacienteId: _datos.idPaciente,
+      fecha: f,
+      hora: horaElegida,
+      numero: numero,
     );
     _reservas.add(reserva);
-    return reserva;
+    return Reserva(
+      id: reserva.id,
+      turnoId: reserva.turnoId,
+      fecha: reserva.fecha,
+      numeroEnTurno: reserva.numero,
+      estado: EstadoReserva.RESERVADO,
+      medicoId: turno.medicoId,
+      especialidadId: turno.especialidadId,
+      pacienteId: reserva.pacienteId,
+    );
   }
 
-  // -- Helpers del port demo -------------------------------------------------
+  // ---------------------------------------------------------------------------
+  // Lectura del paciente (interfaz unificada §2.1 — GET /api/reservas RF-10)
+  // ---------------------------------------------------------------------------
 
-  TurnoDemo? _turnoDe(String id) {
-    for (final turno in _turnos) {
+  @override
+  Future<List<Reserva>> obtenerReservasPaciente(String pacienteId) async {
+    // Modo demo: el paciente es el del seed («pac-01» → id 1). Acepta la
+    // identidad textual del VM móvil y el id numérico del formato web; otro
+    // paciente → vacío (la sesión real de RN-08 reemplaza el parámetro).
+    final esPacienteDemo =
+        pacienteId == _idPacienteDemoTexto ||
+        pacienteNumerico(pacienteId, _datos.idPaciente);
+    if (!esPacienteDemo) return List.unmodifiable(const <Reserva>[]);
+
+    // Historial COMPLETO (próximas y pasadas, RF-10), recientes primero
+    // (orden default del backend con HTTP). La presentación separa
+    // próximas/pasadas por fecha+estado.
+    final historial = <({Reserva reserva, DateTime franja})>[
+      for (final r in _reservas)
+        if (r.pacienteId == _datos.idPaciente)
+          (
+            reserva: Reserva(
+              id: r.id, // «MS-<id>» — formato de presentación demo (MS-74921)
+              turnoId: r.turnoId,
+              fecha: r.fecha, // medianoche local del día (shape Reserva)
+              numeroEnTurno: r.numero,
+              estado: EstadoReserva.RESERVADO,
+              medicoId: _turnoDe(r.turnoId)?.medicoId,
+              especialidadId: _turnoDe(r.turnoId)?.especialidadId,
+              pacienteId: r.pacienteId,
+            ),
+            franja: DateTime(r.fecha.year, r.fecha.month, r.fecha.day).add(
+              Duration(
+                hours: _minutosDe(r.hora) ~/ 60,
+                minutes: _minutosDe(r.hora) % 60,
+              ),
+            ),
+          ),
+    ]..sort((a, b) => b.franja.compareTo(a.franja)); // recientes primero
+
+    return List.unmodifiable([
+      for (final entrada in historial) entrada.reserva,
+    ]);
+  }
+
+  static bool pacienteNumerico(String pacienteId, int idPaciente) {
+    final numero = int.tryParse(pacienteId);
+    return numero == idPaciente;
+  }
+
+  // ---------------------------------------------------------------------------
+  // Helpers
+  // ---------------------------------------------------------------------------
+
+  TurnoReservable? _turnoDe(int id) {
+    for (final turno in _datos.turnos) {
       if (turno.id == id) return turno;
     }
     return null;
   }
 
-  /// Franja completa (`DateTime` con hora) del horario elegido, si el
-  /// horario corresponde a un slot REAL de la grilla del turno ese día:
-  /// `minuto = inicio + floor((n - 1) * (fin - inicio) / maxNumeros)` para
-  /// el número `n` (`obtenerHorariosReservables` de `turnos.js`); la hora
-  /// del horario debe coincidir con la del slot. Devuelve null si el
-  /// horario no es un slot de la grilla (número inválido, hora ajena a la
-  /// franja o formato malformado).
-  DateTime? _franjaDe(TurnoDemo turno, DateTime fecha, HorarioDisponible horario) {
-    if (horario.numero < 1 || horario.numero > turno.maxNumeros) return null;
-    final slot = minutoDeFranja(turno, horario.numero);
-    if (slot == null) return null;
-    if (horaDeMinutos(slot) != horario.hora.trim()) return null;
-    final fechaConHora = horario.fechaHora;
-    // La franja debe caer en la FECHA pedida (si el reloj cambió, el slot
-    // puede pertenecer a otro día, p. ej. cruzar campana de 28 días).
-    return soloFecha(fechaConHora) == fecha
-        ? fechaConHora
-        : null;
+  ReferenciaEspecialidad? _especialidadDe(int? id) {
+    if (id == null) return null;
+    for (final especialidad in _datos.especialidades) {
+      if (especialidad.id == id) return especialidad;
+    }
+    return null;
   }
 
-  static bool _horasIguales(String hora, DateTime franja) =>
-      hora.trim() == horaDeMinutos(franja.hour * 60 + franja.minute);
+  List<ReservaDemo> _reservasEn(int turnoId, DateTime fecha) => [
+        for (final reserva in _reservas)
+          if (reserva.turnoId == turnoId &&
+              _soloFecha(reserva.fecha) == fecha)
+            reserva,
+      ];
+
+  /// Grilla de horas 'HH:mm' de las franjas del turno (D-2): franjas
+  /// equidistantes en cantidad `capacidadMaxima` entre horaInicio y horaFin
+  /// (excluye el fin) — el mismo cálculo de la agenda.
+  static List<String> _grillaDeTurno(TurnoReservable turno) {
+    final inicioMinutos = _minutosDe(turno.horaInicio);
+    final finMinutos = _minutosDe(turno.horaFin);
+    final capacidad = turno.capacidadMaxima;
+    if (capacidad == null || capacidad <= 0 || finMinutos <= inicioMinutos) {
+      return [turno.horaInicioCorta];
+    }
+    return [
+      for (var n = 0; n < capacidad; n++)
+        _horaDe(
+          inicioMinutos + (n * (finMinutos - inicioMinutos)) ~/ capacidad,
+        ),
+    ];
+  }
+
+  static int _minutosDe(String hora) {
+    final partes = hora.split(':');
+    return int.parse(partes[0]) * 60 + int.parse(partes[1]);
+  }
+
+  static String _horaDe(int minuto) =>
+      '${_dosDigitos(minuto ~/ 60)}:${_dosDigitos(minuto % 60)}';
+
+  static String _dosDigitos(int valor) => valor.toString().padLeft(2, '0');
+
+  static DateTime _soloFecha(DateTime fecha) =>
+      DateTime(fecha.year, fecha.month, fecha.day);
+
+  /// Dart weekday: LUNES=1 … DOMINGO=7 — coincide con DiaSemana.index + 1.
+  static int _diaDe(DiaSemana dia) => dia.index + 1;
 }

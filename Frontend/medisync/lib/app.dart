@@ -19,8 +19,12 @@ class MediSyncApp extends StatefulWidget {
 }
 
 class _MediSyncAppState extends State<MediSyncApp> {
-  final _novedades = NovedadesViewModel();
   final _sesion = SesionActual();
+
+  /// La sesión alimenta las novedades (CU 1.1 merged): el repo HTTP usa su
+  /// token mientras exista; sin sesión el `ApiClient` clasifica el `ErrorSesion`.
+  late final _novedades = NovedadesViewModel(sesion: _sesion);
+
   late final _router = crearAppRouter(
     ubicacionInicial: widget.ubicacionInicial,
     novedades: _novedades,

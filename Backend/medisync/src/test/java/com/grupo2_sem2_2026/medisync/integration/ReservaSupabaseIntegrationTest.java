@@ -15,7 +15,9 @@ import com.grupo2_sem2_2026.medisync.model.ReservaOrden;
 import com.grupo2_sem2_2026.medisync.repository.ReservaRepository;
 import com.grupo2_sem2_2026.medisync.repository.UsuarioRepository;
 import com.grupo2_sem2_2026.medisync.service.ReservaService;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.test.annotation.DirtiesContext;
 import org.junit.jupiter.api.condition.EnabledIfSystemProperty;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
@@ -26,6 +28,7 @@ import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
 
 import java.time.LocalDate;
+import java.time.LocalTime;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
@@ -36,6 +39,7 @@ import static org.mockito.Mockito.when;
 
 @SpringBootTest
 @EnabledIfSystemProperty(named = "medisync.integration", matches = "true")
+@DirtiesContext(classMode = DirtiesContext.ClassMode.AFTER_CLASS) // libera el pool: Supabase limita las conexiones
 class ReservaSupabaseIntegrationTest {
 
     private static final String TOKEN_PRUEBA = "token-reserva-integracion";
@@ -57,14 +61,44 @@ class ReservaSupabaseIntegrationTest {
 
     private TransactionTemplate transactionTemplate;
 
-    @Value("${medisync.integration.paciente-id}")
+    // Fixture: salvo que se pasen -Dmedisync.integration.paciente-id / turno-id / fecha, se toman
+    // de los datos QA 'qa.*' de la base de pruebas (paciente qa.pac01 y el turno de los
+    // lunes de Clínica Médica del médico qa.med1, sin pase previo).
+    @Value("${medisync.integration.paciente-id:#{null}}")
+    private Long pacienteIdConfigurado;
+
+    @Value("${medisync.integration.turno-id:#{null}}")
+    private Long turnoIdConfigurado;
+
+    @Value("${medisync.integration.fecha:#{null}}")
+    private LocalDate fechaConfigurada;
+
     private Long pacienteId;
-
-    @Value("${medisync.integration.turno-id}")
     private Long turnoId;
-
-    @Value("${medisync.integration.fecha}")
     private LocalDate fecha;
+
+    @BeforeEach
+    void resolverFixture() {
+        pacienteId = pacienteIdConfigurado != null ? pacienteIdConfigurado : jdbcTemplate.queryForObject(
+                "select id from public.usuario where email = 'qa.pac01@example.com'", Long.class);
+        turnoId = turnoIdConfigurado != null ? turnoIdConfigurado : jdbcTemplate.queryForObject("""
+                select t.id from public.turno_semanal t
+                join public.usuario m on m.id = t.id_medico
+                join public.especialidad e on e.id = t.id_especialidad
+                where m.email = 'qa.med1@medisync.uy' and e.nombre = 'QA Clínica Médica'
+                  and t.dia = 'LUNES' and t.estado = 'HABILITADO'
+                """, Long.class);
+        if (fechaConfigurada != null) {
+            fecha = fechaConfigurada;
+        } else {
+            // un lunes futuro que no sea el primero del mes (esas fechas ya tienen reservas del seed)
+            LocalDate candidata = LocalDate.now(java.time.ZoneId.of("America/Montevideo")).plusDays(14);
+            while (candidata.getDayOfWeek() != java.time.DayOfWeek.MONDAY || candidata.getDayOfMonth() <= 7) {
+                candidata = candidata.plusDays(1);
+            }
+            fecha = candidata;
+        }
+    }
 
     @Autowired
     void configureTransactionTemplate(PlatformTransactionManager transactionManager) {
@@ -89,7 +123,7 @@ class ReservaSupabaseIntegrationTest {
 
         ReservaDTO response = reservaService.reservarOrden(
                 sesion,
-                new ReservaRequest(turnoId, fecha)
+                new ReservaRequest(turnoId, fecha, horaDelTurno())
         );
 
         Paciente paciente = assertInstanceOf(
@@ -119,7 +153,7 @@ class ReservaSupabaseIntegrationTest {
 
         assertThrows(TurnoInexistenteException.class, () -> reservaService.reservarOrden(
                 sesionActual,
-                new ReservaRequest(turnoId, fecha.plusDays(1))
+                new ReservaRequest(turnoId, fecha.plusDays(1), horaDelTurno())
         ));
 
         assertEquals(reservasAntes, contarReservasDelTurno());
@@ -131,7 +165,7 @@ class ReservaSupabaseIntegrationTest {
 
         assertRechazoSinReserva(
                 TurnoInexistenteException.class,
-                new ReservaRequest(-1L, fecha),
+                new ReservaRequest(-1L, fecha, LocalTime.NOON),
                 () -> {}
         );
     }
@@ -142,7 +176,7 @@ class ReservaSupabaseIntegrationTest {
 
         assertRechazoSinReserva(
                 TurnoInexistenteException.class,
-                new ReservaRequest(turnoId, LocalDate.now(java.time.ZoneId.of("America/Montevideo")).minusDays(7)),
+                new ReservaRequest(turnoId, LocalDate.now(java.time.ZoneId.of("America/Montevideo")).minusDays(7), horaDelTurno()),
                 () -> {}
         );
     }
@@ -153,7 +187,7 @@ class ReservaSupabaseIntegrationTest {
 
         assertRechazoSinReserva(
                 TurnoInexistenteException.class,
-                new ReservaRequest(turnoId, fecha),
+                new ReservaRequest(turnoId, fecha, horaDelTurno()),
                 () -> jdbcTemplate.update(
                         "update public.turno_semanal set estado = 'SUSPENDIDO_TEMPORAL' where id = ?",
                         turnoId
@@ -167,7 +201,7 @@ class ReservaSupabaseIntegrationTest {
 
         assertRechazoSinReserva(
                 TurnoInexistenteException.class,
-                new ReservaRequest(turnoId, fecha),
+                new ReservaRequest(turnoId, fecha, horaDelTurno()),
                 () -> jdbcTemplate.update(
                         "update public.turno_semanal set fecha_suspension = ? where id = ?",
                         fecha,
@@ -182,7 +216,7 @@ class ReservaSupabaseIntegrationTest {
 
         assertRechazoSinReserva(
                 CapacidadTurnoAgotadaException.class,
-                new ReservaRequest(turnoId, fecha),
+                new ReservaRequest(turnoId, fecha, horaDelTurno()),
                 () -> {
                     // cantidad_cupos tiene CHECK > 0: si la fecha no tiene reservas se agrega
                     // una de otro paciente para poder dejar el turno lleno.
@@ -222,7 +256,7 @@ class ReservaSupabaseIntegrationTest {
 
         assertRechazoSinReserva(
                 PaseRequeridoException.class,
-                new ReservaRequest(turnoId, fecha),
+                new ReservaRequest(turnoId, fecha, horaDelTurno()),
                 () -> jdbcTemplate.update(
                         """
                         update public.especialidad
@@ -242,7 +276,7 @@ class ReservaSupabaseIntegrationTest {
 
         assertRechazoSinReserva(
                 ReservaNoPermitidaException.class,
-                new ReservaRequest(turnoId, fecha),
+                new ReservaRequest(turnoId, fecha, horaDelTurno()),
                 () -> jdbcTemplate.update(
                         "update public.usuario set activo = false where id = ?",
                         pacienteId
@@ -256,7 +290,7 @@ class ReservaSupabaseIntegrationTest {
 
         assertRechazoSinReserva(
                 ReservaNoPermitidaException.class,
-                new ReservaRequest(turnoId, fecha),
+                new ReservaRequest(turnoId, fecha, horaDelTurno()),
                 () -> jdbcTemplate.update(
                         "update public.paciente set registrado = false where id = ?",
                         pacienteId
@@ -270,7 +304,7 @@ class ReservaSupabaseIntegrationTest {
 
         assertRechazoSinReserva(
                 ReservaNoPermitidaException.class,
-                new ReservaRequest(turnoId, fecha),
+                new ReservaRequest(turnoId, fecha, horaDelTurno()),
                 () -> {}
         );
     }
@@ -281,7 +315,7 @@ class ReservaSupabaseIntegrationTest {
 
         assertRechazoSinReserva(
                 ReservaNoPermitidaException.class,
-                new ReservaRequest(turnoId, fecha),
+                new ReservaRequest(turnoId, fecha, horaDelTurno()),
                 () -> {}
         );
     }
@@ -297,7 +331,7 @@ class ReservaSupabaseIntegrationTest {
 
         assertRechazoSinReserva(
                 ReservaNoPermitidaException.class,
-                new ReservaRequest(turnoId, fecha),
+                new ReservaRequest(turnoId, fecha, horaDelTurno()),
                 () -> {}
         );
     }
@@ -309,13 +343,31 @@ class ReservaSupabaseIntegrationTest {
         assertRechazoSinReserva(DatosInvalidosException.class, null, () -> {});
         assertRechazoSinReserva(
                 DatosInvalidosException.class,
-                new ReservaRequest(null, fecha),
+                new ReservaRequest(null, fecha, LocalTime.NOON),
                 () -> {}
         );
         assertRechazoSinReserva(
                 DatosInvalidosException.class,
-                new ReservaRequest(turnoId, null),
+                new ReservaRequest(turnoId, null, LocalTime.NOON),
                 () -> {}
+        );
+    }
+
+    @Test
+    void rechazaHoraFaltanteSinEscribirUnaReserva() {
+        autenticarPacienteDePrueba();
+
+        assertRechazoSinReserva(
+                DatosInvalidosException.class,
+                new ReservaRequest(turnoId, fecha, null),
+                () -> {}
+        );
+    }
+
+    /** Primera hora del turno de prueba, siempre dentro de su grilla. */
+    private LocalTime horaDelTurno() {
+        return jdbcTemplate.queryForObject(
+                "select hora_inicio from public.turno_semanal where id = ?", LocalTime.class, turnoId
         );
     }
 
