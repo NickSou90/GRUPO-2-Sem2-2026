@@ -28,6 +28,7 @@ import com.grupo2_sem2_2026.medisync.dto.ReservaRequest;
 import com.grupo2_sem2_2026.medisync.repository.ReservaRepository;
 import com.grupo2_sem2_2026.medisync.repository.UsuarioRepository;
 import org.junit.jupiter.api.Test;
+import org.springframework.test.annotation.DirtiesContext;
 import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
@@ -53,6 +54,7 @@ import static org.mockito.Mockito.when;
 @DataJpaTest(properties = "spring.jpa.hibernate.ddl-auto=validate")
 @AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
 @EnabledIfEnvironmentVariable(named = "MEDISYNC_DB_INTEGRATION", matches = "true")
+@DirtiesContext(classMode = DirtiesContext.ClassMode.AFTER_CLASS) // libera el pool: Supabase limita las conexiones
 @Import({TurnoService.class, ReservaService.class})
 class TurnoRepositoryIntegrationTest {
 
@@ -107,7 +109,7 @@ class TurnoRepositoryIntegrationTest {
                 -1L, DiaSemana.LUNES, LocalTime.MIN, LocalTime.MAX, -1L
         ).isEmpty());
         assertTrue(turnoRepository.buscarPorMedico(
-                -1L, null, null, EstadoReserva.CANCELADO, pagina
+                -1L, null, null, null, EstadoReserva.CANCELADO, pagina
         ).isEmpty());
     }
 
@@ -119,7 +121,7 @@ class TurnoRepositoryIntegrationTest {
         var fechaSinReservas = LocalDate.of(2000, 1, 1);
 
         assertTrue(turnoRepository.buscarPorMedico(
-                -1L, 1, 5, EstadoReserva.CANCELADO, pagina
+                -1L, 1, 5, LocalDate.of(2000, 1, 1), EstadoReserva.CANCELADO, pagina
         ).isEmpty());
         assertTrue(reservaRepository.buscarPendientesDeEmision(
                 fechaSinReservas, null, null, null, null, pagina

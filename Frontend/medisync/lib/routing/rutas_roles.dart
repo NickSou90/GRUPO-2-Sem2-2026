@@ -1,11 +1,16 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
+import '../data/repositories/sesion_repo.dart';
+import '../data/repositories/sesion_repo_http.dart';
+import '../data/services/api_client.dart';
+import '../data/services/api_error.dart';
 import '../data/services/sesion_actual.dart';
 import '../ui/administrador/alta_consultorios/alta_consultorios_view.dart';
 import '../ui/administrador/alta_especialidades/alta_especialidades_view.dart';
 import '../ui/administrador/alta_pacientes/alta_pacientes_view.dart';
 import '../ui/administrador/alta_usuarios/alta_usuarios_view.dart';
+import '../ui/administrador/estadisticas/estadisticas_admin_view.dart';
 import '../ui/administrador/inicio/inicio_admin_view.dart';
 import '../ui/administrador/listado_consultorios/listado_consultorios_view.dart';
 import '../ui/administrador/listado_especialidades/listado_especialidades_view.dart';
@@ -28,7 +33,10 @@ import '../ui/medico/otorgar_pase/otorgar_pase_view.dart';
 import '../ui/medico/registrar_consulta_medica/registrar_consulta_medica_view.dart';
 import '../ui/medico/turnos/listado_turnos_view.dart';
 import '../ui/paciente/componentes/navbar_paciente.dart';
+import '../ui/paciente/confirmacion_reserva/confirmacion_reserva_view.dart';
 import '../ui/paciente/inicio/inicio_paciente_view.dart';
+import '../ui/paciente/reservar_orden/reservar_orden_view.dart';
+import '../ui/paciente/reservar_orden/reservar_orden_view_model.dart';
 import 'ruta_app.dart';
 
 /// [sesion] es la sesión iniciada del app (CU 1.1): las pantallas que llaman
@@ -36,6 +44,7 @@ import 'ruta_app.dart';
 ShellRoute crearRutasAdmin(
   NovedadesViewModel novedades, {
   SesionActual? sesion,
+  SesionRepo? repositorioSesion,
 }) => ShellRoute(
   pageBuilder: (context, state, child) => NoTransitionPage<void>(
     key: state.pageKey,
@@ -44,6 +53,7 @@ ShellRoute crearRutasAdmin(
         (seccion) => seccion.ruta.name == state.topRoute?.name,
       ),
       child: child,
+      onCerrarSesion: () => _cerrarSesion(context, sesion, repositorioSesion),
     ),
   ),
   routes: [
@@ -72,21 +82,30 @@ Widget _vistaAdmin(
   SeccionAdmin.listadoEspecialidades => ListadoEspecialidadesView(
     sesion: sesion,
   ),
-  SeccionAdmin.listadoUsuarios => const ListadoUsuariosView(),
-  SeccionAdmin.listadoConsultorios => const ListadoConsultoriosView(),
+  SeccionAdmin.listadoUsuarios => ListadoUsuariosView(sesion: sesion),
+  SeccionAdmin.listadoConsultorios => ListadoConsultoriosView(sesion: sesion),
+  SeccionAdmin.estadisticas => EstadisticasAdminView(sesion: sesion),
   SeccionAdmin.perfil => const PerfilView(),
   SeccionAdmin.novedades => NovedadesAdminView(modelo: novedades),
 };
 
-ShellRoute crearRutasPaciente(NovedadesViewModel novedades) => ShellRoute(
+ShellRoute crearRutasPaciente(
+  NovedadesViewModel novedades, {
+  SesionActual? sesion,
+  SesionRepo? repositorioSesion,
+}) => ShellRoute(
   builder: (context, state, child) => Scaffold(
     appBar: NavbarPaciente(
+      // Las rutas que no son secciones del navbar (puntual: la
+      // confirmación de reserva del CU 2.2) caen en `orElse`: la barra
+      // resalta «Reservar orden», su flujo padre.
       seccionActual: SeccionPaciente.values.firstWhere(
         (item) => item.ruta.name == state.topRoute?.name,
+        orElse: () => SeccionPaciente.reservarOrden,
       ),
       onSeleccionar: (seccion) => context.goNamed(seccion.ruta.name),
       onVerPerfil: () => context.goNamed(RutaApp.pacientePerfil.name),
-      onVolver: () => context.goNamed(RutaApp.inicio.name),
+      onCerrarSesion: () => _cerrarSesion(context, sesion, repositorioSesion),
     ),
     body: SafeArea(child: child),
   ),
@@ -97,17 +116,37 @@ ShellRoute crearRutasPaciente(NovedadesViewModel novedades) => ShellRoute(
         name: seccion.ruta.name,
         builder: (context, state) => switch (seccion) {
           SeccionPaciente.inicio => InicioPacienteView(novedades: novedades),
+          // CU 2.2: pantalla en fase HTTP — la [sesion] del app alimenta el
+          // `TokenProviderSesion` de la fábrica (swap del plan §2); `null`
+          // (tests/dashboard aislados) → HTTP sin token → `ErrorSesion`.
+          SeccionPaciente.reservarOrden => ReservarOrdenView(sesion: sesion),
           SeccionPaciente.perfil => const PerfilView(),
           _ => PaginaProvisional(titulo: seccion.texto),
         },
       ),
+    // Confirmación de reserva (CU 2.2): llega desde la V2 con el paquete
+    // `DatosConfirmacionReserva` como `extra`; sin datos (deep-link)
+    // la vista misma muestra el aviso y el botón de volver.
+    GoRoute(
+      path: RutaApp.pacienteReservaConfirmada.path,
+      name: RutaApp.pacienteReservaConfirmada.name,
+      builder: (context, state) => ConfirmacionReservaView(
+        datos: state.extra is DatosConfirmacionReserva
+            ? state.extra! as DatosConfirmacionReserva
+            : null,
+      ),
+    ),
   ],
 );
 
 /// [sesion] es la sesión iniciada del app (CU 1.1, single instancia en
 /// memoria): alta de turno y emitir orden la usan como fuente del JWT. Puede
 /// ser `null` en tests.
-ShellRoute crearRutasFuncionario(NovedadesViewModel novedades, SesionActual? sesion) => ShellRoute(
+ShellRoute crearRutasFuncionario(
+  NovedadesViewModel novedades,
+  SesionActual? sesion,
+  SesionRepo? repositorioSesion,
+) => ShellRoute(
   builder: (context, state, child) => Scaffold(
     appBar: NavbarFuncionario(
       seccionActual: SeccionFuncionario.values.firstWhere(
@@ -115,7 +154,7 @@ ShellRoute crearRutasFuncionario(NovedadesViewModel novedades, SesionActual? ses
       ),
       onSeleccionar: (seccion) => context.goNamed(seccion.ruta.name),
       onVerPerfil: () => context.goNamed(RutaApp.funcionarioPerfil.name),
-      onVolver: () => context.goNamed(RutaApp.inicio.name),
+      onCerrarSesion: () => _cerrarSesion(context, sesion, repositorioSesion),
     ),
     body: SafeArea(child: child),
   ),
@@ -133,6 +172,7 @@ ShellRoute crearRutasFuncionario(NovedadesViewModel novedades, SesionActual? ses
 
           SeccionFuncionario.novedades => NovedadesFuncionarioView(
             modelo: novedades,
+            sesion: sesion,
           ),
           SeccionFuncionario.perfil => const PerfilView(),
           _ => PaginaProvisional(titulo: seccion.texto),
@@ -141,7 +181,11 @@ ShellRoute crearRutasFuncionario(NovedadesViewModel novedades, SesionActual? ses
   ],
 );
 
-ShellRoute crearRutasMedico(NovedadesViewModel novedades) => ShellRoute(
+ShellRoute crearRutasMedico(
+  NovedadesViewModel novedades,
+  SesionActual? sesion,
+  SesionRepo? repositorioSesion,
+) => ShellRoute(
   builder: (context, state, child) => Scaffold(
     appBar: NavbarMedico(
       seccionActual: SeccionMedico.values.firstWhere(
@@ -149,7 +193,7 @@ ShellRoute crearRutasMedico(NovedadesViewModel novedades) => ShellRoute(
       ),
       onSeleccionar: (seccion) => context.goNamed(seccion.ruta.name),
       onVerPerfil: () => context.goNamed(RutaApp.medicoPerfil.name),
-      onVolver: () => context.goNamed(RutaApp.inicio.name),
+      onCerrarSesion: () => _cerrarSesion(context, sesion, repositorioSesion),
     ),
     body: SafeArea(child: child),
   ),
@@ -163,10 +207,46 @@ ShellRoute crearRutasMedico(NovedadesViewModel novedades) => ShellRoute(
           SeccionMedico.registrarConsulta =>
             const RegistrarConsultaMedicaView(),
           SeccionMedico.otorgarPase => const OtorgarPaseView(),
-          SeccionMedico.turnos => const ListadoTurnosView(),
+          SeccionMedico.turnos => ListadoTurnosView(sesion: sesion),
           SeccionMedico.novedades => NovedadesMedicoView(modelo: novedades),
           SeccionMedico.perfil => const PerfilView(),
         },
       ),
   ],
 );
+
+Future<void> _cerrarSesion(
+  BuildContext context,
+  SesionActual? sesion,
+  SesionRepo? repositorioSesion,
+) async {
+  ApiError? error;
+  if (sesion?.sesion != null) {
+    try {
+      final repo =
+          repositorioSesion ??
+          SesionRepoHttp(
+            api: ApiClient(tokenProvider: TokenProviderSesion(sesion!)),
+          );
+      await repo.cerrarSesion();
+    } on ApiError catch (e) {
+      error = e;
+    }
+  }
+
+  sesion?.limpiar();
+  if (!context.mounted) return;
+
+  final messenger = ScaffoldMessenger.maybeOf(context);
+  context.goNamed(RutaApp.inicio.name);
+  if (error != null) {
+    messenger?.showSnackBar(
+      SnackBar(
+        content: Text(
+          'Se cerró la sesión en este dispositivo, pero el servidor informó: '
+          '${error.mensajeDeBackend}',
+        ),
+      ),
+    );
+  }
+}

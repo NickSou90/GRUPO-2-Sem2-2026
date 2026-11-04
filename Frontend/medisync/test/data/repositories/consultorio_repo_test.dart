@@ -28,11 +28,8 @@ void main() {
       }),
     );
 
-    final consultorio = await ConsultorioRepositoryHttp(api).darAlta(
-      numero: 204,
-      piso: 2,
-      ubicacion: 'Ala Oeste',
-    );
+    final consultorio = await ConsultorioRepositoryHttp(api)
+        .darAlta(numero: 204, piso: 2, ubicacion: 'Ala Oeste');
 
     expect(solicitud.method, 'POST');
     expect(solicitud.url.path, '/api/consultorios');
@@ -47,19 +44,28 @@ void main() {
     expect(consultorio.ubicacion, 'Ala Oeste');
   });
 
-  test('listar envía GET /api/consultorios y decodifica la lista', () async {
-    late http.Request solicitud;
+  test('lista todas las páginas y decodifica sus campos', () async {
+    final paginasSolicitadas = <String?>[];
     final api = ApiClient(
       tokenProvider: const TokenProviderFijo('jwt-de-prueba'),
       baseUrl: 'http://backend.local',
       cliente: MockClient((request) async {
-        solicitud = request;
+        paginasSolicitadas.add(request.url.queryParameters['page']);
+        expect(request.url.path, '/api/consultorios');
+        expect(request.headers['Authorization'], startsWith('Bearer '));
+        final pagina = int.parse(request.url.queryParameters['page']!);
+        final contenido = pagina == 0
+            ? [
+                {'id': 42, 'numero': 101, 'piso': 1, 'ubicacion': 'Ala norte'},
+              ]
+            : [
+                {'id': 43, 'numero': 202, 'piso': 2, 'ubicacion': ''},
+              ];
         return http.Response(
           jsonEncode({
-            'contenido': [
-              {'id': 1, 'numero': 101, 'piso': 1, 'ubicacion': null},
-              {'id': 2, 'numero': 102, 'piso': 1, 'ubicacion': 'Frente al ascensor'},
-            ],
+            'contenido': contenido,
+            'pagina': pagina,
+            'tamano': 100,
             'totalElementos': 2,
           }),
           200,
@@ -68,13 +74,12 @@ void main() {
       }),
     );
 
-    final lista = await ConsultorioRepositoryHttp(api).listar();
+    final consultorios = await ConsultorioRepositoryHttp(api).listar();
 
-    expect(solicitud.method, 'GET');
-    expect(solicitud.url.path, '/api/consultorios');
-    expect(lista.length, 2);
-    expect(lista.first.numero, 101);
-    expect(lista.last.ubicacion, 'Frente al ascensor');
+    expect(paginasSolicitadas, ['0', '1']);
+    expect(consultorios.map((item) => item.id), [42, 43]);
+    expect(consultorios.first.numero, 101);
+    expect(consultorios.first.piso, 1);
+    expect(consultorios.first.ubicacion, 'Ala norte');
   });
 }
-

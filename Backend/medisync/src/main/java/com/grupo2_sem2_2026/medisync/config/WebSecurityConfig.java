@@ -84,7 +84,7 @@ public class WebSecurityConfig {
                 .requestMatchers(HttpMethod.POST, API_PREFIX + "/usuarios/internos").hasRole("ADMINISTRADOR")
                 // perfil propio (RF-05): declarado antes de GET /usuarios/*, que es solo de gestión
                 .requestMatchers(HttpMethod.GET, API_PREFIX + "/usuarios/perfil").authenticated()
-                .requestMatchers(HttpMethod.GET, API_PREFIX + "/usuarios").hasAnyRole("ADMINISTRADOR", "FUNCIONARIO")
+                .requestMatchers(HttpMethod.GET, API_PREFIX + "/usuarios").hasRole("ADMINISTRADOR")
                 .requestMatchers(HttpMethod.GET, API_PREFIX + "/usuarios/*").hasAnyRole("ADMINISTRADOR", "FUNCIONARIO")
                 // regla fina de pertenencia (cada usuario su perfil) es del service
                 .requestMatchers(HttpMethod.PUT, API_PREFIX + "/usuarios/*").authenticated()
@@ -126,7 +126,7 @@ public class WebSecurityConfig {
                 .requestMatchers(HttpMethod.GET, API_PREFIX + "/historia-clinica/mia").hasRole("PACIENTE")
                 .requestMatchers(HttpMethod.GET, API_PREFIX + "/historia-clinica/pacientes/*").hasRole("MEDICO")
                 // anuncios
-                .requestMatchers(HttpMethod.GET, API_PREFIX + "/anuncios").authenticated()
+                .requestMatchers(HttpMethod.GET, API_PREFIX + "/anuncios").permitAll()
                 // RF-19: solo el funcionario publica (la tabla anuncio exige un funcionario como autor)
                 .requestMatchers(HttpMethod.POST, API_PREFIX + "/anuncios").hasRole("FUNCIONARIO")
                 // estadísticas, altas masivas por CSV, notificaciones y backups

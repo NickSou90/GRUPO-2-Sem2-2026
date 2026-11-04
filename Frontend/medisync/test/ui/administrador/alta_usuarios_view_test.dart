@@ -15,38 +15,65 @@ class _FakeCsvRepo implements CsvImportRepository {
     required TipoImportacionCsv tipo,
     required String nombreArchivo,
     required dynamic bytes,
-  }) async =>
-      const ReporteImportacion(totalFilas: 0, filasDadasDeAlta: 0, rechazos: []);
+  }) async => const ReporteImportacion(
+    totalFilas: 0,
+    filasDadasDeAlta: 0,
+    rechazos: [],
+  );
 }
 
 class _FakeEspecialidadRepo implements EspecialidadRepository {
   @override
   Future<List<Especialidad>> listar() async => const [
-        Especialidad(id: 1, nombre: 'Cardiología', descripcion: '', requierePase: false),
-        Especialidad(id: 2, nombre: 'Pediatría', descripcion: '', requierePase: false),
-      ];
+    Especialidad(
+      id: 1,
+      nombre: 'Cardiología',
+      descripcion: '',
+      requierePase: false,
+    ),
+    Especialidad(
+      id: 2,
+      nombre: 'Pediatría',
+      descripcion: '',
+      requierePase: false,
+    ),
+  ];
 
   @override
-  Future<Especialidad> configurarPasePrevio({required int especialidadId, required bool requierePase}) async =>
-      throw UnimplementedError();
+  Future<Especialidad> configurarPasePrevio({
+    required int especialidadId,
+    required bool requierePase,
+  }) async => throw UnimplementedError();
 
   @override
-  Future<Especialidad> darAlta({required String nombre, required String descripcion, required bool requierePase}) async =>
-      throw UnimplementedError();
+  Future<Especialidad> darAlta({
+    required String nombre,
+    required String descripcion,
+    required bool requierePase,
+  }) async => throw UnimplementedError();
 }
 
 class _FakeUsuarioRepo implements UsuarioRepository {
   _FakeUsuarioRepo({this.errorAlDarAlta});
 
   final ApiError? errorAlDarAlta;
-  final altas = <({
-    Perfil perfil,
-    String cedula,
-    String nombre,
-    String apellido,
-    String email,
-    int? especialidadId,
-  })>[];
+  final altas =
+      <
+        ({
+          Perfil perfil,
+          String cedula,
+          String nombre,
+          String apellido,
+          String email,
+          int? especialidadId,
+        })
+      >[];
+
+  @override
+  Future<List<Usuario>> listar() async => const [];
+
+  @override
+  Future<void> darDeBaja(int usuarioId) async => throw UnimplementedError();
 
   @override
   Future<Usuario> darAlta({
@@ -81,7 +108,9 @@ class _FakeUsuarioRepo implements UsuarioRepository {
 }
 
 void main() {
-  testWidgets('Registra usuario médico con especialidad obligatoria', (tester) async {
+  testWidgets('Registra usuario médico con especialidad obligatoria', (
+    tester,
+  ) async {
     await tester.binding.setSurfaceSize(const Size(1280, 1000));
     addTearDown(() => tester.binding.setSurfaceSize(null));
 
@@ -100,10 +129,19 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    await tester.enterText(find.widgetWithText(TextFormField, 'Nombre'), 'Gonzalo');
-    await tester.enterText(find.widgetWithText(TextFormField, 'Apellido'), 'Vázquez');
     await tester.enterText(
-      find.widgetWithText(TextFormField, 'Si la cédula es 1.234.567-8, ingresa: 12345678'),
+      find.widgetWithText(TextFormField, 'Nombre'),
+      'Gonzalo',
+    );
+    await tester.enterText(
+      find.widgetWithText(TextFormField, 'Apellido'),
+      'Vázquez',
+    );
+    await tester.enterText(
+      find.widgetWithText(
+        TextFormField,
+        'Si la cédula es 1.234.567-8, ingresa: 12345678',
+      ),
       '31234567',
     );
     await tester.enterText(
@@ -123,7 +161,10 @@ void main() {
     expect(repo.altas.first.email, 'gvazquez@medisync.uy');
     expect(repo.altas.first.especialidadId, 1);
 
-    expect(find.text('Usuario "Gonzalo Vázquez" (Médico) registrado con éxito.'), findsWidgets);
+    expect(
+      find.text('Usuario "Gonzalo Vázquez" (Médico) registrado con éxito.'),
+      findsWidgets,
+    );
     expect(find.text('Gonzalo'), findsNothing);
   });
 
@@ -155,10 +196,19 @@ void main() {
     // El dropdown de especialidad no debe estar visible para funcionario
     expect(find.text('Especialidad médica *'), findsNothing);
 
-    await tester.enterText(find.widgetWithText(TextFormField, 'Nombre'), 'Camila');
-    await tester.enterText(find.widgetWithText(TextFormField, 'Apellido'), 'Suárez');
     await tester.enterText(
-      find.widgetWithText(TextFormField, 'Si la cédula es 1.234.567-8, ingresa: 12345678'),
+      find.widgetWithText(TextFormField, 'Nombre'),
+      'Camila',
+    );
+    await tester.enterText(
+      find.widgetWithText(TextFormField, 'Apellido'),
+      'Suárez',
+    );
+    await tester.enterText(
+      find.widgetWithText(
+        TextFormField,
+        'Si la cédula es 1.234.567-8, ingresa: 12345678',
+      ),
       '42345678',
     );
     await tester.enterText(
@@ -175,7 +225,10 @@ void main() {
     expect(repo.altas.first.perfil, Perfil.funcionario);
     expect(repo.altas.first.especialidadId, isNull);
 
-    expect(find.text('Usuario "Camila Suárez" (Funcionario) registrado con éxito.'), findsWidgets);
+    expect(
+      find.text('Usuario "Camila Suárez" (Funcionario) registrado con éxito.'),
+      findsWidgets,
+    );
   });
 
   testWidgets('Maneja error de correo fuera de dominio (400)', (tester) async {
@@ -201,10 +254,19 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    await tester.enterText(find.widgetWithText(TextFormField, 'Nombre'), 'Gonzalo');
-    await tester.enterText(find.widgetWithText(TextFormField, 'Apellido'), 'Vázquez');
     await tester.enterText(
-      find.widgetWithText(TextFormField, 'Si la cédula es 1.234.567-8, ingresa: 12345678'),
+      find.widgetWithText(TextFormField, 'Nombre'),
+      'Gonzalo',
+    );
+    await tester.enterText(
+      find.widgetWithText(TextFormField, 'Apellido'),
+      'Vázquez',
+    );
+    await tester.enterText(
+      find.widgetWithText(
+        TextFormField,
+        'Si la cédula es 1.234.567-8, ingresa: 12345678',
+      ),
       '31234567',
     );
     await tester.enterText(
@@ -218,7 +280,9 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(
-      find.text('El correo debe pertenecer al dominio institucional @medisync.uy'),
+      find.text(
+        'El correo debe pertenecer al dominio institucional @medisync.uy',
+      ),
       findsWidgets,
     );
     expect(find.text('Gonzalo'), findsOneWidget);

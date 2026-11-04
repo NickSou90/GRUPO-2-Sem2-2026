@@ -40,7 +40,12 @@ class _FakeConsultorioRepo implements ConsultorioRepository {
       throw errorAlDarAlta!;
     }
     altas.add((numero: numero, piso: piso, ubicacion: ubicacion));
-    return Consultorio(id: 1, numero: numero, piso: piso, ubicacion: ubicacion);
+    return Consultorio(
+      id: 1,
+      numero: numero,
+      piso: piso,
+      ubicacion: ubicacion ?? '',
+    );
   }
 }
 

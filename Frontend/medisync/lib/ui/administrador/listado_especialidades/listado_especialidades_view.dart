@@ -40,6 +40,8 @@ class _ListadoEspecialidadesViewState extends State<ListadoEspecialidadesView> {
   final _cambiosEnCurso = <int>{};
   String _busqueda = '';
   bool? _filtroPase;
+  String _ordenCampo = 'nombre';
+  bool _ordenAscendente = true;
   bool _cargando = true;
   String? _error;
   String? _mensaje;
@@ -150,7 +152,26 @@ class _ListadoEspecialidadesViewState extends State<ListadoEspecialidadesView> {
               especialidad.nombre.toLowerCase().contains(consulta) &&
               (_filtroPase == null || especialidad.requierePase == _filtroPase),
         )
-        .toList(growable: false);
+        .toList()
+      ..sort((a, b) {
+        if (_ordenCampo == 'pase') {
+          final porPase = (a.requierePase ? 1 : 0).compareTo(
+            b.requierePase ? 1 : 0,
+          );
+          if (porPase != 0) return _ordenAscendente ? porPase : -porPase;
+        } else {
+          final porNombre = a.nombre.toLowerCase().compareTo(
+            b.nombre.toLowerCase(),
+          );
+          if (porNombre != 0) {
+            return _ordenAscendente ? porNombre : -porNombre;
+          }
+        }
+        final porNombre = a.nombre.toLowerCase().compareTo(
+          b.nombre.toLowerCase(),
+        );
+        return porNombre != 0 ? porNombre : a.id.compareTo(b.id);
+      });
 
     return SeccionAdminView(
       seccion: SeccionAdmin.listadoEspecialidades,
@@ -260,6 +281,70 @@ class _ListadoEspecialidadesViewState extends State<ListadoEspecialidadesView> {
                     Expanded(flex: 4, child: filtro),
                     const SizedBox(width: AppTheme.espacioMd),
                     Expanded(flex: 9, child: busqueda),
+                  ],
+                );
+              },
+            ),
+            const SizedBox(height: AppTheme.espacioMd),
+            LayoutBuilder(
+              builder: (context, constraints) {
+                final ordenarPor = DropdownButtonFormField<String>(
+                  key: const ValueKey('orden-especialidades-campo'),
+                  isExpanded: true,
+                  initialValue: _ordenCampo,
+                  decoration: const InputDecoration(labelText: 'Ordenar por'),
+                  items: const [
+                    DropdownMenuItem(
+                      value: 'nombre',
+                      child: Text('Nombre'),
+                    ),
+                    DropdownMenuItem(
+                      value: 'pase',
+                      child: Text('Pase previo'),
+                    ),
+                  ],
+                  onChanged: (valor) {
+                    if (valor != null) {
+                      setState(() => _ordenCampo = valor);
+                    }
+                  },
+                );
+                final direccion = DropdownButtonFormField<String>(
+                  key: const ValueKey('orden-especialidades-direccion'),
+                  isExpanded: true,
+                  initialValue: _ordenAscendente ? 'asc' : 'desc',
+                  decoration: const InputDecoration(labelText: 'Orden'),
+                  items: const [
+                    DropdownMenuItem(
+                      value: 'asc',
+                      child: Text('Ascendente'),
+                    ),
+                    DropdownMenuItem(
+                      value: 'desc',
+                      child: Text('Descendente'),
+                    ),
+                  ],
+                  onChanged: (valor) {
+                    if (valor != null) {
+                      setState(() => _ordenAscendente = valor == 'asc');
+                    }
+                  },
+                );
+                if (constraints.maxWidth < 560) {
+                  return Column(
+                    children: [
+                      ordenarPor,
+                      const SizedBox(height: AppTheme.espacioMd),
+                      direccion,
+                    ],
+                  );
+                }
+                return Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(child: ordenarPor),
+                    const SizedBox(width: AppTheme.espacioMd),
+                    Expanded(child: direccion),
                   ],
                 );
               },

@@ -60,6 +60,62 @@ class TurnoRepoHttp implements TurnoRepo {
   }
 
   @override
+  Future<List<Turno>> listarMisTurnos({
+    int? minimoReservas,
+    int? maximoReservas,
+  }) async {
+    const tamanoPagina = 100;
+    final turnos = <Turno>[];
+    var pagina = 0;
+    var totalElementos = 0;
+
+    do {
+      final respuesta = await _api.get(
+        '/api/turnos/mios',
+        query: {
+          if (minimoReservas != null) 'minimoReservas': '$minimoReservas',
+          if (maximoReservas != null) 'maximoReservas': '$maximoReservas',
+          'pagina': '$pagina',
+          'tamano': '$tamanoPagina',
+          'orden': 'id,asc',
+        },
+      );
+      final contenido = respuesta['contenido'];
+      final total = respuesta['totalElementos'];
+      final numeroPagina = respuesta['pagina'];
+
+      if (contenido is! List ||
+          total is! num ||
+          total < 0 ||
+          numeroPagina is! num ||
+          numeroPagina.toInt() != pagina) {
+        throw const FormatException(
+          'El servidor devolvió un listado de turnos inválido.',
+        );
+      }
+
+      totalElementos = total.toInt();
+      for (final elemento in contenido) {
+        if (elemento is! Map) {
+          throw const FormatException(
+            'El servidor devolvió un turno inválido.',
+          );
+        }
+        turnos.add(Turno.fromJson(Map<String, Object?>.from(elemento)));
+      }
+
+      if (contenido.isEmpty && turnos.length < totalElementos) {
+        throw const FormatException(
+          'El servidor no pudo completar el listado de turnos.',
+        );
+      }
+      pagina++;
+    } while (turnos.length < totalElementos);
+
+    return List.unmodifiable(turnos);
+  }
+
+  @override
   Future<DatosFormularioAlta> obtenerDatosFormularioAlta() async {
     // P3 publicó la ruta única (ver TODO más abajo en historial del PLAN B):
     // `GET /api/turnos/formulario-alta` responde `DatosFormularioAltaDTO` con
@@ -74,9 +130,7 @@ class TurnoRepoHttp implements TurnoRepo {
   static List<Map<String, Object?>> contenidoDe(Map<String, Object?> pagina) {
     final contenido = pagina['contenido'];
     if (contenido is! List) return const [];
-    return contenido
-        .whereType<Map<String, Object?>>()
-        .toList(growable: false);
+    return contenido.whereType<Map<String, Object?>>().toList(growable: false);
   }
 
   @override
@@ -154,12 +208,14 @@ class TurnoRepoHttp implements TurnoRepo {
   }) async {
     // POST /api/turnos/{id}/habilitacion con `ModificacionTurnoRequest`;
     // `409` si el cambio de franja entra en conflicto (RN-03).
-    final respuesta = await _api.post('/api/turnos/$turnoId/habilitacion',
-        cuerpo: {
-          'diaSemana': diaSemana.name,
-          'horaInicio': horaInicio,
-          'horaFin': horaFin,
-        });
+    final respuesta = await _api.post(
+      '/api/turnos/$turnoId/habilitacion',
+      cuerpo: {
+        'diaSemana': diaSemana.name,
+        'horaInicio': horaInicio,
+        'horaFin': horaFin,
+      },
+    );
     return Turno.fromJson(respuesta);
   }
 }

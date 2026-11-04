@@ -69,7 +69,32 @@ public class HistoriaClinicaController {
         );
     }
 
-    /** RF-13: detalle de una consulta de la historia clínica del paciente. */
+    /**
+     * RF-14: historia clínica de un paciente que el médico autenticado atendió o tiene
+     * agendado. Mismos filtros que {@code /mia}.
+     */
+    @GetMapping("/api/historia-clinica/pacientes/{pacienteId}")
+    public PagedResponse<ConsultaResumenDTO> listarHistoriaClinicaDePaciente(
+            @AuthenticationPrincipal SesionDTO sesion,
+            @PathVariable Long pacienteId,
+            @RequestParam(required = false) Long especialidadId,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate desde,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate hasta,
+            @RequestParam(required = false) String orden,
+            @RequestParam(defaultValue = "0") int pagina,
+            @RequestParam(defaultValue = "20") int tamano
+    ) {
+        Page<ConsultaResumenDTO> resultado = historiaClinicaService.listarHistoriaClinicaDePaciente(
+                sesion,
+                new FiltroHistoriaClinica(especialidadId, desde, hasta, ParametrosListado.direccion(orden), pacienteId),
+                ParametrosListado.paginacion(pagina, tamano)
+        );
+        return new PagedResponse<>(
+                resultado.getContent(), resultado.getNumber(), resultado.getSize(), resultado.getTotalElements()
+        );
+    }
+
+    /** RF-13 y RF-14: detalle de una consulta, para su paciente o para un médico habilitado. */
     @GetMapping("/api/consultas/{id}")
     public ConsultaDetalleDTO obtenerDetalleConsulta(
             @AuthenticationPrincipal SesionDTO sesion,

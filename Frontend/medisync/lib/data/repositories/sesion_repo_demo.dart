@@ -17,7 +17,10 @@ class SesionRepoDemo implements SesionRepo {
   final int milisegundosLatencia;
 
   @override
-  Future<Sesion> iniciarSesion({required String correo, required String clave}) async {
+  Future<Sesion> iniciarSesion({
+    required String correo,
+    required String clave,
+  }) async {
     await Future<void>.delayed(Duration(milliseconds: milisegundosLatencia));
     final normalizado = correo.trim().toLowerCase();
     if (normalizado.startsWith('error-bloqueo@')) {
@@ -33,13 +36,22 @@ class SesionRepoDemo implements SesionRepo {
       );
     }
     if (normalizado.startsWith('falla-servicio@')) {
-      throw const ErrorServidor('No es posible iniciar sesión en este momento.', 502);
+      throw const ErrorServidor(
+        'No es posible iniciar sesión en este momento.',
+        502,
+      );
     }
     if (normalizado.startsWith('error@')) {
-      throw const ErrorSesion('El correo o la contraseña son incorrectos.', 401);
+      throw const ErrorSesion(
+        'El correo o la contraseña son incorrectos.',
+        401,
+      );
     }
     if (normalizado.isEmpty || clave.isEmpty) {
-      throw const ErrorDatosInvalidos('El correo y la contraseña son obligatorios.', 400);
+      throw const ErrorDatosInvalidos(
+        'El correo y la contraseña son obligatorios.',
+        400,
+      );
     }
     return Sesion(
       tokenAcceso: 'token-demo-no-real',
@@ -57,4 +69,7 @@ class SesionRepoDemo implements SesionRepo {
     }
     return Perfil.PACIENTE; // demo: todo correo no etiquetado es paciente
   }
+
+  @override
+  Future<void> cerrarSesion() async {}
 }

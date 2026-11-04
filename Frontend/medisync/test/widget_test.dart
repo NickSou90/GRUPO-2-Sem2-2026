@@ -9,11 +9,9 @@ void main() {
       addTearDown(() => tester.binding.setSurfaceSize(null));
 
       await tester.pumpWidget(const MediSyncApp());
+      await tester.pumpAndSettle();
 
-      expect(
-        find.text('No hay novedades institucionales disponibles.'),
-        findsOneWidget,
-      );
+      expect(find.text('Novedades'), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
   }
