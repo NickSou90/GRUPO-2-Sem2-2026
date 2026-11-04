@@ -13,11 +13,23 @@ abstract final class TextosAltaTurno {
   /// Banner de validación preventiva (`turnos.js · altaTurno`, paso 4.1A).
   static const bannerValidacion =
       'Completa los campos, indica un horario de fin posterior al inicio y '
-      'entre 1 y 100 números.';
+      'horas en punto o y media.';
 
   /// Banner de éxito tras `201` (paso 4.2A).
   static const bannerExito =
       'Turno dado de alta. Ya está disponible para reservar órdenes.';
+
+  /// Línea informativa de solo lectura de la vista: prefijo antes del número
+  /// calculado (el cupo se muestra con el formato «$textoNumeros$numero
+  /// $textoNumerosDetalle» cuando ya es calculable).
+  static const textoNumeros = 'Números que se asignarán: ';
+
+  /// Línea informativa: guión que muestra el hueco del número mientras el
+  /// horario aún no cierra (ver [AltaTurnoViewModel.numerosCalculados]).
+  static const textoNumerosPendiente = '—';
+
+  /// Línea informativa: sufijo tras el número, la regla del cupo automático.
+  static const textoNumerosDetalle = '(1 cada 30 minutos)';
 }
 
 /// Estados del alta: cargando los catálogos del formulario, listo para
@@ -58,6 +70,12 @@ class AltaTurnoViewModel extends ChangeNotifier {
 
   TimeOfDay? get horaInicio => _horaInicio;
   TimeOfDay? get horaFin => _horaFin;
+
+  /// Cupo automático para la línea informativa de la vista (el cálculo del
+  /// client es SOLO presentación, D-1: la verdad operativa la calcula el
+  /// server). `null` si el horario aún no es válido; notifica gratis porque
+  /// se recalcula sobre `_horaInicio`/`_horaFin`, que ya notifican al cambiar.
+  int? get numerosCalculados => calcularCapacidad(_horaInicio, _horaFin);
 
   int? get especialidadSeleccionada => _especialidadSeleccionada;
 
@@ -147,10 +165,10 @@ class AltaTurnoViewModel extends ChangeNotifier {
   /// Envío del alta (pasos 3–5 del CU 4.1).
   ///
   /// Validación preventiva del brief y del mock (`turnos.js · altaTurno`):
-  /// todos los campos obligatorios, `horaInicio < horaFin` (dos horas iguales
-  /// son inválidas) y capacidad `1..100`. En fallo muestra el banner del mock
-  /// y NO llama a la API. Los validators por campo (mensajes cortos) son
-  /// responsabilidad de la vista.
+  /// todos los campos obligatorios, horas alineadas `:00`/`:30` (D-2) y
+  /// `horaInicio < horaFin` (dos horas iguales son inválidas). En fallo
+  /// muestra el banner del mock y NO llama a la API. Los validators por
+  /// campo (mensajes cortos) son responsabilidad de la vista.
   ///
   /// Con `201` guarda el `Turno` en [exito] y deja el estado listo para un
   /// próximo alta (la vista limpia sus campos). Con `ApiError` muestra el
@@ -167,7 +185,6 @@ class AltaTurnoViewModel extends ChangeNotifier {
     required int? consultorioId,
     required TimeOfDay? horaInicio,
     required TimeOfDay? horaFin,
-    required int? capacidadMaxima,
   }) async {
     final datosValidos = dia != null &&
         especialidadId != null &&
@@ -175,9 +192,8 @@ class AltaTurnoViewModel extends ChangeNotifier {
         consultorioId != null &&
         horaInicio != null &&
         horaFin != null &&
-        capacidadMaxima != null &&
-        capacidadMaxima >= 1 &&
-        capacidadMaxima <= 100 &&
+        alineada(horaInicio) &&
+        alineada(horaFin) &&
         _minutosDe(horaInicio) < _minutosDe(horaFin);
 
     if (!datosValidos) {
@@ -196,7 +212,6 @@ class AltaTurnoViewModel extends ChangeNotifier {
         medicoId: medicoId,
         especialidadId: especialidadId,
         consultorioId: consultorioId,
-        capacidadMaxima: capacidadMaxima,
       );
       _exito = turno;
       _banner = (TipoBanner.exito, TextosAltaTurno.bannerExito);
@@ -218,6 +233,19 @@ class AltaTurnoViewModel extends ChangeNotifier {
     final horas = hora.hour.toString().padLeft(2, '0');
     final minutos = hora.minute.toString().padLeft(2, '0');
     return '$horas:$minutos:00';
+  }
+
+  /// Hora alineada a la grilla de 30 minutos (D-2): minutos `:00` o `:30`.
+  static bool alineada(TimeOfDay hora) => hora.minute == 0 || hora.minute == 30;
+
+  /// 1 número cada 30 minutos; null si el horario aún no es válido.
+  static int? calcularCapacidad(TimeOfDay? inicio, TimeOfDay? fin) {
+    if (inicio == null || fin == null || !alineada(inicio) || !alineada(fin)) {
+      return null;
+    }
+    final minutos = _minutosDe(fin) - _minutosDe(inicio);
+    if (minutos <= 0 || minutos % 30 != 0) return null;
+    return minutos ~/ 30; // 09:00–12:00 → 6
   }
 
   static int _minutosDe(TimeOfDay hora) => hora.hour * 60 + hora.minute;

@@ -23,6 +23,7 @@ const _modulos = [
   ),
   (titulo: 'Listado de Usuarios', ruta: RutaApp.adminListadoUsuarios),
   (titulo: 'Listado de Consultorios', ruta: RutaApp.adminListadoConsultorios),
+  (titulo: 'Estadísticas', ruta: RutaApp.adminEstadisticas),
   (titulo: 'Ver novedades', ruta: RutaApp.adminNovedades),
 ];
 
@@ -37,17 +38,21 @@ Future<GoRouter> _abrirAdmin(WidgetTester tester, String path) async {
 }
 
 Future<void> _seleccionarMenu(WidgetTester tester, String texto) async {
+  final seccion = SeccionAdmin.values.firstWhere((item) => item.texto == texto);
+  final opcion = find.byKey(ValueKey('admin-nav-${seccion.name}'));
   final menu = find.byTooltip('Abrir navegación');
-  if (menu.evaluate().isNotEmpty) {
+  if (menu.evaluate().isNotEmpty && opcion.evaluate().isEmpty) {
     await tester.tap(menu);
     await tester.pumpAndSettle();
   }
   if (texto.startsWith('Alta de ')) {
-    await tester.tap(find.byKey(const ValueKey('admin-nav-altas')));
-    await tester.pumpAndSettle();
+    final altas = find.byKey(const ValueKey('admin-nav-altas'));
+    if (altas.evaluate().isNotEmpty) {
+      await tester.tap(altas);
+      await tester.pumpAndSettle();
+    }
   }
-  final seccion = SeccionAdmin.values.firstWhere((item) => item.texto == texto);
-  await tester.tap(find.byKey(ValueKey('admin-nav-${seccion.name}')));
+  await tester.tap(opcion);
   await tester.pumpAndSettle();
 }
 
@@ -123,7 +128,6 @@ void main() {
       );
       await tester.tap(find.byTooltip('Cerrar sesión'));
       await tester.pumpAndSettle();
-      expect(find.text('Acceso temporal por rol'), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
   }

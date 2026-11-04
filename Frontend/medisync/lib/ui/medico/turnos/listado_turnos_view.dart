@@ -1,15 +1,22 @@
 import 'package:flutter/material.dart';
 
+import '../../../data/repositories/especialidad_repo.dart';
+import '../../../data/repositories/turno_repo.dart';
+import '../../../data/services/sesion_actual.dart';
 import '../../../domain/models/agenda.dart';
 import '../../../domain/models/turno.dart' show DiaSemana;
 import '../../componentes/tarjeta.dart';
 import '../../estilos/app_theme.dart';
 import 'agenda_medica.dart';
 import 'consultas_dia_view.dart';
+import 'turnos_asignados_view.dart';
 
 class ListadoTurnosView extends StatefulWidget {
   const ListadoTurnosView({
     super.key,
+    this.sesion,
+    this.repositorio,
+    this.repositorioEspecialidades,
     this.medicoId,
     this.turnos = const [],
     this.reservas = const [],
@@ -18,6 +25,9 @@ class ListadoTurnosView extends StatefulWidget {
     this.onSeleccionarReserva,
   });
 
+  final SesionActual? sesion;
+  final TurnoRepo? repositorio;
+  final EspecialidadRepository? repositorioEspecialidades;
   final int? medicoId;
   final List<TurnoSemanal> turnos;
   final List<ReservaOrden> reservas;
@@ -184,96 +194,116 @@ class _ListadoTurnosViewState extends State<ListadoTurnosView> {
   );
 
   @override
-  Widget build(BuildContext context) => AnimatedBuilder(
-    animation: _seleccion,
-    builder: (context, _) {
-      final turnos = widget.turnos
-          .where(
-            (t) =>
-                widget.medicoId != null &&
-                t.medicoId == widget.medicoId &&
-                t.estado == EstadoTurno.habilitado,
-          )
-          .toList();
-      final inicio = _seleccion.inicioSemana;
-      final dias =
-          <DateTime>[
-                for (var i = 0; i < 7; i++)
-                  DateTime(inicio.year, inicio.month, inicio.day + i),
-              ]
-              .where((fecha) => turnos.any((t) => _correspondeAlDia(t, fecha)))
-              .toList();
-      final seleccionado = dias
-          .where((d) => d == _seleccion.diaSeleccionado)
-          .firstOrNull;
-      return LayoutBuilder(
-        builder: (context, constraints) => SingleChildScrollView(
-          child: Center(
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(
-                maxWidth: AppTheme.anchoContenido,
-              ),
-              child: Padding(
-                padding: EdgeInsets.all(
-                  constraints.maxWidth < AppTheme.anchoFormulario
-                      ? AppTheme.espacioMd
-                      : AppTheme.espacioLg,
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  spacing: AppTheme.espacioLg,
-                  children: [
-                    const Text('Mis turnos', style: AppTheme.tituloPagina),
-                    const Text(
-                      'Elegí un día para revisar todas sus consultas y registrar la atención.',
-                      style: AppTheme.descripcionPagina,
+  Widget build(BuildContext context) =>
+      widget.medicoId == null &&
+          widget.seleccion == null &&
+          widget.turnos.isEmpty &&
+          widget.reservas.isEmpty &&
+          !widget.esDemostracion
+      ? TurnosAsignadosView(
+          sesion: widget.sesion,
+          repositorio: widget.repositorio,
+          repositorioEspecialidades: widget.repositorioEspecialidades,
+        )
+      : AnimatedBuilder(
+          animation: _seleccion,
+          builder: (context, _) {
+            final turnos = widget.turnos
+                .where(
+                  (t) =>
+                      widget.medicoId != null &&
+                      t.medicoId == widget.medicoId &&
+                      t.estado == EstadoTurno.habilitado,
+                )
+                .toList();
+            final inicio = _seleccion.inicioSemana;
+            final dias =
+                <DateTime>[
+                      for (var i = 0; i < 7; i++)
+                        DateTime(inicio.year, inicio.month, inicio.day + i),
+                    ]
+                    .where(
+                      (fecha) => turnos.any((t) => _correspondeAlDia(t, fecha)),
+                    )
+                    .toList();
+            final seleccionado = dias
+                .where((d) => d == _seleccion.diaSeleccionado)
+                .firstOrNull;
+            return LayoutBuilder(
+              builder: (context, constraints) => SingleChildScrollView(
+                child: Center(
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(
+                      maxWidth: AppTheme.anchoContenido,
                     ),
-                    if (widget.esDemostracion)
-                      const Text(
-                        'Agenda de demostración · pacientes ficticios. Las consultas y los pases no se guardan.',
-                        style: AppTheme.textoAyudaCampo,
+                    child: Padding(
+                      padding: EdgeInsets.all(
+                        constraints.maxWidth < AppTheme.anchoFormulario
+                            ? AppTheme.espacioMd
+                            : AppTheme.espacioLg,
                       ),
-                    _selectorSemana(
-                      constraints.maxWidth < AppTheme.anchoFormulario,
-                    ),
-                    LayoutBuilder(
-                      builder: (context, paneles) {
-                        final izquierda = _panelDias(dias, turnos);
-                        final derecha = ConsultasDiaView(
-                          fecha: seleccionado,
-                          turnos: turnos
-                              .where(
-                                (t) =>
-                                    seleccionado != null &&
-                                    _correspondeAlDia(t, seleccionado),
-                              )
-                              .toList(),
-                          reservas: widget.reservas,
-                          onSeleccionarReserva: widget.onSeleccionarReserva,
-                        );
-                        return paneles.maxWidth < AppTheme.anchoAgendaDosPaneles
-                            ? Column(
-                                crossAxisAlignment: CrossAxisAlignment.stretch,
-                                spacing: AppTheme.espacioMd,
-                                children: [izquierda, derecha],
-                              )
-                            : Row(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                spacing: AppTheme.espacioLg,
-                                children: [
-                                  Expanded(child: izquierda),
-                                  Expanded(child: derecha),
-                                ],
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        spacing: AppTheme.espacioLg,
+                        children: [
+                          const Text(
+                            'Mis turnos',
+                            style: AppTheme.tituloPagina,
+                          ),
+                          const Text(
+                            'Elegí un día para revisar todas sus consultas y registrar la atención.',
+                            style: AppTheme.descripcionPagina,
+                          ),
+                          if (widget.esDemostracion)
+                            const Text(
+                              'Agenda de demostración · pacientes ficticios. Las consultas y los pases no se guardan.',
+                              style: AppTheme.textoAyudaCampo,
+                            ),
+                          _selectorSemana(
+                            constraints.maxWidth < AppTheme.anchoFormulario,
+                          ),
+                          LayoutBuilder(
+                            builder: (context, paneles) {
+                              final izquierda = _panelDias(dias, turnos);
+                              final derecha = ConsultasDiaView(
+                                fecha: seleccionado,
+                                turnos: turnos
+                                    .where(
+                                      (t) =>
+                                          seleccionado != null &&
+                                          _correspondeAlDia(t, seleccionado),
+                                    )
+                                    .toList(),
+                                reservas: widget.reservas,
+                                onSeleccionarReserva:
+                                    widget.onSeleccionarReserva,
                               );
-                      },
+                              return paneles.maxWidth <
+                                      AppTheme.anchoAgendaDosPaneles
+                                  ? Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.stretch,
+                                      spacing: AppTheme.espacioMd,
+                                      children: [izquierda, derecha],
+                                    )
+                                  : Row(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      spacing: AppTheme.espacioLg,
+                                      children: [
+                                        Expanded(child: izquierda),
+                                        Expanded(child: derecha),
+                                      ],
+                                    );
+                            },
+                          ),
+                        ],
+                      ),
                     ),
-                  ],
+                  ),
                 ),
               ),
-            ),
-          ),
-        ),
-      );
-    },
-  );
+            );
+          },
+        );
 }

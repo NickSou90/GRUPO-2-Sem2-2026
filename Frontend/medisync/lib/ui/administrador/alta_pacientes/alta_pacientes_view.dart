@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../../data/repositories/csv_import_repo.dart';
+import '../../../data/services/sesion_actual.dart';
 import '../../../domain/models/catalogos.dart';
 import '../../estilos/app_theme.dart';
 import '../componentes_admin/formulario_carga_masiva.dart';
@@ -9,7 +11,13 @@ import '../navegacion/seccion_admin.dart';
 enum _MetodoRegistro { individual, masivo }
 
 class AltaPacientesView extends StatefulWidget {
-  const AltaPacientesView({super.key});
+  const AltaPacientesView({super.key, this.repositorioCsv, this.sesion});
+
+  final CsvImportRepository? repositorioCsv;
+
+  /// Sesión iniciada del app (CU 1.1): fuente del token del repo HTTP.
+  /// `null` en tests aislados (inyectan su repo por constructor).
+  final SesionActual? sesion;
 
   @override
   State<AltaPacientesView> createState() => _AltaPacientesViewState();
@@ -21,8 +29,10 @@ class _AltaPacientesViewState extends State<AltaPacientesView> {
   final _nombreController = TextEditingController();
   final _apellidoController = TextEditingController();
   final _emailController = TextEditingController();
+  final _csvFormKey = GlobalKey<FormularioCargaMasivaState>();
+  late final CsvImportRepository _repositorioCsv =
+      widget.repositorioCsv ?? crearCsvImportRepository(sesion: widget.sesion);
   _MetodoRegistro _metodo = _MetodoRegistro.individual;
-  String? _archivoCsv;
 
   // Pacientes incorporados en sesión (simulado hasta integración)
   final List<Usuario> _pacientes = [];
@@ -37,17 +47,17 @@ class _AltaPacientesViewState extends State<AltaPacientesView> {
   }
 
   void _limpiar() {
+    _csvFormKey.currentState?.limpiar();
     setState(() {
       _cedulaController.clear();
       _nombreController.clear();
       _apellidoController.clear();
       _emailController.clear();
-      _archivoCsv = null;
     });
     _formKey.currentState?.reset();
   }
 
-  void _confirmarAlta() {
+  Future<void> _confirmarAlta() async {
     if (_metodo == _MetodoRegistro.individual) {
       if (!_formKey.currentState!.validate()) return;
       setState(() {
@@ -74,26 +84,7 @@ class _AltaPacientesViewState extends State<AltaPacientesView> {
       );
       _limpiar();
     } else {
-      if (_archivoCsv == null) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Por favor, seleccioná un archivo CSV primero.'),
-            backgroundColor: Colors.orange,
-            behavior: SnackBarBehavior.floating,
-          ),
-        );
-        return;
-      }
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            'Archivo "$_archivoCsv" cargado con éxito (pendiente de integración).',
-          ),
-          backgroundColor: AppTheme.primario,
-          behavior: SnackBarBehavior.floating,
-        ),
-      );
-      _limpiar();
+      await _csvFormKey.currentState?.importar();
     }
   }
 
@@ -375,11 +366,10 @@ class _AltaPacientesViewState extends State<AltaPacientesView> {
 
   Widget _formularioMasivo() {
     return FormularioCargaMasiva(
-      columnasEsperadas: 'cedula, nombre, apellido, email',
-      nombreArchivo: _archivoCsv,
-      onArchivoSeleccionado: (nombre) {
-        if (mounted) setState(() => _archivoCsv = nombre);
-      },
+      key: _csvFormKey,
+      tipo: TipoImportacionCsv.paciente,
+      repositorio: _repositorioCsv,
+      columnasEsperadas: 'cedula,nombre,apellido,email',
     );
   }
 
@@ -403,9 +393,14 @@ class _AltaPacientesViewState extends State<AltaPacientesView> {
 
     final botonConfirmar = FilledButton.icon(
       onPressed: _confirmarAlta,
-      icon: const Icon(Icons.check, size: 18),
-      label: const Text(
-        'Confirmar alta',
+      icon: Icon(
+        _metodo == _MetodoRegistro.individual ? Icons.check : Icons.upload_file,
+        size: 18,
+      ),
+      label: Text(
+        _metodo == _MetodoRegistro.individual
+            ? 'Confirmar alta'
+            : 'Importar CSV',
         style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
       ),
       style: FilledButton.styleFrom(

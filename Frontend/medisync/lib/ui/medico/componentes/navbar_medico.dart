@@ -22,13 +22,13 @@ class NavbarMedico extends StatelessWidget implements PreferredSizeWidget {
     this.seccionActual = SeccionMedico.inicio,
     this.onSeleccionar,
     this.onVerPerfil,
-    this.onVolver,
+    this.onCerrarSesion,
   });
 
   final SeccionMedico seccionActual;
   final ValueChanged<SeccionMedico>? onSeleccionar;
   final VoidCallback? onVerPerfil;
-  final VoidCallback? onVolver;
+  final VoidCallback? onCerrarSesion;
 
   @override
   Size get preferredSize => const Size.fromHeight(kToolbarHeight);
@@ -43,7 +43,7 @@ class NavbarMedico extends StatelessWidget implements PreferredSizeWidget {
           AccionesUsuario(
             nombre: 'Médico',
             onVerPerfil: onVerPerfil,
-            onVolver: onVolver,
+            onCerrarSesion: onCerrarSesion,
           ),
       ],
       opciones: [

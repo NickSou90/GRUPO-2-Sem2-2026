@@ -1,0 +1,4 @@
+nombre,descripcion,requierePase
+CSV Test - Neurología,Especialidad de prueba para importación masiva,true
+CSV Test - Dermatología,Especialidad de prueba sin pase,false
+CSV Test - Cardiología,Especialidad de prueba para importación masiva,true

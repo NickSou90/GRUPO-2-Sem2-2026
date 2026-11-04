@@ -9,10 +9,12 @@ class AdminShell extends StatelessWidget {
     super.key,
     required this.seccionActual,
     required this.child,
+    this.onCerrarSesion,
   });
 
   final SeccionAdmin seccionActual;
   final Widget child;
+  final VoidCallback? onCerrarSesion;
 
   @override
   Widget build(BuildContext context) {
@@ -21,10 +23,7 @@ class AdminShell extends StatelessWidget {
         seccionActual: seccionActual,
         nombreUsuario: 'admin',
         onVerPerfil: () => context.goNamed(RutaApp.adminPerfil.name),
-        onCerrarSesion: () {
-          // Al conectar autenticación, cerrar la sesión real antes de navegar.
-          context.goNamed(RutaApp.inicio.name);
-        },
+        onCerrarSesion: onCerrarSesion,
         onSeleccionar: (seccion) {
           if (seccion != seccionActual) {
             context.goNamed(seccion.ruta.name);

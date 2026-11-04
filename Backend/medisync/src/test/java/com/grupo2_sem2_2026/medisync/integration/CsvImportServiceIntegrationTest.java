@@ -5,13 +5,13 @@ import com.grupo2_sem2_2026.medisync.model.Especialidad;
 import com.grupo2_sem2_2026.medisync.model.Paciente;
 import com.grupo2_sem2_2026.medisync.repository.ConsultorioRepository;
 import com.grupo2_sem2_2026.medisync.repository.EspecialidadRepository;
-import com.grupo2_sem2_2026.medisync.repository.PacienteRepository;
 import com.grupo2_sem2_2026.medisync.service.CsvImportService;
 import com.grupo2_sem2_2026.medisync.service.ProcesadorConsultoriosCsv;
 import com.grupo2_sem2_2026.medisync.service.ProcesadorEspecialidadesCsv;
 import com.grupo2_sem2_2026.medisync.service.ProcesadorPacientesCsv;
 import com.grupo2_sem2_2026.medisync.repository.UsuarioRepository;
 import org.junit.jupiter.api.Test;
+import org.springframework.test.annotation.DirtiesContext;
 import org.junit.jupiter.api.condition.EnabledIfSystemProperty;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
@@ -34,6 +34,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 @AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
 @Transactional(propagation = Propagation.NOT_SUPPORTED)
 @EnabledIfSystemProperty(named = "medisync.integration", matches = "true")
+@DirtiesContext(classMode = DirtiesContext.ClassMode.AFTER_CLASS) // libera el pool: Supabase limita las conexiones
 @Import({
         CsvImportService.class,
         ProcesadorEspecialidadesCsv.class,
@@ -56,9 +57,6 @@ class CsvImportServiceIntegrationTest {
 
     @Autowired
     private EspecialidadRepository especialidadRepository;
-
-    @Autowired
-    private PacienteRepository pacienteRepository;
 
     @Autowired
     private UsuarioRepository usuarioRepository;
@@ -136,11 +134,11 @@ class CsvImportServiceIntegrationTest {
                     .toList();
             assertEquals(3, especialidadesCreadas.size());
             assertTrue(especialidadesCreadas.stream().allMatch(Especialidad::isRequierePase));
-            Paciente paciente = pacienteRepository.buscarPorCi(cedulas.getFirst()).orElseThrow();
+            Paciente paciente = usuarioRepository.buscarPacientePorCi(cedulas.getFirst()).orElseThrow();
             assertFalse(paciente.isRegistrado());
             assertEquals(emails.getFirst(), paciente.getCorreo());
             assertEquals(3, cedulas.stream()
-                    .filter(cedula -> pacienteRepository.buscarPorCi(cedula).isPresent())
+                    .filter(cedula -> usuarioRepository.buscarPacientePorCi(cedula).isPresent())
                     .count());
             assertEquals(3, IntStream.range(0, 3)
                     .filter(i -> consultorioRepository.existsByNumeroAndPiso(
@@ -150,14 +148,14 @@ class CsvImportServiceIntegrationTest {
             especialidadRepository.findAll().stream()
                     .filter(item -> nombresEspecialidad.contains(item.getNombre()))
                     .forEach(especialidadRepository::delete);
-            cedulas.forEach(cedula -> pacienteRepository.buscarPorCi(cedula).ifPresent(usuarioRepository::delete));
+            cedulas.forEach(cedula -> usuarioRepository.buscarPacientePorCi(cedula).ifPresent(usuarioRepository::delete));
             consultorioRepository.findAll().stream()
                     .filter(item -> numerosConsultorio.contains(item.getNumero()) && pisos.contains(item.getPiso()))
                     .forEach(consultorioRepository::delete);
         }
 
         nombresEspecialidad.forEach(nombre -> assertFalse(especialidadRepository.existsByNombre(nombre)));
-        cedulas.forEach(cedula -> assertTrue(pacienteRepository.buscarPorCi(cedula).isEmpty()));
+        cedulas.forEach(cedula -> assertTrue(usuarioRepository.buscarPacientePorCi(cedula).isEmpty()));
         IntStream.range(0, 3).forEach(i -> assertFalse(
                 consultorioRepository.existsByNumeroAndPiso(numerosConsultorio.get(i), pisos.get(i))
         ));

@@ -24,13 +24,13 @@ class NavbarFuncionario extends StatelessWidget implements PreferredSizeWidget {
     this.seccionActual = SeccionFuncionario.inicio,
     this.onSeleccionar,
     this.onVerPerfil,
-    this.onVolver,
+    this.onCerrarSesion,
   });
 
   final SeccionFuncionario seccionActual;
   final ValueChanged<SeccionFuncionario>? onSeleccionar;
   final VoidCallback? onVerPerfil;
-  final VoidCallback? onVolver;
+  final VoidCallback? onCerrarSesion;
 
   @override
   Size get preferredSize => const Size.fromHeight(kToolbarHeight);
@@ -45,7 +45,7 @@ class NavbarFuncionario extends StatelessWidget implements PreferredSizeWidget {
           AccionesUsuario(
             nombre: 'Funcionario',
             onVerPerfil: onVerPerfil,
-            onVolver: onVolver,
+            onCerrarSesion: onCerrarSesion,
           ),
       ],
       opciones: [

@@ -6,21 +6,50 @@ import com.grupo2_sem2_2026.medisync.dto.PerfilDTO;
 import com.grupo2_sem2_2026.medisync.dto.RegistroPacienteRequest;
 import com.grupo2_sem2_2026.medisync.dto.RegistroPacienteResponse;
 import com.grupo2_sem2_2026.medisync.dto.ReporteImportacionDTO;
+import com.grupo2_sem2_2026.medisync.dto.SesionDTO;
 import com.grupo2_sem2_2026.medisync.dto.UsuarioDTO;
 import com.grupo2_sem2_2026.medisync.dto.UsuarioFiltro;
+import com.grupo2_sem2_2026.medisync.exception.AccesoNoAutorizadoException;
+import com.grupo2_sem2_2026.medisync.exception.CorreoFueraDeDominioException;
 import com.grupo2_sem2_2026.medisync.exception.CuentaYaRegistradaException;
 import com.grupo2_sem2_2026.medisync.exception.DatosInvalidosException;
+import com.grupo2_sem2_2026.medisync.exception.EspecialidadInexistenteException;
 import com.grupo2_sem2_2026.medisync.exception.PacienteInexistenteException;
+import com.grupo2_sem2_2026.medisync.exception.UsuarioDuplicadoException;
+import com.grupo2_sem2_2026.medisync.exception.UsuarioInexistenteException;
 import com.grupo2_sem2_2026.medisync.integration.SupabaseAuthIntegration;
+import com.grupo2_sem2_2026.medisync.model.Administrador;
+import com.grupo2_sem2_2026.medisync.model.DireccionOrden;
+import com.grupo2_sem2_2026.medisync.model.Especialidad;
+import com.grupo2_sem2_2026.medisync.model.EstadoCuenta;
+import com.grupo2_sem2_2026.medisync.model.Funcionario;
+import com.grupo2_sem2_2026.medisync.model.Genero;
+import com.grupo2_sem2_2026.medisync.model.Medico;
 import com.grupo2_sem2_2026.medisync.model.Paciente;
+import com.grupo2_sem2_2026.medisync.model.Perfil;
 import com.grupo2_sem2_2026.medisync.model.TipoBaja;
-import com.grupo2_sem2_2026.medisync.repository.PacienteRepository;
+import com.grupo2_sem2_2026.medisync.model.Usuario;
+import com.grupo2_sem2_2026.medisync.repository.EspecialidadRepository;
 import com.grupo2_sem2_2026.medisync.repository.UsuarioRepository;
+import jakarta.persistence.criteria.Predicate;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.dao.DataAccessException;
 import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.web.multipart.MultipartFile;
 
+import java.util.ArrayList;
+import java.util.List;
+import java.util.UUID;
 import java.util.regex.Pattern;
 
 /**
@@ -31,76 +60,175 @@ import java.util.regex.Pattern;
 @Service
 public class UsuarioService {
 
+    private static final Logger log = LoggerFactory.getLogger(UsuarioService.class);
+
     private static final Pattern CI_PATTERN = Pattern.compile("\\d{7,8}");
     private static final Pattern EMAIL_PATTERN = Pattern.compile("^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$");
+    /** RN-07 — dominio de los correos institucionales si no se define DOMINIO_INSTITUCIONAL. */
+    private static final String DOMINIO_INSTITUCIONAL_POR_DEFECTO = "medisync.uy";
+    private static final int LARGO_MAXIMO_TELEFONO = 30;
+    private static final int LARGO_MAXIMO_DOMICILIO = 255;
 
-    private final PacienteRepository pacienteRepository;
     private final UsuarioRepository usuarioRepository;
+    private final EspecialidadRepository especialidadRepository;
     private final SupabaseAuthIntegration supabaseAuthIntegration;
+    private final NotificacionService notificacionService;
+    private final CsvImportService csvImportService;
+    private final ProcesadorUsuariosCsv procesadorUsuariosCsv;
+    private final EnlacesFront enlacesFront;
+    /** Sufijo que exige RN-07, con la arroba (por ejemplo {@code @medisync.uy}). */
+    private final String dominioInstitucional;
 
     public UsuarioService(
-            PacienteRepository pacienteRepository,
             UsuarioRepository usuarioRepository,
-            SupabaseAuthIntegration supabaseAuthIntegration
+            EspecialidadRepository especialidadRepository,
+            SupabaseAuthIntegration supabaseAuthIntegration,
+            NotificacionService notificacionService,
+            CsvImportService csvImportService,
+            ProcesadorUsuariosCsv procesadorUsuariosCsv,
+            EnlacesFront enlacesFront,
+            @Value("${DOMINIO_INSTITUCIONAL:" + DOMINIO_INSTITUCIONAL_POR_DEFECTO + "}") String dominioInstitucional
     ) {
-        this.pacienteRepository = pacienteRepository;
         this.usuarioRepository = usuarioRepository;
+        this.especialidadRepository = especialidadRepository;
         this.supabaseAuthIntegration = supabaseAuthIntegration;
+        this.notificacionService = notificacionService;
+        this.csvImportService = csvImportService;
+        this.procesadorUsuariosCsv = procesadorUsuariosCsv;
+        this.enlacesFront = enlacesFront;
+        String dominio = dominioInstitucional == null || dominioInstitucional.isBlank()
+                ? DOMINIO_INSTITUCIONAL_POR_DEFECTO
+                : dominioInstitucional.trim().toLowerCase();
+        this.dominioInstitucional = dominio.startsWith("@") ? dominio : "@" + dominio;
     }
 
     /** Soporte RF-05 — datos del perfil del usuario autenticado (precarga del formulario). */
-    public PerfilDTO obtenerPerfil(String token) {
-        throw new UnsupportedOperationException("Sprint 1 — RF-05 (perfil autenticado)");
+    @Transactional(readOnly = true)
+    public PerfilDTO obtenerPerfil(SesionDTO sesion) {
+        return aPerfilDTO(usuarioDeLaSesion(sesion));
     }
 
     /**
-     * RF-05 — Editar datos personales del perfil; nunca modifica credenciales.
+     * RF-05 — Editar datos personales del perfil propio; nunca modifica credenciales.
      *
-     * @throws DatosInvalidosException si algún campo tiene formato inválido
+     * @param usuarioId id del perfil a editar ({@code PUT /api/usuarios/{id}}); debe ser el de la sesión
+     * @throws AccesoNoAutorizadoException el perfil no es el del usuario autenticado
      */
-    public PerfilDTO editarPerfil(String token, EditarPerfilRequest request) {
-        throw new UnsupportedOperationException("Sprint 1 — RF-05");
+    @Transactional
+    public PerfilDTO editarPerfil(SesionDTO sesion, Long usuarioId, EditarPerfilRequest request) {
+        if (request == null) {
+            throw new DatosInvalidosException("Los datos de perfil no pueden ser nulos.");
+        }
+        Usuario usuario = usuarioDeLaSesion(sesion);
+        if (!usuario.getId().equals(usuarioId)) {
+            throw new AccesoNoAutorizadoException("Solo puede editar su propio perfil.");
+        }
+
+        String telefono = request.telefono() == null ? null : request.telefono().trim();
+        String domicilio = request.domicilio() == null ? null : request.domicilio().trim();
+        // largos de las columnas usuario.telefono y usuario.domicilio (V1): sin el control, la base
+        // rechaza el valor y el cliente recibe un error interno en vez del motivo
+        if (telefono != null && telefono.length() > LARGO_MAXIMO_TELEFONO) {
+            throw new DatosInvalidosException(
+                    "El teléfono no puede superar los " + LARGO_MAXIMO_TELEFONO + " caracteres.");
+        }
+        if (domicilio != null && domicilio.length() > LARGO_MAXIMO_DOMICILIO) {
+            throw new DatosInvalidosException(
+                    "El domicilio no puede superar los " + LARGO_MAXIMO_DOMICILIO + " caracteres.");
+        }
+
+        if (telefono != null) {
+            usuario.setTelefono(telefono);
+        }
+        if (domicilio != null) {
+            usuario.setDomicilio(domicilio);
+        }
+        if (request.genero() != null) {
+            usuario.setGenero(request.genero().name());
+        }
+        return aPerfilDTO(usuarioRepository.save(usuario));
+    }
+
+    private Usuario usuarioDeLaSesion(SesionDTO sesion) {
+        Long id;
+        try {
+            id = Long.valueOf(sesion.usuarioId());
+        } catch (NumberFormatException | NullPointerException sinId) {
+            throw new AccesoNoAutorizadoException("La sesión no identifica un usuario válido.");
+        }
+        return usuarioRepository.findById(id)
+                .orElseThrow(() -> new UsuarioInexistenteException("El usuario de la sesión no existe."));
+    }
+
+    private PerfilDTO aPerfilDTO(Usuario usuario) {
+        Genero genero = null;
+        if (usuario.getGenero() != null) {
+            try {
+                genero = Genero.valueOf(usuario.getGenero().toUpperCase());
+            } catch (IllegalArgumentException generoDesconocido) {
+                genero = null;
+            }
+        }
+        return new PerfilDTO(
+                usuario.getNombre(),
+                usuario.getApellido(),
+                usuario.getCorreo(),
+                usuario.getTelefono(),
+                usuario.getDomicilio(),
+                genero
+        );
     }
 
     /**
-     * RF-07 — CU 2.1 Registro de Paciente (crítico): valida la CI contra el
-     * padrón y crea la cuenta; los datos personales provienen del padrón (RN-10),
-     * no del request.
+     * RF-07 — CU 2.1 Registro de Paciente (crítico)
      *
-     * @throws DatosInvalidosException     Flujo Alt. 1 — campos inválidos o incompletos
-     * @throws PacienteInexistenteException Flujo Alt. 2 — no figura en el padrón
-     * @throws CuentaYaRegistradaException Flujo Alt. 3 — ya existe cuenta para ese paciente
+     * <p>Transaccional con la fila del padrón bloqueada: serializa registros
+     * concurrentes de la misma cédula. La cuenta de Supabase se crea dentro de la
+     * transacción (con timeout, spring.http.clients.*) y el guardado local se hace
+     * con flush para detectar el fallo antes de devolver; si falla, la cuenta
+     * externa no puede revertirse con la anon key y se deja registrada en el log.</p>
      */
+    @Transactional
     public RegistroPacienteResponse registrarPaciente(RegistroPacienteRequest request) {
         if (request == null) {
             throw new DatosInvalidosException("Los datos de registro son obligatorios.");
         }
 
         String ci = request.cedula() == null ? null : request.cedula().trim();
-        String email = request.email() == null ? null : request.email().trim();
+        // Supabase Auth guarda el correo en minúsculas; se normaliza igual para no divergir
+        String email = request.email() == null ? null : request.email().trim().toLowerCase();
         String password = request.password();
         validarDatosRegistro(ci, email, password);
 
-        Paciente paciente = pacienteRepository.buscarPorCi(ci)
+        Paciente paciente = usuarioRepository.bloquearPacientePorCiParaRegistro(ci)
                 .orElseThrow(() -> new PacienteInexistenteException(
                         "La cédula no corresponde a un paciente del padrón."
                 ));
-        // El padrón y la cuenta comparten la entidad Usuario: registrado evita
-        // considerar al propio registro del padrón como una cuenta duplicada por CI.
         if (paciente.isRegistrado()) {
             throw new CuentaYaRegistradaException("El paciente ya tiene una cuenta registrada.");
         }
-        if (usuarioRepository.existsByEmail(email)) {
+        // Se verifica antes de crear la cuenta en Supabase: si el insert local fallara
+        // por el índice único de correo, la cuenta externa quedaría huérfana.
+        if (usuarioRepository.existsByEmailEnOtroUsuario(email, paciente.getId())) {
             throw new CuentaYaRegistradaException("El correo ya está asociado a una cuenta.");
         }
 
-        paciente.setAuthId(supabaseAuthIntegration.registrarCuenta(email, password));
-
+        UUID authId = supabaseAuthIntegration.registrarCuenta(email, password);
+        paciente.setAuthId(authId);
         paciente.setCorreo(email);
         paciente.setActivo(true);
         paciente.setRegistrado(true);
-        Paciente pacienteRegistrado = usuarioRepository.save(paciente);
+        Paciente pacienteRegistrado;
+        try {
+            pacienteRegistrado = (Paciente) usuarioRepository.saveAndFlush(paciente);
+        } catch (DataAccessException exception) {
+            log.error("Registro de paciente id={} no persistido; la cuenta de Supabase Auth {} "
+                    + "quedó creada y debe eliminarse a mano.", paciente.getId(), authId, exception);
+            throw exception;
+        }
         if (pacienteRegistrado == null || pacienteRegistrado.getId() == null) {
+            log.error("Registro de paciente id={} no persistido; la cuenta de Supabase Auth {} "
+                    + "quedó creada y debe eliminarse a mano.", paciente.getId(), authId);
             throw new IllegalStateException("No se pudo persistir el registro del paciente.");
         }
 
@@ -125,42 +253,272 @@ public class UsuarioService {
     }
 
     /**
-     * RF-27 — CU 3.3 Alta de Usuarios, individual (crítico): crea la cuenta sin
-     * contraseña; Supabase genera el enlace de activación y se notifica por
-     * correo. Orquestación (Flujo Alt. D): primero Supabase, después persistencia.
-     *
-     * @throws DatosInvalidosException       Flujo Alt. A — incl. falta de especialidad para médico
-     * @throws CorreoFueraDeDominioException Flujo Alt. B — RN-07, dominio institucional
-     * @throws UsuarioDuplicadoException     Flujo Alt. C — cédula o correo ya existentes
-     * @throws FallaServicioAuthException    Flujo Alt. D — falla Supabase, no se registra nada
+     * RF-27 — CU 3.3 Alta de Usuarios, individual (crítico)
      */
+    @Transactional
     public UsuarioDTO darAltaUsuario(AltaUsuarioRequest request) {
-        throw new UnsupportedOperationException("Sprint 1 — CU 3.3 Alta de Usuarios (RF-27)");
+        if (request == null) {
+            throw new DatosInvalidosException("Los datos de alta son obligatorios.");
+        }
+        if (request.perfil() == null) {
+            throw new DatosInvalidosException("El perfil es obligatorio.");
+        }
+        if (request.perfil() == Perfil.PACIENTE) {
+            throw new DatosInvalidosException("El alta de pacientes se realiza por el padrón de pacientes.");
+        }
+
+        String ci = request.cedula() == null ? null : request.cedula().trim();
+        String email = request.email() == null ? null : request.email().trim().toLowerCase();
+        String nombre = request.nombre() == null ? null : request.nombre().trim();
+        String apellido = request.apellido() == null ? null : request.apellido().trim();
+
+        if (ci == null || !CI_PATTERN.matcher(ci).matches()) {
+            throw new DatosInvalidosException("La cédula debe contener 7 u 8 dígitos numéricos.");
+        }
+        if (nombre == null || nombre.isBlank()) {
+            throw new DatosInvalidosException("El nombre es obligatorio.");
+        }
+        if (apellido == null || apellido.isBlank()) {
+            throw new DatosInvalidosException("El apellido es obligatorio.");
+        }
+        if (email == null || email.isBlank() || !EMAIL_PATTERN.matcher(email).matches()) {
+            throw new DatosInvalidosException("El correo electrónico tiene un formato inválido.");
+        }
+
+        // RN-07: Dominio institucional
+        if (!email.endsWith(dominioInstitucional)) {
+            throw new CorreoFueraDeDominioException("El correo debe pertenecer al dominio institucional " + dominioInstitucional);
+        }
+
+        // Verificación de especialidad para Médicos
+        Especialidad esp = null;
+        if (request.perfil() == Perfil.MEDICO) {
+            if (request.especialidadId() == null) {
+                throw new DatosInvalidosException("La especialidad es obligatoria para el perfil médico.");
+            }
+            esp = especialidadRepository.findById(request.especialidadId())
+                    .orElseThrow(() -> new EspecialidadInexistenteException("La especialidad indicada no existe."));
+        }
+
+        // Unicidad
+        // la misma cédula puede repetirse entre tipos distintos; no dentro del mismo tipo
+        if (usuarioRepository.existsByCiAndTipo(ci, request.perfil())) {
+            throw new UsuarioDuplicadoException("Ya existe un usuario con la cédula indicada para ese perfil.");
+        }
+        if (usuarioRepository.existsByEmail(email)) {
+            throw new UsuarioDuplicadoException("Ya existe un usuario con el correo indicado.");
+        }
+
+        // Pasos 9 y 10: cuenta en Supabase Auth sin contraseña, con su código de activación
+        SupabaseAuthIntegration.CuentaPendiente cuenta = supabaseAuthIntegration.crearCuentaSinPassword(email);
+
+        // Paso 2: Persistir entidad en estado inactivo (pendiente de activación)
+        Usuario usuario;
+        switch (request.perfil()) {
+            case MEDICO -> {
+                Medico medico = new Medico();
+                if (esp != null) {
+                    medico.getEspecialidades().add(esp);
+                }
+                usuario = medico;
+            }
+            case ADMINISTRADOR -> usuario = new Administrador();
+            default -> usuario = new Funcionario();
+        }
+
+        usuario.setDni(ci);
+        usuario.setNombre(nombre);
+        usuario.setApellido(apellido);
+        usuario.setCorreo(email);
+        usuario.setActivo(false); // Pendiente de activación
+        usuario.setTipo(request.perfil());
+        usuario.setAuthId(cuenta.authId());
+
+        // con flush para detectar el fallo acá: si no se guarda, la cuenta de Auth quedaría huérfana
+        Usuario guardado;
+        try {
+            guardado = usuarioRepository.saveAndFlush(usuario);
+        } catch (RuntimeException fallaAlGuardar) {
+            supabaseAuthIntegration.eliminarCuenta(cuenta.authId());
+            throw fallaAlGuardar;
+        }
+
+        // Paso 11: correo con el enlace de activación
+        notificacionService.enviarCorreoActivacion(email, enlacesFront.activacion(cuenta.tokenActivacion()));
+
+        Long espId = (guardado instanceof Medico m && !m.getEspecialidades().isEmpty())
+                ? m.getEspecialidades().iterator().next().getId()
+                : request.especialidadId();
+
+        return new UsuarioDTO(
+                guardado.getId(),
+                guardado.getDni(),
+                guardado.getNombre(),
+                guardado.getApellido(),
+                guardado.getCorreo(),
+                null,
+                guardado.getTipo(),
+                EstadoCuenta.PENDIENTE_ACTIVACION,
+                espId
+        );
     }
 
     /**
-     * RF-27 — CU 3.6 alta masiva de usuarios por CSV: delega en CsvImportService;
-     * no es todo-o-nada (se registran las filas válidas).
-     *
-     * @throws ArchivoInvalidoException Flujo Alt. A — no es CSV, vacío o encabezado incorrecto
+     * RF-27 — CU 3.6 alta masiva de usuarios por CSV
      */
     public ReporteImportacionDTO importarUsuariosCsv(MultipartFile archivoCsv) {
-        throw new UnsupportedOperationException("Sprint 1 — CU 3.6 Importación Masiva CSV (RF-27)");
+        return csvImportService.importar(archivoCsv, EsquemasImportacionCsv.USUARIOS, procesadorUsuariosCsv);
     }
 
-    /** RF-33 — Listar y buscar usuarios: filtros combinables, orden asc/desc y paginación. */
+    /** RF-33 — Listar y buscar usuarios */
+    @Transactional(readOnly = true)
     public Page<UsuarioDTO> listarUsuarios(UsuarioFiltro filtro, Pageable pageable) {
-        throw new UnsupportedOperationException("Sprint 1 — RF-33");
+        // El orden solo puede ser por apellido (ASC por defecto): ignorar el sort libre del cliente
+        // evita un 500 por propiedades inexistentes. El id desempata para paginar de forma estable.
+        Pageable base = pageable != null ? pageable : PageRequest.of(0, 20);
+        Sort.Direction direccion = filtro != null && filtro.orden() == DireccionOrden.DESC
+                ? Sort.Direction.DESC : Sort.Direction.ASC;
+        Pageable resolucionPageable = base.isUnpaged()
+                ? Pageable.unpaged(Sort.by(direccion, "apellido").and(Sort.by("id")))
+                : PageRequest.of(base.getPageNumber(), base.getPageSize(),
+                        Sort.by(direccion, "apellido").and(Sort.by("id")));
+
+        Specification<Usuario> spec = (root, query, cb) -> {
+            List<Predicate> predicates = new ArrayList<>();
+
+            if (filtro != null) {
+                if (filtro.nombre() != null && !filtro.nombre().isBlank()) {
+                    String pattern = "%" + filtro.nombre().trim().toLowerCase() + "%";
+                    predicates.add(cb.or(
+                            cb.like(cb.lower(root.get("nombre")), pattern),
+                            cb.like(cb.lower(root.get("apellido")), pattern)
+                    ));
+                }
+                if (filtro.cedula() != null && !filtro.cedula().isBlank()) {
+                    predicates.add(cb.equal(root.get("dni"), filtro.cedula().trim()));
+                }
+                if (filtro.genero() != null) {
+                    predicates.add(cb.equal(root.get("genero"), filtro.genero().name()));
+                }
+                if (filtro.perfil() != null) {
+                    predicates.add(cb.equal(root.get("tipo"), filtro.perfil()));
+                }
+            }
+
+            return cb.and(predicates.toArray(new Predicate[0]));
+        };
+
+        Page<Usuario> pagina = usuarioRepository.findAll(spec, resolucionPageable);
+
+        return pagina.map(u -> {
+            Long espId = (u instanceof Medico m && !m.getEspecialidades().isEmpty())
+                    ? m.getEspecialidades().iterator().next().getId()
+                    : null;
+
+            Genero gen = null;
+            if (u.getGenero() != null) {
+                try {
+                    gen = Genero.valueOf(u.getGenero().toUpperCase());
+                } catch (IllegalArgumentException ignored) {}
+            }
+
+            EstadoCuenta estado = u.isActivo() ? EstadoCuenta.ACTIVA : EstadoCuenta.PENDIENTE_ACTIVACION;
+
+            return new UsuarioDTO(
+                    u.getId(),
+                    u.getDni(),
+                    u.getNombre(),
+                    u.getApellido(),
+                    u.getCorreo(),
+                    gen,
+                    u.getTipo(),
+                    estado,
+                    espId
+            );
+        });
     }
 
     /**
-     * RF-34 — Dar de baja un usuario de cualquier tipo: con reservas, turnos u
-     * órdenes asociados → baja lógica (RN-09, preserva historial); sin datos
-     * asociados → eliminación física.
-     *
-     * @throws UsuarioInexistenteException si no existe el usuario
+     * RF-34 — Dar de baja un usuario (RN-09)
      */
+    @Transactional
+    public TipoBaja darBajaUsuario(SesionDTO sesion, Long usuarioId) {
+        // RF-34: un administrador no puede darse de baja a sí mismo (perdería el acceso)
+        if (sesion != null && sesion.usuarioId() != null && sesion.usuarioId().equals(String.valueOf(usuarioId))) {
+            throw new DatosInvalidosException("No puede darse de baja a sí mismo.");
+        }
+        return darBajaUsuario(usuarioId);
+    }
+
+    /**
+     * RF-34 — baja según RN-09. Si el usuario tiene historial que conservar (paciente con
+     * reservas; médico con turnos reservados; funcionario que creó turnos o emitió órdenes) la
+     * baja es lógica: {@code activo = false}, que impide iniciar sesión y usar el token, y no se
+     * borra nada. Si no, la baja es física: se elimina el registro, lo que cuelga solo de él
+     * (paciente: notificaciones; médico: turnos sin reservas; funcionario: anuncios) y su cuenta
+     * de Supabase Auth.
+     */
+    @Transactional
     public TipoBaja darBajaUsuario(Long usuarioId) {
-        throw new UnsupportedOperationException("Sprint 1 — RF-34");
+        if (usuarioId == null) {
+            throw new DatosInvalidosException("El ID de usuario es obligatorio.");
+        }
+
+        Usuario usuario = usuarioRepository.findById(usuarioId)
+                .orElseThrow(() -> new UsuarioInexistenteException("El usuario a dar de baja no existe."));
+        Perfil perfil = usuario.getTipo() == null ? Perfil.ADMINISTRADOR : usuario.getTipo();
+
+        if (tieneHistorial(perfil, usuarioId)) {
+            usuario.setActivo(false);
+            usuarioRepository.save(usuario);
+            return TipoBaja.LOGICA;
+        }
+
+        switch (perfil) {
+            case PACIENTE -> usuarioRepository.eliminarNotificacionesDelPaciente(usuarioId);
+            case MEDICO -> usuarioRepository.eliminarTurnosDelMedico(usuarioId);
+            case FUNCIONARIO -> usuarioRepository.eliminarAnunciosDelFuncionario(usuarioId);
+            default -> { /* el administrador no tiene datos asociados */ }
+        }
+
+        // find fresco: los borrados nativos limpiaron el contexto de persistencia
+        Usuario aEliminar = usuarioRepository.findById(usuarioId).orElseThrow();
+        UUID authId = aEliminar.getAuthId();
+        usuarioRepository.delete(aEliminar);
+        usuarioRepository.flush();
+        if (authId != null) {
+            eliminarCuentaAuthTrasCommit(authId);
+        }
+        return TipoBaja.FISICA;
+    }
+
+    /** RN-09: datos de terceros o clínicos que una baja física borraría. */
+    private boolean tieneHistorial(Perfil perfil, Long usuarioId) {
+        return switch (perfil) {
+            case PACIENTE -> usuarioRepository.contarReservasDelPaciente(usuarioId) > 0;
+            case MEDICO -> usuarioRepository.contarReservasEnTurnosDelMedico(usuarioId) > 0;
+            case FUNCIONARIO -> usuarioRepository.contarTurnosDelFuncionario(usuarioId) > 0
+                    || usuarioRepository.contarReservasEmitidasPor(usuarioId) > 0;
+            default -> false;
+        };
+    }
+
+    /**
+     * La cuenta de Auth se elimina después del commit: {@code usuario.auth_id} referencia a
+     * {@code auth.users} con ON DELETE SET NULL, así que Supabase necesita actualizar la fila de
+     * usuario y esperaría (hasta el timeout) mientras esta transacción siga abierta. Un fallo del
+     * servicio de autenticación no revierte la baja.
+     */
+    private void eliminarCuentaAuthTrasCommit(UUID authId) {
+        if (TransactionSynchronizationManager.isSynchronizationActive()) {
+            TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+                @Override
+                public void afterCommit() {
+                    supabaseAuthIntegration.eliminarCuenta(authId);
+                }
+            });
+        } else {
+            supabaseAuthIntegration.eliminarCuenta(authId);
+        }
     }
 }

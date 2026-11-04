@@ -26,12 +26,21 @@ abstract interface class TurnoRepo {
     int? size,
   });
 
+  /// `GET /api/turnos/mios` — listado del médico autenticado, filtrable por
+  /// cantidad de reservas no canceladas.
+  Future<List<Turno>> listarMisTurnos({
+    int? minimoReservas,
+    int? maximoReservas,
+  });
+
   /// `obtenerDatosFormularioAlta()` — paso 1–2 de CU 4.1 (una sola llamada).
   /// ⚠ Ruta REST a congelar con P3; mientras tanto la impl HTTP usa el plan B
   /// (catálogos de P2) y la impl mock devuelve datos demo (patrón `turnos.js`).
   Future<DatosFormularioAlta> obtenerDatosFormularioAlta();
 
   /// `POST /api/turnos` — alta de turno, `201` → `TurnoDTO` (HABILITADO).
+  /// SIN `capacidadMaxima` en el body: el cupo lo calcula el server (D-1);
+  /// el cliente no lo persiste.
   Future<Turno> crearTurno({
     required DiaSemana diaSemana,
     required String horaInicio,
@@ -39,7 +48,6 @@ abstract interface class TurnoRepo {
     required int medicoId,
     required int especialidadId,
     required int consultorioId,
-    required int capacidadMaxima,
   });
 
   /// `POST /api/turnos/{id}/suspension/previsualizar` — paso 4–5 de CU 4.2.

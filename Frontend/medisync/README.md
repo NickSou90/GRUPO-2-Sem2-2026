@@ -30,6 +30,21 @@ bordes, anchos y los estilos de botones, formularios y tarjetas. Los colores
 iniciales provienen de `src/styles.css` del mockup. `app.dart` aplica el tema
 a toda la aplicación; las pantallas usan `Theme.of(context)`.
 
+## Mis turnos del médico
+
+La sección consulta `GET /api/turnos/mios` con la sesión activa y permite filtrar
+por `minimoReservas` y `maximoReservas`. El backend devuelve `cantidadReservas`
+junto con cada turno. También consulta `GET /api/especialidades` y filtra el
+listado localmente por nombre, mostrando si cada especialidad requiere pase
+previo.
+
+## Cartelera institucional
+
+Las novedades se muestran públicamente desde `GET /api/anuncios`, incluso antes
+de iniciar sesión. Solo el funcionario autenticado publica en `POST
+/api/anuncios` como `multipart/form-data`, con título, texto opcional y hasta
+cinco imágenes JPG, PNG o WEBP (5 MB por imagen).
+
 En `ui/componentes/` están:
 
 - `BarraNavegacion`: recibe opciones y callbacks; muestra enlaces en ventanas
@@ -198,8 +213,8 @@ la lógica compleja o compartida lo requiera.
 
 Todo el transporte queda en `lib/data/services/api_client.dart` (paquete
 `http`). Un `ApiClient` recibe el token por constructor (`TokenProvider`;
-hoy `TokenProviderFijo` con `// STUB session` hasta que exista el módulo de
-sesión) y clasifica los errores por código de estado en `api_error.dart`
+`TokenProviderSesion`, que lee el JWT de la sesión iniciada en `SesionActual`)
+y clasifica los errores por código de estado en `api_error.dart`
 (`ProblemDetail` RFC 7807 del backend; el `detail` llega en español y se
 muestra tal cual).
 
@@ -208,6 +223,48 @@ Correr contra el backend local:
 ```sh
 flutter run --dart-define=API_BASE_URL=http://localhost:8080
 ```
+
+Las cuatro cargas masivas usan `POST /api/altaMasiva/{especialidad,paciente,consultorios,usuario}`
+con un multipart `archivo`. El selector adjunta el contenido del CSV y la vista
+muestra el total, las altas y el detalle de filas rechazadas. Las cabeceras
+deben respetar exactamente estos nombres y orden:
+
+| Tipo | Columnas |
+| --- | --- |
+| Especialidades | `nombre,descripcion,requierePase` |
+| Pacientes | `cedula,nombre,apellido,email` |
+| Consultorios | `numero,piso` |
+| Usuarios internos | `perfil,cedula,nombre,apellido,email,especialidad` |
+
+Para médicos, `especialidad` es el nombre exacto de una especialidad existente;
+para funcionarios y administradores debe quedar vacía. El perfil se escribe
+como `MEDICO`, `FUNCIONARIO` o `ADMINISTRADOR`. Hay archivos sintéticos de
+ejemplo en `testdata/csv-import/`.
+
+El listado administrativo de especialidades consulta `GET /api/especialidades`
+con paginación y permite configurar el pase previo mediante
+`PATCH /api/especialidades/{id}/pase-previo` con el cuerpo
+`{"requierePase":true}` o `{"requierePase":false}`. Antes de guardar, la
+pantalla solicita confirmación e informa que el cambio aplica a nuevas
+reservas. El listado y la modificación requieren un token válido con permisos
+de administrador.
+
+La pantalla del funcionario para emitir órdenes consulta
+`GET /api/reservas/pendientes-emision` con filtros opcionales `identificador`,
+`nombre`, `cedula` y `medico`, y emite una reserva con
+`POST /api/reservas/{id}/emitir`. La respuesta incluye el PDF en Base64 y el
+frontend lo descarga en la versión web. La búsqueda devuelve reservas del día
+que sigan pendientes; el backend conserva las validaciones de fecha, horario,
+rol y estado al emitir.
+
+Las pantallas que llaman al backend toman el token de la sesión iniciada (CU
+1.1): el router entrega `SesionActual` a cada vista y la vista se la pasa a la
+fábrica de su repositorio (`crear...Repository(sesion: ...)`), que arma el
+`ApiClient` con `TokenProviderSesion`. Sin sesión iniciada, el `ApiClient` lanza
+`ErrorSesion` antes de llamar al backend. No se debe guardar ni distribuir un
+token en el código o en builds de producción. La creación de
+usuarios internos depende además de que el backend tenga habilitada la
+integración de activación en Supabase Auth.
 
 Ejemplo en un repositorio:
 
@@ -252,17 +309,20 @@ Convenciones:
 - Los POST/PATCH serializan con `Content-Type: application/json`; el cuerpo
   admite `Map`/`List` o valores primitivos (el preview de suspensión espera
   la string cruda `"TEMPORAL"`).
+- `postMultipart` agrega archivos con autenticación y conserva el manejo de
+  errores común del cliente; no fija manualmente el `Content-Type` del boundary.
 - Sin reintentos automáticos: si un flujo requiere reintentar, se decide en
   el repositorio o en el ViewModel.
-- Métodos nuevos del cliente (ej. `multipart` para CSV) entran por PR a
-  `api_client.dart`; no se agrega transporte directo en repositorios.
+- Métodos nuevos del cliente entran por PR a `api_client.dart`; no se agrega
+  transporte directo en repositorios.
 - En los tests, inyectar un `http.MockClient` por el parámetro `cliente`
   (referencia: `test/data/services/api_client_test.dart`).
 
 El inicio actual es una pantalla de bienvenida que utiliza el tema y los
-componentes compartidos. Las carpetas con `.gitkeep` reservan las funcionalidades
-del mockup y las capas de datos: todavía no implementan pantallas, autenticación
-ni conexiones al backend. Reemplazar esos archivos al agregar código real.
+componentes compartidos. Algunas rutas siguen siendo placeholders; la
+autenticación real tampoco está implementada. Las carpetas con `.gitkeep`
+reservan las funcionalidades del mockup y las capas de datos pendientes.
+Reemplazar esos archivos al agregar código real.
 
 ## Ejecutar y verificar
 

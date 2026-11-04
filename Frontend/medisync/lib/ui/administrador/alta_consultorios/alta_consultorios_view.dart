@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../../data/repositories/csv_import_repo.dart';
+import '../../../data/services/sesion_actual.dart';
 import '../../estilos/app_theme.dart';
 import '../componentes_admin/formulario_carga_masiva.dart';
 import '../componentes_admin/seccion_admin_view.dart';
@@ -8,7 +10,13 @@ import '../navegacion/seccion_admin.dart';
 enum _MetodoRegistroC { individual, masivo }
 
 class AltaConsultoriosView extends StatefulWidget {
-  const AltaConsultoriosView({super.key});
+  const AltaConsultoriosView({super.key, this.repositorioCsv, this.sesion});
+
+  final CsvImportRepository? repositorioCsv;
+
+  /// Sesión iniciada del app (CU 1.1): fuente del token del repo HTTP.
+  /// `null` en tests aislados (inyectan su repo por constructor).
+  final SesionActual? sesion;
 
   @override
   State<AltaConsultoriosView> createState() => _AltaConsultoriosViewState();
@@ -18,8 +26,10 @@ class _AltaConsultoriosViewState extends State<AltaConsultoriosView> {
   final _formKey = GlobalKey<FormState>();
   final _numeroController = TextEditingController();
   final _pisoController = TextEditingController();
+  final _csvFormKey = GlobalKey<FormularioCargaMasivaState>();
+  late final CsvImportRepository _repositorioCsv =
+      widget.repositorioCsv ?? crearCsvImportRepository(sesion: widget.sesion);
   _MetodoRegistroC _metodo = _MetodoRegistroC.individual;
-  String? _archivoCsv;
 
   @override
   void dispose() {
@@ -29,15 +39,15 @@ class _AltaConsultoriosViewState extends State<AltaConsultoriosView> {
   }
 
   void _limpiar() {
+    _csvFormKey.currentState?.limpiar();
     setState(() {
       _numeroController.clear();
       _pisoController.clear();
-      _archivoCsv = null;
     });
     _formKey.currentState?.reset();
   }
 
-  void _confirmarAlta() {
+  Future<void> _confirmarAlta() async {
     if (_metodo == _MetodoRegistroC.individual) {
       if (!_formKey.currentState!.validate()) return;
       final numero = _numeroController.text.trim();
@@ -52,26 +62,7 @@ class _AltaConsultoriosViewState extends State<AltaConsultoriosView> {
       );
       _limpiar();
     } else {
-      if (_archivoCsv == null) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Por favor, seleccioná un archivo CSV primero.'),
-            backgroundColor: Colors.orange,
-            behavior: SnackBarBehavior.floating,
-          ),
-        );
-        return;
-      }
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            'Archivo "$_archivoCsv" cargado con éxito (pendiente de integración).',
-          ),
-          backgroundColor: AppTheme.primario,
-          behavior: SnackBarBehavior.floating,
-        ),
-      );
-      _limpiar();
+      await _csvFormKey.currentState?.importar();
     }
   }
 
@@ -258,11 +249,10 @@ class _AltaConsultoriosViewState extends State<AltaConsultoriosView> {
 
   Widget _formularioMasivo() {
     return FormularioCargaMasiva(
-      columnasEsperadas: 'numero, piso',
-      nombreArchivo: _archivoCsv,
-      onArchivoSeleccionado: (nombre) {
-        if (mounted) setState(() => _archivoCsv = nombre);
-      },
+      key: _csvFormKey,
+      tipo: TipoImportacionCsv.consultorio,
+      repositorio: _repositorioCsv,
+      columnasEsperadas: 'numero,piso',
     );
   }
 
@@ -286,9 +276,16 @@ class _AltaConsultoriosViewState extends State<AltaConsultoriosView> {
 
     final botonConfirmar = FilledButton.icon(
       onPressed: _confirmarAlta,
-      icon: const Icon(Icons.check, size: 18),
-      label: const Text(
-        'Confirmar alta',
+      icon: Icon(
+        _metodo == _MetodoRegistroC.individual
+            ? Icons.check
+            : Icons.upload_file,
+        size: 18,
+      ),
+      label: Text(
+        _metodo == _MetodoRegistroC.individual
+            ? 'Confirmar alta'
+            : 'Importar CSV',
         style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
       ),
       style: FilledButton.styleFrom(

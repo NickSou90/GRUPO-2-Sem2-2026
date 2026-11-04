@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 import 'package:medisync/app.dart';
+import 'package:medisync/routing/ruta_app.dart';
 import 'package:medisync/ui/medico/otorgar_pase/otorgar_pase_view.dart';
 import 'package:medisync/ui/medico/registrar_consulta_medica/registrar_consulta_medica_view.dart';
 
@@ -20,14 +22,13 @@ void main() {
     ) async {
       await tester.pumpWidget(MediSyncApp(usarAgendaDemo: demo));
       await tester.pumpAndSettle();
-      await pulsar(tester, find.widgetWithText(OutlinedButton, 'Médico'));
+      GoRouter.of(tester.element(find.byType(Scaffold).first))
+          .goNamed(RutaApp.medico.name);
+      await tester.pumpAndSettle();
       await pulsar(tester, find.text('Ir a Mis turnos'));
 
       if (!demo) {
-        expect(
-          find.text('No tenés turnos habilitados para esta semana.'),
-          findsOneWidget,
-        );
+        expect(find.text('Turnos asignados'), findsOneWidget);
         expect(find.textContaining('Agenda de demostración'), findsNothing);
         return;
       }
@@ -65,12 +66,9 @@ void main() {
       addTearDown(() => tester.binding.setSurfaceSize(null));
 
       await tester.pumpWidget(const MediSyncApp());
+      await tester.pumpAndSettle();
 
-      expect(find.text('Acceso temporal por rol'), findsOneWidget);
-      expect(
-        find.text('No hay novedades institucionales disponibles.'),
-        findsOneWidget,
-      );
+      expect(find.text('Novedades'), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
   }

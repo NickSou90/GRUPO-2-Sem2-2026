@@ -1,0 +1,4 @@
+perfil,cedula,nombre,apellido,email,especialidad
+MEDICO,99100201,Daniel,Prueba,daniel.csv.99100201@institucion.uy,CSV Test - Neurología
+FUNCIONARIO,99100202,Elena,Prueba,elena.csv.99100202@institucion.uy,
+ADMINISTRADOR,99100203,Federico,Prueba,federico.csv.99100203@institucion.uy,

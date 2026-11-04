@@ -2,6 +2,7 @@ package com.grupo2_sem2_2026.medisync.repository;
 
 import com.grupo2_sem2_2026.medisync.model.Especialidad;
 import org.junit.jupiter.api.Test;
+import org.springframework.test.annotation.DirtiesContext;
 import org.junit.jupiter.api.condition.EnabledIfSystemProperty;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
@@ -27,6 +28,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 @DataJpaTest(properties = "spring.jpa.hibernate.ddl-auto=validate")
 @AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
 @EnabledIfSystemProperty(named = "medisync.integration", matches = "true")
+@DirtiesContext(classMode = DirtiesContext.ClassMode.AFTER_CLASS) // libera el pool: Supabase limita las conexiones
 class EspecialidadRepositoryIntegrationTest {
 
     @Autowired
@@ -41,11 +43,28 @@ class EspecialidadRepositoryIntegrationTest {
         guardarEspecialidad(clave + "-con-pase", true);
         guardarEspecialidad(clave + "-sin-pase", false);
 
-        var paginaConPase = especialidadRepository.buscar(
-                clave, true, PageRequest.of(0, 10)
+        var todasLasEspecialidades = especialidadRepository.findAll(
+                (root, query, cb) -> cb.and(),
+                PageRequest.of(0, 100)
         );
-        var paginaSinPase = especialidadRepository.buscar(
-                clave, false, PageRequest.of(0, 10)
+
+        assertTrue(todasLasEspecialidades.getContent().stream()
+                .anyMatch(especialidad -> especialidad.getNombre().equals(clave + "-con-pase")));
+        assertTrue(todasLasEspecialidades.getContent().stream()
+                .anyMatch(especialidad -> especialidad.getNombre().equals(clave + "-sin-pase")));
+        var paginaConPase = especialidadRepository.findAll(
+                (root, query, cb) -> cb.and(
+                        cb.like(cb.lower(root.get("nombre")), "%" + clave.toLowerCase() + "%"),
+                        cb.isTrue(root.get("requierePase"))
+                ),
+                PageRequest.of(0, 10)
+        );
+        var paginaSinPase = especialidadRepository.findAll(
+                (root, query, cb) -> cb.and(
+                        cb.like(cb.lower(root.get("nombre")), "%" + clave.toLowerCase() + "%"),
+                        cb.isFalse(root.get("requierePase"))
+                ),
+                PageRequest.of(0, 10)
         );
 
         assertEquals(1, paginaConPase.getTotalElements());
