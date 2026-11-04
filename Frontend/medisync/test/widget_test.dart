@@ -9,9 +9,9 @@ void main() {
       addTearDown(() => tester.binding.setSurfaceSize(null));
 
       await tester.pumpWidget(const MediSyncApp());
+      await tester.pumpAndSettle();
 
-      expect(find.text('Bienvenido a mediSync'), findsOneWidget);
-      expect(find.text('Tu espacio de gestión de salud.'), findsOneWidget);
+      expect(find.text('Novedades'), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
   }

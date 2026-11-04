@@ -45,11 +45,17 @@ es la documentación viva. Si el grupo alinea una divergencia, se hace en UN PR 
   (es la excepción de la familia `UsuarioException` usada en 2.1/3.3 cuando Supabase falla).
 - **Criterio de cierre**: unificar en el PR de contratos de D-001/D-002 (mismo batch).
 
-## D-004 — Flyway vs DDL manual en Supabase (abierta — decide Daniel, día 0; ver `BRIEF_Daniel.md`)
+
+## D-004 — Flyway vs DDL manual en Supabase (cerrada — Daniel, 2026-10-17)
 
 - **Fecha**: 2026-10-16. **Origen**: redacción de briefs; el repo NO tiene ninguna SQL ni
   la dependencia en `pom.xml`, y las tablas del Modelo de Datos (§3.2) no existen aún.
-- **Estado**: abierta.
+- **Estado**: cerrada el 2026-10-17. Se adopta Flyway: `spring-boot-starter-flyway` +
+  `flyway-database-postgresql` en `pom.xml` (en Spring Boot 4 la autoconfiguración de Flyway
+  está en el starter; con `flyway-core` solo no se ejecutan las migraciones),
+  `db/migration/V1__init.sql` y `ddl-auto=validate`. La V1 se aplicó con éxito contra el
+  proyecto Supabase `medisync` (Session pooler, sa-east-1).
+
 - **Contexto**: migrar entidades JPA con `ddl-auto` automático en Supabase es frágil en
   producción y no deja historial; Flyway da `V1__init.sql` reproducible y abre el camino a
   seeds de demo.
@@ -57,30 +63,43 @@ es la documentación viva. Si el grupo alinea una divergencia, se hace en UN PR 
   sprint, deuda cerrada; si se descarta → registrar `ddl-auto: validate/create-drop` elegido
   + DDL manual ejecutado a mano (reproducibilidad pendiente en sprint 2).
 
-## D-005 — `PacienteService` sin métodos (abierta — se resuelve con CU 3.2, sprint 2)
+## D-005 — `PacienteService` sin métodos (cerrada — Daniel, 2026-10-30)
 
 - **Fecha**: 2026-10-16. **Origen**: decisión D2 de informes 008/009.
-- **Estado**: abierta.
+- **Estado**: cerrada el 2026-10-30 con el CU 3.2. Se eliminó `PacienteService`: el alta individual
+  (`darAltaPaciente`, `POST /api/pacientes`) y la masiva (`importarPacientesCsv`) quedan en
+  `CatalogoService`, como dice firmas.md y como las otras altas del administrador (CU 3.1 y 3.4).
+  Ningún código usaba la clase.
 - **Contexto**: la clase `service/PacienteService.java` existe vacía con javadoc pendiente;
   el `darAltaPaciente` de sprint 2 vive hoy en `CatalogoService` (firmas.md). El informe 011
   nombra dueño tentativo de 3.2 a P2, quien deberá resolver si se elimina `PacienteService`
   o se muda ahí el CU.
 - **Criterio de cierre**: al asignar CU 3.2 en el plan del sprint 2.
 
-## D-006 — Nomenclatura de query params de paginación (abierta — decide P2 día 1)
 
-- **Fecha**: 2026-10-16. **Origen**: informe 006 (`?page=&size=&sort=`) vs informe 003
+## D-006 — Nomenclatura de query params de paginación (cerrada — decidida por P2 día 1)
+
+- **Fecha**: 2026-10-18. **Origen**: informe 006 (`?page=&size=&sort=`) vs informe 003
   (`?pagina=&tamano=&orden=`), con el wrapper `PagedResponse<T>` cerrado por el día 0.
-- **Estado**: abierta.
+- **Estado**: cerrada.
 - **Contexto**: los listados del sprint (usuarios, especialidades, consultorios, turnos,
   reservas) necesitan una sola convención; el frontend depende de ella.
-- **Criterio de cierre**: decidir el día 1 y anotarlo en `PLAN.md` §8; si queda la versión
-  en inglés (recomendada, es la del `Pageable` de Spring), no cambia nada de código.
+- **Resolución**: Se adopta la convención estándar de Spring Data en inglés: `?page=&size=&sort=`.
+  Permite mapeo directo transparente en controllers con `org.springframework.data.domain.Pageable`.
+  La respuesta JSON mantiene el contrato acordado en español según `PagedResponse<T>` (`contenido`, `pagina`, `tamano`, `totalElementos`).
+- **Criterio de cierre**: Decisión registrada en `PLAN.md` §8 y comunicada al equipo.
 
-## D-007 — Validación criptográfica y ciclo de vida del token Supabase (abierta — sprint 2, CU 1.1)
+
+## D-007 — Validación criptográfica y ciclo de vida del token Supabase (cerrada — CU 1.1 + RF-02, 2026-10-21)
 
 - **Fecha**: 2026-10-17. **Origen**: Informe 014; stub temporal de `AuthService.validarSesion`.
-- **Estado**: abierta.
+- **Estado**: cerrada. La cadena usa el resource server de Spring Security: verifica firma (JWKS,
+  ES256/RS256), emisor, audiencia `authenticated` y expiración (`config/SupabaseJwtConfig`) una sola
+  vez por request, y `SesionJwtAuthenticationConverter` exige que la sesión de Supabase siga abierta
+  (`auth.sessions`, claim `session_id`) y que la cuenta esté activa. `POST /api/auth/logout` (RF-02)
+  revoca la sesión en Supabase y desde ese momento el token deja de autenticar. Tests: token válido,
+  firma ajena, vencido, otro emisor, otra audiencia, sesión cerrada y cuenta dada de baja.
+  **A verificar en el entorno**: que el usuario de la base pueda leer `auth.sessions`.
 - **Contexto**: el stub decodifica el payload base64url sin verificar la firma. Para producción,
   debe delegar la validación real a `SupabaseAuthIntegration.validarToken`, verificar la firma
   contra JWKS de Supabase y resolver la revocación/refresh del claim.
@@ -90,10 +109,12 @@ es la documentación viva. Si el grupo alinea una divergencia, se hace en UN PR 
   refresh en CU 1.1; agregar tests con tokens válidos, firma inválida, vencimiento y revocación,
   y dejar el flujo de producción sin decodificación no verificada.
 
-## D-008 — Claim real de perfil en el JWT (abierta — sprint 2, CU 1.1)
+## D-008 — Claim real de perfil en el JWT (cerrada — CU 1.1, 2026-10-21)
 
 - **Fecha**: 2026-10-17. **Origen**: Informe 014; claim asumido en el stub `validarSesion`.
-- **Estado**: abierta.
+- **Estado**: cerrada. El token de Supabase no trae el perfil de MediSync: el perfil y el estado
+  se leen de la tabla `usuario` buscando por `auth_id` = `sub` del JWT. Se eliminó
+  `AuthService.CLAIM_PERFIL` y el default `FUNCIONARIO`.
 - **Contexto**: `AuthService.CLAIM_PERFIL` se fijó temporalmente a `perfil`; si falta, el stub
   asigna `FUNCIONARIO`. El claim no-string también cae silenciosamente a ese default.
 - **Motivo del diferimiento**: el nombre y la forma del claim deben confirmarse contra el payload
@@ -113,6 +134,17 @@ es la documentación viva. Si el grupo alinea una divergencia, se hace en UN PR 
   trabajo de Daniel; los tests de seguridad y errores se ejecutaron sin base de datos.
 - **Criterio de cierre**: con datasource real configurado, completar el arranque de la aplicación
   y ejecutar `./mvnw test` hasta obtener `Failures: 0, Errors: 0, Skipped: 0` en toda la suite.
+
+- **Avance 2026-10-17 (Daniel)**: datasource configurado (variables `DB_URL`, `DB_USER`,
+  `DB_PASSWORD`, leídas de `Backend/medisync/.env` en local). Flyway conecta y aplica la V1.
+  Se eliminó `MedisyncApplicationTests.contextLoads` (decisión de la POC §4.9.8: `mvn test`
+  corre sin BD); `./mvnw test` pasa sin variables de BD. El arranque se detiene después de
+  Flyway porque las entidades de `model/` todavía no declaran `@Id`
+  (`Entity 'Usuario' has no identifier`). Queda abierta hasta que P2/P3/P4 mapeen las
+  entidades y el `validate` de Hibernate pase contra la V1. Ojo: en el código, `Medico` y
+  `Administrador` heredan de `Funcionario`, pero el Modelo de Datos define los cuatro perfiles
+  como disjuntos bajo `Usuario` (V1 lo exige con la FK `(id, tipo)`): hay que corregirlo al mapear.
+
 
 ## D-010 — Prueba con token real de Supabase (abierta — P4, día 1+)
 
@@ -192,6 +224,150 @@ es la documentación viva. Si el grupo alinea una divergencia, se hace en UN PR 
 - **Criterio de cierre**: documentar la convención en las guías de equipo y verificar en el próximo PR
   de services que no se lancen clases base directamente; reemplazar esos lanzamientos por la clase
   concreta adecuada y agregar/ajustar tests del mapeo.
+
+
+## D-017 — Columna `usuario.auth_id` fuera del Modelo de Datos (abierta — Daniel, revisión del grupo)
+
+- **Fecha**: 2026-10-17. **Origen**: `V1__init.sql`; arbitraje de esquema de `BRIEF_Daniel.md`.
+- **Estado**: abierta.
+- **Contexto**: el Modelo de Datos §3.2 no tiene cómo vincular un `usuario` con su cuenta de
+  Supabase Auth. V1 agrega `auth_id uuid unique references auth.users(id) on delete set null`,
+  nula para pacientes del padrón que todavía no se registraron (RN-10). La alternativa (vincular
+  por `email`) se rompe si el usuario cambia el correo en Auth.
+- **Motivo del diferimiento**: el brief pide no agregar columnas fuera del §3.2 sin registrarlo;
+  sin esta columna el backend no puede resolver el usuario a partir del `sub` del JWT (D-007, D-008).
+- **Criterio de cierre**: el grupo aprueba la columna y se agrega al §3.2 del Modelo de Datos,
+  o elige otra forma de vínculo y se escribe una migración nueva que la reemplace.
+
+## D-018 — Columna `tipo` en las subtablas de usuario (abierta — Daniel, revisión del grupo)
+
+- **Fecha**: 2026-10-17. **Origen**: `V1__init.sql`.
+- **Estado**: abierta.
+- **Contexto**: para que la base garantice la disyunción del §3.1, cada subtabla (`paciente`,
+  `medico`, `funcionario`, `administrador`) tiene una columna `tipo` con default y CHECK fijos, y
+  su FK es `(id, tipo) → usuario(id, tipo)`. Así un mismo `id` no puede estar en dos subtablas.
+  No se mapea en JPA (la escribe el default).
+- **Motivo del diferimiento**: es una columna técnica que el §3.2 no lista.
+- **Criterio de cierre**: el grupo aprueba el mecanismo y se menciona en el §3.1/§3.2 del Modelo
+  de Datos, o se reemplaza por control en el servicio con una migración nueva.
+
+## D-019 — `TipoSuspension` sin columna en `turno_semanal` (abierta — P3 + Daniel)
+
+- **Fecha**: 2026-10-17. **Origen**: comparación de `model/` y `TurnoService` con el Modelo de Datos.
+- **Estado**: abierta.
+- **Contexto**: `TurnoService.previsualizarSuspension` y `SuspenderTurnoRequest` reciben un
+  `TipoSuspension` (TEMPORAL/PERMANENTE). Con `fecha_suspension` futura el turno sigue
+  `HABILITADO` (RN-11, 2.3.3 restricción 12), pero ni el Modelo de Datos ni `turno_semanal`
+  guardan qué tipo de suspensión se programó, así que el job que aplica la suspensión al llegar
+  la fecha no sabe a qué estado pasarlo.
+- **Motivo del diferimiento**: agregar la columna requiere cambiar el Modelo de Datos.
+- **Criterio de cierre**: el grupo decide (columna `tipo_suspension` nula en `turno_semanal`, u
+  otra solución), se actualiza el Modelo de Datos y se agrega en una migración nueva.
+
+## D-020 — `EstadoCuenta` sin respaldo en el esquema (abierta — P2 + Daniel)
+
+- **Fecha**: 2026-10-17. **Origen**: comparación de `UsuarioDTO` con el Modelo de Datos.
+- **Estado**: abierta.
+- **Contexto**: `UsuarioDTO` expone `EstadoCuenta {PENDIENTE_ACTIVACION, ACTIVA, DADA_DE_BAJA}`;
+  el Modelo de Datos solo tiene `usuario.activo` (y `paciente.registrado`). No hay columna para
+  `PENDIENTE_ACTIVACION`.
+- **Motivo del diferimiento**: puede resolverse sin columna nueva, derivando el estado
+  (`activo = false` → `DADA_DE_BAJA`; `auth_id` nulo o cuenta Auth sin confirmar →
+  `PENDIENTE_ACTIVACION`; resto → `ACTIVA`), pero depende de D-017 y del flujo de activación por correo.
+- **Criterio de cierre**: P2 documenta la regla de derivación en el mapper, o el grupo agrega una
+  columna al Modelo de Datos con su migración.
+
+
+## D-021 — `AuthService.activarCuenta` sigue como stub (cerrada — RF-27, 2026-10-30)
+
+- **Fecha**: 2026-10-21. **Origen**: resolución de conflictos del PR #11 (P2).
+- **Estado**: cerrada el 2026-10-30. `crearCuentaSinPassword` crea la cuenta con
+  `admin/generate_link` (`type=invite`, secret key) y devuelve el `auth_id` y el código de un solo
+  uso; `darAltaUsuario` guarda el `auth_id` (antes no lo guardaba y el usuario no podía iniciar
+  sesión) y borra la cuenta de Auth si falla el guardado. `activarCuenta` canjea el código en
+  `/auth/v1/verify`, define la contraseña y deja `activo = true`. Supabase responde igual a un
+  código vencido, usado o inexistente, así que los tres dan el mismo 400. Verificado en vivo.
+- **Contexto**: `activarCuenta` valida formato y reconoce solo los tokens fijos `token-invalido`
+  y `token-expirado`; no activa la cuenta en Supabase ni en `usuario`. Está marcado `// STUB sprint1`.
+- **Motivo del diferimiento**: la activación real necesita el enlace que genera
+  `SupabaseAuthIntegration.crearCuentaSinPassword`, que el brief de P2 deja como stub de segunda
+  tanda hasta que P4 tenga funcionando `registrarCuenta`.
+- **Criterio de cierre**: `crearCuentaSinPassword` real (P4) y `activarCuenta` que consuma ese
+  enlace, defina la contraseña en Supabase y deje la cuenta activa; tests de token válido,
+  inválido/usado y vencido.
+
+## D-022 — Perfil propio resuelto sin el token (cerrada — 2026-10-21)
+
+- **Fecha**: 2026-10-21. **Origen**: revisión del PR #11 (P2).
+- **Estado**: cerrada. Los services reciben la `SesionDTO` que autenticó la cadena de seguridad;
+  `obtenerPerfil` y `editarPerfil` operan sobre el usuario de la sesión y `PUT /api/usuarios/{id}`
+  rechaza con `AccesoNoAutorizadoException` si `{id}` no es el propio (tests en `UsuarioServiceTest`).
+- **Contexto**: `UsuarioService.obtenerPerfil` y `editarPerfil` ignoran el token y operan sobre el
+  primer usuario activo de la tabla. Con datos reales, un usuario autenticado leería o modificaría
+  el perfil de otro. El brief de P2 pide extraer el usuario de la autenticación y aplicar
+  autorización de pertenencia en `PUT /api/usuarios/{id}`.
+- **Motivo del diferimiento**: identificar al usuario a partir del token requiere el `sub` validado
+  (D-007/D-008, CU 1.1).
+- **Criterio de cierre**: resolver el usuario por `usuario.auth_id` = `sub` del token validado,
+  rechazar con 403 si `{id}` no es el propio y cubrirlo con tests.
+
+## D-023 — Columna `consultorio.ubicacion` fuera del Modelo de Datos (abierta — Daniel, revisión del grupo)
+
+- **Fecha**: 2026-10-21. **Origen**: arranque de la aplicación tras el merge del PR #11.
+- **Estado**: abierta.
+- **Contexto**: el CU 3.4 expone `ubicacion` en `AltaConsultorioRequest`/`ConsultorioDTO` y la
+  entidad `Consultorio` la mapea, pero el Documento de Modelo de Datos §3.2 no tiene esa columna.
+  Sin ella, `ddl-auto=validate` impedía arrancar. `V3__consultorio_ubicacion.sql` la agrega como
+  `varchar(100)` opcional (el brief de P2 ya preveía agregarla o registrar la omisión).
+- **Motivo del diferimiento**: el cambio del documento del Drive lo decide el grupo.
+- **Criterio de cierre**: agregar `ubicacion` al Modelo de Datos §3.2 o, si el grupo la descarta,
+  quitarla de la entidad y los DTOs con una migración que elimine la columna.
+
+## D-024 — Sin reenvío del enlace de activación (abierta — revisión del grupo)
+
+- **Fecha**: 2026-10-30. **Origen**: RF-27 (alta de usuarios internos).
+- **Estado**: abierta.
+- **Contexto**: los enlaces de activación duran 1 hora, porque Supabase usa un único vencimiento
+  para todos los códigos por correo (Authentication → Email OTP Expiration = 3600 s, el mismo de
+  la recuperación de contraseña del RF-04). Si vence, la cuenta queda pendiente para siempre: no
+  hay endpoint para generar otro enlace y volver a darla de alta da 409 porque el correo ya existe.
+  El correo y el error solo dicen "comuníquese con un administrador".
+- **Motivo del diferimiento**: fuera del alcance del RF-27; requiere decidir el mecanismo.
+- **Criterio de cierre**: endpoint del administrador para reenviar la activación de una cuenta
+  pendiente (`generate_link` de tipo `recovery` o `magiclink` sobre la cuenta existente, porque
+  `invite` falla con `email_exists`), o subir el vencimiento en Supabase asumiendo que también
+  afecta a la recuperación de contraseña.
+
+## D-025 — Configuración manual de Supabase y variables por entorno (abierta — Daniel)
+
+- **Fecha**: 2026-10-30. **Origen**: RF-04, RF-19 y RF-27.
+- **Estado**: abierta.
+- **Contexto**: además de las variables de antes, el backend necesita, en cada entorno
+  (local, Render, otro proyecto de Supabase):
+  - `SUPABASE_SECRET_KEY` (`sb_secret_...`, una por entorno, Project Settings → API Keys). Es de
+    administrador: solo en el backend, nunca en el front ni en el repo. Supabase la rechaza si la
+    llamada parece de un navegador (por ejemplo `Invoke-RestMethod` de PowerShell 5.1 sin `-UserAgent`).
+  - `FRONT_URL` (base de los enlaces `/restablecer-password` y `/activar-cuenta`; por defecto
+    `http://localhost:3000`) y `DOMINIO_INSTITUCIONAL` (RN-07; por defecto `medisync.uy`).
+  - El bucket de Storage `anuncios`, **público**, con límite de 5 MB y tipos `image/jpeg`,
+    `image/png` e `image/webp`. Se crea a mano en el panel: no va en Flyway porque el esquema
+    `storage` es de Supabase.
+- **Motivo del diferimiento**: Render todavía no tiene estas variables.
+- **Criterio de cierre**: variables cargadas en Render, bucket creado en cada proyecto de Supabase
+  que se use y los pasos documentados en el instructivo de despliegue.
+
+## D-026 — Correo (Resend) y push (FCM) siguen como mock (abierta — decisión del grupo)
+
+- **Fecha**: 2026-10-30. **Origen**: RF-04 y RF-27.
+- **Estado**: abierta.
+- **Contexto**: por decisión del grupo, `ResendIntegration` y `FirebaseMessagingIntegration` solo
+  escriben en el log. La lógica de los correos de recuperación y de activación está completa, pero
+  no sale ningún correo: sin el enlace, los usuarios no pueden recuperar la contraseña ni activar
+  la cuenta. Para probar en local, el cuerpo del correo (con el enlace) se ve en el log con
+  `logging.level.com.grupo2_sem2_2026.medisync.integration.ResendIntegration=DEBUG`, nunca en Render.
+- **Motivo del diferimiento**: las pruebas reales se hacen cuando exista la interfaz.
+- **Criterio de cierre**: integración real con Resend (y FCM para RF-16/RF-35) con sus claves en
+  Render, y prueba del correo de recuperación y de activación de punta a punta.
 
 ---
 

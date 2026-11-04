@@ -13,6 +13,7 @@ import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 import lombok.Getter;
 import lombok.Setter;
+import org.hibernate.annotations.BatchSize;
 import org.hibernate.annotations.CreationTimestamp;
 
 import java.time.OffsetDateTime;
@@ -41,7 +42,9 @@ public class Anuncio {
     @Column(columnDefinition = "text")
     private String texto;
 
+    /** Rutas dentro del bucket de Storage; en el listado se cargan de a una página por consulta. */
     @ElementCollection
+    @BatchSize(size = 100)
     @CollectionTable(
             name = "anuncio_imagen",
             schema = "public",

@@ -1,51 +1,80 @@
 import 'package:flutter/material.dart';
 
-import '../../componentes/barra_navegacion.dart';
-import '../../componentes/tarjeta.dart';
+import '../../../data/services/sesion_actual.dart';
 import '../../estilos/app_theme.dart';
+import '../../paciente/registrarse/registro_view.dart';
+import '../componentes/navbar_publica.dart';
+import '../iniciar_sesion/iniciar_sesion_view.dart';
+import '../novedades/lista_novedades.dart';
+import '../novedades/novedades_view_model.dart';
 
 class InicioView extends StatelessWidget {
-  const InicioView({super.key});
+  const InicioView({
+    super.key,
+    this.onSeleccionar,
+    this.novedades,
+    this.sesion,
+  });
+
+  final ValueChanged<SeccionPublica>? onSeleccionar;
+  final NovedadesViewModel? novedades;
+
+  /// CU 1.1: sesión del app entregada al pop-up de iniciar sesión (§7.5);
+  /// `null` en tests/demos (el pop-up corre con el repo demo).
+  final SesionActual? sesion;
+
+  void _abrirAcceso(BuildContext context, SeccionPublica seccion) {
+    final seleccionar = onSeleccionar;
+    if (seleccionar != null) {
+      seleccionar(seccion);
+      return;
+    }
+
+    switch (seccion) {
+      case SeccionPublica.iniciarSesion:
+        mostrarIniciarSesion(context, sesion: sesion);
+      case SeccionPublica.registrarse:
+        mostrarRegistro(context);
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
     final tema = Theme.of(context);
 
     return Scaffold(
-      appBar: const BarraNavegacion(),
+      appBar: NavbarPublica(
+        onSeleccionar: (seccion) => _abrirAcceso(context, seccion),
+      ),
       body: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(AppTheme.espacioLg),
-          child: Center(
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(
-                maxWidth: AppTheme.anchoContenido,
-              ),
-              child: SizedBox(
-                width: double.infinity,
-                child: Tarjeta(
-                  child: Column(
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(
+              maxWidth: AppTheme.anchoContenido,
+            ),
+            child: ListView.separated(
+              padding: const EdgeInsets.all(AppTheme.espacioLg),
+              itemCount: 2,
+              separatorBuilder: (context, index) =>
+                  const SizedBox(height: AppTheme.espacioMd),
+              itemBuilder: (context, index) {
+                if (index == 0) {
+                  return Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Icon(
-                        Icons.health_and_safety_outlined,
-                        size: 40,
-                        color: tema.colorScheme.primary,
-                      ),
-                      const SizedBox(height: AppTheme.espacioMd),
-                      Text(
-                        'Bienvenido a mediSync',
-                        style: tema.textTheme.headlineLarge,
-                      ),
+                      Text('Novedades', style: tema.textTheme.headlineLarge),
                       const SizedBox(height: AppTheme.espacioSm),
                       Text(
-                        'Tu espacio de gestión de salud.',
+                        'Noticias de la institución.',
                         style: tema.textTheme.bodyLarge,
                       ),
+                      const SizedBox(height: AppTheme.espacioLg),
                     ],
-                  ),
-                ),
-              ),
+                  );
+                }
+
+                return ListaNovedades(modelo: novedades);
+              },
             ),
           ),
         ),
