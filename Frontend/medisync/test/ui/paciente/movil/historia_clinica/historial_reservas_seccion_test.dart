@@ -224,6 +224,10 @@ class _ConsultasFalso implements ConsultasRepo {
 
   @override
   Future<String?> marcarNotificacionLeida(String pacienteId) async => null;
+
+  @override
+  Future<ConsultaClinica> detalleConsulta(String consultaId) =>
+      throw UnimplementedError('todos estos tests no hacen lookup de detalle');
 }
 
 /// Monto la SECCIÓN sola (hija directa de un scroll como en la pantalla).

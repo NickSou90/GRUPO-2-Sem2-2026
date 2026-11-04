@@ -177,4 +177,40 @@ void main() {
       expect(consulta.id, 'cons-01');
     });
   });
+
+  group('ConsultaClinica · traeHora (plan Móvil 7 M1, §5.2)', () {
+    test('El DEFAULT es true: el parse vigente (y los seeds demo) no '
+        'cambian — la demo sigue mostrando «Fecha y Hora»', () {
+      final delJson = ConsultaClinica.desdeJson(jsonCompleto());
+      final directo = ConsultaClinica(
+        id: 'x',
+        pacienteId: 'pac-01',
+        medico: 'Médico',
+        especialidad: 'Terapia',
+        fecha: DateTime(2026, 11, 1, 8),
+      );
+
+      expect(delJson.traeHora, isTrue);
+      expect(directo.traeHora, isTrue);
+    });
+
+    test('Si el JSON manda traeHora como bool, lo respeta (tolerante)', () {
+      expect(
+        ConsultaClinica.desdeJson({...jsonCompleto(), 'traeHora': false})
+            .traeHora,
+        isFalse,
+      );
+      expect(
+        ConsultaClinica.desdeJson({...jsonCompleto(), 'traeHora': true})
+            .traeHora,
+        isTrue,
+      );
+      // No-bool (o ausente) → default true (parada tolerante, sin romper).
+      expect(
+        ConsultaClinica.desdeJson({...jsonCompleto(), 'traeHora': 'no'})
+            .traeHora,
+        isTrue,
+      );
+    });
+  });
 }

@@ -16,6 +16,7 @@ class ConsultaClinica {
     this.diagnostico,
     this.tratamiento,
     this.instrucciones,
+    this.traeHora = true,
   });
 
   /// Identificador de la consulta (p. ej. "cons-01").
@@ -43,6 +44,16 @@ class ConsultaClinica {
 
   /// "Instrucciones de seguimiento" (null o vacío → ítem oculto en el detalle).
   final String? instrucciones;
+
+  /// ¿La [fecha] trae HORA REAL de la consulta? (plan Móvil 7 §5.2).
+  ///
+  /// El backend de RF-12/RF-13 envía `LocalDate` («yyyy-MM-dd», part-date
+  /// con la SENTINEL 00:00:00): con `false` la tarjeta etiqueta «Fecha» y
+  /// muestra SOLO la fecha — **jamás «00:00 h»** (mostrar la sentinel como
+  /// hora sería INVENTAR un dato, violación AGENTS regla 1). El mock/demo
+  /// trae hora real → default `true` («Fecha y Hora» + hora completa, el
+  /// mockup intacto); los seeds del demo NO cambian nada.
+  final bool traeHora;
 
   /// true si al menos un campo clínico trae contenido: la tarjeta muestra
   /// el colapsable "Ver detalles clínicos" (mockup: `tieneCamposCompletos`).
@@ -87,6 +98,163 @@ class ConsultaClinica {
       diagnostico: campoClinico('diagnostico'),
       tratamiento: campoClinico('tratamiento'),
       instrucciones: campoClinico('instrucciones'),
+      // Tolerante (§5.2 M1): si el JSON manda el flag lo respeta; si no,
+      // hora real (default demo). El mapeo HTTP usa las fábricas de
+      // abajo, que lo setean SIEMPRE `false`.
+      traeHora: json['traeHora'] is bool ? json['traeHora'] as bool : true,
     );
   }
+
+  // — Mapeo DTO → modelo (plan Móvil 7 §5.2, RF-12/RF-13) —
+  //
+  // Shape REAL del backend (leído 04/11, fichas F1):
+  //   ConsultaResumenDTO(Long id, LocalDate fecha, String nombreMedico,
+  //                      String especialidad, String diagnostico)
+  //   ConsultaDetalleDTO(Long id, Long reservaId, LocalDate fecha,
+  //                      ReservaDetalleDTO.MedicoResumen medico,
+  //                      EspecialidadDTO especialidad, String motivoConsulta,
+  //                      String diagnostico, String tratamientoIndicado,
+  //                      String instruccionesSeguimiento, String otrosDatos)
+  //   MedicoResumen(Long id, String nombre, String apellido)
+  //   EspecialidadDTO(Long id, String nombre, String descripcion,
+  //                   boolean requierePase)
+  // Jackson serializa los componentes camelCase tal cual → las claves del
+  // JSON coinciden con los nombres de arriba.
+
+  /// Mapeo del RENGLÓN del listado (RF-12 `GET /api/historia-clinica/mia`
+  /// → `ConsultaResumenDTO`, plan Móvil 7 §5.2):
+  ///
+  /// - `id`: Long (num/String tolerado) → `String` (`toString()`, la UI
+  ///   nunca lo inventa).
+  /// - `fecha`: LocalDate («yyyy-MM-dd») → `DateTime` local de medianoche
+  ///   (sentinel 00:00) con **`traeHora: false`** — la tarjeta etiqueta
+  ///   «Fecha» y jamás muestra «00:00 h» (§5.2; no se inventa la hora).
+  /// - `nombreMedico` → `medico` y `especialidad` → `especialidad`
+  ///   (RESUELTOS por el backend — cero contexto turnos/catálogo); null o
+  ///   vacío cae a los mismos defaults del `desdeJson` vigente («Médico» /
+  ///   «Consulta Médica»).
+  /// - `diagnostico` tolerante a null/vacío ((trim) → null — mismo
+  ///   criterio `campoClinico` del parse del mockup).
+  /// - `motivo/tratamiento/instrucciones` quedan NULL SIEMPRE: el resumen
+  ///   NO los trae — los datos clínicos completos se resuelven SOLO con
+  ///   [desdeConsultaDetalleDto] (RF-13): el swap no inventa.
+  /// - `pacienteId`: '' (el DTO NO lo trae; nadie lo lee del listado —
+  ///   paridad con la identidad demo del mock, §5.2).
+  ///
+  /// Falla con `ArgumentError` si falta el núcleo (id o fecha parseable),
+  /// igual criterio que `desdeJson`.
+  static ConsultaClinica desdeConsultaResumenDto(Map<String, Object?> json) {
+    final id = _idDelDto(json['id']);
+    final fecha = _fechaLocalDate(json['fecha']);
+    if (id.isEmpty || fecha == null) {
+      throw ArgumentError(
+        'La consulta RF-12 recibida no trae id (Long) o fecha (LocalDate) '
+        'válida.',
+      );
+    }
+    String? campoClinico(Object? valor) {
+      final texto = valor?.toString().trim();
+      return texto == null || texto.isEmpty ? null : texto;
+    }
+
+    return ConsultaClinica(
+      id: id,
+      pacienteId: '', // §5.2: el DTO no lo trae; nadie lo lee del listado.
+      medico:
+          campoClinico(json['nombreMedico']) ??
+          campoClinico(json['medico']) ??
+          'Médico', // mismo fallback del `desdeJson` vigente.
+      especialidad:
+          campoClinico(json['especialidad']) ?? 'Consulta Médica',
+      fecha: fecha,
+      diagnostico: campoClinico(json['diagnostico']),
+      // El resumen RF-12 NO trae los otros clínicos (vienen del RF-13):
+      // null SIEMPRE — no inventar.
+      traeHora: false,
+    );
+  }
+
+  /// Mapeo del DETALLE clínico completo (RF-13
+  /// `GET /api/consultas/{id}` → `ConsultaDetalleDTO`, plan Móvil 7 §5.2):
+  /// lo mismo que [desdeConsultaResumenDto] (núcleo + `traeHora: false`
+  /// SIEMPRE — la fecha es LocalDate) más los 3 campos clínicos COMPLETOS,
+  /// campo-a-campo:
+  ///
+  /// - `motivoConsulta` → `motivo`; `tratamientoIndicado` → `tratamiento`;
+  ///   `instruccionesSeguimiento` → `instrucciones` (tolerantes a
+  ///   null/vacío, igual que arriba).
+  /// - `medico`: shape NESTED del backend (`MedicoResumen{id, nombre,
+  ///   apellido}`) → «nombre apellido» respetado (un solo espacio; cada
+  ///   parte tolerante a null/vacío); shape PLANO tolerado (String
+  ///   directa); nada → «Médico».
+  /// - `especialidad`: shape nested (`EspecialidadDTO{…, nombre, …}`) →
+  ///   `nombre`; plano tolerado; nada → «Consulta Médica».
+  /// - `otrosDatos`: llega pero se DESCARTA (fuera del mockup — deuda
+  ///   §8.5 del plan).
+  /// - `reservaId`: NO mapea (fuera del modelo).
+  static ConsultaClinica desdeConsultaDetalleDto(Map<String, Object?> json) {
+    final id = _idDelDto(json['id']);
+    final fecha = _fechaLocalDate(json['fecha']);
+    if (id.isEmpty || fecha == null) {
+      throw ArgumentError(
+        'El detalle RF-13 recibido no trae id (Long) o fecha (LocalDate) '
+        'válida.',
+      );
+    }
+    String? campoClinico(Object? valor) {
+      final texto = valor?.toString().trim();
+      return texto == null || texto.isEmpty ? null : texto;
+    }
+
+    // Médico: nested (`{nombre, apellido}`) o plano (String) — tolerante
+    // a faltar cualquier parte sin inventar (§5.2).
+    String? medicoVisible() {
+      final directo = campoClinico(json['medicoNombre']);
+      if (directo != null) return directo;
+      final medicoDto = json['medico'];
+      if (medicoDto is Map<String, Object?>) {
+        // MedicoResumen{id, nombre, apellido} → «nombre apellido»
+        // (un espacio; cada parte tolerante, sin inventar nada).
+        final nombre = campoClinico(medicoDto['nombre']);
+        final apellido = campoClinico(medicoDto['apellido']);
+        return switch ((nombre, apellido)) {
+          (final n?, final a?) => '$n $a',
+          (final n?, null) => n,
+          (null, final a?) => a,
+          (null, null) => null,
+        };
+      }
+      return campoClinico(medicoDto); // shape plano (String) tolerado
+    }
+    // Especialidad: nested (`{nombre}`) o plano.
+    var especialidad = campoClinico(
+      json['especialidad'] is Map<String, Object?>
+          ? (json['especialidad'] as Map<String, Object?>)['nombre']
+          : json['especialidad'],
+    );
+
+    return ConsultaClinica(
+      id: id,
+      pacienteId: '', // §5.2: nadie lo lee (listado ni detalle).
+      medico: medicoVisible() ?? 'Médico',
+      especialidad: especialidad ?? 'Consulta Médica',
+      fecha: fecha,
+      motivo: campoClinico(json['motivoConsulta']),
+      diagnostico: campoClinico(json['diagnostico']),
+      tratamiento: campoClinico(json['tratamientoIndicado']),
+      instrucciones: campoClinico(json['instruccionesSeguimiento']),
+      // otrosDatos (§8.5) y reservaId NO se mapean: fuera del modelo.
+      traeHora: false,
+    );
+  }
+
+  /// Id del DTO tolerante al formato numérico (Long del JSON → String tal cual —
+  /// `.toString()`; el mock mostraba «cons-01», en HTTP es el id numérico
+  /// — la UI jamás lo inventa).
+  static String _idDelDto(Object? valor) => valor?.toString() ?? '';
+
+  /// Fecha `LocalDate` («yyyy-MM-dd») → DateTime local de medianoche
+  /// (sentinel 00:00:00 de la fecha). null si no viene o no parsea.
+  static DateTime? _fechaLocalDate(Object? valor) =>
+      valor == null ? null : DateTime.tryParse(valor.toString());
 }

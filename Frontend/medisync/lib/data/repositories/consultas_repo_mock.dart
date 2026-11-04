@@ -83,4 +83,23 @@ class ConsultasRepoMock implements ConsultasRepo {
     _notificacionLeidaSesion = true;
     return mensajeNotificacionDemo;
   }
+
+  /// Detalle on-demand (RF-13, plan Móvil 7 §2.2 en modo demo): lookup
+  /// por id sobre la MISMA fuente del listado ([_semillas] si el test las
+  /// inyectó; la demo remapeada si no) — INSTANTÁNEO (cero spinner en
+  /// demo; M3 lo testa). `reservaId`/`otrosDatos` no existen en este modo.
+  @override
+  Future<ConsultaClinica> detalleConsulta(String consultaId) async {
+    final semillas = _semillas ?? consultasDemo(ahora: () => _ahora());
+    final encontradas = semillas.where(
+      (consulta) => consulta.id == consultaId,
+    );
+    if (encontradas.isEmpty) {
+      throw ArgumentError(
+        'El modo demo no conoce la consulta "$consultaId" (no está en su '
+        'fuente; RF-13).',
+      );
+    }
+    return Future.value(encontradas.first);
+  }
 }

@@ -18,4 +18,14 @@ abstract interface class ConsultasRepo {
   /// sesión; `null` cuando no queda nada sin leer (mockup:
   /// `marcarNotificacionLeida`).
   Future<String?> marcarNotificacionLeida(String pacienteId);
+
+  /// Detalle clínico completo de una consulta (RF-13
+  /// `GET /api/consultas/{id}`, plan Móvil 7 §2.2): trae el motivo, el
+  /// tratamiento indicado y las instrucciones de seguimiento que el
+  /// resumen RF-12 NO trae. El modelo sale con `traeHora: false` (la
+  /// fecha del contrato es LocalDate) y el resto de los datos ya
+  /// resueltos por el backend (médico/especialidad — cero contexto). No
+  /// encontrada → `ArgumentError` (inexistente o ajena). Instantáneo en
+  /// el modo demo (lookup en su fuente) y lectura real en HTTP.
+  Future<ConsultaClinica> detalleConsulta(String consultaId);
 }

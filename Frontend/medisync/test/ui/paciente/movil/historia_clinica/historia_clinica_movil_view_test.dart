@@ -90,6 +90,10 @@ class _HistoriaFalsa implements ConsultasRepo {
     mensajePendiente = null; // una sola vez
     return mensaje;
   }
+
+  @override
+  Future<ConsultaClinica> detalleConsulta(String consultaId) =>
+      throw UnimplementedError('todos estos tests no hacen lookup de detalle');
 }
 
 /// Repo falso que puede romper a voluntad: fuerza el estado
@@ -123,6 +127,10 @@ class _HistoriaControlada implements ConsultasRepo {
     }
     return Future.value(null);
   }
+
+  @override
+  Future<ConsultaClinica> detalleConsulta(String consultaId) =>
+      throw UnimplementedError('todos estos tests no hacen lookup de detalle');
 }
 
 ConsultaClinica consulta(
