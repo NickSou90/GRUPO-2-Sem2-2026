@@ -114,6 +114,9 @@ class _HistorialReservasSeccionState extends State<HistorialReservasSeccion> {
   void initState() {
     super.initState();
     _loader.addListener(_alCambiarLoader);
+    // Re-hidrata en cada visita a la tab (TODO plan móvil 6 §8.1): caché de
+    // contexto (catálogo/turnos) por sesión en el shell si el tráfico real
+    // lo justifica.
     _loader.cargar();
   }
 

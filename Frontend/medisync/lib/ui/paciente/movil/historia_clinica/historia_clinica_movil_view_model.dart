@@ -25,7 +25,9 @@ class HistoriaClinicaMovilViewModel extends ChangeNotifier {
   HistoriaClinicaMovilViewModel({
     ConsultasRepo? repositorio,
     this._pacienteId = pacienteDemoId,
-  }) : _repositorio = repositorio ?? ConsultasRepoMock();
+  }) : _repositorio =
+       repositorio ??
+       ConsultasRepoMock(); // TODO(RF-12): swap HTTP → GET /api/historia-clinica/mia (ConsultaResumenDTO trae nombres+diagnóstico del backend; detalle RF-13 por /api/consultas/{id} — planes/plan-movil-6-rf10-historial-en-tab-historia.md §8.2)
 
   final ConsultasRepo _repositorio;
   final String _pacienteId;
