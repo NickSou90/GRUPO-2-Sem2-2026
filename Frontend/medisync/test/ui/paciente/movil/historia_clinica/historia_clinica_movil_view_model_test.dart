@@ -56,6 +56,10 @@ class _RepoFalso implements ConsultasRepo {
   /// (se setea por campo, cada test arma SU caso).
   Map<String, ApiError> detalleError = {};
 
+  /// Si el id está acá, `detalleConsulta` lanza `ArgumentError` directo
+  /// (shape parcial que no mapea — camino del mini-banner amable).
+  Set<String> detalleRoto = {};
+
   Completer<ConsultaClinica>? pendiente;
 
   int llamadasDetalle = 0;
@@ -74,6 +78,13 @@ class _RepoFalso implements ConsultasRepo {
     idsPedidos.add(consultaId);
     final error = detalleError[consultaId];
     if (error != null) throw error;
+    if (detalleRoto.contains(consultaId)) {
+      // El mapper estático del modelo es quien lanza; el fake lo replica.
+      throw ArgumentError(
+        'El detalle RF-13 recibido no trae id (Long) o fecha (LocalDate) '
+        'válida.',
+      );
+    }
     final futuro = pendiente;
     if (futuro != null) return futuro.future;
     return detalle(consultaId);
@@ -266,6 +277,47 @@ void main() {
       expect(enriquecida.tieneDetallesClinicos, isTrue);
       expect(enriquecida.traeHora, isTrue); // seeds con hora real
       expect(vm.errorDetalle(idSemilla), isNull);
+    });
+  });
+
+  group('detalle-on-demand · ArgumentError (shape parcial, revisión M1)',
+      () {
+    test('detalle que no mapea → MENSAJE AMABLE FIJO aislado por tarjeta '
+        '(sin texto técnico), global/lista intactos y sin fantasma',
+        () async {
+      final repo = _RepoFalso(consultasBase: [consulta('cons-01')]);
+      final vm = await _vmListo(repo);
+      repo.detalleRoto.add('cons-01');
+
+      await vm.cargarDetalles('cons-01');
+
+      // Mensaje humanizado FIJO (nunca el `detail` técnico del
+      // ArgumentError) — aislado por tarjeta.
+      expect(
+        vm.errorDetalle('cons-01'),
+        'El detalle de esta consulta no llegó bien.',
+      );
+      expect(vm.error, isNull); // banner global intacto
+      expect(vm.consultas, hasLength(1)); // lista intacta
+      expect(vm.consulta('cons-01'), isNull); // sin enriquecido fantasma
+      expect(vm.cargandoDetalle('cons-01'), isFalse); // finally corrió
+      expect(repo.llamadasDetalle, 1);
+    });
+
+    test('el amable es POR tarjeta: la otra queda a cero', () async {
+      final repo = _RepoFalso(
+        consultasBase: [consulta('cons-01'), consulta('cons-02')],
+      );
+      final vm = await _vmListo(repo);
+      repo.detalleRoto.add('cons-02');
+
+      await vm.cargarDetalles('cons-02');
+
+      expect(
+        vm.errorDetalle('cons-02'),
+        'El detalle de esta consulta no llegó bien.',
+      );
+      expect(vm.errorDetalle('cons-01'), isNull);
     });
   });
 }

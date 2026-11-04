@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
+import '../data/repositories/consultas_repo.dart';
+import '../data/repositories/crear_consultas_repo.dart';
 import '../data/repositories/crear_reserva_repo.dart';
 import '../data/repositories/datos_demo_paciente.dart';
 import '../data/repositories/reserva_repo.dart';
@@ -245,6 +247,11 @@ String? guardPortalPaciente({
 ShellRoute crearRutasPaciente(
   NovedadesViewModel novedades, {
   ReservaRepo? repositorioReservas,
+  // Seam de inyección de la UNICA instancia de consultas del shell (mismo
+  // patrón de [repositorioReservas]): el app real NO lo pasa (la fábrica
+  // de abajo compone); los tests de routing inyectan su repo explícito
+  // (el demo nunca es implícito — plan Móvil 7 §4.2/§6 M3).
+  ConsultasRepo? repositorioConsultas,
   // §2.5 (M3): sesión del app; si viene (app real móvil) activa el guard
   // del portal: sin sesión → login móvil, otro perfil → portal público.
   // `null` (tests/demo) → nunca redirige, modo demo como siempre. La WEB
@@ -265,6 +272,16 @@ ShellRoute crearRutasPaciente(
   // su repo por constructor).
   final ReservaRepo reservas =
       repositorioReservas ?? crearReservaRepo(sesion: sesion);
+  // ÚNICA instancia del repo de CONSULTAS (Historia Clínica) del shell
+  // (plan Móvil 7 §2.4/B1): la fábrica `crearConsultasRepo` con la MISMA
+  // semántica de reservas — HTTP por default, `MEDISYNC_DEMO=true` el
+  // mock demo — y la sesión alimenta al `TokenProviderSesion` del
+  // `ApiClient`. La tab «Historia» la recibe por builder (la vista jamás
+  // compone su fuente); comparto instancia aunque hoy solo consuma una
+  // pantalla, por simetría de la casa con `reservas`. El seam
+  // [repositorioConsultas] (tests) gana a la fábrica, como `reservas`.
+  final ConsultasRepo consultasHistoria = repositorioConsultas ??
+      crearConsultasRepo(sesion: sesion);
   // RN-08 (plan §4, tarea 9): el paciente de la sesión real alimenta los
   // VMs móviles; sin sesión (demo/tests) cae al `pacienteDemoId` de cada
   // VM. En modo HTTP el backend IGNORA `pacienteId` (el GET /api/reservas
@@ -337,6 +354,11 @@ ShellRoute crearRutasPaciente(
             SeccionPaciente.historiaClinica
                 when esClienteMovil =>
               HistoriaClinicaMovilView(
+                // Consultas RF-12/13/35: la ÚNICA instancia del shell
+                // (consultasHistoria, plan Móvil 7 §2.4/B1 — la vista no
+                // compone nada; sin sesión el guard de `ApiClient` corta
+                // con `ErrorSesion` ANTES de la red, como en reservas).
+                repositorio: consultasHistoria,
                 repositorioReservas: reservas,
                 pacienteId: pacienteIdDelShell(),
               ),

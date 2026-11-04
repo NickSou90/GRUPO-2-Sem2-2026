@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 
 import '../../../../data/repositories/consultas_repo.dart';
-import '../../../../data/repositories/consultas_repo_mock.dart';
 import '../../../../data/repositories/crear_reserva_repo.dart';
 import '../../../../data/repositories/datos_demo_paciente.dart';
 import '../../../../data/repositories/reserva_repo.dart';
@@ -26,13 +25,17 @@ import 'historial_reservas_seccion.dart';
 /// por tile + `onExpandir` del VM), con «Fecha»/«Fecha y Hora» según
 /// `traeHora` (§5.2).
 ///
-/// Datos: repositorio por constructor con mock default (punto único de
-/// swap §5 del plan móvil 3) para las consultas; [repositorioReservas] es
-/// el repo compartido del shell (`reservas` de `rutas_roles`) que pasa a
-/// su vez a la sección RF-10 (§4.2) — null → fábrica `crearReservaRepo()`
-/// como el resto de la casa (fase post-swap del plan 5/6: la vista NUNCA
-/// instancia el mock). [pacienteId] alimenta al mock (RN-08): null →
-/// `pacienteDemoId`, la misma convención del VM de consultas.
+/// Datos: la VISTA NUNCA instancia fuentes (§2.4 del plan Móvil 7 — B1):
+/// [repositorio] recibe la ÚNICA instancia de consultas del shell
+/// (`consultasHistoria` de `rutas_roles`, nacida de la fábrica
+/// `crearConsultasRepo`); null ⇒ el default por DEFECTO el VM
+/// (`?? crearConsultasRepo()`, idéntico patrón portal/hoja desde el plan
+/// 5/6). [repositorioReservas] es el repo compartido del shell (`reservas`)
+/// que pasa a su vez a la sección RF-10 — null → fábrica `crearReservaRepo()`
+/// como el resto de la casa. [pacienteId] alimenta al mock (RN-08): null →
+/// `pacienteDemoId`, la misma convención del VM de consultas. En producción
+/// el mock SOLO existe con `MEDISYNC_DEMO=true` (decisión de fábrica) —
+/// jamás montado por default acá.
 class HistoriaClinicaMovilView extends StatefulWidget {
   const HistoriaClinicaMovilView({
     super.key,
@@ -41,8 +44,9 @@ class HistoriaClinicaMovilView extends StatefulWidget {
     this.pacienteId,
   });
 
-  /// Fuente de consultas del paciente (RF-12); null → mock demo (§5 del
-  /// plan móvil 3 — punto único de swap, INTACTO).
+  /// Fuente de consultas del paciente (RF-12/13/35, plan Móvil 7 §2.4/B1):
+  /// la instancia del shell (`consultasHistoria`). null → el default del
+  /// VM (`?? crearConsultasRepo()` toma el mando — HTTP por default).
   final ConsultasRepo? repositorio;
 
   /// Fuente de reservas del paciente (RF-10, plan Móvil 6 §2.4): la ÚNICA
@@ -75,9 +79,11 @@ class _HistoriaClinicaMovilViewState extends State<HistoriaClinicaMovilView> {
   void initState() {
     super.initState();
     _modelo = HistoriaClinicaMovilViewModel(
-      // ÚNICO punto de swap (§5): la fase de conexión cambia el mock por el
-      // repo HTTP sin tocar esta vista.
-      repositorio: widget.repositorio ?? ConsultasRepoMock(),
+      // Sin fallback mock acá (B1 — revisión plan Móvil 7): la vista pasa
+      // el repo tal cual; con null toma el mando el DEFAULT del VM
+      // (`?? crearConsultasRepo()` — idéntico patrón portal/hoja del plan
+      // 5/6). El mock solo es la fábrica con `MEDISYNC_DEMO=true`.
+      repositorio: widget.repositorio,
     );
     _modelo.addListener(_refrescar);
     _modelo.cargar();

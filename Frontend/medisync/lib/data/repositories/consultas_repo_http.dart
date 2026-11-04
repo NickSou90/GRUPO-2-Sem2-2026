@@ -37,7 +37,11 @@ class ConsultasRepoHttp implements ConsultasRepo {
 
   /// Bandera de la alerta «nueva consulta» (§5.3): a nivel de INSTANCIA
   /// (paridad con el modo demo del mock: una vez POR MONTADO de la
-  /// pantalla — sin persistencia, deuda §8.3).
+  /// pantalla — sin persistencia, deuda §8.3). Solo se marca cuando se
+  /// ENTREGÓ un mensaje (revisión M2): un drenaje vacío deja la pregunta
+  /// pendiente — una segunda lectura puede encontrar avisos nuevos
+  /// registrados entre medio (paridad con el mock, que NO entrega mensaje
+  /// si no se sabe de avisos).
   bool _notificacionEntregada = false;
 
   @override
@@ -80,13 +84,17 @@ class ConsultasRepoHttp implements ConsultasRepo {
     // Bandera de instancia (semántica del mock: una vez por montado): la
     // 2ª llamada NO vuelve a tocar el repo — responde null sin consulta.
     // Si la 1ª FALLA (ApiError) el throw escapa ANTES de la asignación:
-    // la bandera NO se marca — el reintento de la UI re-consulta de vivo.
+    // la bandera NO se marca — el reintento de la UI re-consulta al vivo.
+    // Y (revisión M2) SOLO se marca cuando se entregó un MENSAJE: con el
+    // drenaje VACÍO la pregunta queda abierta (la próxima lectura puede
+    // traer avisos nuevos registrados entre medio — paridad del mock).
     if (_notificacionEntregada) return Future.value(null);
     final paginas = await _todasLasPaginas('/api/notificaciones');
-    _notificacionEntregada = true; // el drenaje llegó SIN error
-    if (paginas.isEmpty) return null;
-    final mensaje = paginas.first['mensaje'];
-    return mensaje?.toString();
+    final mensaje = paginas.isEmpty ? null : paginas.first['mensaje'];
+    final texto = mensaje?.toString();
+    final entregable = texto == null || texto.trim().isEmpty ? null : texto;
+    if (entregable != null) _notificacionEntregada = true;
+    return entregable;
   }
 
   // ---------------------------------------------------------------------------

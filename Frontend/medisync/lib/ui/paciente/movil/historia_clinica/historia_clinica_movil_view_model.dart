@@ -126,8 +126,12 @@ class HistoriaClinicaMovilViewModel extends ChangeNotifier {
   ///   mini-banner parte del estado limpio); el éxito también confirma
   ///   el error (defensa).
   /// - `on ApiError catch` ⇒ [errorDetalle](id) = `mensajeDeBackend` tal
-  ///   cual — AISLADO por tarjeta: jamás reenvoler, jamás tocar el
+  ///   cual — AISLADO por tarjeta: jamás reenvolver, jamás tocar el
   ///   [error] global ni la lista de arriba (§5.4).
+  /// - `on ArgumentError catch` (shape parcial del detalle RF-13 que ni
+  ///   siquiera mapea — revisión M1 del plan Móvil 7): mismo aislamiento
+  ///   con el MENSAJE HUMANIZADO FIJO «El detalle de esta consulta no
+  ///   llegó bien.» — jamás crasheo ni texto técnico en el tile.
   /// - [cargandoDetalle] baja SIEMPRE (`finally`), con notify de la casa
   ///   (guard `_disposed`).
   Future<void> cargarDetalles(String id) async {
@@ -139,6 +143,11 @@ class HistoriaClinicaMovilViewModel extends ChangeNotifier {
       final detalle = await _repositorio.detalleConsulta(id);
       _detalles[id] = detalle;
       _erroresDetalle.remove(id);
+    } on ArgumentError catch (_) {
+      // Shape parcial del detalle RF-13 (no mapea — revisión M1 del plan
+      // 7): mensaje amable FIJO por tarjeta (jamás crasheo ni texto
+      // técnico en el tile, jamás reenvolver) — el aislamiento igual.
+      _erroresDetalle[id] = 'El detalle de esta consulta no llegó bien.';
     } on ApiError catch (errorDeApi) {
       _erroresDetalle[id] = errorDeApi.mensajeDeBackend;
     } finally {

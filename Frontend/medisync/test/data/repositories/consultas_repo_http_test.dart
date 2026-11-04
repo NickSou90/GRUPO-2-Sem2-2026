@@ -8,7 +8,7 @@
 // SIN `pacienteId`), drenaje multi-página + guard de página vacía, mapeo
 // al modelo de M1 (`traeHora false`), detalle (path exacto + mapeo +
 // 404 tal cual), notificaciones (drenaje, mensaje del más reciente, vacío
-// ⇒ null, bandera de INSTANCIA: 2ª llamada sin HTTP; fallo ⇒ no marca
+// ⇒ null (quedá reconsultable), bandera SOLO al entregar mensaje; fallo ⇒ no marca
 // y el siguiente re-consulta) y 401/5xx/timeout de la tabla de errores.
 import 'dart:async';
 import 'dart:convert';
@@ -141,11 +141,11 @@ void main() {
       'drenaje multi-página repite `pagina/tamano` en cada ciclo y junta '
       'el contenido EN ORDEN DE LLEGADA (el backend manda desc — sin re-sort)',
       () async {
-        final paginasVistas = <String>[];
+        final queriesVistas = <Map<String, String>>[];
         final repo = repoCon(
           MockClient((p) async {
-            paginasVistas.add(p.url.queryParameters['pagina'] ?? '');
-            final numero = paginasVistas.length - 1;
+            queriesVistas.add(p.url.queryParameters);
+            final numero = queriesVistas.length - 1;
             if (numero == 0) {
               return respuesta(
                 200,
@@ -161,7 +161,12 @@ void main() {
 
         final consultas = await repo.obtenerConsultasPaciente('pac-01');
 
-        expect(paginasVistas, ['0', '1']);
+        // NIT-2 (revisión): la query COMPLETA va en CADA repetición del
+        // ciclo — página 0 Y página 1 con `tamano=100` (y nada más).
+        expect(queriesVistas, [
+          {'pagina': '0', 'tamano': '100'},
+          {'pagina': '1', 'tamano': '100'},
+        ]);
         // El orden ENTREGADO se respeta (3, 1, 2 — no re-ordenado).
         expect(consultas.map((c) => c.id), ['3', '1', '2']);
       },
@@ -333,11 +338,11 @@ void main() {
       'drena multi-página y devuelve el `mensaje` de la MÁS RECIENTE (el '
       'primero de la 1ª página — el backend ya manda desc)',
       () async {
-        final paginasVistas = <String>[];
+        final queriesVistas = <Map<String, String>>[];
         final repo = repoCon(
           MockClient((p) async {
-            paginasVistas.add(p.url.queryParameters['pagina'] ?? '');
-            if (paginasVistas.length == 1) {
+            queriesVistas.add(p.url.queryParameters);
+            if (queriesVistas.length == 1) {
               return respuesta(
                 200,
                 pagina([
@@ -355,24 +360,49 @@ void main() {
 
         final mensaje = await repo.marcarNotificacionLeida('pac-01');
 
-        expect(paginasVistas, ['0', '1']); // tamano=100 en cada repetición
+        // NIT-2: query completa por página (tamano=100 en la 1ª Y 2ª).
+        expect(queriesVistas, [
+          {'pagina': '0', 'tamano': '100'},
+          {'pagina': '1', 'tamano': '100'},
+        ]);
         expect(mensaje, 'Nueva consulta registrada — la recién.');
       },
     );
 
-    test('sin notificaciones → null (y la instancia queda igual consumida)',
-        () async {
-      var llamadas = 0;
-      final repo = repoCon(
-        MockClient((p) async {
-          llamadas++;
-          return respuesta(200, pagina(<Map<String, Object?>>[]));
-        }),
-      );
+    test(
+      'sin notificaciones → null y la instancia QUEDA RECONSULTABLE (M2: '
+      'la bandera solo se marca al ENTREGAR mensaje — avisos nuevos '
+      'registrados entre medio SI se entregan)',
+      () async {
+        var llamadas = 0;
+        var llegoAviso = false;
+        final repo = repoCon(
+          MockClient((p) async {
+            llamadas++;
+            if (!llegoAviso) {
+              return respuesta(200, pagina(<Map<String, Object?>>[]));
+            }
+            return respuesta(
+              200,
+              pagina([notificacionJson(9, 'Aviso registrado después.')]),
+            );
+          }),
+        );
 
-      expect(await repo.marcarNotificacionLeida('pac-01'), isNull);
-      expect(llamadas, 1);
-    });
+        // 1ª lectura con el drenaje vacío: null SIN marcar bandera.
+        expect(await repo.marcarNotificacionLeida('pac-01'), isNull);
+        expect(llamadas, 1);
+
+        // La 2ª SÍ re-consulta (la bandera no marcó) — y si el backend
+        // ahora trae un aviso nuevo, se entrega de vivo.
+        llegoAviso = true;
+        expect(
+          await repo.marcarNotificacionLeida('pac-01'),
+          'Aviso registrado después.',
+        );
+        expect(llamadas, 2);
+      },
+    );
 
     test(
       'bandera de INSTANCIA (§5.3, paridad con el mock): la 2ª llamada NO '
@@ -399,24 +429,6 @@ void main() {
         expect(await repo.marcarNotificacionLeida('pac-01'), isNull);
         expect(await repo.marcarNotificacionLeida('pac-01'), isNull);
         expect(llamadas, 1, reason: 'la bandera evita re-consultar');
-      },
-    );
-
-    test(
-      'aún con la lista VACÍA la bandera queda marcada (éxito, §5.3): las '
-      'siguientes tampoco tocan HTTP',
-      () async {
-        var llamadas = 0;
-        final repo = repoCon(
-          MockClient((p) async {
-            llamadas++;
-            return respuesta(200, pagina(<Map<String, Object?>>[]));
-          }),
-        );
-
-        expect(await repo.marcarNotificacionLeida('pac-01'), isNull);
-        expect(await repo.marcarNotificacionLeida('pac-01'), isNull);
-        expect(llamadas, 1);
       },
     );
 

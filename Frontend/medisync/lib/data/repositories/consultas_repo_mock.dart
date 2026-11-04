@@ -8,15 +8,18 @@ import 'datos_demo_consultas.dart';
 /// inyectable (los tests fijan el reloj), ordenadas de la más reciente a
 /// la más antigua.
 ///
-/// No conoce servicios HTTP: en la fase de conexión se sustituye por el
-/// repo HTTP en el único punto de swap (la vista monta
-/// `HistoriaClinicaMovilView(repositorio: null)` → el VM cae a este mock).
-/// Constructor acepta [semillas] para que los tests inyecten consultas
-/// propias (campos clínicos null/parciales, otros pacientes). La bandera
-/// de la notificación vive a nivel de SESIÓN (estática de la clase): la
-/// alerta de "nueva consulta" aparece UNA sola vez por sesión, aunque la
-/// vista se remonte o se alterne entre tabs; persistirla en sesión real
-/// es parte del HTTP de la fase de conexión.
+/// ⚠ DESDE EL PLAN MÓVIL 7 (§2.4 — revisión B1) el mock ya NO se usa como
+/// default de la vista: la ÚNICA composición del `ConsultasRepo` en el app
+/// es la fábrica `crearConsultasRepo` (HTTP por default; `MEDISYNC_DEMO=true`
+/// mantiene este mock) y los tests inyectan su fuente por constructor. La
+/// vista/VM jamás lo montan por default en producción («repositorio» null
+/// → default del VM = fábrica). No conoce servicios HTTP; constructor
+/// acepta [semillas] para que los tests inyecten consultas propias (campos
+/// clínicos null/parciales, otros pacientes). La bandera de la notificación
+/// vive a nivel de SESIÓN (estática de la clase): la alerta de "nueva
+/// consulta" aparece UNA sola vez por sesión, aunque la vista se remonte
+/// o se alterne entre tabs; persistirla en sesión real es parte del HTTP de
+/// la fase de conexión.
 class ConsultasRepoMock implements ConsultasRepo {
   ConsultasRepoMock({
     DateTime Function()? ahora,
