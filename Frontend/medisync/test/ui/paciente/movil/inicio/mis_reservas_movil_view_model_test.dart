@@ -2,7 +2,8 @@
 // portal sin filtros (cero HTTP), consulta única con los parámetros
 // pedidos, duplicado reconsulta, error F5 (banner + lista previa intacta),
 // limpiar sin consulta, reintento con filtros vigentes, segmentación
-// exacta a F4 y opciones del dropdown por contexto del catálogo.
+// exacta a F4, opciones del dropdown por contexto del catálogo, guard de
+// ÉPOCA contra consultas en vuelo y record vacío ⇒ `filtros` null (H3).
 import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -329,6 +330,169 @@ void main() {
       await sut.limpiarFiltros();
 
       expect(repo.llamadas, 1); // NINGUNA consulta extra
+      expect(sut.filtros, isNull);
+      expect(sut.hayFiltrosActivos, isFalse);
+      expect(ids(sut.pasadas), [10, 8]); // semilla desc devuelta
+      expect(sut.cargando, isFalse);
+      expect(sut.error, isNull);
+    });
+  });
+
+  group('guard de ÉPOCA (H1): consultas en vuelo huérfanas se descartan', () {
+    test(
+      'dos aplicarFiltros consecutivos: la respuesta LENTA de la primera '
+      'llega después ⇒ el estado final es el de la SEGUNDA consulta',
+      () async {
+        final lenta1 = Completer<List<Reserva>>();
+        final rapida2 = Completer<List<Reserva>>();
+        // La consulta 1 captura `pendiente` al ser invocada; reasignarlo
+        // ANTES de la segunda llamada le entrega SU completer exclusivo.
+        final repo = _RepoFalso(pendiente: lenta1);
+        final sut = _vm(repo, catalogo: catalogoDemo);
+        final filtros1 = filtros(especialidadId: especialidadDemo);
+        final filtros2 = filtros(especialidadId: 9);
+
+        final consulta1 = sut.aplicarFiltros(filtros1);
+        expect(sut.cargando, isTrue, reason: 'la primera está en vuelo');
+
+        repo.pendiente = rapida2;
+        final consulta2 = sut.aplicarFiltros(filtros2);
+        expect(sut.cargando, isTrue, reason: 'la segunda también');
+
+        // La SEGUNDA resuelve primero con SU resultado.
+        final resultado2 = [
+          reserva(5, pasadaLejana, EstadoReserva.CANCELADO),
+          reserva(9, fechaFutura, EstadoReserva.CANCELADO),
+        ];
+        rapida2.complete(resultado2);
+        await consulta2;
+        expect(ids(sut.pasadas), [5, 9]);
+        expect(sut.filtros, filtros2);
+        expect(repo.ultimosFiltros, filtros2);
+        expect(sut.cargando, isFalse);
+
+        // La PRIMERA (epoch abandonada) resuelve TARDE con otro resultado:
+        // hay que descartarla ENTERA — sin resultado, sin estado fantasma.
+        final resultadoTardio1 = [
+          reserva(8, pasadaLejana, EstadoReserva.EMITIDO),
+          reserva(10, pasadaCercana, EstadoReserva.RESERVADO),
+          reserva(6, pasadaMedia, EstadoReserva.RESERVADO),
+        ];
+        lenta1.complete(resultadoTardio1);
+        await consulta1;
+
+        expect(ids(sut.pasadas), [5, 9], reason: 'gana la SEGUNDA consulta');
+        expect(sut.filtros, filtros2);
+        expect(sut.hayFiltrosActivos, isTrue);
+        expect(repo.ultimosFiltros, filtros2); // la última fue la 2ª
+        expect(sut.cargando, isFalse, reason: 'ningún spinner fantasma');
+        expect(sut.error, isNull);
+      },
+    );
+
+    test(
+      'limpiarFiltros DURANTE la consulta en vuelo: al resolver la '
+      'respuesta NO pisa la semilla',
+      () async {
+        final lenta = Completer<List<Reserva>>();
+        final repo = _RepoFalso(pendiente: lenta);
+        final semilla = [
+          VistaReserva(reserva(10, pasadaCercana, EstadoReserva.CANCELADO)),
+          VistaReserva(reserva(8, pasadaLejana, EstadoReserva.EMITIDO)),
+        ];
+        final sut = _vm(repo, semilla: semilla);
+
+        final consulta = sut.aplicarFiltros(
+          filtros(especialidadId: especialidadDemo),
+        );
+        expect(sut.cargando, isTrue);
+
+        await sut.limpiarFiltros();
+        expect(sut.filtros, isNull);
+        expect(sut.hayFiltrosActivos, isFalse);
+        expect(sut.cargando, isFalse);
+        expect(ids(sut.pasadas), [10, 8]); // semilla restaurada YA
+
+        // La consulta huérfana resuelve TARDE con otro resultado: no debe
+        // pisar la semilla ni activar estados (cargando desde finally).
+        lenta.complete([reserva(6, pasadaMedia, EstadoReserva.RESERVADO)]);
+        await consulta;
+
+        expect(ids(sut.pasadas), [10, 8], reason: 'semilla intacta');
+        expect(sut.filtros, isNull);
+        expect(sut.hayFiltrosActivos, isFalse);
+        expect(sut.cargando, isFalse);
+        expect(sut.error, isNull);
+      },
+    );
+
+    test(
+      'limpiarFiltros DURANTE consulta que FALLA en vuelo: ni banner '
+      '(error hueco de una query abandonada)',
+      () async {
+        final lenta = Completer<List<Reserva>>();
+        final repo = _RepoFalso(pendiente: lenta);
+        final sut = _vm(repo);
+
+        final consulta = sut.aplicarFiltros(
+          filtros(orden: OrdenHistorial.descendente),
+        );
+        expect(sut.cargando, isTrue);
+
+        await sut.limpiarFiltros();
+
+        // La huérfana FALLA tarde (RNF-09): con la guard NO se asimila —
+        // sin banner sobre un estado limpio que ya no le corresponde.
+        lenta.completeError(const ErrorServidor());
+        await consulta;
+
+        expect(sut.error, isNull);
+        expect(sut.filtros, isNull);
+        expect(sut.cargando, isFalse);
+        expect(sut.hayFiltrosActivos, isFalse);
+      },
+    );
+  });
+
+  group('record vacío ⇒ sin filtros (invariante §5.3: null ⇒ semilla)', () {
+    test('aplicar record sin campos: filtros null, semilla, cero HTTP',
+        () async {
+      final semilla = [
+        VistaReserva(reserva(10, pasadaCercana, EstadoReserva.CANCELADO)),
+        VistaReserva(reserva(8, pasadaLejana, EstadoReserva.EMITIDO)),
+      ];
+      final repo = _RepoFalso(resultado: historialCompleto);
+      final sut = _vm(repo, semilla: semilla, catalogo: catalogoDemo);
+
+      await sut.aplicarFiltros(filtros());
+
+      expect(repo.llamadas, 0); // sin activos: NINGUNA consulta
+      // Invariante §5.3: el getter expone `null`, NO un record vacío.
+      expect(sut.filtros, isNull);
+      expect(sut.hayFiltrosActivos, isFalse);
+      expect(ids(sut.pasadas), [10, 8]); // semilla desc
+      expect(sut.cargando, isFalse);
+      expect(sut.error, isNull);
+    });
+
+    test('tras filtros activos, aplicar record vacío vuelve a null+semilla',
+        () async {
+      final semilla = [
+        VistaReserva(reserva(8, pasadaLejana, EstadoReserva.EMITIDO)),
+        VistaReserva(reserva(10, pasadaCercana, EstadoReserva.CANCELADO)),
+      ];
+      final repo = _RepoFalso(resultado: historialCompleto);
+      final sut = _vm(repo, semilla: semilla, catalogo: catalogoDemo);
+
+      await sut.aplicarFiltros(filtros(especialidadId: especialidadDemo));
+      expect(repo.llamadas, 1);
+      expect(ids(sut.pasadas), isNot(ids(semilla)));
+
+      // Record «vacío» (todo null): el usuario apagó cada campo de a uno.
+      await sut.aplicarFiltros(filtros());
+
+      expect(repo.llamadas, 1); // como limpiar: SIN consulta extra
+      // Invariante §5.3: null — el record vacío NO queda filtrado vigente.
       expect(sut.filtros, isNull);
       expect(sut.hayFiltrosActivos, isFalse);
       expect(ids(sut.pasadas), [10, 8]); // semilla desc devuelta

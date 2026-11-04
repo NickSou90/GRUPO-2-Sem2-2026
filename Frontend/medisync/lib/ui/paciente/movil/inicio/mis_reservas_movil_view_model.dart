@@ -28,6 +28,13 @@ import '../presentacion_reserva.dart';
 ///   reempaquetar); la lista previa NO se descarta al fallar y [cargando]
 ///   vuelve a false en `finally` — banner encima del contenido con
 ///   [reintentar].
+/// - Guard de ÉPOCA contra consultas en vuelo: cada `_consultar` captura
+///   un token de época ANTES del `await`; al resolver (dato o `ApiError`),
+///   el resultado se aplica SOLO si el token sigue vigente — un
+///   [aplicarFiltros]/[limpiarFiltros]/[reintentar] posterior incrementa el
+///   token, y la respuesta vieja se descarta SIN notificar estados
+///   fantasma (ni resultado ni banner de una query que el usuario ya
+///   abandonó).
 class MisReservasMovilViewModel extends ChangeNotifier {
   // El `ignore` apaga `prefer_initializing_formals` A PROPÓSITO: los
   // parámetros llegan con los nombres PÚBLICOS de la firma congelada
@@ -74,6 +81,11 @@ class MisReservasMovilViewModel extends ChangeNotifier {
   String? _error;
   bool _disposed = false;
 
+  /// Guard de época (H1): monotónico; cada consulta NUEVA incrementa el
+  /// token. Una consulta con token distinto al vigente, al resolver, se
+  /// descarta entera (sin resultado, sin error, sin spinner ni notificar).
+  int _epoca = 0;
+
   /// Filtros vigentes (null = sin filtros ⇒ semilla, cero HTTP).
   FiltroHistorialReservas? get filtros => _filtros;
 
@@ -106,20 +118,32 @@ class MisReservasMovilViewModel extends ChangeNotifier {
   }
 
   /// Setea los filtros y consulta el repo con ESOS parámetros (ÚNICO
-  /// camino HTTP). Con un record sin ningún campo seteado el activo es
-  /// «sin filtros» (§5.2): cae a la semilla SIN consulta, como limpiar.
+  /// camino HTTP). Con un record sin ningún campo activo (§5.2) cae a la
+  /// semilla SIN consulta, «como limpiar»: `_filtros = null` (NO un record
+  /// vacío — invariante §5.3 «null ⇒ sin filtros») y el token de época se
+  /// incrementa para descartar consultas en vuelo (guard H1).
   Future<void> aplicarFiltros(FiltroHistorialReservas nuevos) async {
-    _filtros = nuevos;
-    if (!hayFiltrosActivos) {
+    if (!filtroHistorialActivo(nuevos)) {
+      // Record vacío: sin filtros — el getter expone `null`, no un record
+      // con campos null de todos modos (mismo estado que limpiarFiltros).
+      _filtros = null;
+      _epoca++; // cualquier consulta en vuelo queda huérfana (guard H1)
       _restaurarSemilla();
       return;
     }
-    await _consultar(nuevos);
+    _filtros = nuevos;
+    // Token capturado ANTES del `await`: si llega otro
+    // aplicarFiltros/limpiarFiltros/reintentar, éste será el vigente.
+    final epoca = ++_epoca;
+    await _consultar(nuevos, epoca);
   }
 
   /// Vuelve a la semilla SIN consulta (criterio §7.1): «Limpiar filtros»
-  /// restaura el historial completo que el portal ya tenía.
+  /// restaura el historial completo que el portal ya tenía. Incrementa el
+  /// token de época: las consultas en vuelo quedan huérfanas y su
+  /// respuesta (o error) NO pisa la semilla ni el estado limpio (guard H1).
   Future<void> limpiarFiltros() async {
+    _epoca++;
     _filtros = null;
     _restaurarSemilla();
   }
@@ -129,14 +153,21 @@ class MisReservasMovilViewModel extends ChangeNotifier {
   /// semilla local, que jamás falló) — cero HTTP.
   Future<void> reintentar() async {
     if (!hayFiltrosActivos) return;
-    await _consultar(_filtros!);
+    final epoca = ++_epoca;
+    await _consultar(_filtros!, epoca);
   }
 
   /// Consulta del repo con filtros (F5): `cargando` arriba, banner limpio
   /// y — si falla — la lista previa queda INTACTA; `cargando=false` corre
   /// SIEMPRE (`finally`). El `ApiError` se asimila SOLO para el banner:
-  /// el mensaje viaja `mensajeDeBackend` tal cual (RNF-09).
-  Future<void> _consultar(FiltroHistorialReservas filtros) async {
+  /// el mensaje viaja `mensajeDeBackend` tal cual (RNF-09). Todo se aplica
+  /// SOLO si [epoca] sigue siendo la vigente (guard H1): la respuesta de
+  /// una época abandonada se descarta entera, sin estados fantasma.
+  Future<void> _consultar(
+    FiltroHistorialReservas filtros,
+    int epoca,
+  ) async {
+    bool vigente() => epoca == _epoca;
     _cargando = true;
     _error = null;
     _notificar();
@@ -145,12 +176,16 @@ class MisReservasMovilViewModel extends ChangeNotifier {
         pacienteId,
         filtros: filtros,
       );
+      if (!vigente()) return; // época abandonada: descartar SIN notificar
       _pasadas = List.unmodifiable(_segmentar(historial));
     } on ApiError catch (errorDeApi) {
+      if (!vigente()) return; // ni banner de una query ya abandonada
       _error = errorDeApi.mensajeDeBackend;
     } finally {
-      _cargando = false;
-      _notificar();
+      if (vigente()) {
+        _cargando = false;
+        _notificar();
+      }
     }
   }
 
@@ -160,9 +195,14 @@ class MisReservasMovilViewModel extends ChangeNotifier {
         [..._semilla]..sort((a, b) => b.reserva.fecha.compareTo(a.reserva.fecha)),
       );
 
-  /// Vuelve a la semilla: lista desc de nuevo y banner limpio, SIN tocar
-  /// el repo (la semilla es local — jamás fue una consulta que fallara).
+  /// Vuelve a la semilla: lista desc de nuevo, banner limpio y spinner
+  /// abajo — SIN tocar el repo (la semilla es local, jamás fue una
+  /// consulta que fallara). Baja `cargando` AQUÍ porque la guard de la
+  /// época abandonada (H1) NO dejará que la consulta huérfana lo haga en
+  /// su `finally`: si no, el spinner quedaría pegado tras un limpiar
+  /// durante el vuelo.
   void _restaurarSemilla() {
+    _cargando = false;
     _error = null;
     _pasadas = _semillaEnDesc();
     _notificar();

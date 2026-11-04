@@ -367,7 +367,6 @@ void main() {
   testWidgets(
     'Elegir rango de fechas: showDateRangePicker con helpText propio y el fake recibe desde/hasta',
     (tester) async {
-      final hoy = DateTime.now();
       final repo = _RepoFalso(
         resultado: [pasada(310, DateTime(2024, 11, 10, 9))],
       );
@@ -418,11 +417,6 @@ void main() {
       final mes = mesEnEspanol(filtros.desde!.month);
       expect(
         find.text('10 de $mes – 20 de $mes'),
-        findsOneWidget,
-      );
-      // El texto del botón refleja la selección con `formatearDiaMes`.
-      expect(
-        find.text('10 de ${mesEnEspanol(hoy.month)} – 20 de ${mesEnEspanol(hoy.month)}'),
         findsOneWidget,
       );
       // La lista se actualiza con el resultado del repo.
