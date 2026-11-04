@@ -5,8 +5,8 @@
 // confirmación.
 //
 // Inyección: `repositorio` llega opcional y por defecto usa la fábrica
-// `crearReservaRepo()` (plan §4.3) — HTTP por defecto y `MEDISYNC_DEMO=true`
-// para el demo. Las widget tests inyectan sus fakes por constructor. Nada de
+// `crearReservaRepo()` conecta al backend. Las widget tests inyectan sus
+// fakes por constructor. Nada de
 // `ApiClient`/`TokenProvider` acá: pantalla y VM solo ven `ReservaRepo` +
 // `ApiError` propagado.
 //
@@ -93,8 +93,9 @@ class _ReservarOrdenViewState extends State<ReservarOrdenView> {
   @override
   Widget build(BuildContext context) {
     final pantallasAngostas = MediaQuery.sizeOf(context).width < 420;
-    final paddingTarjeta =
-        pantallasAngostas ? AppTheme.espacioMd : AppTheme.espacioXl;
+    final paddingTarjeta = pantallasAngostas
+        ? AppTheme.espacioMd
+        : AppTheme.espacioXl;
     final estado = _modelo.estado;
 
     return Center(
@@ -151,8 +152,10 @@ class _ReservarOrdenViewState extends State<ReservarOrdenView> {
                       const SizedBox(height: AppTheme.espacioMd),
                     ],
                     if (estado == EstadoReservar.vacio)
-                      Text(_textoSinTurnos,
-                          style: AppTheme.subtituloTarjetaModal)
+                      Text(
+                        _textoSinTurnos,
+                        style: AppTheme.subtituloTarjetaModal,
+                      )
                     else if (_modelo.catalogo == null)
                       OutlinedButton(
                         onPressed: _modelo.cargar,
@@ -183,13 +186,16 @@ class _ReservarOrdenViewState extends State<ReservarOrdenView> {
                           spacing: AppTheme.espacioSm,
                           runSpacing: AppTheme.espacioXs,
                           children: [
-                            Text(_etiquetaHorarios,
-                                style: AppTheme.etiquetaCampo),
+                            Text(
+                              _etiquetaHorarios,
+                              style: AppTheme.etiquetaCampo,
+                            ),
                             if (_modelo.horarioElegido != null)
                               _Badge(
-                                texto: ReservarOrdenViewModel
-                                    .textoBadgeSeleccion(
-                                        _modelo.horarioElegido!),
+                                texto:
+                                    ReservarOrdenViewModel.textoBadgeSeleccion(
+                                      _modelo.horarioElegido!,
+                                    ),
                               ),
                           ],
                         ),
@@ -202,12 +208,10 @@ class _ReservarOrdenViewState extends State<ReservarOrdenView> {
                         const SizedBox(height: AppTheme.espacioSm),
                         Container(
                           width: double.infinity,
-                          padding:
-                              const EdgeInsets.all(AppTheme.espacioMd),
+                          padding: const EdgeInsets.all(AppTheme.espacioMd),
                           decoration: BoxDecoration(
                             color: AppTheme.fondoCaja,
-                            borderRadius:
-                                BorderRadius.circular(AppTheme.radio),
+                            borderRadius: BorderRadius.circular(AppTheme.radio),
                             border: Border.all(color: AppTheme.borde),
                           ),
                           child: Text(
@@ -257,10 +261,10 @@ class _ReservarOrdenViewState extends State<ReservarOrdenView> {
         final ancho = constraints.maxWidth;
         // Mock `grid-template-columns: repeat(auto-fill, minmax(272px,1fr))`;
         // la tarjeta contenedora queda capada a 780px ⇒ máximo 2 columnas.
-        final columnas = (ancho /
-                (AppTheme.anchoMinimoTarjetaMedico + AppTheme.espacioSm))
-            .floor()
-            .clamp(1, 2);
+        final columnas =
+            (ancho / (AppTheme.anchoMinimoTarjetaMedico + AppTheme.espacioSm))
+                .floor()
+                .clamp(1, 2);
         // Una sola columna estira las tarjetas a todo el ancho disponible
         // (pantallas angostas); con dos, ancho fijo con hueco entre medio.
         final anchoTarjeta = columnas == 1
@@ -278,15 +282,14 @@ class _ReservarOrdenViewState extends State<ReservarOrdenView> {
                   proximoTexto: medico.proximo == null
                       ? null
                       : ReservarOrdenViewModel.textoProximo(medico.proximo!),
-                  consultoriosTexto:
-                      medico.consultorios.isEmpty
-                          ? 'Consultorio sin definir'
-                          : medico.consultorios.join(', '),
+                  consultoriosTexto: medico.consultorios.isEmpty
+                      ? 'Consultorio sin definir'
+                      : medico.consultorios.join(', '),
                   totalHorariosTexto:
                       '${medico.totalHorarios} ${medico.totalHorarios == 1 ? 'horario' : 'horarios'} libre${medico.totalHorarios == 1 ? '' : 's'}',
                   seleccionada: medico.medicoId == _modelo.medicoId,
-                  onSeleccionar: () => unawaited(
-                      _modelo.seleccionarMedico(medico.medicoId)),
+                  onSeleccionar: () =>
+                      unawaited(_modelo.seleccionarMedico(medico.medicoId)),
                 ),
               ),
           ],

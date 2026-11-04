@@ -4,7 +4,6 @@ import 'package:go_router/go_router.dart';
 import '../../../data/repositories/cuenta_repo.dart';
 import '../../../data/repositories/cuenta_repo_http.dart';
 import '../../../data/repositories/sesion_repo.dart';
-import '../../../data/repositories/sesion_repo_demo.dart';
 import '../../../data/repositories/sesion_repo_http.dart';
 import '../../../data/services/api_client.dart';
 import '../../../data/services/sesion_actual.dart';
@@ -25,15 +24,14 @@ import 'textos_iniciar_sesion.dart';
 /// §8.2 del plan: tras el éxito la vista redirige según el perfil devuelto
 /// (domain no importa routing: el switch vive ACÁ, en la vista).
 RutaApp rutaInicioDePerfil(Perfil perfil) => switch (perfil) {
-      Perfil.PACIENTE => RutaApp.paciente,
-      Perfil.MEDICO => RutaApp.medico,
-      Perfil.FUNCIONARIO => RutaApp.funcionario,
-      Perfil.ADMINISTRADOR => RutaApp.administrador,
-    };
+  Perfil.PACIENTE => RutaApp.paciente,
+  Perfil.MEDICO => RutaApp.medico,
+  Perfil.FUNCIONARIO => RutaApp.funcionario,
+  Perfil.ADMINISTRADOR => RutaApp.administrador,
+};
 
-/// CU 1.1: abre el inicio de sesión como pop-up (§2.1 del plan, visual del
-/// mock) con el wiring real: [sesion] le da a la vista el repo real HTTP o
-/// demo (§7.5) y [repositorio] queda para tests/fakes.
+/// CU 1.1: abre el inicio de sesión como pop-up con autenticación real HTTP.
+/// [repositorio] queda como punto de inyección para tests.
 ///
 /// Dialog transparente (`elevation: 0`): la sombra la aporta la `Tarjeta`;
 /// el scroll y los márgenes son responsabilidad del dialog para que la
@@ -68,9 +66,8 @@ Future<void> mostrarIniciarSesion(
 /// M2: conectada al [IniciarSesionViewModel] (`ListenableBuilder`): envío con
 /// estado `ingresando`, banner de error, chips que rellenan el formulario y
 /// redirección por perfil tras el éxito (§8.2).
-/// M3: al recibir [sesion] (§7.5) usa el repo real [SesionRepoHttp] (token
-/// vía [TokenProviderSesion]) y guarda la sesión en `SesionActual` antes de
-/// redirigir; sin [sesion] sigue demo (`SesionRepoDemo`).
+/// Usa el repo real [SesionRepoHttp] y guarda la sesión en `SesionActual`
+/// antes de redirigir.
 class IniciarSesionView extends StatefulWidget {
   const IniciarSesionView({
     super.key,
@@ -80,12 +77,10 @@ class IniciarSesionView extends StatefulWidget {
     this.onCerrar,
   });
 
-  /// M3: sesión del app (§7.5) guardada tras el login; `null` en tests/demos
-  /// aislados (la vista usa entonces SOLO el repo inyectado/demo).
+  /// Sesión del app (§7.5) guardada tras el login.
   final SesionActual? sesion;
 
-  /// Inyección para tests (fake) y futuras variantes; default = demo (M2),
-  /// real a partir de M3 según `sesion`.
+  /// Inyección para tests (fake); default = backend HTTP.
   final SesionRepo? repositorio;
 
   /// RF-04: repo de «¿Olvidaste tu contraseña?» (fake en tests). Por defecto,
@@ -116,12 +111,15 @@ class _IniciarSesionViewState extends State<IniciarSesionView> {
   void initState() {
     super.initState();
     _modelo = IniciarSesionViewModel(
-      repositorio: widget.repositorio ??
-          (widget.sesion != null
-              ? SesionRepoHttp(
-                  api: ApiClient(tokenProvider: TokenProviderSesion(widget.sesion!)),
-                )
-              : const SesionRepoDemo()),
+      repositorio:
+          widget.repositorio ??
+          SesionRepoHttp(
+            api: ApiClient(
+              tokenProvider: TokenProviderSesion(
+                widget.sesion ?? SesionActual(),
+              ),
+            ),
+          ),
     );
     _modelo.addListener(_alCambiarModelo);
   }
@@ -172,10 +170,12 @@ class _IniciarSesionViewState extends State<IniciarSesionView> {
   void _enviar() {
     FocusScope.of(context).unfocus();
     if (_formKey.currentState!.validate()) {
-      _modelo.ingresar(correo: _correoController.text, clave: _claveController.text);
+      _modelo.ingresar(
+        correo: _correoController.text,
+        clave: _claveController.text,
+      );
     }
   }
-
 
   String? _validarCorreo(String? valor) {
     final correo = valor?.trim() ?? '';

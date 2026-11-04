@@ -5,6 +5,7 @@ import '../data/repositories/cuenta_repo.dart';
 import '../data/repositories/cuenta_repo_http.dart';
 import '../data/repositories/sesion_repo.dart';
 import '../data/repositories/sesion_repo_http.dart';
+import '../data/repositories/turno_repo.dart';
 import '../data/services/api_client.dart';
 import '../data/services/sesion_actual.dart';
 import '../ui/compartidas/inicio/inicio_view.dart';
@@ -36,6 +37,7 @@ GoRouter crearAppRouter({
   SesionActual? sesion,
   SesionRepo? repositorioSesion,
   CuentaRepo? repositorioCuenta,
+  TurnoRepo? repositorioTurnos,
 }) {
   final modeloNovedades = novedades ?? NovedadesViewModel();
   final repoSesion =
@@ -77,7 +79,12 @@ GoRouter crearAppRouter({
         repositorioSesion: repoSesion,
       ),
       crearRutasMedico(modeloNovedades, sesion, repoSesion),
-      crearRutasFuncionario(modeloNovedades, sesion, repoSesion),
+      crearRutasFuncionario(
+        modeloNovedades,
+        sesion,
+        repoSesion,
+        repositorioTurnos,
+      ),
       crearRutasAdmin(
         modeloNovedades,
         sesion: sesion,

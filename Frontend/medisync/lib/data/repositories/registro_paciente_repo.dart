@@ -1,0 +1,37 @@
+import '../services/api_client.dart';
+
+abstract interface class RegistroPacienteRepository {
+  Future<String> registrar({
+    required String cedula,
+    required String email,
+    required String password,
+  });
+}
+
+class RegistroPacienteRepositoryHttp implements RegistroPacienteRepository {
+  const RegistroPacienteRepositoryHttp(this._api);
+
+  final ApiClient _api;
+
+  @override
+  Future<String> registrar({
+    required String cedula,
+    required String email,
+    required String password,
+  }) async {
+    final respuesta = await _api.post(
+      '/api/pacientes/registro',
+      sinToken: true,
+      cuerpo: {'ci': cedula, 'email': email, 'password': password},
+    );
+    final nombre = respuesta['nombre'];
+    final apellido = respuesta['apellido'];
+    final correo = respuesta['email'];
+    if (nombre is! String || apellido is! String || correo is! String) {
+      throw const FormatException(
+        'El servidor devolvió una confirmación de registro inválida.',
+      );
+    }
+    return 'Registro completado para $nombre $apellido ($correo).';
+  }
+}
