@@ -132,13 +132,6 @@ class ReservaRepoMock implements ReservaRepo {
     );
   }
 
-  /// VISTA VIVA del estado demo (copia unmodifiable) — la ocupación de la
-  /// agenda y del portal se sirve de acá en cada cálculo, así lo reservado
-  /// deja de ofrecerse como libre al re-renderizar («ocupación viva» del
-  /// wiring móvil, revisión F1). Miembro EXCLUSIVO del mock: la interfaz
-  /// congelada no lo declara.
-  List<Reserva> get reservasActuales => List.unmodifiable(_reservas);
-
   @override
   Future<CatalogoReserva> cargarCatalogo() async => _datos.catalogo;
 
@@ -384,21 +377,30 @@ class ReservaRepoMock implements ReservaRepo {
       for (final r in _reservas)
         if (r.pacienteId == _datos.idPaciente)
           (
-            reserva: Reserva(
-              id: r.id, // «MS-<id>» — formato de presentación demo (MS-74921)
-              turnoId: r.turnoId,
-              fecha: r.fecha, // medianoche local del día (shape Reserva)
-              numeroEnTurno: r.numero,
-              estado: EstadoReserva.RESERVADO,
-              medicoId: _turnoDe(r.turnoId)?.medicoId,
-              especialidadId: _turnoDe(r.turnoId)?.especialidadId,
-              pacienteId: r.pacienteId,
-            ),
+            // Fecha-HORA de la franja (demo): la lectura viaja con la hora
+            // incrustada en `fecha` — la presentación móvil la formatea
+            // («viernes 6 de noviembre, 10:30 h») y el `Reserva` web no
+            // trae campo de hora (RFCdetalle la dará con HTTP; P4).
             franja: DateTime(r.fecha.year, r.fecha.month, r.fecha.day).add(
               Duration(
                 hours: _minutosDe(r.hora) ~/ 60,
                 minutes: _minutosDe(r.hora) % 60,
               ),
+            ),
+            reserva: Reserva(
+              id: r.id, // «MS-<id>» — formato de presentación demo (MS-74921)
+              turnoId: r.turnoId,
+              fecha: DateTime(r.fecha.year, r.fecha.month, r.fecha.day).add(
+                Duration(
+                  hours: _minutosDe(r.hora) ~/ 60,
+                  minutes: _minutosDe(r.hora) % 60,
+                ),
+              ),
+              numeroEnTurno: r.numero,
+              estado: EstadoReserva.RESERVADO,
+              medicoId: _turnoDe(r.turnoId)?.medicoId,
+              especialidadId: _turnoDe(r.turnoId)?.especialidadId,
+              pacienteId: r.pacienteId,
             ),
           ),
     ]..sort((a, b) => b.franja.compareTo(a.franja)); // recientes primero

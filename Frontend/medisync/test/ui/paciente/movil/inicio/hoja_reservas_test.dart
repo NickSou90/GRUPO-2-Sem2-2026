@@ -1,24 +1,49 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:medisync/data/repositories/datos_demo_reservas_pasadas.dart';
-import 'package:medisync/domain/models/reserva_paciente.dart';
+import 'package:medisync/data/repositories/reserva_repo_mock.dart';
+import 'package:medisync/domain/models/disponibilidad.dart';
+import 'package:medisync/domain/models/turno.dart';
+import 'package:medisync/domain/models/reserva.dart';
 import 'package:medisync/routing/ruta_app.dart';
 import 'package:medisync/ui/estilos/app_theme.dart';
 import 'package:medisync/ui/paciente/movil/inicio/hoja_reservas.dart';
+import 'package:medisync/ui/paciente/movil/presentacion_reserva.dart';
 import 'package:go_router/go_router.dart';
 
-/// Reserva de prueba con fecha/hora/hora exactas del plan móvil 0.
-ReservaPaciente reserva(String id, int mes, int dia, int hora, {int? numero}) =>
-    ReservaPaciente(
-      id: id,
-      turnoId: 'turno-1',
-      pacienteId: 'pac-01',
-      medico: 'Dr. Orlando Fernández',
-      especialidad: 'Terapia',
-      consultorio: 'Consultorio 3',
-      fecha: DateTime(2026, mes, dia, hora, 30),
-      numero: numero ?? 1,
+/// Reserva de prueba con fecha/hora exactas del plan móvil 0, presentada
+/// con el helper M1.2 (`VistaReserva`): los NOMBRES no son de dominio — se
+/// resuelven por el contexto del turno (`TurnoReservable`).
+final contextoTerapia = [
+  const TurnoReservable(
+    id: 1,
+    medicoId: 1,
+    especialidadId: 1,
+    consultorioId: 3,
+    diaSemana: DiaSemana.MIERCOLES,
+    horaInicio: '09:00:00',
+    horaFin: '12:00:00',
+    estado: EstadoTurno.HABILITADO,
+    capacidadMaxima: 12,
+    nombreMedico: 'Dr. Orlando Fernández',
+    nombreEspecialidad: 'Terapia',
+    nombreConsultorio: 'Consultorio 3',
+  ),
+];
+
+VistaReserva reserva(int id, int mes, int dia, int hora, {int? numero}) =>
+    VistaReserva(
+      Reserva(
+        id: id,
+        turnoId: 1,
+        fecha: DateTime(2026, mes, dia, hora, 30),
+        numeroEnTurno: numero ?? 1,
+        estado: EstadoReserva.RESERVADO,
+        medicoId: 1,
+        especialidadId: 1,
+        pacienteId: 1,
+      ),
+      turnos: contextoTerapia,
     );
 
 /// Router mínimo: pantalla base que abre la hoja (como llama el portal)
@@ -34,7 +59,7 @@ GoRouter routerPrueba() => GoRouter(
           child: FilledButton(
             onPressed: () => mostrarHojaReservas(
               context,
-              reservas: [reserva('MS-74921', 11, 6, 10, numero: 7)],
+              reservas: [reserva(74921, 11, 6, 10, numero: 7)],
               reservasPasadas: const [],
             ),
             child: const Text('Abrir hoja'),
@@ -60,8 +85,8 @@ void main() {
           home: Scaffold(
             body: HojaReservas(
               reservas: [
-                reserva('MS-74922', 11, 13, 9),
-                reserva('MS-74921', 11, 6, 10, numero: 7),
+                reserva(74922, 11, 13, 9),
+                reserva(74921, 11, 6, 10, numero: 7),
               ],
               reservasPasadas: const [],
             ),
@@ -111,8 +136,8 @@ void main() {
             body: HojaReservas(
               reservas: const [],
               reservasPasadas: [
-                reserva('MS-74170', 10, 25, 10, numero: 6),
-                reserva('MS-73152', 10, 2, 9),
+                reserva(74170, 10, 25, 10, numero: 6),
+                reserva(73152, 10, 2, 9),
               ],
             ),
           ),
@@ -180,7 +205,7 @@ void main() {
   );
 
   testWidgets(
-    'Sin reservasPasadas inyectadas usa las semillas demo (3 pasadas desc)',
+    'Sin reservasPasadas inyectadas el default es la lista del VM (vacía)',
     (tester) async {
       await tester.binding.setSurfaceSize(const Size(430, 900));
       addTearDown(() => tester.binding.setSurfaceSize(null));
@@ -189,7 +214,7 @@ void main() {
           theme: AppTheme.claro,
           home: Scaffold(
             body: HojaReservas(
-              reservas: [reserva('MS-74921', 11, 6, 10, numero: 7)],
+              reservas: [reserva(74921, 11, 6, 10, numero: 7)],
             ),
           ),
         ),
@@ -198,26 +223,12 @@ void main() {
 
       await tester.tap(find.text('Pasadas'));
       await tester.pumpAndSettle();
-
-      final ordenEnArbol = tester
-          .widgetList<Text>(
-            find.byWidgetPredicate(
-              (widget) =>
-                  widget is Text &&
-                  (widget.data ?? '').contains('· Orden MS-'),
-            ),
-          )
-          .toList();
-      expect(ordenEnArbol, hasLength(3));
-      // Desc: MS-74170 (hace 7 días) → MS-73152 (30) → MS-72980 (60); cada
-      // una con su consultorio de demo.
+      // M1.4 (plan Móvil 4): el historial vie el VM del portal
+      // (obtenerReservasPaciente, RF-10) — sin inyección NO hay semillas
+      // demo de pasadas: estado vacío con el texto del mockup.
       expect(
-        ordenEnArbol.map((text) => text.data),
-        [
-          'Consultorio 3 · Orden MS-74170 · Número 6',
-          'Consultorio 2 · Orden MS-73152 · Número 2',
-          'Consultorio 5 · Orden MS-72980 · Número 3',
-        ],
+        find.text('No tenés consultas pasadas todavía.'),
+        findsOneWidget,
       );
       expect(tester.takeException(), isNull);
     },
@@ -260,10 +271,12 @@ void main() {
           home: Scaffold(
             body: HojaReservas(
               reservas: [
-                reserva('MS-74922', 11, 13, 9),
-                reserva('MS-74921', 11, 6, 10, numero: 7),
+                reserva(74922, 11, 13, 9),
+                reserva(74921, 11, 6, 10, numero: 7),
               ],
-              reservasPasadas: reservasDemoPasadas(),
+              reservasPasadas: [
+                reserva(74170, 10, 25, 10, numero: 6),
+              ],
             ),
           ),
         ),
@@ -278,32 +291,29 @@ void main() {
     },
   );
 
-  testWidgets(
-    'Semillas demo pasadas: orden desc y solo del paciente demo',
-    (tester) async {
-      final relojFijo = DateTime(2026, 11, 1, 8);
-      final pasadas = reservasDemoPasadas(ahora: () => relojFijo);
+  test(
+    'Historial del mock unificado (RF-10): pasadas desc y del paciente demo',
+    () async {
+      // El mismo reloj fijo del resto de la suite del CU 2.2.
+      final repo = ReservaRepoMock(ahora: () => DateTime(2026, 10, 26, 8));
+      final historial =
+          (await repo.obtenerReservasPaciente('pac-01')).toList();
 
-      expect(pasadas, hasLength(3));
-      // Desc por fecha.
-      for (final (indice, pasada) in pasadas.indexed) {
-        expect(pasada.fecha.isBefore(relojFijo), isTrue);
-        if (indice > 0) {
-          expect(
-            pasada.fecha.isBefore(pasadas[indice - 1].fecha),
-            isTrue,
-          );
-        }
-        expect(pasada.pacienteId, 'pac-01');
-      }
-      expect(pasadas.first.id, 'MS-74170');
-      // Todas son confirmadas (el estado del modelo).
+      expect(historial, hasLength(5));
+      // Recientes primero (orden default del backend): próximas arriba…
       expect(
-        pasadas.every(
-          (pasada) => pasada.estado == EstadoReservaPaciente.confirmada,
-        ),
-        isTrue,
+        historial.map((reserva) => reserva.id),
+        [74922, 74921, 74170, 73152, 72980],
       );
+      // …y las PASADAS (hace 7/30/60 días relativas al reloj) en desc:
+      // 74170 (hace 7) → 73152 (hace 30) → 72980 (hace 60).
+      final pasadas = historial.skip(2).toList();
+      expect(pasadas[0].fecha.isBefore(DateTime(2026, 10, 26)), isTrue);
+      expect(pasadas[1].fecha.isBefore(pasadas[0].fecha), isTrue);
+      expect(pasadas.map((reserva) => reserva.estado).every(
+            (estado) => estado == EstadoReserva.RESERVADO,
+          ),
+          isTrue);
     },
   );
 }

@@ -220,6 +220,76 @@ class ReservaRepoHttp implements ReservaRepo {
     return Future.value(null);
   }
 
+  @override
+  Future<List<Reserva>> obtenerReservasPaciente(String pacienteId) async {
+    // RF-10 — GET /api/reservas: historial del PACIENTE AUTENTICADO — NO
+    // manda `pacienteId`: la sesión lo resuelve (RN-08); el parámetro queda
+    // solo para el modo demo/mock del portal móvil (misma firma unificada
+    // §2.1 del plan Móvil 4). Paginado en español del endpoint
+    // (`pagina/tamano`, divergencia congelada ya replicada en
+    // `_todasLasPaginas`): se agotan TODAS las páginas. Sin filtros ni
+    // `orden`: el default del backend (recientes primero) es el que
+    // reproducen próximas/pasadas de la presentación (por fecha+estado).
+    // Sin catch: los `ApiError` (401/403 del PACIENTE/FUNCIONARIO, 5xx,
+    // conexión) propagan tal cual (RNF-09).
+    final paginas = await _todasLasPaginas(
+      '/api/reservas',
+      clavePagina: 'pagina',
+      claveTamano: 'tamano',
+    );
+    return List.unmodifiable([
+      for (final json in paginas) _reservaDetalleDe(json),
+    ]);
+  }
+
+  /// `ReservaDetalleDTO` (RF-10) decodificado al shape `Reserva` (D-5).
+  /// El detalle trae `medico{id, nombre, apellido}` y
+  /// `especialidad/consultorio` — los NOMBRES no viajan al dominio: la
+  /// presentación los resuelve por contexto (turnos/catálogo, «Médico
+  /// #`<id>`»), igual que en la cascada de creación. Los ids faltantes
+  /// quedan null (sin inventar).
+  ///
+  /// FECHA+HORA (M1.2, igual que el mock `reserva_repo_mock.dart
+  /// `obtenerReservasPaciente`): el `ReservaDetalleDTO` viaja con `fecha`
+  /// (LocalDate `yyyy-MM-dd`) y `hora` (LocalTime `HH:mm:ss`) SEPARADOS, y
+  /// este repo los compone en el `DateTime` único del `Reserva` (parseo de
+  /// la fecha + horas/minutos de la hora): así demo y HTTP emiten el MISMO
+  /// shape y la presentación móvil formatea «…, 10:30 h» con la franja real
+  /// también (el modelo `Reserva` no lleva campo de hora — P4).
+  Reserva _reservaDetalleDe(Map<String, Object?> json) {
+    final medico = json['medico'];
+    final especialidad = json['especialidad'];
+    final idMedico = medico is Map<String, Object?> ? _intDe(medico['id']) : null;
+    final idEspecialidad = especialidad is Map<String, Object?>
+        ? _intDe(especialidad['id'])
+        : null;
+    return Reserva(
+      id: _intDe(json['id'])!,
+      turnoId: _intDe(json['turnoId'])!,
+      fecha: _fechaConHoraDe(json['fecha']! as String, json['hora']),
+      numeroEnTurno: _intDe(json['numeroEnTurno'])!,
+      estado: EstadoReserva.desdeJson(json['estado']! as String),
+      medicoId: idMedico,
+      especialidadId: idEspecialidad,
+    );
+  }
+
+  /// Composición `fecha` + `hora` del `ReservaDetalleDTO` (doc de
+  /// [_reservaDetalleDe]). Parseo ROBUSTO del transporte de la hora:
+  /// esperamos `HH:mm:ss` (LocalTime JSR-310 en JSON), pero tolera
+  /// `HH:mm` (sin segundos → 0). Hora ausente/malformada (shape parcial)
+  /// degrada a la medianoche de la fecha — no rompe el histórico.
+  static DateTime _fechaConHoraDe(String fecha, Object? hora) {
+    final franja = DateTime.parse(fecha); // LocalDate → medianoche local
+    final textoHora = hora is String ? hora.trim() : '';
+    if (textoHora.isEmpty) return franja;
+    final partes = textoHora.split(':');
+    final horas = int.tryParse(partes.first) ?? 0;
+    final minutos = partes.length > 1 ? int.tryParse(partes[1]) ?? 0 : 0;
+    final segundos = partes.length > 2 ? int.tryParse(partes[2]) ?? 0 : 0;
+    return franja.add(Duration(hours: horas, minutes: minutos, seconds: segundos));
+  }
+
   // ---------------------------------------------------------------------------
   // Paginación y decodificación propia (patrón F5; `paged_response.dart` de F1
   // sigue sin mergearse — TODO: migrar al genérico cuando publique).

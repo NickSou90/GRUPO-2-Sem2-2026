@@ -2,12 +2,36 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:medisync/app.dart';
+import 'package:medisync/data/repositories/anuncio_repo.dart';
+import 'package:medisync/domain/models/anuncio.dart';
 import 'package:medisync/routing/app_router.dart';
 import 'package:medisync/routing/ruta_app.dart';
+import 'package:medisync/ui/compartidas/novedades/novedades_view_model.dart';
 import 'package:medisync/ui/administrador/componentes_admin/navbar_admin.dart';
 import 'package:medisync/ui/medico/componentes/navbar_medico.dart';
 import 'package:medisync/ui/funcionario/componentes/navbar_funcionario.dart';
 import 'package:medisync/ui/paciente/movil/shell_paciente_movil.dart';
+
+/// Repositorio de anuncios falso para la landing de los tests: en el mundo
+/// post-merge el modelo de novedades es HTTP por defecto — con el mock del
+/// test la lista queda vacía SIN error, que es el estado que la landing
+/// pinta con el texto del estado vacío.
+class _NovedadesVacias implements AnuncioRepository {
+  const _NovedadesVacias();
+
+  @override
+  Future<List<Anuncio>> listar() async => const [];
+
+  @override
+  Future<Anuncio> publicar({
+    required String titulo,
+    required String? texto,
+    required List<ImagenAnuncioAdjunta> imagenes,
+  }) => throw UnsupportedError('El falso del test no publica.');
+}
+
+NovedadesViewModel _novedadesVacias() =>
+    NovedadesViewModel(repositorio: const _NovedadesVacias());
 
 const _destinos = [
   (titulo: 'Inicio de médico', ruta: RutaApp.medico, barra: NavbarMedico),
@@ -151,6 +175,7 @@ void main() {
       ) async {
         final router = crearAppRouter(
           ubicacionInicial: ubicacionInicialPorPlataforma(clienteMovil: false),
+          novedades: _novedadesVacias(),
         );
         addTearDown(router.dispose);
         await tester.pumpWidget(MaterialApp.router(routerConfig: router));
@@ -169,7 +194,10 @@ void main() {
           // La ubicación explícita gana sobre el default (contrato del plan 0);
           // el guard del portal (§2.5) solo actúa sobre el shell del paciente,
           // la landing pública no pide sesión.
-          final router = crearAppRouter(ubicacionInicial: RutaApp.inicio.path);
+          final router = crearAppRouter(
+            ubicacionInicial: RutaApp.inicio.path,
+            novedades: _novedadesVacias(),
+          );
           addTearDown(router.dispose);
           await tester.pumpWidget(MaterialApp.router(routerConfig: router));
           await tester.pumpAndSettle();

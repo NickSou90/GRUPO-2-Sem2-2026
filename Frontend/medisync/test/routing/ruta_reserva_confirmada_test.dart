@@ -2,31 +2,61 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 
-import 'package:medisync/domain/models/reserva_paciente.dart';
+import 'package:medisync/data/repositories/anuncio_repo.dart';
+import 'package:medisync/domain/models/anuncio.dart';
+import 'package:medisync/domain/models/reserva.dart';
 import 'package:medisync/routing/app_router.dart';
 import 'package:medisync/routing/ruta_app.dart';
 import 'package:medisync/ui/compartidas/novedades/novedades_view_model.dart';
 import 'package:medisync/ui/estilos/app_theme.dart';
 import 'package:medisync/ui/paciente/movil/confirmacion_reserva/confirmacion_reserva_movil_view.dart';
 import 'package:medisync/ui/paciente/movil/reservar_orden/reservar_orden_movil_view.dart';
+import 'package:medisync/ui/paciente/reservar_orden/reservar_orden_view_model.dart';
 
-/// Tests de M4·routing (plan móvil 2 §2.5/§4.2): la ruta
-/// `pacienteReservaConfirmada` navega CON la reserva (`extra`), el guard
+/// Repositorio de anuncios falso para la landing de las pruebas (MISMA pieza
+/// de `app_router_test`/`guard_portal_paciente_test`/
+/// `inicio_paciente_movil_view_test`): post-merge el default de
+/// `NovedadesViewModel` es HTTP — en el host de pruebas el real respondería
+/// error/flake; con el falso la lista queda vacía SIN error.
+class _NovedadesVacias implements AnuncioRepository {
+  const _NovedadesVacias();
+
+  @override
+  Future<List<Anuncio>> listar() async => const [];
+
+  @override
+  Future<Anuncio> publicar({
+    required String titulo,
+    required String? texto,
+    required List<ImagenAnuncioAdjunta> imagenes,
+  }) => throw UnsupportedError('El falso del test no publica.');
+}
+
+NovedadesViewModel _novedadesVacias() =>
+    NovedadesViewModel(repositorio: const _NovedadesVacias());
+
+/// Tests de M4·routing (plan móvil 2 §2.5/§4.2, M1.4 del plan Móvil 4): la
+/// ruta `pacienteReservaConfirmada` navega CON el paquete
+/// `DatosConfirmacionReserva` (`extra`, compartido con la web), el guard
 /// redirige al wizard si llega SIN datos y la pestaña activa del shell
 /// móvil para ambas pantallas es «Reservar».
 void main() {
-  // Reloj fijo no necesario acá: la confirmación navega con los datos y el
-  // guard no consulte el repo.
-  ReservaPaciente reservaFija() => ReservaPaciente(
-    id: 'MS-C0DE0A50',
-    turnoId: 'turno-1',
-    pacienteId: 'pac-01',
-    medico: 'Dr. Orlando Fernández',
-    especialidad: 'Terapia',
-    consultorio: 'Consultorio 3',
-    fecha: DateTime(2026, 11, 18, 9),
-    numero: 1,
-  );
+  DatosConfirmacionReserva datosFija() => DatosConfirmacionReserva(
+        reserva: Reserva(
+          id: 74990,
+          turnoId: 1,
+          fecha: DateTime(2026, 11, 18),
+          numeroEnTurno: 1,
+          estado: EstadoReserva.RESERVADO,
+          medicoId: 1,
+          especialidadId: 1,
+          pacienteId: 1,
+        ),
+        horaInicioTurno: '09:00',
+        nombreEspecialidad: 'Terapia',
+        nombreMedico: 'Dr. Orlando Fernández',
+        nombreConsultorio: 'Consultorio 3',
+      );
 
   GoRouter routerTestigo(NovedadesViewModel modelo) => crearAppRouter(
     ubicacionInicial: RutaApp.paciente.path,
@@ -35,7 +65,7 @@ void main() {
 
   testWidgets('Con datos, la confirmación renderiza con extra (no relee)',
       (tester) async {
-    final modelo = NovedadesViewModel();
+    final modelo = _novedadesVacias();
     addTearDown(modelo.dispose);
     final router = routerTestigo(modelo);
     addTearDown(router.dispose);
@@ -46,7 +76,7 @@ void main() {
 
     router.goNamed(
       RutaApp.pacienteReservaConfirmada.name,
-      extra: reservaFija(),
+      extra: datosFija(),
     );
     await tester.pumpAndSettle();
 
@@ -56,7 +86,7 @@ void main() {
     );
     expect(find.byType(ConfirmacionReservaMovilView), findsOneWidget);
     expect(find.text('¡Reserva Confirmada!'), findsOneWidget);
-    expect(find.text('Código: #MS-C0DE0A50'), findsOneWidget);
+    expect(find.text('Código: #MS-74990'), findsOneWidget);
     // Datos navegacon con la reserva (no la saca del repo).
     expect(find.text('Terapia'), findsOneWidget);
     expect(find.text('Consultorio 3'), findsOneWidget);
@@ -65,7 +95,7 @@ void main() {
 
   testWidgets('Guard: sin datos redirige al wizard (reservar-orden)',
       (tester) async {
-    final modelo = NovedadesViewModel();
+    final modelo = _novedadesVacias();
     addTearDown(modelo.dispose);
     final router = routerTestigo(modelo);
     addTearDown(router.dispose);
@@ -91,7 +121,7 @@ void main() {
 
   testWidgets('El guard también aplica al deep link de arranque directo',
       (tester) async {
-    final modelo = NovedadesViewModel();
+    final modelo = _novedadesVacias();
     addTearDown(modelo.dispose);
     final router = crearAppRouter(
       ubicacionInicial: RutaApp.pacienteReservaConfirmada.path,
@@ -114,7 +144,7 @@ void main() {
 
   testWidgets('La tab «Reservar» queda activa en wizard Y confirmación',
       (tester) async {
-    final modelo = NovedadesViewModel();
+    final modelo = _novedadesVacias();
     addTearDown(modelo.dispose);
     final router = routerTestigo(modelo);
     addTearDown(router.dispose);
@@ -138,7 +168,7 @@ void main() {
 
     router.goNamed(
       RutaApp.pacienteReservaConfirmada.name,
-      extra: reservaFija(),
+      extra: datosFija(),
     );
     await tester.pumpAndSettle();
 
@@ -170,7 +200,7 @@ void main() {
 
   testWidgets('El wizard se cableó en la ruta /paciente/reservar-orden',
       (tester) async {
-    final modelo = NovedadesViewModel();
+    final modelo = _novedadesVacias();
     addTearDown(modelo.dispose);
     final router = routerTestigo(modelo);
     addTearDown(router.dispose);

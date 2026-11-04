@@ -4,91 +4,192 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 
-import 'package:medisync/data/repositories/datos_demo_disponibilidad.dart';
-import 'package:medisync/data/repositories/datos_demo_paciente.dart';
-import 'package:medisync/data/repositories/datos_demo_turnos.dart';
+import 'package:medisync/data/repositories/datos_demo_reserva.dart';
 import 'package:medisync/data/repositories/reserva_repo.dart';
+import 'package:medisync/data/repositories/reserva_repo_mock.dart';
 import 'package:medisync/data/services/api_error.dart';
 import 'package:medisync/domain/models/disponibilidad.dart';
-import 'package:medisync/domain/models/reserva_paciente.dart';
-import 'package:medisync/domain/models/turno.dart' show DiaSemana;
+import 'package:medisync/domain/models/reserva.dart';
+import 'package:medisync/domain/models/turno.dart' show DiaSemana, EstadoTurno;
 import 'package:medisync/routing/ruta_app.dart';
 import 'package:medisync/ui/estilos/app_theme.dart';
 import 'package:medisync/ui/paciente/movil/reservar_orden/componentes/acordeon_horarios_movil.dart';
 import 'package:medisync/ui/paciente/movil/reservar_orden/componentes/tarjeta_medico_movil.dart';
 import 'package:medisync/ui/paciente/movil/reservar_orden/reservar_orden_movil_view.dart';
+import 'package:medisync/ui/paciente/reservar_orden/reservar_orden_view_model.dart';
 
-/// Repo de CREACIÓN falso: éxito (reserva derivada del horario), rechazo
-/// con el error del contrato o futuro pendiente (doble envío). CERO
-/// llamadas esperadas = la validación va por delante del repo.
+/// Tests widget del wizard MÓVIL contra el CASCADA del repo unificado
+/// (M1.4 del plan Móvil 4): la vista no cambia de layout — la agenda la
+/// sirve el `ReservaRepo` (mock demo con los seeds re-semillados de la
+/// consolidación) y el alta viaja por la firma congelada D-5.
+///
+/// Reloj fijo: domingo 1/11/2026 08:00 (fechas deterministas; el MS-74921
+/// ocupa la franja n.º 7 del 4/11 en el turno-1 de Terapia).
+
+/// Seed base demo (turnos.js re-semillado del móvil) para variantes custom.
+DatosDemoReserva seedBase() => DatosDemoReserva.demo(ahora: () => ahoraFija);
+
+/// Variante de test del seed: turnos/ocupación/suspensiones custom.
+DatosDemoReserva seedCon({
+  List<TurnoReservable>? turnos,
+  List<ReservaDemo> reservas = const [],
+  Map<int, DateTime> suspensiones = const {},
+}) {
+  final base = seedBase();
+  return DatosDemoReserva(
+    especialidades: base.especialidades,
+    consultorios: base.consultorios,
+    turnos: turnos ?? base.turnos,
+    reservasDemo: reservas,
+    pases: base.pases,
+    suspensiones: suspensiones,
+    paciente: base.paciente,
+    idPaciente: base.idPaciente,
+    idPrimeraReservaNueva: base.idPrimeraReservaNueva,
+  );
+}
+
+final ahoraFija = DateTime(2026, 11, 1, 8);
+
+/// Repo falso (interfaz unificada): delega la AGENDA en el mock real
+/// (con distintos seeds por constructor) y captura cada
+/// `confirmarReserva`, pudiendo forzar error tipado o futuro pendiente.
+/// CERO llamadas esperadas = la validación va por delante del repo.
 class _RepoCreacion implements ReservaRepo {
-  _RepoCreacion({this.rechazo, this.pendiente});
+  _RepoCreacion({
+    this.rechazo,
+    this.pendiente,
+    DatosDemoReserva? datos,
+  }) : _interior = ReservaRepoMock(ahora: () => ahoraFija, datos: datos);
 
-  final Exception? rechazo;
-  final Completer<ReservaPaciente>? pendiente;
+  final ReservaRepo _interior;
+  final ApiError? rechazo;
+  final Completer<Reserva>? pendiente;
 
   int llamadas = 0;
-  String? pacienteIdRecibido;
-  HorarioDisponible? horarioRecibido;
+  int? turnoIdRecibido;
+  DateTime? fechaRecibida;
+  String? horaRecibida;
 
   @override
-  Future<ReservaPaciente> reservarHorario({
-    required String pacienteId,
-    required HorarioDisponible horario,
+  Future<CatalogoReserva> cargarCatalogo() => _interior.cargarCatalogo();
+
+  @override
+  Future<List<TurnoReservable>> listarTurnosHabilitados() =>
+      _interior.listarTurnosHabilitados();
+
+  @override
+  Future<List<DiaDisponible>> horariosDeTurno(TurnoReservable turno) =>
+      _interior.horariosDeTurno(turno);
+
+  @override
+  Future<Reserva> confirmarReserva({
+    required int turnoId,
+    required DateTime fecha,
+    required String hora,
   }) {
     llamadas++;
-    pacienteIdRecibido = pacienteId;
-    horarioRecibido = horario;
+    turnoIdRecibido = turnoId;
+    fechaRecibida = fecha;
+    horaRecibida = hora;
     final rechazoLocal = rechazo;
     if (rechazoLocal != null) throw rechazoLocal;
     final pendienteLocal = pendiente;
     return pendienteLocal != null
         ? pendienteLocal.future
-        : Future.value(_reservaDelRepo(horario));
+        : Future.value(_reserva());
   }
 
   @override
-  Future<List<ReservaPaciente>> obtenerReservasPaciente(String pacienteId) async =>
-      const [];
+  Future<DatosPacienteReserva?> datosDelPaciente() =>
+      _interior.datosDelPaciente();
+
+  @override
+  Future<List<Reserva>> obtenerReservasPaciente(String pacienteId) =>
+      _interior.obtenerReservasPaciente(pacienteId);
 }
 
-ReservaPaciente _reservaDelRepo(HorarioDisponible horario) => ReservaPaciente(
-  id: 'MS-C0DE0A50',
-  turnoId: horario.turnoId,
-  pacienteId: pacienteDemoId,
-  medico: 'Dr. Orlando Fernández',
-  especialidad: 'Terapia',
-  consultorio: 'Consultorio 3',
-  fecha: horario.fechaHora,
-  numero: horario.numero,
-);
+Reserva _reserva() => Reserva(
+      id: 74990,
+      turnoId: 1,
+      fecha: DateTime(2026, 11, 4),
+      numeroEnTurno: 1,
+      estado: EstadoReserva.RESERVADO,
+      medicoId: 1,
+      especialidadId: 1,
+      pacienteId: 1,
+    );
+
+/// Repo del Fix review F5: primer envío feliz; los siguientes lanzan el
+/// 409 del contrato para verificar que el banner de éxito no conviva.
+class _RepoExitoLuegoConflicto implements ReservaRepo {
+  _RepoExitoLuegoConflicto() : _interior = ReservaRepoMock(
+    ahora: () => ahoraFija,
+  );
+
+  final ReservaRepo _interior;
+  int llamadas = 0;
+
+  @override
+  Future<CatalogoReserva> cargarCatalogo() => _interior.cargarCatalogo();
+
+  @override
+  Future<List<TurnoReservable>> listarTurnosHabilitados() =>
+      _interior.listarTurnosHabilitados();
+
+  @override
+  Future<List<DiaDisponible>> horariosDeTurno(TurnoReservable turno) =>
+      _interior.horariosDeTurno(turno);
+
+  @override
+  Future<Reserva> confirmarReserva({
+    required int turnoId,
+    required DateTime fecha,
+    required String hora,
+  }) async {
+    llamadas++;
+    if (llamadas > 1) {
+      throw const ErrorConflicto(
+        'La hora seleccionada ya no está disponible para esa fecha.',
+        409,
+      );
+    }
+    return _reserva();
+  }
+
+  @override
+  Future<DatosPacienteReserva?> datosDelPaciente() =>
+      _interior.datosDelPaciente();
+
+  @override
+  Future<List<Reserva>> obtenerReservasPaciente(String pacienteId) =>
+      _interior.obtenerReservasPaciente(pacienteId);
+}
 
 /// Router mínimo de prueba (mismo contorno que los tests del plan 0): la
 /// vista vive en un `Scaffold` propio y el gancho `alConfirmar` queda a la
 /// vista del test — la pantalla de confirmación es parte del M4.
 GoRouter _routerWizard({
   required ReservaRepo repo,
-  DisponibilidadDemo? disponibilidad,
-  void Function(ReservaPaciente)? alConfirmar,
+  void Function(DatosConfirmacionReserva)? alConfirmar,
 }) =>
     GoRouter(
-  initialLocation: RutaApp.pacienteReservarOrden.path,
-  routes: [
-    GoRoute(
-      path: RutaApp.pacienteReservarOrden.path,
-      name: RutaApp.pacienteReservarOrden.name,
-      builder: (_, _) => Scaffold(
-        body: SafeArea(
-          child: ReservarOrdenMovilView(
-            repositorio: repo,
-            disponibilidad: disponibilidad,
-            alConfirmar: alConfirmar,
+      initialLocation: RutaApp.pacienteReservarOrden.path,
+      routes: [
+        GoRoute(
+          path: RutaApp.pacienteReservarOrden.path,
+          name: RutaApp.pacienteReservarOrden.name,
+          builder: (_, _) => Scaffold(
+            body: SafeArea(
+              child: ReservarOrdenMovilView(
+                repositorio: repo,
+                alConfirmar: alConfirmar,
+              ),
+            ),
           ),
         ),
-      ),
-    ),
-  ],
-);
+      ],
+    );
 
 /// Rellena la cascada demo hasta el chip [hora]: Terapia → Dr. Orlando
 /// Fernández → acordeón del primer día → chip.
@@ -116,42 +217,74 @@ Future<void> elegirDemo(
 Finder get _botonConfirmar =>
     find.widgetWithText(FilledButton, 'Confirmar Reserva');
 
-/// Repo del Fix review F5: primer envío feliz; los siguientes lanzan el
-/// 409 del contrato para verificar que el banner de éxito no conviva.
-class _RepoExitoLuegoConflicto implements ReservaRepo {
-  int llamadas = 0;
+/// Los turnos del lunes de Sofía en dos consultorios (agrupación).
+List<TurnoReservable> _turnosPsicologiaDosConsultorios() => [
+      const TurnoReservable(
+        id: 31,
+        medicoId: 7,
+        especialidadId: 5,
+        consultorioId: 2,
+        diaSemana: DiaSemana.LUNES,
+        horaInicio: '08:00:00',
+        horaFin: '10:00:00',
+        estado: EstadoTurno.HABILITADO,
+        capacidadMaxima: 4,
+        nombreMedico: 'Dra. Sofía Castro',
+        nombreEspecialidad: 'Psicología',
+        nombreConsultorio: 'Consultorio 2',
+      ),
+      const TurnoReservable(
+        id: 32,
+        medicoId: 7,
+        especialidadId: 5,
+        consultorioId: 5,
+        diaSemana: DiaSemana.LUNES,
+        horaInicio: '09:00:00',
+        horaFin: '11:00:00',
+        estado: EstadoTurno.HABILITADO,
+        capacidadMaxima: 4,
+        nombreMedico: 'Dra. Sofía Castro',
+        nombreEspecialidad: 'Psicología',
+        nombreConsultorio: 'Consultorio 5',
+      ),
+    ];
 
-  @override
-  Future<ReservaPaciente> reservarHorario({
-    required String pacienteId,
-    required HorarioDisponible horario,
-  }) async {
-    llamadas++;
-    if (llamadas > 1) {
-      throw const ErrorConflicto(
-        'La hora seleccionada ya no está disponible para esa fecha.',
-        409,
-      );
-    }
-    return _reservaDelRepo(horario);
-  }
-
-  @override
-  Future<List<ReservaPaciente>> obtenerReservasPaciente(String pacienteId) async =>
-      const [];
-}
+/// Los dos turnos de Terapia suspendidos DESDE HOY (sin disponibilidad).
+List<TurnoReservable> _turnosTerapiaSuspendidos() => [
+      const TurnoReservable(
+        id: 21,
+        medicoId: 1,
+        especialidadId: 1,
+        consultorioId: 3,
+        diaSemana: DiaSemana.MARTES,
+        horaInicio: '09:00:00',
+        horaFin: '12:00:00',
+        estado: EstadoTurno.HABILITADO,
+        capacidadMaxima: 8,
+        nombreMedico: 'Dr. Orlando Fernández',
+        nombreEspecialidad: 'Terapia',
+        nombreConsultorio: 'Consultorio 3',
+      ),
+      const TurnoReservable(
+        id: 22,
+        medicoId: 2,
+        especialidadId: 1,
+        consultorioId: 2,
+        diaSemana: DiaSemana.MIERCOLES,
+        horaInicio: '09:00:00',
+        horaFin: '12:00:00',
+        estado: EstadoTurno.HABILITADO,
+        capacidadMaxima: 8,
+        nombreMedico: 'Dr. Felipe Benítez',
+        nombreEspecialidad: 'Terapia',
+        nombreConsultorio: 'Consultorio 2',
+      ),
+    ];
 
 void main() {
-  final ahoraFija = DateTime(2026, 11, 1, 8);
-  DisponibilidadDemo disponibilidadFija() =>
-      DisponibilidadDemo(ahora: () => ahoraFija);
-
   testWidgets('Render inicial: selector y confirmar sin cascada abierta',
       (tester) async {
-    final router = _routerWizard(
-      repo: _RepoCreacion(),
-      disponibilidad: disponibilidadFija(),
-    );
+    final router = _routerWizard(repo: _RepoCreacion());
     addTearDown(router.dispose);
     await tester.binding.setSurfaceSize(const Size(320, 800));
     addTearDown(() => tester.binding.setSurfaceSize(null));
@@ -170,10 +303,7 @@ void main() {
 
   testWidgets('Paso 2 · elegir especialidad muestra los médicos ordenados '
       'con su próximo disponible', (tester) async {
-    final router = _routerWizard(
-      repo: _RepoCreacion(),
-      disponibilidad: disponibilidadFija(),
-    );
+    final router = _routerWizard(repo: _RepoCreacion());
     addTearDown(router.dispose);
     await tester.pumpWidget(
       MaterialApp.router(theme: AppTheme.claro, routerConfig: router),
@@ -186,8 +316,8 @@ void main() {
     await tester.pumpAndSettle();
 
     // Médicos derivados de los turnos demo, ordenados por próximo: el Dr.
-    // Fernández arranca el miércoles 4/11 a las 09:00 y Benítez el jueves
-    // 5/11 a las 08:00.
+    // Fernández arranca el miércoles 4/11 a las 09:00 y Benítez el
+    // jueves 5/11 a las 08:00.
     expect(find.text('Dr. Orlando Fernández'), findsOneWidget);
     await tester.ensureVisible(find.text('Dr. Felipe Benítez'));
     expect(find.text('Dr. Felipe Benítez'), findsOneWidget);
@@ -210,10 +340,7 @@ void main() {
 
   testWidgets('Paso 3 · elegir médico muestra las fechas («Horarios '
       'disponibles») y el check en la tarjeta elegida', (tester) async {
-    final router = _routerWizard(
-      repo: _RepoCreacion(),
-      disponibilidad: disponibilidadFija(),
-    );
+    final router = _routerWizard(repo: _RepoCreacion());
     addTearDown(router.dispose);
     await tester.pumpWidget(
       MaterialApp.router(theme: AppTheme.claro, routerConfig: router),
@@ -259,10 +386,7 @@ void main() {
 
   testWidgets('Cascada en avance: nueva especialidad borra médico, horario '
       'y resumen', (tester) async {
-    final router = _routerWizard(
-      repo: _RepoCreacion(),
-      disponibilidad: disponibilidadFija(),
-    );
+    final router = _routerWizard(repo: _RepoCreacion());
     addTearDown(router.dispose);
     await tester.pumpWidget(
       MaterialApp.router(theme: AppTheme.claro, routerConfig: router),
@@ -297,10 +421,7 @@ void main() {
 
   testWidgets('Acordeón y chips: abrir, elegir hora y cambiarla (selección '
       'única actualiza badge y resumen)', (tester) async {
-    final router = _routerWizard(
-      repo: _RepoCreacion(),
-      disponibilidad: disponibilidadFija(),
-    );
+    final router = _routerWizard(repo: _RepoCreacion());
     addTearDown(router.dispose);
     await tester.pumpWidget(
       MaterialApp.router(theme: AppTheme.claro, routerConfig: router),
@@ -343,46 +464,11 @@ void main() {
       (tester) async {
     // Ambos turnos suspendidos DESDE HOY: nada reservable en 28 días.
     final router = _routerWizard(
-      repo: _RepoCreacion(),
-      disponibilidad: DisponibilidadDemo(
-        turnos: [
-          const TurnoDemo(
-            id: 'turno-y',
-            diaSemana: DiaSemana.MARTES,
-            horaInicio: '09:00',
-            horaFin: '12:00',
-            medico: 'Dr. Orlando Fernández',
-            especialidad: 'Terapia',
-            consultorio: 'Consultorio 3',
-            maxNumeros: 8,
-          ),
-          const TurnoDemo(
-            id: 'turno-x',
-            diaSemana: DiaSemana.MIERCOLES,
-            horaInicio: '09:00',
-            horaFin: '12:00',
-            medico: 'Dr. Felipe Benítez',
-            especialidad: 'Terapia',
-            consultorio: 'Consultorio 2',
-            maxNumeros: 8,
-          ),
-        ]
-            .map((turno) => TurnoDemo(
-                  id: turno.id,
-                  diaSemana: turno.diaSemana,
-                  horaInicio: turno.horaInicio,
-                  horaFin: turno.horaFin,
-                  medico: turno.medico,
-                  especialidad: turno.especialidad,
-                  consultorio: turno.consultorio,
-                  maxNumeros: turno.maxNumeros,
-                  suspension: SuspensionTurnoDemo(
-                    desde: DateTime(2026, 11, 1),
-                  ),
-                ))
-            .toList(),
-        ocupadas: const [],
-        ahora: () => ahoraFija,
+      repo: _RepoCreacion(
+        datos: seedCon(
+          turnos: _turnosTerapiaSuspendidos(),
+          suspensiones: {21: DateTime(2026, 11, 1), 22: DateTime(2026, 11, 1)},
+        ),
       ),
     );
     addTearDown(router.dispose);
@@ -406,32 +492,8 @@ void main() {
   testWidgets('Agrupación por consultorio: hint de consultorio cuando el '
       'día trae más de un grupo', (tester) async {
     final router = _routerWizard(
-      repo: _RepoCreacion(),
-      disponibilidad: DisponibilidadDemo(
-        turnos: const [
-          TurnoDemo(
-            id: 'turno-z1',
-            diaSemana: DiaSemana.LUNES,
-            horaInicio: '08:00',
-            horaFin: '10:00',
-            medico: 'Dra. Sofía Castro',
-            especialidad: 'Psicología',
-            consultorio: 'Consultorio 2',
-            maxNumeros: 4,
-          ),
-          TurnoDemo(
-            id: 'turno-z2',
-            diaSemana: DiaSemana.LUNES,
-            horaInicio: '09:00',
-            horaFin: '11:00',
-            medico: 'Dra. Sofía Castro',
-            especialidad: 'Psicología',
-            consultorio: 'Consultorio 5',
-            maxNumeros: 4,
-          ),
-        ],
-        ocupadas: const [],
-        ahora: () => ahoraFija,
+      repo: _RepoCreacion(
+        datos: seedCon(turnos: _turnosPsicologiaDosConsultorios()),
       ),
     );
     addTearDown(router.dispose);
@@ -463,10 +525,7 @@ void main() {
   testWidgets('Submit sin selección: banner del mockup y CERO llamadas',
       (tester) async {
     final repo = _RepoCreacion();
-    final router = _routerWizard(
-      repo: repo,
-      disponibilidad: disponibilidadFija(),
-    );
+    final router = _routerWizard(repo: repo);
     addTearDown(router.dispose);
     await tester.pumpWidget(
       MaterialApp.router(theme: AppTheme.claro, routerConfig: router),
@@ -486,14 +545,13 @@ void main() {
     expect(repo.llamadas, 0);
   });
 
-  testWidgets('Submit feliz: el repo recibe paciente demo y horario '
-      'elegidos y la vista entrega la reserva por callback', (tester) async {
-    ReservaPaciente? entregada;
+  testWidgets('Submit feliz: el repo recibe el horario elegido (firma D-5) '
+      'y la vista entrega el paquete de confirmación', (tester) async {
+    DatosConfirmacionReserva? entregada;
     final repo = _RepoCreacion();
     final router = _routerWizard(
       repo: repo,
-      disponibilidad: disponibilidadFija(),
-      alConfirmar: (reserva) => entregada = reserva,
+      alConfirmar: (datos) => entregada = datos,
     );
     addTearDown(router.dispose);
     await tester.pumpWidget(
@@ -507,23 +565,24 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(repo.llamadas, 1);
-    expect(repo.pacienteIdRecibido, pacienteDemoId);
-    expect(repo.horarioRecibido!.turnoId, 'turno-1');
-    expect(repo.horarioRecibido!.numero, 1);
-    expect(repo.horarioRecibido!.hora, '09:00');
-    expect(entregada!.id, 'MS-C0DE0A50');
-    expect(entregada!.fecha, DateTime(2026, 11, 4, 9, 0));
+    expect(repo.turnoIdRecibido, 1); // turno-1 → id int del contrato
+    expect(repo.horaRecibida, '09:00:00'); // transporte 'HH:mm:ss' (D-5)
+    expect(repo.fechaRecibida, DateTime(2026, 11, 4));
+    expect(entregada!.reserva.id, 74990);
+    expect(entregada!.reserva.fecha, DateTime(2026, 11, 4));
+    expect(entregada!.horaInicioTurno, '09:00');
+    expect(entregada!.nombreEspecialidad, 'Terapia');
+    expect(entregada!.nombreConsultorio, 'Consultorio 3');
     expect(tester.takeException(), isNull);
   });
 
   testWidgets('Doble envío: botón deshabilitado mientras va el alta',
       (tester) async {
-    final pendiente = Completer<ReservaPaciente>();
+    final pendiente = Completer<Reserva>();
     var entregas = 0;
     final repo = _RepoCreacion(pendiente: pendiente);
     final router = _routerWizard(
       repo: repo,
-      disponibilidad: disponibilidadFija(),
       alConfirmar: (_) => entregas++,
     );
     addTearDown(router.dispose);
@@ -540,7 +599,7 @@ void main() {
     expect(entregas, 0);
     expect(tester.widget<FilledButton>(_botonConfirmar).onPressed, isNull);
 
-    pendiente.complete(_reservaDelRepo(repo.horarioRecibido!));
+    pendiente.complete(_reserva());
     await tester.pumpAndSettle();
 
     // Una única entrega y el botón desbloqueado.
@@ -556,10 +615,7 @@ void main() {
         409,
       ),
     );
-    final router = _routerWizard(
-      repo: repo,
-      disponibilidad: disponibilidadFija(),
-    );
+    final router = _routerWizard(repo: repo);
     addTearDown(router.dispose);
     await tester.pumpWidget(
       MaterialApp.router(theme: AppTheme.claro, routerConfig: router),
@@ -596,10 +652,7 @@ void main() {
         404,
       ),
     );
-    final router = _routerWizard(
-      repo: repo,
-      disponibilidad: disponibilidadFija(),
-    );
+    final router = _routerWizard(repo: repo);
     addTearDown(router.dispose);
     await tester.pumpWidget(
       MaterialApp.router(theme: AppTheme.claro, routerConfig: router),
@@ -627,7 +680,7 @@ void main() {
     'de un nuevo envío',
     (tester) async {
       final repo = _RepoExitoLuegoConflicto();
-      final router = _routerWizard(repo: repo, disponibilidad: disponibilidadFija());
+      final router = _routerWizard(repo: repo);
       addTearDown(router.dispose);
       await tester.pumpWidget(
         MaterialApp.router(theme: AppTheme.claro, routerConfig: router),
@@ -639,7 +692,7 @@ void main() {
       await tester.ensureVisible(_botonConfirmar);
       await tester.tap(_botonConfirmar);
       await tester.pumpAndSettle();
-      expect(find.text('Reserva MS-C0DE0A50 confirmada.'), findsOneWidget);
+      expect(find.text('Reserva MS-74990 confirmada.'), findsOneWidget);
 
       // Segundo envío (la selección sigue en el VM): el banner de éxito se
       // limpia al (re)enviar y aparece SOLO el banner del error del 409.
@@ -647,7 +700,7 @@ void main() {
       await tester.tap(_botonConfirmar);
       await tester.pumpAndSettle();
 
-      expect(find.text('Reserva MS-C0DE0A50 confirmada.'), findsNothing);
+      expect(find.text('Reserva MS-74990 confirmada.'), findsNothing);
       expect(
         find.text('La hora seleccionada ya no está disponible para esa fecha.'),
         findsOneWidget,
@@ -663,10 +716,7 @@ void main() {
     for (final ancho in [320.0, 430.0]) {
       await tester.binding.setSurfaceSize(Size(ancho, 900));
       addTearDown(() => tester.binding.setSurfaceSize(null));
-      final router = _routerWizard(
-        repo: _RepoCreacion(),
-        disponibilidad: disponibilidadFija(),
-      );
+      final router = _routerWizard(repo: _RepoCreacion());
       addTearDown(router.dispose);
       await tester.pumpWidget(
         MaterialApp.router(theme: AppTheme.claro, routerConfig: router),

@@ -2,32 +2,26 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 
-import 'package:medisync/data/repositories/datos_demo_disponibilidad.dart';
 import 'package:medisync/data/repositories/reserva_repo_mock.dart';
-import 'package:medisync/domain/models/reserva_paciente.dart';
 import 'package:medisync/routing/ruta_app.dart';
 import 'package:medisync/ui/compartidas/novedades/novedades_view_model.dart';
 import 'package:medisync/ui/estilos/app_theme.dart';
 import 'package:medisync/ui/paciente/movil/confirmacion_reserva/confirmacion_reserva_movil_view.dart';
 import 'package:medisync/ui/paciente/movil/inicio/inicio_paciente_movil_view.dart';
 import 'package:medisync/ui/paciente/movil/reservar_orden/reservar_orden_movil_view.dart';
+import 'package:medisync/ui/paciente/reservar_orden/reservar_orden_view_model.dart';
 
-/// Flujo E2E del wiring M4 con el mock real (plan móvil 2 §2.7): el portal
-/// y el wizard COMPARTEN la MISMA instancia de `ReservaRepoMock`, así que
-/// lo reservado aparece en «Mis reservas» del portal sin releer repos.
-/// La confirmación navega con el objeto `ReservaPaciente` (extra).
+/// Flujo E2E del wiring M4 con el mock real (plan móvil 2 §2.7, M1.4 del
+/// plan Móvil 4): el portal y el wizard COMPARTEN la MISMA instancia del
+/// `ReservaRepoMock`, así que lo reservado aparece en «Mis reservas» del
+/// portal (la ocupación viva de la agenda es la lectura directa del mismo
+/// estado). La confirmación navega con el paquete `DatosConfirmacionReserva`
+/// (extra), igual que la web.
 void main() {
   testWidgets('Wizard → reserva → confirmación → portal con la nueva reserva',
       (tester) async {
-    // Reloj y generador de código fijos: el alta queda determinista.
-    DateTime reloj() => DateTime(2026, 11, 1, 8);
-    final repo = ReservaRepoMock(ahora: reloj, generarCodigo: () => 'C0DE0A50');
-    // Wiring del Fix review F1: la agenda del wizard LEE el estado vivo del
-    // mock compartido (misma ocupación que el alta).
-    final disponibilidad = DisponibilidadDemo(
-      ahora: reloj,
-      ocupadasViva: () => repo.reservasActuales,
-    );
+    // Reloj fijo: el alta queda determinista (id correlativo del demo).
+    final repo = ReservaRepoMock(ahora: () => DateTime(2026, 11, 1, 8));
     final novedades = NovedadesViewModel();
     addTearDown(novedades.dispose);
     final router = GoRouter(
@@ -52,10 +46,9 @@ void main() {
             body: SafeArea(
               child: ReservarOrdenMovilView(
                 repositorio: repo,
-                disponibilidad: disponibilidad,
-                alConfirmar: (reserva) => context.goNamed(
+                alConfirmar: (datos) => context.goNamed(
                   RutaApp.pacienteReservaConfirmada.name,
-                  extra: reserva,
+                  extra: datos,
                 ),
               ),
             ),
@@ -67,7 +60,7 @@ void main() {
           builder: (_, state) => Scaffold(
             body: SafeArea(
               child: ConfirmacionReservaMovilView(
-                reserva: state.extra! as ReservaPaciente,
+                datos: state.extra! as DatosConfirmacionReserva,
               ),
             ),
           ),
@@ -118,7 +111,8 @@ void main() {
       findsOneWidget,
     );
 
-    // 3) Confirmar → la confirmación con el código determinista.
+    // 3) Confirmar → la confirmación con el código determinista (id 74924
+    // del correlativo demo en formato de presentación MS-74924).
     await tester.ensureVisible(find.text('Confirmar Reserva'));
     await tester.tap(find.text('Confirmar Reserva'));
     await tester.pumpAndSettle();
@@ -127,7 +121,7 @@ void main() {
       RutaApp.pacienteReservaConfirmada.path,
     );
     expect(find.text('¡Reserva Confirmada!'), findsOneWidget);
-    expect(find.text('Código: #MS-C0DE0A50'), findsOneWidget);
+    expect(find.text('Código: #MS-74924'), findsOneWidget);
     expect(find.text('Confirmada'), findsOneWidget);
     expect(find.text('1'), findsOneWidget);
 
@@ -149,7 +143,7 @@ void main() {
     await tester.tap(find.text('Mis reservas'));
     await tester.pumpAndSettle();
     expect(
-      find.text('Consultorio 3 · Orden MS-C0DE0A50 · Número 1'),
+      find.text('Consultorio 3 · Orden MS-74924 · Número 1'),
       findsOneWidget,
     );
     expect(find.text('Consultorio 3 · Orden MS-74921 · Número 7'),

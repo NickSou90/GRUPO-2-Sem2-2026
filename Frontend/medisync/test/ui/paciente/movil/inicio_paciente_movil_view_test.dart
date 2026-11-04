@@ -4,70 +4,138 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 
+import 'package:medisync/data/repositories/anuncio_repo.dart';
 import 'package:medisync/data/repositories/reserva_repo.dart';
+import 'package:medisync/data/repositories/reserva_repo_mock.dart';
+import 'package:medisync/domain/models/anuncio.dart';
+import 'package:medisync/domain/models/catalogo_reserva.dart';
 import 'package:medisync/domain/models/disponibilidad.dart';
-import 'package:medisync/domain/models/reserva_paciente.dart';
+import 'package:medisync/domain/models/reserva.dart';
 import 'package:medisync/routing/ruta_app.dart';
 import 'package:medisync/ui/compartidas/novedades/novedades_view_model.dart';
 import 'package:medisync/ui/estilos/app_theme.dart';
 import 'package:medisync/ui/paciente/movil/inicio/inicio_paciente_movil_view.dart';
 import 'package:medisync/ui/paciente/movil/inicio/inicio_paciente_movil_view_model.dart';
 
-/// Repo falso para controlar el estado (vacío, orden) en el portal; igual
-/// que el repo real, devuelve copia ordenada asc por fecha.
+/// Repo falso (interfaz UNIFICADA M1.4) para controlar el estado (vacío,
+/// orden) en el portal: la LECTURA del paciente devuelve la lista dada; el
+/// contexto (catálogo/turnos) viene del mock demo para que las
+/// presentaciones resuelvan «Consultorio 3 · Orden MS-74921 · Número 7»
+/// como siempre.
 class _LectorFalso implements ReservaRepo {
   _LectorFalso(this.reservas);
 
-  final List<ReservaPaciente> reservas;
+  final List<Reserva> reservas;
+  final ReservaRepo _contexto = ReservaRepoMock();
 
   @override
-  Future<List<ReservaPaciente>> obtenerReservasPaciente(
-    String pacienteId,
-  ) async {
+  Future<List<Reserva>> obtenerReservasPaciente(String pacienteId) async {
     final ordenadas = [...reservas]..sort((a, b) => a.fecha.compareTo(b.fecha));
     return List.unmodifiable(ordenadas);
   }
 
   @override
-  Future<ReservaPaciente> reservarHorario({
-    required String pacienteId,
-    required HorarioDisponible horario,
-  }) => throw UnsupportedError('El falso del portal no crea reservas.');
+  Future<CatalogoReserva> cargarCatalogo() => _contexto.cargarCatalogo();
+
+  @override
+  Future<List<TurnoReservable>> listarTurnosHabilitados() =>
+      _contexto.listarTurnosHabilitados();
+
+  @override
+  Future<List<DiaDisponible>> horariosDeTurno(TurnoReservable turno) =>
+      _contexto.horariosDeTurno(turno);
+
+  @override
+  Future<Reserva> confirmarReserva({
+    required int turnoId,
+    required DateTime fecha,
+    required String hora,
+  }) =>
+      _contexto.confirmarReserva(
+        turnoId: turnoId,
+        fecha: fecha,
+        hora: hora,
+      );
+
+  @override
+  Future<DatosPacienteReserva?> datosDelPaciente() =>
+      _contexto.datosDelPaciente();
 }
 
 /// Repo falso que deja la carga en suspenso: el `Future` se completa a mano
 /// (con `late`, después del `dispose()`) para forzar la resolución tardía
 /// que ocurrirá en la fase HTTP (plan 2).
 class _RepoLento implements ReservaRepo {
-  final pendiente = Completer<List<ReservaPaciente>>();
+  final pendiente = Completer<List<Reserva>>();
+  final ReservaRepo _contexto = ReservaRepoMock();
 
   @override
-  Future<List<ReservaPaciente>> obtenerReservasPaciente(String pacienteId) =>
+  Future<List<Reserva>> obtenerReservasPaciente(String pacienteId) =>
       pendiente.future;
 
   @override
-  Future<ReservaPaciente> reservarHorario({
-    required String pacienteId,
-    required HorarioDisponible horario,
-  }) => throw UnsupportedError('El repo lento no crea reservas.');
+  Future<CatalogoReserva> cargarCatalogo() => _contexto.cargarCatalogo();
+
+  @override
+  Future<List<TurnoReservable>> listarTurnosHabilitados() =>
+      _contexto.listarTurnosHabilitados();
+
+  @override
+  Future<List<DiaDisponible>> horariosDeTurno(TurnoReservable turno) =>
+      _contexto.horariosDeTurno(turno);
+
+  @override
+  Future<Reserva> confirmarReserva({
+    required int turnoId,
+    required DateTime fecha,
+    required String hora,
+  }) =>
+      _contexto.confirmarReserva(turnoId: turnoId, fecha: fecha, hora: hora);
+
+  @override
+  Future<DatosPacienteReserva?> datosDelPaciente() =>
+      _contexto.datosDelPaciente();
 }
 
-ReservaPaciente _reserva(
-  String id,
+/// Repositorio de anuncios falso para el modelo compartido de novedades
+/// (una sola siembra, suficiente para este test).
+class _NovedadesFalso implements AnuncioRepository {
+  _NovedadesFalso(this.semilla);
+
+  final List<Anuncio> semilla;
+
+  @override
+  Future<List<Anuncio>> listar() async => List.unmodifiable(semilla);
+
+  @override
+  Future<Anuncio> publicar({
+    required String titulo,
+    required String? texto,
+    required List<ImagenAnuncioAdjunta> imagenes,
+  }) =>
+      throw UnsupportedError('El falso del test no publica.');
+}
+
+Reserva _reserva(
+  int id,
   int mes,
   int dia,
   int hora, {
   int? numero,
-}) => ReservaPaciente(
-  id: id,
-  turnoId: 'turno-1',
-  pacienteId: 'pac-01',
-  medico: 'Dr. Orlando Fernández',
-  especialidad: 'Terapia',
-  consultorio: 'Consultorio 3',
-  fecha: DateTime(2026, mes, dia, hora, 30), // viernes 6/11 y viernes 13/11
-  numero: numero ?? 1,
-);
+}) =>
+    Reserva(
+      id: id,
+      turnoId: 1,
+      // viernes 6/11 y viernes 13/11 — la franja del demo (MS-74921, n.º 7,
+      // 10:30 del miércoles) queda cubierta por el seed de contexto nulo:
+      // las presentaciones no dependen de la hora del turno.
+      fecha: DateTime(2026, mes, dia, hora, 30),
+      numeroEnTurno: numero ?? 1,
+      estado: EstadoReserva.RESERVADO,
+      medicoId: 1,
+      especialidadId: 1,
+      pacienteId: 1,
+    );
 
 /// Router real y mínimo: las vistas del portal navegan con `goNamed`; los
 /// restantes son placeholders para verificar los destinos de los accesos.
@@ -119,7 +187,7 @@ void main() {
   testWidgets(
     'Portal completo: atajo principal, grid, próxima consulta y novedades',
     (tester) async {
-      final repo = _LectorFalso([_reserva('MS-74921', 11, 6, 10, numero: 7)]);
+      final repo = _LectorFalso([_reserva(74921, 11, 6, 10, numero: 7)]);
       final router = _portalRouter(repo: repo);
       addTearDown(router.dispose);
       await tester.pumpWidget(
@@ -169,9 +237,17 @@ void main() {
   testWidgets('Las novedades del modelo compartido pisan las seeds demo', (
     tester,
   ) async {
-    final modelo = NovedadesViewModel();
+    final modelo = NovedadesViewModel(
+      repositorio: _NovedadesFalso([
+        Anuncio(
+          id: 50,
+          titulo: 'Aviso del modelo compartido',
+          texto: 'Texto del aviso',
+          fechaPublicacion: DateTime(2026, 10, 20),
+        ),
+      ]),
+    );
     addTearDown(modelo.dispose);
-    modelo.crear('Aviso del modelo compartido', 'Texto del aviso');
     final router = _portalRouter(repo: null, novedades: modelo);
     addTearDown(router.dispose);
     await tester.pumpWidget(
@@ -216,8 +292,8 @@ void main() {
     (tester) async {
       final router = _portalRouter(
         repo: _LectorFalso([
-          _reserva('MS-74922', 11, 13, 9),
-          _reserva('MS-74921', 11, 6, 10, numero: 7),
+          _reserva(74922, 11, 13, 9),
+          _reserva(74921, 11, 6, 10, numero: 7),
         ]),
       );
       addTearDown(router.dispose);
@@ -324,7 +400,7 @@ void main() {
       // recién después de completar el futuro a mano resuelve la carga.
       vm.dispose();
       expect(vm.cargando, isTrue);
-      repo.pendiente.complete(const <ReservaPaciente>[]);
+      repo.pendiente.complete(const <Reserva>[]);
       await carga;
       // Sin el guard, el segundo notifyListeners post-dispose crashea con
       // "A ChangeNotifier was used after being disposed": no llegó aviso 2.

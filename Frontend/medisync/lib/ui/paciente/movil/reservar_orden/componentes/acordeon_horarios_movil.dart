@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 
 import '../../../../../../domain/models/disponibilidad.dart';
-import '../../../../../data/repositories/datos_demo_disponibilidad.dart';
 import '../../../../estilos/app_theme.dart';
 import 'chips_horas.dart';
 import 'fechas_es.dart';
@@ -13,6 +12,10 @@ import '../textos_reserva_orden.dart';
 /// (etiqueta visible solo cuando hay más de un grupo). La tarjeta marcada
 /// «seleccionada» (borde y fondo suave del primario) cuando el horario
 /// elegido del wizard cae en ella.
+///
+/// El día es el shape de dominio de la cascada (`DiaDisponible`): con HTTP
+/// el grupo puede venir sin nombre (el repo no responde con catálogo) — el
+/// texto cae a «Consultorio `<id>`» (§7.3 de la web), nunca se inventa.
 class AcordeonHorariosMovil extends StatefulWidget {
   const AcordeonHorariosMovil({
     super.key,
@@ -21,7 +24,7 @@ class AcordeonHorariosMovil extends StatefulWidget {
     required this.seleccionar,
   });
 
-  final DiaAgenda dia;
+  final DiaDisponible dia;
 
   /// Slot elegido del wizard (para el resaltado de la tarjeta/chip); su
   /// `fecha` es el día (medianoche local) que construye `HorarioDisponible`.
@@ -109,9 +112,13 @@ class _AcordeonHorariosMovilState extends State<AcordeonHorariosMovil> {
                 const SizedBox(height: AppTheme.espacioMd),
               ],
               // La etiqueta del consultorio solo cuando hay más de un
-              // grupo (mockup: `hint` condicional).
+              // grupo (mockup: `hint` condicional); con el grupo sin
+              // nombre (HTTP) cae a «Consultorio <id>».
               if (dia.grupos.length > 1) ...[
-                Text(grupo.consultorio, style: AppTheme.textoLugarConsulta),
+                Text(
+                  grupo.consultorio ?? 'Consultorio ${grupo.consultorioId}',
+                  style: AppTheme.textoLugarConsulta,
+                ),
                 const SizedBox(height: AppTheme.espacioXs + 4),
               ],
               ChipsHoras(

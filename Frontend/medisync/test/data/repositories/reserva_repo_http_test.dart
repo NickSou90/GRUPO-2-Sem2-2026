@@ -10,8 +10,11 @@
 // fecha ausente, `numero` = índice+1 SOLO presentacional), `confirmarReserva`
 // (body EXACTO {turnoId, fecha 'yyyy-MM-dd', hora 'HH:mm:ss'}; parse del 201
 // con el `ReservaDTO` completo; tabla 400/401/404/409/500/timeout → ApiError
-// correcto con `mensajeDeBackend` del `ProblemDetail`) y `datosDelPaciente()`
-// → null SIN tocar HTTP.
+// correcto con `mensajeDeBackend` del `ProblemDetail`), `datosDelPaciente()`
+// → null SIN tocar HTTP y `obtenerReservasPaciente` (RF-10: GET /api/reservas
+// SIN `pacienteId`, paginado español, multi-página, decodificación del
+// `ReservaDetalleDTO` anidado con composición fecha+hora y propagación de
+// 401/403).
 import 'dart:async';
 import 'dart:convert';
 
@@ -142,6 +145,47 @@ final reservaJson = <String, Object?>{
   'numeroEnTurno': 3,
   'estado': 'RESERVADO',
 };
+
+/// `ReservaDetalleDTO` de `GET /api/reservas` (RF-10, plan §4.1): shape
+/// DISTINTO del `ReservaDTO` del POST — fecha/hora SEPARADAS y los objetos
+/// anidados `medico`/`especialidad`/`consultorio`/`pase`.
+Map<String, Object?> reservaDetalleJson(
+  int id, {
+  int turnoId = 11,
+  int numeroEnTurno = 3,
+  String estado = 'RESERVADO',
+  String fecha = '2026-11-11',
+  String hora = '10:30:00',
+  int medicoId = 17,
+  int especialidadId = 4,
+  int consultorioId = 3,
+}) =>
+    {
+      'id': id,
+      'estado': estado,
+      'fecha': fecha,
+      'hora': hora,
+      'numeroEnTurno': numeroEnTurno,
+      'turnoId': turnoId,
+      'medico': {
+        'id': medicoId,
+        'nombre': 'Médico $medicoId',
+        'apellido': 'Apellido $medicoId',
+      },
+      'especialidad': {
+        'id': especialidadId,
+        'nombre': 'Especialidad $especialidadId',
+        'descripcion': 'Descripción $especialidadId',
+        'requierePase': false,
+      },
+      'consultorio': {
+        'id': consultorioId,
+        'numero': consultorioId,
+        'piso': 1,
+        'ubicacion': 'PB',
+      },
+      'pase': {'id': 900, 'fechaVencimiento': '2026-12-31'},
+    };
 
 void main() {
   group('ReservaRepoHttp · cargarCatalogo (Spring Pageable, §7.1)', () {
@@ -570,6 +614,154 @@ void main() {
       expect(reserva.medicoId, 17);
       expect(reserva.especialidadId, 4);
       expect(reserva.pacienteId, 1);
+    });
+  });
+
+  group('ReservaRepoHttp · obtenerReservasPaciente (RF-10, GET /api/reservas)',
+      () {
+    test('consulta /api/reservas SIN pacienteId y con paginado español '
+        'pagina=0 & tamano=100', () async {
+      final uris = <Uri>[];
+      final repo = repoCon(
+        MockClient((p) async {
+          uris.add(p.url);
+          return respuesta(200, pagina([reservaDetalleJson(74921)]));
+        }),
+        ahora: () => ahoraFija,
+      );
+
+      final reservas = await repo.obtenerReservasPaciente('1');
+
+      expect(uris, hasLength(1));
+      final uri = uris.single;
+      expect(uri.path, '/api/reservas');
+      // RF-10: el paciente lo resuelve la sesión (RN-08); el parámetro
+      // `pacienteId` de la firma es SOLO para el modo demo/mock.
+      expect(uri.queryParameters.containsKey('pacienteId'), isFalse);
+      expect(uri.queryParameters.containsKey('id'), isFalse);
+      expect(uri.queryParameters['pagina'], '0');
+      // `tamano` máximo de la API: con más de una página se itera 0, 1, …
+      expect(uri.queryParameters['tamano'], '100');
+      expect(uri.queryParameters, {'pagina': '0', 'tamano': '100'});
+      expect(reservas, hasLength(1));
+    });
+
+    test('totalElementos=120 agota 2 páginas (pagina=0 y 1) y acumula el '
+        'contenido hasta el total', () async {
+      final paginasPedidas = <String>[];
+      final repo = repoCon(
+        MockClient((p) async {
+          final paginaPedida = p.url.queryParameters['pagina']!;
+          paginasPedidas.add(paginaPedida);
+          final indice = int.parse(paginaPedida);
+          final desde = indice * 100;
+          final hasta = indice == 0 ? 100 : 120;
+          return respuesta(
+            200,
+            pagina([
+              for (var i = desde; i < hasta; i++)
+                reservaDetalleJson(1000 + i),
+            ], total: 120),
+          );
+        }),
+        ahora: () => ahoraFija,
+      );
+
+      final reservas = await repo.obtenerReservasPaciente('1');
+
+      expect(paginasPedidas, ['0', '1']);
+      expect(reservas, hasLength(120));
+      expect(reservas.first.id, 1000);
+      expect(reservas.last.id, 1119);
+    });
+
+    test('decodifica el ReservaDetalleDTO anidado y compone fecha+hora: '
+        '10:30:00 → DateTime(…, 10, 30)', () async {
+      final repo = repoCon(
+        MockClient(
+          (p) async => respuesta(
+            200,
+            pagina([
+              reservaDetalleJson(
+                74921,
+                turnoId: 11,
+                numeroEnTurno: 3,
+                estado: 'RESERVADO',
+                fecha: '2026-11-11',
+                hora: '10:30:00',
+                medicoId: 17,
+                especialidadId: 4,
+              ),
+            ]),
+          ),
+        ),
+        ahora: () => ahoraFija,
+      );
+
+      final reserva = (await repo.obtenerReservasPaciente('pac-01')).single;
+
+      // Ids/cardinales del DTO anidado (`medico{id,...}`,
+      // `especialidad{id,...}`) → ids planos del `Reserva` web.
+      expect(reserva.id, 74921);
+      expect(reserva.turnoId, 11);
+      expect(reserva.numeroEnTurno, 3);
+      expect(reserva.estado, EstadoReserva.RESERVADO);
+      expect(reserva.medicoId, 17);
+      expect(reserva.especialidadId, 4);
+      // `fecha` LocalDate + `hora` LocalTime se COMPONEN en el DateTime
+      // único del dominio (`_fechaConHoraDe`).
+      expect(reserva.fecha, DateTime(2026, 11, 11, 10, 30));
+      expect(reserva.fecha.hour, 10);
+      expect(reserva.fecha.minute, 30);
+      expect(reserva.fecha.second, 0);
+    });
+
+    test('401 → ErrorSesion propagado tal cual (sin catch silencioso)',
+        () async {
+      final repo = repoCon(
+        MockClient(
+          (p) async =>
+              detalleDe(401, 'No autenticado', 'Token expirado o inválido.'),
+        ),
+        ahora: () => ahoraFija,
+      );
+
+      final error = await falloEsperado(
+        () => repo.obtenerReservasPaciente('1'),
+        ErrorSesion,
+      );
+      expect(error.mensajeDeBackend, 'Token expirado o inválido.');
+      expect(error.status, 401);
+    });
+
+    test('403 → ErrorSesion propagado tal cual (rol sin permiso)', () async {
+      final repo = repoCon(
+        MockClient(
+          (p) async => detalleDe(
+            403,
+            'Acceso denegado',
+            'No tiene permisos para listar reservas.',
+          ),
+        ),
+        ahora: () => ahoraFija,
+      );
+
+      final error = await falloEsperado(
+        () => repo.obtenerReservasPaciente('1'),
+        ErrorSesion,
+      );
+      expect(error.mensajeDeBackend, 'No tiene permisos para listar reservas.');
+      expect(error.status, 403);
+    });
+
+    test('lista vacía → [] sin excepción', () async {
+      final repo = repoCon(
+        MockClient(
+            (p) async => respuesta(200, pagina(<Map<String, Object?>>[]))),
+        ahora: () => ahoraFija,
+      );
+
+      expect(await repo.obtenerReservasPaciente('1'), isEmpty);
     });
   });
 

@@ -67,6 +67,10 @@ class ReservaRepoFalso implements ReservaRepo {
   @override
   Future<DatosPacienteReserva?> datosDelPaciente() =>
       _interior.datosDelPaciente();
+
+  @override
+  Future<List<Reserva>> obtenerReservasPaciente(String pacienteId) =>
+      _interior.obtenerReservasPaciente(pacienteId);
 }
 
 /// Router mínimo que hospeda la vista con el repo falso y captura la

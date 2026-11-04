@@ -437,19 +437,19 @@ void main() {
       // MS-74921: núm. 7 del turno-1 (Terapia), 28/10 — ítem del checklist.
       expect(reservas[1].turnoId, 1);
       expect(reservas[1].numeroEnTurno, 7);
-      expect(reservas[1].fecha, DateTime(2026, 10, 28));
+      expect(reservas[1].fecha, DateTime(2026, 10, 28, 10, 30));
       expect(reservas[1].estado, EstadoReserva.RESERVADO);
       expect(reservas[1].medicoId, 1);
       expect(reservas[1].especialidadId, 1);
 
       // Pasadas demo relativas al mismo reloj fijo (hace 7/30/60 días).
       expect(reservas[2].id, 74170);
-      expect(reservas[2].fecha, DateTime(2026, 10, 19));
+      expect(reservas[2].fecha, DateTime(2026, 10, 19, 10, 30));
       expect(reservas[2].numeroEnTurno, 6);
       expect(reservas[3].id, 73152);
-      expect(reservas[3].fecha, DateTime(2026, 9, 26));
+      expect(reservas[3].fecha, DateTime(2026, 9, 26, 9, 0));
       expect(reservas[4].id, 72980);
-      expect(reservas[4].fecha, DateTime(2026, 8, 27));
+      expect(reservas[4].fecha, DateTime(2026, 8, 27, 16, 30));
     });
 
     test('acepta el id numérico del formato web como identidad del paciente',
@@ -478,7 +478,7 @@ void main() {
       final reservas = await repoM.obtenerReservasPaciente('pac-01');
 
       expect(reservas.first.id, nueva.id); // recientes primero
-      expect(reservas.first.fecha, DateTime(2026, 11, 11));
+      expect(reservas.first.fecha, DateTime(2026, 11, 11, 9, 0));
       expect(reservas.map((reserva) => reserva.id),
           [74924, 74922, 74921, 74170, 73152, 72980]);
     });

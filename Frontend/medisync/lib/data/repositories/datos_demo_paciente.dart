@@ -1,11 +1,16 @@
 import '../../domain/models/anuncio.dart';
-import '../../domain/models/reserva_paciente.dart';
 
 /// Seeds DEMO del paciente para la fase mock (F3): portados del mockup
-/// (`src/turnos.js`: reservas MS-74921 y MS-74922) y de los avisos de
-/// `src/Novedades/datos.js`. No hay red ni backend; el día de la conexión
-/// estos datos desaparecen y entra el repo HTTP a través de la interface
-/// congelada — las vistas no tocan este archivo.
+/// (`src/turnos.js`) y de los avisos de `src/Novedades/datos.js`. No hay red
+/// ni backend; el día de la conexión estos datos desaparecen y entra el repo
+/// HTTP a través de la interface congelada — las vistas no tocan este
+/// archivo.
+///
+/// → Consolidación §2.1 (plan Móvil 4): las reservas demo del paciente
+///   (MS-74921/74922) dejaron de vivir acá — el `ReservaRepoMock` unificado
+///   las re-siembra en `datos_demo_reserva.dart` con los ids int del
+///   contrato; el código «MS-74921» queda como formato de presentación
+///   (`MS-<id>`) del helper `presentacion_reserva.dart`.
 ///
 /// → Decisión de sesión demo: NO existe aún una "sesión actual" (el
 /// `SesionRepoDemo` ya presente solo simula el login CU 1.1 y
@@ -28,59 +33,6 @@ String primeraPalabraDe(String nombre) {
 /// Saludo del encabezado del portal con el paciente demo.
 String saludoPacienteDemo() =>
     'Hola, ${primeraPalabraDe(pacienteDemoNombre)}';
-
-/// Fecha del primer `DateTime(diaSemana)` con [hora]:minuto posterior a
-/// [ahora] (estricto), equivalente a `proximaFechaTurno` del mockup: si hoy
-/// mismo Matching ya pasó esa hora, salta a la semana siguiente.
-DateTime proximaFecha(DateTime ahora, int diaSemana, int hora, int minuto) {
-  final candidato = DateTime(ahora.year, ahora.month, ahora.day, hora, minuto);
-  var fecha = candidato;
-  while (fecha.weekday != diaSemana || !fecha.isAfter(ahora)) {
-    fecha = fecha.add(const Duration(days: 1));
-  }
-  return fecha;
-}
-
-/// Reservas demo del paciente `pacienteDemoId` (F3, `turnos.js`): 2
-/// confirmadas del turno semanal de Terapia (`turno-1`, miércoles 10:30):
-/// - MS-74921, número 7: próximo miércoles a las 10:30.
-/// - MS-74922, número 1: una semana después a las 09:00.
-/// Las fechas son RELATIVAS a "hoy" para que las demos siempre muestren
-/// consultas futuras; [ahora] es inyectable para los tests.
-List<ReservaPaciente> reservasDemoPaciente({DateTime Function()? ahora}) {
-  final reloj = ahora ?? DateTime.now;
-  final hoy = reloj();
-  final proximoMiercoles = proximaFecha(hoy, DateTime.wednesday, 10, 30);
-  final unaSemanaDespues = DateTime(
-    proximoMiercoles.year,
-    proximoMiercoles.month,
-    proximoMiercoles.day + 7,
-    9,
-    0,
-  );
-  return [
-    ReservaPaciente(
-      id: 'MS-74921',
-      turnoId: 'turno-1',
-      pacienteId: pacienteDemoId,
-      medico: 'Dr. Orlando Fernández',
-      especialidad: 'Terapia',
-      consultorio: 'Consultorio 3',
-      fecha: proximoMiercoles,
-      numero: 7,
-    ),
-    ReservaPaciente(
-      id: 'MS-74922',
-      turnoId: 'turno-1',
-      pacienteId: pacienteDemoId,
-      medico: 'Dr. Orlando Fernández',
-      especialidad: 'Terapia',
-      consultorio: 'Consultorio 3',
-      fecha: unaSemanaDespues,
-      numero: 1,
-    ),
-  ];
-}
 
 /// Avisos demo de la institución (F3, `Novedades/datos.js`): el portal los
 /// muestra como "2 más recientes" mientras el `NovedadesViewModel`

@@ -1,12 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../../../data/repositories/datos_demo_reservas_pasadas.dart';
-import '../../../../domain/models/reserva_paciente.dart';
 import '../../../../routing/ruta_app.dart';
 import '../../../estilos/app_theme.dart';
 import '../componentes/tarjeta_consulta.dart';
-import 'inicio_paciente_movil_view.dart';
+import '../presentacion_reserva.dart';
 
 /// Índice de las solapas de la hoja (RF-10/11 completa, plan móvil 3).
 enum _SolapaReservas { proximas, pasadas }
@@ -18,27 +16,23 @@ enum _SolapaReservas { proximas, pasadas }
 /// botón "Reservar orden" en el pie → ruta de reserva. Ancho máx.
 /// `AppTheme.anchoTarjetaAuthMovil` (414px), igual que la tarjeta auth.
 ///
-/// Firma: mantiene [reservas] (futuras) y agrega [reservasPasadas]
-/// (opcional; null → semillas demo de las pasadas) — el portal móvil sigue
-/// llamándola igual que en el plan 0.
-///
-/// TODO(fase-conexion): la hoja solo REPARTE las dos listas que le provee
-/// el caller (futuras / pasadas separadas) — no tiene defensa ante una
-/// fuente única que las mezcle. Al conectar el `ReservaRepoHttp`,
-/// segmentar acá (o en el VM que surja) por fecha respecto a "ahora" para
-/// no mostrar una reserva vencida como próxima ni una futura como pasada.
+/// Firma: mantiene [reservas] (futuras) y [reservasPasadas]. M1.4 (plan
+/// Móvil 4): la SEGMENTACIÓN NO vive acá — el VM del portal separa
+/// próximas/pasadas por fecha+estado desde `obtenerReservasPaciente`
+/// (RF-10) y las presenta con el helper `VistaReserva` (código demo
+/// `MS-<id>`, nombres por contexto). Ambas listas llegan llenas o vacías:
+/// la hoja solo reparte y re-ordena por robustez de inyección de tests.
 void mostrarHojaReservas(
   BuildContext context, {
-  required List<ReservaPaciente> reservas,
-  List<ReservaPaciente>? reservasPasadas,
+  required List<VistaReserva> reservas,
+  List<VistaReserva>? reservasPasadas,
 }) {
   showModalBottomSheet<void>(
     context: context,
     useSafeArea: true,
     builder: (_) => HojaReservas(
       reservas: reservas,
-      reservasPasadas:
-          reservasPasadas ?? reservasDemoPasadas(),
+      reservasPasadas: reservasPasadas ?? const [],
     ),
   );
 }
@@ -48,11 +42,11 @@ void mostrarHojaReservas(
 class HojaReservas extends StatefulWidget {
   const HojaReservas({super.key, required this.reservas, this.reservasPasadas});
 
-  /// Reservas confirmadas a futuro (asc por fecha, ya filtradas por el repo).
-  final List<ReservaPaciente> reservas;
+  /// Reservas confirmadas a futuro (asc por fecha, ya filtradas por el VM).
+  final List<VistaReserva> reservas;
 
-  /// Reservas pasadas del historial (opcional; default: seeds demo).
-  final List<ReservaPaciente>? reservasPasadas;
+  /// Reservas pasadas del historial (opcional; default: vacía).
+  final List<VistaReserva>? reservasPasadas;
 
   @override
   State<HojaReservas> createState() => _HojaReservasState();
@@ -71,16 +65,17 @@ class _HojaReservasState extends State<HojaReservas> {
 
   /// Próximas asc por fecha (la lista del repo ya viene asc; se re-ordena
   /// por robustez para cualquier inyección de tests): RF-11.
-  List<ReservaPaciente> get _proximas =>
+  List<VistaReserva> get _proximas =>
       List.unmodifiable(
-        [...widget.reservas]..sort((a, b) => a.fecha.compareTo(b.fecha)),
+        [...widget.reservas]
+          ..sort((a, b) => a.reserva.fecha.compareTo(b.reserva.fecha)),
       );
 
   /// Pasadas desc por fecha (de la más reciente a la más antigua): RF-10.
-  List<ReservaPaciente> get _pasadas =>
+  List<VistaReserva> get _pasadas =>
       List.unmodifiable(
-        [...(widget.reservasPasadas ?? reservasDemoPasadas())]
-          ..sort((a, b) => b.fecha.compareTo(a.fecha)),
+        [...(widget.reservasPasadas ?? const <VistaReserva>[])]
+          ..sort((a, b) => b.reserva.fecha.compareTo(a.reserva.fecha)),
       );
 
   @override
@@ -134,7 +129,7 @@ class _HojaReservasState extends State<HojaReservas> {
                         shrinkWrap: true,
                         primary: false,
                         children: [
-                          for (final (indice, reserva) in reservas.indexed)
+                          for (final (indice, vista) in reservas.indexed)
                             Padding(
                               padding: EdgeInsets.only(
                                 bottom:
@@ -146,14 +141,14 @@ class _HojaReservasState extends State<HojaReservas> {
                                // = "realizada" (badge verde del token
                                // textoInsigniaConsulta, sin hardcodear).
                                child: TarjetaConsulta(
-                                 key: ValueKey('hoja-${reserva.id}'),
-                                 fecha: reserva.fecha,
-                                 especialidad: reserva.especialidad,
+                                 key: ValueKey('hoja-${vista.codigo}'),
+                                 fecha: vista.reserva.fecha,
+                                 especialidad: vista.especialidad,
                                  etiquetaEstado:
                                      _solapa == _SolapaReservas.pasadas
                                      ? 'Consulta realizada'
                                      : 'Consulta agendada',
-                                 lugar: describirLugar(reserva),
+                                 lugar: vista.lugar,
                                ),
                             ),
                         ],

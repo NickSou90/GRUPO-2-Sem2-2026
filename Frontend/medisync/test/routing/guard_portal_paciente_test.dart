@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:medisync/data/repositories/anuncio_repo.dart';
+import 'package:medisync/domain/models/anuncio.dart';
 import 'package:medisync/domain/models/sesion.dart';
 import 'package:medisync/routing/app_router.dart';
 import 'package:medisync/routing/rutas_roles.dart';
@@ -9,6 +11,23 @@ import 'package:medisync/ui/compartidas/novedades/novedades_view_model.dart';
 import 'package:medisync/data/services/sesion_actual.dart';
 import 'package:medisync/ui/estilos/app_theme.dart';
 import 'package:medisync/ui/paciente/movil/plataforma_cliente.dart';
+
+/// Repositorio de anuncios falso para la landing de las pruebas (estado
+/// vacío SIN error post-merge: el default HTTP respondería 400 en el host
+/// y la landing pintaría el banner de error en lugar del vacío).
+class _NovedadesVacias implements AnuncioRepository {
+  const _NovedadesVacias();
+
+  @override
+  Future<List<Anuncio>> listar() async => const [];
+
+  @override
+  Future<Anuncio> publicar({
+    required String titulo,
+    required String? texto,
+    required List<ImagenAnuncioAdjunta> imagenes,
+  }) => throw UnsupportedError('El falso del test no publica.');
+}
 
 /// §2.5 del plan móvil 1 (M3): guard del portal del paciente.
 ///
@@ -199,7 +218,7 @@ void main() {
       final sesionApp = _SesionActualEspia();
       addTearDown(sesionApp.dispose);
       sesionApp.guardar(_sesion(Perfil.MEDICO));
-      final modelo = NovedadesViewModel();
+      final modelo = NovedadesViewModel(repositorio: const _NovedadesVacias());
       addTearDown(modelo.dispose);
       final router = crearAppRouter(
         ubicacionInicial: RutaApp.paciente.path,

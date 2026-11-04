@@ -4,30 +4,25 @@ import 'package:go_router/go_router.dart';
 import '../../../../data/repositories/reserva_repo.dart';
 import '../../../../data/repositories/reserva_repo_mock.dart';
 import '../../../../domain/models/anuncio.dart';
-import '../../../../domain/models/reserva_paciente.dart';
 import '../../../../routing/ruta_app.dart';
 import '../../../compartidas/novedades/novedades_view_model.dart';
 import '../../../estilos/app_theme.dart';
 import '../componentes/tarjeta_accion_movil.dart';
 import '../componentes/tarjeta_consulta.dart';
+import '../presentacion_reserva.dart';
 import 'hoja_reservas.dart';
 import 'inicio_paciente_movil_view_model.dart';
 
-/// Lista de tarjetas de consulta de `lista` (mock `#agenda`/resumen de F1):
-/// cada ítem es una `TarjetaConsulta` con la línea de lugar compuesta igual
-/// que el mock: "Consultorio 3 · Orden MS-74921 · Número 7".
-String describirLugar(ReservaPaciente reserva) =>
-    '${reserva.consultorio} · Orden ${reserva.id} · '
-    'Número ${reserva.numero}';
-
-/// Tarjeta de consulta lista para las listas del portal (resumen y hoja).
-TarjetaConsulta tarjetaConsultaDe({required ReservaPaciente reserva}) =>
+/// Tarjeta de consulta lista para las listas del portal (resumen y hoja):
+/// el lugar/especialidad vienen de la presentación (`VistaReserva`) —
+/// «Consultorio 3 · Orden MS-74921 · Número 7» igual que el mock.
+TarjetaConsulta tarjetaConsultaDe({required VistaReserva vista}) =>
     TarjetaConsulta(
-      key: ValueKey(reserva.id),
-      fecha: reserva.fecha,
-      especialidad: reserva.especialidad,
+      key: ValueKey(vista.codigo),
+      fecha: vista.reserva.fecha,
+      especialidad: vista.especialidad,
       etiquetaEstado: 'Consulta agendada',
-      lugar: describirLugar(reserva),
+      lugar: vista.lugar,
     );
 
 /// Estado vacío de consultas del mock (`.inicio-vacio`): caja centrada.
@@ -123,7 +118,7 @@ class _InicioPacienteMovilViewState extends State<InicioPacienteMovilView> {
             Text('Tu próxima consulta', style: AppTheme.tituloSeccionMovil),
             const SizedBox(height: AppTheme.espacioEntreSeccionesMovil),
             if (_modelo.proximaConsulta case final consulta?) ...[
-              tarjetaConsultaDe(reserva: consulta),
+              tarjetaConsultaDe(vista: consulta),
               const SizedBox(height: AppTheme.espacioMd),
             ] else
               estadoVacioConsultas(),
@@ -192,8 +187,11 @@ class _InicioPacienteMovilViewState extends State<InicioPacienteMovilView> {
             TarjetaAccionMovil(
               titulo: 'Mis reservas',
               icono: Icons.watch_later,
-              onTap: () =>
-                  mostrarHojaReservas(context, reservas: _modelo.reservas),
+              onTap: () => mostrarHojaReservas(
+                context,
+                reservas: _modelo.reservasProximas,
+                reservasPasadas: _modelo.reservasPasadas,
+              ),
             ),
             const SizedBox(height: AppTheme.espacioAcceso),
             TarjetaAccionMovil(

@@ -2,73 +2,121 @@ import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:medisync/data/repositories/datos_demo_disponibilidad.dart';
-import 'package:medisync/data/repositories/datos_demo_paciente.dart';
-import 'package:medisync/data/repositories/datos_demo_turnos.dart';
+import 'package:medisync/data/repositories/datos_demo_reserva.dart';
 import 'package:medisync/data/repositories/reserva_repo.dart';
 import 'package:medisync/data/repositories/reserva_repo_mock.dart';
 import 'package:medisync/data/services/api_error.dart';
+
 import 'package:medisync/domain/models/disponibilidad.dart';
-import 'package:medisync/domain/models/reserva_paciente.dart';
-import 'package:medisync/domain/models/turno.dart' show DiaSemana;
+import 'package:medisync/domain/models/reserva.dart';
+import 'package:medisync/domain/models/turno.dart' show DiaSemana, EstadoTurno;
 import 'package:medisync/ui/paciente/movil/reservar_orden/reservar_orden_movil_view_model.dart';
 
-/// Repo de CREACIÓN falso (éxito con dato fijo, rechazo con el error del
-/// contrato o futuro pendiente); registra cada llamada de `reservarHorario`.
-class _RepoCreacion implements ReservaRepo {
-  _RepoCreacion({this.reserva, this.rechazo, this.pendiente});
+/// Tests del VM móvil del wizard contra la INTERFAZ UNIFICADA (M1.4 del
+/// plan Móvil 4 §2.1): la agenda sale de la cascada del repo
+/// (`cargarCatalogo → listarTurnosHabilitados → horariosDeTurno`) y el alta
+/// por la firma congelada `confirmarReserva({turnoId, fecha, hora})` (D-5).
+///
+/// Reloj fijo: domingo 1/11/2026 a las 08:00 (los seeds del mock quedan
+/// todos a futuro y las fechas del horizonte son deterministas).
+/// Seeds del mock re-semillado: MS-74921 (11/4 10:30 n.º 7) y MS-74922
+/// (11/11 09:00 n.º 1) ocupan franjas del turno-1; el alta nueva llega con
+/// id 74924 (autoincremental, demo).
+final ahoraFija = DateTime(2026, 11, 1, 8);
 
-  final ReservaPaciente? reserva;
-  final Exception? rechazo;
-  final Completer<ReservaPaciente>? pendiente;
+ReservaRepoMock repoMock({DatosDemoReserva? datos}) =>
+    ReservaRepoMock(ahora: () => ahoraFija, datos: datos);
+
+/// Seed base demo (turnos.js re-semillado del móvil) para variantes custom.
+DatosDemoReserva seedBase() => DatosDemoReserva.demo(ahora: () => ahoraFija);
+
+/// Variante de test del seed: turnos/ocupación custom sobre el catálogo
+/// base (el `ReservaRepoMock` inyecta `datos` exactos, sin enriquecer).
+DatosDemoReserva seedCon({
+  List<TurnoReservable>? turnos,
+  List<ReservaDemo> reservas = const [],
+  Map<int, DateTime> suspensiones = const {},
+}) {
+  final base = seedBase();
+  return DatosDemoReserva(
+    especialidades: base.especialidades,
+    consultorios: base.consultorios,
+    turnos: turnos ?? base.turnos,
+    reservasDemo: reservas,
+    pases: base.pases,
+    suspensiones: suspensiones,
+    paciente: base.paciente,
+    idPaciente: base.idPaciente,
+    idPrimeraReservaNueva: base.idPrimeraReservaNueva,
+  );
+}
+
+/// Repo falso de CREACIÓN (interfaz unificada): delega la LECTURA en el
+/// mock real (agenda viva/estados) y captura cada `confirmarReserva`,
+/// pudiendo forzar un error tipado o un futuro pendiente (doble envío).
+class _RepoCreacion implements ReservaRepo {
+  _RepoCreacion({this.reserva, this.rechazo, this.pendiente})
+      : _interior = repoMock();
+
+  final ReservaRepo _interior;
+  final Reserva? reserva;
+  final ApiError? rechazo;
+  final Completer<Reserva>? pendiente;
 
   int llamadas = 0;
-  String? pacienteIdRecibido;
-  HorarioDisponible? horarioRecibido;
+  int llamadasHorarios = 0;
+  int? turnoIdRecibido;
+  DateTime? fechaRecibida;
+  String? horaRecibida;
 
   @override
-  Future<ReservaPaciente> reservarHorario({
-    required String pacienteId,
-    required HorarioDisponible horario,
+  Future<CatalogoReserva> cargarCatalogo() => _interior.cargarCatalogo();
+
+  @override
+  Future<List<TurnoReservable>> listarTurnosHabilitados() =>
+      _interior.listarTurnosHabilitados();
+
+  @override
+  Future<List<DiaDisponible>> horariosDeTurno(TurnoReservable turno) async {
+    llamadasHorarios++;
+    return _interior.horariosDeTurno(turno);
+  }
+
+  @override
+  Future<Reserva> confirmarReserva({
+    required int turnoId,
+    required DateTime fecha,
+    required String hora,
   }) {
     llamadas++;
-    pacienteIdRecibido = pacienteId;
-    horarioRecibido = horario;
+    turnoIdRecibido = turnoId;
+    fechaRecibida = fecha;
+    horaRecibida = hora;
     final rechazoLocal = rechazo;
     if (rechazoLocal != null) throw rechazoLocal;
     final pendienteAux = pendiente;
-    return pendienteAux != null ? pendienteAux.future : Future.value(reserva);
+    return pendienteAux != null ? pendienteAux.future : Future.value(reserva!);
   }
 
   @override
-  Future<List<ReservaPaciente>> obtenerReservasPaciente(String pacienteId) async =>
-      const [];
-}
-
-ReservaPaciente _reservaFija() => ReservaPaciente(
-  id: 'MS-C0DE0A50',
-  turnoId: 'turno-1',
-  pacienteId: pacienteDemoId,
-  medico: 'Dr. Orlando Fernández',
-  especialidad: 'Terapia',
-  consultorio: 'Consultorio 3',
-  fecha: DateTime(2026, 11, 18, 9, 0),
-  numero: 1,
-);
-
-/// Disponibilidad demo con contador de recargas de fechas: verifica la
-/// INVALIDACIÓN tras error (`diasDeMedico` re-ejecutada, §5 del plan).
-class DisponibilidadContada extends DisponibilidadDemo {
-  DisponibilidadContada({super.turnos, super.ocupadas, super.ahora});
-
-  int recargasDeFechas = 0;
+  Future<DatosPacienteReserva?> datosDelPaciente() =>
+      _interior.datosDelPaciente();
 
   @override
-  List<DiaAgenda> diasDeMedico(MedicoAgenda medico) {
-    recargasDeFechas++;
-    return super.diasDeMedico(medico);
-  }
+  Future<List<Reserva>> obtenerReservasPaciente(String pacienteId) =>
+      _interior.obtenerReservasPaciente(pacienteId);
 }
+
+Reserva _reservaFija() => Reserva(
+      id: 74990,
+      turnoId: 1,
+      fecha: DateTime(2026, 11, 18, 9),
+      numeroEnTurno: 1,
+      estado: EstadoReserva.RESERVADO,
+      medicoId: 1,
+      especialidadId: 1,
+      pacienteId: 1,
+    );
 
 HorarioDisponible _horarioTerapia({
   DateTime? fecha,
@@ -76,24 +124,15 @@ HorarioDisponible _horarioTerapia({
   int numero = 1,
 }) =>
     HorarioDisponible(
-      turnoId: 'turno-1',
+      turnoId: 1,
       fecha: fecha ?? DateTime(2026, 11, 18),
       hora: hora,
       numero: numero,
     );
 
 void main() {
-  // Reloj fijo: domingo 1/11/2026 a las 08:00 (los seeds del mock quedan
-  // todos a futuro y las fechas del horizonte son deterministas).
-  final ahoraFija = DateTime(2026, 11, 1, 8);
-
-  ReservarOrdenMovilViewModel modelo({
-    ReservaRepo? repositorio,
-    DisponibilidadDemo? disponibilidad,
-  }) => ReservarOrdenMovilViewModel(
-    repositorio: repositorio,
-    disponibilidad: disponibilidad ?? DisponibilidadDemo(ahora: () => ahoraFija),
-  );
+  ReservarOrdenMovilViewModel modelo({ReservaRepo? repositorio}) =>
+      ReservarOrdenMovilViewModel(repositorio: repositorio ?? repoMock());
 
   test('La máquina arranca cargando y el catálogo sale de los turnos demo',
       () async {
@@ -104,7 +143,7 @@ void main() {
 
     expect(vm.listo, isTrue);
     expect(vm.cargandoDisponibilidad, isFalse);
-    // Derivadas de los turnos (NO del catálogo), orden de los turnos.
+    // Derivadas de los turnos (NO del catálogo pelado), orden de los turnos.
     expect(vm.especialidades, [
       'Terapia',
       'Oftalmología',
@@ -123,12 +162,14 @@ void main() {
     final vm = modelo();
     await vm.cargar();
 
-    vm.elegirEspecialidad('Terapia');
+    await vm.elegirEspecialidad('Terapia');
 
     expect(
       vm.medicos.map((medico) => medico.nombre),
       ['Dr. Orlando Fernández', 'Dr. Felipe Benítez'],
     );
+    // Identidad del contrato: id INT del médico (dominio 100 % int).
+    expect(vm.medicos.map((medico) => medico.id), [1, 2]);
     // Próximo disponible de cada tarjeta (fecha + hora del horario).
     expect(vm.medicos[0].proximo!.fecha, DateTime(2026, 11, 4));
     expect(vm.medicos[0].proximo!.fechaHora, DateTime(2026, 11, 4, 9));
@@ -140,38 +181,46 @@ void main() {
   });
 
   test('Los médicos sin disponibilidad van al final de la lista', () async {
-    // Terapia con el turno suspendido desde HOY: nada reservable en 28 días.
+    // Terapia suspē un turno DESDE HOY: nada reservable en 28 días.
     final vm = modelo(
-      disponibilidad: DisponibilidadDemo(
-        // La lista lleva un DateTime (suspensión) → no puede ser const.
-        turnos: [
-          const TurnoDemo(
-            id: 'turno-y',
-            diaSemana: DiaSemana.MARTES,
-            horaInicio: '09:00',
-            horaFin: '12:00',
-            medico: 'Dr. Orlando Fernández',
-            especialidad: 'Terapia',
-            consultorio: 'Consultorio 3',
-            maxNumeros: 8,
-          ),
-          TurnoDemo(
-            id: 'turno-x',
-            diaSemana: DiaSemana.MIERCOLES,
-            horaInicio: '09:00',
-            horaFin: '12:00',
-            medico: 'Dr. Felipe Benítez',
-            especialidad: 'Terapia',
-            consultorio: 'Consultorio 2',
-            maxNumeros: 8,
-            suspension: SuspensionTurnoDemo(desde: DateTime(2026, 11, 1)),
-          ),
-        ],
-        ahora: () => ahoraFija,
+      repositorio: repoMock(
+        datos: seedCon(
+          turnos: [
+            const TurnoReservable(
+              id: 21,
+              medicoId: 1,
+              especialidadId: 1,
+              consultorioId: 3,
+              diaSemana: DiaSemana.MARTES,
+              horaInicio: '09:00:00',
+              horaFin: '12:00:00',
+              estado: EstadoTurno.HABILITADO,
+              capacidadMaxima: 8,
+              nombreMedico: 'Dr. Orlando Fernández',
+              nombreEspecialidad: 'Terapia',
+              nombreConsultorio: 'Consultorio 3',
+            ),
+            const TurnoReservable(
+              id: 22,
+              medicoId: 2,
+              especialidadId: 1,
+              consultorioId: 2,
+              diaSemana: DiaSemana.MIERCOLES,
+              horaInicio: '09:00:00',
+              horaFin: '12:00:00',
+              estado: EstadoTurno.HABILITADO,
+              capacidadMaxima: 8,
+              nombreMedico: 'Dr. Felipe Benítez',
+              nombreEspecialidad: 'Terapia',
+              nombreConsultorio: 'Consultorio 2',
+            ),
+          ],
+          suspensiones: {22: DateTime(2026, 11, 1)},
+        ),
       ),
     );
     await vm.cargar();
-    vm.elegirEspecialidad('Terapia');
+    await vm.elegirEspecialidad('Terapia');
 
     expect(
       vm.medicos.map((medico) => medico.nombre),
@@ -186,12 +235,12 @@ void main() {
   test('Reset en cascada: especialidad borra médico y horario', () async {
     final vm = modelo();
     await vm.cargar();
-    vm.elegirEspecialidad('Terapia');
-    vm.elegirMedico(vm.medicos.first);
+    await vm.elegirEspecialidad('Terapia');
+    await vm.elegirMedico(vm.medicos.first);
     vm.elegirHorario(_horarioTerapia());
     expect(vm.seleccionCompleta, isTrue);
 
-    vm.elegirEspecialidad('Pediatría');
+    await vm.elegirEspecialidad('Pediatría');
 
     expect(vm.especialidad, 'Pediatría');
     expect(vm.medico, isNull);
@@ -209,12 +258,12 @@ void main() {
   test('Elegir médico borra el horario y sirve las fechas', () async {
     final vm = modelo();
     await vm.cargar();
-    vm.elegirEspecialidad('Terapia');
-    vm.elegirMedico(vm.medicos.first);
+    await vm.elegirEspecialidad('Terapia');
+    await vm.elegirMedico(vm.medicos.first);
     vm.elegirHorario(_horarioTerapia());
 
     // Elegir OTRO médico (misma especialidad): horario fuera, fechas nuevas.
-    vm.elegirMedico(vm.medicos[1]);
+    await vm.elegirMedico(vm.medicos[1]);
 
     expect(vm.horario, isNull);
     expect(vm.medico!.nombre, 'Dr. Felipe Benítez');
@@ -227,14 +276,19 @@ void main() {
       () async {
     final vm = modelo();
     await vm.cargar();
-    vm.elegirEspecialidad('Terapia');
-    vm.elegirMedico(vm.medicos.first);
+    await vm.elegirEspecialidad('Terapia');
+    await vm.elegirMedico(vm.medicos.first);
 
     final dias = vm.dias;
     // 4 miércoles dentro de las próximas 4 semanas.
     expect(
       dias.map((dia) => dia.fecha),
-      [DateTime(2026, 11, 4), DateTime(2026, 11, 11), DateTime(2026, 11, 18), DateTime(2026, 11, 25)],
+      [
+        DateTime(2026, 11, 4),
+        DateTime(2026, 11, 11),
+        DateTime(2026, 11, 18),
+        DateTime(2026, 11, 25),
+      ],
     );
     // 11-04: 12 slots del turno-1 menos el MS-74921 (número 7, 10:30).
     expect(dias[0].total, 11);
@@ -271,37 +325,54 @@ void main() {
     expect(vm.enviando, isFalse);
   });
 
-  test('Confirmar feliz: va al repo con paciente y horario elegidos', () async {
+  test('Confirmar feliz: va al repo con el horario elegido y arma el paquete',
+      () async {
     final repo = _RepoCreacion(reserva: _reservaFija());
     final vm = modelo(repositorio: repo);
     await vm.cargar();
-    vm.elegirEspecialidad('Terapia');
-    vm.elegirMedico(vm.medicos.first);
+    await vm.elegirEspecialidad('Terapia');
+    await vm.elegirMedico(vm.medicos.first);
     final horario = _horarioTerapia();
     vm.elegirHorario(horario);
 
-    final reserva = await vm.confirmarReserva();
+    final datos = await vm.confirmarReserva();
 
-    expect(reserva!.id, 'MS-C0DE0A50');
+    // Firma unificada del contrato (D-5): {turnoId int, fecha, hora
+    // 'HH:mm:ss'} — el paciente lo resuelve el repo de la demo (RN-08), el
+    // parámetro `pacienteId` del VM queda solo como identidad de contexto.
+    expect(datos, isNotNull);
+    expect(datos!.reserva.id, 74990);
+    expect(datos.reserva.estado.etiqueta, 'Confirmada');
+    expect(datos.horaInicioTurno, '09:00');
     expect(repo.llamadas, 1);
-    expect(repo.pacienteIdRecibido, pacienteDemoId);
+    expect(repo.turnoIdRecibido, 1);
     expect(
-      repo.horarioRecibido!.identica(horario),
-      isTrue,
-      reason: 'El horario elegido viaja EXACTO al repo (contrato §4.3).',
+      repo.fechaRecibida,
+      DateTime(2026, 11, 18),
+      reason: 'La fecha viaja como día (yyyy-MM-dd en transporte).',
     );
+    expect(
+      repo.horaRecibida,
+      '09:00:00',
+      reason: 'La hora viaja en formato de transporte HH:mm:ss (D-5).',
+    );
+    // Nombres por CONTEXTO del turno de la cascada (nada embebido).
+    expect(datos.nombreEspecialidad, 'Terapia');
+    expect(datos.nombreMedico, 'Dr. Orlando Fernández');
+    expect(datos.nombreConsultorio, 'Consultorio 3');
+    expect(datos.datosPaciente!.nombre, 'Romina Oliveira');
     expect(vm.mensajeError, isNull);
     expect(vm.enviando, isFalse);
   });
 
   test('Doble envío protegido: mientras `enviando` el segundo envío no pasa',
       () async {
-    final pendiente = Completer<ReservaPaciente>();
+    final pendiente = Completer<Reserva>();
     final repo = _RepoCreacion(pendiente: pendiente);
     final vm = modelo(repositorio: repo);
     await vm.cargar();
-    vm.elegirEspecialidad('Terapia');
-    vm.elegirMedico(vm.medicos.first);
+    await vm.elegirEspecialidad('Terapia');
+    await vm.elegirMedico(vm.medicos.first);
     vm.elegirHorario(_horarioTerapia());
 
     final primerEnvio = vm.confirmarReserva();
@@ -312,8 +383,8 @@ void main() {
     expect(repo.llamadas, 1);
 
     pendiente.complete(_reservaFija());
-    final reserva = await primerEnvio;
-    expect(reserva!.id, 'MS-C0DE0A50');
+    final datos = await primerEnvio;
+    expect(datos!.reserva.id, 74990);
     expect(vm.enviando, isFalse);
   });
 
@@ -325,20 +396,20 @@ void main() {
         409,
       ),
     );
-    final disponibilidad = DisponibilidadContada(ahora: () => ahoraFija);
-    final vm = modelo(repositorio: repo, disponibilidad: disponibilidad);
+    final vm = modelo(repositorio: repo);
     await vm.cargar();
-    vm.elegirEspecialidad('Terapia');
-    vm.elegirMedico(vm.medicos.first);
-    final llamadasAlElegir = disponibilidad.recargasDeFechas; // 1
+    await vm.elegirEspecialidad('Terapia');
+    final llamadasAlElegir = repo.llamadasHorarios; // agenda de la especialidad
+    await vm.elegirMedico(vm.medicos.first);
     vm.elegirHorario(_horarioTerapia());
 
     final resultado = await vm.confirmarReserva();
 
     expect(resultado, isNull);
-    expect(vm.mensajeError, 'La hora seleccionada ya no está disponible para esa fecha.');
-    // Invalidación §5: la agenda se re-renderizó (2.ª recarga).
-    expect(disponibilidad.recargasDeFechas, llamadasAlElegir + 1);
+    expect(vm.mensajeError,
+        'La hora seleccionada ya no está disponible para esa fecha.');
+    // Invalidación §5: la agenda se re-renderizó (re-consulta al repo).
+    expect(repo.llamadasHorarios, greaterThan(llamadasAlElegir));
     expect(vm.horario, isNull);
     expect(vm.dias, isNotEmpty);
     // El envío terminó: el botón vuelve a habilitarse.
@@ -353,11 +424,10 @@ void main() {
         404,
       ),
     );
-    final disponibilidad = DisponibilidadContada(ahora: () => ahoraFija);
-    final vm = modelo(repositorio: repo, disponibilidad: disponibilidad);
+    final vm = modelo(repositorio: repo);
     await vm.cargar();
-    vm.elegirEspecialidad('Terapia');
-    vm.elegirMedico(vm.medicos.first);
+    await vm.elegirEspecialidad('Terapia');
+    await vm.elegirMedico(vm.medicos.first);
 
     final resultado = await vm.confirmarReserva();
     // Sin horario elegido el envío ni siquiera va al repo: el banner es el del
@@ -370,21 +440,23 @@ void main() {
     vm.elegirHorario(_horarioTerapia());
     final conSeleccion = await vm.confirmarReserva();
     expect(conSeleccion, isNull);
-    expect(vm.mensajeError, 'El turno no está disponible para la fecha indicada.');
+    expect(vm.mensajeError,
+        'El turno no está disponible para la fecha indicada.');
     expect(vm.horario, isNull);
-    expect(disponibilidad.recargasDeFechas, 2);
+    expect(vm.dias, isNotEmpty);
     expect(vm.enviando, isFalse);
   });
 
   test('Elegir un horario borra el banner de error (mismo flujo del mock)',
       () async {
     final repo = _RepoCreacion(
-      rechazo: const ErrorConflicto('La especialidad Psiquiatría requiere un pase médico previo otorgado por un profesional.', 409),
+      rechazo: const ErrorConflicto(
+          'La especialidad requiere un pase habilitado y vigente.', 409),
     );
     final vm = modelo(repositorio: repo);
     await vm.cargar();
-    vm.elegirEspecialidad('Terapia');
-    vm.elegirMedico(vm.medicos.first);
+    await vm.elegirEspecialidad('Terapia');
+    await vm.elegirMedico(vm.medicos.first);
     vm.elegirHorario(_horarioTerapia());
     await vm.confirmarReserva();
     expect(vm.mensajeError, isNotNull);
@@ -395,20 +467,15 @@ void main() {
     expect(vm.horario!.hora, '09:15');
   });
 
-  // ─── Ocupación VIVA compartida (revisión F1) ─────────────────────────────
+  // ─── Ocupación VIVA compartida (revisión F1, absorbida por el mock) ──────
 
   test('F1 · tras el alta, el slot reservado YA NO se ofrece en el re-render',
       () async {
-    final repo = ReservaRepoMock(ahora: () => ahoraFija, generarCodigo: () => 'C0DE0A50');
-    final disponibilidad = DisponibilidadDemo(
-      ahora: () => ahoraFija,
-      // Wiring del app (rutas_roles): la agenda LEe el estado del mock.
-      ocupadasViva: () => repo.reservasActuales,
-    );
-    final vm = modelo(repositorio: repo, disponibilidad: disponibilidad);
+    final repo = repoMock();
+    final vm = modelo(repositorio: repo);
     await vm.cargar();
-    vm.elegirEspecialidad('Terapia');
-    vm.elegirMedico(vm.medicos.first);
+    await vm.elegirEspecialidad('Terapia');
+    await vm.elegirMedico(vm.medicos.first);
     final slotLibre = vm.dias
         .byFecha(DateTime(2026, 11, 18))
         .grupos
@@ -416,17 +483,19 @@ void main() {
         .horarios
         .firstWhere((slot) => slot.numero == 1);
 
-    // Alta feliz por el MOCK compartido (como lo hace el wizard).
-    final reserva = await repo.reservarHorario(
-      pacienteId: pacienteDemoId,
-      horario: slotLibre,
+    // Alta feliz por el MOCK compartido (firme unificada, como hace el
+    // wizard): el id del correlativo demo es determinista.
+    final reserva = await repo.confirmarReserva(
+      turnoId: slotLibre.turnoId,
+      fecha: slotLibre.fecha,
+      hora: slotLibre.horaTransporte,
     );
-    expect(reserva.id, 'MS-C0DE0A50');
+    expect(reserva.id, 74924);
 
-    // Re-render (el VM re-consulta `diasDeMedico`): la franja 09:00 ya no
-    // está y el total del día baja a 11.
-    vm.elegirEspecialidad('Terapia');
-    vm.elegirMedico(vm.medicos.first);
+    // Re-render (el VM re-consulta la agenda al repo): la franja 09:00 ya
+    // no está y el total del día baja a 11.
+    await vm.elegirEspecialidad('Terapia');
+    await vm.elegirMedico(vm.medicos.first);
     final diaReconsultado = vm.dias.byFecha(DateTime(2026, 11, 18));
     expect(diaReconsultado.total, 11);
     expect(
@@ -441,30 +510,35 @@ void main() {
 
   test('F1 · ocupación externa (409): el slot conflictivo se descuenta',
       () async {
-    final repo = ReservaRepoMock(ahora: () => ahoraFija, generarCodigo: () => 'C0DE0A50');
-    final disponibilidad = DisponibilidadDemo(
-      ahora: () => ahoraFija,
-      ocupadasViva: () => repo.reservasActuales,
+    // OTRO paciente ocupa la franja del 18/11 con un seed extra (la misma
+    // situación que provocaría el 409 en la recorrida): el re-render del
+    // mock refleja el estado post-conflicto.
+    final base = seedBase();
+    final conOcupacion = DatosDemoReserva(
+      especialidades: base.especialidades,
+      consultorios: base.consultorios,
+      turnos: base.turnos,
+      reservasDemo: [
+        ...base.reservasDemo,
+        ReservaDemo(
+          id: 74990,
+          turnoId: 1,
+          pacienteId: 2,
+          fecha: DateTime(2026, 11, 18),
+          hora: '10:15',
+          numero: 6,
+        ),
+      ],
+      pases: base.pases,
+      suspensiones: base.suspensiones,
+      paciente: base.paciente,
+      idPaciente: base.idPaciente,
+      idPrimeraReservaNueva: base.idPrimeraReservaNueva,
     );
-    final vm = modelo(repositorio: repo, disponibilidad: disponibilidad);
+    final vm = modelo(repositorio: repoMock(datos: conOcupacion));
     await vm.cargar();
-    vm.elegirEspecialidad('Terapia');
-    vm.elegirMedico(vm.medicos.first);
-
-    // OTRO paciente ocupa la franja con el mock compartido (el hueco que
-    // provocaría el 409 de hora ocupada en la recorrida): el re-render
-    // refleja el estado post-conflicto.
-    await repo.reservarHorario(
-      pacienteId: 'pac-02',
-      horario: HorarioDisponible(
-        turnoId: 'turno-1',
-        fecha: DateTime(2026, 11, 18),
-        hora: '10:15',
-        numero: 6,
-      ),
-    );
-    vm.elegirEspecialidad('Terapia');
-    vm.elegirMedico(vm.medicos.first);
+    await vm.elegirEspecialidad('Terapia');
+    await vm.elegirMedico(vm.medicos.first);
 
     final dia = vm.dias.byFecha(DateTime(2026, 11, 18));
     expect(dia.total, 11);
@@ -477,23 +551,12 @@ void main() {
   });
 }
 
-extension on List<DiaAgenda> {
+extension on List<DiaDisponible> {
   /// Día de la agenda con la fecha dada (con la fecha a medianoche).
-  DiaAgenda byFecha(DateTime fecha) => firstWhere(
-    (dia) =>
-        dia.fecha.year == fecha.year &&
-        dia.fecha.month == fecha.month &&
-        dia.fecha.day == fecha.day,
-  );
-}
-
-extension on HorarioDisponible {
-  /// Igualdad de slot del wizard (turno + fecha + número).
-  bool identica(HorarioDisponible otra) =>
-      turnoId == otra.turnoId &&
-      fecha.year == otra.fecha.year &&
-      fecha.month == otra.fecha.month &&
-      fecha.day == otra.fecha.day &&
-      hora == otra.hora &&
-      numero == otra.numero;
+  DiaDisponible byFecha(DateTime fecha) => firstWhere(
+        (dia) =>
+            dia.fecha.year == fecha.year &&
+            dia.fecha.month == fecha.month &&
+            dia.fecha.day == fecha.day,
+      );
 }

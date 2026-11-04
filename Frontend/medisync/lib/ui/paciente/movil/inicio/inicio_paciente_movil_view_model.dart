@@ -3,15 +3,24 @@ import 'package:flutter/foundation.dart';
 import '../../../../data/repositories/datos_demo_paciente.dart';
 import '../../../../data/repositories/reserva_repo.dart';
 import '../../../../data/repositories/reserva_repo_mock.dart';
+import '../../../../data/services/api_error.dart';
 import '../../../../domain/models/anuncio.dart';
-import '../../../../domain/models/reserva_paciente.dart';
+import '../../../../domain/models/catalogo_reserva.dart';
+import '../../../../domain/models/disponibilidad.dart';
+import '../../../../domain/models/reserva.dart';
 import '../../../compartidas/novedades/novedades_view_model.dart';
+import '../presentacion_reserva.dart';
 
-/// Estado del portal móvil del paciente (plan móvil 0 §5.4/§5.6).
+/// Estado del portal móvil del paciente (plan móvil 0 §5.4/§5.6, M1.4 del
+/// plan Móvil 4):
 ///
-/// - Reservas: `ReservaRepo` por constructor con mock como default —
-///   `repositorio: widget.repositorio ?? ReservaRepoMock()` en la vista —
-///   punto ÚNICO de swap a repo HTTP en la fase de conexión.
+/// - Reservas: lectura unificada `obtenerReservasPaciente` (RF-10) del
+///   `ReservaRepo` por constructor con mock como default — punto ÚNICO de
+///   swap a repo HTTP en la fase de conexión. El historial (próximas y
+///   pasadas) se SEGMENTA ACÁ por fecha+estado:
+///   · próximas: fecha de hoy o posterior con estado RESERVADO («Confirmada»),
+///     asc por fecha (el más cercano primero es la «próxima consulta»);
+///   · pasadas: todo lo demás (fecha vencida u otro estado), desc por fecha.
 /// - Novedades: reusa el `NovedadesViewModel` COMPARTIDO de la app (no hay
 ///   repo nuevo de novedades). Con el modelo vacío (arranque mock, antes de
 ///   que gestión de avisos cargue datos) cae a las semillas demo de
@@ -19,11 +28,15 @@ import '../../../compartidas/novedades/novedades_view_model.dart';
 ///   modelo vía listener.
 /// - Paciente: id demo (`pacienteDemoId`) hasta que la sesión real (CU 1.1)
 ///   llegue con el plan 1; el VM lo recibe por constructor.
+/// - Los nombres (especialidad/consultorio/médico) no son de dominio (la
+///   `Reserva` web solo trae ids): se resuelven POR CONTEXTO con el
+///   helper de presentación `VistaReserva` y el catálogo + turnos del MISMO
+///   repo (`cargarCatalogo`/`listarTurnosHabilitados`), como la web.
 class InicioPacienteMovilViewModel extends ChangeNotifier {
   InicioPacienteMovilViewModel({
     ReservaRepo? repositorio,
     NovedadesViewModel? novedades,
-    this._pacienteId = pacienteDemoId,
+    this.pacienteId = pacienteDemoId,
   }) : _repositorio = repositorio ?? ReservaRepoMock(),
        _modeloNovedades = novedades {
     _modeloNovedades?.addListener(_alCambiarNovedades);
@@ -31,21 +44,36 @@ class InicioPacienteMovilViewModel extends ChangeNotifier {
 
   final ReservaRepo _repositorio;
   final NovedadesViewModel? _modeloNovedades;
-  final String _pacienteId;
+
+  /// Paciente en sesión (demo del plan 0; RN-08 lo reemplaza con sesión).
+  final String pacienteId;
 
   bool _cargando = true;
-  List<ReservaPaciente> _reservas = const [];
+  List<VistaReserva> _proximas = const [];
+  List<VistaReserva> _pasadas = const [];
+  List<TurnoReservable> _turnos = const [];
+  CatalogoReserva? _catalogo;
   bool _disposed = false;
 
   /// true mientras no respondió el repo (mock: casi instantáneo).
   bool get cargando => _cargando;
 
-  /// Reservas confirmadas a futuro del paciente, asc por fecha.
-  List<ReservaPaciente> get reservas => List.unmodifiable(_reservas);
+  /// Reservas confirmadas a futuro del paciente, asc por fecha
+  /// (presentación con nombres por contexto del catálogo/turnos).
+  List<VistaReserva> get reservasProximas => List.unmodifiable(_proximas);
+
+  /// Historial (fecha vencida u otro estado), desc por fecha.
+  List<VistaReserva> get reservasPasadas => List.unmodifiable(_pasadas);
 
   /// La consulta más próxima (nada si no hay reservas a futuro).
-  ReservaPaciente? get proximaConsulta =>
-      _reservas.isEmpty ? null : _reservas.first;
+  VistaReserva? get proximaConsulta => _proximas.isEmpty ? null : _proximas.first;
+
+  /// Vista de presentación con el contexto ya cargado (portal).
+  VistaReserva vistaDe(Reserva reserva) => VistaReserva(
+        reserva,
+        turnos: _turnos,
+        catalogo: _catalogo,
+      );
 
   /// Las 2 novedades más recientes del modelo compartido; con el modelo
   /// vacío usa las semillas demo para que el portal muestre contenido.
@@ -69,13 +97,65 @@ class InicioPacienteMovilViewModel extends ChangeNotifier {
     if (!_disposed) notifyListeners();
   }
 
-  /// Carga única del portal (plan 2 extenderá con creaciones del CU 2.2).
+  /// Carga única del portal (historial + contexto de la presentación).
+  ///
+  /// Ambas lecturas están guardadas: el `on ApiError catch` es el patrón de
+  /// la app (RNF-09). El historial (RF-10, ESENCIAL) degrada a estados
+  /// vacíos sin romper el portal; el contexto de nombres (accesorio) cae a
+  /// los fallbacks «`#<id>`» de `VistaReserva` — mismos criterios, mismos
+  /// sinónimos de severidad. Con el catch asimilado, `cargando=false` y la
+  /// segmentación corren SIEMPRE (un ApiError ya no cuelga el spinner ni
+  /// propaga el error fuera de `cargar()`).
   Future<void> cargar() async {
     _cargando = true;
     _notificar();
-    _reservas = await _repositorio.obtenerReservasPaciente(_pacienteId);
+    var historial = const <Reserva>[];
+    try {
+      historial = await _repositorio.obtenerReservasPaciente(pacienteId);
+    } on ApiError catch (_) {
+      // Sin historial (401/403/5xx/conexión): columnas de próximas/pasadas
+      // con sus estados vacíos del mockup.
+      historial = const <Reserva>[];
+    }
+    try {
+      // Contexto para las presentaciones (nombres del catálogo + turnos).
+      _catalogo = await _repositorio.cargarCatalogo();
+      _turnos = await _repositorio.listarTurnosHabilitados();
+    } on ApiError catch (_) {
+      // El contexto es ACCESORIO de la presentación: sin él la vista cae a
+      // los fallbacks `#<id>` en vez de romper el portal (deuda de error de
+      // portal específica de la fase de conexión).
+    }
+    _segmentar(historial);
     _cargando = false;
     _notificar();
+  }
+
+  /// Separa próximas/pasadas por FECHA+ESTADO (RF-10/11) y las ordena
+  /// (próximas asc; pasadas desc).
+  void _segmentar(List<Reserva> historial) {
+    final hoy = DateTime.now();
+    final hoySolo = DateTime(hoy.year, hoy.month, hoy.day);
+    final proximas = <Reserva>[];
+    final pasadas = <Reserva>[];
+    for (final reserva in historial) {
+      final vencida = reserva.fecha.isBefore(hoySolo);
+      if (reserva.estado == EstadoReserva.RESERVADO && !vencida) {
+        proximas.add(reserva);
+      } else {
+        pasadas.add(reserva);
+      }
+    }
+    // El histórico del repo viene recientes PRIMERO (desc): reordeno cada
+    // segmento para la presentación (asc para la columna de próximas).
+    _proximas = List.unmodifiable(
+      proximas.map(vistaDe).toList()
+        ..sort((a, b) => a.reserva.fecha.compareTo(b.reserva.fecha)),
+    );
+    _pasadas = List.unmodifiable(
+      pasadas.map(vistaDe).toList()
+        ..sort((a, b) => b.reserva.fecha.compareTo(a.reserva.fecha)),
+    );
   }
 
   void _alCambiarNovedades() => _notificar();

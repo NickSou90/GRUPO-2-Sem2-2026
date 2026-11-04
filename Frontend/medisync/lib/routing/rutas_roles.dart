@@ -29,8 +29,6 @@ import '../ui/medico/registrar_consulta_medica/registrar_consulta_medica_view.da
 import '../ui/medico/turnos/listado_turnos_view.dart';
 import '../data/repositories/reserva_repo.dart';
 import '../data/repositories/reserva_repo_mock.dart';
-import '../data/repositories/datos_demo_disponibilidad.dart';
-import '../domain/models/reserva_paciente.dart';
 import '../ui/paciente/componentes/navbar_paciente.dart';
 import '../ui/paciente/confirmacion_reserva/confirmacion_reserva_view.dart';
 import '../ui/paciente/inicio/inicio_paciente_view.dart';
@@ -249,14 +247,13 @@ ShellRoute crearRutasPaciente(
   // móvil 2 §2.7): el wizard confirma en ella y el portal lee de la MISMA
   // instancia — la reserva nueva aparece en «Mis reservas»/«próxima
   // consulta» sin repos de por medio (persistencia en memoria del mock).
-  // La fase de conexión cambia acá y SOLO acá por `ReservaRepoHttp(...)`.
+  // La fase de conexión cambia acá y SOLO acá por `ReservaRepoHttp(...)`
+  // («HTTP por defecto, MEDISYNC_DEMO mantiene el mock» — patrón 071a83b).
   final ReservaRepo reservas = repositorioReservas ?? ReservaRepoMock();
-  // Agenda del wizard con ocupación VIVA (revisión F1): cuando el repo es
-  // el mock compartido, la agenda lee su estado actual en cada cálculo —
-  // lo ya reservado deja de ofrecerse como libre tras el alta o el 409.
-  final DisponibilidadDemo agendaDelWizard = reservas is ReservaRepoMock
-      ? DisponibilidadDemo(ocupadasViva: () => reservas.reservasActuales)
-      : DisponibilidadDemo();
+  // M1.4 (plan Móvil 4 §2.1): la agenda del wizard es la CASCADA del repo
+  // — `listarTurnosHabilitados`/`horariosDeTurno` del mock recalculan la
+  // ocupación VIVA en cada selección (revisión F1), así que el adapter
+  // `DisponibilidadDemo(ocupadasViva: …)` quedó absorbido y retirado.
   return ShellRoute(
     redirect: (context, state) => guardPortalPaciente(sesion: sesion),
     builder: (context, state, nav) {
@@ -295,10 +292,9 @@ ShellRoute crearRutasPaciente(
             SeccionPaciente.reservarOrden when esClienteMovil =>
               ReservarOrdenMovilView(
                 repositorio: reservas,
-                disponibilidad: agendaDelWizard,
-                alConfirmar: (reserva) => context.goNamed(
+                alConfirmar: (datos) => context.goNamed(
                   RutaApp.pacienteReservaConfirmada.name,
-                  extra: reserva,
+                  extra: datos,
                 ),
               ),
             SeccionPaciente.reservarOrden => ReservarOrdenView(sesion: sesion),
@@ -324,26 +320,26 @@ ShellRoute crearRutasPaciente(
       ),
       // ¡Reserva Confirmada! (plan móvil 2 §2.5/M4 + CU 2.2 web): navega
       // CON datos (`state.extra`). El switch por `esClienteMovil` decide
-      // la pantalla: móvil espera la `ReservaPaciente` del wizard (y
-      // redirige a la agenda si llega SIN datos, deep link pegado como el
-      // mockup `location.replace`); la web recibe el paquete
-      // `DatosConfirmacionReserva` y, sin datos, la vista misma muestra el
-      // aviso y el botón de volver. La tab activa es «Reservar» vía el
-      // mapeo del shell de arriba.
+      // la pantalla: móvil espera el paquete `DatosConfirmacionReserva`
+      // del wizard (y redirige a la agenda si llega SIN datos, deep link
+      // pegado como el mockup `location.replace`); la web recibe el MISMO
+      // paquete y, sin datos, la vista misma muestra el aviso y el botón
+      // de volver. La tab activa es «Reservar» vía el mapeo del shell de
+      // arriba.
       GoRoute(
         path: RutaApp.pacienteReservaConfirmada.path,
         name: RutaApp.pacienteReservaConfirmada.name,
         redirect: (context, state) {
           if (!esClienteMovil) return null; // web: la vista maneja el deep-link
           final extra = state.extra;
-          if (extra is! ReservaPaciente) {
+          if (extra is! DatosConfirmacionReserva) {
             return RutaApp.pacienteReservarOrden.path;
           }
           return null; // Con datos, sigue a la confirmación.
         },
         builder: (context, state) => esClienteMovil
             ? ConfirmacionReservaMovilView(
-                reserva: state.extra! as ReservaPaciente,
+                datos: state.extra! as DatosConfirmacionReserva,
               )
             : ConfirmacionReservaView(
                 datos: state.extra is DatosConfirmacionReserva

@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
 
-import '../../../../data/repositories/datos_demo_disponibilidad.dart';
 import '../../../../data/repositories/datos_demo_paciente.dart';
 import '../../../../data/repositories/reserva_repo.dart';
-import '../../../../domain/models/reserva_paciente.dart';
 import '../../../componentes/banner_mensaje.dart';
 import '../../../estilos/app_theme.dart';
+import '../../reservar_orden/reservar_orden_view_model.dart';
+import '../presentacion_reserva.dart';
 import 'componentes/acordeon_horarios_movil.dart';
 import 'componentes/selector_especialidad_movil.dart';
 import 'componentes/tarjeta_medico_movil.dart';
@@ -31,27 +31,14 @@ import 'textos_reserva_orden.dart';
 ///   a la confirmación. Con `alConfirmar` null, la vista muestra por ahora
 ///   el banner de éxito (recorrida del M5: ya lo reemplaza la pantalla M4).
 class ReservarOrdenMovilView extends StatefulWidget {
-  const ReservarOrdenMovilView({
-    super.key,
-    this.repositorio,
-    this.disponibilidad,
-    this.pacienteId,
-    this.alConfirmar,
-  });
+  const ReservarOrdenMovilView({super.key, this.repositorio, this.alConfirmar});
 
-  /// Repo de creación de reservas; null → mock demo (§5).
+  /// Repo del CASCADA (M1.4); null → mock demo (§5).
   final ReservaRepo? repositorio;
 
-  /// Agenda derivada demo; null → semillas (el wiring del app en
-  /// `rutas_roles` inyecta la versión con ocupación viva del mock — F1).
-  final DisponibilidadDemo? disponibilidad;
-
-  /// Paciente en sesión; null → demo del plan 0.
-  final String? pacienteId;
-
-  /// Llegante de la reserva confirmada (M4 navegará con ella); null →
+  /// Llegante del paquete de confirmación (M4 navega con él); null →
   /// banner de éxito temporal de la vista.
-  final void Function(ReservaPaciente reserva)? alConfirmar;
+  final void Function(DatosConfirmacionReserva datos)? alConfirmar;
 
   @override
   State<ReservarOrdenMovilView> createState() =>
@@ -60,15 +47,14 @@ class ReservarOrdenMovilView extends StatefulWidget {
 
 class _ReservarOrdenMovilViewState extends State<ReservarOrdenMovilView> {
   late final ReservarOrdenMovilViewModel _modelo;
-  ReservaPaciente? _reservaExitosa;
+  DatosConfirmacionReserva? _reservaExitosa;
 
   @override
   void initState() {
     super.initState();
     _modelo = ReservarOrdenMovilViewModel(
       repositorio: widget.repositorio,
-      disponibilidad: widget.disponibilidad,
-      pacienteId: widget.pacienteId ?? pacienteDemoId,
+      pacienteId: pacienteDemoId,
     );
     _modelo.addListener(_refrescar);
     _modelo.cargar();
@@ -87,14 +73,14 @@ class _ReservarOrdenMovilViewState extends State<ReservarOrdenMovilView> {
     // Fix review F5: el banner de éxito del fallback no puede convivir con
     // el banner de error de un envío posterior — se limpia al (re)enviar.
     setState(() => _reservaExitosa = null);
-    final reserva = await _modelo.confirmarReserva();
-    if (reserva == null || !mounted) return;
+    final datos = await _modelo.confirmarReserva();
+    if (datos == null || !mounted) return;
     if (widget.alConfirmar != null) {
-      widget.alConfirmar!(reserva);
+      widget.alConfirmar!(datos);
       return;
     }
     // Sin pantalla de destino todavía (M4): banner de éxito temporal.
-    setState(() => _reservaExitosa = reserva);
+    setState(() => _reservaExitosa = datos);
   }
 
   @override
@@ -118,14 +104,17 @@ class _ReservarOrdenMovilViewState extends State<ReservarOrdenMovilView> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             // Banner de éxito temporal (recorrida sin la pantalla del M4).
-            if (_reservaExitosa case final exitosa?)
+            if (_reservaExitosa case final exitosa?) ...[
               Padding(
                 padding: const EdgeInsets.only(bottom: AppTheme.espacioMd),
                 child: BannerMensaje(
                   tipo: TipoBanner.exito,
-                  texto: 'Reserva ${exitosa.id} confirmada.',
+                  texto: TextosReservaOrden.bannerExitoFallback(
+                    VistaReserva(exitosa.reserva).codigo,
+                  ),
                 ),
               ),
+            ],
             // Banner del mock (#errorReserva) arriba del formulario.
             if (modelo.mensajeError case final mensaje?)
               Padding(
