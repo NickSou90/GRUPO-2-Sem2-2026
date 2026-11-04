@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 
 import 'package:medisync/data/repositories/anuncio_repo.dart';
+import 'package:medisync/data/repositories/reserva_repo_mock.dart';
 import 'package:medisync/domain/models/anuncio.dart';
 import 'package:medisync/domain/models/reserva.dart';
 import 'package:medisync/routing/app_router.dart';
@@ -59,8 +60,12 @@ void main() {
       );
 
   GoRouter routerTestigo(NovedadesViewModel modelo) => crearAppRouter(
+    // Mock demo explícito: el test arranca en /paciente (el portal monta y
+    // consume el repo del shell) y navega al wizard. Desde el swap de la
+    // fase de conexión (plan §2.1) el default del shell es HTTP.
     ubicacionInicial: RutaApp.paciente.path,
     novedades: modelo,
+    repositorioReservas: ReservaRepoMock(),
   );
 
   testWidgets('Con datos, la confirmación renderiza con extra (no relee)',
@@ -126,6 +131,7 @@ void main() {
     final router = crearAppRouter(
       ubicacionInicial: RutaApp.pacienteReservaConfirmada.path,
       novedades: modelo,
+      repositorioReservas: ReservaRepoMock(), // default HTTP tras el swap
     );
     addTearDown(router.dispose);
     await tester.pumpWidget(

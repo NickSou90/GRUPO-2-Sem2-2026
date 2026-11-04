@@ -64,6 +64,14 @@ class ReservaRepoMock implements ReservaRepo {
   /// mientras `pacienteDemoId` alimenta los VMs (invariante §2.1; RN-08).
   static const _idPacienteDemoTexto = 'pac-01';
 
+  /// Alias del login DEMO (CU 1.1): `SesionRepoDemo` devuelve
+  /// `usuarioId: 'demo-0000-0000'` y al logearse en modo demo el shell pasa
+  /// ESE id a los VMs (RN-08). Es la MISMA identidad del seed (paciente
+  /// «pac-01» → id 1): sin este alias el recorrido demo post-login dejaría
+  /// de mostrar MS-74921 en el portal. Solo alimenta al mock — con HTTP el
+  /// backend resuelve al paciente por token y este parámetro no viaja.
+  static const _idPacienteDemoSesion = 'demo-0000-0000';
+
   /// Seed unificado: base de `turnos.js` + pases y pasadas del móvil.
   static DatosDemoReserva _seedUnificado({required DateTime reloj}) {
     final base = DatosDemoReserva.demo(ahora: () => reloj);
@@ -363,10 +371,12 @@ class ReservaRepoMock implements ReservaRepo {
   @override
   Future<List<Reserva>> obtenerReservasPaciente(String pacienteId) async {
     // Modo demo: el paciente es el del seed («pac-01» → id 1). Acepta la
-    // identidad textual del VM móvil y el id numérico del formato web; otro
+    // identidad textual del VM móvil, el id numérico del formato web y el
+    // `usuarioId` de la sesión demo del login (alias CU 1.1); otro
     // paciente → vacío (la sesión real de RN-08 reemplaza el parámetro).
     final esPacienteDemo =
         pacienteId == _idPacienteDemoTexto ||
+        pacienteId == _idPacienteDemoSesion ||
         pacienteNumerico(pacienteId, _datos.idPaciente);
     if (!esPacienteDemo) return List.unmodifiable(const <Reserva>[]);
 

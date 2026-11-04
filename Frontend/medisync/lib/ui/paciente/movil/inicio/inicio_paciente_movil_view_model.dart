@@ -26,8 +26,11 @@ import '../presentacion_reserva.dart';
 ///   que gestión de avisos cargue datos) cae a las semillas demo de
 ///   `datos_demo_paciente.dart`; queda sincronizado con los cambios del
 ///   modelo vía listener.
-/// - Paciente: id demo (`pacienteDemoId`) hasta que la sesión real (CU 1.1)
-///   llegue con el plan 1; el VM lo recibe por constructor.
+/// - Paciente: [pacienteId] llega por constructor desde el shell (RN-08,
+///   fase de conexión): con sesión real es el `usuarioId` de la sesión; en
+///   modo HTTP el backend lo IGNORA (el GET /api/reservas resuelve al
+///   paciente autenticado por token) y el parámetro solo alimenta al
+///   demo/mock — default `pacienteDemoId` cuando no hay sesión (tests).
 /// - Los nombres (especialidad/consultorio/médico) no son de dominio (la
 ///   `Reserva` web solo trae ids): se resuelven POR CONTEXTO con el
 ///   helper de presentación `VistaReserva` y el catálogo + turnos del MISMO
@@ -45,7 +48,9 @@ class InicioPacienteMovilViewModel extends ChangeNotifier {
   final ReservaRepo _repositorio;
   final NovedadesViewModel? _modeloNovedades;
 
-  /// Paciente en sesión (demo del plan 0; RN-08 lo reemplaza con sesión).
+  /// Paciente de la lectura (RN-08): `usuarioId` de la sesión real cuando
+  /// el shell lo pasa; default demo (`pacienteDemoId`) sin sesión. En HTTP
+  /// el backend lo ignora (resuelve por token) — solo alimenta al mock.
   final String pacienteId;
 
   bool _cargando = true;

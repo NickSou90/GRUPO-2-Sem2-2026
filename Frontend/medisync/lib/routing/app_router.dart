@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
+import '../data/repositories/reserva_repo.dart';
 import '../data/services/sesion_actual.dart';
 import '../ui/compartidas/inicio/inicio_view.dart';
 import '../ui/compartidas/novedades/novedades_view_model.dart';
@@ -32,10 +33,18 @@ String ubicacionInicialPorPlataforma({required bool clienteMovil}) =>
 /// el MISMO wiring (repo HTTP + guardado en `SesionActual`, M3), al wizard
 /// de reserva de escritorio y al guard del portal (`crearRutasPaciente`,
 /// §2.5 del plan móvil).
+///
+/// [repositorioReservas] es el seam de inyección del shell del paciente
+/// (mismo patrón que [sesion]/[novedades]): el app real NO lo pasa (el
+/// shell compone su ÚNICA instancia con `crearReservaRepo`); los tests de
+/// routing inyectan `ReservaRepoMock()` para el recorrido demo — con el
+/// swap de la fase de conexión (plan §2.1) el default es HTTP y sin
+/// inyección los tests tocarían red.
 GoRouter crearAppRouter({
   String? ubicacionInicial,
   NovedadesViewModel? novedades,
   SesionActual? sesion,
+  ReservaRepo? repositorioReservas,
 }) {
   final modeloNovedades = novedades ?? NovedadesViewModel();
   return GoRouter(
@@ -69,7 +78,11 @@ GoRouter crearAppRouter({
           ),
         ),
       ],
-      crearRutasPaciente(modeloNovedades, sesion: sesion),
+      crearRutasPaciente(
+        modeloNovedades,
+        repositorioReservas: repositorioReservas,
+        sesion: sesion,
+      ),
       crearRutasMedico(modeloNovedades, sesion),
       crearRutasFuncionario(modeloNovedades, sesion),
       crearRutasAdmin(modeloNovedades, sesion: sesion),

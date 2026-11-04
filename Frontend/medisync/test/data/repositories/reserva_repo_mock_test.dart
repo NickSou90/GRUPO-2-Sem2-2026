@@ -460,6 +460,25 @@ void main() {
       expect(porNumero.map((reserva) => reserva.id), porTexto.map((r) => r.id));
     });
 
+    test(
+        'acepta el usuarioId de la sesión demo del login (alias CU 1.1, RN-08)',
+        () async {
+      // `SesionRepoDemo` devuelve `usuarioId: 'demo-0000-0000'`: en modo
+      // demo, tras el login, el shell pasa ESE id al VM del portal (el id
+      // se lee LAZY al montar cada vista, no en la construcción del
+      // router: app.dart arma el router pre-login) — el recorrido demo
+      // post-login debe seguir mostrando MS-74921 (mismo seed). En modo
+      // HTTP el id es irrelevante por RN-08: el backend resuelve al
+      // paciente autenticado por token.
+      final porTexto = await repo().obtenerReservasPaciente('pac-01');
+      final porSesion =
+          await repo().obtenerReservasPaciente('demo-0000-0000');
+
+      expect(porSesion.map((reserva) => reserva.id), porTexto.map((r) => r.id));
+      expect(porSesion.map((reserva) => reserva.id),
+          [74922, 74921, 74170, 73152, 72980]);
+    });
+
     test('solo devuelve las reservas del paciente pedido', () async {
       final reservas = await repo().obtenerReservasPaciente('otro-paciente');
 

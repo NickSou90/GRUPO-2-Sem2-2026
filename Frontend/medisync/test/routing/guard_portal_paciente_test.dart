@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:medisync/data/repositories/anuncio_repo.dart';
+import 'package:medisync/data/repositories/reserva_repo_mock.dart';
 import 'package:medisync/domain/models/anuncio.dart';
 import 'package:medisync/domain/models/sesion.dart';
 import 'package:medisync/routing/app_router.dart';
@@ -115,9 +116,12 @@ void main() {
       expect(esClienteMovil, isTrue);
       final modelo = NovedadesViewModel();
       addTearDown(modelo.dispose);
+      // Mock demo explícito (default HTTP tras el swap de la fase de
+      // conexión, plan §2.1): el test fija el portal demo SIN guard.
       final router = crearAppRouter(
         ubicacionInicial: RutaApp.paciente.path,
         novedades: modelo,
+        repositorioReservas: ReservaRepoMock(),
       );
       addTearDown(router.dispose);
       await tester.pumpWidget(
@@ -195,10 +199,12 @@ void main() {
       sesionApp.guardar(_sesion(Perfil.PACIENTE));
       final modelo = NovedadesViewModel();
       addTearDown(modelo.dispose);
+      // Mock demo explícito (default HTTP tras el swap, plan §2.1).
       final router = crearAppRouter(
         ubicacionInicial: RutaApp.paciente.path,
         novedades: modelo,
         sesion: sesionApp,
+        repositorioReservas: ReservaRepoMock(),
       );
       addTearDown(router.dispose);
       await tester.pumpWidget(
@@ -251,10 +257,13 @@ void main() {
       sesionApp.guardar(_sesion(Perfil.PACIENTE));
       final modelo = NovedadesViewModel();
       addTearDown(modelo.dispose);
+      // Mock demo explícito (default HTTP tras el swap, plan §2.1): el
+      // portal monta antes de salir al login.
       final router = crearAppRouter(
         ubicacionInicial: RutaApp.paciente.path,
         novedades: modelo,
         sesion: sesionApp,
+        repositorioReservas: ReservaRepoMock(),
       );
       addTearDown(router.dispose);
       await tester.pumpWidget(

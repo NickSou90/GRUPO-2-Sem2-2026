@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:medisync/data/repositories/reserva_repo_mock.dart';
 import 'package:medisync/routing/app_router.dart';
 import 'package:medisync/routing/ruta_app.dart';
 import 'package:medisync/ui/componentes/pagina_contenido.dart';
@@ -91,7 +92,13 @@ void main() {
     ) async {
       await tester.binding.setSurfaceSize(Size(ancho, 800));
       addTearDown(() => tester.binding.setSurfaceSize(null));
-      final router = crearAppRouter(ubicacionInicial: RutaApp.paciente.path);
+      // Mock demo explícito: desde el swap de la fase de conexión (plan
+      // §2.1) el default del shell es `crearReservaRepo` (HTTP) — el portal
+      // y el wizard de este recorrido demo leen del mock inyectado.
+      final router = crearAppRouter(
+        ubicacionInicial: RutaApp.paciente.path,
+        repositorioReservas: ReservaRepoMock(),
+      );
       addTearDown(router.dispose);
       await tester.pumpWidget(
         MaterialApp.router(theme: AppTheme.claro, routerConfig: router),
@@ -165,7 +172,12 @@ void main() {
     testWidgets('Todas las URLs admiten acceso directo: ${ruta.path}', (
       tester,
     ) async {
-      final router = crearAppRouter(ubicacionInicial: ruta.path);
+      // Mock demo explícito: el loop incluye las rutas del paciente (portal
+      // y wizard consumen el repo del shell — default HTTP tras el swap).
+      final router = crearAppRouter(
+        ubicacionInicial: ruta.path,
+        repositorioReservas: ReservaRepoMock(),
+      );
       addTearDown(router.dispose);
       await tester.pumpWidget(
         MaterialApp.router(theme: AppTheme.claro, routerConfig: router),

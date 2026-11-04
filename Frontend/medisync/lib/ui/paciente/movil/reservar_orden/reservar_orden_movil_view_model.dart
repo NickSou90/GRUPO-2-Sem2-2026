@@ -36,8 +36,12 @@ import '../../reservar_orden/reservar_orden_view_model.dart';
 ///   nombres vía contexto del turno del catálogo de la cascada + datos del
 ///   paciente) — la pantalla navega con él a la confirmación; con HTTP sin
 ///   congelar nombres cae a «Médico `#<id>`» como doc la web (§7.2.3).
-/// - El paciente es el de la sesión demo hasta CU 1.1 (id demo, como el
-///   portal); en modo demo el repo lo resuelve del seed (RN-08).
+/// - El paciente llega por constructor desde el shell (RN-08, fase de
+///   conexión): con sesión real es el `usuarioId` de la sesión, default
+///   `pacienteDemoId` sin sesión (tests). En modo HTTP el backend IGNORA
+///   `pacienteId` (el POST y la agenda resuelven al paciente autenticado
+///   por token); el parámetro solo alimenta al demo/mock (el repo demo
+///   resuelve la identidad del seed).
 class ReservarOrdenMovilViewModel extends ChangeNotifier {
   ReservarOrdenMovilViewModel({
     ReservaRepo? repositorio,
@@ -46,7 +50,9 @@ class ReservarOrdenMovilViewModel extends ChangeNotifier {
 
   final ReservaRepo _repositorio;
 
-  /// Paciente dueño de la reserva (sesión demo del plan 0/M1).
+  /// Paciente dueño de la reserva (RN-08): `usuarioId` de la sesión real
+  /// cuando el shell lo pasa; default demo sin sesión. En HTTP el backend
+  /// lo ignora (resuelve por token) — solo alimenta al mock.
   final String pacienteId;
 
   CatalogoReserva? _catalogo;

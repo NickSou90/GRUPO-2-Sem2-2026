@@ -21,8 +21,11 @@ import 'textos_reserva_orden.dart';
 /// de la elección y botón «Confirmar Reserva» protegido contra doble envío.
 ///
 /// - Estado: `ReservarOrdenMovilViewModel` (ChangeNotifier) cargado en
-///   initState con `ReservaRepoMock()` default — punto ÚNICO de swap a
-///   `ReservaRepoHttp` en la fase de conexión (§5).
+///   initState con el repo que inyecta el shell (fase de conexión §2.1:
+///   `crearReservaRepo`, compartido con el portal); el mock queda como
+///   fallback demo/tests. [pacienteId] (RN-08) viaja del shell con el
+///   usuario de la sesión; en HTTP el backend lo ignora (resuelve por
+///   token) y el parámetro solo alimenta al demo/mock.
 /// - Encabezado del mock («Reservar Orden» + «Seleccioná tu consulta
 ///   médica»): lo pinta el `ShellPacienteMovil` cuando la ruta del M4 lo
 ///   muestre (pestaña «Reservar» activa); la vista tiene solo el flujo.
@@ -31,10 +34,18 @@ import 'textos_reserva_orden.dart';
 ///   a la confirmación. Con `alConfirmar` null, la vista muestra por ahora
 ///   el banner de éxito (recorrida del M5: ya lo reemplaza la pantalla M4).
 class ReservarOrdenMovilView extends StatefulWidget {
-  const ReservarOrdenMovilView({super.key, this.repositorio, this.alConfirmar});
+  const ReservarOrdenMovilView({
+    super.key,
+    this.repositorio,
+    this.pacienteId,
+    this.alConfirmar,
+  });
 
-  /// Repo del CASCADA (M1.4); null → mock demo (§5).
+  /// Repo de la cascada (M1.4); null → mock demo (fallback).
   final ReservaRepo? repositorio;
+
+  /// Paciente en sesión (RN-08); null → identidad demo (`pacienteDemoId`).
+  final String? pacienteId;
 
   /// Llegante del paquete de confirmación (M4 navega con él); null →
   /// banner de éxito temporal de la vista.
@@ -54,7 +65,7 @@ class _ReservarOrdenMovilViewState extends State<ReservarOrdenMovilView> {
     super.initState();
     _modelo = ReservarOrdenMovilViewModel(
       repositorio: widget.repositorio,
-      pacienteId: pacienteDemoId,
+      pacienteId: widget.pacienteId ?? pacienteDemoId,
     );
     _modelo.addListener(_refrescar);
     _modelo.cargar();

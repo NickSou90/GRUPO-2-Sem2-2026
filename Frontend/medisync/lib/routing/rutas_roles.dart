@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
+import '../data/repositories/crear_reserva_repo.dart';
+import '../data/repositories/datos_demo_paciente.dart';
+import '../data/repositories/reserva_repo.dart';
 import '../data/services/sesion_actual.dart';
 import '../ui/administrador/alta_consultorios/alta_consultorios_view.dart';
 import '../ui/administrador/alta_especialidades/alta_especialidades_view.dart';
@@ -27,8 +30,6 @@ import '../ui/medico/novedades/novedades_medico_view.dart';
 import '../ui/medico/otorgar_pase/otorgar_pase_view.dart';
 import '../ui/medico/registrar_consulta_medica/registrar_consulta_medica_view.dart';
 import '../ui/medico/turnos/listado_turnos_view.dart';
-import '../data/repositories/reserva_repo.dart';
-import '../data/repositories/reserva_repo_mock.dart';
 import '../ui/paciente/componentes/navbar_paciente.dart';
 import '../ui/paciente/confirmacion_reserva/confirmacion_reserva_view.dart';
 import '../ui/paciente/inicio/inicio_paciente_view.dart';
@@ -41,7 +42,6 @@ import '../ui/paciente/movil/reservar_orden/reservar_orden_movil_view.dart';
 import '../ui/paciente/movil/shell_paciente_movil.dart';
 import '../ui/paciente/reservar_orden/reservar_orden_view.dart';
 import '../ui/paciente/reservar_orden/reservar_orden_view_model.dart';
-import '../data/repositories/datos_demo_paciente.dart';
 import '../domain/models/sesion.dart';
 import 'ruta_app.dart';
 
@@ -149,8 +149,11 @@ SeccionPaciente? _seccionPacienteDe(RutaApp? destino) => switch (destino) {
 /// caminos (en el host de pruebas la constante da móvil).
 ///
 /// - móvil → `ShellPacienteMovil` con la tab bar inferior; en la ruta del
-///   portal (`/paciente`) repite el encabezado del mockup (eyebrow + saludo
-///   con el paciente demo en esta fase mock).
+///   portal (`/paciente`) repite el encabezado del mockup (eyebrow + saludo).
+///   El saludo usa el `nombreCompleto` de la sesión (CU 1.1, misma semántica
+///   que pedirá la CU: primera palabra del nombre) cuando hay sesión; sin
+///   sesión (demo/tests) cae al paciente demo — [sesion] es opcional como
+///   el `sesion` de las vistas que piden sesión (patrón web hermana).
 /// - escritorio → el Scaffold de SIEMPRE con `NavbarPaciente`, intacto.
 Widget seleccionarShellPaciente(
   BuildContext context, {
@@ -158,6 +161,7 @@ Widget seleccionarShellPaciente(
   required Widget child,
   SeccionPaciente? seccionActual,
   RutaApp? destinoActual,
+  SesionActual? sesion,
 }) {
   if (movil) {
     final seccion = seccionActual;
@@ -174,7 +178,7 @@ Widget seleccionarShellPaciente(
       destinoActual: destinoFinal,
       // Encabezado del portal: solo en la ruta de inicio (M5.4).
       eyebrow: esPortal ? 'Portal del paciente' : null,
-      saludo: esPortal ? saludoPacienteDemo() : null,
+      saludo: esPortal ? saludoPacienteDe(sesion) : null,
       titulo: esHistoria ? 'Historia Clínica' : null,
       subtitulo: esHistoria
           ? 'Consultá la información de tus consultas realizadas.'
@@ -196,16 +200,20 @@ Widget seleccionarShellPaciente(
 /// Vista de INICIO del paciente por plataforma (plan móvil 0 §5.2). Se
 /// extrae a helper para poder probar ambos caminos en host (`esClienteMovil`
 /// es constante); el runtime la llama con la constante. [repositorioReservas]
-/// (plan móvil 2 M4) es el repo de reservas COMPARTIDO con el wizard, para
-/// que lo reservado aparezca en el portal (persistencia en memoria del mock).
+/// es el repo de reservas COMPARTIDO con el wizard (fase de conexión: el
+/// shell lo crea con `crearReservaRepo`, §2.1), para que lo reservado
+/// aparezca en el portal. [pacienteId] (RN-08) es el usuario de la sesión
+/// real; null → identidad demo (`pacienteDemoId`) como siempre.
 Widget vistaInicioPaciente({
   required bool movil,
   required NovedadesViewModel novedades,
   ReservaRepo? repositorioReservas,
+  String? pacienteId,
 }) => movil
     ? InicioPacienteMovilView(
         novedades: novedades,
         repositorio: repositorioReservas,
+        pacienteId: pacienteId,
       )
     : InicioPacienteView(novedades: novedades);
 
@@ -247,9 +255,24 @@ ShellRoute crearRutasPaciente(
   // móvil 2 §2.7): el wizard confirma en ella y el portal lee de la MISMA
   // instancia — la reserva nueva aparece en «Mis reservas»/«próxima
   // consulta» sin repos de por medio (persistencia en memoria del mock).
-  // La fase de conexión cambia acá y SOLO acá por `ReservaRepoHttp(...)`
-  // («HTTP por defecto, MEDISYNC_DEMO mantiene el mock» — patrón 071a83b).
-  final ReservaRepo reservas = repositorioReservas ?? ReservaRepoMock();
+  // FASE DE CONEXIÓN — SWAP EJECUTADO (plan §2.1, 04/11): el default es la
+  // fábrica `crearReservaRepo` («HTTP por defecto, MEDISYNC_DEMO=true
+  // mantiene el mock» — patrón web `reservar_orden_view.dart:67`, commit
+  // 071a83b); `reservas` sigue siendo la ÚNICA instancia compartida
+  // portal+wizard. Los `?? ReservaRepoMock()` de los VMs/vistas quedan como
+  // fallback demo; los tests inyectan su repo por constructor.
+  final ReservaRepo reservas =
+      repositorioReservas ?? crearReservaRepo(sesion: sesion);
+  // RN-08 (plan §4, tarea 9): el paciente de la sesión real alimenta los
+  // VMs móviles; sin sesión (demo/tests) cae al `pacienteDemoId` de cada
+  // VM. En modo HTTP el backend IGNORA `pacienteId` (el GET /api/reservas
+  // resuelve al paciente autenticado por token): el parámetro solo alimenta
+  // al demo/mock (alias del `ReservaRepoMock`) — en HTTP solo sobrevive por
+  // consistencia de inyección.
+  // LECTURA LAZY: el router se construye UNA vez pre-login (app.dart), así
+  // que el `usuarioId` NO se captura acá (quedaría congelado en `null` tras
+  // el login); cada builder lo lee al MONTAR su vista (portal y wizard).
+  String? pacienteIdDelShell() => sesion?.sesion?.usuarioId;
   // M1.4 (plan Móvil 4 §2.1): la agenda del wizard es la CASCADA del repo
   // — `listarTurnosHabilitados`/`horariosDeTurno` del mock recalculan la
   // ocupación VIVA en cada selección (revisión F1), así que el adapter
@@ -268,6 +291,7 @@ ShellRoute crearRutasPaciente(
         movil: esClienteMovil,
         seccionActual: _seccionPacienteDe(destinoTab),
         destinoActual: destinoTab,
+        sesion: sesion,
         child: nav,
       );
     },
@@ -282,16 +306,19 @@ ShellRoute crearRutasPaciente(
               movil: esClienteMovil,
               novedades: novedades,
               repositorioReservas: reservas,
+              pacienteId: pacienteIdDelShell(),
             ),
             // Wizard «Reservar orden» (plan móvil 2 M4 + CU 2.2 web fase
             // HTTP): el switch por `esClienteMovil` es el ÚNICO selector
-            // por ruta — móvil usa el mock compartido; la web queda la
-            // pantalla en fase HTTP ([sesion] alimenta el
-            // `TokenProviderSesion` de su fábrica; `null` en tests →
+            // por ruta — móvil usa el repo compartido del shell (fase de
+            // conexión: fábrica `crearReservaRepo`); la web queda la
+            // pantalla en fase HTTP con SU fábrica ([sesion] alimenta el
+            // `TokenProviderSesion` de la suya; `null` en tests →
             // `ErrorSesion` con banner).
             SeccionPaciente.reservarOrden when esClienteMovil =>
               ReservarOrdenMovilView(
                 repositorio: reservas,
+                pacienteId: pacienteIdDelShell(),
                 alConfirmar: (datos) => context.goNamed(
                   RutaApp.pacienteReservaConfirmada.name,
                   extra: datos,

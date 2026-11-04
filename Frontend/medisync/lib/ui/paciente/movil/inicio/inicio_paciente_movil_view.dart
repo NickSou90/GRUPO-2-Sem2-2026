@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../../data/repositories/datos_demo_paciente.dart';
 import '../../../../data/repositories/reserva_repo.dart';
 import '../../../../data/repositories/reserva_repo_mock.dart';
 import '../../../../domain/models/anuncio.dart';
@@ -46,16 +47,26 @@ Widget estadoVacioConsultas() => Container(
 /// de la institución" (las 2 más recientes). El encabezado (eyebrow +
 /// saludo) vive en el shell (`ShellPacienteMovil`), como en el mockup.
 ///
-/// Datos: repositorio por constructor con mock default (punto único de
-/// swap §5.6) y el `NovedadesViewModel` compartido de la app.
+/// Datos: repositorio por constructor — el shell SIEMPRE inyecta el repo
+/// compartido (`crearReservaRepo`, fase de conexión §2.1); el mock queda
+/// como fallback demo/tests. [pacienteId] (RN-08) es el usuario de la
+/// sesión real que el shell pasa por constructor; null → identidad demo.
 class InicioPacienteMovilView extends StatefulWidget {
-  const InicioPacienteMovilView({super.key, this.repositorio, this.novedades});
+  const InicioPacienteMovilView({
+    super.key,
+    this.repositorio,
+    this.novedades,
+    this.pacienteId,
+  });
 
-  /// Fuente de reservas del paciente; null → mock demo (§5.6).
+  /// Fuente de reservas del paciente; null → mock demo (fallback).
   final ReservaRepo? repositorio;
 
   /// Modelo compartido de novedades; null → solo semillas demo.
   final NovedadesViewModel? novedades;
+
+  /// Paciente en sesión (RN-08); null → identidad demo (`pacienteDemoId`).
+  final String? pacienteId;
 
   @override
   State<InicioPacienteMovilView> createState() =>
@@ -69,10 +80,11 @@ class _InicioPacienteMovilViewState extends State<InicioPacienteMovilView> {
   void initState() {
     super.initState();
     _modelo = InicioPacienteMovilViewModel(
-      // ÚNICO punto de swap (plan móvil 0 §5.6): la fase de conexión cambia
-      // ReservaRepoMock por el repo HTTP sin tocar esta vista.
+      // El shell inyecta el repo compartido (fase de conexión §2.1); el
+      // fallback demo queda para tests/uso aislado de la vista.
       repositorio: widget.repositorio ?? ReservaRepoMock(),
       novedades: widget.novedades,
+      pacienteId: widget.pacienteId ?? pacienteDemoId,
     );
     _modelo.addListener(_refrescar);
     _modelo.cargar();

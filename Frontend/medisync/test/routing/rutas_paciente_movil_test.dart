@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 
+import 'package:medisync/data/repositories/reserva_repo_mock.dart';
 import 'package:medisync/routing/app_router.dart';
 import 'package:medisync/routing/rutas_roles.dart';
 import 'package:medisync/routing/ruta_app.dart';
@@ -116,9 +117,14 @@ void main() {
       expect(esClienteMovil, isTrue); // host de pruebas: kIsWeb == false
       final modelo = NovedadesViewModel();
       addTearDown(modelo.dispose);
+      // Fase de conexión (plan §2.1): el default del shell es la fábrica
+      // `crearReservaRepo` (HTTP) — el recorrido demo del test inyecta el
+      // mock explícito por constructor (regla del doc: los tests SIEMPRE
+      // inyectan sus fakes).
       final router = crearAppRouter(
         ubicacionInicial: RutaApp.paciente.path,
         novedades: modelo,
+        repositorioReservas: ReservaRepoMock(),
       );
       addTearDown(router.dispose);
       await tester.pumpWidget(
@@ -149,9 +155,12 @@ void main() {
   testWidgets('La tab Novedades navega y marca su destino', (tester) async {
     final modelo = NovedadesViewModel();
     addTearDown(modelo.dispose);
+    // Misma inyección del mock demo que el portal de arriba (default HTTP
+    // desde el swap de la fase de conexión).
     final router = crearAppRouter(
       ubicacionInicial: RutaApp.paciente.path,
       novedades: modelo,
+      repositorioReservas: ReservaRepoMock(),
     );
     addTearDown(router.dispose);
     await tester.pumpWidget(

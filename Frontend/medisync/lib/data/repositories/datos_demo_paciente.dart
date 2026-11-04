@@ -1,4 +1,5 @@
 import '../../domain/models/anuncio.dart';
+import '../services/sesion_actual.dart';
 
 /// Seeds DEMO del paciente para la fase mock (F3): portados del mockup
 /// (`src/turnos.js`) y de los avisos de `src/Novedades/datos.js`. No hay red
@@ -33,6 +34,19 @@ String primeraPalabraDe(String nombre) {
 /// Saludo del encabezado del portal con el paciente demo.
 String saludoPacienteDemo() =>
     'Hola, ${primeraPalabraDe(pacienteDemoNombre)}';
+
+/// Saludo del encabezado del portal con la sesión real (CU 1.1): usa el
+/// `nombreCompleto` de la sesión cuando existe — con la MISMA semántica
+/// anunciada arriba (primera palabra del nombre, nunca se hardcodea el
+/// usuario, D-FE1); sin sesión (modo demo/tests) cae al paciente demo.
+/// En modo demo el login (`SesionRepoDemo`) deriva el nombre del correo,
+/// así que el saludo post-login demo muestra ese nombre — es el diseño
+/// declarado de la sesión demo, no un hardcodeo del mockup.
+String saludoPacienteDe(SesionActual? sesion) {
+  final nombre = sesion?.sesion?.nombreCompleto;
+  if (nombre == null || nombre.trim().isEmpty) return saludoPacienteDemo();
+  return 'Hola, ${primeraPalabraDe(nombre)}';
+}
 
 /// Avisos demo de la institución (F3, `Novedades/datos.js`): el portal los
 /// muestra como "2 más recientes" mientras el `NovedadesViewModel`
