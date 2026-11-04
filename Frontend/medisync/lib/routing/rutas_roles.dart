@@ -351,6 +351,9 @@ ShellRoute crearRutasPaciente(
             // shell (`reservas`, L266) + el paciente de la sesión (RN-08) —
             // la sección RF-10 hidrata con ese repo SIN crear otro. La web
             // sigue `PaginaProvisional` (sin cambios).
+            // TODO(plan móvil 7 §8.1): historia clínica en WEB — cuando la
+            // cara web la pida, reusar la interface HTTP congelada acá
+            // (vista/VM de escritorio propios; deuda declarada).
             SeccionPaciente.historiaClinica
                 when esClienteMovil =>
               HistoriaClinicaMovilView(

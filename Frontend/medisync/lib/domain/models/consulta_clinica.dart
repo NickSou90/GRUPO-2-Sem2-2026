@@ -244,6 +244,9 @@ class ConsultaClinica {
       tratamiento: campoClinico(json['tratamientoIndicado']),
       instrucciones: campoClinico(json['instruccionesSeguimiento']),
       // otrosDatos (§8.5) y reservaId NO se mapean: fuera del modelo.
+      // TODO(plan móvil 7 §8.5): si el producto pide otrosDatos en el tile,
+      // se agrega como ítem condicional n.º 5 (ItemDetalleClinico ya es
+      // genérica).
       traeHora: false,
     );
   }
