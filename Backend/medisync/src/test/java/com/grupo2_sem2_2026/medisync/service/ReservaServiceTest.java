@@ -505,15 +505,20 @@ class ReservaServiceTest {
     @Test
     void rechazaTurnoDeHoySiYaNoLlegaAPresentarseConQuinceMinutos() {
         LocalDate hoy = LocalDate.of(2026, 10, 20);
-        reservaService.setReloj(relojEn(hoy, java.time.LocalTime.of(8, 46)));
+        // Franja elegida 9:30 → corte de ventanilla 9:15; a las 9:16 ya no llega.
+        reservaService.setReloj(relojEn(hoy, java.time.LocalTime.of(9, 16)));
         TurnoSemanal turno = turno(4, false);
         turno.setDia(diaSemana(hoy));
         prepararPacienteYTurno(turno);
 
-        assertThrows(TurnoInexistenteException.class, () -> reservaService.reservarOrden(
-                sesionPaciente(), new ReservaRequest(18L, hoy, HORA)
-        ));
+        TurnoInexistenteException excepcion = assertThrows(TurnoInexistenteException.class,
+                () -> reservaService.reservarOrden(sesionPaciente(), new ReservaRequest(18L, hoy, HORA))
+        );
 
+        assertEquals(
+                "El turno de hoy ya no admite reservas: no queda tiempo para presentarse en ventanilla.",
+                excepcion.getMessage()
+        );
         verify(reservaRepository, never()).save(any(ReservaOrden.class));
     }
 
@@ -531,6 +536,59 @@ class ReservaServiceTest {
 
         assertEquals(hoy, response.fecha());
         assertEquals(1, response.numeroEnTurno());
+    }
+
+    @Test
+    void aceptaTurnoDeHoyYaIniciadoSiLaFranjaElegidaAunDaTiempoDeVentanilla() {
+        // RN-06 + D-5: aunque el turno empezó (9:00) y pasó la fecha/hora, la franja
+        // elegida (11:00) todavía deja más de 15 minutos de ventanilla → se acepta.
+        LocalDate hoy = LocalDate.of(2026, 10, 20);
+        reservaService.setReloj(relojEn(hoy, java.time.LocalTime.of(10, 0)));
+        TurnoSemanal turno = turno(4, false);
+        turno.setDia(diaSemana(hoy));
+        prepararPacienteYTurno(turno);
+        when(especialidadRepository.bloquearPorId(3L)).thenReturn(Optional.of(turno.getEspecialidad()));
+        when(reservaRepository.save(any(ReservaOrden.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        ReservaDTO response = reservaService.reservarOrden(
+                sesionPaciente(), new ReservaRequest(18L, hoy, LocalTime.of(11, 0))
+        );
+
+        assertEquals(hoy, response.fecha());
+        assertEquals(1, response.numeroEnTurno());
+    }
+
+    @Test
+    void aceptaLaFranjaDeHoyExactamenteQuinceMinutosAntes() {
+        // RN-06: "al menos 15 minutos antes" incluye el borde exacto, con la misma
+        // semántica de la emisión de la orden (now.isAfter(corte) rechaza).
+        LocalDate hoy = LocalDate.of(2026, 10, 20);
+        reservaService.setReloj(relojEn(hoy, java.time.LocalTime.of(9, 15)));
+        TurnoSemanal turno = turno(4, false);
+        turno.setDia(diaSemana(hoy));
+        prepararPacienteYTurno(turno);
+        when(especialidadRepository.bloquearPorId(3L)).thenReturn(Optional.of(turno.getEspecialidad()));
+        when(reservaRepository.save(any(ReservaOrden.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        ReservaDTO response = reservaService.reservarOrden(sesionPaciente(), new ReservaRequest(18L, hoy, HORA));
+
+        assertEquals(hoy, response.fecha());
+    }
+
+    @Test
+    void rechazaLaFranjaDeHoyConMenosDeQuinceMinutosParaPresentarse() {
+        LocalDate hoy = LocalDate.of(2026, 10, 20);
+        // Franja 9:30 con 14:59 de margen (ahora 9:15:01) → ya no llega a ventanilla.
+        reservaService.setReloj(relojEn(hoy, java.time.LocalTime.of(9, 15, 1)));
+        TurnoSemanal turno = turno(4, false);
+        turno.setDia(diaSemana(hoy));
+        prepararPacienteYTurno(turno);
+
+        assertThrows(TurnoInexistenteException.class,
+                () -> reservaService.reservarOrden(sesionPaciente(), new ReservaRequest(18L, hoy, HORA))
+        );
+
+        verify(reservaRepository, never()).save(any(ReservaOrden.class));
     }
 
     @Test
@@ -640,6 +698,51 @@ class ReservaServiceTest {
     }
 
     @Test
+    void emitirOrdenPermiteFranjaElegidaFuturaAunqueElTurnoYaInicio() {
+        // RN-06: la ventana se mide contra la franja elegida (11:00), no contra el
+        // inicio del turno (9:00): a las 10:00 el paciente todavía emite su orden.
+        LocalDate hoy = LocalDate.of(2026, 10, 20);
+        reservaService.setReloj(relojEn(hoy, java.time.LocalTime.of(10, 0)));
+        Funcionario funcionario = new Funcionario();
+        funcionario.setId(7L);
+        funcionario.setActivo(true);
+        ReservaOrden reserva = reservaParaEmision(hoy, java.time.LocalTime.of(11, 0));
+
+        when(usuarioRepository.findById(7L)).thenReturn(Optional.of(funcionario));
+        when(reservaRepository.bloquearReservaParaEmision(73L)).thenReturn(Optional.of(reserva));
+        when(pdfGenerator.generarOrdenPdf(
+                reserva, reserva.getTurno(), reserva.getPaciente(), reserva.getTurno().getMedico()
+        )).thenReturn("%PDF-test".getBytes());
+        when(reservaRepository.saveAndFlush(reserva)).thenReturn(reserva);
+
+        OrdenDTO orden = reservaService.emitirOrden(sesionFuncionario(), 73L);
+
+        assertEquals("%PDF-test", new String(orden.pdf()));
+        assertEquals(EstadoReserva.EMITIDO, orden.reserva().estado());
+    }
+
+    @Test
+    void emitirOrdenReservaLegadaSinHoraConservaCortePorInicioDeTurno() {
+        // Datos legados sin hora: el corte vuelve a medirse contra el inicio del turno.
+        LocalDate hoy = LocalDate.of(2026, 10, 20);
+        reservaService.setReloj(relojEn(hoy, java.time.LocalTime.of(9, 16)));
+        Funcionario funcionario = new Funcionario();
+        funcionario.setId(7L);
+        funcionario.setActivo(true);
+        ReservaOrden reserva = reservaParaEmision(hoy);
+        reserva.setHora(null);
+
+        when(usuarioRepository.findById(7L)).thenReturn(Optional.of(funcionario));
+        when(reservaRepository.bloquearReservaParaEmision(73L)).thenReturn(Optional.of(reserva));
+
+        assertThrows(PresentacionFueraDePlazoException.class,
+                () -> reservaService.emitirOrden(sesionFuncionario(), 73L));
+
+        verifyNoInteractions(pdfGenerator);
+        verify(reservaRepository, never()).saveAndFlush(any(ReservaOrden.class));
+    }
+
+    @Test
     void emitirOrdenSoloPermiteFuncionarios() {
         assertThrows(AccesoNoAutorizadoException.class,
                 () -> reservaService.emitirOrden(sesionPaciente(), 73L));
@@ -662,6 +765,10 @@ class ReservaServiceTest {
     }
 
     private ReservaOrden reservaParaEmision(LocalDate fecha) {
+        return reservaParaEmision(fecha, java.time.LocalTime.of(9, 0));
+    }
+
+    private ReservaOrden reservaParaEmision(LocalDate fecha, LocalTime hora) {
         Paciente paciente = pacienteAutenticado();
         paciente.setNombre("Ana");
         paciente.setApellido("Pérez");
@@ -672,7 +779,7 @@ class ReservaServiceTest {
         ReservaOrden reserva = new ReservaOrden();
         reserva.setId(73L);
         reserva.setFecha(fecha);
-        reserva.setHora(turno.getHoraInicio());
+        reserva.setHora(hora);
         reserva.setNumero(2);
         reserva.setPaciente(paciente);
         reserva.setTurno(turno);
