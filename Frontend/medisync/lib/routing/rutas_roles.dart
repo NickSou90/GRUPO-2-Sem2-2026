@@ -215,7 +215,7 @@ Widget vistaInicioPaciente({
         repositorio: repositorioReservas,
         pacienteId: pacienteId,
       )
-    : InicioPacienteView(novedades: novedades);
+    : InicioPacienteView(novedades: novedades); // TODO(RF-10 web): listado de historial de reservas del paciente — ver planes/plan-movil-5-rf10-historial-reservas-filtros.md §8
 
 /// §2.5 del plan móvil 1 (M3): guard del portal del paciente.
 ///
