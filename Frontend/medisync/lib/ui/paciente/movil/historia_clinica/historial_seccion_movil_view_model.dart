@@ -97,7 +97,6 @@ class HistorialSeccionMovilViewModel extends ChangeNotifier {
   /// historia clínica). El banner se limpia AL ARRANCAR (si la anterior
   /// falló, el reintento parte del estado limpio y el fallo nuevo lo
   /// vuelve a setear).
-  ///
   /// Secuencia F3 en UN solo camino: historial ① → catálogo ② → turnos
   /// ③ → semilla. `on ApiError catch` corta en el primer paso que falló
   /// (el reintento repite TODA la secuencia — decidido: generar la
@@ -106,7 +105,37 @@ class HistorialSeccionMovilViewModel extends ChangeNotifier {
   /// hechas QUEDAN ([turnos]/[catalogo] conservan lo último válido) sin
   /// generar semilla nueva: la anterior, si había, no se descarta.
   /// `cargando=false` corre SIEMPRE (`finally`).
-  Future<void> cargar() async {
+  ///
+  /// SOLO se asimila `ApiError` (elección heredada del VM RF-10 del plan
+  /// Móvil 5 — `on ApiError catch` de la casa): cualquier OTRA excepción
+  /// NO se asimila y ESCAPA de `cargar()`/`reintentar()` tal cual — el
+  /// que la llama (la vista) decide qué hacer con ella. Cero
+  /// reempaquetados.
+  ///
+  /// Guard de REENTRADA (revisión plan móvil 6): si ya hay UNA hidratación
+  /// en vuelo (`_cargando == true`), la llamada NUEVA se ignora ENTERA
+  /// (return temprano SIN notificar y SIN reiniciar estado — ni banner
+  /// limpio, ni spinner que pisa la guard del `finally`): la hidratación
+  /// en vuelo ya repite TODO el pipeline (historial+catálogo+turnos
+  /// +semilla), así que la llamada ignorada no pierde nada. La llamada
+  /// POSTERIOR al termina de la vigente SÍ pasa (nueva hidratación
+  /// completa — nada cacheado).
+  Future<void> cargar() => _hidratar();
+
+  /// Reintento del banner (F5): la misma hidratación completa que
+  /// falló (nada cacheado: repite historial+catálogo+turnos). Comparte
+  /// con [cargar] el guard de reentrada: mientras vuela la hidratación,
+  /// reintentos extra se ignoran enteros.
+  Future<void> reintentar() => _hidratar();
+
+  /// Hidratación ÚNICA de la casa ([cargar]/[reintentar]): el guard de
+  /// reentrada NO cancela la en vuelo (una hidratación que empieza
+  /// siempre termina — `finally` baja el spinner).
+  Future<void> _hidratar() async {
+    // EN VUELO: llamada ignorada entera (ver guard en el doc de
+    // [cargar]) — sin notify, sin limpiar banner, sin reiniciar spinner.
+    if (_cargando) return;
+
     _cargando = true;
     _error = null;
     _notificar();
@@ -133,10 +162,6 @@ class HistorialSeccionMovilViewModel extends ChangeNotifier {
       _notificar();
     }
   }
-
-  /// Reintento del banner (F5): la misma hidratación completa que
-  /// falló (nada cacheado: repite historial+catálogo+turnos).
-  Future<void> reintentar() => cargar();
 
   @override
   void dispose() {

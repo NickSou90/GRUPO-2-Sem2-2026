@@ -102,6 +102,19 @@ final historialSeed = [
 List<int> ids(List<VistaReserva> lista) =>
     lista.map((vista) => vista.reserva.id).toList();
 
+/// Líneas de lugar de las Tarjetas, EN ORDEN de aparición en el árbol
+/// (mismo criterio de la suite de la hoja: el orden fijado por el
+/// contrato SIN re-sort).
+List<String> lineasLugar(WidgetTester tester) => tester
+    .widgetList<Text>(
+      find.byWidgetPredicate(
+        (widget) =>
+            widget is Text && (widget.data ?? '').startsWith('Consultorio '),
+      ),
+    )
+    .map((text) => text.data!)
+    .toList();
+
 /// Repo falso (§6 M3): cuenta CADA llamada del camino (loader 1× +
 /// consultas de filtros), guarda orden y últimos parámetros, puede
 /// rechazar POR PASO y dejar el historial PENDIENTE (Completer para el
@@ -130,6 +143,11 @@ class _RepoFalso implements ReservaRepo {
   String? ultimoPaciente;
   FiltroHistorialReservas? ultimosFiltros;
 
+  /// Si es true, las consultas CON filtros LANCEN ErrorServidor (gap 3a:
+  /// el fallo es del VM de pasadas, no del loader — va por este flag para
+  /// no pisar el rechazo de SEMILLA del loader).
+  bool rechazarFiltros = false;
+
   @override
   Future<List<Reserva>> historialReservasPaciente(
     String pacienteId, {
@@ -140,6 +158,9 @@ class _RepoFalso implements ReservaRepo {
     ultimosFiltros = filtros;
     final rechazo = rechazoHistorial;
     if (rechazo != null) throw rechazo;
+    if (rechazarFiltros && filtros != null) {
+      throw const ErrorServidor();
+    }
     final futuro = pendienteHistorial;
     if (futuro != null) return futuro.future;
     // Con filtros el repo responde su mini-resultado; sin filtros el
@@ -515,6 +536,152 @@ void main() {
 
       expect(find.text('Consultas realizadas'), findsOneWidget);
       expect(find.text('Historial de reservas'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
+    'Doble-tap rápido de Reintentar en el banner del LOADER: solo UNA '
+    'hidratación (guard del VM + disabled UX)',
+    (tester) async {
+      const mensaje = 'Tu sesión expiró. Ingresá de nuevo.';
+      final repo = _RepoFalso(historial: historialSeed)
+        ..rechazoHistorial = const ErrorSesion(mensaje, 401);
+      await _montar(tester, repo);
+      await tester.pumpAndSettle();
+
+      // El banner del loader está visible con SU botón.
+      expect(find.byKey(HistorialReservasSeccion.claveBanner), findsOneWidget);
+      expect(
+        find.byKey(HistorialReservasSeccion.claveReintentar),
+        findsOneWidget,
+      );
+
+      // El reintento pasará a estar EN VUELO: sin rechazo + historial pendiente.
+      final enVuelo = Completer<List<Reserva>>();
+      repo
+        ..rechazoHistorial = null
+        ..pendienteHistorial = enVuelo;
+
+      // Doble-tap SIN pump intermedio: el árbol aún muestra el botón, así
+      // que AMBOS taps disparan al mismo VM — el guard ignora el segundo.
+      await tester.tap(find.byKey(HistorialReservasSeccion.claveReintentar));
+      await tester.tap(find.byKey(HistorialReservasSeccion.claveReintentar));
+
+      // Frame: banner limpio al arrancar ⇒ placeholder de la hidratación.
+      await tester.pump();
+      expect(
+        find.byKey(HistorialReservasSeccion.claveCargando),
+        findsOneWidget,
+      );
+      await tester.pump();
+
+      // Contador ANTES de resolver: carga fallada + UN reintento (el
+      // doble-tap NO suma).
+      expect(repo.llamadasHistorial, 2);
+
+      // La única en vuelo resuelve → la sección queda lista (converge).
+      enVuelo.complete(historialSeed);
+      await tester.pump();
+      await tester.pumpAndSettle();
+
+      expect(find.text('Historial de reservas'), findsOneWidget);
+      expect(find.text('3 reservas'), findsOneWidget);
+      expect(find.text(mensaje), findsNothing);
+      expect(repo.llamadasHistorial, 2, reason: 'UNA sola hidratación extra');
+      expect(repo.llamadasCatalogo, 1);
+      expect(repo.llamadasTurnos, 1);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
+    'Chequeo 3a · consulta FILTRADA del VM de pasadas FALLA: banner del VM '
+    'ENCIMA, lista previa intacta y su Reintentar reconsulta con los '
+    'filtros vigentes',
+    (tester) async {
+      final repo = _RepoFalso(historial: historialSeed);
+      await _montar(tester, repo);
+      await tester.pumpAndSettle(); // listo: semilla con 3 filas
+
+      // El fallo va en la consulta FILTRADA del VM (no en el loader).
+      repo.rechazarFiltros = true;
+      await tester.tap(find.byKey(FiltrosPasadas.claveOrdenAntiguas));
+      await tester.pumpAndSettle();
+      expect(repo.llamadasHistorial, 2); // semilla + consulta fallada
+
+      // Banner F5 del VM con mensajeDeBackend tal cual (RNF-09)…
+      expect(find.text('Ocurrió un problema del servidor.'), findsOneWidget);
+      // …ENCIMA del contenido que NO se descarta: la semilla sigue.
+      expect(find.text('CONFIRMADA'), findsOneWidget);
+      expect(find.text('CANCELADA'), findsOneWidget);
+      expect(find.text('EMITIDA'), findsOneWidget);
+
+      // Reintentar del VM (el loader está listo, el texto es ÚNICO en
+      // this árbol): repite la query con los filtros VIGENTES.
+      repo
+        ..rechazarFiltros = false
+        // Resultado ASC (antiguo primero) tal como lo ENTREGA el repo.
+        ..filtrado = [
+          pasada(8, pasadaLejana, EstadoReserva.EMITIDO),
+          pasada(6, DateTime(2020, 9, 18, 9), EstadoReserva.CANCELADO),
+          pasada(10, pasadaCercana, EstadoReserva.RESERVADO),
+        ];
+      await tester.tap(find.text('Reintentar'));
+      await tester.pumpAndSettle();
+
+      // Banner fuera, lista nueva con los filtros vigentes re-consultados
+      // (el orden lo ENTREGA el contrato — el VM NO re-sortea).
+      expect(find.text('Ocurrió un problema del servidor.'), findsNothing);
+      expect(repo.llamadasHistorial, 3);
+      expect(
+        repo.ultimosFiltros!.orden,
+        OrdenHistorial.ascendente,
+        reason: 'reintento con la MISMA query que falló',
+      );
+      expect(find.text('3 reservas'), findsOneWidget);
+      // El orden EN EL ÁRBOL es el ENTREGADO ASC (ver helper de orden).
+      expect(
+        lineasLugar(tester),
+        [
+          'Consultorio 3 · Orden MS-8 · Número 1',
+          'Consultorio 3 · Orden MS-6 · Número 1',
+          'Consultorio 3 · Orden MS-10 · Número 1',
+        ],
+      );
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
+    'Chequeo 3b · desmontar la sección con el loader EN VUELO y resolver '
+    'DESPUÉS: pump post-dispose no explota, ningún estado fantasma',
+    (tester) async {
+      final enVuelo = Completer<List<Reserva>>();
+      final repo = _RepoFalso(
+        historial: historialSeed,
+        pendienteHistorial: enVuelo,
+      );
+      await _montar(tester, repo);
+      await tester.pump();
+      expect(
+        find.byKey(HistorialReservasSeccion.claveCargando),
+        findsOneWidget,
+      );
+
+      // Desmontar con la hidratación en vuelo (el VM completo pasa a disposed).
+      await tester.pumpWidget(MaterialApp(home: Scaffold()));
+      await tester.pumpAndSettle();
+      expect(
+        find.byKey(HistorialReservasSeccion.claveCargando),
+        findsNothing,
+      );
+
+      // El futuro RESUELVE con la vista ya desmontada: la guard de la casa
+      // (disposed listener + mounted) lo absorbe — el pump post-dispose
+      // no debe explotar ni levantar estados fantasma.
+      enVuelo.complete(historialSeed);
+      await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
     },
   );

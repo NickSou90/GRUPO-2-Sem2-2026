@@ -167,10 +167,16 @@ class _HistorialReservasSeccionState extends State<HistorialReservasSeccion> {
         // Contrato F5 de la pantalla completa: el banner del ERROR del
         // loader se muestra ENCIMA y NO reemplaza — si hay semilla de un
         // listo previo, la sección sigue debajo (como la lista de F2).
+        // Doble-protección UX (revisión plan móvil 6): el Reintentar del
+        // loader queda DESHABILITADO mientras la hidratación está en
+        // vuelo (el guard del VM M2 ya hace ignore-safe; el disabled
+        // evita el tap fantasma en el frame intermedio).
         if (_loader.error case final mensaje?) ...[
           _BannerErrorLoader(
             mensaje: mensaje,
-            onReintentar: () async => _loader.reintentar(),
+            onReintentar: _loader.cargando
+                ? null
+                : () async => _loader.reintentar(),
           ),
           const SizedBox(height: AppTheme.espacioEntreSeccionesMovil),
         ],
@@ -350,12 +356,14 @@ class _HistorialReservasSeccionState extends State<HistorialReservasSeccion> {
 /// Banner del estado error(banner) del LOADER (F5/F6 — la pantalla de la
 /// Historia usa otro igual para sus consultas): `BannerMensaje` con el
 /// `mensajeDeBackend` tal cual (RNF-09) y acción Reintentar →
-/// `loader.reintentar` (misma hidratación que falló).
+/// `loader.reintentar` (misma hidratación que falló). El callback puede
+/// ser null: con el loader EN VUELO (`cargando`) el botón queda
+/// DESHABILITADO (doble-protección del guard de reentrada del VM).
 class _BannerErrorLoader extends StatelessWidget {
   const _BannerErrorLoader({required this.mensaje, required this.onReintentar});
 
   final String mensaje;
-  final VoidCallback onReintentar;
+  final VoidCallback? onReintentar;
 
   @override
   Widget build(BuildContext context) {

@@ -409,4 +409,94 @@ void main() {
       expect(vm.error, isNull);
     });
   });
+
+  group(
+    'guard de reentrada (revisión plan móvil 6): en vuelo ⇒ llamada ignorada',
+    () {
+      test('(a) dos reintentar seguidos con la primera EN VUELO: UNA sola '
+          'secuencia de hidratación y converge en semilla', () async {
+        final enVuelo = Completer<List<Reserva>>();
+        final repo = _RepoFalso(
+          historial: historialCompleto,
+          pendienteHistorial: enVuelo,
+        );
+        final vm = _vm(repo);
+        var notificaciones = 0;
+        vm.addListener(() => notificaciones++);
+
+        final primera = vm.reintentar();
+        expect(vm.cargando, isTrue, reason: 'la primera en vuelo');
+        final ordenEnVuelo = [...repo.orden];
+
+        // La SEGUNDA (en vuelo la primera): ignorada ENTERA — ni un paso
+        // de repo, ni notify, ni reinicio del estado (_cargando sigue true).
+        await vm.reintentar();
+        expect(repo.orden, ordenEnVuelo, reason: 'ningún paso extra');
+        expect(vm.cargando, isTrue, reason: 'la en vuelo sigue');
+        expect(vm.error, isNull);
+
+        // La única en vuelo resuelve → TODO el estado converge en su resultado.
+        enVuelo.complete(historialCompleto);
+        await primera;
+        expect(vm.cargando, isFalse);
+        expect(vm.error, isNull);
+        expect(ids(vm.semillaPasadas!), idsPasadasEsperadas);
+
+        // Falso: UNA sola secuencia completa (historial→catalogo→turnos).
+        expect(repo.llamadasHistorial, 1);
+        expect(repo.llamadasCatalogo, 1);
+        expect(repo.llamadasTurnos, 1);
+        // Notificaciones: arranque + resolución del finally (la llamada
+        // ignorada notificó NADA).
+        expect(notificaciones, 2);
+      });
+
+      test('(a·error) la única en vuelo FALLA: banner seteado UNA vez y '
+          'converge en error; la ignorada no suma nada', () async {
+        final enVuelo = Completer<List<Reserva>>();
+        final repo = _RepoFalso(
+          historial: historialCompleto,
+          pendienteHistorial: enVuelo,
+        );
+        final vm = _vm(repo);
+
+        final primera = vm.reintentar();
+        await vm.reintentar(); // en vuelo la primera: ignorada
+
+        enVuelo.completeError(const ErrorServidor());
+        await primera;
+
+        expect(vm.error, 'Ocurrió un problema del servidor.');
+        expect(vm.semillaPasadas, isNull);
+        expect(vm.cargando, isFalse, reason: 'finally de la única en vuelo');
+        expect(repo.llamadasHistorial, 1);
+        expect(repo.llamadasCatalogo, 0, reason: 'la secuencia cortó ahí');
+      });
+
+      test('(b) llamada POSTERIOR al terminar SÍ pasa (nueva hidratación '
+          'completa, nada pegado)', () async {
+        final repo = _RepoFalso(historial: historialCompleto);
+        final vm = _vm(repo);
+
+        await vm.cargar();
+        expect(repo.orden, ['historial', 'catalogo', 'turnos']);
+        expect(ids(vm.semillaPasadas!), idsPasadasEsperadas);
+
+        // El guard es POR hidratación en vuelo, no un cerrojo para siempre:
+        // la siguiente llamada vuelve a repetir TODO el pipeline.
+        await vm.reintentar();
+        expect(repo.llamadasHistorial, 2);
+        expect(repo.orden, [
+          'historial',
+          'catalogo',
+          'turnos',
+          'historial', // segunda hidratación COMPLETA
+          'catalogo',
+          'turnos',
+        ]);
+        expect(ids(vm.semillaPasadas!), idsPasadasEsperadas);
+        expect(vm.cargando, isFalse);
+      });
+    },
+  );
 }
