@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
+import '../data/repositories/turno_repo.dart';
 import '../data/repositories/sesion_repo.dart';
 import '../data/repositories/sesion_repo_http.dart';
 import '../data/services/api_client.dart';
@@ -27,6 +28,7 @@ import '../ui/funcionario/componentes/navbar_funcionario.dart';
 import '../ui/funcionario/habilitar_turno/habilitar_turno_view.dart';
 import '../ui/funcionario/inicio/inicio_funcionario_view.dart';
 import '../ui/funcionario/novedades/novedades_funcionario_view.dart';
+import '../ui/funcionario/suspender_turno/suspender_turno_view.dart';
 import '../ui/funcionario/turnos_consultorio/turnos_consultorio_view.dart';
 import '../ui/medico/componentes/navbar_medico.dart';
 import '../ui/medico/inicio/inicio_medico_view.dart';
@@ -148,6 +150,7 @@ ShellRoute crearRutasFuncionario(
   NovedadesViewModel novedades,
   SesionActual? sesion,
   SesionRepo? repositorioSesion,
+  TurnoRepo? repositorioTurnos,
 ) => ShellRoute(
   builder: (context, state, child) => Scaffold(
     appBar: NavbarFuncionario(
@@ -167,8 +170,15 @@ ShellRoute crearRutasFuncionario(
         name: seccion.ruta.name,
         builder: (context, state) => switch (seccion) {
           SeccionFuncionario.inicio => const InicioFuncionarioView(),
+          SeccionFuncionario.suspenderTurno => SuspenderTurnoView(
+            repo: repositorioTurnos,
+            sesion: sesion,
+          ),
 
-          SeccionFuncionario.altaTurno => AltaTurnoView(sesion: sesion),
+          SeccionFuncionario.altaTurno => AltaTurnoView(
+            repositorio: repositorioTurnos,
+            sesion: sesion,
+          ),
 
           SeccionFuncionario.habilitarTurno => HabilitarTurnoView(
             sesion: sesion,
@@ -185,7 +195,6 @@ ShellRoute crearRutasFuncionario(
             sesion: sesion,
           ),
           SeccionFuncionario.perfil => PerfilView(sesion: sesion),
-          _ => PaginaProvisional(titulo: seccion.texto),
         },
       ),
   ],

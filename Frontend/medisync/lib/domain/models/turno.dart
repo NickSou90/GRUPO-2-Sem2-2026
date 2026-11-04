@@ -86,7 +86,7 @@ class Turno {
     required this.consultorioId,
     required this.capacidadMaxima,
     required this.estado,
-    required this.horasDisponibles,
+    this.horasDisponibles = const [],
     this.cantidadReservas,
   });
 

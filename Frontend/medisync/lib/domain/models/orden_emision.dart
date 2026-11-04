@@ -26,6 +26,20 @@ class ReservaParaEmision {
   final String consultorio;
   final String estado;
 
+  DateTime get fechaHoraReserva {
+    final fechaHora = DateTime.tryParse('${fecha}T$hora');
+    if (fechaHora == null) {
+      throw const FormatException(
+        'El servidor devolvió una fecha u hora de reserva inválida.',
+      );
+    }
+    return fechaHora;
+  }
+
+  bool puedeEmitirseEn(DateTime ahora) =>
+      estado == 'RESERVADO' &&
+      !ahora.isAfter(fechaHoraReserva.subtract(const Duration(minutes: 15)));
+
   factory ReservaParaEmision.fromJson(Map<String, Object?> json) {
     final identificador = json['identificador'];
     final numero = json['numero'];
@@ -47,11 +61,19 @@ class ReservaParaEmision {
       );
     }
 
+    final fecha = json['fecha']! as String;
+    final hora = json['hora']! as String;
+    if (DateTime.tryParse('${fecha}T$hora') == null) {
+      throw const FormatException(
+        'El servidor devolvió una fecha u hora de reserva inválida.',
+      );
+    }
+
     return ReservaParaEmision(
       identificador: identificador.toInt(),
       numero: numero.toInt(),
-      fecha: json['fecha']! as String,
-      hora: json['hora']! as String,
+      fecha: fecha,
+      hora: hora,
       paciente: json['paciente']! as String,
       cedula: json['cedula']! as String,
       especialidad: json['especialidad']! as String,

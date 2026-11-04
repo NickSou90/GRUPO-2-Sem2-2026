@@ -83,7 +83,7 @@ class PreviewSuspension {
   /// Huella de las reservas pendientes que el backend marca en el preview y
   /// EXIGE reenviar en la confirmación (`SuspenderTurnoRequest`); si las
   /// reservas cambiaron, la confirmación se rechazó con 400. El mock puede
-  /// omitirla (quad nulo): el backend real siempre la envía.
+  /// omitirla (null): el backend real siempre la envía.
   final String? huellaReservasConfirmadas;
 
   factory PreviewSuspension.fromJson(Map<String, Object?> json) {
@@ -92,11 +92,10 @@ class PreviewSuspension {
       tipo: TipoSuspension.desdeJson(json['tipo']! as String),
       fechaEntradaEnVigor: json['fechaEntradaEnVigor']! as String,
       reservasAfectadas: (json['reservasAfectadas'] as List<Object?>)
-              .whereType<Map<String, Object?>>()
-              .map(ReservaDeTurno.fromJson)
-              .toList(),
-      huellaReservasConfirmadas:
-          json['huellaReservasConfirmadas'] as String?,
+          .whereType<Map<String, Object?>>()
+          .map(ReservaDeTurno.fromJson)
+          .toList(),
+      huellaReservasConfirmadas: json['huellaReservasConfirmadas'] as String?,
     );
   }
 }
