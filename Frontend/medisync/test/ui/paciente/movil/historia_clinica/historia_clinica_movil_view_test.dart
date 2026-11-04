@@ -4,7 +4,12 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:medisync/data/repositories/consultas_repo.dart';
 import 'package:medisync/data/repositories/consultas_repo_mock.dart';
 import 'package:medisync/data/repositories/datos_demo_consultas.dart';
+import 'package:medisync/data/repositories/reserva_repo.dart';
+import 'package:medisync/domain/models/catalogo_reserva.dart';
 import 'package:medisync/domain/models/consulta_clinica.dart';
+import 'package:medisync/domain/models/disponibilidad.dart';
+import 'package:medisync/domain/models/filtro_historial.dart';
+import 'package:medisync/domain/models/reserva.dart';
 import 'package:medisync/routing/app_router.dart';
 import 'package:medisync/routing/ruta_app.dart';
 import 'package:medisync/ui/compartidas/novedades/novedades_view_model.dart';
@@ -16,6 +21,51 @@ import 'package:medisync/ui/paciente/movil/historia_clinica/historia_clinica_mov
 import 'package:medisync/ui/paciente/movil/plataforma_cliente.dart';
 import 'package:medisync/ui/paciente/movil/shell_paciente_movil.dart';
 import 'package:medisync/routing/rutas_roles.dart';
+
+/// MIGRACIÓN M3 (plan Móvil 6 §4): la pantalla quedó con la sección RF-10
+/// abajo, así que cada mount INYECTA su `ReservaRepo` explícito (los
+/// widget tests jamás tocan la red — regla del `crearReservaRepo`). El
+/// fake devuelte historial vacío y contexto mínimo: la sección queda
+/// «listo» con su vacío propio y NO mete ruido de banner en los tests de
+/// consultas (expectativas originales INTACTAS).
+class _ReservasFalsas implements ReservaRepo {
+  const _ReservasFalsas();
+
+  @override
+  Future<List<Reserva>> historialReservasPaciente(
+    String pacienteId, {
+    FiltroHistorialReservas? filtros,
+  }) async =>
+      const <Reserva>[];
+
+  @override
+  Future<CatalogoReserva> cargarCatalogo() async =>
+      const CatalogoReserva(especialidades: [], consultorios: []);
+
+  @override
+  Future<List<TurnoReservable>> listarTurnosHabilitados() async =>
+      const <TurnoReservable>[];
+
+  @override
+  Future<List<DiaDisponible>> horariosDeTurno(TurnoReservable turno) =>
+      throw UnimplementedError('estos tests no tocan la agenda');
+
+  @override
+  Future<Reserva> confirmarReserva({
+    required int turnoId,
+    required DateTime fecha,
+    required String hora,
+  }) =>
+      throw UnimplementedError('estos tests no confirman reservas');
+
+  @override
+  Future<DatosPacienteReserva?> datosDelPaciente() =>
+      throw UnimplementedError('estos tests no piden datos del paciente');
+
+  @override
+  Future<List<Reserva>> obtenerReservasPaciente(String pacienteId) =>
+      throw UnimplementedError('estos tests usan historialReservasPaciente');
+}
 
 /// Repo falso con bandera propia para controlar qué entrega y disponer la
 /// alerta de "nueva consulta" una sola vez (como el mock lo hará con el
@@ -92,10 +142,17 @@ ConsultaClinica consulta(
 );
 
 /// Scaffold igual al del shell (Material para los inkwells del tile).
+/// La sección RF-10 de abajo lleva SU repo inyectado (falsas vacías) para
+/// que la pantalla hidrate determinísticamente sin tocar la red.
 Widget vistaPrueba(ConsultasRepo repo) => MaterialApp(
   theme: AppTheme.claro,
   home: Scaffold(
-    body: SafeArea(child: HistoriaClinicaMovilView(repositorio: repo)),
+    body: SafeArea(
+      child: HistoriaClinicaMovilView(
+        repositorio: repo,
+        repositorioReservas: const _ReservasFalsas(),
+      ),
+    ),
   ),
 );
 
@@ -242,7 +299,11 @@ void main() {
         MaterialApp(
           theme: AppTheme.claro,
           home: Scaffold(
-            body: HistoriaClinicaMovilView(repositorio: repo),
+            body: HistoriaClinicaMovilView(
+              repositorio: repo,
+              // Sección RF-10 con SU repo inyectado (migración M3).
+              repositorioReservas: const _ReservasFalsas(),
+            ),
           ),
         ),
       );
@@ -294,7 +355,11 @@ void main() {
         MaterialApp(
           theme: AppTheme.claro,
           home: Scaffold(
-            body: HistoriaClinicaMovilView(repositorio: repo),
+            body: HistoriaClinicaMovilView(
+              repositorio: repo,
+              // Sección RF-10 con SU repo inyectado (migración M3).
+              repositorioReservas: const _ReservasFalsas(),
+            ),
           ),
         ),
       );

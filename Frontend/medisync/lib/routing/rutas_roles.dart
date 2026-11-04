@@ -330,10 +330,16 @@ ShellRoute crearRutasPaciente(
             // La Historia Clínica solo existe en móvil (plan móvil 3):
             // /paciente/historia-clinica monta la pantalla de la tab
             // "Historia"; en web no hay vista → sigue provisional.
-            SeccionPaciente.historiaClinica =>
-              esClienteMovil
-                  ? const HistoriaClinicaMovilView()
-                  : PaginaProvisional(titulo: seccion.texto),
+            // Plan Móvil 6 §2.4: el builder pasa la ÚNICA instancia del
+            // shell (`reservas`, L266) + el paciente de la sesión (RN-08) —
+            // la sección RF-10 hidrata con ese repo SIN crear otro. La web
+            // sigue `PaginaProvisional` (sin cambios).
+            SeccionPaciente.historiaClinica
+                when esClienteMovil =>
+              HistoriaClinicaMovilView(
+                repositorioReservas: reservas,
+                pacienteId: pacienteIdDelShell(),
+              ),
             SeccionPaciente.perfil => const PerfilView(),
             _ => PaginaProvisional(titulo: seccion.texto),
           },

@@ -2,11 +2,15 @@ import 'package:flutter/material.dart';
 
 import '../../../../data/repositories/consultas_repo.dart';
 import '../../../../data/repositories/consultas_repo_mock.dart';
+import '../../../../data/repositories/crear_reserva_repo.dart';
+import '../../../../data/repositories/datos_demo_paciente.dart';
+import '../../../../data/repositories/reserva_repo.dart';
 import '../../../estilos/app_theme.dart';
 import 'componentes/alerta_nueva_consulta.dart';
 import 'componentes/estado_vacio_consultas.dart';
 import 'componentes/tarjeta_consulta_historia.dart';
 import 'historia_clinica_movil_view_model.dart';
+import 'historial_reservas_seccion.dart';
 
 /// Pantalla de Historia Clínica del paciente en móvil (RF-12/RF-13, F1):
 /// alerta info de notificación no leída (campana, una sola vez por sesión),
@@ -14,15 +18,39 @@ import 'historia_clinica_movil_view_model.dart';
 /// antigua" y badge contador "N consultas", tarjetas de consulta (ícono por
 /// especialidad + badge verde "Realizada" + Fecha/Hora + Médico) con
 /// colapsable de detalles, y estado vacío del mockup cuando no hay.
+/// AL FINAL del scroll va la sección **«Historial de reservas»** (RF-10,
+/// plan Móvil 6 §2.2 — `HistorialReservasSeccion`), con la separación
+/// standard de secciones; ambos dominios coexisten (F8) SIN fusionarse.
 ///
 /// Datos: repositorio por constructor con mock default (punto único de
-/// swap §5) — el routing monta `HistoriaClinicaMovilView()` y este archivo
-/// no cambia en la fase de conexión.
+/// swap §5 del plan móvil 3) para las consultas; [repositorioReservas] es
+/// el repo compartido del shell (`reservas` de `rutas_roles`) que pasa a
+/// su vez a la sección RF-10 (§4.2) — null → fábrica `crearReservaRepo()`
+/// como el resto de la casa (fase post-swap del plan 5/6: la vista NUNCA
+/// instancia el mock). [pacienteId] alimenta al mock (RN-08): null →
+/// `pacienteDemoId`, la misma convención del VM de consultas.
 class HistoriaClinicaMovilView extends StatefulWidget {
-  const HistoriaClinicaMovilView({super.key, this.repositorio});
+  const HistoriaClinicaMovilView({
+    super.key,
+    this.repositorio,
+    this.repositorioReservas,
+    this.pacienteId,
+  });
 
-  /// Fuente de consultas del paciente; null → mock demo (§5).
+  /// Fuente de consultas del paciente (RF-12); null → mock demo (§5 del
+  /// plan móvil 3 — punto único de swap, INTACTO).
   final ConsultasRepo? repositorio;
+
+  /// Fuente de reservas del paciente (RF-10, plan Móvil 6 §2.4): la ÚNICA
+  /// instancia del shell (`reservas` en `rutas_roles.dart`) viaja a la
+  /// sección «Historial de reservas». null → `crearReservaRepo()` (fábrica
+  /// única: HTTP por default, `MEDISYNC_DEMO=true` el mock).
+  final ReservaRepo? repositorioReservas;
+
+  /// Paciente de la lectura (RN-08): `usuarioId` de la sesión real que
+  /// manda el shell; null → `pacienteDemoId` (demo/tests), como el VM de
+  /// consultas. En HTTP el backend lo ignora (resuelve por token).
+  final String? pacienteId;
 
   @override
   State<HistoriaClinicaMovilView> createState() =>
@@ -31,6 +59,13 @@ class HistoriaClinicaMovilView extends StatefulWidget {
 
 class _HistoriaClinicaMovilViewState extends State<HistoriaClinicaMovilView> {
   late final HistoriaClinicaMovilViewModel _modelo;
+
+  /// Repo compartido de reservas para la sección RF-10: la instancia del
+  /// shell si la ruta la trae; si no, la fábrica única (HTTP/MEDISYNC_DEMO
+  /// — jamás un mock directo). LAZY: se compone al primer uso, como el VM
+  /// de consultas recibe el suyo.
+  late final ReservaRepo _repositorioReservas =
+      widget.repositorioReservas ?? crearReservaRepo();
 
   @override
   void initState() {
@@ -102,6 +137,17 @@ class _HistoriaClinicaMovilViewState extends State<HistoriaClinicaMovilView> {
                 )
             else
               const EstadoVacioConsultas(),
+            // Sección RF-10 «Historial de reservas» (plan Móvil 6 §2.2):
+            // SIEMPRE al final del Column (§4.2), con la separación
+            // standard de secciones del mockup. Su hidratación es SU
+            // costo propio (igual que entrar al inicio — §3); el flujo de
+            // consultas de arriba queda INTACTO (F5 propio, guard de la
+            // casa) y los dominios NO se fusionan (F8).
+            const SizedBox(height: AppTheme.espacioEntreSeccionesMovil),
+            HistorialReservasSeccion(
+              repositorioReservas: _repositorioReservas,
+              pacienteId: widget.pacienteId ?? pacienteDemoId,
+            ),
           ],
         ),
       ),
