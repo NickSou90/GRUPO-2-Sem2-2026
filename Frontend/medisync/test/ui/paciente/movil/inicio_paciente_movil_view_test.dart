@@ -265,7 +265,9 @@ void main() {
       ]),
     );
     addTearDown(modelo.dispose);
-    final router = _portalRouter(repo: null, novedades: modelo);
+    // Repo mock inyectado explícito: el fallback de la vista es la fábrica
+    // `crearReservaRepo` (HTTP en tests), así que el demo nunca es implícito.
+    final router = _portalRouter(repo: ReservaRepoMock(), novedades: modelo);
     addTearDown(router.dispose);
     await tester.pumpWidget(
       MaterialApp.router(theme: AppTheme.claro, routerConfig: router),
@@ -431,8 +433,10 @@ void main() {
       (tester) async {
         await tester.binding.setSurfaceSize(Size(ancho, 800));
         addTearDown(() => tester.binding.setSurfaceSize(null));
-        // repo null → se usa el ReservaRepoMock con los seeds demo.
-        final router = _portalRouter(repo: null);
+        // Repo mock inyectado explícito (seeds demo deterministas): el
+        // fallback de la vista es la fábrica `crearReservaRepo` (HTTP en
+        // tests), así que el demo nunca es implícito.
+        final router = _portalRouter(repo: ReservaRepoMock());
         addTearDown(router.dispose);
         await tester.pumpWidget(
           MaterialApp.router(theme: AppTheme.claro, routerConfig: router),

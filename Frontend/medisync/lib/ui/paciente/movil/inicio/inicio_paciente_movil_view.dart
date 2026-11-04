@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../../data/repositories/crear_reserva_repo.dart';
 import '../../../../data/repositories/datos_demo_paciente.dart';
 import '../../../../data/repositories/reserva_repo.dart';
-import '../../../../data/repositories/reserva_repo_mock.dart';
 import '../../../../domain/models/anuncio.dart';
 import '../../../../routing/ruta_app.dart';
 import '../../../compartidas/novedades/novedades_view_model.dart';
@@ -48,9 +48,11 @@ Widget estadoVacioConsultas() => Container(
 /// saludo) vive en el shell (`ShellPacienteMovil`), como en el mockup.
 ///
 /// Datos: repositorio por constructor — el shell SIEMPRE inyecta el repo
-/// compartido (`crearReservaRepo`, fase de conexión §2.1); el mock queda
-/// como fallback demo/tests. [pacienteId] (RN-08) es el usuario de la
-/// sesión real que el shell pasa por constructor; null → identidad demo.
+/// compartido (`crearReservaRepo`, fase de conexión §2.1); sin inyección
+/// el fallback es la MISMA fábrica (`crearReservaRepo()`: HTTP por
+/// defecto, `MEDISYNC_DEMO=true` el demo). [pacienteId] (RN-08) es el
+/// usuario de la sesión real que el shell pasa por constructor; null →
+/// identidad demo.
 class InicioPacienteMovilView extends StatefulWidget {
   const InicioPacienteMovilView({
     super.key,
@@ -59,7 +61,8 @@ class InicioPacienteMovilView extends StatefulWidget {
     this.pacienteId,
   });
 
-  /// Fuente de reservas del paciente; null → mock demo (fallback).
+  /// Fuente de reservas del paciente; null → fábrica `crearReservaRepo()`
+  /// (fallback, igual que el shell).
   final ReservaRepo? repositorio;
 
   /// Modelo compartido de novedades; null → solo semillas demo.
@@ -76,13 +79,14 @@ class InicioPacienteMovilView extends StatefulWidget {
 /// Estado de la vista: `late final ReservaRepo _repositorio` y el VM del
 /// portal. La hoja «Mis reservas» (RF-10, plan Móvil 5 §4.2) y el VM
 /// REUSAN la MISMA instancia de `ReservaRepo`: la del shell en modo real
-/// (`crearReservaRepo`, F7) o el fallback mock demo/tests. Nunca hay una
+/// o el fallback de la fábrica (`crearReservaRepo`, F7). Nunca hay una
 /// segunda instancia (una sola fuente de verdad para el repo compartido).
 class _InicioPacienteMovilViewState extends State<InicioPacienteMovilView> {
   /// ÚNICA instancia del repo (plan Móvil 5 §4.2): `widget.repositorio` del
-  /// shell; mock demo como fallback en tests/uso aislado. La usan el VM del
+  /// shell; la fábrica como fallback en tests/uso aislado. La usan el VM del
   /// portal (cargando) y el call site de la hoja «Mis reservas».
-  late final ReservaRepo _repositorio = widget.repositorio ?? ReservaRepoMock();
+  late final ReservaRepo _repositorio =
+      widget.repositorio ?? crearReservaRepo();
 
   late final InicioPacienteMovilViewModel _modelo;
 

@@ -259,8 +259,10 @@ ShellRoute crearRutasPaciente(
   // fábrica `crearReservaRepo` («HTTP por defecto, MEDISYNC_DEMO=true
   // mantiene el mock» — patrón web `reservar_orden_view.dart:67`, commit
   // 071a83b); `reservas` sigue siendo la ÚNICA instancia compartida
-  // portal+wizard. Los `?? ReservaRepoMock()` de los VMs/vistas quedan como
-  // fallback demo; los tests inyectan su repo por constructor.
+  // portal+wizard. Los `?? …()` de los VMs/vistas móviles también caen a la
+  // MISMA fábrica (única composición del `ReservaRepo` en todo el app: el
+  // mock solo se instancia con `MEDISYNC_DEMO=true` o en tests, que inyectan
+  // su repo por constructor).
   final ReservaRepo reservas =
       repositorioReservas ?? crearReservaRepo(sesion: sesion);
   // RN-08 (plan §4, tarea 9): el paciente de la sesión real alimenta los

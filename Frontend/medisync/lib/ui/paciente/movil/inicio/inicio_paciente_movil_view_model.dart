@@ -1,8 +1,8 @@
 import 'package:flutter/foundation.dart';
 
+import '../../../../data/repositories/crear_reserva_repo.dart';
 import '../../../../data/repositories/datos_demo_paciente.dart';
 import '../../../../data/repositories/reserva_repo.dart';
-import '../../../../data/repositories/reserva_repo_mock.dart';
 import '../../../../data/services/api_error.dart';
 import '../../../../domain/models/anuncio.dart';
 import '../../../../domain/models/catalogo_reserva.dart';
@@ -15,9 +15,10 @@ import '../presentacion_reserva.dart';
 /// plan Móvil 4):
 ///
 /// - Reservas: lectura unificada `obtenerReservasPaciente` (RF-10) del
-///   `ReservaRepo` por constructor con mock como default — punto ÚNICO de
-///   swap a repo HTTP en la fase de conexión. El historial (próximas y
-///   pasadas) se SEGMENTA ACÁ por fecha+estado:
+///   `ReservaRepo` por constructor — sin inyección el fallback es la
+///   fábrica `crearReservaRepo()` (único punto de composición del repo:
+///   HTTP por defecto, `MEDISYNC_DEMO=true` el demo). El historial
+///   (próximas y pasadas) se SEGMENTA ACÁ por fecha+estado:
 ///   · próximas: fecha de hoy o posterior con estado RESERVADO («Confirmada»),
 ///     asc por fecha (el más cercano primero es la «próxima consulta»);
 ///   · pasadas: todo lo demás (fecha vencida u otro estado), desc por fecha.
@@ -40,7 +41,7 @@ class InicioPacienteMovilViewModel extends ChangeNotifier {
     ReservaRepo? repositorio,
     NovedadesViewModel? novedades,
     this.pacienteId = pacienteDemoId,
-  }) : _repositorio = repositorio ?? ReservaRepoMock(),
+   }) : _repositorio = repositorio ?? crearReservaRepo(),
        _modeloNovedades = novedades {
     _modeloNovedades?.addListener(_alCambiarNovedades);
   }
