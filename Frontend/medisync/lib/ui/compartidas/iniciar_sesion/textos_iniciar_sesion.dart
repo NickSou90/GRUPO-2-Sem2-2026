@@ -1,0 +1,20 @@
+/// Textos del CU 1.1 — LITERALES del mock-up `Iniciar_Sesion/index.html`.
+/// Los mensajes de error del backend (`detail`) se muestran tal cual en el
+/// banner; estos constantes son para textos de página, validación local y
+/// fallos sin detalle (transporte / 5xx sin JSON).
+abstract final class TextosIniciarSesion {
+  static const titulo = 'Bienvenido';
+  static const tituloVentana = 'Iniciar sesión';
+  static const subtitulo = 'Ingresa tus datos para iniciar sesión';
+  static const etiquetaCorreo = 'Email';
+  static const placeholderCorreo = 'tunombre@dominio.com';
+  static const etiquetaClave = 'Contraseña';
+  static const olvidePassword = '¿Olvidaste tu contraseña?';
+  static const accionLogin = 'Iniciar Sesión';
+  static const pieRegistro = '¿Todavía no tienes cuenta?';
+  static const accionRegistro = 'Registrate';
+  static const validacionCorreo = 'Ingresá un correo válido.';
+  static const validacionClave = 'Ingresá una contraseña.';
+  static const bannerValidacion = 'Ingresa tu correo y contraseña para continuar.';
+  static const errorServidor = 'No es posible iniciar sesión en este momento.';
+}
