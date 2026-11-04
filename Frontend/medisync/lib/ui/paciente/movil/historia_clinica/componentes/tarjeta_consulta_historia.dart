@@ -73,18 +73,70 @@ List<Widget> itemsDetallesClinicos(ConsultaClinica consulta) {
 
 /// Tarjeta de consulta realizada de la Historia Clínica (`.consulta-card`,
 /// F1): encabezado con ícono por especialidad + badge verde "Realizada",
-/// datos en dos columnas (Fecha y Hora / Médico) y colapsable expandable
-/// "Ver detalles clínicos" con hasta 4 ítems condicionales. Se apoya en
-/// `TarjetaConsulta.formatearFechaLarga` (mismo formato de fecha larga del
-/// plan móvil 0: "jueves 24 de septiembre, 10:30 h").
+/// datos en dos columnas (Fecha y Hora —o solo «Fecha»— / Médico) y
+/// colapsable expandable "Ver detalles clínicos" con hasta 4 ítems
+/// condicionales. Se apoya en `TarjetaConsulta.formatearFechaLarga` (mismo
+/// formato de fecha larga del plan móvil 0: "jueves 24 de septiembre,
+/// 10:30 h").
+///
+/// ⇄ PLAN MÓVIL 7 (§5.2/§5.4): la fecha respeta `consulta.traeHora` — con
+/// `true` (demo/mock: hora real) queda «Fecha y Hora» con la fecha larga
+/// COMPLETA de siempre; con `false` (HTTP RF-12/13: LocalDate part-date)
+/// etiqueta «Fecha» y muestra LO MISMO SIN la parte de la hora — **jamás
+/// "00:00 h"** (inventar la sentinel sería violación AGENTS). El DETALLE
+/// es lazy: [onExpandir] avisa al VM la primera vez que el tile se abre
+/// (el VM es idempotente y cache por id — puede sonar n veces de riesgo
+/// cero); mientras [cargandoDetalle] el tile muestra el indicador chico;
+/// si el detalle FALLÓ, el mini-banner `peligro` con «Reintentar» (por
+/// [onReintentarDetalle], aislado de las demás tarjetas); al abrir un tile
+/// cuyo detalle ya resolvió SIN campos, muestra la caja mini «Sin
+/// detalles clínicos registrados.» (vacío del tile, §5.4).
+///
+/// CHEVRON (regla congelada de la decisión del M3, fiel a §5.4): visible
+/// si `consulta.tieneDetallesClinicos` (demo, como siempre) O si
+/// `traeHora == false` (HTTP: el listado no trae campos clínicos —
+/// expandir es la ÚNICA forma de saberlos, así el tile FUERA de los
+/// datos-base está disponible). Con la enriquecida ya cargada la regla
+/// muestraIgual (traeHora sigue false), y los campos llenan el tile.
 ///
 /// Es StatefulWidget solo para el chevron propio: la rotación de ~0.2s usa
 /// el token `AppTheme.duracionChevronDetalle` (ExpansionTile no expone la
 /// duración de su animación; con `trailing` la contralomos nosotros).
 class TarjetaConsultaHistoria extends StatefulWidget {
-  const TarjetaConsultaHistoria({super.key, required this.consulta});
+  const TarjetaConsultaHistoria({
+    super.key,
+    required this.consulta,
+    this.onExpandir,
+    this.cargandoDetalle = false,
+    this.errorDetalle,
+    this.onReintentarDetalle,
+  });
 
   final ConsultaClinica consulta;
+
+  /// Al ABRISE de nuevo el tile: consulta del detalle (má. el VM ya lo
+  /// tiene, es idempotente). null (default) = modo demo instantáneo SIN
+  /// spinner (los campos ya viajan en la consulta).
+  final VoidCallback? onExpandir;
+
+  /// El detalle DEL id está en vuelo → indicador chico en el tile (§5.4).
+  final bool cargandoDetalle;
+
+  /// El detalle DEL id falló → mini-banner `peligro` con «Reintentar»
+  /// (mensaje `mensajeDeBackend` tal cual — RNF-09; solo esta tarjeta).
+  final String? errorDetalle;
+
+  /// Callback del «Reintentar» del mini-banner del tile (redispara la
+  /// consulta del detalle del MISMO id en el VM). Separado de [onExpandir]
+  /// por decisión del M3 (un propósito por callback — ver batería).
+  final VoidCallback? onReintentarDetalle;
+
+  /// «jueves 24 de septiembre,» — la fecha larga SIN ESPIGADura de hora
+  /// (§5.2): DERIVADA del mismo `formatearFechaLarga` (cero lógica de
+  /// fechas nueva; el corte por la PRIMERA coma es seguro: el formato
+  /// nunca tiene otras comas).
+  static String _fechaSinHora(DateTime fecha) =>
+      TarjetaConsulta.formatearFechaLarga(fecha).split(',').first;
 
   @override
   State<TarjetaConsultaHistoria> createState() =>
@@ -152,12 +204,22 @@ class _TarjetaConsultaHistoriaState extends State<TarjetaConsultaHistoria> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
+                          // §5.2: «Fecha y Hora» (demo, hora real) vs
+                          // «Fecha» (HTTP, LocalDate — sin hora inventada).
                           Text(
-                            'Fecha y Hora',
+                            consulta.traeHora ? 'Fecha y Hora' : 'Fecha',
                             style: AppTheme.textoEtiquetaInformacion,
                           ),
                           Text(
-                            TarjetaConsulta.formatearFechaLarga(consulta.fecha),
+                            // Misma leyenda de fecha larga; con HTTP se
+                            // muestra SIN la parte «, HH:MM h» (§5.2).
+                            consulta.traeHora
+                                ? TarjetaConsulta.formatearFechaLarga(
+                                    consulta.fecha,
+                                  )
+                                : TarjetaConsultaHistoria._fechaSinHora(
+                                    consulta.fecha,
+                                  ),
                             style: AppTheme.textoValorInformacion,
                           ),
                         ],
@@ -190,7 +252,11 @@ class _TarjetaConsultaHistoriaState extends State<TarjetaConsultaHistoria> {
           // rotante de 0.2s (token `duracionChevronDetalle`) — sin
           // sombras, como en el mockup. El `trailing` propio reemplaza el
           // del tile porque su rotación no es configurable de fábrica.
-          if (consulta.tieneDetallesClinicos)
+          //
+          // Visibilidad (regla del M3, §5.4): con campos del DEMO como
+          // siempre; en HTTP (`traeHora false`) SIEMPRE visible — el
+          // listado no trae clínico y expandir es la forma de saberlo.
+          if (consulta.tieneDetallesClinicos || !consulta.traeHora)
             ExpansionTile(
               tilePadding: const EdgeInsets.symmetric(
                 horizontal: AppTheme.espacioMd,
@@ -205,8 +271,12 @@ class _TarjetaConsultaHistoriaState extends State<TarjetaConsultaHistoria> {
                 'Ver detalles clínicos',
                 style: AppTheme.textoSwitchDetalles,
               ),
-              onExpansionChanged: (expandido) =>
-                  setState(() => _expandido = expandido),
+              onExpansionChanged: (expandido) {
+                // El detalle lazy: el VM resuelve idempotente/cacheado,
+                // así que avisar en cada hilo de apertura es barato (§5.4).
+                if (expandido) widget.onExpandir?.call();
+                setState(() => _expandido = expandido);
+              },
               trailing: AnimatedRotation(
                 turns: _expandido ? 0.5 : 0.0,
                 duration: AppTheme.duracionChevronDetalle,
@@ -220,10 +290,86 @@ class _TarjetaConsultaHistoriaState extends State<TarjetaConsultaHistoria> {
               ),
               backgroundColor: AppTheme.superficie,
               collapsedBackgroundColor: AppTheme.superficie,
-              children: itemsDetallesClinicos(consulta),
+              children: _contenidoDelDetalle(consulta),
             ),
         ],
       ),
     );
   }
+
+  /// Hijos del tile (§5.4), EXCLUSIVO por estado del DETALLE del id:
+  /// cargando → indicador chico SOLO (sin datos fantoche de debajo);
+  /// error → mini-banner `peligro` con Reintentar (aislado); listo con
+  /// campos → los ítems condicionales de siempre; listo SIN campos →
+  /// vacío mini «Sin detalles clínicos registrados.» (el tile lo única
+  /// que puede llegar acá es una consulta del listado HTTP enriquecida
+  /// vacía, o una demo con campos — nunca tile sin chevron acá).
+  List<Widget> _contenidoDelDetalle(ConsultaClinica consulta) {
+    // En vuelo: SOLO el indicador (los campos del tile no van aún).
+    if (widget.cargandoDetalle) {
+      return [
+        const Padding(
+          padding: EdgeInsets.only(bottom: AppTheme.espacioMd),
+          child: LinearProgressIndicator(),
+        ),
+      ];
+    }
+    if (widget.errorDetalle case final mensaje?) {
+      return [_miniBannerError(mensaje)];
+    }
+    final campos = itemsDetallesClinicos(consulta);
+    if (campos.isNotEmpty) return campos;
+    // Vengo SIN nada: vacío mini del tile (§5.4 — caja estado vacío casa).
+    return [
+      const Text(
+        'Sin detalles clínicos registrados.',
+        textAlign: TextAlign.center,
+        style: AppTheme.textoEstadoVacioMovil,
+      ),
+    ];
+  }
+
+  /// Mini-banner de error DEL tile (estilo `_BannerError` de la pantalla,
+  /// compacto): caja `peligroSuave` + texto `mensajeDeBackend` tal cual +
+  /// «Reintentar» → [TarjetaConsultaHistoria.onReintentarDetalle].
+  Widget _miniBannerError(String mensaje) => Container(
+    padding: const EdgeInsets.all(AppTheme.espacioSm),
+    decoration: BoxDecoration(
+      color: AppTheme.peligroSuave,
+      borderRadius: BorderRadius.circular(AppTheme.radioCampo),
+      border: Border.all(color: AppTheme.peligro),
+    ),
+    child: Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Icon(
+              Icons.error_outline,
+              size: AppTheme.iconoTamanoTab,
+              color: AppTheme.peligro,
+            ),
+            const SizedBox(width: AppTheme.espacioAcceso),
+            Expanded(
+              child: Text(
+                mensaje,
+                style: AppTheme.textoBannerPeligroMovil,
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: AppTheme.espacioXs),
+        Align(
+          alignment: Alignment.centerRight,
+          child: TextButton.icon(
+            onPressed: widget.onReintentarDetalle,
+            icon: const Icon(Icons.refresh, size: AppTheme.iconoTamanoTab),
+            label: const Text('Reintentar'),
+          ),
+        ),
+      ],
+    ),
+  );
 }

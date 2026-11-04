@@ -21,6 +21,10 @@ import 'historial_reservas_seccion.dart';
 /// AL FINAL del scroll va la sección **«Historial de reservas»** (RF-10,
 /// plan Móvil 6 §2.2 — `HistorialReservasSeccion`), con la separación
 /// standard de secciones; ambos dominios coexisten (F8) SIN fusionarse.
+/// Las tarjetas de consultas resuelven su DETALLE de forma lazy (RF-13,
+/// plan Móvil 7 §5.4: `vm.consulta(id) ?? consulta` + spinner/mini-banner
+/// por tile + `onExpandir` del VM), con «Fecha»/«Fecha y Hora» según
+/// `traeHora` (§5.2).
 ///
 /// Datos: repositorio por constructor con mock default (punto único de
 /// swap §5 del plan móvil 3) para las consultas; [repositorioReservas] es
@@ -133,7 +137,22 @@ class _HistoriaClinicaMovilViewState extends State<HistoriaClinicaMovilView> {
                             ? 0
                             : AppTheme.espacioListaConsultas,
                   ),
-                  child: TarjetaConsultaHistoria(consulta: consulta),
+                  // Detalle lazy (RF-13, plan Móvil 7 §5.4/§4.2): la
+                  // tarjeta recibe la ENRIQUECIDA si ya cargó
+                  // (`vm.consulta(id) ?? consulta` congelado del plan),
+                  // el spinner/mini-banner de ESTA tarjeta viajan por-id
+                  // (error aislado — un detalle fallido no toca la lista)
+                  // y `onExpandir` deja que el VM decida la consulta (su
+                  // cache la hace idempotentemente barata). El resto del
+                  // flujo (alerta/banner/vacío/badge) queda INTACTO.
+                  child: TarjetaConsultaHistoria(
+                    consulta: _modelo.consulta(consulta.id) ?? consulta,
+                    onExpandir: () => _modelo.cargarDetalles(consulta.id),
+                    cargandoDetalle: _modelo.cargandoDetalle(consulta.id),
+                    errorDetalle: _modelo.errorDetalle(consulta.id),
+                    onReintentarDetalle: () =>
+                        _modelo.cargarDetalles(consulta.id),
+                  ),
                 )
             else
               const EstadoVacioConsultas(),
