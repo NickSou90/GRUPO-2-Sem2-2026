@@ -356,9 +356,19 @@ es la documentación viva. Si el grupo alinea una divergencia, se hace en UN PR 
   Service con runtime *Docker* y *Root Directory* `Backend/medisync`; el puerto lo toma de `PORT`.
   Probado en local con 512 MB y 0,1 CPU (como el plan gratis): usa ~320 MB y tarda ~2 min en
   arrancar. Sumar `DB_POOL_SIZE=3` y, cuando corresponda, `RESEND_API_KEY` y `RESEND_FROM`.
-- **Motivo del diferimiento**: Render todavía no tiene estas variables.
-- **Criterio de cierre**: variables cargadas en Render, bucket creado en cada proyecto de Supabase
-  que se use y los pasos documentados en el instructivo de despliegue.
+- **Avance 2026-11-05**: servicio creado en Render (plan gratis, región Virginia, *Auto-Deploy* en
+  cada commit a `main`): `https://medisync-backend-y74g.onrender.com`. Variables cargadas:
+  `DB_URL`, `DB_USER`, `DB_PASSWORD`, `DB_POOL_SIZE=3`, `SUPABASE_URL`, `SUPABASE_ANON_KEY`,
+  `SUPABASE_SECRET_KEY` (propia de Render, distinta de la local), `FRONT_URL`,
+  `DOMINIO_INSTITUCIONAL=matute.uk`, `RESEND_FROM` y `RESEND_API_KEY` (propia de Render). Probado:
+  `GET /api/anuncios` 200, endpoints protegidos sin token 401 y login con Supabase Auth.
+  Tras 15 min sin pedidos el servicio se duerme y el primer pedido tarda ~2 min (Arquitectura
+  §4.6). Para cambiar solo variables alcanza con *Save and deploy* (sin *rebuild*).
+- **Motivo del diferimiento**: `FRONT_URL` sigue en `http://localhost:3000` porque el front no
+  está desplegado; con ese valor el CORS solo acepta el front local y los enlaces de los correos
+  apuntan a la PC de quien los abre.
+- **Criterio de cierre**: `FRONT_URL` con la URL del front desplegado, bucket creado en cada
+  proyecto de Supabase que se use y los pasos documentados en el instructivo de despliegue.
 
 ## D-026 — Correo (Resend) y push (FCM) siguen como mock (abierta — Resend resuelto en código)
 
@@ -369,6 +379,13 @@ es la documentación viva. Si el grupo alinea una divergencia, se hace en UN PR 
   intento (Arquitectura §6, RNF-10). Probado en vivo el correo de recuperación (RF-04). Falta:
   la clave en Render, probar la activación (RF-27) de punta a punta y FCM real (no existe todavía
   el token del dispositivo: ni columna, ni endpoint, ni `firebase_messaging` en la app).
+  **Avance 2026-11-05**: clave cargada en Render. RF-27 probado desde Render: el alta de un
+  funcionario `@matute.uk` envía el correo de activación y llega a la casilla del equipo (catch-all
+  de Cloudflare en `matute.uk`). El enlace todavía no abre porque el front no tiene las pantallas
+  `/activar-cuenta?token=` (llama a `POST /api/auth/activar-cuenta` con `tokenActivacion` y
+  `passwordNueva`) ni `/restablecer-password?token=` (RF-04: llama a
+  `POST /api/auth/restablecer-password` con `tokenRecuperacion` y `passwordNueva`). Falta: esas
+  pantallas y FCM real.
 - **Ojo**: el dominio institucional (`DOMINIO_INSTITUCIONAL`, por defecto `medisync.uy`) tiene que
   recibir correo para que llegue la activación de usuarios internos; y con la clave cargada, los
   recordatorios (RF-35) salen a los correos de los pacientes de la base. Correos inexistentes
