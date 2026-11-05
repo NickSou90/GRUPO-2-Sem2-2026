@@ -7,9 +7,8 @@ import '../../componentes/banner_mensaje.dart';
 import '../../../domain/models/agenda.dart';
 import '../../componentes/tarjeta.dart';
 import '../../estilos/app_theme.dart';
-import '../componentes/abrir_historial_clinico.dart';
-import '../componentes/contexto_consulta.dart';
 import '../turnos/agenda_medica.dart';
+import 'consulta_agenda_view.dart';
 
 class RegistrarConsultaMedicaView extends StatefulWidget {
   const RegistrarConsultaMedicaView({
@@ -18,7 +17,32 @@ class RegistrarConsultaMedicaView extends StatefulWidget {
     this.sesion,
     this.idReservaInicial,
     this.cedulaPacienteInicial,
-  });
+  }) : _agenda = null;
+
+  const RegistrarConsultaMedicaView.agenda({
+    super.key,
+    required ReservaOrden reserva,
+    required BorradorConsulta borrador,
+    required VoidCallback onVolver,
+    required VoidCallback onOtorgarPase,
+  }) : _agenda = (
+         reserva: reserva,
+         borrador: borrador,
+         onVolver: onVolver,
+         onOtorgarPase: onOtorgarPase,
+       ),
+       repositorio = null,
+       sesion = null,
+       idReservaInicial = null,
+       cedulaPacienteInicial = null;
+
+  final ({
+    ReservaOrden reserva,
+    BorradorConsulta borrador,
+    VoidCallback onVolver,
+    VoidCallback onOtorgarPase,
+  })?
+  _agenda;
 
   final ConsultaRepository? repositorio;
 
@@ -82,15 +106,6 @@ class _RegistrarConsultaMedicaViewState
     _seguimientoFocusNode.dispose();
     _otrosDatosFocusNode.dispose();
     super.dispose();
-  }
-
-  void _conservar() {
-    final borrador = widget.borrador;
-    borrador.motivo = _motivo.text;
-    borrador.diagnostico = _diagnostico.text;
-    borrador.tratamiento = _tratamiento.text;
-    borrador.seguimiento = _seguimiento.text;
-    setState(() => borrador.validada = false);
   }
 
   void _limpiar({bool limpiarBanner = true}) {
@@ -224,6 +239,15 @@ class _RegistrarConsultaMedicaViewState
 
   @override
   Widget build(BuildContext context) {
+    final agenda = widget._agenda;
+    if (agenda != null) {
+      return ConsultaAgendaView(
+        reserva: agenda.reserva,
+        borrador: agenda.borrador,
+        onVolver: agenda.onVolver,
+        onOtorgarPase: agenda.onOtorgarPase,
+      );
+    }
     return LayoutBuilder(
       builder: (context, constraints) {
         final esMovil = constraints.maxWidth < AppTheme.anchoMovil;
