@@ -383,7 +383,9 @@ es la documentación viva. Si el grupo alinea una divergencia, se hace en UN PR 
   funcionario `@matute.uk` envía el correo de activación y llega a la casilla del equipo (catch-all
   de Cloudflare en `matute.uk`). El enlace todavía no abre porque el front no tiene las pantallas
   `/activar-cuenta?token=` (llama a `POST /api/auth/activar-cuenta` con `tokenActivacion` y
-  `passwordNueva`) ni `/restablecer-password?token=` (RF-35). Falta: esas pantallas y FCM real.
+  `passwordNueva`) ni `/restablecer-password?token=` (RF-04: llama a
+  `POST /api/auth/restablecer-password` con `tokenRecuperacion` y `passwordNueva`). Falta: esas
+  pantallas y FCM real.
 - **Ojo**: el dominio institucional (`DOMINIO_INSTITUCIONAL`, por defecto `medisync.uy`) tiene que
   recibir correo para que llegue la activación de usuarios internos; y con la clave cargada, los
   recordatorios (RF-35) salen a los correos de los pacientes de la base. Correos inexistentes
