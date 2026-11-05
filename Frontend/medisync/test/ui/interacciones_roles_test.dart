@@ -15,6 +15,18 @@ import 'package:medisync/ui/medico/turnos/listado_turnos_view.dart';
 import 'package:medisync/ui/medico/turnos/agenda_medica.dart';
 
 class _EspecialidadRepositoryFake implements EspecialidadRepository {
+  @override
+  Future<Especialidad> darAlta({
+    required String nombre,
+    required String descripcion,
+    required bool requierePase,
+  }) async => Especialidad(
+    id: 1,
+    nombre: nombre,
+    descripcion: descripcion,
+    requierePase: requierePase,
+  );
+
   final cambios = <({int id, bool requierePase})>[];
 
   @override
@@ -40,6 +52,16 @@ class _UsuarioRepositoryFake implements UsuarioRepository {
 
   final List<Usuario> usuarios;
   final bajas = <int>[];
+
+  @override
+  Future<Usuario> darAlta({
+    required Perfil perfil,
+    required String cedula,
+    required String nombre,
+    required String apellido,
+    required String email,
+    int? especialidadId,
+  }) async => throw UnimplementedError();
 
   @override
   Future<List<Usuario>> listar() async => usuarios;

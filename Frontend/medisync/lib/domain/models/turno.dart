@@ -86,7 +86,7 @@ class Turno {
     required this.consultorioId,
     required this.capacidadMaxima,
     required this.estado,
-    required this.horasDisponibles,
+    this.horasDisponibles = const [],
     this.cantidadReservas,
   });
 
@@ -187,6 +187,8 @@ class Referencia {
     required this.id,
     required this.texto,
     this.especialidadId,
+    this.numero,
+    this.piso,
   });
 
   final int id;
@@ -194,6 +196,8 @@ class Referencia {
 
   /// Solo en referencias de médicos: habilita la cascada especialidad → médicos.
   final int? especialidadId;
+  final int? numero;
+  final int? piso;
 }
 
 /// `DatosFormularioAltaDTO` del backend: especialidades, consultorios y médicos
@@ -225,7 +229,12 @@ class DatosFormularioAlta {
       final texto = ubicacion == null || ubicacion.isEmpty
           ? 'Consultorio $numero'
           : ubicacion;
-      return Referencia(id: (c['id'] as num).toInt(), texto: texto);
+      return Referencia(
+        id: (c['id'] as num).toInt(),
+        texto: texto,
+        numero: numero,
+        piso: (c['piso'] as num?)?.toInt(),
+      );
     });
 
     // `UsuarioDTO(id, ..., nombre, apellido, ..., especialidadId)`.

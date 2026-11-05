@@ -158,6 +158,10 @@ class ApiClient {
   Future<Map<String, Object?>> patch(String ruta, {Object? cuerpo}) =>
       _enviar('PATCH', ruta, cuerpo);
 
+  /// PUT, mismo contrato que [post] (p. ej. RF-05 `PUT /api/usuarios/{id}`).
+  Future<Map<String, Object?>> put(String ruta, {Object? cuerpo}) =>
+      _enviar('PUT', ruta, cuerpo);
+
   /// DELETE; la respuesta esperable es vacía.
   Future<void> delete(String ruta) async {
     final encabezados = await _headers();

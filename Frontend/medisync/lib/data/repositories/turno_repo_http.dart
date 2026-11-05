@@ -116,6 +116,124 @@ class TurnoRepoHttp implements TurnoRepo {
   }
 
   @override
+  Future<List<Turno>> listarTurnosSuspendidosTemporales() async {
+    final formulario = await obtenerDatosFormularioAlta();
+    final suspendidos = <Turno>[];
+
+    for (final consultorio in formulario.consultorios) {
+      var pagina = 0;
+      var totalElementos = 0;
+      var elementosLeidos = 0;
+
+      do {
+        final respuesta = await _api.get(
+          '/api/turnos',
+          query: {
+            'consultorioId': '${consultorio.id}',
+            'pagina': '$pagina',
+            'tamano': '100',
+            'orden': 'id,asc',
+          },
+        );
+        final contenido = respuesta['contenido'];
+        final paginaRespuesta = respuesta['pagina'];
+        final total = respuesta['totalElementos'];
+        if (contenido is! List ||
+            paginaRespuesta is! num ||
+            paginaRespuesta.toInt() != pagina ||
+            total is! num ||
+            total < 0) {
+          throw const FormatException(
+            'El servidor devolvió un listado de turnos inválido.',
+          );
+        }
+
+        totalElementos = total.toInt();
+        if (contenido.isEmpty && elementosLeidos < totalElementos) {
+          throw const FormatException(
+            'El servidor no pudo completar el listado de turnos.',
+          );
+        }
+        for (final elemento in contenido) {
+          if (elemento is! Map) {
+            throw const FormatException(
+              'El servidor devolvió un turno inválido.',
+            );
+          }
+          final turno = Turno.fromJson(Map<String, Object?>.from(elemento));
+          if (turno.estado == EstadoTurno.SUSPENDIDO_TEMPORAL) {
+            suspendidos.add(turno);
+          }
+        }
+        elementosLeidos += contenido.length;
+        pagina++;
+      } while (elementosLeidos < totalElementos);
+    }
+
+    suspendidos.sort((a, b) => a.id.compareTo(b.id));
+    return List.unmodifiable(suspendidos);
+  }
+
+  @override
+  Future<List<Turno>> listarTurnosDeConsultorio(int consultorioId) async {
+    if (consultorioId <= 0) {
+      throw ArgumentError.value(
+        consultorioId,
+        'consultorioId',
+        'Debe ser un identificador positivo.',
+      );
+    }
+
+    const tamanoPagina = 100;
+    final turnos = <Turno>[];
+    var pagina = 0;
+    var totalElementos = 0;
+
+    do {
+      final respuesta = await _api.get(
+        '/api/turnos',
+        query: {
+          'consultorioId': '$consultorioId',
+          'pagina': '$pagina',
+          'tamano': '$tamanoPagina',
+          'orden': 'id,asc',
+        },
+      );
+      final contenido = respuesta['contenido'];
+      final paginaRespuesta = respuesta['pagina'];
+      final total = respuesta['totalElementos'];
+
+      if (contenido is! List ||
+          paginaRespuesta is! num ||
+          paginaRespuesta.toInt() != pagina ||
+          total is! num ||
+          total < 0) {
+        throw const FormatException(
+          'El servidor devolvió un listado de turnos inválido.',
+        );
+      }
+
+      totalElementos = total.toInt();
+      if (contenido.isEmpty && turnos.length < totalElementos) {
+        throw const FormatException(
+          'El servidor no pudo completar el listado de turnos.',
+        );
+      }
+      for (final elemento in contenido) {
+        if (elemento is! Map) {
+          throw const FormatException(
+            'El servidor devolvió un turno inválido.',
+          );
+        }
+        turnos.add(Turno.fromJson(Map<String, Object?>.from(elemento)));
+      }
+      pagina++;
+    } while (turnos.length < totalElementos);
+
+    return List.unmodifiable(turnos);
+  }
+
+  @override
   Future<DatosFormularioAlta> obtenerDatosFormularioAlta() async {
     // P3 publicó la ruta única (ver TODO más abajo en historial del PLAN B):
     // `GET /api/turnos/formulario-alta` responde `DatosFormularioAltaDTO` con

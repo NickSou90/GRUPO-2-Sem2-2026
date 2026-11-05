@@ -51,6 +51,13 @@ class _TurnoRepoFake implements TurnoRepo {
   }
 
   @override
+  Future<List<Turno>> listarTurnosSuspendidosTemporales() async => const [];
+
+  @override
+  Future<List<Turno>> listarTurnosDeConsultorio(int consultorioId) async =>
+      const [];
+
+  @override
   Future<List<Turno>> listarTurnos({
     int? consultorioId,
     int? especialidadId,
@@ -112,6 +119,13 @@ class _EspecialidadRepoFake implements EspecialidadRepository {
       requierePase: false,
     ),
   ];
+
+  @override
+  Future<Especialidad> darAlta({
+    required String nombre,
+    required String descripcion,
+    required bool requierePase,
+  }) => throw UnimplementedError();
 
   @override
   Future<Especialidad> configurarPasePrevio({

@@ -125,6 +125,13 @@ class _TurnoRepoDePrueba implements TurnoRepo {
   }) => throw UnimplementedError();
 
   @override
+  Future<List<Turno>> listarTurnosSuspendidosTemporales() async => const [];
+
+  @override
+  Future<List<Turno>> listarTurnosDeConsultorio(int consultorioId) async =>
+      const [];
+
+  @override
   Future<PreviewSuspension> previsualizarSuspension({
     required int turnoId,
     required TipoSuspension tipo,

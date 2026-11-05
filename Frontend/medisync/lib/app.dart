@@ -25,11 +25,10 @@ class MediSyncApp extends StatefulWidget {
 class _MediSyncAppState extends State<MediSyncApp> {
   final _sesion = SesionActual();
   late final _novedades = NovedadesViewModel(sesion: _sesion);
-  late final _agenda = widget.usarAgendaDemo ? crearAgendaMedicaDemo() : null;
   late final _router = crearAppRouter(
+    ubicacionInicial: ubicacionDesdeEnlace(Uri.base),
     novedades: _novedades,
     sesion: _sesion,
-    agendaMedica: _agenda,
   );
 
   @override

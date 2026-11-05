@@ -3,6 +3,12 @@ import '../services/api_client.dart';
 import '../services/sesion_actual.dart';
 
 abstract interface class ConsultorioRepository {
+  Future<Consultorio> darAlta({
+    required int numero,
+    required int piso,
+    String? ubicacion,
+  });
+
   Future<List<Consultorio>> listar();
 }
 
@@ -12,6 +18,23 @@ class ConsultorioRepositoryHttp implements ConsultorioRepository {
   static const _tamanoPagina = 100;
 
   final ApiClient _api;
+
+  @override
+  Future<Consultorio> darAlta({
+    required int numero,
+    required int piso,
+    String? ubicacion,
+  }) async {
+    final respuesta = await _api.post(
+      '/api/consultorios',
+      cuerpo: {
+        'numero': numero,
+        'piso': piso,
+        if (ubicacion != null && ubicacion.isNotEmpty) 'ubicacion': ubicacion,
+      },
+    );
+    return Consultorio.fromJson(respuesta);
+  }
 
   @override
   Future<List<Consultorio>> listar() async {
@@ -64,7 +87,10 @@ class ConsultorioRepositoryHttp implements ConsultorioRepository {
 
 /// La sesión del app (CU 1.1) es la fuente del token para el repositorio HTTP.
 /// Sin sesión, el ApiClient informa el error sin recurrir a tokens fijos.
-ConsultorioRepository crearConsultorioRepository({SesionActual? sesion}) =>
-    ConsultorioRepositoryHttp(
+ConsultorioRepository crearConsultorioRepository({
+  ApiClient? api,
+  SesionActual? sesion,
+}) => ConsultorioRepositoryHttp(
+  api ??
       ApiClient(tokenProvider: TokenProviderSesion(sesion ?? SesionActual())),
-    );
+);

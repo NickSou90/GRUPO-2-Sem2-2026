@@ -17,6 +17,4 @@ abstract final class TextosIniciarSesion {
   static const validacionClave = 'Ingresá una contraseña.';
   static const bannerValidacion = 'Ingresa tu correo y contraseña para continuar.';
   static const errorServidor = 'No es posible iniciar sesión en este momento.';
-  static const avisoProximamentePassword =
-      'La recuperación de contraseña estará disponible próximamente.';
 }

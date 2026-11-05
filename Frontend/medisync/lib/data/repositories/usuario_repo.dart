@@ -3,6 +3,15 @@ import '../services/api_client.dart';
 import '../services/sesion_actual.dart';
 
 abstract interface class UsuarioRepository {
+  Future<Usuario> darAlta({
+    required Perfil perfil,
+    required String cedula,
+    required String nombre,
+    required String apellido,
+    required String email,
+    int? especialidadId,
+  });
+
   Future<List<Usuario>> listar();
 
   Future<void> darDeBaja(int usuarioId);
@@ -14,6 +23,36 @@ class UsuarioRepositoryHttp implements UsuarioRepository {
   static const _tamanoPagina = 100;
 
   final ApiClient _api;
+
+  @override
+  Future<Usuario> darAlta({
+    required Perfil perfil,
+    required String cedula,
+    required String nombre,
+    required String apellido,
+    required String email,
+    int? especialidadId,
+  }) async {
+    final perfilString = switch (perfil) {
+      Perfil.medico => 'MEDICO',
+      Perfil.funcionario => 'FUNCIONARIO',
+      Perfil.administrador => 'ADMINISTRADOR',
+      Perfil.paciente => 'PACIENTE',
+    };
+
+    final respuesta = await _api.post(
+      '/api/usuarios/internos',
+      cuerpo: {
+        'perfil': perfilString,
+        'cedula': cedula,
+        'nombre': nombre,
+        'apellido': apellido,
+        'email': email,
+        'especialidadId': ?especialidadId,
+      },
+    );
+    return Usuario.fromJson(respuesta);
+  }
 
   @override
   Future<List<Usuario>> listar() async {
@@ -67,7 +106,10 @@ class UsuarioRepositoryHttp implements UsuarioRepository {
 }
 
 /// Obtiene el JWT desde la sesión actual, sin mantener tokens fijos.
-UsuarioRepository crearUsuarioRepository({SesionActual? sesion}) =>
-    UsuarioRepositoryHttp(
+UsuarioRepository crearUsuarioRepository({
+  ApiClient? api,
+  SesionActual? sesion,
+}) => UsuarioRepositoryHttp(
+  api ??
       ApiClient(tokenProvider: TokenProviderSesion(sesion ?? SesionActual())),
-    );
+);

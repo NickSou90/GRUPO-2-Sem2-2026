@@ -8,7 +8,7 @@ enum Perfil {
   final String texto;
 }
 
-// Campos de UsuarioDTO, EspecialidadDTO y ConsultorioDTO del proyecto.
+// Campos de UsuarioDTO, EspecialidadDTO, ConsultorioDTO y PacienteDTO del proyecto.
 class Usuario {
   const Usuario({
     required this.id,
@@ -80,6 +80,48 @@ class Usuario {
   }
 }
 
+class Paciente {
+  const Paciente({
+    required this.id,
+    required this.cedula,
+    required this.nombre,
+    required this.apellido,
+    required this.email,
+  });
+
+  final int id;
+  final String cedula;
+  final String nombre;
+  final String apellido;
+  final String email;
+
+  factory Paciente.fromJson(Map<String, Object?> json) {
+    final id = json['id'];
+    final cedula = json['cedula'];
+    final nombre = json['nombre'];
+    final apellido = json['apellido'];
+    final email = json['email'];
+
+    if (id is! num ||
+        cedula is! String ||
+        nombre is! String ||
+        apellido is! String ||
+        email is! String) {
+      throw const FormatException(
+        'La respuesta del servidor contiene un paciente inválido.',
+      );
+    }
+
+    return Paciente(
+      id: id.toInt(),
+      cedula: cedula,
+      nombre: nombre,
+      apellido: apellido,
+      email: email,
+    );
+  }
+}
+
 class Especialidad {
   const Especialidad({
     required this.id,
@@ -142,7 +184,6 @@ class Consultorio {
         'La respuesta del servidor contiene un consultorio inválido.',
       );
     }
-
     return Consultorio(
       id: id.toInt(),
       numero: numero.toInt(),
