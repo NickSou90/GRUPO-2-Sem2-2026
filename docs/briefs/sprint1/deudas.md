@@ -363,7 +363,7 @@ es la documentación viva. Si el grupo alinea una divergencia, se hace en UN PR 
   `DOMINIO_INSTITUCIONAL=matute.uk`, `RESEND_FROM` y `RESEND_API_KEY` (propia de Render). Probado:
   `GET /api/anuncios` 200, endpoints protegidos sin token 401 y login con Supabase Auth.
   Tras 15 min sin pedidos el servicio se duerme y el primer pedido tarda ~2 min (Arquitectura
-  §4.6 indica ~1 min). Para cambiar solo variables alcanza con *Save and deploy* (sin *rebuild*).
+  §4.6). Para cambiar solo variables alcanza con *Save and deploy* (sin *rebuild*).
 - **Motivo del diferimiento**: `FRONT_URL` sigue en `http://localhost:3000` porque el front no
   está desplegado; con ese valor el CORS solo acepta el front local y los enlaces de los correos
   apuntan a la PC de quien los abre.
