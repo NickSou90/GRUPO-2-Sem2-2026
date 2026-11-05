@@ -10,6 +10,7 @@ import '../../../domain/models/turno.dart';
 import '../../componentes/banner_mensaje.dart';
 import '../../componentes/boton_principal.dart';
 import '../../componentes/campo_selector.dart';
+import '../../componentes/selector_hora_media.dart';
 import '../../componentes/tarjeta.dart';
 import '../../estilos/app_theme.dart';
 import 'alta_turno_view_model.dart';
@@ -301,8 +302,8 @@ class _AltaTurnoViewState extends State<AltaTurnoView> {
     );
   }
 
-  /// Campo de solo lectura para el selector nativo de hora (el mock tiene
-  /// `input type="time"`); el texto mostrado es «HH:mm».
+  /// Campo de solo lectura que abre el selector de hora en punto o y media
+  /// ([mostrarSelectorHoraMedia]); el texto mostrado es «HH:mm».
   Widget _campoHora({required bool inicio}) {
     final etiqueta = inicio ? _etiquetaHoraInicio : _etiquetaHoraFin;
     final control = inicio ? _controlHoraInicio : _controlHoraFin;
@@ -364,15 +365,17 @@ class _AltaTurnoViewState extends State<AltaTurnoView> {
     );
   }
 
-  /// `showTimePicker` nativo (mock-up: pickers de Material; sin paquetes
-  /// externos). La elección pasa al ViewModel (TimeOfDay) y el campo muestra
-  /// «HH:mm».
+  /// Selector propio en la grilla de 30 minutos (D-2): sólo deja elegir
+  /// horas en punto o y media, igual que valida el backend. La elección pasa
+  /// al ViewModel (TimeOfDay) y el campo muestra «HH:mm».
   Future<void> _elegirHora({required bool inicio}) async {
     final actual = inicio ? _modelo.horaInicio : _modelo.horaFin;
-    final elegida = await showTimePicker(
+    final elegida = await mostrarSelectorHoraMedia(
       context: context,
-      initialTime: actual ?? const TimeOfDay(hour: 9, minute: 0),
+      horaInicial: actual,
+      titulo: inicio ? _etiquetaHoraInicio : _etiquetaHoraFin,
     );
+    if (!mounted) return;
     if (elegida == null) return;
     setState(() {
       (inicio ? _controlHoraInicio : _controlHoraFin).text =
