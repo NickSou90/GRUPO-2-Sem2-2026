@@ -1,6 +1,6 @@
 import 'package:flutter/foundation.dart';
+
 import '../../../data/repositories/sesion_repo.dart';
-import '../../../data/repositories/sesion_repo_demo.dart';
 import '../../../data/services/api_error.dart';
 import '../../../domain/models/sesion.dart';
 import 'textos_iniciar_sesion.dart';
@@ -11,9 +11,8 @@ enum EstadoIniciarSesion { inactivo, ingresando, error, exito }
 /// validación preventiva → estado `ingresando` → delegar en el repo →
 /// banner con el `detail` en español del backend. Nada más cruza a la UI.
 class IniciarSesionViewModel extends ChangeNotifier {
-  IniciarSesionViewModel({this.repositorio = const SesionRepoDemo()});
+  IniciarSesionViewModel({required this.repositorio});
 
-  /// M2: demo por defecto (cero red). M3: la vista inyecta `SesionRepoHttp`.
   final SesionRepo repositorio;
 
   EstadoIniciarSesion _estado = EstadoIniciarSesion.inactivo;
@@ -28,9 +27,13 @@ class IniciarSesionViewModel extends ChangeNotifier {
   /// El mock-up esconde la alerta en la interacción siguiente (chips o
   /// reescritura): los campos la invocan en `onChanged` y los chips al llenar.
   void descartarBanner() {
-    if (_banner == null) return;
+    if (_banner == null) {
+      return;
+    }
     _banner = null;
-    if (_estado == EstadoIniciarSesion.error) _estado = EstadoIniciarSesion.inactivo;
+    if (_estado == EstadoIniciarSesion.error) {
+      _estado = EstadoIniciarSesion.inactivo;
+    }
     notifyListeners();
   }
 

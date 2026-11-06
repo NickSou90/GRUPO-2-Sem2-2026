@@ -1,10 +1,23 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:typed_data';
 
 import 'package:http/http.dart' as http;
 
 import 'api_error.dart';
 import 'token_provider.dart';
+
+class MultipartFormFile {
+  const MultipartFormFile({
+    required this.nombreCampo,
+    required this.nombreArchivo,
+    required this.bytes,
+  });
+
+  final String nombreCampo;
+  final String nombreArchivo;
+  final Uint8List bytes;
+}
 
 /// Único punto de contacto HTTP con el backend de MediSync.
 ///
@@ -36,22 +49,56 @@ class ApiClient {
     http.Client? cliente,
     String? baseUrl,
     Duration? timeout,
-  })  : _cliente = cliente ?? http.Client(),
-        _baseUrl = baseUrl ??
-            const String.fromEnvironment(
-              'API_BASE_URL',
-              defaultValue: 'http://localhost:8080',
-            ),
-        _timeout = timeout ?? const Duration(seconds: 10);
+  }) : _cliente = cliente ?? http.Client(),
+       _baseUrl =
+           baseUrl ??
+           const String.fromEnvironment(
+             'API_BASE_URL',
+             defaultValue: 'http://localhost:8080',
+           ),
+       _timeout = timeout ?? const Duration(seconds: 10);
 
   /// GET con query opcional; devuelve el JSON decodificado.
+  /// [sinToken] permite consultar rutas públicas sin exigir sesión.
   /// Ej.: `get('/api/turnos', query: {'consultorioId': '2', 'tamano': '100'})`.
-  Future<Map<String, Object?>> get(String ruta, {Map<String, String>? query}) async {
-    final encabezados = await _headers();
+  Future<Map<String, Object?>> get(
+    String ruta, {
+    Map<String, String>? query,
+    bool sinToken = false,
+  }) async {
+    final encabezados = await _headers(sinToken: sinToken);
     final respuesta = await _ejecutar(
       () => _cliente.get(_uri(ruta, query), headers: encabezados),
     );
     return _decodificado(respuesta);
+  }
+
+  /// GET que devuelve una lista JSON en el nivel superior.
+  Future<List<Object?>> getList(
+    String ruta, {
+    Map<String, String>? query,
+  }) async {
+    final encabezados = await _headers();
+    final respuesta = await _ejecutar(
+      () => _cliente.get(_uri(ruta, query), headers: encabezados),
+    );
+    if (respuesta.statusCode < 200 || respuesta.statusCode >= 300) {
+      _decodificado(respuesta);
+    }
+    if (respuesta.body.isEmpty) return const [];
+    try {
+      final json = jsonDecode(respuesta.body);
+      if (json is List) return List<Object?>.from(json);
+    } on FormatException {
+      throw ErrorServidor(
+        'La respuesta del servidor no tiene el formato esperado.',
+        respuesta.statusCode,
+      );
+    }
+    throw ErrorServidor(
+      'La respuesta del servidor no tiene el formato esperado.',
+      respuesta.statusCode,
+    );
   }
 
   /// POST con body JSON. [cuerpo] admite `Map`/`List` o valores primitivos,
@@ -63,12 +110,57 @@ class ApiClient {
     String ruta, {
     Object? cuerpo,
     bool sinToken = false,
-  }) =>
-      _enviar('POST', ruta, cuerpo, sinToken: sinToken);
+  }) => _enviar('POST', ruta, cuerpo, sinToken: sinToken);
+
+  /// POST multipart/form-data con un CSV en la parte [nombreCampo].
+  Future<Map<String, Object?>> postMultipart(
+    String ruta, {
+    required String nombreArchivo,
+    required Uint8List bytes,
+    String nombreCampo = 'archivo',
+  }) => postMultipartForm(
+    ruta,
+    campos: const {},
+    archivos: [
+      MultipartFormFile(
+        nombreCampo: nombreCampo,
+        nombreArchivo: nombreArchivo,
+        bytes: bytes,
+      ),
+    ],
+  );
+
+  /// POST multipart/form-data con campos de texto y uno o más archivos.
+  Future<Map<String, Object?>> postMultipartForm(
+    String ruta, {
+    required Map<String, String> campos,
+    required List<MultipartFormFile> archivos,
+  }) async {
+    final respuesta = await _ejecutar(() async {
+      final peticion = http.MultipartRequest('POST', _uri(ruta));
+      peticion.headers.addAll(await _headers());
+      peticion.fields.addAll(campos);
+      peticion.files.addAll(
+        archivos.map(
+          (archivo) => http.MultipartFile.fromBytes(
+            archivo.nombreCampo,
+            archivo.bytes,
+            filename: archivo.nombreArchivo,
+          ),
+        ),
+      );
+      return http.Response.fromStream(await _cliente.send(peticion));
+    });
+    return _decodificado(respuesta);
+  }
 
   /// PATCH, mismo contrato que [post].
   Future<Map<String, Object?>> patch(String ruta, {Object? cuerpo}) =>
       _enviar('PATCH', ruta, cuerpo);
+
+  /// PUT, mismo contrato que [post] (p. ej. RF-05 `PUT /api/usuarios/{id}`).
+  Future<Map<String, Object?>> put(String ruta, {Object? cuerpo}) =>
+      _enviar('PUT', ruta, cuerpo);
 
   /// DELETE; la respuesta esperable es vacía.
   Future<void> delete(String ruta) async {
@@ -93,7 +185,9 @@ class ApiClient {
     return _decodificado(respuesta);
   }
 
-  Future<http.Response> _ejecutar(Future<http.Response> Function() operacion) async {
+  Future<http.Response> _ejecutar(
+    Future<http.Response> Function() operacion,
+  ) async {
     try {
       return await operacion().timeout(_timeout);
     } on TimeoutException {
@@ -107,7 +201,10 @@ class ApiClient {
   }
 
   Uri _uri(String ruta, [Map<String, String>? query]) {
-    assert(ruta.startsWith('/'), 'La ruta es relativa a la base, ej. /api/turnos');
+    assert(
+      ruta.startsWith('/'),
+      'La ruta es relativa a la base, ej. /api/turnos',
+    );
     final base = Uri.parse(_baseUrl);
     return base.replace(
       path: '${base.path}$ruta',
@@ -152,7 +249,10 @@ class ApiClient {
       if (respuesta.body.isEmpty) return const {};
       final json = _intentarJson(respuesta);
       if (json == null) {
-        throw ErrorServidor('La respuesta del servidor no tiene el formato esperado.', status);
+        throw ErrorServidor(
+          'La respuesta del servidor no tiene el formato esperado.',
+          status,
+        );
       }
       return json;
     }
@@ -160,7 +260,9 @@ class ApiClient {
     final json = _intentarJson(respuesta);
     final mensaje = json == null
         ? _mensajeGenerico(status)
-        : (json['detail'] as String?) ?? (json['title'] as String?) ?? _mensajeGenerico(status);
+        : (json['detail'] as String?) ??
+              (json['title'] as String?) ??
+              _mensajeGenerico(status);
 
     if (status == 401 || status == 403) throw ErrorSesion(mensaje, status);
     if (status == 404) throw ErrorNoEncontrado(mensaje, status);
@@ -183,7 +285,7 @@ class ApiClient {
       final decodificado = jsonDecode(respuesta.body);
       if (decodificado is Map) return Map<String, Object?>.from(decodificado);
       return null;
-    }     on FormatException {
+    } on FormatException {
       return null;
     }
   }

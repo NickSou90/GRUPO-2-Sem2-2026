@@ -1,12 +1,12 @@
 import 'package:flutter/foundation.dart';
 
-import '../../../data/repositories/registro_repo.dart';
+import '../../../data/repositories/registro_paciente_repo.dart';
 import '../../../data/services/api_error.dart';
 
 class RegistroViewModel extends ChangeNotifier {
   RegistroViewModel({required this.repositorio});
 
-  final RegistroRepo repositorio;
+  final RegistroPacienteRepository repositorio;
   bool _enviado = false;
   bool _enviando = false;
   bool _descartado = false;
@@ -26,7 +26,11 @@ class RegistroViewModel extends ChangeNotifier {
     _error = null;
     notifyListeners();
     try {
-      await repositorio.registrar(ci: ci, correo: correo, clave: clave);
+      await repositorio.registrar(
+        cedula: ci.trim(),
+        email: correo.trim(),
+        password: clave,
+      );
       _enviado = true;
     } on ErrorConexion {
       _error =

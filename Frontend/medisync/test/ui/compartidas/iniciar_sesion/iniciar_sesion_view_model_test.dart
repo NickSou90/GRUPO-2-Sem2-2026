@@ -18,14 +18,22 @@ class _SesionRepoFake implements SesionRepo {
   final ApiError? error;
 
   @override
-  Future<Sesion> iniciarSesion({required String correo, required String clave}) async {
+  Future<Sesion> iniciarSesion({
+    required String correo,
+    required String clave,
+  }) async {
     llamadas.add((correo, clave));
     final error = this.error;
     if (error != null) throw error;
     final sesion = this.sesion;
-    if (sesion == null) throw StateError('El fake no fue configurado para responder.');
+    if (sesion == null) {
+      throw StateError('El fake no fue configurado para responder.');
+    }
     return sesion;
   }
+
+  @override
+  Future<void> cerrarSesion() async {}
 }
 
 void main() {
@@ -48,27 +56,30 @@ void main() {
 
     const erroresDemo = {
       'error@demo.medisync': 'El correo o la contraseña son incorrectos.',
-      'error-bloqueo@demo.medisync':
-          'La cuenta todavía no fue activada. Actívela desde el enlace enviado a su correo.',
+      'error-bloqueo@demo.medisync': 'La cuenta todavía no fue activada. Actívela desde el enlace enviado a su correo.',
       'error-baja@demo.medisync':
           'La cuenta fue dada de baja. Comuníquese con la institución.',
-      'falla-servicio@demo.medisync': 'No es posible iniciar sesión en este momento.',
+      'falla-servicio@demo.medisync':
+          'No es posible iniciar sesión en este momento.',
     };
 
     for (final entrada in erroresDemo.entries) {
-      test('${entrada.key} → banner con el mensaje EXACTO, estado error', () async {
-        final vm = IniciarSesionViewModel(
-          repositorio: const SesionRepoDemo(milisegundosLatencia: 0),
-        );
-        addTearDown(vm.dispose);
+      test(
+        '${entrada.key} → banner con el mensaje EXACTO, estado error',
+        () async {
+          final vm = IniciarSesionViewModel(
+            repositorio: const SesionRepoDemo(milisegundosLatencia: 0),
+          );
+          addTearDown(vm.dispose);
 
-        await vm.ingresar(correo: entrada.key, clave: '123');
+          await vm.ingresar(correo: entrada.key, clave: '123');
 
-        expect(vm.banner, entrada.value);
-        expect(vm.estado, EstadoIniciarSesion.error);
-        expect(vm.sesion, isNull);
-        expect(vm.ingresando, isFalse);
-      });
+          expect(vm.banner, entrada.value);
+          expect(vm.estado, EstadoIniciarSesion.error);
+          expect(vm.sesion, isNull);
+          expect(vm.ingresando, isFalse);
+        },
+      );
     }
   });
 
@@ -95,33 +106,39 @@ void main() {
       expect(vm.banner, isNull);
     });
 
-    test('validación preventiva: campos vacíos → bannerValidacion y CERO llamadas', () async {
-      final fake = _SesionRepoFake();
-      final vm = IniciarSesionViewModel(repositorio: fake);
-      addTearDown(vm.dispose);
+    test(
+      'validación preventiva: campos vacíos → bannerValidacion y CERO llamadas',
+      () async {
+        final fake = _SesionRepoFake();
+        final vm = IniciarSesionViewModel(repositorio: fake);
+        addTearDown(vm.dispose);
 
-      await vm.ingresar(correo: '   ', clave: '');
+        await vm.ingresar(correo: '   ', clave: '');
 
-      expect(vm.banner, TextosIniciarSesion.bannerValidacion);
-      expect(vm.estado, EstadoIniciarSesion.error);
-      expect(vm.sesion, isNull);
-      expect(fake.llamadas, isEmpty);
-    });
+        expect(vm.banner, TextosIniciarSesion.bannerValidacion);
+        expect(vm.estado, EstadoIniciarSesion.error);
+        expect(vm.sesion, isNull);
+        expect(fake.llamadas, isEmpty);
+      },
+    );
 
-    test('falla del repo → banner con mensajeDeBackend y estado error', () async {
-      final fake = _SesionRepoFake(
-        error: const ErrorSesion('Detalle del backend.', 403),
-      );
-      final vm = IniciarSesionViewModel(repositorio: fake);
-      addTearDown(vm.dispose);
+    test(
+      'falla del repo → banner con mensajeDeBackend y estado error',
+      () async {
+        final fake = _SesionRepoFake(
+          error: const ErrorSesion('Detalle del backend.', 403),
+        );
+        final vm = IniciarSesionViewModel(repositorio: fake);
+        addTearDown(vm.dispose);
 
-      await vm.ingresar(correo: 'alguien@dominio.com', clave: 'clave');
+        await vm.ingresar(correo: 'alguien@dominio.com', clave: 'clave');
 
-      expect(fake.llamadas, hasLength(1));
-      expect(vm.banner, 'Detalle del backend.');
-      expect(vm.estado, EstadoIniciarSesion.error);
-      expect(vm.sesion, isNull);
-    });
+        expect(fake.llamadas, hasLength(1));
+        expect(vm.banner, 'Detalle del backend.');
+        expect(vm.estado, EstadoIniciarSesion.error);
+        expect(vm.sesion, isNull);
+      },
+    );
   });
 
   group('IniciarSesionViewModel — descartarBanner', () {

@@ -1,12 +1,32 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:medisync/app.dart';
+import 'package:medisync/data/repositories/registro_paciente_repo.dart';
+import 'package:medisync/ui/paciente/registrarse/registro_view.dart';
+
+class _RegistroRepoFalso implements RegistroPacienteRepository {
+  String? cedula;
+  String? email;
+  String? password;
+
+  @override
+  Future<String> registrar({
+    required String cedula,
+    required String email,
+    required String password,
+  }) async {
+    this.cedula = cedula;
+    this.email = email;
+    this.password = password;
+    return 'Registro completado para Ana Pérez ($email).';
+  }
+}
 
 void main() {
-  // CU 1.1 M1: «Iniciar sesión» del navbar público NAVEGA a /iniciar-sesion
-  // (el diálogo demo se retiró). El envío valida el Form y no cruza a la red.
+  // CU 1.1 M3: «Iniciar sesión» del navbar público ABRE UN POP-UP sobre la
+  // landing. El envío valida el Form localmente y no cruza a la red.
   for (final ancho in [320.0, 1280.0]) {
-    testWidgets('Iniciar sesión: navega a la página y valida en $ancho', (
+    testWidgets('Iniciar sesión: abre el pop-up y valida en $ancho', (
       tester,
     ) async {
       await tester.binding.setSurfaceSize(Size(ancho, 800));
@@ -17,9 +37,9 @@ void main() {
       await tester.tap(find.text('Iniciar sesión'));
       await tester.pumpAndSettle();
 
-      // Página completa (no un diálogo) con la cabecera del mock-up.
+      // Pop-up (no una página) con la cabecera del mock-up.
+      expect(find.byType(Dialog), findsOneWidget);
       expect(find.text('Bienvenido'), findsOneWidget);
-      expect(find.byType(Dialog), findsNothing);
       final campos = find.byType(TextFormField);
       expect(campos, findsNWidgets(2));
 
@@ -42,24 +62,33 @@ void main() {
       expect(find.text('Ingresá un correo válido.'), findsOneWidget);
       expect(find.text('Ingresá una contraseña.'), findsNothing);
 
+      // Email válido + contraseña vacía: el validador local acepta el correo
+      // y el Form sigue inválido, así que NO se dispara la red (el app real
+      // usa el repo HTTP porque tiene `SesionActual`).
       await tester.enterText(campos.first, 'paciente@example.com');
+      await tester.enterText(campos.at(1), '');
       await enviar();
       expect(find.text('Ingresá un correo válido.'), findsNothing);
-      expect(find.byType(Dialog), findsNothing);
+      expect(find.text('Ingresá una contraseña.'), findsOneWidget);
+      expect(find.byType(Dialog), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
   }
 
-  // Valida el diálogo desde la navegación pública, sin enviar datos a la red.
   for (final ancho in [320.0, 1280.0]) {
-    testWidgets('Registrarse: abre el diálogo y valida en $ancho', (
+    testWidgets('Registro valida y envía los datos al repositorio en $ancho', (
       tester,
     ) async {
       await tester.binding.setSurfaceSize(Size(ancho, 800));
       addTearDown(() => tester.binding.setSurfaceSize(null));
-      await tester.pumpWidget(const MediSyncApp());
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Registrarse'));
+      final repo = _RegistroRepoFalso();
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: SingleChildScrollView(child: RegistroView(repositorio: repo)),
+          ),
+        ),
+      );
       await tester.pumpAndSettle();
 
       final resultado = find.text('Cuenta creada');
@@ -72,8 +101,9 @@ void main() {
       }
 
       await enviar();
-      expect(find.text('Ingresá un correo válido.'), findsOneWidget);
+      expect(find.text('Ingresá una cédula de 7 u 8 dígitos.'), findsOneWidget);
       expect(resultado, findsNothing);
+      expect(repo.cedula, isNull);
 
       await tester.enterText(campos.at(0), '12345678');
       await tester.enterText(campos.at(1), 'correo-invalido');
@@ -87,28 +117,13 @@ void main() {
       await enviar();
       expect(find.text('Las contraseñas no coinciden.'), findsOneWidget);
       expect(resultado, findsNothing);
-      expect(find.byType(Dialog), findsOneWidget);
+      await tester.enterText(campos.at(3), 'prueba123');
 
-      // El cierre desmonta la card con sus listeners antes de la otra sección.
-      await tester.ensureVisible(find.byTooltip('Cerrar'));
-      await tester.tap(find.byTooltip('Cerrar'));
-      await tester.pumpAndSettle();
-      expect(find.byType(Dialog), findsNothing);
-
-      // CU 1.1 M1: «Iniciar sesión» del navbar navega a la página completa.
-      await tester.tap(find.text('Iniciar sesión'));
-      await tester.pumpAndSettle();
-      expect(find.text('Bienvenido'), findsOneWidget);
-      expect(find.byType(Dialog), findsNothing);
-      expect(
-        tester
-            .widgetList<TextField>(find.byType(TextField))
-            .every((campo) => campo.controller!.text.isEmpty),
-        isTrue,
-      );
-      expect(resultado, findsNothing);
-      await tester.binding.handlePopRoute();
-      await tester.pumpAndSettle();
+      await enviar();
+      expect(resultado, findsOneWidget);
+      expect(repo.cedula, '12345678');
+      expect(repo.email, 'paciente@example.com');
+      expect(repo.password, 'prueba123');
       expect(tester.takeException(), isNull);
     });
   }

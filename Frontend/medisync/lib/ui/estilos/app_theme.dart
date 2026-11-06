@@ -20,6 +20,9 @@ abstract final class AppTheme {
   static const textoBotonSecundario = Color(0xFF334155);
   static const peligroSuave = Color(0xFFFCE8E8); // fondo tenue de alertas de error (mockup .alert-danger)
   static const trackInactivo = Color(0xFFCBD5E1);
+  // Campos de solo lectura (no editables): sombreado gris
+  static const fondoCampoBloqueado = Color(0xFFE9EEF3);
+  static const bordeCampoBloqueado = Color(0xFFD5DEE8);
 
   static const espacioXs = 4.0;
   static const espacioSm = 8.0;
@@ -36,6 +39,8 @@ abstract final class AppTheme {
   static const anchoTarjetaModal = 580.0;
   static const anchoNavegacionExtendida = 800.0;
   static const anchoMovil = 600.0;
+  static const altoListaSeleccion = 240.0;
+  static const grosorBordeSeleccion = 2.0;
 
   // Sombras reutilizables
   static const sombraTarjeta = [
@@ -112,6 +117,16 @@ abstract final class AppTheme {
     height: 1.3,
   );
 
+  /// Valor de un campo de solo lectura (sobre [fondoCampoBloqueado]).
+  static const textoCampoBloqueado = TextStyle(
+    fontSize: 14,
+    fontWeight: FontWeight.w500,
+    color: textoSecundario,
+  );
+
+  static const textoErrorCampo = TextStyle(fontSize: 12, color: peligro);
+  static const indicadorObligatorio = TextStyle(color: peligro);
+
   static const tituloCargaMasiva = TextStyle(
     fontSize: 15,
     fontWeight: FontWeight.w600,
@@ -152,6 +167,19 @@ abstract final class AppTheme {
     fontSize: 14,
     fontWeight: FontWeight.w600,
   );
+
+  // Tokens del CU 2.2 «Reservar Orden V2» (mock-up de Paciente).
+  /// Ancho mínimo de la tarjeta de médico (mock `grid minmax(272px, 1fr)`).
+  static const anchoMinimoTarjetaMedico = 272.0;
+  /// Línea «Próximo disponible: …» de la tarjeta de médico (plan §9:
+  /// `primario` semi-negrita).
+  static const textoDetalleProximo = TextStyle(
+    fontSize: 13,
+    fontWeight: FontWeight.w600,
+    color: primario,
+  );
+  /// Meta de la tarjeta de médico (consultorios y horarios del mock-up V2).
+  static const textoDetalleMeta = TextStyle(fontSize: 13, color: textoSecundario);
 
   static ThemeData get claro {
     final colores = ColorScheme.fromSeed(seedColor: primario).copyWith(

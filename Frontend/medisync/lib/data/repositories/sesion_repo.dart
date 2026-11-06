@@ -7,4 +7,7 @@ abstract interface class SesionRepo {
   /// La UI SOLO captura `ApiError`: todo lo demás lo normaliza la
   /// implementación (§6.3 y §6.4).
   Future<Sesion> iniciarSesion({required String correo, required String clave});
+
+  /// POST /api/auth/logout (autenticado). Revoca el token actual en el backend.
+  Future<void> cerrarSesion();
 }

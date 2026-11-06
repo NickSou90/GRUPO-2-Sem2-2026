@@ -17,7 +17,16 @@ void main() {
         'password': ' clave-segura ',
       });
       expect(peticion.headers.containsKey('Authorization'), isFalse);
-      return http.Response('{"usuarioId":42}', 201);
+      expect(peticion.url.path, '/api/usuarios/registro-paciente');
+      return http.Response(
+        jsonEncode({
+          'usuarioId': 42,
+          'nombre': 'Paciente',
+          'apellido': 'Prueba',
+          'email': 'paciente@example.com',
+        }),
+        201,
+      );
     });
     addTearDown(cliente.close);
     final repo = RegistroRepo(

@@ -1,0 +1,93 @@
+import 'package:flutter/foundation.dart';
+
+import '../../../data/repositories/cuenta_repo.dart';
+import '../../../data/services/api_error.dart';
+
+enum EstadoCambioPassword { inactivo, enviando, error, exito }
+
+/// RF-03 — Cambiar contraseña (cualquier perfil autenticado).
+///
+/// Mismo patrón que el login: validación preventiva → estado `enviando` →
+/// delegar en el repo → banner con el `detail` en español del backend.
+/// Las reglas preventivas reflejan las de `AuthService.cambiarPassword`
+/// (obligatorias, mínimo [largoMinimo], distinta de la actual); el backend
+/// sigue siendo la fuente de verdad.
+class CambiarPasswordViewModel extends ChangeNotifier {
+  CambiarPasswordViewModel({required this.repositorio});
+
+  /// Igual a `AuthService.LARGO_MINIMO_PASSWORD` del backend.
+  static const largoMinimo = 6;
+
+  final CuentaRepo repositorio;
+
+  EstadoCambioPassword _estado = EstadoCambioPassword.inactivo;
+  String? _banner;
+
+  EstadoCambioPassword get estado => _estado;
+  bool get enviando => _estado == EstadoCambioPassword.enviando;
+  bool get exito => _estado == EstadoCambioPassword.exito;
+  String? get banner => _banner;
+
+  void descartarBanner() {
+    if (_banner == null) return;
+    _banner = null;
+    if (_estado == EstadoCambioPassword.error) {
+      _estado = EstadoCambioPassword.inactivo;
+    }
+    notifyListeners();
+  }
+
+  /// Devuelve el primer error de validación, o `null` si los datos son
+  /// válidos. No toca la red.
+  static String? validar({
+    required String actual,
+    required String nueva,
+    required String confirmacion,
+  }) {
+    if (actual.isEmpty || nueva.isEmpty || confirmacion.isEmpty) {
+      return 'Complete todos los campos.';
+    }
+    if (nueva.length < largoMinimo) {
+      return 'La nueva contraseña debe tener al menos $largoMinimo caracteres.';
+    }
+    if (nueva == actual) {
+      return 'La nueva contraseña debe ser distinta de la actual.';
+    }
+    if (nueva != confirmacion) {
+      return 'La confirmación no coincide con la nueva contraseña.';
+    }
+    return null;
+  }
+
+  Future<void> cambiar({
+    required String actual,
+    required String nueva,
+    required String confirmacion,
+  }) async {
+    final error = validar(
+      actual: actual,
+      nueva: nueva,
+      confirmacion: confirmacion,
+    );
+    if (error != null) {
+      _banner = error;
+      _estado = EstadoCambioPassword.error;
+      notifyListeners();
+      return;
+    }
+
+    _estado = EstadoCambioPassword.enviando;
+    _banner = null;
+    notifyListeners();
+
+    try {
+      await repositorio.cambiarPassword(claveActual: actual, claveNueva: nueva);
+      _estado = EstadoCambioPassword.exito;
+    } on ApiError catch (e) {
+      _banner = e.mensajeDeBackend;
+      _estado = EstadoCambioPassword.error;
+    } finally {
+      notifyListeners();
+    }
+  }
+}

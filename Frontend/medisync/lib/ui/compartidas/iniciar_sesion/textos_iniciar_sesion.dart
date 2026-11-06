@@ -4,6 +4,7 @@
 /// fallos sin detalle (transporte / 5xx sin JSON).
 abstract final class TextosIniciarSesion {
   static const titulo = 'Bienvenido';
+  static const tituloVentana = 'Iniciar sesión';
   static const subtitulo = 'Ingresa tus datos para iniciar sesión';
   static const etiquetaCorreo = 'Email';
   static const placeholderCorreo = 'tunombre@dominio.com';
@@ -16,6 +17,4 @@ abstract final class TextosIniciarSesion {
   static const validacionClave = 'Ingresá una contraseña.';
   static const bannerValidacion = 'Ingresa tu correo y contraseña para continuar.';
   static const errorServidor = 'No es posible iniciar sesión en este momento.';
-  static const avisoProximamentePassword =
-      'La recuperación de contraseña estará disponible próximamente.';
 }

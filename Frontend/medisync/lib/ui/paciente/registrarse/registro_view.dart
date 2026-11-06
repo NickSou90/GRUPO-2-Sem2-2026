@@ -1,6 +1,10 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
-import '../../../data/repositories/registro_repo.dart';
+import '../../../data/repositories/registro_paciente_repo.dart';
+import '../../../data/services/api_client.dart';
+import '../../../data/services/token_provider.dart';
 import '../../componentes/boton_principal.dart';
 import '../../componentes/campo_formulario.dart';
 import '../../componentes/tarjeta.dart';
@@ -9,7 +13,7 @@ import 'registro_view_model.dart';
 
 Future<void> mostrarRegistro(
   BuildContext context, {
-  RegistroRepo? repositorio,
+  RegistroPacienteRepository? repositorio,
 }) {
   return showDialog<void>(
     context: context,
@@ -32,7 +36,7 @@ class RegistroView extends StatefulWidget {
   const RegistroView({super.key, this.onCerrar, this.repositorio});
 
   final VoidCallback? onCerrar;
-  final RegistroRepo? repositorio;
+  final RegistroPacienteRepository? repositorio;
 
   @override
   State<RegistroView> createState() => _RegistroViewState();
@@ -50,7 +54,11 @@ class _RegistroViewState extends State<RegistroView> {
   void initState() {
     super.initState();
     _viewModel = RegistroViewModel(
-      repositorio: widget.repositorio ?? RegistroRepo(),
+      repositorio:
+          widget.repositorio ??
+          RegistroPacienteRepositoryHttp(
+            ApiClient(tokenProvider: const TokenProviderAnonimo()),
+          ),
     );
   }
 
@@ -59,7 +67,9 @@ class _RegistroViewState extends State<RegistroView> {
     if (_formKey.currentState!.validate()) {
       _formKey.currentState!.save();
       FocusScope.of(context).unfocus();
-      _viewModel.registrar(ci: _ci, correo: _correo, clave: _contrasena);
+      unawaited(
+        _viewModel.registrar(ci: _ci, correo: _correo, clave: _contrasena),
+      );
     }
   }
 
@@ -89,10 +99,7 @@ class _RegistroViewState extends State<RegistroView> {
                 Row(
                   children: [
                     Expanded(
-                      child: Text(
-                        'Registrarse',
-                        style: Theme.of(context).textTheme.titleLarge,
-                      ),
+                      child: Text('Registrarse', style: AppTheme.tituloSeccion),
                     ),
                     if (widget.onCerrar != null)
                       IconButton(
@@ -120,7 +127,7 @@ class _RegistroViewState extends State<RegistroView> {
                   const Text('Completa el formulario para crear tu cuenta.'),
                   const SizedBox(height: AppTheme.espacioLg),
                   CampoFormulario(
-                    etiqueta: 'C.I.',
+                    etiqueta: 'Cédula de identidad',
                     habilitado: !_viewModel.enviando,
                     ayuda: 'Ingresá 7 u 8 dígitos, sin puntos ni guiones.',
                     icono: Icons.person_outline,
@@ -129,7 +136,7 @@ class _RegistroViewState extends State<RegistroView> {
                     onSaved: (valor) => _ci = valor!.trim(),
                     validator: (valor) =>
                         !RegExp(r'^\d{7,8}$').hasMatch(valor?.trim() ?? '')
-                        ? 'Ingresá una C.I. de 7 u 8 dígitos.'
+                        ? 'Ingresá una cédula de 7 u 8 dígitos.'
                         : null,
                   ),
                   const SizedBox(height: AppTheme.espacioMd),

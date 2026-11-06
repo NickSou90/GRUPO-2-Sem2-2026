@@ -5,7 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
-import 'package:medisync/data/repositories/registro_repo.dart';
+import 'package:medisync/data/repositories/registro_paciente_repo.dart';
 import 'package:medisync/data/services/api_client.dart';
 import 'package:medisync/data/services/token_provider.dart';
 import 'package:medisync/ui/estilos/app_theme.dart';
@@ -20,11 +20,8 @@ http.Response respuesta(int status, Map<String, Object?> cuerpo) =>
 
 Future<void> abrir(WidgetTester tester, MockClient cliente) async {
   addTearDown(cliente.close);
-  final repositorio = RegistroRepo(
-    api: ApiClient(
-      tokenProvider: const TokenProviderAnonimo(),
-      cliente: cliente,
-    ),
+  final repositorio = RegistroPacienteRepositoryHttp(
+    ApiClient(tokenProvider: const TokenProviderAnonimo(), cliente: cliente),
   );
   await tester.pumpWidget(
     MaterialApp(
@@ -44,6 +41,7 @@ Future<void> abrir(WidgetTester tester, MockClient cliente) async {
 }
 
 Future<void> completar(WidgetTester tester) async {
+  expect(find.text('Cédula de identidad'), findsOneWidget);
   final campos = find.byType(TextFormField);
   await tester.enterText(campos.at(0), '12345678');
   await tester.enterText(campos.at(1), 'paciente@example.com');
@@ -79,7 +77,12 @@ void main() {
               'password': 'clave-segura',
             });
             if (llamadas == 1) return pendiente.future;
-            return respuesta(201, {'usuarioId': 42});
+            return respuesta(201, {
+              'usuarioId': 42,
+              'nombre': 'Paciente',
+              'apellido': 'Prueba',
+              'email': 'paciente@example.com',
+            });
           }),
         );
         await completar(tester);
@@ -149,7 +152,14 @@ void main() {
     await tester.ensureVisible(find.byTooltip('Cerrar'));
     await tester.tap(find.byTooltip('Cerrar'));
     await tester.pumpAndSettle();
-    pendiente.complete(respuesta(201, {'usuarioId': 42}));
+    pendiente.complete(
+      respuesta(201, {
+        'usuarioId': 42,
+        'nombre': 'Paciente',
+        'apellido': 'Prueba',
+        'email': 'paciente@example.com',
+      }),
+    );
     await tester.pumpAndSettle();
     expect(find.byType(Dialog), findsNothing);
     expect(tester.takeException(), isNull);

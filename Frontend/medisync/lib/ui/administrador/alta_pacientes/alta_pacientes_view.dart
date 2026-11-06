@@ -1,6 +1,11 @@
 import 'package:flutter/material.dart';
 
+import '../../../data/repositories/csv_import_repo.dart';
+import '../../../data/repositories/paciente_repo.dart';
+import '../../../data/services/api_error.dart';
+import '../../../data/services/sesion_actual.dart';
 import '../../../domain/models/catalogos.dart';
+import '../../componentes/banner_mensaje.dart';
 import '../../estilos/app_theme.dart';
 import '../componentes_admin/formulario_carga_masiva.dart';
 import '../componentes_admin/seccion_admin_view.dart';
@@ -9,7 +14,16 @@ import '../navegacion/seccion_admin.dart';
 enum _MetodoRegistro { individual, masivo }
 
 class AltaPacientesView extends StatefulWidget {
-  const AltaPacientesView({super.key});
+  const AltaPacientesView({
+    super.key,
+    this.repositorioCsv,
+    this.repositorio,
+    this.sesion,
+  });
+
+  final CsvImportRepository? repositorioCsv;
+  final PacienteRepository? repositorio;
+  final SesionActual? sesion;
 
   @override
   State<AltaPacientesView> createState() => _AltaPacientesViewState();
@@ -21,11 +35,19 @@ class _AltaPacientesViewState extends State<AltaPacientesView> {
   final _nombreController = TextEditingController();
   final _apellidoController = TextEditingController();
   final _emailController = TextEditingController();
-  _MetodoRegistro _metodo = _MetodoRegistro.individual;
-  String? _archivoCsv;
+  final _csvFormKey = GlobalKey<FormularioCargaMasivaState>();
 
-  // Pacientes incorporados en sesión (simulado hasta integración)
-  final List<Usuario> _pacientes = [];
+  late final CsvImportRepository _repositorioCsv =
+      widget.repositorioCsv ?? crearCsvImportRepository(sesion: widget.sesion);
+  late final PacienteRepository _repositorio =
+      widget.repositorio ?? crearPacienteRepository(sesion: widget.sesion);
+  _MetodoRegistro _metodo = _MetodoRegistro.individual;
+
+  bool _guardando = false;
+  (TipoBanner, String)? _banner;
+
+  // Pacientes incorporados en sesión
+  final List<Paciente> _pacientes = [];
 
   @override
   void dispose() {
@@ -36,64 +58,94 @@ class _AltaPacientesViewState extends State<AltaPacientesView> {
     super.dispose();
   }
 
-  void _limpiar() {
+  void _limpiar({bool limpiarBanner = true}) {
+    _csvFormKey.currentState?.limpiar();
     setState(() {
       _cedulaController.clear();
       _nombreController.clear();
       _apellidoController.clear();
       _emailController.clear();
-      _archivoCsv = null;
+      if (limpiarBanner) {
+        _banner = null;
+      }
     });
     _formKey.currentState?.reset();
   }
 
-  void _confirmarAlta() {
+  Future<void> _confirmarAlta() async {
     if (_metodo == _MetodoRegistro.individual) {
       if (!_formKey.currentState!.validate()) return;
       setState(() {
-        _pacientes.add(
-          Usuario(
-            id: _pacientes.length + 1,
-            cedula: _cedulaController.text.trim(),
-            nombre: _nombreController.text.trim(),
-            apellido: _apellidoController.text.trim(),
-            email: _emailController.text.trim(),
-            perfil: Perfil.paciente,
-          ),
-        );
+        _guardando = true;
+        _banner = null;
       });
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            'Paciente "${_nombreController.text.trim()} ${_apellidoController.text.trim()}" '
-            'incorporado al padrón (pendiente de integración).',
-          ),
-          backgroundColor: AppTheme.primario,
-          behavior: SnackBarBehavior.floating,
-        ),
-      );
-      _limpiar();
-    } else {
-      if (_archivoCsv == null) {
+      try {
+        final cedula = _cedulaController.text.trim();
+        final nombre = _nombreController.text.trim();
+        final apellido = _apellidoController.text.trim();
+        final email = _emailController.text.trim();
+
+        final paciente = await _repositorio.darAlta(
+          cedula: cedula,
+          nombre: nombre,
+          apellido: apellido,
+          email: email,
+        );
+
+        if (!mounted) return;
+        setState(() {
+          _pacientes.add(paciente);
+          _banner = (
+            TipoBanner.exito,
+            'Paciente "${paciente.nombre} ${paciente.apellido}" incorporado al padrón.',
+          );
+        });
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Por favor, seleccioná un archivo CSV primero.'),
-            backgroundColor: Colors.orange,
+          SnackBar(
+            content: Text(
+              'Paciente "${paciente.nombre} ${paciente.apellido}" '
+              'incorporado al padrón con éxito.',
+            ),
+            backgroundColor: AppTheme.exito,
             behavior: SnackBarBehavior.floating,
           ),
         );
-        return;
-      }
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            'Archivo "$_archivoCsv" cargado con éxito (pendiente de integración).',
+        _limpiar(limpiarBanner: false);
+      } on ApiError catch (error) {
+        if (!mounted) return;
+        setState(() {
+          _banner = (TipoBanner.error, error.mensajeDeBackend);
+        });
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(error.mensajeDeBackend),
+            backgroundColor: AppTheme.peligro,
+            behavior: SnackBarBehavior.floating,
           ),
-          backgroundColor: AppTheme.primario,
-          behavior: SnackBarBehavior.floating,
-        ),
-      );
-      _limpiar();
+        );
+      } catch (error) {
+        if (!mounted) return;
+        final mensaje =
+            'Ocurrió un error inesperado al registrar el paciente: $error';
+        setState(() {
+          _banner = (TipoBanner.error, mensaje);
+        });
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(mensaje),
+            backgroundColor: AppTheme.peligro,
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+      } finally {
+        if (mounted) {
+          setState(() {
+            _guardando = false;
+          });
+        }
+      }
+    } else {
+      await _csvFormKey.currentState?.importar();
     }
   }
 
@@ -183,49 +235,6 @@ class _AltaPacientesViewState extends State<AltaPacientesView> {
         children: [
           const Text(
             'Los campos marcados con * son obligatorios.',
-            style: AppTheme.textoAyudaCampo,
-          ),
-          const SizedBox(height: AppTheme.espacioMd),
-          // Cédula
-          RichText(
-            text: const TextSpan(
-              text: 'Cédula ',
-              style: AppTheme.etiquetaCampo,
-              children: [
-                TextSpan(
-                  text: '*',
-                  style: TextStyle(
-                    color: AppTheme.peligro,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: AppTheme.espacioSm),
-          TextFormField(
-            controller: _cedulaController,
-            keyboardType: TextInputType.text,
-            decoration: const InputDecoration(
-              hintText: 'Si la cédula es 1.234.567-8, ingresa: 12345678',
-              hintStyle: TextStyle(color: AppTheme.textoAtenuado, fontSize: 14),
-              filled: true,
-              fillColor: AppTheme.superficie,
-              contentPadding: EdgeInsets.symmetric(
-                horizontal: AppTheme.espacioMd - 2,
-                vertical: AppTheme.espacioSm + 4,
-              ),
-              border: bordeEstilo,
-              enabledBorder: bordeEstilo,
-              focusedBorder: focusBorde,
-            ),
-            validator: (v) => (v == null || v.trim().isEmpty)
-                ? 'La cédula es obligatoria'
-                : null,
-          ),
-          const SizedBox(height: AppTheme.espacioXs),
-          const Text(
-            'Completá incluido el dígito verificador. Podés usar puntos y guion.',
             style: AppTheme.textoAyudaCampo,
           ),
           const SizedBox(height: AppTheme.espacioMd),
@@ -327,6 +336,51 @@ class _AltaPacientesViewState extends State<AltaPacientesView> {
             ],
           ),
           const SizedBox(height: AppTheme.espacioMd),
+          // Cédula
+          RichText(
+            text: const TextSpan(
+              text: 'Cédula ',
+              style: AppTheme.etiquetaCampo,
+              children: [
+                TextSpan(
+                  text: '*',
+                  style: TextStyle(
+                    color: AppTheme.peligro,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: AppTheme.espacioSm),
+          TextFormField(
+            controller: _cedulaController,
+            keyboardType: TextInputType.text,
+            decoration: const InputDecoration(
+              hintText: 'Si la cédula es 1.234.567-8, ingresa: 12345678',
+              hintStyle: TextStyle(color: AppTheme.textoAtenuado, fontSize: 14),
+              filled: true,
+              fillColor: AppTheme.superficie,
+              contentPadding: EdgeInsets.symmetric(
+                horizontal: AppTheme.espacioMd - 2,
+                vertical: AppTheme.espacioSm + 4,
+              ),
+              border: bordeEstilo,
+              enabledBorder: bordeEstilo,
+              focusedBorder: focusBorde,
+            ),
+            validator: (v) {
+              if (v == null || v.trim().isEmpty) {
+                return 'La cédula es obligatoria';
+              }
+              final soloDigitos = v.replaceAll(RegExp(r'[^0-9]'), '');
+              if (soloDigitos.length < 7 || soloDigitos.length > 8) {
+                return 'La cédula debe contener 7 u 8 dígitos';
+              }
+              return null;
+            },
+          ),
+          const SizedBox(height: AppTheme.espacioMd),
           // Correo electrónico
           RichText(
             text: const TextSpan(
@@ -364,7 +418,9 @@ class _AltaPacientesViewState extends State<AltaPacientesView> {
               if (v == null || v.trim().isEmpty) {
                 return 'El correo es obligatorio';
               }
-              if (!v.contains('@')) return 'Ingresá un correo válido';
+              if (!v.contains('@')) {
+                return 'Ingresá un correo válido';
+              }
               return null;
             },
           ),
@@ -375,17 +431,16 @@ class _AltaPacientesViewState extends State<AltaPacientesView> {
 
   Widget _formularioMasivo() {
     return FormularioCargaMasiva(
-      columnasEsperadas: 'cedula, nombre, apellido, email',
-      nombreArchivo: _archivoCsv,
-      onArchivoSeleccionado: (nombre) {
-        if (mounted) setState(() => _archivoCsv = nombre);
-      },
+      key: _csvFormKey,
+      tipo: TipoImportacionCsv.paciente,
+      repositorio: _repositorioCsv,
+      columnasEsperadas: 'cedula,nombre,apellido,email',
     );
   }
 
   Widget _botonesAccion(bool esCompacto) {
     final botonLimpiar = OutlinedButton(
-      onPressed: _limpiar,
+      onPressed: _guardando ? null : () => _limpiar(),
       style: OutlinedButton.styleFrom(
         foregroundColor: AppTheme.textoBotonSecundario,
         backgroundColor: AppTheme.superficie,
@@ -402,11 +457,29 @@ class _AltaPacientesViewState extends State<AltaPacientesView> {
     );
 
     final botonConfirmar = FilledButton.icon(
-      onPressed: _confirmarAlta,
-      icon: const Icon(Icons.check, size: 18),
-      label: const Text(
-        'Confirmar alta',
-        style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
+      onPressed: _guardando ? null : _confirmarAlta,
+      icon: _guardando
+          ? const SizedBox(
+              width: 18,
+              height: 18,
+              child: CircularProgressIndicator(
+                strokeWidth: 2,
+                color: AppTheme.superficie,
+              ),
+            )
+          : Icon(
+              _metodo == _MetodoRegistro.individual
+                  ? Icons.check
+                  : Icons.upload_file,
+              size: 18,
+            ),
+      label: Text(
+        _guardando
+            ? 'Guardando...'
+            : (_metodo == _MetodoRegistro.individual
+                  ? 'Confirmar alta'
+                  : 'Importar CSV'),
+        style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
       ),
       style: FilledButton.styleFrom(
         backgroundColor: AppTheme.primario,
@@ -554,6 +627,10 @@ class _AltaPacientesViewState extends State<AltaPacientesView> {
                           textAlign: TextAlign.center,
                           style: AppTheme.subtituloTarjetaModal,
                         ),
+                        if (_banner case final banner?) ...[
+                          const SizedBox(height: AppTheme.espacioLg),
+                          BannerMensaje(tipo: banner.$1, texto: banner.$2),
+                        ],
                         const SizedBox(height: AppTheme.espacioLg),
                         _selectorMetodo(),
                         const SizedBox(height: AppTheme.espacioLg),

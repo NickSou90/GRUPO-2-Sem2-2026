@@ -9,26 +9,28 @@ import com.grupo2_sem2_2026.medisync.dto.PreviewSuspensionDTO;
 import com.grupo2_sem2_2026.medisync.dto.ReservaDeTurnoDTO;
 import com.grupo2_sem2_2026.medisync.dto.SuspenderTurnoRequest;
 import com.grupo2_sem2_2026.medisync.dto.TurnoDTO;
+import com.grupo2_sem2_2026.medisync.dto.SesionDTO;
 import com.grupo2_sem2_2026.medisync.exception.AccesoNoAutorizadoException;
 import com.grupo2_sem2_2026.medisync.exception.DatosInvalidosException;
 import com.grupo2_sem2_2026.medisync.exception.SolapamientoTurnoException;
 import com.grupo2_sem2_2026.medisync.exception.TurnoInexistenteException;
+import com.grupo2_sem2_2026.medisync.exception.TurnoNoSuspendidoException;
 import com.grupo2_sem2_2026.medisync.model.TipoSuspension;
 import com.grupo2_sem2_2026.medisync.service.TurnoService;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
-import org.springframework.http.HttpHeaders;
+import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
@@ -60,45 +62,47 @@ public class TurnoController {
 
     @PostMapping
     public ResponseEntity<TurnoDTO> darAltaTurno(
-            @RequestHeader(HttpHeaders.AUTHORIZATION) String authorization,
+            @AuthenticationPrincipal SesionDTO sesion,
             @RequestBody AltaTurnoRequest request
     ) {
         return ResponseEntity.status(HttpStatus.CREATED)
-                .body(turnoService.darAltaTurno(token(authorization), request));
+                .body(turnoService.darAltaTurno(sesion, request));
     }
 
     @GetMapping("/formulario-alta")
     public DatosFormularioAltaDTO obtenerDatosFormularioAlta(
-            @RequestHeader(HttpHeaders.AUTHORIZATION) String authorization
+            @AuthenticationPrincipal SesionDTO sesion
     ) {
-        return turnoService.obtenerDatosFormularioAlta(token(authorization));
+        return turnoService.obtenerDatosFormularioAlta(sesion);
     }
 
     @GetMapping
     public PagedResponse<TurnoDTO> listarTurnosPorConsultorio(
-            @RequestHeader(HttpHeaders.AUTHORIZATION) String authorization,
+            @AuthenticationPrincipal SesionDTO sesion,
             @RequestParam Long consultorioId,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate fecha,
             @RequestParam(defaultValue = "0") int pagina,
             @RequestParam(defaultValue = "20") int tamano,
             @RequestParam(defaultValue = "id,asc") String orden
     ) {
         Page<TurnoDTO> resultado = turnoService.listarTurnosPorConsultorio(
-                token(authorization), consultorioId, pageable(pagina, tamano, orden)
+                sesion, consultorioId, fecha, pageable(pagina, tamano, orden)
         );
         return pagina(resultado);
     }
 
     @GetMapping("/mios")
     public PagedResponse<TurnoDTO> listarTurnosDelMedico(
-            @RequestHeader(HttpHeaders.AUTHORIZATION) String authorization,
+            @AuthenticationPrincipal SesionDTO sesion,
             @RequestParam(required = false) Integer minimoReservas,
             @RequestParam(required = false) Integer maximoReservas,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate fecha,
             @RequestParam(defaultValue = "0") int pagina,
             @RequestParam(defaultValue = "20") int tamano,
             @RequestParam(defaultValue = "id,asc") String orden
     ) {
         Page<TurnoDTO> resultado = turnoService.listarTurnosDelMedico(
-                token(authorization), new FiltroTurnosMedico(minimoReservas, maximoReservas),
+                sesion, new FiltroTurnosMedico(minimoReservas, maximoReservas), fecha,
                 pageable(pagina, tamano, orden)
         );
         return pagina(resultado);
@@ -106,41 +110,41 @@ public class TurnoController {
 
     @GetMapping("/{id}/pacientes")
     public List<ReservaDeTurnoDTO> listarPacientesDelTurno(
-            @RequestHeader(HttpHeaders.AUTHORIZATION) String authorization,
+            @AuthenticationPrincipal SesionDTO sesion,
             @PathVariable Long id,
-            @RequestParam LocalDate fecha
+            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate fecha
     ) {
-        return turnoService.listarPacientesDelTurno(token(authorization), id, fecha);
+        return turnoService.listarPacientesDelTurno(sesion, id, fecha);
     }
 
     @PostMapping("/{id}/suspension/previsualizar")
     public PreviewSuspensionDTO previsualizarSuspension(
-            @RequestHeader(HttpHeaders.AUTHORIZATION) String authorization,
+            @AuthenticationPrincipal SesionDTO sesion,
             @PathVariable Long id,
             @RequestBody TipoSuspension tipo
     ) {
-        return turnoService.previsualizarSuspension(token(authorization), id, tipo);
+        return turnoService.previsualizarSuspension(sesion, id, tipo);
     }
 
     @PostMapping("/{id}/suspension/confirmar")
     public TurnoDTO suspenderTurno(
-            @RequestHeader(HttpHeaders.AUTHORIZATION) String authorization,
+            @AuthenticationPrincipal SesionDTO sesion,
             @PathVariable Long id,
             @RequestBody SuspenderTurnoRequest request
     ) {
         if (request == null || !id.equals(request.turnoId())) {
             throw new DatosInvalidosException("El turno del cuerpo debe coincidir con el turno de la ruta.");
         }
-        return turnoService.suspenderTurno(token(authorization), request);
+        return turnoService.suspenderTurno(sesion, request);
     }
 
     @PostMapping("/{id}/habilitacion")
     public TurnoDTO habilitarTurno(
-            @RequestHeader(HttpHeaders.AUTHORIZATION) String authorization,
+            @AuthenticationPrincipal SesionDTO sesion,
             @PathVariable Long id,
-            @RequestBody ModificacionTurnoRequest cambios
+            @RequestBody(required = false) ModificacionTurnoRequest cambios
     ) {
-        return turnoService.habilitarTurno(token(authorization), id, cambios);
+        return turnoService.habilitarTurno(sesion, id, cambios);
     }
 
     @ExceptionHandler(DatosInvalidosException.class)
@@ -156,6 +160,11 @@ public class TurnoController {
     @ExceptionHandler(SolapamientoTurnoException.class)
     public ResponseEntity<ProblemDetail> turnoSolapado(SolapamientoTurnoException exception) {
         return problema(HttpStatus.CONFLICT, "Solapamiento de turno", exception.getMessage());
+    }
+
+    @ExceptionHandler(TurnoNoSuspendidoException.class)
+    public ResponseEntity<ProblemDetail> turnoNoSuspendido(TurnoNoSuspendidoException exception) {
+        return problema(HttpStatus.CONFLICT, "Turno no suspendido", exception.getMessage());
     }
 
     @ExceptionHandler(AccesoNoAutorizadoException.class)
@@ -188,12 +197,6 @@ public class TurnoController {
         return new PagedResponse<>(
                 resultado.getContent(), resultado.getNumber(), resultado.getSize(), resultado.getTotalElements()
         );
-    }
-
-    private String token(String authorization) {
-        return authorization.regionMatches(true, 0, "Bearer ", 0, 7)
-                ? authorization.substring(7).trim()
-                : authorization.trim();
     }
 
     private ResponseEntity<ProblemDetail> problema(HttpStatus status, String title, String detail) {
