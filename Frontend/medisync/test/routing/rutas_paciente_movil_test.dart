@@ -3,12 +3,14 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 
 import 'package:medisync/data/repositories/reserva_repo_mock.dart';
+import 'package:medisync/data/repositories/perfil_repo.dart';
 import 'package:medisync/routing/app_router.dart';
 import 'package:medisync/routing/rutas_roles.dart';
 import 'package:medisync/routing/ruta_app.dart';
 import 'package:medisync/ui/componentes/pagina_contenido.dart';
 import 'package:medisync/ui/compartidas/novedades/novedades_view_model.dart';
 import 'package:medisync/ui/compartidas/perfil/perfil_view.dart';
+import 'package:medisync/domain/models/datos_perfil.dart';
 import 'package:medisync/ui/estilos/app_theme.dart';
 import 'package:medisync/ui/paciente/componentes/navbar_paciente.dart';
 import 'package:medisync/ui/paciente/inicio/inicio_paciente_view.dart';
@@ -16,6 +18,26 @@ import 'package:medisync/ui/paciente/movil/componentes/barra_navegacion_inferior
 import 'package:medisync/ui/paciente/movil/inicio/inicio_paciente_movil_view.dart';
 import 'package:medisync/ui/paciente/movil/plataforma_cliente.dart';
 import 'package:medisync/ui/paciente/movil/shell_paciente_movil.dart';
+
+/// Fake del `PerfilRepo` para el PerfilView fusionado (fase HTTP): el VM
+/// llama a `obtener()` al montar, así el marcador de perfil renderiza datos
+/// sin tocar la red.
+class _PerfilRepoFake implements PerfilRepo {
+  @override
+  Future<DatosPerfil> obtener() async => const DatosPerfil(
+    nombre: 'Ana',
+    apellido: 'Prueba',
+    email: 'ana@dominio.com',
+  );
+
+  @override
+  Future<DatosPerfil> editar({
+    required String usuarioId,
+    required String telefono,
+    required String domicilio,
+    Genero? genero,
+  }) => throw UnimplementedError();
+}
 
 /// Test del selector de shell en la ruta del paciente (plan móvil 0 §5.2/M3).
 ///
@@ -219,9 +241,9 @@ void main() {
   // sección del navbar navega a su RutaApp, que "Ver mi perfil" llega a
   // perfil y que el deep-link `/paciente` monta el shell desktop.
 
-  /// Router de prueba con el shell de escritorio del paciente: replica el
-  /// contorno de `crearRutasPaciente` con `movil: false` fijo.
-  GoRouter routerPacienteEscritorio() => GoRouter(
+/// Router de prueba con el shell de escritorio del paciente: replica el
+/// contorno de `crearRutasPaciente` con `movil: false` fijo.
+GoRouter routerPacienteEscritorio() => GoRouter(
     initialLocation: RutaApp.paciente.path,
     routes: [
       ShellRoute(
@@ -244,7 +266,9 @@ void main() {
                 SeccionPaciente.inicio => const Text(
                   'Portal de escritorio (prueba)',
                 ),
-                SeccionPaciente.perfil => const PerfilView(),
+                SeccionPaciente.perfil => PerfilView(
+                  repositorioPerfil: _PerfilRepoFake(),
+                ),
                 // Igual que el router real: áreas sin pantalla quedan
                 // provisionales (planes 1–3 las completan).
                 _ => PaginaProvisional(titulo: seccion.texto),
@@ -309,10 +333,9 @@ void main() {
         RutaApp.pacientePerfil.path,
       );
       expect(find.byType(PerfilView), findsOneWidget);
-      expect(
-        find.text('No hay información personal disponible.'),
-        findsOneWidget,
-      );
+      // El PerfilView fusionado (fase HTTP) con el repo fake muestra los
+      // datos del perfil: hay acción de edición disponible.
+      expect(find.text('Modificar información'), findsOneWidget);
       expect(tester.takeException(), isNull);
     },
   );

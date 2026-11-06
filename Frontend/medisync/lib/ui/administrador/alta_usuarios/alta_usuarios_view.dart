@@ -1,8 +1,14 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../../data/repositories/csv_import_repo.dart';
+import '../../../data/repositories/especialidad_repo.dart';
+import '../../../data/repositories/usuario_repo.dart';
+import '../../../data/services/api_error.dart';
 import '../../../data/services/sesion_actual.dart';
 import '../../../domain/models/catalogos.dart';
+import '../../../routing/ruta_app.dart';
+import '../../componentes/banner_mensaje.dart';
 import '../../estilos/app_theme.dart';
 import '../componentes_admin/formulario_carga_masiva.dart';
 import '../componentes_admin/seccion_admin_view.dart';
@@ -11,12 +17,17 @@ import '../navegacion/seccion_admin.dart';
 enum _MetodoRegistroU { individual, masivo }
 
 class AltaUsuariosView extends StatefulWidget {
-  const AltaUsuariosView({super.key, this.repositorioCsv, this.sesion});
+  const AltaUsuariosView({
+    super.key,
+    this.repositorioCsv,
+    this.repositorio,
+    this.repositorioEspecialidades,
+    this.sesion,
+  });
 
   final CsvImportRepository? repositorioCsv;
-
-  /// Sesión iniciada del app (CU 1.1): fuente del token del repo HTTP.
-  /// `null` en tests aislados (inyectan su repo por constructor).
+  final UsuarioRepository? repositorio;
+  final EspecialidadRepository? repositorioEspecialidades;
   final SesionActual? sesion;
 
   @override
@@ -30,10 +41,45 @@ class _AltaUsuariosViewState extends State<AltaUsuariosView> {
   final _apellidoController = TextEditingController();
   final _emailController = TextEditingController();
   final _csvFormKey = GlobalKey<FormularioCargaMasivaState>();
+
   late final CsvImportRepository _repositorioCsv =
       widget.repositorioCsv ?? crearCsvImportRepository(sesion: widget.sesion);
+  late final UsuarioRepository _repositorio =
+      widget.repositorio ?? crearUsuarioRepository(sesion: widget.sesion);
+  late final EspecialidadRepository _repositorioEspecialidades =
+      widget.repositorioEspecialidades ??
+      crearEspecialidadRepository(sesion: widget.sesion);
   _MetodoRegistroU _metodo = _MetodoRegistroU.individual;
   Perfil _perfilSeleccionado = Perfil.medico;
+  List<Especialidad> _especialidades = [];
+  int? _especialidadSeleccionada;
+  bool _cargandoEspecialidades = false;
+  bool _guardando = false;
+  (TipoBanner, String)? _banner;
+
+  @override
+  void initState() {
+    super.initState();
+    _cargarEspecialidades();
+  }
+
+  Future<void> _cargarEspecialidades() async {
+    setState(() => _cargandoEspecialidades = true);
+    try {
+      final lista = await _repositorioEspecialidades.listar();
+      if (!mounted) return;
+      setState(() {
+        _especialidades = lista;
+        if (lista.isNotEmpty && _especialidadSeleccionada == null) {
+          _especialidadSeleccionada = lista.first.id;
+        }
+      });
+    } catch (_) {
+      // Si falla, el select no tendrá opciones y el usuario podrá reintentar
+    } finally {
+      if (mounted) setState(() => _cargandoEspecialidades = false);
+    }
+  }
 
   @override
   void dispose() {
@@ -44,7 +90,7 @@ class _AltaUsuariosViewState extends State<AltaUsuariosView> {
     super.dispose();
   }
 
-  void _limpiar() {
+  void _limpiar({bool limpiarBanner = true}) {
     _csvFormKey.currentState?.limpiar();
     setState(() {
       _cedulaController.clear();
@@ -52,6 +98,14 @@ class _AltaUsuariosViewState extends State<AltaUsuariosView> {
       _apellidoController.clear();
       _emailController.clear();
       _perfilSeleccionado = Perfil.medico;
+      if (_especialidades.isNotEmpty) {
+        _especialidadSeleccionada = _especialidades.first.id;
+      } else {
+        _especialidadSeleccionada = null;
+      }
+      if (limpiarBanner) {
+        _banner = null;
+      }
     });
     _formKey.currentState?.reset();
   }
@@ -59,19 +113,80 @@ class _AltaUsuariosViewState extends State<AltaUsuariosView> {
   Future<void> _confirmarAlta() async {
     if (_metodo == _MetodoRegistroU.individual) {
       if (!_formKey.currentState!.validate()) return;
-      final nombre = _nombreController.text.trim();
-      final apellido = _apellidoController.text.trim();
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            'Usuario "$nombre $apellido" (${_perfilSeleccionado.texto}) '
-            'registrado con éxito (pendiente de integración).',
+      setState(() {
+        _guardando = true;
+        _banner = null;
+      });
+      try {
+        final nombre = _nombreController.text.trim();
+        final apellido = _apellidoController.text.trim();
+        final cedula = _cedulaController.text.trim();
+        final email = _emailController.text.trim();
+        final especialidadId = _perfilSeleccionado == Perfil.medico
+            ? _especialidadSeleccionada
+            : null;
+
+        final nuevoUsuario = await _repositorio.darAlta(
+          perfil: _perfilSeleccionado,
+          cedula: cedula,
+          nombre: nombre,
+          apellido: apellido,
+          email: email,
+          especialidadId: especialidadId,
+        );
+
+        if (!mounted) return;
+        setState(() {
+          _banner = (
+            TipoBanner.exito,
+            'Usuario "${nuevoUsuario.nombre} ${nuevoUsuario.apellido}" '
+                '(${nuevoUsuario.perfil.texto}) registrado con éxito.',
+          );
+        });
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              'Usuario "${nuevoUsuario.nombre} ${nuevoUsuario.apellido}" '
+              '(${nuevoUsuario.perfil.texto}) registrado con éxito.',
+            ),
+            backgroundColor: AppTheme.exito,
+            behavior: SnackBarBehavior.floating,
           ),
-          backgroundColor: AppTheme.primario,
-          behavior: SnackBarBehavior.floating,
-        ),
-      );
-      _limpiar();
+        );
+        _limpiar(limpiarBanner: false);
+      } on ApiError catch (error) {
+        if (!mounted) return;
+        setState(() {
+          _banner = (TipoBanner.error, error.mensajeDeBackend);
+        });
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(error.mensajeDeBackend),
+            backgroundColor: AppTheme.peligro,
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+      } catch (error) {
+        if (!mounted) return;
+        final mensaje =
+            'Ocurrió un error inesperado al registrar el usuario: $error';
+        setState(() {
+          _banner = (TipoBanner.error, mensaje);
+        });
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(mensaje),
+            backgroundColor: AppTheme.peligro,
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+      } finally {
+        if (mounted) {
+          setState(() {
+            _guardando = false;
+          });
+        }
+      }
     } else {
       await _csvFormKey.currentState?.importar();
     }
@@ -156,7 +271,6 @@ class _AltaUsuariosViewState extends State<AltaUsuariosView> {
       borderSide: BorderSide(color: AppTheme.primario, width: 1.5),
     );
 
-    // Perfiles disponibles para alta de usuario (excluye paciente, que tiene su propio flujo)
     const perfilesDisponibles = [
       Perfil.medico,
       Perfil.funcionario,
@@ -304,9 +418,16 @@ class _AltaUsuariosViewState extends State<AltaUsuariosView> {
               enabledBorder: bordeEstilo,
               focusedBorder: focusBorde,
             ),
-            validator: (v) => (v == null || v.trim().isEmpty)
-                ? 'La cédula es obligatoria'
-                : null,
+            validator: (v) {
+              if (v == null || v.trim().isEmpty) {
+                return 'La cédula es obligatoria';
+              }
+              final soloDigitos = v.replaceAll(RegExp(r'[^0-9]'), '');
+              if (soloDigitos.length < 7 || soloDigitos.length > 8) {
+                return 'La cédula debe contener 7 u 8 dígitos numéricos';
+              }
+              return null;
+            },
           ),
           const SizedBox(height: AppTheme.espacioMd),
           // Correo electrónico
@@ -330,7 +451,7 @@ class _AltaUsuariosViewState extends State<AltaUsuariosView> {
             controller: _emailController,
             keyboardType: TextInputType.emailAddress,
             decoration: const InputDecoration(
-              hintText: 'nombre@dominio.com',
+              hintText: 'nombre@medisync.uy',
               hintStyle: TextStyle(color: AppTheme.textoAtenuado, fontSize: 14),
               filled: true,
               fillColor: AppTheme.superficie,
@@ -346,9 +467,16 @@ class _AltaUsuariosViewState extends State<AltaUsuariosView> {
               if (v == null || v.trim().isEmpty) {
                 return 'El correo es obligatorio';
               }
-              if (!v.contains('@')) return 'Ingresá un correo válido';
+              if (!v.contains('@')) {
+                return 'Ingresá un correo válido';
+              }
               return null;
             },
+          ),
+          const SizedBox(height: AppTheme.espacioXs),
+          const Text(
+            'Debe pertenecer al dominio institucional (@medisync.uy).',
+            style: AppTheme.textoAyudaCampo,
           ),
           const SizedBox(height: AppTheme.espacioLg - 4),
           // Selector de perfil
@@ -386,6 +514,72 @@ class _AltaUsuariosViewState extends State<AltaUsuariosView> {
               ],
             ),
           ),
+          // Si el perfil es Médico, selector de especialidad
+          if (_perfilSeleccionado == Perfil.medico) ...[
+            const SizedBox(height: AppTheme.espacioMd),
+            RichText(
+              text: const TextSpan(
+                text: 'Especialidad médica ',
+                style: AppTheme.etiquetaCampo,
+                children: [
+                  TextSpan(
+                    text: '*',
+                    style: TextStyle(
+                      color: AppTheme.peligro,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: AppTheme.espacioSm),
+            if (_cargandoEspecialidades)
+              const Padding(
+                padding: EdgeInsets.symmetric(vertical: AppTheme.espacioSm),
+                child: Center(
+                  child: SizedBox(
+                    width: 20,
+                    height: 20,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  ),
+                ),
+              )
+            else
+              DropdownButtonFormField<int>(
+                initialValue: _especialidadSeleccionada,
+                isExpanded: true,
+                decoration: const InputDecoration(
+                  filled: true,
+                  fillColor: AppTheme.superficie,
+                  border: bordeEstilo,
+                  enabledBorder: bordeEstilo,
+                  focusedBorder: focusBorde,
+                  contentPadding: EdgeInsets.symmetric(
+                    horizontal: AppTheme.espacioMd - 2,
+                    vertical: AppTheme.espacioSm + 4,
+                  ),
+                ),
+                hint: const Text(
+                  'Seleccionar especialidad',
+                  style: TextStyle(color: AppTheme.textoAtenuado, fontSize: 14),
+                ),
+                items: [
+                  for (final esp in _especialidades)
+                    DropdownMenuItem(
+                      value: esp.id,
+                      child: Text(esp.nombre, style: AppTheme.etiquetaCampo),
+                    ),
+                ],
+                onChanged: (val) =>
+                    setState(() => _especialidadSeleccionada = val),
+                validator: (val) {
+                  if (_perfilSeleccionado == Perfil.medico && val == null) {
+                    return 'La especialidad es obligatoria para el perfil médico';
+                  }
+                  return null;
+                },
+              ),
+          ],
         ],
       ),
     );
@@ -433,7 +627,7 @@ class _AltaUsuariosViewState extends State<AltaUsuariosView> {
 
   Widget _botonesAccion(bool esCompacto) {
     final botonLimpiar = OutlinedButton(
-      onPressed: _limpiar,
+      onPressed: _guardando ? null : () => _limpiar(),
       style: OutlinedButton.styleFrom(
         foregroundColor: AppTheme.textoBotonSecundario,
         backgroundColor: AppTheme.superficie,
@@ -450,18 +644,29 @@ class _AltaUsuariosViewState extends State<AltaUsuariosView> {
     );
 
     final botonConfirmar = FilledButton.icon(
-      onPressed: _confirmarAlta,
-      icon: Icon(
-        _metodo == _MetodoRegistroU.individual
-            ? Icons.check
-            : Icons.upload_file,
-        size: 18,
-      ),
+      onPressed: _guardando ? null : _confirmarAlta,
+      icon: _guardando
+          ? const SizedBox(
+              width: 18,
+              height: 18,
+              child: CircularProgressIndicator(
+                strokeWidth: 2,
+                color: AppTheme.superficie,
+              ),
+            )
+          : Icon(
+              _metodo == _MetodoRegistroU.individual
+                  ? Icons.check
+                  : Icons.upload_file,
+              size: 18,
+            ),
       label: Text(
-        _metodo == _MetodoRegistroU.individual
-            ? 'Confirmar alta'
-            : 'Importar CSV',
-        style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
+        _guardando
+            ? 'Guardando...'
+            : (_metodo == _MetodoRegistroU.individual
+                  ? 'Confirmar alta'
+                  : 'Importar CSV'),
+        style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
       ),
       style: FilledButton.styleFrom(
         backgroundColor: AppTheme.primario,
@@ -539,6 +744,10 @@ class _AltaUsuariosViewState extends State<AltaUsuariosView> {
                       textAlign: TextAlign.center,
                       style: AppTheme.subtituloTarjetaModal,
                     ),
+                    if (_banner case final banner?) ...[
+                      const SizedBox(height: AppTheme.espacioLg),
+                      BannerMensaje(tipo: banner.$1, texto: banner.$2),
+                    ],
                     const SizedBox(height: AppTheme.espacioLg),
                     _selectorMetodo(),
                     const SizedBox(height: AppTheme.espacioLg),
@@ -552,7 +761,9 @@ class _AltaUsuariosViewState extends State<AltaUsuariosView> {
                     const SizedBox(height: AppTheme.espacioMd),
                     Center(
                       child: TextButton(
-                        onPressed: () {},
+                        onPressed: () {
+                          context.goNamed(RutaApp.adminListadoUsuarios.name);
+                        },
                         style: TextButton.styleFrom(
                           foregroundColor: AppTheme.primario,
                         ),

@@ -1,14 +1,21 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
+// Fase HTTP / repos y fábrica del shell del paciente (flujos web + móvil).
 import '../data/repositories/crear_reserva_repo.dart';
 import '../data/repositories/datos_demo_paciente.dart';
 import '../data/repositories/reserva_repo.dart';
+import '../data/repositories/turno_repo.dart';
+import '../data/repositories/sesion_repo.dart';
+import '../data/repositories/sesion_repo_http.dart';
+import '../data/services/api_client.dart';
+import '../data/services/api_error.dart';
 import '../data/services/sesion_actual.dart';
 import '../ui/administrador/alta_consultorios/alta_consultorios_view.dart';
 import '../ui/administrador/alta_especialidades/alta_especialidades_view.dart';
 import '../ui/administrador/alta_pacientes/alta_pacientes_view.dart';
 import '../ui/administrador/alta_usuarios/alta_usuarios_view.dart';
+import '../ui/administrador/estadisticas/estadisticas_admin_view.dart';
 import '../ui/administrador/inicio/inicio_admin_view.dart';
 import '../ui/administrador/listado_consultorios/listado_consultorios_view.dart';
 import '../ui/administrador/listado_especialidades/listado_especialidades_view.dart';
@@ -22,8 +29,11 @@ import '../ui/componentes/pagina_contenido.dart';
 import '../ui/funcionario/alta_turno/alta_turno_view.dart';
 import '../ui/funcionario/emitir_orden/emitir_orden_view.dart';
 import '../ui/funcionario/componentes/navbar_funcionario.dart';
+import '../ui/funcionario/habilitar_turno/habilitar_turno_view.dart';
 import '../ui/funcionario/inicio/inicio_funcionario_view.dart';
 import '../ui/funcionario/novedades/novedades_funcionario_view.dart';
+import '../ui/funcionario/suspender_turno/suspender_turno_view.dart';
+import '../ui/funcionario/turnos_consultorio/turnos_consultorio_view.dart';
 import '../ui/medico/componentes/navbar_medico.dart';
 import '../ui/medico/inicio/inicio_medico_view.dart';
 import '../ui/medico/novedades/novedades_medico_view.dart';
@@ -50,6 +60,7 @@ import 'ruta_app.dart';
 ShellRoute crearRutasAdmin(
   NovedadesViewModel novedades, {
   SesionActual? sesion,
+  SesionRepo? repositorioSesion,
 }) => ShellRoute(
   pageBuilder: (context, state, child) => NoTransitionPage<void>(
     key: state.pageKey,
@@ -58,6 +69,7 @@ ShellRoute crearRutasAdmin(
         (seccion) => seccion.ruta.name == state.topRoute?.name,
       ),
       child: child,
+      onCerrarSesion: () => _cerrarSesion(context, sesion, repositorioSesion),
     ),
   ),
   routes: [
@@ -86,9 +98,10 @@ Widget _vistaAdmin(
   SeccionAdmin.listadoEspecialidades => ListadoEspecialidadesView(
     sesion: sesion,
   ),
-  SeccionAdmin.listadoUsuarios => const ListadoUsuariosView(),
-  SeccionAdmin.listadoConsultorios => const ListadoConsultoriosView(),
-  SeccionAdmin.perfil => const PerfilView(),
+  SeccionAdmin.listadoUsuarios => ListadoUsuariosView(sesion: sesion),
+  SeccionAdmin.listadoConsultorios => ListadoConsultoriosView(sesion: sesion),
+  SeccionAdmin.estadisticas => EstadisticasAdminView(sesion: sesion),
+  SeccionAdmin.perfil => PerfilView(sesion: sesion),
   SeccionAdmin.novedades => NovedadesAdminView(modelo: novedades),
 };
 
@@ -154,7 +167,9 @@ SeccionPaciente? _seccionPacienteDe(RutaApp? destino) => switch (destino) {
 ///   que pedirá la CU: primera palabra del nombre) cuando hay sesión; sin
 ///   sesión (demo/tests) cae al paciente demo — [sesion] es opcional como
 ///   el `sesion` de las vistas que piden sesión (patrón web hermana).
-/// - escritorio → el Scaffold de SIEMPRE con `NavbarPaciente`, intacto.
+/// - escritorio → el Scaffold con `NavbarPaciente`; el cierre de sesión
+///   (fase HTTP) usa [repositorioSesion] como seam (igual que `_cerrarSesion`
+///   de los demás shells).
 Widget seleccionarShellPaciente(
   BuildContext context, {
   required bool movil,
@@ -162,6 +177,7 @@ Widget seleccionarShellPaciente(
   SeccionPaciente? seccionActual,
   RutaApp? destinoActual,
   SesionActual? sesion,
+  SesionRepo? repositorioSesion,
 }) {
   if (movil) {
     final seccion = seccionActual;
@@ -191,7 +207,7 @@ Widget seleccionarShellPaciente(
       seccionActual: seccionActual ?? SeccionPaciente.inicio,
       onSeleccionar: (seccion) => context.goNamed(seccion.ruta.name),
       onVerPerfil: () => context.goNamed(RutaApp.pacientePerfil.name),
-      onVolver: () => context.goNamed(RutaApp.inicio.name),
+      onCerrarSesion: () => _cerrarSesion(context, sesion, repositorioSesion),
     ),
     body: SafeArea(child: child),
   );
@@ -250,6 +266,9 @@ ShellRoute crearRutasPaciente(
   // `null` (tests/demo) → nunca redirige, modo demo como siempre. La WEB
   // (CU 1.1 merged) la recibe igual para el wizard de escritorio (D-FE2).
   SesionActual? sesion,
+  // Fase HTTP: seam del pop-up de login/cierre de sesión del shell
+  // escritorio (el router compone el ÚNICO `SesionRepoHttp` del app).
+  SesionRepo? repositorioSesion,
 }) {
   // ÚNICA instancia del repo de reservas del paciente en el shell (plan
   // móvil 2 §2.7): el wizard confirma en ella y el portal lee de la MISMA
@@ -292,6 +311,7 @@ ShellRoute crearRutasPaciente(
         seccionActual: _seccionPacienteDe(destinoTab),
         destinoActual: destinoTab,
         sesion: sesion,
+        repositorioSesion: repositorioSesion,
         child: nav,
       );
     },
@@ -332,7 +352,7 @@ ShellRoute crearRutasPaciente(
               esClienteMovil
                   ? const HistoriaClinicaMovilView()
                   : PaginaProvisional(titulo: seccion.texto),
-            SeccionPaciente.perfil => const PerfilView(),
+            SeccionPaciente.perfil => PerfilView(sesion: sesion),
             _ => PaginaProvisional(titulo: seccion.texto),
           },
         ),
@@ -384,6 +404,8 @@ ShellRoute crearRutasPaciente(
 ShellRoute crearRutasFuncionario(
   NovedadesViewModel novedades,
   SesionActual? sesion,
+  SesionRepo? repositorioSesion,
+  TurnoRepo? repositorioTurnos,
 ) => ShellRoute(
   builder: (context, state, child) => Scaffold(
     appBar: NavbarFuncionario(
@@ -392,7 +414,7 @@ ShellRoute crearRutasFuncionario(
       ),
       onSeleccionar: (seccion) => context.goNamed(seccion.ruta.name),
       onVerPerfil: () => context.goNamed(RutaApp.funcionarioPerfil.name),
-      onVolver: () => context.goNamed(RutaApp.inicio.name),
+      onCerrarSesion: () => _cerrarSesion(context, sesion, repositorioSesion),
     ),
     body: SafeArea(child: child),
   ),
@@ -403,8 +425,23 @@ ShellRoute crearRutasFuncionario(
         name: seccion.ruta.name,
         builder: (context, state) => switch (seccion) {
           SeccionFuncionario.inicio => const InicioFuncionarioView(),
+          SeccionFuncionario.suspenderTurno => SuspenderTurnoView(
+            repo: repositorioTurnos,
+            sesion: sesion,
+          ),
 
-          SeccionFuncionario.altaTurno => AltaTurnoView(sesion: sesion),
+          SeccionFuncionario.altaTurno => AltaTurnoView(
+            repositorio: repositorioTurnos,
+            sesion: sesion,
+          ),
+
+          SeccionFuncionario.habilitarTurno => HabilitarTurnoView(
+            sesion: sesion,
+          ),
+
+          SeccionFuncionario.turnosConsultorio => TurnosConsultorioView(
+            sesion: sesion,
+          ),
 
           SeccionFuncionario.emitirOrden => EmitirOrdenView(sesion: sesion),
 
@@ -412,8 +449,7 @@ ShellRoute crearRutasFuncionario(
             modelo: novedades,
             sesion: sesion,
           ),
-          SeccionFuncionario.perfil => const PerfilView(),
-          _ => PaginaProvisional(titulo: seccion.texto),
+          SeccionFuncionario.perfil => PerfilView(sesion: sesion),
         },
       ),
   ],
@@ -422,6 +458,7 @@ ShellRoute crearRutasFuncionario(
 ShellRoute crearRutasMedico(
   NovedadesViewModel novedades,
   SesionActual? sesion,
+  SesionRepo? repositorioSesion,
 ) => ShellRoute(
   builder: (context, state, child) => Scaffold(
     appBar: NavbarMedico(
@@ -430,7 +467,7 @@ ShellRoute crearRutasMedico(
       ),
       onSeleccionar: (seccion) => context.goNamed(seccion.ruta.name),
       onVerPerfil: () => context.goNamed(RutaApp.medicoPerfil.name),
-      onVolver: () => context.goNamed(RutaApp.inicio.name),
+      onCerrarSesion: () => _cerrarSesion(context, sesion, repositorioSesion),
     ),
     body: SafeArea(child: child),
   ),
@@ -442,12 +479,50 @@ ShellRoute crearRutasMedico(
         builder: (context, state) => switch (seccion) {
           SeccionMedico.inicio => const InicioMedicoView(),
           SeccionMedico.registrarConsulta =>
-            const RegistrarConsultaMedicaView(),
+            // La sesión del shell alimenta al `TokenProviderSesion` de la
+            // fábrica (mismo patrón que `ListadoTurnosView` acá al lado).
+            RegistrarConsultaMedicaView(sesion: sesion),
           SeccionMedico.otorgarPase => const OtorgarPaseView(),
           SeccionMedico.turnos => ListadoTurnosView(sesion: sesion),
           SeccionMedico.novedades => NovedadesMedicoView(modelo: novedades),
-          SeccionMedico.perfil => const PerfilView(),
+          SeccionMedico.perfil => PerfilView(sesion: sesion),
         },
       ),
   ],
 );
+
+Future<void> _cerrarSesion(
+  BuildContext context,
+  SesionActual? sesion,
+  SesionRepo? repositorioSesion,
+) async {
+  ApiError? error;
+  if (sesion?.sesion != null) {
+    try {
+      final repo =
+          repositorioSesion ??
+          SesionRepoHttp(
+            api: ApiClient(tokenProvider: TokenProviderSesion(sesion!)),
+          );
+      await repo.cerrarSesion();
+    } on ApiError catch (e) {
+      error = e;
+    }
+  }
+
+  sesion?.limpiar();
+  if (!context.mounted) return;
+
+  final messenger = ScaffoldMessenger.maybeOf(context);
+  context.goNamed(RutaApp.inicio.name);
+  if (error != null) {
+    messenger?.showSnackBar(
+      SnackBar(
+        content: Text(
+          'Se cerró la sesión en este dispositivo, pero el servidor informó: '
+          '${error.mensajeDeBackend}',
+        ),
+      ),
+    );
+  }
+}

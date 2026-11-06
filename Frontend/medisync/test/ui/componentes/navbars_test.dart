@@ -34,9 +34,10 @@ void main() {
       );
       expect(find.byKey(const ValueKey('medisync-logo')), findsOneWidget);
 
-      if (ancho < AppTheme.anchoNavegacionExtendida) {
+      if (ancho < 1440) {
         await tester.tap(find.byTooltip('Abrir navegación'));
         await tester.pumpAndSettle();
+        expect(find.text('Estadísticas'), findsOneWidget);
       } else {
         expect(find.byType(MenuBar), findsOneWidget);
         final logo = tester.getRect(
@@ -186,10 +187,12 @@ void main() {
           'Inicio',
           'Alta de turno',
           'Suspender turno',
+          'Habilitar turno',
+          'Turnos por consultorio',
           'Emitir orden',
           'Novedades',
         ]);
-        expect(opciones.where((opcion) => opcion.checked).single.value, 3);
+        expect(opciones.where((opcion) => opcion.checked).single.value, 5);
         await tester.tap(
           find.widgetWithText(CheckedPopupMenuItem<int>, 'Emitir orden'),
         );
@@ -216,6 +219,8 @@ void main() {
               .first,
         );
         expect(inicio.properties.selected, isFalse);
+        await tester.ensureVisible(find.text('Emitir orden'));
+        await tester.pumpAndSettle();
         await tester.tap(find.text('Emitir orden'));
       }
       await tester.pumpAndSettle();
@@ -334,7 +339,10 @@ void main() {
       expect(find.text('Ingresá una contraseña.'), findsOneWidget);
 
       // Escribir en los campos no cierra el pop-up.
-      await tester.enterText(find.byType(TextFormField).first, 'paciente@prueba.com');
+      await tester.enterText(
+        find.byType(TextFormField).first,
+        'paciente@prueba.com',
+      );
       await tester.enterText(find.byType(TextFormField).at(1), 'clave');
       await tester.pumpAndSettle();
       expect(find.byType(Dialog), findsOneWidget);
@@ -364,9 +372,7 @@ void main() {
   }
 
   for (final ancho in [320.0, 1280.0]) {
-    testWidgets('Inicio abre y cierra Registrarse en $ancho', (
-      tester,
-    ) async {
+    testWidgets('Inicio abre y cierra Registrarse en $ancho', (tester) async {
       await tester.binding.setSurfaceSize(Size(ancho, 800));
       addTearDown(() => tester.binding.setSurfaceSize(null));
       await tester.pumpWidget(

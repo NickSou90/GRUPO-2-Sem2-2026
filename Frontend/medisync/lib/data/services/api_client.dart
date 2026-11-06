@@ -73,6 +73,34 @@ class ApiClient {
     return _decodificado(respuesta);
   }
 
+  /// GET que devuelve una lista JSON en el nivel superior.
+  Future<List<Object?>> getList(
+    String ruta, {
+    Map<String, String>? query,
+  }) async {
+    final encabezados = await _headers();
+    final respuesta = await _ejecutar(
+      () => _cliente.get(_uri(ruta, query), headers: encabezados),
+    );
+    if (respuesta.statusCode < 200 || respuesta.statusCode >= 300) {
+      _decodificado(respuesta);
+    }
+    if (respuesta.bodyBytes.isEmpty) return const [];
+    try {
+      final json = jsonDecode(_textoUtf8(respuesta));
+      if (json is List) return List<Object?>.from(json);
+    } on FormatException {
+      throw ErrorServidor(
+        'La respuesta del servidor no tiene el formato esperado.',
+        respuesta.statusCode,
+      );
+    }
+    throw ErrorServidor(
+      'La respuesta del servidor no tiene el formato esperado.',
+      respuesta.statusCode,
+    );
+  }
+
   /// POST con body JSON. [cuerpo] admite `Map`/`List` o valores primitivos,
   /// necesario para rutas que esperan JSON crudo (p. ej. el preview de
   /// suspensión espera la string `"TEMPORAL"`).
@@ -129,6 +157,10 @@ class ApiClient {
   /// PATCH, mismo contrato que [post].
   Future<Map<String, Object?>> patch(String ruta, {Object? cuerpo}) =>
       _enviar('PATCH', ruta, cuerpo);
+
+  /// PUT, mismo contrato que [post] (p. ej. RF-05 `PUT /api/usuarios/{id}`).
+  Future<Map<String, Object?>> put(String ruta, {Object? cuerpo}) =>
+      _enviar('PUT', ruta, cuerpo);
 
   /// DELETE; la respuesta esperable es vacía.
   Future<void> delete(String ruta) async {
@@ -214,7 +246,7 @@ class ApiClient {
   Map<String, Object?> _decodificado(http.Response respuesta) {
     final status = respuesta.statusCode;
     if (status >= 200 && status < 300) {
-      if (respuesta.body.isEmpty) return const {};
+      if (respuesta.bodyBytes.isEmpty) return const {};
       final json = _intentarJson(respuesta);
       if (json == null) {
         throw ErrorServidor(
@@ -248,13 +280,23 @@ class ApiClient {
   }
 
   Map<String, Object?>? _intentarJson(http.Response respuesta) {
-    if (respuesta.body.isEmpty) return null;
+    if (respuesta.bodyBytes.isEmpty) return null;
     try {
-      final decodificado = jsonDecode(respuesta.body);
+      final decodificado = jsonDecode(_textoUtf8(respuesta));
       if (decodificado is Map) return Map<String, Object?>.from(decodificado);
       return null;
     } on FormatException {
       return null;
     }
   }
+
+  /// Cuerpo de la respuesta decodificado SIEMPRE como UTF-8.
+  ///
+  /// `respuesta.body` usa el `charset` del `Content-Type` y, si falta,
+  /// cae a Latin-1: los `ProblemDetail` del backend llegan como
+  /// `application/problem+json` sin `charset`, y los acentos se veían como
+  /// «mÃ©dico» o «contraseÃ±a». El backend (Spring) siempre responde en
+  /// UTF-8, así que se decodifican los bytes directamente.
+  static String _textoUtf8(http.Response respuesta) =>
+      utf8.decode(respuesta.bodyBytes, allowMalformed: true);
 }

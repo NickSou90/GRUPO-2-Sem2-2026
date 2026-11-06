@@ -106,13 +106,37 @@ Los formularios tienen vistas y ViewModels independientes:
 - `ui/paciente/registrarse/registro_view.dart` y `registro_view_model.dart`.
 
 Cada vista es una `Tarjeta` con su propio `Form`, validación y ViewModel.
-Inicio de sesión pide correo y contraseña; registro pide nombre, correo,
-contraseña y confirmación. Los botones muestran un resultado simulado:
-no se envían datos ni se crean cuentas o sesiones reales.
-Las funciones `mostrarIniciarSesion` y `mostrarRegistro` presentan cada card;
-también se pueden usar las vistas fuera de un diálogo. Cada vista crea su
+Inicio de sesión pide correo y contraseña y se abre como página completa.
+Registro pide C.I., correo, contraseña de al menos 8 caracteres y confirmación.
+`mostrarRegistro` presenta la tarjeta en un diálogo; también se puede usar la
+vista fuera de un diálogo. Cada vista crea su
 ViewModel y lo libera en `dispose`, cuando se desmonta. Al volver a abrir,
 el formulario empieza vacío.
+
+El registro usa `RegistroViewModel` → `RegistroPacienteRepositoryHttp` → `ApiClient` y envía
+`POST /api/pacientes/registro` sin token, con las claves `ci`, `email`
+y `password` del controlador actual. La confirmación de contraseña no se envía.
+La pantalla bloquea envíos repetidos, conserva los campos ante un error y
+muestra «Cuenta creada» solo si la respuesta contiene un `usuarioId` válido.
+El registro no inicia sesión, no guarda tokens y no navega al área del paciente;
+el botón «Listo» cierra el aviso de éxito y mantiene la pantalla de origen.
+No hay modo de demostración ni datos precargados en el registro.
+
+Para usarlo con el servidor, configurar `API_BASE_URL` (por defecto
+`http://localhost:8080`), iniciar el backend con su conexión a la base de datos
+y las variables `SUPABASE_URL` y `SUPABASE_ANON_KEY`, y usar la C.I. de un paciente
+del padrón que todavía no esté registrado. En web, el origen del frontend debe
+estar permitido por CORS (`MEDISYNC_CORS_ORIGINS`; por defecto,
+`http://localhost:3000`). Por ejemplo:
+
+```sh
+flutter run -d chrome --web-port=3000 --dart-define=API_BASE_URL=http://localhost:8080
+```
+
+`WebSecurityConfig` permite el registro público y `PacienteController` atiende
+la solicitud. Las pruebas del frontend usan respuestas HTTP controladas y no
+crean cuentas en Supabase. El detalle del flujo y las pruebas de persistencia
+está en [Registro de paciente](../../docs/api/registro-paciente.md).
 
 Las pantallas autenticadas, incluido el inicio propio de cada rol, deben usar
 su variante:

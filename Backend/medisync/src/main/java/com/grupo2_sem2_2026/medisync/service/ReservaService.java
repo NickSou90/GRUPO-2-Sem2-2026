@@ -151,7 +151,7 @@ public class ReservaService {
 
         TurnoSemanal turno = reservaRepository.bloquearTurnoParaReserva(request.turnoId())
                 .orElseThrow(() -> new TurnoInexistenteException("El turno solicitado no existe."));
-        validarDisponibilidad(turno, request.fecha());
+        validarDisponibilidad(turno, request.fecha(), request.hora());
         if (turno.getEspecialidad() == null || turno.getMedico() == null) {
             throw new TurnoInexistenteException("El turno no tiene médico y especialidad configurados.");
         }
@@ -231,12 +231,20 @@ public class ReservaService {
         return candidato;
     }
 
-    private void validarDisponibilidad(TurnoSemanal turno, LocalDate fecha) {
+    /**
+     * Valida que el turno esté disponible para la fecha indicada.
+     * RN-06: el corte de "hoy" se toma contra la franja horaria elegida por el
+     * paciente (no contra el inicio del turno): solo se reserva si todavía hay
+     * tiempo para presentarse en ventanilla con la anticipación mínima; después
+     * la orden ya no podría emitirse.
+     */
+    private void validarDisponibilidad(TurnoSemanal turno, LocalDate fecha, LocalTime horaElegida) {
         LocalDate hoy = LocalDate.now(reloj);
-        // RN-06: para el turno de hoy solo se reserva si todavía se llega a ventanilla
-        // con la anticipación mínima; después la orden ya no podría emitirse.
-        if (fecha.equals(hoy) && !LocalTime.now(reloj)
-                .isBefore(turno.getHoraInicio().minus(ANTICIPACION_PRESENTACION))) {
+        // RN-06: para el turno de hoy solo se reserva la franja elegida si todavía
+        // se llega a ventanilla con la anticipación mínima; después ya no podría
+        // emitirse su orden.
+        if (fecha.equals(hoy) && LocalTime.now(reloj)
+                .isAfter(horaElegida.minus(ANTICIPACION_PRESENTACION))) {
             throw new TurnoInexistenteException(
                     "El turno de hoy ya no admite reservas: no queda tiempo para presentarse en ventanilla."
             );
@@ -249,6 +257,18 @@ public class ReservaService {
                 || turno.getDia() != convertirDia(fecha)) {
             throw new TurnoInexistenteException("El turno no está disponible para la fecha indicada.");
         }
+    }
+
+    /**
+     * Hora de referencia para el corte de ventanilla (RN-06): se toma la franja
+     * elegida por el paciente al reservar; si la reserva no la registra (datos
+     * legados) se usa el inicio del turno, como se hacía antes del cambio.
+     *
+     * @param reserva reserva cuya franja se evalúa
+     * @param turno   turno de la reserva; su hora de inicio ya fue validada no nula
+     */
+    private static LocalTime horaOInicio(ReservaOrden reserva, TurnoSemanal turno) {
+        return reserva.getHora() != null ? reserva.getHora() : turno.getHoraInicio();
     }
 
     private DiaSemana convertirDia(LocalDate fecha) {
@@ -303,7 +323,9 @@ public class ReservaService {
                 || turno.getEspecialidad() == null) {
             throw new ReservaNoPermitidaException("La reserva no tiene un turno válido para emitir la orden.");
         }
-        if (LocalTime.now(reloj).isAfter(turno.getHoraInicio().minus(ANTICIPACION_PRESENTACION))) {
+        // RN-06: la anticipación se mide contra la franja elegida por el paciente;
+        // en reservas legadas sin hora se conserva el inicio del turno como límite.
+        if (LocalTime.now(reloj).isAfter(horaOInicio(reserva, turno).minus(ANTICIPACION_PRESENTACION))) {
             throw new PresentacionFueraDePlazoException(
                     "La orden no puede emitirse: debe presentarse al menos 15 minutos antes de la consulta."
             );

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -45,10 +47,15 @@ class _EmitirOrdenViewState extends State<EmitirOrdenView> {
   bool _buscando = false;
   String? _error;
   String? _mensaje;
+  DateTime _ahora = DateTime.now();
+  Timer? _timerEstadoEmision;
 
   @override
   void initState() {
     super.initState();
+    _timerEstadoEmision = Timer.periodic(const Duration(seconds: 15), (_) {
+      if (mounted) setState(() => _ahora = DateTime.now());
+    });
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) _buscar();
     });
@@ -60,6 +67,7 @@ class _EmitirOrdenViewState extends State<EmitirOrdenView> {
     _cedulaController.dispose();
     _medicoController.dispose();
     _identificadorController.dispose();
+    _timerEstadoEmision?.cancel();
     super.dispose();
   }
 
@@ -100,6 +108,7 @@ class _EmitirOrdenViewState extends State<EmitirOrdenView> {
       );
       if (!mounted) return;
       setState(() {
+        _ahora = DateTime.now();
         _pagina = resultado.pagina;
         _totalElementos = resultado.totalElementos;
         _reservas = [if (siguientePagina) ..._reservas, ...resultado.reservas];
@@ -358,6 +367,7 @@ class _EmitirOrdenViewState extends State<EmitirOrdenView> {
           const SizedBox(height: AppTheme.espacioSm),
           _TarjetaReserva(
             reserva: reserva,
+            ahora: _ahora,
             cargando: _emisionesEnCurso.contains(reserva.identificador),
             onEmitir: () => _emitir(reserva),
           ),
@@ -377,94 +387,104 @@ class _EmitirOrdenViewState extends State<EmitirOrdenView> {
 class _TarjetaReserva extends StatelessWidget {
   const _TarjetaReserva({
     required this.reserva,
+    required this.ahora,
     required this.cargando,
     required this.onEmitir,
   });
 
   final ReservaParaEmision reserva;
+  final DateTime ahora;
   final bool cargando;
   final VoidCallback onEmitir;
 
   @override
-  Widget build(BuildContext context) => Tarjeta(
-    padding: const EdgeInsets.all(AppTheme.espacioMd),
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Row(
-          children: [
-            Expanded(
-              child: Text(
-                'Reserva encontrada · ${reserva.identificador}',
-                style: AppTheme.tituloSeccion,
+  Widget build(BuildContext context) {
+    final puedeEmitir = reserva.puedeEmitirseEn(ahora);
+    return Tarjeta(
+      padding: const EdgeInsets.all(AppTheme.espacioMd),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  'Reserva encontrada · ${reserva.identificador}',
+                  style: AppTheme.tituloSeccion,
+                ),
               ),
-            ),
-            _EstadoReserva(estado: reserva.estado),
-          ],
-        ),
-        const SizedBox(height: AppTheme.espacioMd),
-        LayoutBuilder(
-          builder: (context, constraints) {
-            final compacto = constraints.maxWidth < 480;
-            final datos = [
-              _DatoReserva(etiqueta: 'Paciente', valor: reserva.paciente),
-              _DatoReserva(
-                etiqueta: 'Cédula',
-                valor: _formatearCedula(reserva.cedula),
-              ),
-              _DatoReserva(
-                etiqueta: 'Especialidad',
-                valor: reserva.especialidad,
-              ),
-              _DatoReserva(etiqueta: 'Médico', valor: reserva.medico),
-              _DatoReserva(
-                etiqueta: 'Fecha y hora',
-                valor: _fechaYHora(reserva.fecha, reserva.hora),
-              ),
-              _DatoReserva(etiqueta: 'Consultorio', valor: reserva.consultorio),
-              _DatoReserva(etiqueta: 'Número', valor: '${reserva.numero}'),
-            ];
-            if (compacto) {
-              return Column(
-                children: [
-                  for (final dato in datos) ...[
-                    dato,
-                    const SizedBox(height: AppTheme.espacioSm),
+              _EstadoReserva(estado: reserva.estado, puedeEmitir: puedeEmitir),
+            ],
+          ),
+          const SizedBox(height: AppTheme.espacioMd),
+          LayoutBuilder(
+            builder: (context, constraints) {
+              final compacto = constraints.maxWidth < 480;
+              final datos = [
+                _DatoReserva(etiqueta: 'Paciente', valor: reserva.paciente),
+                _DatoReserva(
+                  etiqueta: 'Cédula',
+                  valor: _formatearCedula(reserva.cedula),
+                ),
+                _DatoReserva(
+                  etiqueta: 'Especialidad',
+                  valor: reserva.especialidad,
+                ),
+                _DatoReserva(etiqueta: 'Médico', valor: reserva.medico),
+                _DatoReserva(
+                  etiqueta: 'Fecha y hora',
+                  valor: _fechaYHora(reserva.fecha, reserva.hora),
+                ),
+                _DatoReserva(
+                  etiqueta: 'Consultorio',
+                  valor: reserva.consultorio,
+                ),
+                _DatoReserva(etiqueta: 'Número', valor: '${reserva.numero}'),
+              ];
+              if (compacto) {
+                return Column(
+                  children: [
+                    for (final dato in datos) ...[
+                      dato,
+                      const SizedBox(height: AppTheme.espacioSm),
+                    ],
                   ],
+                );
+              }
+              return Wrap(
+                spacing: AppTheme.espacioMd,
+                runSpacing: AppTheme.espacioMd,
+                children: [
+                  for (final dato in datos)
+                    SizedBox(
+                      width: (constraints.maxWidth - AppTheme.espacioMd) / 2,
+                      child: dato,
+                    ),
                 ],
               );
-            }
-            return Wrap(
-              spacing: AppTheme.espacioMd,
-              runSpacing: AppTheme.espacioMd,
-              children: [
-                for (final dato in datos)
-                  SizedBox(
-                    width: (constraints.maxWidth - AppTheme.espacioMd) / 2,
-                    child: dato,
-                  ),
-              ],
-            );
-          },
-        ),
-        const Divider(height: AppTheme.espacioLg * 2),
-        Align(
-          alignment: Alignment.centerRight,
-          child: FilledButton.icon(
-            onPressed: cargando ? null : onEmitir,
-            icon: cargando
-                ? const SizedBox(
-                    width: 18,
-                    height: 18,
-                    child: CircularProgressIndicator(strokeWidth: 2),
-                  )
-                : const Icon(Icons.picture_as_pdf_outlined),
-            label: const Text('Emitir y descargar PDF'),
+            },
           ),
-        ),
-      ],
-    ),
-  );
+          const Divider(height: AppTheme.espacioLg * 2),
+          Align(
+            alignment: Alignment.centerRight,
+            child: FilledButton.icon(
+              onPressed: cargando || !puedeEmitir ? null : onEmitir,
+              icon: cargando
+                  ? const SizedBox(
+                      width: 18,
+                      height: 18,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
+                  : const Icon(Icons.picture_as_pdf_outlined),
+              label: Text(
+                puedeEmitir ? 'Emitir y descargar PDF' : 'Emisión expirada',
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 }
 
 class _DatoReserva extends StatelessWidget {
@@ -485,16 +505,23 @@ class _DatoReserva extends StatelessWidget {
 }
 
 class _EstadoReserva extends StatelessWidget {
-  const _EstadoReserva({required this.estado});
+  const _EstadoReserva({required this.estado, required this.puedeEmitir});
 
   final String estado;
+  final bool puedeEmitir;
 
   @override
   Widget build(BuildContext context) {
-    final pendiente = estado == 'RESERVADO';
+    final pendiente = estado == 'RESERVADO' && puedeEmitir;
+    final expirado = estado == 'RESERVADO' && !puedeEmitir;
+    final color = expirado
+        ? AppTheme.peligro
+        : pendiente
+        ? AppTheme.exito
+        : AppTheme.primario;
     return DecoratedBox(
       decoration: BoxDecoration(
-        color: pendiente ? const Color(0xFFE9F7EF) : AppTheme.primarioSuave,
+        color: color.withValues(alpha: 0.14),
         borderRadius: BorderRadius.circular(AppTheme.radioInsignia),
       ),
       child: Padding(
@@ -503,9 +530,13 @@ class _EstadoReserva extends StatelessWidget {
           vertical: AppTheme.espacioXs,
         ),
         child: Text(
-          pendiente ? 'Lista para emitir' : estado,
+          pendiente
+              ? 'Lista para emitir'
+              : expirado
+              ? 'Expiró la emisión'
+              : estado,
           style: TextStyle(
-            color: pendiente ? AppTheme.exito : AppTheme.primario,
+            color: color,
             fontSize: 12,
             fontWeight: FontWeight.w600,
           ),

@@ -38,7 +38,7 @@ import org.springframework.web.util.UriComponentsBuilder;
 import java.net.URI;
 
 /**
- * API REST de gestión de usuarios, autorregistro de pacientes y perfil.
+ * API REST de gestión de usuarios y perfil.
  */
 @RestController
 @RequestMapping("/api/usuarios")

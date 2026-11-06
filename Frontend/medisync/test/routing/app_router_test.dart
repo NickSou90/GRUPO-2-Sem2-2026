@@ -2,8 +2,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:medisync/app.dart';
+// Landing de novedades (móvil): falso del repo HTTP por defecto.
 import 'package:medisync/data/repositories/anuncio_repo.dart';
 import 'package:medisync/domain/models/anuncio.dart';
+// Fase HTTP (web): spy del cierre de sesión.
+import 'package:medisync/data/repositories/sesion_repo.dart';
+import 'package:medisync/data/services/sesion_actual.dart';
+import 'package:medisync/domain/models/sesion.dart';
 import 'package:medisync/routing/app_router.dart';
 import 'package:medisync/routing/ruta_app.dart';
 import 'package:medisync/ui/compartidas/novedades/novedades_view_model.dart';
@@ -34,6 +39,10 @@ NovedadesViewModel _novedadesVacias() =>
     NovedadesViewModel(repositorio: const _NovedadesVacias());
 
 const _destinos = [
+  // «Inicio de paciente» (web, NavbarPaciente) NO está en este dataset: en
+  // el host de pruebas `esClienteMovil` es true y `/paciente` monta el shell
+  // móvil (el lado web de esa ruta queda cubierto en
+  // rutas_paciente_movil_test con `movil: false`).
   (titulo: 'Inicio de médico', ruta: RutaApp.medico, barra: NavbarMedico),
   (
     titulo: 'Inicio de funcionario',
@@ -46,6 +55,21 @@ const _destinos = [
     barra: NavbarAdmin,
   ),
 ];
+
+class _SesionRepoSpy implements SesionRepo {
+  var cierres = 0;
+
+  @override
+  Future<Sesion> iniciarSesion({
+    required String correo,
+    required String clave,
+  }) => throw UnimplementedError();
+
+  @override
+  Future<void> cerrarSesion() async {
+    cierres++;
+  }
+}
 
 void main() {
   for (final ancho in [320.0, 1280.0]) {
@@ -97,15 +121,46 @@ void main() {
           destino.ruta.path,
         );
 
-        await tester.tap(
-          destino.ruta == RutaApp.administrador
-              ? find.byTooltip('Cerrar sesión')
-              : find.byTooltip('Volver al inicio público'),
-        );
+        await tester.tap(find.byTooltip('Cerrar sesión'));
         await tester.pumpAndSettle();
         expect(router.routeInformationProvider.value.uri.path, '/');
       }
       expect(tester.takeException(), isNull);
+    });
+  }
+
+  for (final destino in _destinos) {
+    testWidgets('Cerrar sesión llama al backend para ${destino.titulo}', (
+      tester,
+    ) async {
+      final sesion = SesionActual()
+        ..guardar(
+          const Sesion(
+            tokenAcceso: 'token-de-prueba',
+            tokenRefresco: null,
+            usuarioId: 'usuario-1',
+            correo: 'usuario@medisync.test',
+            nombreCompleto: 'Usuario',
+            perfil: Perfil.PACIENTE,
+          ),
+        );
+      final repo = _SesionRepoSpy();
+      final router = crearAppRouter(
+        ubicacionInicial: destino.ruta.path,
+        sesion: sesion,
+        repositorioSesion: repo,
+      );
+      addTearDown(router.dispose);
+      addTearDown(sesion.dispose);
+      await tester.pumpWidget(MaterialApp.router(routerConfig: router));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byTooltip('Cerrar sesión'));
+      await tester.pumpAndSettle();
+
+      expect(repo.cierres, 1);
+      expect(sesion.sesion, isNull);
+      expect(router.routeInformationProvider.value.uri.path, '/');
     });
   }
 

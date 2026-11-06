@@ -15,19 +15,28 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.dao.DataAccessResourceFailureException;
+import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
+import org.hibernate.exception.ConstraintViolationException;
 
 import java.util.Optional;
 import java.util.UUID;
+import java.sql.SQLException;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
+import static org.mockito.Mockito.inOrder;
 
 @ExtendWith(MockitoExtension.class)
 class RegistroPacienteTest {
@@ -68,6 +77,12 @@ class RegistroPacienteTest {
         assertEquals("Ana", response.nombre());
         assertEquals("Pérez", response.apellido());
         assertEquals("ana.perez@example.uy", response.email());
+        var orden = inOrder(usuarioRepository, supabaseAuthIntegration);
+        orden.verify(usuarioRepository).bloquearPacientePorCiParaRegistro("11111111");
+        orden.verify(usuarioRepository).existsByEmailEnOtroUsuario("ana.perez@example.uy", 42L);
+        orden.verify(supabaseAuthIntegration).registrarCuenta("ana.perez@example.uy", "Passw0rd!");
+        orden.verify(usuarioRepository).saveAndFlush(paciente);
+        verify(supabaseAuthIntegration, never()).eliminarCuenta(any());
     }
 
     @Test
@@ -212,6 +227,7 @@ class RegistroPacienteTest {
         assertThrows(IllegalStateException.class, () -> usuarioService.registrarPaciente(
                 new RegistroPacienteRequest("11111111", "ana.perez@example.uy", "Passw0rd!")
         ));
+        verify(supabaseAuthIntegration).eliminarCuenta(SUPABASE_USER_ID);
     }
 
     @Test
@@ -231,6 +247,111 @@ class RegistroPacienteTest {
 
         assertEquals(42L, response.usuarioId());
         verify(usuarioRepository, never()).existsByEmail(any());
+    }
+
+    @Test
+    void rechazaPacienteVinculadoAAuthAunqueElFlagRegistradoSeaFalso() {
+        Paciente paciente = pacienteEnPadron();
+        paciente.setAuthId(SUPABASE_USER_ID);
+        when(usuarioRepository.bloquearPacientePorCiParaRegistro("11111111")).thenReturn(Optional.of(paciente));
+        assertThrows(CuentaYaRegistradaException.class, () -> usuarioService.registrarPaciente(solicitud()));
+        verifyNoInteractions(supabaseAuthIntegration);
+    }
+
+    @Test
+    void rechazaContrasenaCortaAntesDeConsultarDependencias() {
+        assertThrows(DatosInvalidosException.class, () -> usuarioService.registrarPaciente(
+                new RegistroPacienteRequest("11111111", "ana.perez@example.uy", "corta")));
+        verifyNoInteractions(usuarioRepository, supabaseAuthIntegration);
+    }
+
+    @Test
+    void noMarcaRegistradoSiAuthNoDevuelveUnId() {
+        Paciente paciente = prepararAlta();
+        when(supabaseAuthIntegration.registrarCuenta(any(), any())).thenReturn(null);
+        assertThrows(FallaServicioAuthException.class, () -> usuarioService.registrarPaciente(solicitud()));
+        assertFalse(paciente.isRegistrado());
+        verify(usuarioRepository, never()).saveAndFlush(any());
+        verify(supabaseAuthIntegration, never()).eliminarCuenta(any());
+    }
+
+    @Test
+    void eliminaLaCuentaAuthCreadaSiFallaLaBaseDeDatos() {
+        Paciente paciente = prepararAlta();
+        var falla = new DataAccessResourceFailureException("Base no disponible");
+        when(usuarioRepository.saveAndFlush(paciente)).thenThrow(falla);
+        assertSame(falla, assertThrows(DataAccessResourceFailureException.class,
+                () -> usuarioService.registrarPaciente(solicitud())));
+        verify(supabaseAuthIntegration).eliminarCuenta(SUPABASE_USER_ID);
+    }
+
+    @Test
+    void colisionConcurrenteDeCorreoDevuelveConflictoYCompensaAuth() {
+        Paciente paciente = prepararAlta();
+        var duplicado = new ConstraintViolationException("Duplicado",
+                new SQLException("Duplicado", "23505"), "usuario_email_uk");
+        when(usuarioRepository.saveAndFlush(paciente)).thenThrow(new DataIntegrityViolationException("Duplicado", duplicado));
+        assertThrows(CuentaYaRegistradaException.class, () -> usuarioService.registrarPaciente(solicitud()));
+        verify(supabaseAuthIntegration).eliminarCuenta(SUPABASE_USER_ID);
+    }
+
+    @Test
+    void unaRestriccionQueNoEsUnDuplicadoNoSeDisfrazaDeConflicto() {
+        Paciente paciente = prepararAlta();
+        var falla = new DataIntegrityViolationException("Otra restricción");
+        when(usuarioRepository.saveAndFlush(paciente)).thenThrow(falla);
+        assertSame(falla, assertThrows(DataIntegrityViolationException.class,
+                () -> usuarioService.registrarPaciente(solicitud())));
+        verify(supabaseAuthIntegration).eliminarCuenta(SUPABASE_USER_ID);
+    }
+
+    @Test
+    void conservaElErrorOriginalAunqueLaCompensacionFalle() {
+        Paciente paciente = prepararAlta();
+        var falla = new DataAccessResourceFailureException("Base no disponible");
+        when(usuarioRepository.saveAndFlush(paciente)).thenThrow(falla);
+        doThrow(new IllegalStateException("Auth no disponible")).when(supabaseAuthIntegration).eliminarCuenta(any());
+        assertSame(falla, assertThrows(DataAccessResourceFailureException.class,
+                () -> usuarioService.registrarPaciente(solicitud())));
+    }
+
+    @Test
+    void rollbackPosteriorAlFlushCompensaLaCuentaAuth() {
+        verificarFinalDeTransaccion(TransactionSynchronization.STATUS_ROLLED_BACK, true);
+    }
+
+    @Test
+    void commitConfirmadoConservaLaCuentaAuth() {
+        verificarFinalDeTransaccion(TransactionSynchronization.STATUS_COMMITTED, false);
+    }
+
+    private void verificarFinalDeTransaccion(int estado, boolean compensar) {
+        Paciente paciente = prepararAlta();
+        when(usuarioRepository.saveAndFlush(paciente)).thenReturn(paciente);
+        TransactionSynchronizationManager.initSynchronization();
+        TransactionSynchronizationManager.setActualTransactionActive(true);
+        try {
+            usuarioService.registrarPaciente(solicitud());
+            verify(supabaseAuthIntegration, never()).eliminarCuenta(any());
+            for (var sincronizacion : TransactionSynchronizationManager.getSynchronizations()) {
+                sincronizacion.afterCompletion(estado);
+            }
+            if (compensar) verify(supabaseAuthIntegration).eliminarCuenta(SUPABASE_USER_ID);
+            else verify(supabaseAuthIntegration, never()).eliminarCuenta(any());
+        } finally {
+            TransactionSynchronizationManager.clear();
+        }
+    }
+
+    private RegistroPacienteRequest solicitud() {
+        return new RegistroPacienteRequest("11111111", "ana.perez@example.uy", "Passw0rd!");
+    }
+
+    private Paciente prepararAlta() {
+        Paciente paciente = pacienteEnPadron();
+        when(usuarioRepository.bloquearPacientePorCiParaRegistro("11111111")).thenReturn(Optional.of(paciente));
+        when(supabaseAuthIntegration.registrarCuenta(any(), any())).thenReturn(SUPABASE_USER_ID);
+        return paciente;
     }
 
     private Paciente pacienteEnPadron() {

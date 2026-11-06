@@ -111,6 +111,13 @@
 			<artifactId>spring-boot-starter-webmvc-test</artifactId>
 			<scope>test</scope>
 		</dependency>
+		<!-- PostgreSQL descartable para verificar el registro sin Docker ni Supabase. -->
+		<dependency>
+			<groupId>io.zonky.test</groupId>
+			<artifactId>embedded-postgres</artifactId>
+			<version>2.2.2</version>
+			<scope>test</scope>
+		</dependency>
 		<!-- PostgreSQL real y aislado para los tests de consultas (se omiten si no hay Docker) -->
 		<dependency>
 			<groupId>org.springframework.boot</groupId>

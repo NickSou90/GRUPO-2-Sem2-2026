@@ -13,6 +13,9 @@ enum RutaApp {
   /// el router solo la crea si `esClienteMovil`.
   registrarse('/registrarse'),
 
+  // RF-04 paso 2 (pública): abre el enlace del correo de recuperación
+  restablecerPassword('/restablecer-password'),
+
   //paciente
   paciente('/paciente'),
   pacienteReservarOrden('/paciente/reservar-orden'),
@@ -26,6 +29,8 @@ enum RutaApp {
   funcionario('/funcionario'),
   funcionarioAltaTurno('/funcionario/alta-turno'),
   funcionarioSuspenderTurno('/funcionario/suspender-turno'),
+  funcionarioHabilitarTurno('/funcionario/habilitar-turno'),
+  funcionarioTurnosConsultorio('/funcionario/turnos-consultorio'),
   funcionarioEmitirOrden('/funcionario/emitir-orden'),
   funcionarioNovedades('/funcionario/novedades'),
   funcionarioPerfil('/funcionario/perfil'),
@@ -47,6 +52,7 @@ enum RutaApp {
   adminListadoEspecialidades('/administrador/listado-especialidades'),
   adminListadoUsuarios('/administrador/listado-usuarios'),
   adminListadoConsultorios('/administrador/listado-consultorios'),
+  adminEstadisticas('/administrador/estadisticas'),
   adminNovedades('/administrador/novedades'),
   adminPerfil('/administrador/perfil');
 

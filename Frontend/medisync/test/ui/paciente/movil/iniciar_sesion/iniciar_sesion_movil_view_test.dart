@@ -52,6 +52,9 @@ class _SesionRepoFalso implements SesionRepo {
     if (error != null) throw error;
     return sesion ?? _sesion(Perfil.PACIENTE);
   }
+
+  @override
+  Future<void> cerrarSesion() async {}
 }
 
 /// Spy de `SesionActual` (§7.5): registra lo guardado sin perder el

@@ -23,6 +23,7 @@ import tools.jackson.databind.ObjectMapper;
 
 import java.net.URI;
 import java.util.Map;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -177,6 +178,12 @@ public class SupabaseAuthIntegration {
             );
         }
 
+        Map<?, ?> usuarioCreado = response != null && response.get("user") instanceof Map<?, ?> usuario
+                ? usuario : response;
+        if (usuarioCreado != null && usuarioCreado.get("identities") instanceof List<?> identidades
+                && identidades.isEmpty()) {
+            throw new CuentaYaRegistradaException("El correo ya está asociado a una cuenta.");
+        }
         Object userId = response == null ? null : response.get("id");
         if (userId == null && response != null && response.get("user") instanceof Map<?, ?> usuario) {
             userId = usuario.get("id");

@@ -7,7 +7,31 @@ import 'package:medisync/domain/models/orden_emision.dart';
 import 'package:medisync/ui/estilos/app_theme.dart';
 import 'package:medisync/ui/funcionario/emitir_orden/emitir_orden_view.dart';
 
+ReservaParaEmision _reservaPara(DateTime fechaHora) => ReservaParaEmision(
+  identificador: 73,
+  numero: 2,
+  fecha:
+      '${fechaHora.year.toString().padLeft(4, '0')}-'
+      '${fechaHora.month.toString().padLeft(2, '0')}-'
+      '${fechaHora.day.toString().padLeft(2, '0')}',
+  hora:
+      '${fechaHora.hour.toString().padLeft(2, '0')}:'
+      '${fechaHora.minute.toString().padLeft(2, '0')}:00',
+  paciente: 'Romina Oliveira',
+  cedula: '48219342',
+  especialidad: 'Terapia',
+  medico: 'Orlando Fernández',
+  consultorio: 'Consultorio 3',
+  estado: 'RESERVADO',
+);
+
 class _OrdenEmisionRepositoryFake implements OrdenEmisionRepository {
+  _OrdenEmisionRepositoryFake({List<ReservaParaEmision>? reservas})
+    : reservas =
+          reservas ??
+          [_reservaPara(DateTime.now().add(const Duration(hours: 1)))];
+
+  final List<ReservaParaEmision> reservas;
   final busquedas =
       <
         ({int? identificador, String? nombre, String? cedula, String? medico})
@@ -28,22 +52,7 @@ class _OrdenEmisionRepositoryFake implements OrdenEmisionRepository {
       medico: medico,
     ));
     return PaginaReservasEmision(
-      reservas: pagina == 0
-          ? const [
-              ReservaParaEmision(
-                identificador: 73,
-                numero: 2,
-                fecha: '2026-10-28',
-                hora: '10:30:00',
-                paciente: 'Romina Oliveira',
-                cedula: '48219342',
-                especialidad: 'Terapia',
-                medico: 'Orlando Fernández',
-                consultorio: 'Consultorio 3',
-                estado: 'RESERVADO',
-              ),
-            ]
-          : const [],
+      reservas: pagina == 0 ? reservas : const [],
       pagina: pagina,
       totalElementos: 1,
     );
@@ -58,6 +67,68 @@ class _OrdenEmisionRepositoryFake implements OrdenEmisionRepository {
 }
 
 void main() {
+  test('el instante exacto de 15 minutos antes todavía permite emitir', () {
+    final reserva = _reservaPara(DateTime(2026, 11, 4, 10));
+    final limite = reserva.fechaHoraReserva.subtract(
+      const Duration(minutes: 15),
+    );
+
+    expect(reserva.puedeEmitirseEn(limite), isTrue);
+    expect(
+      reserva.puedeEmitirseEn(limite.add(const Duration(seconds: 1))),
+      isFalse,
+    );
+  });
+
+  testWidgets(
+    'reserva pendiente muestra «Lista para emitir» antes del límite',
+    (tester) async {
+      final repositorio = _OrdenEmisionRepositoryFake(
+        reservas: [
+          _reservaPara(DateTime.now().add(const Duration(minutes: 30))),
+        ],
+      );
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.claro,
+          home: Scaffold(body: EmitirOrdenView(repositorio: repositorio)),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Lista para emitir'), findsOneWidget);
+      expect(find.text('Emitir y descargar PDF'), findsOneWidget);
+      expect(
+        tester.widget<FilledButton>(find.byType(FilledButton).last).onPressed,
+        isNotNull,
+      );
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets('reserva fuera del plazo muestra expiración y bloquea emisión', (
+    tester,
+  ) async {
+    final repositorio = _OrdenEmisionRepositoryFake(
+      reservas: [_reservaPara(DateTime.now().add(const Duration(minutes: 10)))],
+    );
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.claro,
+        home: Scaffold(body: EmitirOrdenView(repositorio: repositorio)),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Expiró la emisión'), findsOneWidget);
+    expect(find.text('Emisión expirada'), findsOneWidget);
+    expect(
+      tester.widget<FilledButton>(find.byType(FilledButton).last).onPressed,
+      isNull,
+    );
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('busca por nombre, CI y médico y emite la orden con PDF', (
     tester,
   ) async {

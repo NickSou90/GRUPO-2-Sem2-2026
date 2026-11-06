@@ -86,4 +86,42 @@ void main() {
     expect(especialidad.id, 42);
     expect(especialidad.requierePase, isTrue);
   });
+
+  test('darAlta envía POST /api/especialidades con cuerpo y decodifica respuesta', () async {
+    late http.Request solicitud;
+    final api = ApiClient(
+      tokenProvider: const TokenProviderFijo('jwt-de-prueba'),
+      baseUrl: 'http://backend.local',
+      cliente: MockClient((request) async {
+        solicitud = request;
+        return http.Response(
+          jsonEncode({
+            'id': 10,
+            'nombre': 'Traumatología',
+            'descripcion': 'Lesiones óseas',
+            'requierePase': false,
+          }),
+          201,
+          headers: {'content-type': 'application/json'},
+        );
+      }),
+    );
+
+    final especialidad = await EspecialidadRepositoryHttp(api).darAlta(
+      nombre: 'Traumatología',
+      descripcion: 'Lesiones óseas',
+      requierePase: false,
+    );
+
+    expect(solicitud.method, 'POST');
+    expect(solicitud.url.path, '/api/especialidades');
+    expect(jsonDecode(solicitud.body), {
+      'nombre': 'Traumatología',
+      'descripcion': 'Lesiones óseas',
+      'requierePase': false,
+    });
+    expect(especialidad.id, 10);
+    expect(especialidad.nombre, 'Traumatología');
+    expect(especialidad.requierePase, isFalse);
+  });
 }

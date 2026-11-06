@@ -78,7 +78,7 @@ public class WebSecurityConfig {
                 .authenticationEntryPoint(WebSecurityConfig::responderNoAutenticado)
                 .accessDeniedHandler(WebSecurityConfig::responderRolInsuficiente))
             .authorizeHttpRequests(auth -> auth
-                // 🌐 públicas (informe 006) — las 5 exactas: registro (CU 2.1) + auth
+                // 🌐 públicas: registro (CU 2.1) y autenticación
                 .requestMatchers(HttpMethod.POST, RUTAS_PUBLICAS_POST.toArray(String[]::new)).permitAll()
                 // usuarios — POST internos declarado antes de los patrones de /usuarios/*
                 .requestMatchers(HttpMethod.POST, API_PREFIX + "/usuarios/internos").hasRole("ADMINISTRADOR")

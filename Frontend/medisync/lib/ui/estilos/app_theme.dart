@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 abstract final class AppTheme {
+  static const transparente = Colors.transparent;
   // Valores compartidos, tomados de src/styles.css del mockup.
   static const fondo = Color(0xFFF5F8FB);
   static const superficie = Color(0xFFFFFFFF);
@@ -21,6 +22,9 @@ abstract final class AppTheme {
     0xFFFCE8E8,
   ); // fondo tenue de alertas de error (mockup .alert-danger)
   static const trackInactivo = Color(0xFFCBD5E1);
+  // Campos de solo lectura (no editables): sombreado gris
+  static const fondoCampoBloqueado = Color(0xFFE9EEF3);
+  static const bordeCampoBloqueado = Color(0xFFD5DEE8);
 
   static const espacioXs = 4.0;
   static const espacioSm = 8.0;
@@ -50,6 +54,7 @@ abstract final class AppTheme {
   ];
 
   // Estilos de texto reutilizables
+  static const textoErrorFormulario = TextStyle(fontSize: 14, color: peligro);
   static const migaCategoria = TextStyle(
     fontSize: 12,
     fontWeight: FontWeight.w700,
@@ -101,6 +106,13 @@ abstract final class AppTheme {
     fontSize: 12,
     color: textoSecundario,
     height: 1.3,
+  );
+
+  /// Valor de un campo de solo lectura (sobre [fondoCampoBloqueado]).
+  static const textoCampoBloqueado = TextStyle(
+    fontSize: 14,
+    fontWeight: FontWeight.w500,
+    color: textoSecundario,
   );
 
   static const textoErrorCampo = TextStyle(fontSize: 12, color: peligro);

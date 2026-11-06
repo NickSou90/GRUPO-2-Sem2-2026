@@ -72,12 +72,9 @@ void main() {
         await tester.tap(find.byTooltip('Ver mi perfil'));
         await tester.pumpAndSettle();
         expect(router.routeInformationProvider.value.uri.path, rol.perfil.path);
-        expect(
-          find.text('No hay información personal disponible.'),
-          findsOneWidget,
-        );
+        expect(find.byKey(const Key('boton-cambiar-password')), findsOneWidget);
         expect(find.byType(TextField), findsNothing);
-        await tester.tap(find.byTooltip('Volver al inicio público'));
+        await tester.tap(find.byTooltip('Cerrar sesión'));
         await tester.pumpAndSettle();
         expect(router.routeInformationProvider.value.uri.path, '/');
         expect(tester.takeException(), isNull);
@@ -160,10 +157,7 @@ void main() {
         router.routeInformationProvider.value.uri.path,
         RutaApp.adminPerfil.path,
       );
-      expect(
-        find.text('No hay información personal disponible.'),
-        findsOneWidget,
-      );
+      expect(find.byKey(const Key('boton-cambiar-password')), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
   }
