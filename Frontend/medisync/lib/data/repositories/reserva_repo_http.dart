@@ -15,6 +15,7 @@
 // `totalElementos`): la decodificación es propia de este repo (patrón F5).
 import '../../domain/models/catalogo_reserva.dart';
 import '../../domain/models/disponibilidad.dart';
+import '../../domain/models/filtro_historial.dart';
 import '../../domain/models/reserva.dart';
 import '../../domain/models/turno.dart'; // DiaSemana — enums del contrato
 import '../services/api_client.dart';
@@ -240,6 +241,50 @@ class ReservaRepoHttp implements ReservaRepo {
     return List.unmodifiable([
       for (final json in paginas) _reservaDetalleDe(json),
     ]);
+  }
+
+  @override
+  Future<List<Reserva>> historialReservasPaciente(
+    String pacienteId, {
+    FiltroHistorialReservas? filtros,
+  }) async {
+    // RF-10 con búsqueda: mismo GET /api/reservas, ahora CON los filtros del
+    // §5.1 en `queryExtra`. `pacienteId` NO viaja (RN-08: la sesión resuelve
+    // al paciente — el parámetro de la firma solo alimenta al mock). Cada
+    // página del drenaje REPITE todos los filtros: el backend pagina el
+    // resultado YA filtrado; `tamano`=100 y el guard de página vacía son los
+    // de [_todasLasPaginas] sin cambios. Sin catch: los `ApiError` (400
+    // «El orden debe ser ASC o DESC.», 401/403 de sesión, 5xx, conexión)
+    // propagan tal cual (RNF-09) — jamás se reempaquetan.
+    final paginas = await _todasLasPaginas(
+      '/api/reservas',
+      clavePagina: 'pagina',
+      claveTamano: 'tamano',
+      queryExtra: _queryDe(filtros),
+    );
+    return List.unmodifiable([
+      for (final json in paginas) _reservaDetalleDe(json),
+    ]);
+  }
+
+  /// Query de los filtros RF-10 (§5.1): `especialidadId` (del MÉDICO de la
+  /// reserva) solo cuando viene — si el id no existe el backend filtra y
+  /// responde vacío (no hay 400 dedicado); `desde`/`hasta` como parte-date
+  /// ISO `yyyy-MM-dd` (LocalDate INCLUSIVO sobre la FECHA de la reserva) y
+  /// `orden` SIEMPRE UPPERCASE ('ASC'/'DESC') cuando viene — el parámetro
+  /// OMITIDO deja el default del backend («recientes primero», DESC).
+  /// `pagina`/`tamano` NO van acá: los agrega [_todasLasPaginas] para el
+  /// drenaje. Solo alimenta al historial — [obtenerReservasPaciente]
+  /// sigue congelado SIN filtros.
+  static Map<String, String> _queryDe(FiltroHistorialReservas? filtros) {
+    if (filtros == null) return const {};
+    return {
+      if (filtros.especialidadId != null)
+        'especialidadId': '${filtros.especialidadId}',
+      if (filtros.desde != null) 'desde': _fechaTransporte(filtros.desde!),
+      if (filtros.hasta != null) 'hasta': _fechaTransporte(filtros.hasta!),
+      if (filtros.orden != null) 'orden': filtros.orden!.transporte,
+    };
   }
 
   /// `ReservaDetalleDTO` (RF-10) decodificado al shape `Reserva` (D-5).

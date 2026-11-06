@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 // Fase HTTP / repos y fábrica del shell del paciente (flujos web + móvil).
+import '../data/repositories/consultas_repo.dart';
+import '../data/repositories/crear_consultas_repo.dart';
 import '../data/repositories/crear_reserva_repo.dart';
 import '../data/repositories/datos_demo_paciente.dart';
 import '../data/repositories/reserva_repo.dart';
@@ -231,7 +233,7 @@ Widget vistaInicioPaciente({
         repositorio: repositorioReservas,
         pacienteId: pacienteId,
       )
-    : InicioPacienteView(novedades: novedades);
+    : InicioPacienteView(novedades: novedades); // TODO(RF-10 web): listado de historial de reservas del paciente — ver planes/plan-movil-5-rf10-historial-reservas-filtros.md §8
 
 /// §2.5 del plan móvil 1 (M3): guard del portal del paciente.
 ///
@@ -261,6 +263,11 @@ String? guardPortalPaciente({
 ShellRoute crearRutasPaciente(
   NovedadesViewModel novedades, {
   ReservaRepo? repositorioReservas,
+  // Seam de inyección de la UNICA instancia de consultas del shell (mismo
+  // patrón de [repositorioReservas]): el app real NO lo pasa (la fábrica
+  // de abajo compone); los tests de routing inyectan su repo explícito
+  // (el demo nunca es implícito — plan Móvil 7 §4.2/§6 M3).
+  ConsultasRepo? repositorioConsultas,
   // §2.5 (M3): sesión del app; si viene (app real móvil) activa el guard
   // del portal: sin sesión → login móvil, otro perfil → portal público.
   // `null` (tests/demo) → nunca redirige, modo demo como siempre. La WEB
@@ -278,10 +285,22 @@ ShellRoute crearRutasPaciente(
   // fábrica `crearReservaRepo` («HTTP por defecto, MEDISYNC_DEMO=true
   // mantiene el mock» — patrón web `reservar_orden_view.dart:67`, commit
   // 071a83b); `reservas` sigue siendo la ÚNICA instancia compartida
-  // portal+wizard. Los `?? ReservaRepoMock()` de los VMs/vistas quedan como
-  // fallback demo; los tests inyectan su repo por constructor.
+  // portal+wizard. Los `?? …()` de los VMs/vistas móviles también caen a la
+  // MISMA fábrica (única composición del `ReservaRepo` en todo el app: el
+  // mock solo se instancia con `MEDISYNC_DEMO=true` o en tests, que inyectan
+  // su repo por constructor).
   final ReservaRepo reservas =
       repositorioReservas ?? crearReservaRepo(sesion: sesion);
+  // ÚNICA instancia del repo de CONSULTAS (Historia Clínica) del shell
+  // (plan Móvil 7 §2.4/B1): la fábrica `crearConsultasRepo` con la MISMA
+  // semántica de reservas — HTTP por default, `MEDISYNC_DEMO=true` el
+  // mock demo — y la sesión alimenta al `TokenProviderSesion` del
+  // `ApiClient`. La tab «Historia» la recibe por builder (la vista jamás
+  // compone su fuente); comparto instancia aunque hoy solo consuma una
+  // pantalla, por simetría de la casa con `reservas`. El seam
+  // [repositorioConsultas] (tests) gana a la fábrica, como `reservas`.
+  final ConsultasRepo consultasHistoria = repositorioConsultas ??
+      crearConsultasRepo(sesion: sesion);
   // RN-08 (plan §4, tarea 9): el paciente de la sesión real alimenta los
   // VMs móviles; sin sesión (demo/tests) cae al `pacienteDemoId` de cada
   // VM. En modo HTTP el backend IGNORA `pacienteId` (el GET /api/reservas
@@ -348,10 +367,24 @@ ShellRoute crearRutasPaciente(
             // La Historia Clínica solo existe en móvil (plan móvil 3):
             // /paciente/historia-clinica monta la pantalla de la tab
             // "Historia"; en web no hay vista → sigue provisional.
-            SeccionPaciente.historiaClinica =>
-              esClienteMovil
-                  ? const HistoriaClinicaMovilView()
-                  : PaginaProvisional(titulo: seccion.texto),
+            // Plan Móvil 6 §2.4: el builder pasa la ÚNICA instancia del
+            // shell (`reservas`, L266) + el paciente de la sesión (RN-08) —
+            // la sección RF-10 hidrata con ese repo SIN crear otro. La web
+            // sigue `PaginaProvisional` (sin cambios).
+            // TODO(plan móvil 7 §8.1): historia clínica en WEB — cuando la
+            // cara web la pida, reusar la interface HTTP congelada acá
+            // (vista/VM de escritorio propios; deuda declarada).
+            SeccionPaciente.historiaClinica
+                when esClienteMovil =>
+              HistoriaClinicaMovilView(
+                // Consultas RF-12/13/35: la ÚNICA instancia del shell
+                // (consultasHistoria, plan Móvil 7 §2.4/B1 — la vista no
+                // compone nada; sin sesión el guard de `ApiClient` corta
+                // con `ErrorSesion` ANTES de la red, como en reservas).
+                repositorio: consultasHistoria,
+                repositorioReservas: reservas,
+                pacienteId: pacienteIdDelShell(),
+              ),
             SeccionPaciente.perfil => PerfilView(sesion: sesion),
             _ => PaginaProvisional(titulo: seccion.texto),
           },

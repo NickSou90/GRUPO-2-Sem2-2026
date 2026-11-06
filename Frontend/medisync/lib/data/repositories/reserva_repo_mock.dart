@@ -1,3 +1,4 @@
+import '../../domain/models/filtro_historial.dart';
 import '../../domain/models/turno.dart';
 import '../../domain/models/disponibilidad.dart';
 import '../../domain/models/reserva.dart';
@@ -374,23 +375,42 @@ class ReservaRepoMock implements ReservaRepo {
     // identidad textual del VM móvil, el id numérico del formato web y el
     // `usuarioId` de la sesión demo del login (alias CU 1.1); otro
     // paciente → vacío (la sesión real de RN-08 reemplaza el parámetro).
-    final esPacienteDemo =
-        pacienteId == _idPacienteDemoTexto ||
-        pacienteId == _idPacienteDemoSesion ||
-        pacienteNumerico(pacienteId, _datos.idPaciente);
-    if (!esPacienteDemo) return List.unmodifiable(const <Reserva>[]);
+    if (!_esPacienteDemo(pacienteId)) {
+      return List.unmodifiable(const <Reserva>[]);
+    }
 
     // Historial COMPLETO (próximas y pasadas, RF-10), recientes primero
     // (orden default del backend con HTTP). La presentación separa
     // próximas/pasadas por fecha+estado.
+    return List.unmodifiable([
+      for (final entrada in _historialDemo()) entrada.reserva,
+    ]);
+  }
+
+  /// Identidad demo del paciente (móvil «pac-01» → id 1, alias de sesión
+  /// `demo-0000-0000` o el id numérico del formato web): la lectura
+  /// acepta todas las formas mientras `pacienteDemoId` alimenta los VMs
+  /// (invariante §2.1; RN-08). Común a las dos lecturas del historial.
+  bool _esPacienteDemo(String pacienteId) =>
+      pacienteId == _idPacienteDemoTexto ||
+      pacienteId == _idPacienteDemoSesion ||
+      pacienteNumerico(pacienteId, _datos.idPaciente);
+
+  /// Historial demo COMPLETO del paciente del seed (próximas y pasadas,
+  /// RF-10), recientes primero (orden default del backend con HTTP).
+  /// Construcción compartida por [obtenerReservasPaciente] e
+  /// [historialReservasPaciente] — MISMO historial invariante; solo
+  /// [historialReservasPaciente] aplica los filtros encima.
+  ///
+  /// Cada entrada lleva la fecha-HORA de la franja (`franja`): la lectura
+  /// viaja con la hora incrustada en `fecha` — la presentación móvil la
+  /// formatea («viernes 6 de noviembre, 10:30 h») y el `Reserva` web no
+  /// trae campo de hora (RFCdetalle la dará con HTTP; P4).
+  List<({Reserva reserva, DateTime franja})> _historialDemo() {
     final historial = <({Reserva reserva, DateTime franja})>[
       for (final r in _reservas)
         if (r.pacienteId == _datos.idPaciente)
           (
-            // Fecha-HORA de la franja (demo): la lectura viaja con la hora
-            // incrustada en `fecha` — la presentación móvil la formatea
-            // («viernes 6 de noviembre, 10:30 h») y el `Reserva` web no
-            // trae campo de hora (RFCdetalle la dará con HTTP; P4).
             franja: DateTime(r.fecha.year, r.fecha.month, r.fecha.day).add(
               Duration(
                 hours: _minutosDe(r.hora) ~/ 60,
@@ -414,10 +434,73 @@ class ReservaRepoMock implements ReservaRepo {
             ),
           ),
     ]..sort((a, b) => b.franja.compareTo(a.franja)); // recientes primero
+    return historial;
+  }
+
+  @override
+  Future<List<Reserva>> historialReservasPaciente(
+    String pacienteId, {
+    FiltroHistorialReservas? filtros,
+  }) async {
+    // RF-10 con búsqueda (§5.2), en modo demo: MISMO acceso por identidad
+    // que [obtenerReservasPaciente] y MISMO historial de base — los filtros
+    // se aplican EN MEMORIA y el resultado replica lo que el backend
+    // resolvería con la query §5.1 (plan §2.3: los tests lo fijan).
+    if (!_esPacienteDemo(pacienteId)) {
+      return List.unmodifiable(const <Reserva>[]);
+    }
+
+    // Filtrado (§5.2):
+    //  · especialidad: `especialidadId` del MÉDICO de la reserva (la del
+    //    turno demo); id inexistente ⇒ vacío, igual que el backend;
+    //  · rango `desde`/`hasta` INCLUSIVO por PARTE-DATE de la fecha de la
+    //    reserva — la hora de la franja NO filtra (§5.1);
+    //  · orden: asc/desc POR FECHA; sin `orden` ⇒ recientes primero
+    //    (default DESC del backend, igual que la lectura sin filtros).
+    final candidatas = _historialDemo();
+    final seleccionadas = <({int indice, Reserva reserva, DateTime franja})>[
+      for (final (indice, entrada) in candidatas.indexed)
+        if (_pasaFiltros(entrada.reserva, filtros))
+          (
+            indice: indice,
+            reserva: entrada.reserva,
+            franja: entrada.franja,
+          ),
+    ];
+
+    // Orden POR FECHA, estable: Dart NO garantiza estabilidad en
+    // `List.sort`, así que el empate se corta por el índice de llegada
+    // (el historial demo viene recientes-primero) — determinista.
+    final orden = filtros?.orden;
+    seleccionadas.sort((a, b) {
+      final porFecha = a.franja.compareTo(b.franja);
+      if (porFecha != 0) {
+        return orden == OrdenHistorial.ascendente ? porFecha : -porFecha;
+      }
+      return a.indice.compareTo(b.indice);
+    });
 
     return List.unmodifiable([
-      for (final entrada in historial) entrada.reserva,
+      for (final seleccionada in seleccionadas) seleccionada.reserva,
     ]);
+  }
+
+  /// Reglas de filtrado RF-10 (§5.2) sobre una entrada del historial demo:
+  /// especialidad del turno de la reserva (`especialidadId` del médico) y
+  /// rango INCLUSIVO por parte-date de la `fecha` (la hora de la franja NO
+  /// filtra). `filtros` null o vacío ⇒ pasa todo (historial completo).
+  bool _pasaFiltros(Reserva reserva, FiltroHistorialReservas? filtros) {
+    if (filtros == null) return true;
+    final especialidad = filtros.especialidadId;
+    if (especialidad != null && reserva.especialidadId != especialidad) {
+      return false;
+    }
+    final fecha = _soloFecha(reserva.fecha);
+    final desde = filtros.desde;
+    if (desde != null && fecha.isBefore(_soloFecha(desde))) return false;
+    final hasta = filtros.hasta;
+    if (hasta != null && fecha.isAfter(_soloFecha(hasta))) return false;
+    return true;
   }
 
   static bool pacienteNumerico(String pacienteId, int idPaciente) {

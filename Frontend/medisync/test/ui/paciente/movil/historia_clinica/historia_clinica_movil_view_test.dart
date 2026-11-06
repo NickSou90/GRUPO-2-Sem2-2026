@@ -2,9 +2,15 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:medisync/data/repositories/consultas_repo.dart';
+import 'package:medisync/data/repositories/crear_consultas_repo.dart';
 import 'package:medisync/data/repositories/consultas_repo_mock.dart';
 import 'package:medisync/data/repositories/datos_demo_consultas.dart';
+import 'package:medisync/data/repositories/reserva_repo.dart';
+import 'package:medisync/domain/models/catalogo_reserva.dart';
 import 'package:medisync/domain/models/consulta_clinica.dart';
+import 'package:medisync/domain/models/disponibilidad.dart';
+import 'package:medisync/domain/models/filtro_historial.dart';
+import 'package:medisync/domain/models/reserva.dart';
 import 'package:medisync/routing/app_router.dart';
 import 'package:medisync/routing/ruta_app.dart';
 import 'package:medisync/ui/compartidas/novedades/novedades_view_model.dart';
@@ -16,6 +22,51 @@ import 'package:medisync/ui/paciente/movil/historia_clinica/historia_clinica_mov
 import 'package:medisync/ui/paciente/movil/plataforma_cliente.dart';
 import 'package:medisync/ui/paciente/movil/shell_paciente_movil.dart';
 import 'package:medisync/routing/rutas_roles.dart';
+
+/// MIGRACIÓN M3 (plan Móvil 6 §4): la pantalla quedó con la sección RF-10
+/// abajo, así que cada mount INYECTA su `ReservaRepo` explícito (los
+/// widget tests jamás tocan la red — regla del `crearReservaRepo`). El
+/// fake devuelte historial vacío y contexto mínimo: la sección queda
+/// «listo» con su vacío propio y NO mete ruido de banner en los tests de
+/// consultas (expectativas originales INTACTAS).
+class _ReservasFalsas implements ReservaRepo {
+  const _ReservasFalsas();
+
+  @override
+  Future<List<Reserva>> historialReservasPaciente(
+    String pacienteId, {
+    FiltroHistorialReservas? filtros,
+  }) async =>
+      const <Reserva>[];
+
+  @override
+  Future<CatalogoReserva> cargarCatalogo() async =>
+      const CatalogoReserva(especialidades: [], consultorios: []);
+
+  @override
+  Future<List<TurnoReservable>> listarTurnosHabilitados() async =>
+      const <TurnoReservable>[];
+
+  @override
+  Future<List<DiaDisponible>> horariosDeTurno(TurnoReservable turno) =>
+      throw UnimplementedError('estos tests no tocan la agenda');
+
+  @override
+  Future<Reserva> confirmarReserva({
+    required int turnoId,
+    required DateTime fecha,
+    required String hora,
+  }) =>
+      throw UnimplementedError('estos tests no confirman reservas');
+
+  @override
+  Future<DatosPacienteReserva?> datosDelPaciente() =>
+      throw UnimplementedError('estos tests no piden datos del paciente');
+
+  @override
+  Future<List<Reserva>> obtenerReservasPaciente(String pacienteId) =>
+      throw UnimplementedError('estos tests usan historialReservasPaciente');
+}
 
 /// Repo falso con bandera propia para controlar qué entrega y disponer la
 /// alerta de "nueva consulta" una sola vez (como el mock lo hará con el
@@ -40,6 +91,10 @@ class _HistoriaFalsa implements ConsultasRepo {
     mensajePendiente = null; // una sola vez
     return mensaje;
   }
+
+  @override
+  Future<ConsultaClinica> detalleConsulta(String consultaId) =>
+      throw UnimplementedError('todos estos tests no hacen lookup de detalle');
 }
 
 /// Repo falso que puede romper a voluntad: fuerza el estado
@@ -73,6 +128,10 @@ class _HistoriaControlada implements ConsultasRepo {
     }
     return Future.value(null);
   }
+
+  @override
+  Future<ConsultaClinica> detalleConsulta(String consultaId) =>
+      throw UnimplementedError('todos estos tests no hacen lookup de detalle');
 }
 
 ConsultaClinica consulta(
@@ -92,10 +151,17 @@ ConsultaClinica consulta(
 );
 
 /// Scaffold igual al del shell (Material para los inkwells del tile).
+/// La sección RF-10 de abajo lleva SU repo inyectado (falsas vacías) para
+/// que la pantalla hidrate determinísticamente sin tocar la red.
 Widget vistaPrueba(ConsultasRepo repo) => MaterialApp(
   theme: AppTheme.claro,
   home: Scaffold(
-    body: SafeArea(child: HistoriaClinicaMovilView(repositorio: repo)),
+    body: SafeArea(
+      child: HistoriaClinicaMovilView(
+        repositorio: repo,
+        repositorioReservas: const _ReservasFalsas(),
+      ),
+    ),
   ),
 );
 
@@ -176,16 +242,26 @@ void main() {
   );
 
   testWidgets(
-    'I-1 · Camino de producción: cada remontaje crea su mock por defecto y '
-    'la alerta de sesión solo sale una vez',
+    'I-1 · Camino de producción (post-B1, igual mecánica que el plan 5/6): '
+    'la demo es EXPLÍCITA (fábrica demo) y la alerta de sesión solo sale '
+    'una vez',
     (tester) async {
-      // Sin repositorio: la vista crea UN ConsultasRepoMock nuevo por cada
-      // montaje (punto único de swap). La bandera estática de la clase hace
-      // que la segunda instancia ya no repone el mensaje.
+      // El demo NUNCA es implícito (B1): monto la vista como el ROUTER real
+      // la monta día de producción demo — inyectando EXPLÍCITAMENTE la
+      // fábrica en modo demo (`crearConsultasRepo(demo: true)`), el mismo
+      // cable que el shell pasa por `consultasHistoria`. Cada remontaje
+      // crea UNA instancia del mock; la bandera de SESIÓN (estática) hace
+      // que la segunda no repuna el mensaje.
       Widget appAviso() => MaterialApp(
         theme: AppTheme.claro,
         home: Scaffold(
-          body: SafeArea(child: const HistoriaClinicaMovilView()),
+          body: SafeArea(
+            child: HistoriaClinicaMovilView(
+              repositorio: crearConsultasRepo(demo: true),
+              // La sección RF-10 con SU repo inyectado (migración del plan 6).
+              repositorioReservas: const _ReservasFalsas(),
+            ),
+          ),
         ),
       );
 
@@ -196,7 +272,8 @@ void main() {
       expect(find.text(mensajeNotificacionDemo), findsOneWidget);
 
       // Desmonte completo (otra detección en su lugar) y remontaje: NUEVA
-      // instancia del mock, mismo estado de sesión.
+      // instancia del mock (nueva llamada a la fábrica), mismo estado de
+      // sesión — la bandera estática sigue consumida.
       await tester.pumpWidget(const MaterialApp(home: Scaffold()));
       await tester.pumpAndSettle();
       await tester.pumpWidget(appAviso());
@@ -204,6 +281,46 @@ void main() {
       expect(find.text('Nueva consulta registrada'), findsNothing);
       // El listado demo sigue completo.
       expect(find.text('3 consultas'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
+    'WIRE del swap (B1): montada SIN repositorio, la vista delega en el '
+    'default del VM — la fábrica HTTP con sesión vacía lanza ErrorSesion '
+    'ANTES de la red (banner, nunca red ni crasheo)',
+    (tester) async {
+      // Sin `repositorio`: la vista lo pasa TAL CUAL y el VM cae a
+      // `?? crearConsultasRepo()` (HTTP default). Con `SesionActual()`
+      // vacía, el guard del ApiClient lanza `ErrorSesion` SIN abrir
+      // socket → el banner es determinista y cero red (mecánica de la
+      // a/b del plan 6 para los caminos-default).
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.claro,
+          home: Scaffold(
+            body: SafeArea(
+              child: HistoriaClinicaMovilView(
+                repositorioReservas: const _ReservasFalsas(),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      // El fallo del listado es humanizado por el VM (banner F5 completo,
+      // texto de la casa) — la consulta o la red jamás se ven.
+      expect(
+        find.text(
+          'No pudimos cargar tus consultas. Revisá tu conexión e '
+          'intentá de nuevo.',
+        ),
+        findsOneWidget,
+      );
+      // El resto de la pantalla no se rompe (encabezado + vacío mockup).
+      expect(find.text('Consultas realizadas'), findsOneWidget);
+      expect(find.text('0 consultas'), findsOneWidget);
       expect(tester.takeException(), isNull);
     },
   );
@@ -242,7 +359,11 @@ void main() {
         MaterialApp(
           theme: AppTheme.claro,
           home: Scaffold(
-            body: HistoriaClinicaMovilView(repositorio: repo),
+            body: HistoriaClinicaMovilView(
+              repositorio: repo,
+              // Sección RF-10 con SU repo inyectado (migración M3).
+              repositorioReservas: const _ReservasFalsas(),
+            ),
           ),
         ),
       );
@@ -294,7 +415,11 @@ void main() {
         MaterialApp(
           theme: AppTheme.claro,
           home: Scaffold(
-            body: HistoriaClinicaMovilView(repositorio: repo),
+            body: HistoriaClinicaMovilView(
+              repositorio: repo,
+              // Sección RF-10 con SU repo inyectado (migración M3).
+              repositorioReservas: const _ReservasFalsas(),
+            ),
           ),
         ),
       );
@@ -360,6 +485,10 @@ void main() {
       final router = crearAppRouter(
         ubicacionInicial: RutaApp.pacienteHistoriaClinica.path,
         novedades: modelo,
+        // Seam de consultas (mismo patrón de repo de reservas del shell):
+        // el ancla usa la demo EXPLÍCITA (el swap post-B1 es fábrica HTTP
+        // — el demo nunca es implícito, plan Móvil 7 §4.2).
+        repositorioConsultas: ConsultasRepoMock(),
       );
       addTearDown(router.dispose);
       await tester.pumpWidget(

@@ -238,4 +238,70 @@ void main() {
       expect(mensaje, isNull);
     });
   });
+
+  group('ConsultasRepoMock · detalleConsulta (RF-13 on-demand, plan '
+      'Móvil 7 M1)', () {
+    test('Lookup sobre la demo: el seed cons-01 con SUS datos y con HORA '
+        '(traeHora true — como sus seeds, instantáneo)', () async {
+      final repo = ConsultasRepoMock(ahora: () => ahoraFija);
+
+      final detalle = await repo.detalleConsulta('cons-01');
+
+      expect(detalle.id, 'cons-01');
+      // La FECHA del seed demo remapeado (7 días atrás del reloj fijo),
+      // con la hora del seed (10:30) — modo demo intacto (§5.2).
+      expect(detalle.fecha, DateTime(2026, 10, 25, 10, 30));
+      expect(detalle.traeHora, isTrue); // TAL COMO SUS SEEDS (default true)
+      expect(detalle.medico, 'Dr. Orlando Fernández');
+      expect(detalle.motivo, isNotEmpty);
+      expect(detalle.tieneDetallesClinicos, isTrue);
+    });
+
+    test('Lookup en las SEMILLAS inyectadas (mismo criterio del listado), '
+        'independiente del filtro por paciente', () async {
+      final repo = ConsultasRepoMock(
+        ahora: () => ahoraFija,
+        semillas: [
+          consulta('cons-propia', fecha: DateTime(2026, 10, 20, 10)),
+          consulta('cons-ajena', pacienteId: 'otro'),
+        ],
+      );
+
+      // El detalle consulta por ID A SOLAS (el listado filtra por
+      // paciente; el detalle no — es la misma fuente, campo id).
+      final propia = await repo.detalleConsulta('cons-propia');
+      final ajena = await repo.detalleConsulta('cons-ajena');
+
+      expect(propia.id, 'cons-propia');
+      expect(propia.fecha, DateTime(2026, 10, 20, 10));
+      expect(ajena.id, 'cons-ajena');
+    });
+
+    test('Not found en la fuente → ArgumentError (decisión del M1: la demo '
+        'solo conoce sus seeds)', () async {
+      final repo = ConsultasRepoMock(ahora: () => ahoraFija);
+
+      expect(
+        () => repo.detalleConsulta('id-imposible'),
+        throwsArgumentError,
+      );
+    });
+
+    test('Instantáneo y determinista: consultas seguidas (N) sin estado '
+        '(la bandera de la alerta no lo toca y viceversa)', () async {
+      final repo = ConsultasRepoMock(ahora: () => ahoraFija);
+
+      final primero = await repo.detalleConsulta('cons-02');
+      final repetido = await repo.detalleConsulta('cons-02');
+
+      expect(repetido.id, primero.id);
+      expect(repetido.fecha, primero.fecha);
+      // Del otro lado: notificación y listado siguen operando igual.
+      expect(
+        await repo.marcarNotificacionLeida('pac-01'),
+        mensajeNotificacionDemo,
+      );
+      expect(await repo.obtenerConsultasPaciente('pac-01'), hasLength(3));
+    });
+  });
 }

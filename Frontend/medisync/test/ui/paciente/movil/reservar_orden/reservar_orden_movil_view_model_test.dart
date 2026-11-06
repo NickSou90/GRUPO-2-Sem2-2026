@@ -8,6 +8,7 @@ import 'package:medisync/data/repositories/reserva_repo_mock.dart';
 import 'package:medisync/data/services/api_error.dart';
 
 import 'package:medisync/domain/models/disponibilidad.dart';
+import 'package:medisync/domain/models/filtro_historial.dart';
 import 'package:medisync/domain/models/reserva.dart';
 import 'package:medisync/domain/models/turno.dart' show DiaSemana, EstadoTurno;
 import 'package:medisync/ui/paciente/movil/reservar_orden/reservar_orden_movil_view_model.dart';
@@ -105,6 +106,13 @@ class _RepoCreacion implements ReservaRepo {
   @override
   Future<List<Reserva>> obtenerReservasPaciente(String pacienteId) =>
       _interior.obtenerReservasPaciente(pacienteId);
+
+  @override
+  Future<List<Reserva>> historialReservasPaciente(
+    String pacienteId, {
+    FiltroHistorialReservas? filtros,
+  }) =>
+      _interior.historialReservasPaciente(pacienteId, filtros: filtros);
 }
 
 Reserva _reservaFija() => Reserva(

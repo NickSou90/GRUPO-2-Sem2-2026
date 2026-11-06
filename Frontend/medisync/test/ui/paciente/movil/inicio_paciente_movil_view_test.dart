@@ -10,6 +10,7 @@ import 'package:medisync/data/repositories/reserva_repo_mock.dart';
 import 'package:medisync/domain/models/anuncio.dart';
 import 'package:medisync/domain/models/catalogo_reserva.dart';
 import 'package:medisync/domain/models/disponibilidad.dart';
+import 'package:medisync/domain/models/filtro_historial.dart';
 import 'package:medisync/domain/models/reserva.dart';
 import 'package:medisync/routing/ruta_app.dart';
 import 'package:medisync/ui/compartidas/novedades/novedades_view_model.dart';
@@ -30,6 +31,15 @@ class _LectorFalso implements ReservaRepo {
 
   @override
   Future<List<Reserva>> obtenerReservasPaciente(String pacienteId) async {
+    final ordenadas = [...reservas]..sort((a, b) => a.fecha.compareTo(b.fecha));
+    return List.unmodifiable(ordenadas);
+  }
+
+  @override
+  Future<List<Reserva>> historialReservasPaciente(
+    String pacienteId, {
+    FiltroHistorialReservas? filtros,
+  }) async {
     final ordenadas = [...reservas]..sort((a, b) => a.fecha.compareTo(b.fecha));
     return List.unmodifiable(ordenadas);
   }
@@ -71,6 +81,13 @@ class _RepoLento implements ReservaRepo {
 
   @override
   Future<List<Reserva>> obtenerReservasPaciente(String pacienteId) =>
+      pendiente.future;
+
+  @override
+  Future<List<Reserva>> historialReservasPaciente(
+    String pacienteId, {
+    FiltroHistorialReservas? filtros,
+  }) =>
       pendiente.future;
 
   @override
@@ -248,7 +265,9 @@ void main() {
       ]),
     );
     addTearDown(modelo.dispose);
-    final router = _portalRouter(repo: null, novedades: modelo);
+    // Repo mock inyectado explícito: el fallback de la vista es la fábrica
+    // `crearReservaRepo` (HTTP en tests), así que el demo nunca es implícito.
+    final router = _portalRouter(repo: ReservaRepoMock(), novedades: modelo);
     addTearDown(router.dispose);
     await tester.pumpWidget(
       MaterialApp.router(theme: AppTheme.claro, routerConfig: router),
@@ -414,8 +433,10 @@ void main() {
       (tester) async {
         await tester.binding.setSurfaceSize(Size(ancho, 800));
         addTearDown(() => tester.binding.setSurfaceSize(null));
-        // repo null → se usa el ReservaRepoMock con los seeds demo.
-        final router = _portalRouter(repo: null);
+        // Repo mock inyectado explícito (seeds demo deterministas): el
+        // fallback de la vista es la fábrica `crearReservaRepo` (HTTP en
+        // tests), así que el demo nunca es implícito.
+        final router = _portalRouter(repo: ReservaRepoMock());
         addTearDown(router.dispose);
         await tester.pumpWidget(
           MaterialApp.router(theme: AppTheme.claro, routerConfig: router),

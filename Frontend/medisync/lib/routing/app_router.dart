@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import '../data/repositories/reserva_repo.dart';
+import '../data/repositories/consultas_repo.dart';
 import '../data/repositories/cuenta_repo.dart';
 import '../data/repositories/cuenta_repo_http.dart';
 import '../data/repositories/sesion_repo.dart';
@@ -72,6 +73,10 @@ GoRouter crearAppRouter({
   SesionRepo? repositorioSesion,
   CuentaRepo? repositorioCuenta,
   TurnoRepo? repositorioTurnos,
+  // Seam de consultas del shell del paciente (plan Móvil 7 wire): mismo
+  // patrón de [repositorioReservas] — el app real NO lo pasa; los tests
+  // de routing inyectan su repo explícito (demo nunca implícito).
+  ConsultasRepo? repositorioConsultas,
 }) {
   final modeloNovedades = novedades ?? NovedadesViewModel();
   final repoSesion =
@@ -132,6 +137,7 @@ GoRouter crearAppRouter({
       crearRutasPaciente(
         modeloNovedades,
         repositorioReservas: repositorioReservas,
+        repositorioConsultas: repositorioConsultas,
         sesion: sesion,
         repositorioSesion: repoSesion,
       ),

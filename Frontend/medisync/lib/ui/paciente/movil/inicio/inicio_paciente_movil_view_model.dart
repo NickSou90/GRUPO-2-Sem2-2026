@@ -1,8 +1,8 @@
 import 'package:flutter/foundation.dart';
 
+import '../../../../data/repositories/crear_reserva_repo.dart';
 import '../../../../data/repositories/datos_demo_paciente.dart';
 import '../../../../data/repositories/reserva_repo.dart';
-import '../../../../data/repositories/reserva_repo_mock.dart';
 import '../../../../data/services/api_error.dart';
 import '../../../../domain/models/anuncio.dart';
 import '../../../../domain/models/catalogo_reserva.dart';
@@ -15,9 +15,10 @@ import '../presentacion_reserva.dart';
 /// plan Móvil 4):
 ///
 /// - Reservas: lectura unificada `obtenerReservasPaciente` (RF-10) del
-///   `ReservaRepo` por constructor con mock como default — punto ÚNICO de
-///   swap a repo HTTP en la fase de conexión. El historial (próximas y
-///   pasadas) se SEGMENTA ACÁ por fecha+estado:
+///   `ReservaRepo` por constructor — sin inyección el fallback es la
+///   fábrica `crearReservaRepo()` (único punto de composición del repo:
+///   HTTP por defecto, `MEDISYNC_DEMO=true` el demo). El historial
+///   (próximas y pasadas) se SEGMENTA ACÁ por fecha+estado:
 ///   · próximas: fecha de hoy o posterior con estado RESERVADO («Confirmada»),
 ///     asc por fecha (el más cercano primero es la «próxima consulta»);
 ///   · pasadas: todo lo demás (fecha vencida u otro estado), desc por fecha.
@@ -40,7 +41,7 @@ class InicioPacienteMovilViewModel extends ChangeNotifier {
     ReservaRepo? repositorio,
     NovedadesViewModel? novedades,
     this.pacienteId = pacienteDemoId,
-  }) : _repositorio = repositorio ?? ReservaRepoMock(),
+   }) : _repositorio = repositorio ?? crearReservaRepo(),
        _modeloNovedades = novedades {
     _modeloNovedades?.addListener(_alCambiarNovedades);
   }
@@ -72,6 +73,18 @@ class InicioPacienteMovilViewModel extends ChangeNotifier {
 
   /// La consulta más próxima (nada si no hay reservas a futuro).
   VistaReserva? get proximaConsulta => _proximas.isEmpty ? null : _proximas.first;
+
+  /// Turnos de la agenda ya cargados por la carga del portal (LECTURA
+  /// pública para la hoja «Mis reservas» — RF-10, plan Móvil 5 §4.2): la
+  /// hoja resuelve nombres con ESTE contexto, SIN segunda carga del
+  /// catálogo/turnos (cero HTTP extra al abrir la hoja).
+  List<TurnoReservable> get turnos => List.unmodifiable(_turnos);
+
+  /// Catálogo ya cargado del MISMO repo (LECTURA pública para la hoja,
+  /// §4.2). null ⇒ sin contexto: el dropdown de especialidad se
+  /// deshabilita y los nombres caen a los fallbacks «`#<id>`» de
+  /// `VistaReserva` (regla 1 de AGENTS.md — nada hardcodeado).
+  CatalogoReserva? get catalogo => _catalogo;
 
   /// Vista de presentación con el contexto ya cargado (portal).
   VistaReserva vistaDe(Reserva reserva) => VistaReserva(
@@ -138,17 +151,25 @@ class InicioPacienteMovilViewModel extends ChangeNotifier {
 
   /// Separa próximas/pasadas por FECHA+ESTADO (RF-10/11) y las ordena
   /// (próximas asc; pasadas desc).
+  ///
+  /// El lado «pasadas» DELEGA en el helper público `pasadasDelHistorial`
+  /// (plan Móvil 6 §5.2 — su predicado, su comparación de fecha y su línea
+  /// de orden COMO LLEGA eran EXACTamente los de acá); este portal aplica
+  /// SU re-orden de presentación desc sobre ese resultado (misma lista
+  /// entrada ⇒ mismo resultado, cero cambio observable — §4.2, "mínimo").
+  ///
+  /// El lado «próximas» NO lo segmenta el helper (F4 solo segrega pasadas):
+  /// es el COMPLEMENTO EXACTO de la regla del helper (RESERVADO ∧ fecha ≥
+  /// hoy), con la MISMA comparación de fecha literal, ordenado asc aquí
+  /// (portal F4) y construido con este VM `vistaDe` (mismo contexto).
   void _segmentar(List<Reserva> historial) {
     final hoy = DateTime.now();
     final hoySolo = DateTime(hoy.year, hoy.month, hoy.day);
     final proximas = <Reserva>[];
-    final pasadas = <Reserva>[];
     for (final reserva in historial) {
       final vencida = reserva.fecha.isBefore(hoySolo);
       if (reserva.estado == EstadoReserva.RESERVADO && !vencida) {
         proximas.add(reserva);
-      } else {
-        pasadas.add(reserva);
       }
     }
     // El histórico del repo viene recientes PRIMERO (desc): reordeno cada
@@ -158,8 +179,11 @@ class InicioPacienteMovilViewModel extends ChangeNotifier {
         ..sort((a, b) => a.reserva.fecha.compareTo(b.reserva.fecha)),
     );
     _pasadas = List.unmodifiable(
-      pasadas.map(vistaDe).toList()
-        ..sort((a, b) => b.reserva.fecha.compareTo(a.reserva.fecha)),
+      pasadasDelHistorial(
+        historial: historial,
+        turnos: _turnos,
+        catalogo: _catalogo,
+      )..sort((a, b) => b.reserva.fecha.compareTo(a.reserva.fecha)),
     );
   }
 

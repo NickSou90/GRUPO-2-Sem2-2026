@@ -1,8 +1,8 @@
 import 'package:flutter/foundation.dart';
 
+import '../../../../data/repositories/crear_reserva_repo.dart';
 import '../../../../data/repositories/datos_demo_paciente.dart';
 import '../../../../data/repositories/reserva_repo.dart';
-import '../../../../data/repositories/reserva_repo_mock.dart';
 import '../../../../data/services/api_error.dart';
 import '../../../../domain/models/catalogo_reserva.dart';
 import '../../../../domain/models/disponibilidad.dart';
@@ -20,9 +20,10 @@ import '../../reservar_orden/reservar_orden_view_model.dart';
 /// confirmar: horariosDeTurno(corridos de nuevo) → confirmarReserva({turnoId, fecha, hora})
 /// ```
 ///
-/// - La agenda sale del `ReservaRepo` por constructor con mock como default
-///   (punto único de swap §5: `ReservaRepoMock()` → `ReservaRepoHttp(...)`
-///   en la fase de conexión); los errores del contrato llegan ya tipados
+/// - La agenda sale del `ReservaRepo` por constructor — sin inyección el
+///   fallback es la fábrica `crearReservaRepo()` (único punto de
+///   composición del repo: HTTP por defecto, `MEDISYNC_DEMO=true` el
+///   demo); los errores del contrato llegan ya tipados
 ///   (`ApiError`) con el `mensajeDeBackend` para el banner (RNF-09).
 ///   La ocupación de la agenda es VIVA por diseño: el mock compartido
 ///   recalcula `horariosDeTurno` sobre su estado actual — lo reservado (o
@@ -46,7 +47,7 @@ class ReservarOrdenMovilViewModel extends ChangeNotifier {
   ReservarOrdenMovilViewModel({
     ReservaRepo? repositorio,
     this.pacienteId = pacienteDemoId,
-  }) : _repositorio = repositorio ?? ReservaRepoMock();
+  }) : _repositorio = repositorio ?? crearReservaRepo();
 
   final ReservaRepo _repositorio;
 

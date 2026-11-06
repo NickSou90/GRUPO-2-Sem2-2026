@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../../data/repositories/crear_reserva_repo.dart';
 import '../../../../data/repositories/datos_demo_paciente.dart';
 import '../../../../data/repositories/reserva_repo.dart';
-import '../../../../data/repositories/reserva_repo_mock.dart';
 import '../../../../domain/models/anuncio.dart';
 import '../../../../routing/ruta_app.dart';
 import '../../../compartidas/novedades/novedades_view_model.dart';
@@ -48,9 +48,11 @@ Widget estadoVacioConsultas() => Container(
 /// saludo) vive en el shell (`ShellPacienteMovil`), como en el mockup.
 ///
 /// Datos: repositorio por constructor — el shell SIEMPRE inyecta el repo
-/// compartido (`crearReservaRepo`, fase de conexión §2.1); el mock queda
-/// como fallback demo/tests. [pacienteId] (RN-08) es el usuario de la
-/// sesión real que el shell pasa por constructor; null → identidad demo.
+/// compartido (`crearReservaRepo`, fase de conexión §2.1); sin inyección
+/// el fallback es la MISMA fábrica (`crearReservaRepo()`: HTTP por
+/// defecto, `MEDISYNC_DEMO=true` el demo). [pacienteId] (RN-08) es el
+/// usuario de la sesión real que el shell pasa por constructor; null →
+/// identidad demo.
 class InicioPacienteMovilView extends StatefulWidget {
   const InicioPacienteMovilView({
     super.key,
@@ -59,7 +61,8 @@ class InicioPacienteMovilView extends StatefulWidget {
     this.pacienteId,
   });
 
-  /// Fuente de reservas del paciente; null → mock demo (fallback).
+  /// Fuente de reservas del paciente; null → fábrica `crearReservaRepo()`
+  /// (fallback, igual que el shell).
   final ReservaRepo? repositorio;
 
   /// Modelo compartido de novedades; null → solo semillas demo.
@@ -73,16 +76,25 @@ class InicioPacienteMovilView extends StatefulWidget {
       _InicioPacienteMovilViewState();
 }
 
+/// Estado de la vista: `late final ReservaRepo _repositorio` y el VM del
+/// portal. La hoja «Mis reservas» (RF-10, plan Móvil 5 §4.2) y el VM
+/// REUSAN la MISMA instancia de `ReservaRepo`: la del shell en modo real
+/// o el fallback de la fábrica (`crearReservaRepo`, F7). Nunca hay una
+/// segunda instancia (una sola fuente de verdad para el repo compartido).
 class _InicioPacienteMovilViewState extends State<InicioPacienteMovilView> {
+  /// ÚNICA instancia del repo (plan Móvil 5 §4.2): `widget.repositorio` del
+  /// shell; la fábrica como fallback en tests/uso aislado. La usan el VM del
+  /// portal (cargando) y el call site de la hoja «Mis reservas».
+  late final ReservaRepo _repositorio =
+      widget.repositorio ?? crearReservaRepo();
+
   late final InicioPacienteMovilViewModel _modelo;
 
   @override
   void initState() {
     super.initState();
     _modelo = InicioPacienteMovilViewModel(
-      // El shell inyecta el repo compartido (fase de conexión §2.1); el
-      // fallback demo queda para tests/uso aislado de la vista.
-      repositorio: widget.repositorio ?? ReservaRepoMock(),
+      repositorio: _repositorio,
       novedades: widget.novedades,
       pacienteId: widget.pacienteId ?? pacienteDemoId,
     );
@@ -199,10 +211,19 @@ class _InicioPacienteMovilViewState extends State<InicioPacienteMovilView> {
             TarjetaAccionMovil(
               titulo: 'Mis reservas',
               icono: Icons.watch_later,
+              // RF-10 (plan Móvil 5 §4.2): la hoja recibe el MISMO repo
+              // compartido del portal + `pacienteId` (RN-08) + el contexto
+              // de nombres ya cargado (`turnos`/`catalogo` del VM) — así
+              // abrir la hoja sigue siendo GRATUITO (cero HTTP extra) y el
+              // dropdown de la solapa «Pasadas» busca el catálogo vivo.
               onTap: () => mostrarHojaReservas(
                 context,
                 reservas: _modelo.reservasProximas,
                 reservasPasadas: _modelo.reservasPasadas,
+                repositorio: _repositorio,
+                pacienteId: _modelo.pacienteId,
+                contextoTurnos: _modelo.turnos,
+                contextoCatalogo: _modelo.catalogo,
               ),
             ),
             const SizedBox(height: AppTheme.espacioAcceso),

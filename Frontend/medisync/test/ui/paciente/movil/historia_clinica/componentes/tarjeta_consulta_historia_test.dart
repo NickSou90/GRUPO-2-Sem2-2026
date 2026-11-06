@@ -27,6 +27,67 @@ ConsultaClinica consultaParcial() => ConsultaClinica(
   diagnostico: 'Fatiga visual digital.',
 );
 
+
+
+/// Consulta HTTP del LISTADO (RF-12): fecha LocalDate (traeHora false),
+/// campos clínicos vacíos (el swap no inventa).
+ConsultaClinica consultaHttpBase() => ConsultaClinica(
+  id: '77',
+  pacienteId: '',
+  medico: 'Dra. Elena Vignolo',
+  especialidad: 'Cardiología',
+  fecha: DateTime(2026, 10, 29),
+  traeHora: false,
+);
+
+/// Detalle HTTP enriquecido (RF-13): los 4 campos con texto.
+ConsultaClinica consultaHttpEnriquecida() => ConsultaClinica(
+  id: '77',
+  pacienteId: '',
+  medico: 'Dra. Elena Vignolo',
+  especialidad: 'Cardiología',
+  fecha: DateTime(2026, 10, 29),
+  motivo: 'Control de decisión.',
+  diagnostico: 'Hipertensión leve.',
+  tratamiento: 'Cambio de pautas.',
+  instrucciones: 'Control en 30 días.',
+  traeHora: false,
+);
+
+/// Detalle HTTP TODO vacío de campos: el tile muestra el vacío mini (§5.4).
+ConsultaClinica consultaHttpVacia() => ConsultaClinica(
+  id: '78',
+  pacienteId: '',
+  medico: 'Médico',
+  especialidad: 'Consulta Médica',
+  fecha: DateTime(2026, 10, 29),
+  traeHora: false,
+);
+
+/// Monto la tarjeta con los ESTADOS del detalle lazy (defaults vacíos:
+/// sin estados = modo demo instantáneo, la forma que la vista llama).
+Widget tarjetaLazy({
+  required ConsultaClinica consulta,
+  bool cargandoDetalle = false,
+  String? errorDetalle,
+  VoidCallback? onExpandir,
+  VoidCallback? onReintentarDetalle,
+}) =>
+    MaterialApp(
+      theme: AppTheme.claro,
+      home: Scaffold(
+        body: SingleChildScrollView(
+          child: TarjetaConsultaHistoria(
+            consulta: consulta,
+            onExpandir: onExpandir,
+            cargandoDetalle: cargandoDetalle,
+            errorDetalle: errorDetalle,
+            onReintentarDetalle: onReintentarDetalle,
+          ),
+        ),
+      ),
+    );
+
 void main() {
   Widget tarjeteDe(ConsultaClinica consulta) => MaterialApp(
     theme: AppTheme.claro,
@@ -195,5 +256,165 @@ void main() {
     );
     expect((contenedor.decoration as BoxDecoration).color, AppTheme.fondoInsigniaExito);
     expect(tester.takeException(), isNull);
+  });
+
+  // — PLAN MÓVIL 7 · M3 (§5.2/§5.4): traeHora + detalle lazy HTTP —
+  group('traeHora: «Fecha y Hora» (demo) vs «Fecha» sin hora (HTTP, §5.2)',
+      () {
+    testWidgets(
+      'traeHora false → etiqueta «Fecha» y fecha larga SIN «, 10:30 h» '
+      '(la sentinel 00:00 NUNCA se muestra)',
+      (tester) async {
+        await tester.pumpWidget(tarjeteDe(consultaHttpBase()));
+
+        expect(find.text('Fecha'), findsOneWidget);
+        expect(find.text('Fecha y Hora'), findsNothing);
+        expect(find.text('jueves 29 de octubre'), findsOneWidget);
+        expect(find.text('jueves 29 de octubre, 10:30 h'), findsNothing);
+        expect(find.text('jueves 29 de octubre, 00:00 h'), findsNothing);
+        expect(tester.takeException(), isNull);
+      },
+    );
+  });
+
+  group('detalle lazy HTTP (§5.4): chevron, spinner, mini-banner y vacío',
+      () {
+    testWidgets(
+      'HTTP base SIN campos: el chevron AÚN se muestra (regla congelada '
+      '`traeHora false` — expandir es la única forma de saberlo)',
+      (tester) async {
+        await tester.pumpWidget(tarjeteDe(consultaHttpBase()));
+
+        expect(find.text('Ver detalles clínicos'), findsOneWidget);
+        expect(tester.takeException(), isNull);
+      },
+    );
+
+    testWidgets(
+      'expandir con el detalle EN VUELO: callback al VM + indicador chico '
+      'en el tile (sin campos fantasma debajo)',
+      (tester) async {
+        var expansiones = 0;
+        await tester.pumpWidget(
+          tarjetaLazy(
+            consulta: consultaHttpBase(),
+            cargandoDetalle: true,
+            onExpandir: () => expansiones++,
+          ),
+        );
+
+        await tester.tap(find.text('Ver detalles clínicos'));
+        await tester
+            .pump(const Duration(milliseconds: 300)); // spinner en vuelo
+
+        expect(expansiones, 1, reason: 'onExpandir dispara al VM');
+        // Indicador chico DENTRO del tile.
+        expect(find.byType(LinearProgressIndicator), findsOneWidget);
+        // Sin ítems ni banner mientras carga (solo el indicador).
+        expect(find.text('MOTIVO DE LA CONSULTA'), findsNothing);
+        expect(find.byIcon(Icons.error_outline), findsNothing);
+        expect(tester.takeException(), isNull);
+      },
+    );
+
+    testWidgets(
+      'detalle FALLADO (errorDetalle): mini-banner peligro + «Reintentar» '
+      'dispara el callback del tile (aislado por tarjeta)',
+      (tester) async {
+        var reintentos = 0;
+        await tester.pumpWidget(
+          tarjetaLazy(
+            consulta: consultaHttpBase(),
+            errorDetalle: 'La consulta no existe o no es de tu titularidad.',
+            onReintentarDetalle: () {
+              reintentos += 1;
+            },
+          ),
+        );
+
+        await tester.tap(find.text('Ver detalles clínicos'));
+        await tester.pumpAndSettle();
+
+        expect(
+          find.text('La consulta no existe o no es de tu titularidad.'),
+          findsOneWidget,
+        );
+        expect(find.byIcon(Icons.error_outline), findsOneWidget);
+        expect(find.text('Reintentar'), findsOneWidget);
+        expect(find.text('MOTIVO DE LA CONSULTA'), findsNothing);
+
+        await tester.tap(find.text('Reintentar'));
+        await tester.pumpAndSettle();
+        expect(reintentos, 1);
+        expect(tester.takeException(), isNull);
+      },
+    );
+
+    testWidgets(
+      'detallado enriquecido (campos completos): al expandir muestra los '
+      'ítems del RF-13 (mismos labels del demo)',
+      (tester) async {
+        await tester.pumpWidget(tarjeteDe(consultaHttpEnriquecida()));
+
+        await tester.tap(find.text('Ver detalles clínicos'));
+        await tester.pumpAndSettle();
+
+        expect(find.text('MOTIVO DE LA CONSULTA'), findsOneWidget);
+        expect(find.text('DIAGNÓSTICO'), findsOneWidget);
+        expect(find.text('TRATAMIENTO INDICADO'), findsOneWidget);
+        expect(find.text('INSTRUCCIONES DE SEGUIMIENTO'), findsOneWidget);
+        expect(tester.takeException(), isNull);
+      },
+    );
+
+    testWidgets(
+      'enriquecida SIN campos (detalle vacío del backend): expandir muestra '
+      'la caja mini «Sin detalles clínicos registrados.»',
+      (tester) async {
+        await tester.pumpWidget(tarjeteDe(consultaHttpVacia()));
+
+        await tester.tap(find.text('Ver detalles clínicos'));
+        await tester.pumpAndSettle();
+
+        expect(
+          find.text('Sin detalles clínicos registrados.'),
+          findsOneWidget,
+        );
+        expect(find.text('MOTIVO DE LA CONSULTA'), findsNothing);
+        expect(tester.takeException(), isNull);
+      },
+    );
+
+    testWidgets(
+      'la tarjeta HTTP no se desborda a 320px ni con el spinner ni con el '
+      'mini-banner del tile',
+      (tester) async {
+        await tester.binding.setSurfaceSize(const Size(320, 800));
+        addTearDown(() => tester.binding.setSurfaceSize(null));
+
+        await tester.pumpWidget(
+          tarjetaLazy(
+            consulta: consultaHttpBase(),
+            cargandoDetalle: true,
+          ),
+        );
+        await tester.tap(find.text('Ver detalles clínicos'));
+        await tester.pump(const Duration(milliseconds: 300));
+        expect(tester.takeException(), isNull);
+
+        // Mismo tile con el error: también cabe.
+        await tester.pumpWidget(
+          tarjetaLazy(
+            consulta: consultaHttpBase(),
+            errorDetalle: 'Sesión expirada. Ingresá de nuevo.',
+            onReintentarDetalle: () {},
+          ),
+        );
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Ver detalles clínicos'));
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull);
+      },
+    );
   });
 }

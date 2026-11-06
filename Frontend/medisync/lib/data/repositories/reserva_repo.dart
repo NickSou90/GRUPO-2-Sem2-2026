@@ -14,6 +14,7 @@
 // necesita (ningún `obtener/listar` de reservas existía en la web).
 import '../../domain/models/catalogo_reserva.dart';
 import '../../domain/models/disponibilidad.dart';
+import '../../domain/models/filtro_historial.dart';
 import '../../domain/models/reserva.dart';
 
 abstract interface class ReservaRepo {
@@ -58,4 +59,13 @@ abstract interface class ReservaRepo {
   /// MS-74921/MS-74922 + pasadas demo) y lo confirmado en vivo; la
   /// presentación separa próximas/pasadas por fecha+estado.
   Future<List<Reserva>> obtenerReservasPaciente(String pacienteId);
+
+  /// RF-10 con búsqueda: GET /api/reservas con los filtros del §5.1. Devuelve
+  /// el historial COMPLETO (próximas y pasadas) ya filtrado y ordenado POR EL
+  /// SERVIDOR/mock — la segmentación por fecha+estado sigue siendo de
+  /// presentación (regla M1.4 del plan móvil 4). Jamás silencia `ApiError`.
+  Future<List<Reserva>> historialReservasPaciente(
+    String pacienteId, {
+    FiltroHistorialReservas? filtros,
+  });
 }

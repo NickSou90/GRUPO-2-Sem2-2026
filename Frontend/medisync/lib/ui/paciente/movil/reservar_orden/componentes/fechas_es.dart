@@ -36,6 +36,12 @@ String nombreDiaSemana(DateTime fecha) => nombresDiasSemana[fecha.weekday - 1];
 String fechaLargaSinAnio(DateTime fecha) =>
     '${fecha.day} de ${_nombresMeses[fecha.month - 1]}';
 
+/// «5 de noviembre» (fecha corta sin año, con el nombre usado por el plan
+/// Móvil 5 §6 M3 para el texto de la selección del rango de fechas de la
+/// barra «Pasadas»). Delega en [fechaLargaSinAnio] — única definición — y
+/// produce la MISMA forma que `TarjetaConsulta.formatearDiaMes` (mes largo).
+String formatearDiaMes(DateTime fecha) => fechaLargaSinAnio(fecha);
+
 /// «5 de noviembre de 2026» (formato `es-UY` de `formatearFechaTurno`).
 String fechaLarga(DateTime fecha) =>
     '${fechaLargaSinAnio(fecha)} de ${fecha.year}';
