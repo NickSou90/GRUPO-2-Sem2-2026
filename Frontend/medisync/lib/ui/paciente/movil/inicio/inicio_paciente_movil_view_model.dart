@@ -14,10 +14,10 @@ import '../presentacion_reserva.dart';
 /// Estado del portal móvil del paciente (plan móvil 0 §5.4/§5.6, M1.4 del
 /// plan Móvil 4):
 ///
-/// - Reservas: lectura unificada `obtenerReservasPaciente` (RF-10) del
-///   `ReservaRepo` por constructor — sin inyección el fallback es la
-///   fábrica `crearReservaRepo()` (único punto de composición del repo:
-///   HTTP por defecto, `MEDISYNC_DEMO=true` el demo). El historial
+  /// - Reservas: lectura unificada `obtenerReservasPaciente` (RF-10) del
+  ///   `ReservaRepo` por constructor — sin inyección el fallback es la
+  ///   fábrica `crearReservaRepo()` (único punto de composición del repo:
+  ///   HTTP decorado con el cache del catálogo — plan-movil-7). El historial
 ///   (próximas y pasadas) se SEGMENTA ACÁ por fecha+estado:
 ///   · próximas: fecha de hoy o posterior con estado RESERVADO («Confirmada»),
 ///     asc por fecha (el más cercano primero es la «próxima consulta»);
@@ -41,13 +41,23 @@ class InicioPacienteMovilViewModel extends ChangeNotifier {
     ReservaRepo? repositorio,
     NovedadesViewModel? novedades,
     this.pacienteId = pacienteDemoId,
-   }) : _repositorio = repositorio ?? crearReservaRepo(),
-       _modeloNovedades = novedades {
+    DateTime Function()? ahora,
+  }) : _repositorio = repositorio ?? crearReservaRepo(),
+       _modeloNovedades = novedades,
+       _ahora = ahora ?? DateTime.now {
     _modeloNovedades?.addListener(_alCambiarNovedades);
   }
 
   final ReservaRepo _repositorio;
   final NovedadesViewModel? _modeloNovedades;
+
+  /// Reloj de la segmentación próximas/pasadas. Inyectable para que tests
+  /// y demos sean deterministas (el mock ya fija su reloj: si la segmentación
+  /// usara `DateTime.now()` real, una fecha fija del demo deja de ser
+  /// «próxima» cuando el día real la alcanza — bug visto en el e2e del
+  /// portal el 6/11/2026). Mismo patrón de reloj inyectable de
+  /// `ReservaRepoHttp`).
+  final DateTime Function() _ahora;
 
   /// Paciente de la lectura (RN-08): `usuarioId` de la sesión real cuando
   /// el shell lo pasa; default demo (`pacienteDemoId`) sin sesión. En HTTP
@@ -163,7 +173,7 @@ class InicioPacienteMovilViewModel extends ChangeNotifier {
   /// hoy), con la MISMA comparación de fecha literal, ordenado asc aquí
   /// (portal F4) y construido con este VM `vistaDe` (mismo contexto).
   void _segmentar(List<Reserva> historial) {
-    final hoy = DateTime.now();
+    final hoy = _ahora();
     final hoySolo = DateTime(hoy.year, hoy.month, hoy.day);
     final proximas = <Reserva>[];
     for (final reserva in historial) {

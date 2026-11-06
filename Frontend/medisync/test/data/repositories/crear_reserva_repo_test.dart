@@ -1,29 +1,39 @@
-// Tests de la fábrica HTTP `crearReservaRepo` (CU 2.2).
-// Construcción de `ReservaRepoHttp`: solo compone `ApiClient` (sin llamadas
-// al construir — la red queda en el primer uso).
+// Tests de la fábrica única `crearReservaRepo` (CU 2.2 — plan §4.3, swap del
+// plan §2 a `TokenProviderSesion` completo con CU 1.1). No hay modo demo en
+// la aplicación (retiro del merge de la fase de conexión — commit b1c292f
+// «Fix uso real»): la fábrica crea SIEMPRE la vía HTTP.
+// Construcción de la rama HTTP: desde plan-movil-7 (D1) devuelve el
+// DECORATOR `ReservaRepoConCacheCatalogo` que envuelve al `ReservaRepoHttp` —
+// ambos son LAZY al construir (solo componen ApiClient/AlmacenLocal, sin
+// tocar storage ni red: la red y el sobre quedan en el primer uso).
 //
 // ⚠ El TIPO interno del `TokenProvider` NO es observable: tanto `_api` en
 // `ReservaRepoHttp` como `tokenProvider` en `ApiClient` quedan tras campos
 // privados (y la fábrica no expone nada más). El caso de sesión se aserta
 // por COMPORTAMIENTO observable: con sesión vacía, la primera llamada lanza
 // `ErrorSesion` — `TokenProviderSesion.obtenerToken()` devuelve null y el
-// guard de `ApiClient` corta ANTES de tocar la red (cero tokens falsos).
+// guard de `ApiClient` corta ANTES de tocar la red (cero tokens falsos). El
+// decorator delega `confirmarReserva` 1:1 y ese camino NO toca el
+// `AlmacenLocal` (RNF-09 intacto), así que esos tests siguen valiendo igual
+// con el decorator por delante.
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:medisync/data/repositories/crear_reserva_repo.dart';
-import 'package:medisync/data/repositories/reserva_repo_http.dart';
+import 'package:medisync/data/repositories/reserva_repo_cache.dart';
 import 'package:medisync/data/services/api_error.dart';
 import 'package:medisync/data/services/sesion_actual.dart';
 
 void main() {
-  group('crearReservaRepo · backend real', () {
-    test('crea siempre ReservaRepoHttp', () {
-      expect(crearReservaRepo(), isA<ReservaRepoHttp>());
+  group('crearReservaRepo · el punto de swap (§4.3 / §2)', () {
+    test('crea la vía HTTP DECORADA con el cache del catálogo '
+        '(ReservaRepoConCacheCatalogo envolviendo el ReservaRepoHttp — '
+        'plan-movil-7 D1)', () {
+      expect(crearReservaRepo(), isA<ReservaRepoConCacheCatalogo>());
     });
 
-    test('sin sesion (null) → HTTP que lanza ErrorSesion al primer uso '
-        '(TokenProvider sin token: guard ANTES de la red, nada de tokens '
-        'falsos)', () async {
+    test('sin sesion (null) → HTTP decorado que lanza ErrorSesion al primer '
+        'uso (TokenProvider sin token: guard ANTES de la red, nada de '
+        'tokens falsos)', () async {
       final repo = crearReservaRepo(sesion: null);
 
       // `confirmarReserva` necesita token → el guard de `ApiClient` lanza
@@ -57,9 +67,13 @@ void main() {
       },
     );
 
-    test('con sesion → HTTP también (la sesión viaja dentro del ApiClient; '
-        'el tipo del TokenProvider no es observable desde afuera)', () {
-      expect(crearReservaRepo(sesion: SesionActual()), isA<ReservaRepoHttp>());
+    test('con sesion → HTTP decorado también (la sesión viaja dentro del '
+        'ApiClient; el tipo del TokenProvider no es observable desde '
+        'afuera)', () {
+      expect(
+        crearReservaRepo(sesion: SesionActual()),
+        isA<ReservaRepoConCacheCatalogo>(),
+      );
     });
   });
 

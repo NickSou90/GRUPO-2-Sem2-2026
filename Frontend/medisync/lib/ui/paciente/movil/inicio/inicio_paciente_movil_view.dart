@@ -59,6 +59,7 @@ class InicioPacienteMovilView extends StatefulWidget {
     this.repositorio,
     this.novedades,
     this.pacienteId,
+    this.ahora,
   });
 
   /// Fuente de reservas del paciente; null → fábrica `crearReservaRepo()`
@@ -70,6 +71,10 @@ class InicioPacienteMovilView extends StatefulWidget {
 
   /// Paciente en sesión (RN-08); null → identidad demo (`pacienteDemoId`).
   final String? pacienteId;
+
+  /// Reloj de la segmentación próximas/pasadas; null → `DateTime.now()`.
+  /// Inyección para tests deterministas (mismo reloj fijo que el mock).
+  final DateTime Function()? ahora;
 
   @override
   State<InicioPacienteMovilView> createState() =>
@@ -97,6 +102,7 @@ class _InicioPacienteMovilViewState extends State<InicioPacienteMovilView> {
       repositorio: _repositorio,
       novedades: widget.novedades,
       pacienteId: widget.pacienteId ?? pacienteDemoId,
+      ahora: widget.ahora,
     );
     _modelo.addListener(_refrescar);
     _modelo.cargar();
