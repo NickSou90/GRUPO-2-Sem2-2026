@@ -13,18 +13,29 @@
 // ('jwt-de-prueba')` se permutó por `TokenProviderSesion` SOLO dentro de esta
 // fábrica (punto único §2/§4.3) — pantallas y VM siguen inyectando/conociendo
 // `ReservaRepo` y `ApiError` nada más. Cero hardcodeos de tokens.
+//
+// CACHÉ del plan-movil-7 (D1): la rama HTTP queda DECORADA con
+// `ReservaRepoConCacheCatalogo` — la fábrica es el punto único de wiring, así
+// que ninguna pantalla/VM cambió (el catálogo de reserva se cachea; los
+// turnos/ocupación siguen sin cachear: dato vivo, tabla §1.3 del plan). La
+// rama demo NO se toca (D9 y tabla §1.3): el mock es instantáneo, envolverlo
+// solo agrega ruido.
 // ⚠ NO toques otros repos: `orden_emision_repo`, `especialidad_repo`,
 // `csv_import_repo` mantienen sus propios stubs; sus swaps van en SUS PRs.
 import '../services/api_client.dart';
 import '../services/sesion_actual.dart';
+import 'almacen_local.dart';
 import 'reserva_repo.dart';
+import 'reserva_repo_cache.dart';
 import 'reserva_repo_http.dart';
 import 'reserva_repo_mock.dart';
 
 /// Devuelve la fuente de datos del CU 2.2 según el modo de ejecución:
 ///
-/// * default (sin defines): [ReservaRepoHttp] contra el backend real.
-/// * `--dart-define=MEDISYNC_DEMO=true`: [ReservaRepoMock] (demo sin backend).
+/// * default (sin defines): [ReservaRepoConCacheCatalogo] que envuelve al
+///   [ReservaRepoHttp] contra el backend real (plan-movil-7 D1).
+/// * `--dart-define=MEDISYNC_DEMO=true`: [ReservaRepoMock] (demo sin backend,
+///   SIN envolver — D9).
 /// * `demo: true/false` por parámetro fuerza el modo (para tests y QA
 ///   manual). La llamada sin argumento queda ligada al define de compilación.
 ///
@@ -42,8 +53,14 @@ import 'reserva_repo_mock.dart';
 ReservaRepo crearReservaRepo({
   SesionActual? sesion,
   bool demo = const bool.fromEnvironment('MEDISYNC_DEMO'),
-}) => demo
-    ? ReservaRepoMock()
-    : ReservaRepoHttp(
-        ApiClient(tokenProvider: TokenProviderSesion(sesion ?? SesionActual())),
-      );
+}) =>
+    demo
+        ? ReservaRepoMock()
+        : ReservaRepoConCacheCatalogo(
+            origen: ReservaRepoHttp(
+              ApiClient(
+                tokenProvider: TokenProviderSesion(sesion ?? SesionActual()),
+              ),
+            ),
+            almacen: AlmacenLocalSharedPreferences(),
+          );

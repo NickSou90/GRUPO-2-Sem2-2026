@@ -72,9 +72,12 @@ class ReservaRepoHttp implements ReservaRepo {
   @override
   Future<List<TurnoReservable>> listarTurnosHabilitados() async {
     // 7.2 — método AUTOCONTENIDO: consulta los consultorios por su cuenta
-    // (sin encadenarse a cargarCatalogo, sin cache entre métodos). Cada
-    // llamada es independiente; si el costo molesta, la propuesta de cache
-    // va a P4 — no se optimiza por cuenta propia (plan §3).
+    // (sin encadenarse a cargarCatalogo, sin cache entre métodos). Los
+    // métodos de este repo siguen sin compartir estado; el costo FIJO del
+    // catálogo (especialidades+consultorios) lo absorbe ahora el decorator
+    // `ReservaRepoConCacheCatalogo` que la fábrica `crearReservaRepo` pone
+    // sobre este repo (plan-movil-7 D1); turnos/ocupación siguen SIN
+    // cachearse: dato vivo del CU (tabla §1.3 del plan-movil-7).
     final consultorios = await _todasLasPaginas(
       '/api/consultorios',
       clavePagina: 'page',
@@ -162,10 +165,12 @@ class ReservaRepoHttp implements ReservaRepo {
           ),
       ];
       if (horarios.isEmpty) continue; // Sin chips: la fecha no se lista.
-      // Grupo de consultorio ÚNICO por llamada (§7.3 paso 6). El nombre queda
-      // null: cada llamada es independiente y NO se cachea el catálogo de
-      // turno (sin encadenarse a cargarCatalogo — la UI resuelve el nombre
-      // con el catálogo que ya cargó, o cae a «Consultorio <id>»).
+      // Grupo de consultorio ÚNICO por llamada (§7.3 paso 6). El nombre
+      // queda null: cada llamada es independiente y ACÁ no se cachea nada
+      // por método (el catálogo de reserva lo cachea el decorator de la
+      // fábrica — plan-movil-7; turnos/ocupación siguen sin cachear: dato
+      // vivo, tabla §1.3 del plan). La UI resuelve el nombre con el
+      // catálogo que ya cargó, o cae a «Consultorio <id>».
       dias.add(
         DiaDisponible(
           fecha: fecha,
