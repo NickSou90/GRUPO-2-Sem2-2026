@@ -40,13 +40,23 @@ class InicioPacienteMovilViewModel extends ChangeNotifier {
     ReservaRepo? repositorio,
     NovedadesViewModel? novedades,
     this.pacienteId = pacienteDemoId,
+    DateTime Function()? ahora,
   }) : _repositorio = repositorio ?? ReservaRepoMock(),
-       _modeloNovedades = novedades {
+       _modeloNovedades = novedades,
+       _ahora = ahora ?? DateTime.now {
     _modeloNovedades?.addListener(_alCambiarNovedades);
   }
 
   final ReservaRepo _repositorio;
   final NovedadesViewModel? _modeloNovedades;
+
+  /// Reloj de la segmentación próximas/pasadas. Inyectable para que tests
+  /// y demos sean deterministas (el mock ya fija su reloj: si la segmentación
+  /// usara `DateTime.now()` real, una fecha fija del demo deja de ser
+  /// «próxima» cuando el día real la alcanza — bug visto en el e2e del
+  /// portal el 6/11/2026). Mismo patrón de reloj inyectable de
+  /// `ReservaRepoHttp`).
+  final DateTime Function() _ahora;
 
   /// Paciente de la lectura (RN-08): `usuarioId` de la sesión real cuando
   /// el shell lo pasa; default demo (`pacienteDemoId`) sin sesión. En HTTP
@@ -139,7 +149,7 @@ class InicioPacienteMovilViewModel extends ChangeNotifier {
   /// Separa próximas/pasadas por FECHA+ESTADO (RF-10/11) y las ordena
   /// (próximas asc; pasadas desc).
   void _segmentar(List<Reserva> historial) {
-    final hoy = DateTime.now();
+    final hoy = _ahora();
     final hoySolo = DateTime(hoy.year, hoy.month, hoy.day);
     final proximas = <Reserva>[];
     final pasadas = <Reserva>[];

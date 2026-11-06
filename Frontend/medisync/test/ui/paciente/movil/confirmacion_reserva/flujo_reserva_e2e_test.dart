@@ -35,6 +35,11 @@ void main() {
               child: InicioPacienteMovilView(
                 repositorio: repo,
                 novedades: novedades,
+                // MISMO reloj fijo que el mock: la segmentación
+                // próximas/pasadas del portal es determinista (la demo
+                // MS-74921 del 4/11 es «próxima» contra el reloj fijo,
+                // nunca contra `DateTime.now()` real).
+                ahora: () => DateTime(2026, 11, 1, 8),
               ),
             ),
           ),
