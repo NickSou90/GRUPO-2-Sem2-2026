@@ -17,7 +17,7 @@ void main() {
         'password': ' clave-segura ',
       });
       expect(peticion.headers.containsKey('Authorization'), isFalse);
-      expect(peticion.url.path, '/api/usuarios/registro-paciente');
+      expect(peticion.url.path, '/api/pacientes/registro');
       return http.Response(
         jsonEncode({
           'usuarioId': 42,

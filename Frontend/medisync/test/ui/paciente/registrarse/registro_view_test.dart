@@ -69,7 +69,7 @@ void main() {
           MockClient((peticion) async {
             llamadas++;
             expect(peticion.method, 'POST');
-            expect(peticion.url.path, '/api/usuarios/registro-paciente');
+            expect(peticion.url.path, '/api/pacientes/registro');
             expect(peticion.headers.containsKey('Authorization'), isFalse);
             expect(jsonDecode(peticion.body), {
               'ci': '12345678',

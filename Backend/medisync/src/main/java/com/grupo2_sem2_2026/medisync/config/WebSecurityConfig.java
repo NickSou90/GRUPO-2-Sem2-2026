@@ -51,7 +51,6 @@ public class WebSecurityConfig {
      * volver a iniciar sesión.
      */
     static final List<String> RUTAS_PUBLICAS_POST = List.of(
-        API_PREFIX + "/usuarios/registro-paciente",
         API_PREFIX + "/pacientes/registro",
         API_PREFIX + "/auth/login",
         API_PREFIX + "/auth/recuperar-password",
@@ -79,7 +78,7 @@ public class WebSecurityConfig {
                 .authenticationEntryPoint(WebSecurityConfig::responderNoAutenticado)
                 .accessDeniedHandler(WebSecurityConfig::responderRolInsuficiente))
             .authorizeHttpRequests(auth -> auth
-                // 🌐 públicas: registro (CU 2.1), su ruta compatible y autenticación
+                // 🌐 públicas: registro (CU 2.1) y autenticación
                 .requestMatchers(HttpMethod.POST, RUTAS_PUBLICAS_POST.toArray(String[]::new)).permitAll()
                 // usuarios — POST internos declarado antes de los patrones de /usuarios/*
                 .requestMatchers(HttpMethod.POST, API_PREFIX + "/usuarios/internos").hasRole("ADMINISTRADOR")

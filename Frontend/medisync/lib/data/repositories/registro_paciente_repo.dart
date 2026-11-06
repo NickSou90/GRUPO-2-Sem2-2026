@@ -21,7 +21,7 @@ class RegistroPacienteRepositoryHttp implements RegistroPacienteRepository {
     required String password,
   }) async {
     final respuesta = await _api.post(
-      '/api/usuarios/registro-paciente',
+      '/api/pacientes/registro',
       sinToken: true,
       cuerpo: {
         'ci': cedula.trim(),

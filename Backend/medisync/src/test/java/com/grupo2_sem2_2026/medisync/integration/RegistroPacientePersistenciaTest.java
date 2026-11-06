@@ -128,7 +128,7 @@ class RegistroPacientePersistenciaTest {
     @ValueSource(strings = {"39990001", "3999001"})
     void postPersisteLaCuentaEnLaFilaDelPadronYDevuelve201(String ci) throws Exception {
         long id = paciente(ci, "padron.aislado@example.com");
-        mvc.perform(post("/api/usuarios/registro-paciente").contentType(MediaType.APPLICATION_JSON)
+        mvc.perform(post("/api/pacientes/registro").contentType(MediaType.APPLICATION_JSON)
                         .content(json(ci, CORREO)))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.usuarioId").value(id))
@@ -145,7 +145,7 @@ class RegistroPacientePersistenciaTest {
         assertEquals(true, fila.get("registrado"));
         assertEquals(1, jdbc.queryForObject("select count(*) from usuario where ci = ? and tipo = 'PACIENTE'", Integer.class, ci));
         verify(auth, never()).eliminarCuenta(any());
-        mvc.perform(post("/api/usuarios/registro-paciente").contentType(MediaType.APPLICATION_JSON)
+        mvc.perform(post("/api/pacientes/registro").contentType(MediaType.APPLICATION_JSON)
                         .content(json(ci, CORREO)))
                 .andExpect(status().isConflict());
         verify(auth, times(1)).registrarCuenta(anyString(), anyString());
@@ -155,10 +155,10 @@ class RegistroPacientePersistenciaTest {
     void rechazaCiAusenteYCorreoDuplicadoSinCrearCuentasAuth() throws Exception {
         paciente(CI, "padron.aislado@example.com");
         paciente("39990002", CORREO);
-        mvc.perform(post("/api/usuarios/registro-paciente").contentType(MediaType.APPLICATION_JSON)
+        mvc.perform(post("/api/pacientes/registro").contentType(MediaType.APPLICATION_JSON)
                         .content(json("39990009", CORREO)))
                 .andExpect(status().isNotFound());
-        mvc.perform(post("/api/usuarios/registro-paciente").contentType(MediaType.APPLICATION_JSON)
+        mvc.perform(post("/api/pacientes/registro").contentType(MediaType.APPLICATION_JSON)
                         .content(json(CI, CORREO)))
                 .andExpect(status().isConflict());
         verify(auth, never()).registrarCuenta(anyString(), anyString());
@@ -174,7 +174,7 @@ class RegistroPacientePersistenciaTest {
             AUTH.update("update public.usuario set email = ? where id = ?", CORREO, competidor);
             return authId;
         }).when(auth).registrarCuenta(anyString(), anyString());
-        mvc.perform(post("/api/usuarios/registro-paciente").contentType(MediaType.APPLICATION_JSON)
+        mvc.perform(post("/api/pacientes/registro").contentType(MediaType.APPLICATION_JSON)
                         .content(json(CI, CORREO)))
                 .andExpect(status().isConflict());
         comprobarSinRegistro(id);

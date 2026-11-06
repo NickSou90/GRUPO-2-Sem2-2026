@@ -37,7 +37,7 @@ void main() {
       );
 
       expect(solicitud.method, 'POST');
-      expect(solicitud.url.path, '/api/usuarios/registro-paciente');
+      expect(solicitud.url.path, '/api/pacientes/registro');
       expect(solicitud.headers.containsKey('authorization'), isFalse);
       expect(jsonDecode(solicitud.body), {
         'ci': '48765432',

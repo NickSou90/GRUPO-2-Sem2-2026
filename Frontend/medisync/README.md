@@ -113,8 +113,8 @@ vista fuera de un diálogo. Cada vista crea su
 ViewModel y lo libera en `dispose`, cuando se desmonta. Al volver a abrir,
 el formulario empieza vacío.
 
-El registro usa `RegistroViewModel` → `RegistroRepo` → `ApiClient` y envía
-`POST /api/usuarios/registro-paciente` sin token, con las claves `ci`, `email`
+El registro usa `RegistroViewModel` → `RegistroPacienteRepositoryHttp` → `ApiClient` y envía
+`POST /api/pacientes/registro` sin token, con las claves `ci`, `email`
 y `password` del controlador actual. La confirmación de contraseña no se envía.
 La pantalla bloquea envíos repetidos, conserva los campos ante un error y
 muestra «Cuenta creada» solo si la respuesta contiene un `usuarioId` válido.
@@ -133,12 +133,10 @@ estar permitido por CORS (`MEDISYNC_CORS_ORIGINS`; por defecto,
 flutter run -d chrome --web-port=3000 --dart-define=API_BASE_URL=http://localhost:8080
 ```
 
-Pendiente del backend: `SecurityConfig` y `WebSecurityConfig` declaran el mismo
-bean `securityFilterChain` y permiten rutas de registro diferentes. El primero
-permite la ruta del controlador actual; el segundo declara `/api/pacientes/registro`.
-Se debe unificar esa configuración antes de validar el recorrido completo con
-el servidor. Las pruebas del frontend usan respuestas HTTP controladas y no
-crean cuentas en Supabase.
+`WebSecurityConfig` permite el registro público y `PacienteController` atiende
+la solicitud. Las pruebas del frontend usan respuestas HTTP controladas y no
+crean cuentas en Supabase. El detalle del flujo y las pruebas de persistencia
+está en [Registro de paciente](../../docs/api/registro-paciente.md).
 
 Las pantallas autenticadas, incluido el inicio propio de cada rol, deben usar
 su variante:

@@ -1,9 +1,8 @@
 # CU 2.1 — Registro de paciente
 
-El formulario web usa `POST /api/usuarios/registro-paciente`, siguiendo el
-diagrama de secuencia. Es una ruta pública: no requiere ni procesa un token
-Bearer previo. `POST /api/pacientes/registro` continúa disponible para los
-clientes anteriores y delega en el mismo servicio.
+El formulario web usa `POST /api/pacientes/registro`. Se conserva el contrato
+original del proyecto para evitar cambios innecesarios entre los módulos.
+Es una ruta pública: no requiere ni procesa un token Bearer previo.
 
 ## Solicitud y respuesta
 
@@ -19,7 +18,7 @@ La respuesta no contiene contraseñas ni tokens de sesión.
 
 ## Persistencia
 
-1. `UsuarioController` entrega la solicitud a `UsuarioService.registrarPaciente`.
+1. `PacienteController` entrega la solicitud a `UsuarioService.registrarPaciente`.
 2. El servicio valida los campos y bloquea la fila del paciente del padrón
    mediante `UsuarioRepository.bloquearPacientePorCiParaRegistro`.
 3. Rechaza una cédula ya registrada o vinculada con Auth, y un correo ocupado

@@ -9,8 +9,7 @@ import com.grupo2_sem2_2026.medisync.exception.PacienteInexistenteException;
 import com.grupo2_sem2_2026.medisync.global.GlobalExceptionHandler;
 import com.grupo2_sem2_2026.medisync.service.AuthService;
 import com.grupo2_sem2_2026.medisync.service.UsuarioService;
-import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.ValueSource;
+import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
@@ -31,7 +30,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-@WebMvcTest(controllers = {UsuarioController.class, PacienteController.class})
+@WebMvcTest(controllers = PacienteController.class)
 @Import({WebSecurityConfig.class, GlobalExceptionHandler.class})
 class RegistroPacienteControllerTest {
     private static final String SOLICITUD = """
@@ -47,12 +46,11 @@ class RegistroPacienteControllerTest {
     @MockitoBean
     JwtDecoder jwt;
 
-    @ParameterizedTest
-    @ValueSource(strings = {"/api/usuarios/registro-paciente", "/api/pacientes/registro"})
-    void registraSinSesionYDevuelve201SinCredenciales(String ruta) throws Exception {
+    @Test
+    void registraSinSesionYDevuelve201SinCredenciales() throws Exception {
         when(usuarios.registrarPaciente(any())).thenReturn(
                 new RegistroPacienteResponse(42L, "Paciente", "Prueba", "paciente@example.com"));
-        mvc.perform(post(ruta).contentType(MediaType.APPLICATION_JSON).content(SOLICITUD)
+        mvc.perform(post("/api/pacientes/registro").contentType(MediaType.APPLICATION_JSON).content(SOLICITUD)
                         .header("Authorization", "Bearer token-vencido"))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.usuarioId").value(42))
@@ -67,36 +65,32 @@ class RegistroPacienteControllerTest {
         verifyNoInteractions(auth);
     }
 
-    @ParameterizedTest
-    @ValueSource(strings = {"/api/usuarios/registro-paciente", "/api/pacientes/registro"})
-    void pacienteFueraDelPadronDevuelve404(String ruta) throws Exception {
+    @Test
+    void pacienteFueraDelPadronDevuelve404() throws Exception {
         when(usuarios.registrarPaciente(any())).thenThrow(new PacienteInexistenteException("No se pudieron validar los datos."));
-        mvc.perform(post(ruta).contentType(MediaType.APPLICATION_JSON).content(SOLICITUD))
+        mvc.perform(post("/api/pacientes/registro").contentType(MediaType.APPLICATION_JSON).content(SOLICITUD))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.detail").value("No se pudieron validar los datos."));
     }
 
-    @ParameterizedTest
-    @ValueSource(strings = {"/api/usuarios/registro-paciente", "/api/pacientes/registro"})
-    void cuentaDuplicadaDevuelve409(String ruta) throws Exception {
+    @Test
+    void cuentaDuplicadaDevuelve409() throws Exception {
         when(usuarios.registrarPaciente(any())).thenThrow(new CuentaYaRegistradaException("Ya existe una cuenta."));
-        mvc.perform(post(ruta).contentType(MediaType.APPLICATION_JSON).content(SOLICITUD))
+        mvc.perform(post("/api/pacientes/registro").contentType(MediaType.APPLICATION_JSON).content(SOLICITUD))
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.detail").value("Ya existe una cuenta."));
     }
 
-    @ParameterizedTest
-    @ValueSource(strings = {"/api/usuarios/registro-paciente", "/api/pacientes/registro"})
-    void falloDeAuthNoConfirmaUnaCuenta(String ruta) throws Exception {
+    @Test
+    void falloDeAuthNoConfirmaUnaCuenta() throws Exception {
         when(usuarios.registrarPaciente(any())).thenThrow(new FallaServicioAuthException("Auth no disponible."));
-        mvc.perform(post(ruta).contentType(MediaType.APPLICATION_JSON).content(SOLICITUD))
-                .andExpect(status().is(ruta.startsWith("/api/usuarios/") ? 503 : 502));
+        mvc.perform(post("/api/pacientes/registro").contentType(MediaType.APPLICATION_JSON).content(SOLICITUD))
+                .andExpect(status().isBadGateway());
     }
 
-    @ParameterizedTest
-    @ValueSource(strings = {"/api/usuarios/registro-paciente", "/api/pacientes/registro"})
-    void jsonInvalidoNoLlegaAlServicio(String ruta) throws Exception {
-        mvc.perform(post(ruta).contentType(MediaType.APPLICATION_JSON).content("{"))
+    @Test
+    void jsonInvalidoNoLlegaAlServicio() throws Exception {
+        mvc.perform(post("/api/pacientes/registro").contentType(MediaType.APPLICATION_JSON).content("{"))
                 .andExpect(status().isBadRequest());
         verifyNoInteractions(usuarios);
     }

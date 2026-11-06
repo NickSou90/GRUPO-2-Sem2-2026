@@ -4,8 +4,6 @@ import com.grupo2_sem2_2026.medisync.dto.AltaUsuarioRequest;
 import com.grupo2_sem2_2026.medisync.dto.EditarPerfilRequest;
 import com.grupo2_sem2_2026.medisync.dto.PagedResponse;
 import com.grupo2_sem2_2026.medisync.dto.PerfilDTO;
-import com.grupo2_sem2_2026.medisync.dto.RegistroPacienteRequest;
-import com.grupo2_sem2_2026.medisync.dto.RegistroPacienteResponse;
 import com.grupo2_sem2_2026.medisync.dto.UsuarioDTO;
 import com.grupo2_sem2_2026.medisync.dto.UsuarioFiltro;
 import com.grupo2_sem2_2026.medisync.dto.SesionDTO;
@@ -40,7 +38,7 @@ import org.springframework.web.util.UriComponentsBuilder;
 import java.net.URI;
 
 /**
- * API REST de gestión de usuarios, autorregistro de pacientes y perfil.
+ * API REST de gestión de usuarios y perfil.
  */
 @RestController
 @RequestMapping("/api/usuarios")
@@ -50,12 +48,6 @@ public class UsuarioController {
 
     public UsuarioController(UsuarioService usuarioService) {
         this.usuarioService = usuarioService;
-    }
-
-    @PostMapping("/registro-paciente")
-    public ResponseEntity<RegistroPacienteResponse> registrarPaciente(
-            @RequestBody RegistroPacienteRequest request) {
-        return ResponseEntity.status(HttpStatus.CREATED).body(usuarioService.registrarPaciente(request));
     }
 
     /**
