@@ -55,6 +55,8 @@ class AnuncioRepositoryIntegrationTest {
 
     @BeforeEach
     void cargarDatos() {
+        // la auditoría (V5) rechaza escrituras sin actor: los datos de prueba son del sistema
+        jdbc.queryForObject("select set_config('app.actor_sistema', 'FIXTURE_TEST', true)", String.class);
         long funcionario = jdbc.queryForObject(
                 "insert into usuario (ci, nombre, apellido, email, tipo) "
                         + "values ('39900100', 'Lucía', 'Pérez', 'cartelera@test.local', 'FUNCIONARIO') returning id",
