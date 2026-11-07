@@ -14,7 +14,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:medisync/data/repositories/reserva_repo.dart';
-import 'package:medisync/data/repositories/reserva_repo_mock.dart';
+import '../../../support/reserva_repo_mock.dart';
 import 'package:medisync/data/services/api_error.dart';
 import 'package:medisync/domain/models/catalogo_reserva.dart';
 import 'package:medisync/domain/models/disponibilidad.dart';

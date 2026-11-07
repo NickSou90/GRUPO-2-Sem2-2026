@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:medisync/data/repositories/sesion_repo.dart';
-import 'package:medisync/data/repositories/sesion_repo_demo.dart';
+import '../../../support/sesion_repo_demo.dart';
 import 'package:medisync/data/services/api_error.dart';
 import 'package:medisync/domain/models/sesion.dart';
 import 'package:medisync/ui/compartidas/iniciar_sesion/iniciar_sesion_view_model.dart';

@@ -1,6 +1,6 @@
-import '../services/api_error.dart';
-import '../../domain/models/sesion.dart';
-import 'sesion_repo.dart';
+import 'package:medisync/data/services/api_error.dart';
+import 'package:medisync/domain/models/sesion.dart';
+import 'package:medisync/data/repositories/sesion_repo.dart';
 
 /// SOLO pruebas visuales de la UI en M1–M2 (cero red, cero backend).
 /// Simula fielmente las familias reales del backend (§8.3), dirigida por el

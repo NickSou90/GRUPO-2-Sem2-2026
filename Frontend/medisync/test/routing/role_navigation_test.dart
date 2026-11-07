@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:medisync/data/services/sesion_actual.dart';
+import 'package:medisync/domain/models/sesion.dart';
 import 'package:medisync/routing/app_router.dart';
 import 'package:medisync/routing/ruta_app.dart';
 import 'package:medisync/ui/estilos/app_theme.dart';
@@ -43,6 +45,40 @@ void main() {
   ];
 
   for (final ancho in [320.0, 1280.0]) {
+    testWidgets(
+      'La barra de administrador usa el nombre de la sesión en $ancho',
+      (tester) async {
+        await tester.binding.setSurfaceSize(Size(ancho, 800));
+        addTearDown(() => tester.binding.setSurfaceSize(null));
+        const nombre = 'Administración de prueba con nombre extenso';
+        final sesion = SesionActual()
+          ..guardar(
+            const Sesion(
+              tokenAcceso: 'token-test',
+              tokenRefresco: null,
+              usuarioId: 'admin-test',
+              correo: 'admin@example.test',
+              nombreCompleto: nombre,
+              perfil: Perfil.ADMINISTRADOR,
+            ),
+          );
+        addTearDown(sesion.dispose);
+        final router = crearAppRouter(
+          ubicacionInicial: RutaApp.administrador.path,
+          sesion: sesion,
+        );
+        addTearDown(router.dispose);
+        await tester.pumpWidget(
+          MaterialApp.router(theme: AppTheme.claro, routerConfig: router),
+        );
+        await tester.pumpAndSettle();
+
+        expect(find.widgetWithText(TextButton, nombre), findsOneWidget);
+        expect(find.text('admin'), findsNothing);
+        expect(tester.takeException(), isNull);
+      },
+    );
+
     for (final rol in roles) {
       testWidgets('Navegación completa de ${rol.inicio.name} en $ancho', (
         tester,

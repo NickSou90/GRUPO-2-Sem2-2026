@@ -221,8 +221,7 @@ class ReservaRepoHttp implements ReservaRepo {
   }
 
   // ---------------------------------------------------------------------------
-  // Paginación y decodificación propia (patrón F5; `paged_response.dart` de F1
-  // sigue sin mergearse — TODO: migrar al genérico cuando publique).
+  // Paginación y decodificación de respuestas del backend.
   // ---------------------------------------------------------------------------
 
   /// Trae TODAS las páginas de `ruta` hasta agotar `totalElementos` (§7.2.2:

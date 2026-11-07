@@ -6,7 +6,8 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:medisync/data/repositories/csv_import_repo.dart';
 import 'package:medisync/data/services/api_client.dart';
-import 'package:medisync/data/services/token_provider.dart';
+
+import '../../support/token_provider_fijo.dart';
 
 void main() {
   test(

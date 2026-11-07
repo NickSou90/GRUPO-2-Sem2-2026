@@ -33,7 +33,7 @@ import 'reservar_orden_view_model.dart';
 class ReservarOrdenView extends StatefulWidget {
   const ReservarOrdenView({super.key, this.repositorio, this.sesion});
 
-  /// Punto de inyección para los tests (repo demo por defecto vía fábrica).
+  /// Punto de inyección para pruebas; la fábrica usa el repositorio HTTP.
   final ReservaRepo? repositorio;
 
   /// Sesión real del app (mismo patrón del `sesion` de `IniciarSesionView`):

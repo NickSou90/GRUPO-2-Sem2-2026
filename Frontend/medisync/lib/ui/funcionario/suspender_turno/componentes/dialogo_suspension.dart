@@ -77,9 +77,7 @@ class _DialogoSuspensionState extends State<DialogoSuspension> {
       turnoId: widget.turno.id,
       tipo: preview.tipo,
       fechaEntradaEnVigor: preview.fechaEntradaEnVigor,
-      // La huella del preview es parte del contrato (`SuspenderTurnoRequest`):
-      // el demo y el backend real siempre la marcan; si algún productor la
-      // omitiera el `!` lo volaría rápido en test, no en producción.
+      // El backend entrega la huella en el preview y exige reenviarla.
       huellaReservasConfirmadas: preview.huellaReservasConfirmadas!,
     );
     if (!mounted || resultado == ResultadoAccion.error) {

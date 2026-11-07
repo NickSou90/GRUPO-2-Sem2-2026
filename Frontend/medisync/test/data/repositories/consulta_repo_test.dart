@@ -7,7 +7,8 @@ import 'package:medisync/data/repositories/consulta_repo.dart';
 import 'package:medisync/data/services/api_client.dart';
 import 'package:medisync/data/services/api_error.dart';
 import 'package:medisync/data/services/sesion_actual.dart';
-import 'package:medisync/data/services/token_provider.dart';
+
+import '../../support/token_provider_fijo.dart';
 
 void main() {
   test('registrarConsulta envía POST /api/consultas con cuerpo y decodifica 201', () async {

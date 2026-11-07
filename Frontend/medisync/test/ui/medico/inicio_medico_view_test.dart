@@ -6,7 +6,7 @@ import 'package:medisync/ui/estilos/app_theme.dart';
 import 'package:medisync/ui/medico/componentes/navbar_medico.dart';
 import 'package:medisync/ui/medico/inicio/inicio_medico_view.dart';
 
-import '../../routing/flujo_consulta_medica_test.dart' show agendaDePrueba;
+import '../../support/agenda_medica.dart';
 
 void main() {
   for (final ancho in [320.0, 420.0, 768.0, 1280.0]) {

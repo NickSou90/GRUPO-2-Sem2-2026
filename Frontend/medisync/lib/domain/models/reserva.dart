@@ -59,8 +59,8 @@ enum EstadoReserva {
 }
 
 /// Datos del paciente para el bloque «Datos del Paciente» del ticket.
-/// El `ReservaDTO` NO los trae; los provee el repo (demo en la fase visual,
-/// sesión real cuando exista el CU 1.1). Null → la sección no se muestra.
+/// El `ReservaDTO` no los trae; los provee el repositorio cuando están
+/// disponibles. Si son null, la sección no se muestra.
 class DatosPacienteReserva {
   const DatosPacienteReserva({
     required this.nombre,

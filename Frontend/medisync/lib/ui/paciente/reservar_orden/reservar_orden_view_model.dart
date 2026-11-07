@@ -6,7 +6,7 @@
 //
 // Manejo de errores: `on ApiError catch` con el banner `mensajeDeBackend`
 // tal como sale del repo (RNF-09). Sin `ApiClient`/`TokenProvider`: el
-// `ReservaRepoMock` entra por inyección con default en la vista (plan §4.3).
+// La vista inyecta el repositorio de reservas; el ViewModel no hace HTTP.
 //
 // El paquete `DatosConfirmacionReserva` se compone con nombres resueltos +
 // `horaInicioTurno` del horario elegido + datos del paciente: viaja como
@@ -81,6 +81,7 @@ class DatosConfirmacionReserva {
   });
 
   final Reserva reserva;
+
   /// «HH:mm» del horario elegido (el 201 sin hora impone `horario.hora`).
   final String horaInicioTurno;
   final String? nombreEspecialidad;
@@ -328,7 +329,7 @@ class ReservarOrdenViewModel extends ChangeNotifier {
   }
 
   /// Confirma con el horario elegido. Sin selección NO llama al repo y solo
-  /// deja el banner del mock. Con selección: POST demo → éxito arma el
+  /// deja el banner de validación. Con selección: el POST exitoso arma el
   /// paquete `confirmacion` (la vista navega); con ApiError muestra el
   /// banner EXACTO y refresca los horarios del médico sin perder la
   /// selección (plan §11).

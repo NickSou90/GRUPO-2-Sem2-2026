@@ -73,7 +73,13 @@ void main() {
         expect(find.byType(Scaffold), findsOneWidget);
         final barra = tester.widget<NavbarAdmin>(find.byType(NavbarAdmin));
         expect(barra.seccionActual.ruta, modulo.ruta);
-        expect(find.text('admin'), findsOneWidget);
+        expect(
+          find.descendant(
+            of: find.byType(NavbarAdmin),
+            matching: find.text('Administrador'),
+          ),
+          findsOneWidget,
+        );
         final route = ModalRoute.of(tester.element(contenido))!;
         expect(route.transitionDuration, Duration.zero);
         expect(route.reverseTransitionDuration, Duration.zero);

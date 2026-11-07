@@ -10,8 +10,7 @@
 // - Los errores `ApiError` propagan tal cual (nunca se atrapan ni se
 //   traducen): la UI hace `on ApiError catch` y muestra `mensajeDeBackend`.
 // - D-006 (cerrada): los listados responden `PagedResponse` con claves en
-//   español; este repo decodifica la clave `contenido` por sí mismo (no
-//   importa `paged_response.dart`, propiedad de F1 — ver TODOs abajo).
+//   español; este repo decodifica la clave `contenido`.
 
 import '../../domain/models/preview_suspension.dart';
 import '../../domain/models/turno.dart';
@@ -43,12 +42,8 @@ class TurnoRepoHttp implements TurnoRepo {
     };
     final respuesta = await _api.get('/api/turnos', query: query);
 
-    // TODO(congelar con P3): `GET /api/turnos` responde `PagedResponse<TurnoDTO>`
-    // con la lista en la clave `contenido` (D-006). Mientras el shape exacto
-    // (filtros soportados/`sort`) no se congele, el repo es tolerante: si la
-    // clave no está o no trae ítems, devuelve lista vacía en vez de fallar;
-    // la UI no se adapta aun a un filtro parcial. Cuando F1 publique
-    // `paged_response.dart` se podrá migrar al genérico en un PR chico.
+    // `GET /api/turnos` responde con la lista en `contenido` (D-006).
+    // Una respuesta sin esa lista se interpreta como un listado vacío.
     final contenido = respuesta['contenido'];
     if (contenido is! List) {
       return const [];
@@ -235,7 +230,6 @@ class TurnoRepoHttp implements TurnoRepo {
 
   @override
   Future<DatosFormularioAlta> obtenerDatosFormularioAlta() async {
-    // P3 publicó la ruta única (ver TODO más abajo en historial del PLAN B):
     // `GET /api/turnos/formulario-alta` responde `DatosFormularioAltaDTO` con
     // las claves `especialidades`/`consultorios`/`medicos`, exactamente el
     // shape que esperan los tres `fromJson` congelados de `DatosFormularioAlta`.

@@ -6,7 +6,8 @@ import 'package:http/testing.dart';
 import 'package:medisync/data/repositories/cuenta_repo_http.dart';
 import 'package:medisync/data/services/api_client.dart';
 import 'package:medisync/data/services/api_error.dart';
-import 'package:medisync/data/services/token_provider.dart';
+
+import '../../support/token_provider_fijo.dart';
 
 const _urlBase = 'http://backend.local';
 

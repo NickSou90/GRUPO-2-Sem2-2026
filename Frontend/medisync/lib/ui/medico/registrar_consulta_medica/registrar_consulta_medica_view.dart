@@ -9,7 +9,6 @@ import '../../componentes/tarjeta.dart';
 import '../../estilos/app_theme.dart';
 import '../turnos/agenda_medica.dart';
 import '../componentes/contexto_consulta.dart';
-import 'consulta_agenda_view.dart';
 
 class RegistrarConsultaMedicaView extends StatefulWidget {
   const RegistrarConsultaMedicaView({
@@ -18,14 +17,12 @@ class RegistrarConsultaMedicaView extends StatefulWidget {
     this.sesion,
     this.idReservaInicial,
     this.cedulaPacienteInicial,
-  }) : _agenda = null,
-       esDemostracion = false;
+  }) : _agenda = null;
 
   RegistrarConsultaMedicaView.agenda({
     super.key,
     this.sesion,
     this.repositorio,
-    this.esDemostracion = false,
     required ReservaOrden reserva,
     required BorradorConsulta borrador,
     required VoidCallback onVolver,
@@ -48,7 +45,6 @@ class RegistrarConsultaMedicaView extends StatefulWidget {
   _agenda;
 
   final ConsultaRepository? repositorio;
-  final bool esDemostracion;
 
   /// Sesión del app (CU 1.1), que alimenta al `TokenProviderSesion` dentro de
   /// `crearConsultaRepository`; `null` en tests (que inyectan su fake repo y
@@ -195,7 +191,6 @@ class _RegistrarConsultaMedicaViewState
         final borrador = widget._agenda?.borrador;
         if (borrador != null) {
           borrador.consultaRegistrada = consulta;
-          borrador.validada = true;
         }
         _banner = (
           TipoBanner.exito,
@@ -286,14 +281,6 @@ class _RegistrarConsultaMedicaViewState
   @override
   Widget build(BuildContext context) {
     final agenda = widget._agenda;
-    if (agenda != null && widget.esDemostracion) {
-      return ConsultaAgendaView(
-        reserva: agenda.reserva,
-        borrador: agenda.borrador,
-        onVolver: agenda.onVolver,
-        onOtorgarPase: agenda.onOtorgarPase,
-      );
-    }
     return LayoutBuilder(
       builder: (context, constraints) {
         final esMovil = constraints.maxWidth < AppTheme.anchoMovil;
