@@ -84,8 +84,6 @@ public class WebSecurityConfig {
                 .requestMatchers(HttpMethod.POST, API_PREFIX + "/usuarios/internos").hasRole("ADMINISTRADOR")
                 // perfil propio (RF-05): declarado antes de GET /usuarios/*, que es solo de gestión
                 .requestMatchers(HttpMethod.GET, API_PREFIX + "/usuarios/perfil").authenticated()
-                // foto de perfil propia: cualquier rol autenticado, siempre sobre su propio usuario
-                .requestMatchers(API_PREFIX + "/usuarios/perfil/foto").authenticated()
                 .requestMatchers(HttpMethod.GET, API_PREFIX + "/usuarios").hasRole("ADMINISTRADOR")
                 .requestMatchers(HttpMethod.GET, API_PREFIX + "/usuarios/*").hasAnyRole("ADMINISTRADOR", "FUNCIONARIO")
                 // regla fina de pertenencia (cada usuario su perfil) es del service
@@ -133,8 +131,6 @@ public class WebSecurityConfig {
                 .requestMatchers(HttpMethod.POST, API_PREFIX + "/anuncios").hasRole("FUNCIONARIO")
                 // estadísticas, altas masivas por CSV, notificaciones y backups
                 .requestMatchers(HttpMethod.GET, API_PREFIX + "/estadisticas/**").hasRole("ADMINISTRADOR")
-                // listado de auditoría (V5): quién cambió qué; solo el administrador
-                .requestMatchers(API_PREFIX + "/auditoria/**").hasRole("ADMINISTRADOR")
                 // todo lo que cuelga de /altaMasiva (formatos e importaciones) es solo del administrador
                 .requestMatchers(API_PREFIX + "/altaMasiva/**").hasRole("ADMINISTRADOR")
                 .requestMatchers(HttpMethod.GET, API_PREFIX + "/notificaciones").hasRole("PACIENTE")

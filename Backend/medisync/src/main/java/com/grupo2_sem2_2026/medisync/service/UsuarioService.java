@@ -1,6 +1,5 @@
 package com.grupo2_sem2_2026.medisync.service;
 
-import com.grupo2_sem2_2026.medisync.config.ActorSistema;
 import com.grupo2_sem2_2026.medisync.dto.AltaUsuarioRequest;
 import com.grupo2_sem2_2026.medisync.dto.EditarPerfilRequest;
 import com.grupo2_sem2_2026.medisync.dto.PerfilDTO;
@@ -188,7 +187,6 @@ public class UsuarioService {
      * con flush para detectar el fallo antes de devolver; si falla, la cuenta
      * externa no puede revertirse con la anon key y se deja registrada en el log.</p>
      */
-    @ActorSistema("REGISTRO_PACIENTE")
     @Transactional
     public RegistroPacienteResponse registrarPaciente(RegistroPacienteRequest request) {
         if (request == null) {
