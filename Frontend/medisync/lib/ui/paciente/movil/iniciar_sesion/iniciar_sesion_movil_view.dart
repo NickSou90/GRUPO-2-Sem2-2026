@@ -145,6 +145,7 @@ class _IniciarSesionMovilViewState extends State<IniciarSesionMovilView> {
                       _campoCorreo(),
                       _campoEtiqueta(TextosIniciarSesionMovil.etiquetaClave),
                       _campoContrasenia(),
+                      _linkOlvidePassword(),
                       _botonIniciarSesion(),
                       _linkCrearCuenta(),
                       Padding(
@@ -192,6 +193,34 @@ class _IniciarSesionMovilViewState extends State<IniciarSesionMovilView> {
     ),
     validator: _validarClave,
     onFieldSubmitted: (_) => _enviar(),
+  );
+
+  /// RF-04: «¿Olvidaste tu contraseña?» (derecha, bajo la contraseña) →
+  /// `/recuperar-password`, precargando el correo ya escrito. Objetivo
+  /// táctil de 48px.
+  Widget _linkOlvidePassword() => Align(
+    alignment: AlignmentDirectional.centerEnd,
+    child: InkWell(
+      key: const ValueKey('link-olvide-password-movil'),
+      borderRadius: BorderRadius.circular(AppTheme.radioCampo),
+      onTap: () => context.goNamed(
+        RutaApp.recuperarPassword.name,
+        extra: _correoController.text.trim(),
+      ),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: AppTheme.altoTapMinimo),
+        child: const Padding(
+          padding: EdgeInsets.symmetric(horizontal: AppTheme.espacioXs),
+          child: Center(
+            widthFactor: 1,
+            child: Text(
+              TextosIniciarSesionMovil.olvidePassword,
+              style: AppTheme.textoEnlacePrimarioMovil,
+            ),
+          ),
+        ),
+      ),
+    ),
   );
 
   /// Botón primario a ancho completo (48px, mock `.btn-primary.w-100`) con

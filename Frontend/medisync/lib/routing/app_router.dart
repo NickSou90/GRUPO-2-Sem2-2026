@@ -15,6 +15,7 @@ import '../ui/compartidas/novedades/novedades_view_model.dart';
 import '../ui/compartidas/recuperar_password/restablecer_password_view.dart';
 import '../ui/paciente/movil/iniciar_sesion/iniciar_sesion_movil_view.dart';
 import '../ui/paciente/movil/plataforma_cliente.dart';
+import '../ui/paciente/movil/recuperar_password/recuperar_password_movil_view.dart';
 import '../ui/paciente/movil/registrarse/registrarse_movil_view.dart';
 import 'ruta_app.dart';
 import 'rutas_roles.dart';
@@ -79,6 +80,15 @@ GoRouter crearAppRouter({
   ConsultasRepo? repositorioConsultas,
 }) {
   final modeloNovedades = novedades ?? NovedadesViewModel();
+  // RF-04: repo de credenciales de las rutas públicas (restablecer en web y
+  // recuperar en móvil); los tests lo inyectan.
+  CuentaRepo repoCuenta() =>
+      repositorioCuenta ??
+      CuentaRepoHttp(
+        api: ApiClient(
+          tokenProvider: TokenProviderSesion(sesion ?? SesionActual()),
+        ),
+      );
   final repoSesion =
       repositorioSesion ??
       SesionRepoHttp(
@@ -104,13 +114,7 @@ GoRouter crearAppRouter({
         name: RutaApp.restablecerPassword.name,
         builder: (context, state) => RestablecerPasswordView(
           token: state.uri.queryParameters['token'],
-          repositorio:
-              repositorioCuenta ??
-              CuentaRepoHttp(
-                api: ApiClient(
-                  tokenProvider: TokenProviderSesion(sesion ?? SesionActual()),
-                ),
-              ),
+          repositorio: repoCuenta(),
           onIrAlInicio: () => context.goNamed(RutaApp.inicio.name),
         ),
       ),
@@ -131,6 +135,17 @@ GoRouter crearAppRouter({
             alPedirIniciarSesion: () =>
                 context.goNamed(RutaApp.iniciarSesion.name),
             sesionActual: sesion,
+          ),
+        ),
+        // RF-04 paso 1 móvil: «¿Olvidaste tu contraseña?» del login móvil.
+        // `extra` trae el correo ya escrito en el login (opcional).
+        GoRoute(
+          path: RutaApp.recuperarPassword.path,
+          name: RutaApp.recuperarPassword.name,
+          builder: (context, state) => RecuperarPasswordMovilView(
+            repositorio: repoCuenta(),
+            correoInicial: state.extra is String ? state.extra! as String : '',
+            alVolver: () => context.goNamed(RutaApp.iniciarSesion.name),
           ),
         ),
       ],

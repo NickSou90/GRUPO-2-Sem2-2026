@@ -15,6 +15,9 @@ abstract final class TextosIniciarSesionMovil {
   static const etiquetaClave = TextosIniciarSesion.etiquetaClave;
   static const botonIniciarSesion = TextosIniciarSesion.accionLogin;
 
+  /// RF-04: enlace a la pantalla móvil «Recuperar contraseña».
+  static const olvidePassword = TextosIniciarSesion.olvidePassword;
+
   // ─── Contraseña (máscara de puntos del mock móvil de Registrarse, F1) ──
   static const placeholderContrasenia = '••••••••';
 
