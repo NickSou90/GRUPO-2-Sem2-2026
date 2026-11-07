@@ -2,18 +2,47 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:medisync/app.dart';
+// Landing de novedades (móvil): falso del repo HTTP por defecto.
+import 'package:medisync/data/repositories/anuncio_repo.dart';
+import 'package:medisync/domain/models/anuncio.dart';
+// Fase HTTP (web): spy del cierre de sesión.
 import 'package:medisync/data/repositories/sesion_repo.dart';
 import 'package:medisync/data/services/sesion_actual.dart';
 import 'package:medisync/domain/models/sesion.dart';
 import 'package:medisync/routing/app_router.dart';
 import 'package:medisync/routing/ruta_app.dart';
+import 'package:medisync/ui/compartidas/novedades/novedades_view_model.dart';
 import 'package:medisync/ui/administrador/componentes_admin/navbar_admin.dart';
-import 'package:medisync/ui/funcionario/componentes/navbar_funcionario.dart';
 import 'package:medisync/ui/medico/componentes/navbar_medico.dart';
-import 'package:medisync/ui/paciente/componentes/navbar_paciente.dart';
+import 'package:medisync/ui/funcionario/componentes/navbar_funcionario.dart';
+import 'package:medisync/ui/paciente/movil/shell_paciente_movil.dart';
+
+/// Repositorio de anuncios falso para la landing de los tests: en el mundo
+/// post-merge el modelo de novedades es HTTP por defecto — con el mock del
+/// test la lista queda vacía SIN error, que es el estado que la landing
+/// pinta con el texto del estado vacío.
+class _NovedadesVacias implements AnuncioRepository {
+  const _NovedadesVacias();
+
+  @override
+  Future<List<Anuncio>> listar() async => const [];
+
+  @override
+  Future<Anuncio> publicar({
+    required String titulo,
+    required String? texto,
+    required List<ImagenAnuncioAdjunta> imagenes,
+  }) => throw UnsupportedError('El falso del test no publica.');
+}
+
+NovedadesViewModel _novedadesVacias() =>
+    NovedadesViewModel(repositorio: const _NovedadesVacias());
 
 const _destinos = [
-  (titulo: 'Inicio de paciente', ruta: RutaApp.paciente, barra: NavbarPaciente),
+  // «Inicio de paciente» (web, NavbarPaciente) NO está en este dataset: en
+  // el host de pruebas `esClienteMovil` es true y `/paciente` monta el shell
+  // móvil (el lado web de esa ruta queda cubierto en
+  // rutas_paciente_movil_test con `movil: false`).
   (titulo: 'Inicio de médico', ruta: RutaApp.medico, barra: NavbarMedico),
   (
     titulo: 'Inicio de funcionario',
@@ -44,7 +73,33 @@ class _SesionRepoSpy implements SesionRepo {
 
 void main() {
   for (final ancho in [320.0, 1280.0]) {
-    testWidgets('Las cuatro vistas de rol navegan y vuelven en $ancho', (
+    // M3 (plan móvil 1): MediSyncApp pasa su `SesionActual` al router; si
+    // está vacía, el guard del portal (§2.5) manda el deep-link `/paciente`
+    // al login móvil. El shell móvil del portal SIN guard (modo demo, sin
+    // sesión real pasada) queda fijado por rutas_paciente_movil_test.
+    testWidgets('Deep-link /paciente sin sesión conduce al login en $ancho', (
+      tester,
+    ) async {
+      await tester.binding.setSurfaceSize(Size(ancho, 800));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      await tester.pumpWidget(const MediSyncApp());
+      await tester.pumpAndSettle();
+
+      final router = GoRouter.of(tester.element(find.byType(Scaffold).first));
+      router.goNamed(RutaApp.paciente.name);
+      await tester.pumpAndSettle();
+      expect(
+        router.routeInformationProvider.value.uri.path,
+        RutaApp.iniciarSesion.path,
+      );
+      expect(find.text('Bienvenido'), findsOneWidget);
+      expect(find.byType(ShellPacienteMovil), findsNothing);
+      expect(tester.takeException(), isNull);
+    });
+  }
+
+  for (final ancho in [320.0, 1280.0]) {
+    testWidgets('Las tres vistas de rol navegan y vuelven en $ancho', (
       tester,
     ) async {
       await tester.binding.setSurfaceSize(Size(ancho, 800));
@@ -141,4 +196,74 @@ void main() {
     expect(router.routeInformationProvider.value.uri.path, '/');
     expect(tester.takeException(), isNull);
   });
+
+  group(
+    'Ubicación inicial por plataforma (plan Móvil 0 → M3 plan Móvil 1)',
+    () {
+      test('Móvil abre el login propio; la web el portal público', () {
+        // M3: móvil → login móvil (`/iniciar-sesion`); la web mantiene el
+        // upstream (login = pop-up de InicioView, sin ruta).
+        expect(
+          ubicacionInicialPorPlataforma(clienteMovil: true),
+          '/iniciar-sesion',
+        );
+        expect(ubicacionInicialPorPlataforma(clienteMovil: false), '/');
+      });
+
+      testWidgets('El router por defecto (sin ubicación) abre el login móvil', (
+        tester,
+      ) async {
+        final router = crearAppRouter();
+        addTearDown(router.dispose);
+        await tester.pumpWidget(MaterialApp.router(routerConfig: router));
+        await tester.pumpAndSettle();
+        expect(
+          router.routeInformationProvider.value.uri.path,
+          RutaApp.iniciarSesion.path,
+        );
+        expect(find.text('Bienvenido'), findsOneWidget);
+        expect(tester.takeException(), isNull);
+      });
+
+      testWidgets('La web explícita mantiene el default histórico', (
+        tester,
+      ) async {
+        final router = crearAppRouter(
+          ubicacionInicial: ubicacionInicialPorPlataforma(clienteMovil: false),
+          novedades: _novedadesVacias(),
+        );
+        addTearDown(router.dispose);
+        await tester.pumpWidget(MaterialApp.router(routerConfig: router));
+        await tester.pumpAndSettle();
+        expect(router.routeInformationProvider.value.uri.path, '/');
+        expect(
+          find.text('No hay novedades institucionales disponibles.'),
+          findsOneWidget,
+        );
+        expect(tester.takeException(), isNull);
+      });
+
+      testWidgets(
+        'El móvil también puede arrancar explícito en el portal público',
+        (tester) async {
+          // La ubicación explícita gana sobre el default (contrato del plan 0);
+          // el guard del portal (§2.5) solo actúa sobre el shell del paciente,
+          // la landing pública no pide sesión.
+          final router = crearAppRouter(
+            ubicacionInicial: RutaApp.inicio.path,
+            novedades: _novedadesVacias(),
+          );
+          addTearDown(router.dispose);
+          await tester.pumpWidget(MaterialApp.router(routerConfig: router));
+          await tester.pumpAndSettle();
+          expect(router.routeInformationProvider.value.uri.path, '/');
+          expect(
+            find.text('No hay novedades institucionales disponibles.'),
+            findsOneWidget,
+          );
+          expect(tester.takeException(), isNull);
+        },
+      );
+    },
+  );
 }

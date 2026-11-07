@@ -8,8 +8,13 @@
 // del repo (ErrorConflicto 409, ErrorNoEncontrado 404, ErrorSesion 401/403,
 // ...): la UI hace `on ApiError catch` y muestra `mensajeDeBackend` tal
 // cual (RNF-09).
+//
+// Interfaz ÚNICA post-consolidación (plan Móvil 4 §2.1): las 5 firmas
+// congeladas D-5 de la web + la lectura del paciente que el portal móvil
+// necesita (ningún `obtener/listar` de reservas existía en la web).
 import '../../domain/models/catalogo_reserva.dart';
 import '../../domain/models/disponibilidad.dart';
+import '../../domain/models/filtro_historial.dart';
 import '../../domain/models/reserva.dart';
 
 abstract interface class ReservaRepo {
@@ -44,4 +49,23 @@ abstract interface class ReservaRepo {
   /// Datos del paciente para el ticket; provisorio hasta que exista sesión
   /// real (CU 1.1). Demo en la fase visual; HTTP devuelve null por ahora.
   Future<DatosPacienteReserva?> datosDelPaciente();
+
+  /// Lectura del paciente (shape web Reserva). En el modo HTTP real la
+  /// sesión resuelve el paciente; el parámetro queda para el modo demo.
+  ///
+  /// Contrato real: GET /api/reservas (RF-10 — historial del paciente
+  /// autenticado: próximas y pasadas, recientes primero por defecto). En el
+  /// mock replica ese comportamiento sobre las semillas demo (próximas
+  /// MS-74921/MS-74922 + pasadas demo) y lo confirmado en vivo; la
+  /// presentación separa próximas/pasadas por fecha+estado.
+  Future<List<Reserva>> obtenerReservasPaciente(String pacienteId);
+
+  /// RF-10 con búsqueda: GET /api/reservas con los filtros del §5.1. Devuelve
+  /// el historial COMPLETO (próximas y pasadas) ya filtrado y ordenado POR EL
+  /// SERVIDOR/mock — la segmentación por fecha+estado sigue siendo de
+  /// presentación (regla M1.4 del plan móvil 4). Jamás silencia `ApiError`.
+  Future<List<Reserva>> historialReservasPaciente(
+    String pacienteId, {
+    FiltroHistorialReservas? filtros,
+  });
 }

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:medisync/routing/app_router.dart';
+import 'package:medisync/routing/ruta_app.dart';
 import 'package:medisync/ui/compartidas/iniciar_sesion/iniciar_sesion_view.dart';
 import 'package:medisync/ui/paciente/registrarse/registro_view.dart';
 import 'package:medisync/ui/compartidas/inicio/inicio_view.dart';
@@ -305,7 +306,10 @@ void main() {
     ) async {
       await tester.binding.setSurfaceSize(Size(ancho, 800));
       addTearDown(() => tester.binding.setSurfaceSize(null));
-      final router = crearAppRouter();
+      // Landing pública EXPLÍCITA: el default ahora es por plataforma (M3
+      // del plan móvil: en host el router abre el login móvil); el pop-up
+      // web corre sobre la landing `/` como siempre (upstream).
+      final router = crearAppRouter(ubicacionInicial: RutaApp.inicio.path);
       addTearDown(router.dispose);
       await tester.pumpWidget(
         MaterialApp.router(theme: AppTheme.claro, routerConfig: router),

@@ -18,6 +18,7 @@ import 'package:medisync/data/repositories/reserva_repo_mock.dart';
 import 'package:medisync/data/services/api_error.dart';
 import 'package:medisync/domain/models/catalogo_reserva.dart';
 import 'package:medisync/domain/models/disponibilidad.dart';
+import 'package:medisync/domain/models/filtro_historial.dart';
 import 'package:medisync/domain/models/reserva.dart';
 import 'package:medisync/routing/ruta_app.dart';
 import 'package:medisync/ui/paciente/reservar_orden/componentes/especialidad_selector.dart';
@@ -67,6 +68,17 @@ class ReservaRepoFalso implements ReservaRepo {
   @override
   Future<DatosPacienteReserva?> datosDelPaciente() =>
       _interior.datosDelPaciente();
+
+  @override
+  Future<List<Reserva>> obtenerReservasPaciente(String pacienteId) =>
+      _interior.obtenerReservasPaciente(pacienteId);
+
+  @override
+  Future<List<Reserva>> historialReservasPaciente(
+    String pacienteId, {
+    FiltroHistorialReservas? filtros,
+  }) =>
+      _interior.historialReservasPaciente(pacienteId, filtros: filtros);
 }
 
 /// Router mínimo que hospeda la vista con el repo falso y captura la

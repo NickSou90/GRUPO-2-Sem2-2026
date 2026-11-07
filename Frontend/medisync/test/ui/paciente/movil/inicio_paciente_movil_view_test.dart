@@ -1,0 +1,452 @@
+import 'dart:async';
+
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
+
+import 'package:medisync/data/repositories/anuncio_repo.dart';
+import 'package:medisync/data/repositories/reserva_repo.dart';
+import 'package:medisync/data/repositories/reserva_repo_mock.dart';
+import 'package:medisync/domain/models/anuncio.dart';
+import 'package:medisync/domain/models/catalogo_reserva.dart';
+import 'package:medisync/domain/models/disponibilidad.dart';
+import 'package:medisync/domain/models/filtro_historial.dart';
+import 'package:medisync/domain/models/reserva.dart';
+import 'package:medisync/routing/ruta_app.dart';
+import 'package:medisync/ui/compartidas/novedades/novedades_view_model.dart';
+import 'package:medisync/ui/estilos/app_theme.dart';
+import 'package:medisync/ui/paciente/movil/inicio/inicio_paciente_movil_view.dart';
+import 'package:medisync/ui/paciente/movil/inicio/inicio_paciente_movil_view_model.dart';
+
+/// Repo falso (interfaz UNIFICADA M1.4) para controlar el estado (vacío,
+/// orden) en el portal: la LECTURA del paciente devuelve la lista dada; el
+/// contexto (catálogo/turnos) viene del mock demo para que las
+/// presentaciones resuelvan «Consultorio 3 · Orden MS-74921 · Número 7»
+/// como siempre.
+class _LectorFalso implements ReservaRepo {
+  _LectorFalso(this.reservas);
+
+  final List<Reserva> reservas;
+  final ReservaRepo _contexto = ReservaRepoMock();
+
+  @override
+  Future<List<Reserva>> obtenerReservasPaciente(String pacienteId) async {
+    final ordenadas = [...reservas]..sort((a, b) => a.fecha.compareTo(b.fecha));
+    return List.unmodifiable(ordenadas);
+  }
+
+  @override
+  Future<List<Reserva>> historialReservasPaciente(
+    String pacienteId, {
+    FiltroHistorialReservas? filtros,
+  }) async {
+    final ordenadas = [...reservas]..sort((a, b) => a.fecha.compareTo(b.fecha));
+    return List.unmodifiable(ordenadas);
+  }
+
+  @override
+  Future<CatalogoReserva> cargarCatalogo() => _contexto.cargarCatalogo();
+
+  @override
+  Future<List<TurnoReservable>> listarTurnosHabilitados() =>
+      _contexto.listarTurnosHabilitados();
+
+  @override
+  Future<List<DiaDisponible>> horariosDeTurno(TurnoReservable turno) =>
+      _contexto.horariosDeTurno(turno);
+
+  @override
+  Future<Reserva> confirmarReserva({
+    required int turnoId,
+    required DateTime fecha,
+    required String hora,
+  }) =>
+      _contexto.confirmarReserva(
+        turnoId: turnoId,
+        fecha: fecha,
+        hora: hora,
+      );
+
+  @override
+  Future<DatosPacienteReserva?> datosDelPaciente() =>
+      _contexto.datosDelPaciente();
+}
+
+/// Repo falso que deja la carga en suspenso: el `Future` se completa a mano
+/// (con `late`, después del `dispose()`) para forzar la resolución tardía
+/// que ocurrirá en la fase HTTP (plan 2).
+class _RepoLento implements ReservaRepo {
+  final pendiente = Completer<List<Reserva>>();
+  final ReservaRepo _contexto = ReservaRepoMock();
+
+  @override
+  Future<List<Reserva>> obtenerReservasPaciente(String pacienteId) =>
+      pendiente.future;
+
+  @override
+  Future<List<Reserva>> historialReservasPaciente(
+    String pacienteId, {
+    FiltroHistorialReservas? filtros,
+  }) =>
+      pendiente.future;
+
+  @override
+  Future<CatalogoReserva> cargarCatalogo() => _contexto.cargarCatalogo();
+
+  @override
+  Future<List<TurnoReservable>> listarTurnosHabilitados() =>
+      _contexto.listarTurnosHabilitados();
+
+  @override
+  Future<List<DiaDisponible>> horariosDeTurno(TurnoReservable turno) =>
+      _contexto.horariosDeTurno(turno);
+
+  @override
+  Future<Reserva> confirmarReserva({
+    required int turnoId,
+    required DateTime fecha,
+    required String hora,
+  }) =>
+      _contexto.confirmarReserva(turnoId: turnoId, fecha: fecha, hora: hora);
+
+  @override
+  Future<DatosPacienteReserva?> datosDelPaciente() =>
+      _contexto.datosDelPaciente();
+}
+
+/// Repositorio de anuncios falso para el modelo compartido de novedades
+/// (una sola siembra, suficiente para este test).
+class _NovedadesFalso implements AnuncioRepository {
+  _NovedadesFalso(this.semilla);
+
+  final List<Anuncio> semilla;
+
+  @override
+  Future<List<Anuncio>> listar() async => List.unmodifiable(semilla);
+
+  @override
+  Future<Anuncio> publicar({
+    required String titulo,
+    required String? texto,
+    required List<ImagenAnuncioAdjunta> imagenes,
+  }) =>
+      throw UnsupportedError('El falso del test no publica.');
+}
+
+Reserva _reserva(
+  int id,
+  int mes,
+  int dia,
+  int hora, {
+  int? numero,
+}) =>
+    Reserva(
+      id: id,
+      turnoId: 1,
+      // viernes 6/11 y viernes 13/11 — la franja del demo (MS-74921, n.º 7,
+      // 10:30 del miércoles) queda cubierta por el seed de contexto nulo:
+      // las presentaciones no dependen de la hora del turno.
+      fecha: DateTime(2026, mes, dia, hora, 30),
+      numeroEnTurno: numero ?? 1,
+      estado: EstadoReserva.RESERVADO,
+      medicoId: 1,
+      especialidadId: 1,
+      pacienteId: 1,
+    );
+
+/// Router real y mínimo: las vistas del portal navegan con `goNamed`; los
+/// restantes son placeholders para verificar los destinos de los accesos.
+GoRouter _portalRouter({
+  required ReservaRepo? repo,
+  NovedadesViewModel? novedades,
+}) => GoRouter(
+  initialLocation: RutaApp.paciente.path,
+  routes: [
+    GoRoute(
+      path: RutaApp.paciente.path,
+      name: RutaApp.paciente.name,
+      // El shell real envuelve la vista en Scaffold (Material para los
+      // inkwells); el router mínimo replica ese contorno.
+      builder: (_, _) => Scaffold(
+        body: SafeArea(
+          child: InicioPacienteMovilView(
+            repositorio: repo,
+            novedades: novedades,
+          ),
+        ),
+      ),
+    ),
+    GoRoute(
+      path: RutaApp.pacienteReservarOrden.path,
+      name: RutaApp.pacienteReservarOrden.name,
+      builder: (_, _) => const Text('Vista Reservar orden (provisional)'),
+    ),
+    GoRoute(
+      path: RutaApp.pacienteHistoriaClinica.path,
+      name: RutaApp.pacienteHistoriaClinica.name,
+      builder: (_, _) => const Text('Vista Historia clínica (provisional)'),
+    ),
+    GoRoute(
+      path: RutaApp.pacienteNovedades.path,
+      name: RutaApp.pacienteNovedades.name,
+      builder: (_, _) => const Text('Vista Novedades (provisional)'),
+    ),
+    GoRoute(
+      // M3 (plan móvil 1): el tile "Cerrar sesión" va al LOGIN MOVIL.
+      path: RutaApp.iniciarSesion.path,
+      name: RutaApp.iniciarSesion.name,
+      builder: (_, _) => const Text('Vista Iniciar sesión móvil'),
+    ),
+  ],
+);
+
+void main() {
+  testWidgets(
+    'Portal completo: atajo principal, grid, próxima consulta y novedades',
+    (tester) async {
+      final repo = _LectorFalso([_reserva(74921, 11, 6, 10, numero: 7)]);
+      final router = _portalRouter(repo: repo);
+      addTearDown(router.dispose);
+      await tester.pumpWidget(
+        MaterialApp.router(theme: AppTheme.claro, routerConfig: router),
+      );
+      await tester.pumpAndSettle();
+
+      // Atajo principal (F1 exacto, con calendario).
+      expect(find.text('¿Qué necesitás hacer?'), findsOneWidget);
+      expect(find.text('Reservar orden'), findsOneWidget);
+      expect(
+        find.text('Agendá una consulta con uno de nuestros médicos'),
+        findsOneWidget,
+      );
+      // Grid de 4 accesos en 2 columnas.
+      expect(find.text('Mis reservas'), findsOneWidget);
+      expect(find.text('Historia clínica'), findsOneWidget);
+      expect(find.text('Novedades'), findsOneWidget);
+      expect(find.text('Cerrar sesión'), findsOneWidget);
+      // Próxima consulta: badge, especialidad, fecha larga y lugar.
+      await tester.ensureVisible(find.text('CONSULTA AGENDADA'));
+      expect(find.text('Tu próxima consulta'), findsOneWidget);
+      expect(find.text('CONSULTA AGENDADA'), findsOneWidget);
+      expect(find.text('Terapia'), findsOneWidget);
+      expect(find.text('viernes 6 de noviembre, 10:30 h'), findsOneWidget);
+      expect(
+        find.text('Consultorio 3 · Orden MS-74921 · Número 7'),
+        findsOneWidget,
+      );
+      // Novedades (las 2 seeds demo más recientes), con su fecha.
+      await tester.ensureVisible(
+        find.text('Nuevo horario de atención en recepción'),
+      );
+      expect(find.text('Novedades de la institución'), findsOneWidget);
+      expect(
+        find.text('Nuevo horario de atención en recepción'),
+        findsOneWidget,
+      );
+      expect(find.text('Actualizá tus datos de contacto'), findsOneWidget);
+      expect(find.text('3 de octubre'), findsOneWidget);
+      expect(find.text('1 de octubre'), findsOneWidget);
+      expect(find.text('Ver todas las novedades'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets('Las novedades del modelo compartido pisan las seeds demo', (
+    tester,
+  ) async {
+    final modelo = NovedadesViewModel(
+      repositorio: _NovedadesFalso([
+        Anuncio(
+          id: 50,
+          titulo: 'Aviso del modelo compartido',
+          texto: 'Texto del aviso',
+          fechaPublicacion: DateTime(2026, 10, 20),
+        ),
+      ]),
+    );
+    addTearDown(modelo.dispose);
+    // Repo mock inyectado explícito: el fallback de la vista es la fábrica
+    // `crearReservaRepo` (HTTP en tests), así que el demo nunca es implícito.
+    final router = _portalRouter(repo: ReservaRepoMock(), novedades: modelo);
+    addTearDown(router.dispose);
+    await tester.pumpWidget(
+      MaterialApp.router(theme: AppTheme.claro, routerConfig: router),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.ensureVisible(find.text('Aviso del modelo compartido'));
+    expect(find.text('Aviso del modelo compartido'), findsOneWidget);
+    expect(find.text('Nuevo horario de atención en recepción'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets(
+    'Sin reservas muestra el estado vacío en el resumen y en la hoja',
+    (tester) async {
+      final router = _portalRouter(repo: _LectorFalso(const []));
+      addTearDown(router.dispose);
+      await tester.pumpWidget(
+        MaterialApp.router(theme: AppTheme.claro, routerConfig: router),
+      );
+      await tester.pumpAndSettle();
+
+      expect(
+        find.text('Todavía no tenés consultas agendadas.'),
+        findsOneWidget,
+      );
+      await tester.ensureVisible(find.text('Mis reservas'));
+      await tester.tap(find.text('Mis reservas'));
+      await tester.pumpAndSettle();
+      // El mismo estado vacío en la hoja inferior + uno en el resumen.
+      expect(
+        find.text('Todavía no tenés consultas agendadas.'),
+        findsNWidgets(2),
+      );
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
+    'Hoja "Mis reservas": lista asc, botón de pie y navegación a reservar',
+    (tester) async {
+      final router = _portalRouter(
+        repo: _LectorFalso([
+          _reserva(74922, 11, 13, 9),
+          _reserva(74921, 11, 6, 10, numero: 7),
+        ]),
+      );
+      addTearDown(router.dispose);
+      await tester.pumpWidget(
+        MaterialApp.router(theme: AppTheme.claro, routerConfig: router),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.ensureVisible(find.text('Mis reservas'));
+      await tester.tap(find.text('Mis reservas'));
+      await tester.pumpAndSettle();
+
+      // Título del modal + texto de la tarjeta de acceso.
+      expect(find.text('Mis reservas'), findsNWidgets(2));
+      // Ambas consultas presentes: la MS-74921 está una vez en el hoja y
+      // otra en el resumen del fondo; la MS-74922 solo en la hoja. Con la
+      // hoja completa (plan móvil 3) la lista de próximas scrollea dentro
+      // de la hoja: la MS-74922 queda fuera del viewport y hay que traerla.
+      expect(
+        find.text('Consultorio 3 · Orden MS-74921 · Número 7'),
+        findsNWidgets(2),
+      );
+      await tester.scrollUntilVisible(
+        find.text('Consultorio 3 · Orden MS-74922 · Número 1'),
+        56.0,
+        // El ListView de la hoja (rutas de arriba = última Scrollable
+        // registrada en el árbol).
+        scrollable: find.byType(Scrollable).last,
+      );
+      expect(
+        find.text('Consultorio 3 · Orden MS-74922 · Número 1'),
+        findsOneWidget,
+      );
+      // El pie lleva directo a la reserva de orden.
+      final boton = find.widgetWithText(FilledButton, 'Reservar orden');
+      await tester.ensureVisible(boton);
+      await tester.tap(boton);
+      await tester.pumpAndSettle();
+      expect(
+        router.routeInformationProvider.value.uri.path,
+        RutaApp.pacienteReservarOrden.path,
+      );
+      expect(find.text('Vista Reservar orden (provisional)'), findsOneWidget);
+      expect(find.text('Mis reservas'), findsNothing);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
+    'Los accesos navegan: Historia clínica, Novedades y Cerrar sesión',
+    (tester) async {
+      final router = _portalRouter(repo: _LectorFalso(const []));
+      addTearDown(router.dispose);
+      await tester.pumpWidget(
+        MaterialApp.router(theme: AppTheme.claro, routerConfig: router),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.ensureVisible(find.text('Historia clínica'));
+      await tester.tap(find.text('Historia clínica'));
+      await tester.pumpAndSettle();
+      expect(
+        router.routeInformationProvider.value.uri.path,
+        RutaApp.pacienteHistoriaClinica.path,
+      );
+
+      router.goNamed(RutaApp.paciente.name);
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.text('Ver todas las novedades'));
+      await tester.tap(find.text('Ver todas las novedades'));
+      await tester.pumpAndSettle();
+      expect(
+        router.routeInformationProvider.value.uri.path,
+        RutaApp.pacienteNovedades.path,
+      );
+
+      router.goNamed(RutaApp.paciente.name);
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.text('Cerrar sesión'));
+      await tester.tap(find.text('Cerrar sesión'));
+      await tester.pumpAndSettle();
+      // M3 (plan móvil 1): el tile llega al login móvil (el cierre real con
+      // limpiar SesionActual queda pendiente para la conexión, plan 4).
+      expect(
+        router.routeInformationProvider.value.uri.path,
+        RutaApp.iniciarSesion.path,
+      );
+      expect(find.text('Vista Iniciar sesión móvil'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  test(
+    'cargar() que resuelve tras el dispose no notifica oyentes (guard)',
+    () async {
+      final repo = _RepoLento();
+      final vm = InicioPacienteMovilViewModel(repositorio: repo);
+      var avisos = 0;
+      vm.addListener(() => avisos++);
+      final carga = vm.cargar();
+      // Primer aviso (arranque de la carga, cargando = true).
+      expect(avisos, 1);
+      // El widget (y su VM) se desembarcan antes de que responda el repo;
+      // recién después de completar el futuro a mano resuelve la carga.
+      vm.dispose();
+      expect(vm.cargando, isTrue);
+      repo.pendiente.complete(const <Reserva>[]);
+      await carga;
+      // Sin el guard, el segundo notifyListeners post-dispose crashea con
+      // "A ChangeNotifier was used after being disposed": no llegó aviso 2.
+      expect(avisos, 1);
+    },
+  );
+
+  for (final ancho in [320.0, 430.0, 500.0]) {
+    testWidgets(
+      'El portal con los datos demo del mock no se desborda en $ancho',
+      (tester) async {
+        await tester.binding.setSurfaceSize(Size(ancho, 800));
+        addTearDown(() => tester.binding.setSurfaceSize(null));
+        // Repo mock inyectado explícito (seeds demo deterministas): el
+        // fallback de la vista es la fábrica `crearReservaRepo` (HTTP en
+        // tests), así que el demo nunca es implícito.
+        final router = _portalRouter(repo: ReservaRepoMock());
+        addTearDown(router.dispose);
+        await tester.pumpWidget(
+          MaterialApp.router(theme: AppTheme.claro, routerConfig: router),
+        );
+        await tester.pumpAndSettle();
+
+        expect(find.text('¿Qué necesitás hacer?'), findsOneWidget);
+        expect(find.text('Reservar orden'), findsOneWidget);
+        expect(tester.takeException(), isNull);
+      },
+    );
+  }
+}

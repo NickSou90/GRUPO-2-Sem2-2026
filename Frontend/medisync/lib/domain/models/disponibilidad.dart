@@ -55,6 +55,18 @@ class HorarioDisponible {
   /// así que los segundos siempre cayeron en cero). Si algún día un backend
   /// devuelve slots con segundos ≠ 00, se ajusta acá (un solo lugar).
   String get horaTransporte => '$hora:00';
+
+  /// ADICIÓN ÚNICA porteada del modelo móvil (unificación de firmas de la
+  /// consolidación §2.1 del plan Móvil 4): fecha y hora completas de la
+  /// franja (lo que viajaba como `fechaISO` del horario elegido en
+  /// `turnos.js`). El wizard/tarjetas móviles y la agenda demo la usan para
+  /// ordenar y presentar «Lunes __ de ___ · __:__ h».
+  DateTime get fechaHora {
+    final partes = hora.split(':');
+    final h = int.tryParse(partes.first) ?? 0;
+    final m = partes.length > 1 ? (int.tryParse(partes[1]) ?? 0) : 0;
+    return DateTime(fecha.year, fecha.month, fecha.day, h, m);
+  }
 }
 
 /// Fecha con sus horarios agrupados por consultorio (tarjeta del mock).

@@ -1,14 +1,40 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:medisync/app.dart';
+import 'package:medisync/routing/ruta_app.dart';
 
 void main() {
   for (final ancho in [320.0, 1280.0]) {
+    testWidgets('El arranque móvil (default) abre el login en $ancho', (
+      tester,
+    ) async {
+      await tester.binding.setSurfaceSize(Size(ancho, 800));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+
+      // Default (sin ubicación explícita): MÓVIL (plan Móvil 1, M3) arranca
+      // en el login móvil `/iniciar-sesion`.
+      await tester.pumpWidget(const MediSyncApp());
+      await tester.pumpAndSettle();
+
+      expect(find.text('Bienvenido'), findsOneWidget);
+      expect(
+        find.text('Ingresa tus datos para iniciar sesión'),
+        findsOneWidget,
+      );
+      expect(tester.takeException(), isNull);
+    });
+
+    // CU 1.1 M3 upstream (WEB): la landing `/` abre el login como pop-up de
+    // `InicioView` (no es ruta). En el host de pruebas el default por
+    // plataforma da móvil, así que la landing se fuerza con
+    // `ubicacionInicial` explícita (contrato del plan 0: el explícito gana).
     testWidgets('Inicio se adapta a un ancho de $ancho', (tester) async {
       await tester.binding.setSurfaceSize(Size(ancho, 800));
       addTearDown(() => tester.binding.setSurfaceSize(null));
 
-      await tester.pumpWidget(const MediSyncApp());
+      await tester.pumpWidget(
+        MediSyncApp(ubicacionInicial: RutaApp.inicio.path),
+      );
       await tester.pumpAndSettle();
 
       expect(find.text('Novedades'), findsOneWidget);

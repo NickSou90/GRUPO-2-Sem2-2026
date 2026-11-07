@@ -18,7 +18,9 @@ abstract final class AppTheme {
   static const textoAtenuado = Color(0xFF94A3B8);
   static const bordeBotonSecundario = Color(0xFFCBD5E1);
   static const textoBotonSecundario = Color(0xFF334155);
-  static const peligroSuave = Color(0xFFFCE8E8); // fondo tenue de alertas de error (mockup .alert-danger)
+  static const peligroSuave = Color(
+    0xFFFCE8E8,
+  ); // fondo tenue de alertas de error (mockup .alert-danger)
   static const trackInactivo = Color(0xFFCBD5E1);
   // Campos de solo lectura (no editables): sombreado gris
   static const fondoCampoBloqueado = Color(0xFFE9EEF3);
@@ -44,19 +46,11 @@ abstract final class AppTheme {
 
   // Sombras reutilizables
   static const sombraTarjeta = [
-    BoxShadow(
-      color: Color(0x0A000000),
-      blurRadius: 16,
-      offset: Offset(0, 4),
-    ),
+    BoxShadow(color: Color(0x0A000000), blurRadius: 16, offset: Offset(0, 4)),
   ];
 
   static const sombraPestanaActiva = [
-    BoxShadow(
-      color: Color(0x0A000000),
-      blurRadius: 4,
-      offset: Offset(0, 1),
-    ),
+    BoxShadow(color: Color(0x0A000000), blurRadius: 4, offset: Offset(0, 1)),
   ];
 
   // Estilos de texto reutilizables
@@ -106,10 +100,7 @@ abstract final class AppTheme {
     color: texto,
   );
 
-  static const etiquetaOpcional = TextStyle(
-    fontSize: 12,
-    color: textoAtenuado,
-  );
+  static const etiquetaOpcional = TextStyle(fontSize: 12, color: textoAtenuado);
 
   static const textoAyudaCampo = TextStyle(
     fontSize: 12,
@@ -297,7 +288,346 @@ abstract final class AppTheme {
         ),
         contentPadding: const EdgeInsets.all(espacioMd),
       ),
+      // Menús emergentes (p.ej. el selector de especialidad móvil): misma
+      // apariencia plana y bordeada que los campos del design system.
+      popupMenuTheme: PopupMenuThemeData(
+        color: superficie,
+        surfaceTintColor: Colors.transparent,
+        elevation: 0,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(radioCampo),
+          side: const BorderSide(color: borde),
+        ),
+      ),
       dividerTheme: const DividerThemeData(color: borde, thickness: 1),
     );
   }
+
+  // ─── Tokens del shell móvil (plan-movil-0, F2) ───────────────────────────
+  // Agregados SOLO al final de la clase: no renombran ni duplican nada.
+
+  // Frame: ancho máximo del teléfono, umbral de bordes laterales y grosor.
+  static const anchoFrameMovil = 430.0;
+  static const anchoUmbralFrameMovil = 480.0;
+  static const grosorBordeFrame = 1.0;
+  static const anchoTarjetaAuthMovil = 414.0;
+
+  // Objetivos táctiles y alturas fijas: tocar ≥48px, atajo principal 72px
+  // y tab bar inferior de 64px.
+  static const altoTapMinimo = 48.0;
+  static const altoAccionPrincipal = 72.0;
+  static const altoTabBar = 64.0;
+
+  // Tiles de ícono: 52px (atajo principal) / 44px (accesos del grid,
+  // 0.75rem de gap con el texto) y su variante compacta de tile de fecha.
+  static const tamanoTileIcono = 52.0;
+  static const tamanoTileIconoChico = 44.0;
+  static const anchoTileFecha = 58.0;
+  static const radioIcono = 12.0; // --medisync-icon-radius
+  static const fondoIcono = Color(0xFFE8F8FA); // --medisync-icon-bg
+  static const espacioAcceso = 12.0; // gap tile ↔ texto (0.75rem)
+  static const paddingAccesoHorizontal = 14.0; // 0.875rem
+  static const paddingAccesoVertical = 12.0; // 0.75rem
+  static const paddingCabeceraVertical = 14.0;
+  static const separacionEyebrowCabecera = 14.0;
+  static const separacionSubtituloCabecera = 4.0;
+  static const tamanoLogoMovil = 26.0;
+  static const tamanoLogoTarjetaAuth = 80.0;
+
+  // Tamaños de íconos (equivalencias rem del mockup).
+  static const iconoTamanoTile = 22.4; // 1.4rem
+  static const iconoTamanoTileChico = 20.0; // 1.25rem
+  static const iconoTamanoTab = 20.0; // 1.25rem
+  static const iconoTamanoLugar = 16.0;
+
+  // Tipografía del shell móvil (equivalencias rem del mockup).
+  static const textoMarcaMovil = TextStyle(
+    fontSize: 15.2, // 0.95rem
+    fontWeight: FontWeight.w700,
+    color: primario,
+    letterSpacing: -0.15,
+  );
+
+  static const textoEyebrowMovil = TextStyle(
+    fontSize: 11.2, // 0.7rem
+    fontWeight: FontWeight.w600,
+    color: textoSecundario,
+    letterSpacing: 1.1,
+  );
+
+  static const saludoMovil = TextStyle(
+    fontSize: 22.0, // 1.375rem
+    fontWeight: FontWeight.w700,
+    color: texto,
+    letterSpacing: -0.4,
+  );
+
+  static const tituloPaginaMovil = TextStyle(
+    fontSize: 20.0, // 1.25rem
+    fontWeight: FontWeight.w700,
+    color: texto,
+    letterSpacing: -0.4,
+  );
+
+  static const subtituloCabeceraMovil = TextStyle(
+    fontSize: 14.4, // 0.9rem
+    color: textoSecundario,
+  );
+
+  static const textoAccionMovil = TextStyle(
+    fontSize: 15.2, // 0.95rem
+    fontWeight: FontWeight.w600,
+    color: texto,
+  );
+
+  static const textoAccionPrincipalMovil = TextStyle(
+    fontSize: 16.8, // 1.05rem
+    fontWeight: FontWeight.w600,
+    color: texto,
+  );
+
+  static const textoDescripcionAccionMovil = TextStyle(
+    fontSize: 12.5, // 0.78rem
+    color: textoSecundario,
+    height: 1.4,
+  );
+
+  static const textoTabMovilActiva = TextStyle(
+    fontSize: 11.5, // 0.72rem
+    fontWeight: FontWeight.w700,
+    color: primario,
+  );
+
+  static const textoTabMovilInactiva = TextStyle(
+    fontSize: 11.5, // 0.72rem
+    fontWeight: FontWeight.w500,
+    color: textoSecundario,
+  );
+
+  static const textoMesTileFecha = TextStyle(
+    fontSize: 10.4, // 0.65rem
+    fontWeight: FontWeight.w700,
+    color: primario,
+    letterSpacing: 0.6,
+  );
+
+  static const textoDiaTileFecha = TextStyle(
+    fontSize: 21.6, // 1.35rem
+    fontWeight: FontWeight.w700,
+    color: primario,
+    height: 1.1,
+  );
+
+  static const textoInsigniaConsulta = TextStyle(
+    fontSize: 11.2, // 0.7rem
+    fontWeight: FontWeight.w700,
+    color: exito,
+    letterSpacing: 0.55,
+  );
+
+  static const textoEspecialidadConsulta = TextStyle(
+    fontSize: 16.0, // 1rem
+    fontWeight: FontWeight.w600,
+    color: texto,
+  );
+
+  static const textoFechaLargaConsulta = TextStyle(
+    fontSize: 13.1, // 0.82rem
+    color: textoSecundario,
+  );
+
+  static const textoLugarConsulta = TextStyle(
+    fontSize: 12.5, // 0.78rem
+    color: textoSecundario,
+  );
+
+  static const textoEtiquetaInformacion = TextStyle(
+    fontSize: 13.6, // 0.85rem
+    color: textoSecundario,
+  );
+
+  static const textoValorInformacion = TextStyle(
+    fontSize: 15.2, // 0.95rem
+    fontWeight: FontWeight.w600,
+    color: texto,
+  );
+
+  static const textoAccesoMovil = TextStyle(
+    fontSize: 12.5, // 0.78rem (.msmov-desktop-link)
+    color: textoSecundario,
+  );
+
+  // ─── Tokens del portal móvil (plan-movil-0 §5.4, F1 Inicio) ──────────────
+  // Agregados SOLO al final de la clase: no renombran ni duplican nada.
+
+  // Separación entre secciones del contenido (`gap: 1.25rem` de .msmov-content).
+  static const espacioEntreSeccionesMovil = 20.0;
+
+  // Título de sección del portal (`.section-title`, 1.125rem semi-negrita).
+  static const tituloSeccionMovil = TextStyle(
+    fontSize: 18.0,
+    fontWeight: FontWeight.w600,
+    color: texto,
+    height: 1.4,
+  );
+
+  // Novedades compactas del portal (.inicio-novedad).
+  static const textoFechaNovedadMovil = TextStyle(
+    fontSize: 12.0, // 0.75rem
+    color: textoSecundario,
+  );
+
+  static const textoTituloNovedadMovil = TextStyle(
+    fontSize: 14.72, // 0.92rem
+    fontWeight: FontWeight.w600,
+    color: texto,
+    height: 1.35,
+  );
+
+  // Enlace del portal (.link-register + .text-sm, 0.9rem seminegrita azul).
+  static const textoEnlacePrimarioMovil = TextStyle(
+    fontSize: 14.4,
+    fontWeight: FontWeight.w600,
+    color: primario,
+  );
+
+  // Estado vacío de consultas (.inicio-vacio, 0.9rem centrado).
+  static const textoEstadoVacioMovil = TextStyle(
+    fontSize: 14.4, // 0.9rem
+    color: textoSecundario,
+  );
+
+  // ─── Tokens de la confirmación de reserva (plan-movil-2, M4) ────────────
+  // Agregados SOLO al final de la clase: no renombran ni duplican nada.
+  // (Renombrado a `exitoSuaveConfirmacion` en el merge con registro-sesión:
+  // el token `exitoSuave` quedó para el cartel de éxito del registro.)
+
+  // Fondo tenue del check verde y del badge «Confirmada»
+  // (--medisync-success-bg del mockup, .icon-success-circle).
+  static const exitoSuaveConfirmacion = Color(0xFFEDF8F0);
+
+  // Título «¡Reserva Confirmada!» (.confirmacion-titulo, 1.375rem w700).
+  static const tituloConfirmacionMovil = TextStyle(
+    fontSize: 22.0, // 1.375rem
+    fontWeight: FontWeight.w700,
+    color: texto,
+    letterSpacing: -0.44, // -0.02em del mockup
+  );
+
+  // ─── Tokens del wizard «Reservar Orden» (plan-movil-2, review fixes) ────
+  // Agregados SOLO al final de la clase: no renombran ni duplican nada.
+
+  /// Línea «Próximo disponible: …» de la tarjeta de médico
+  /// (.medico-next del mockup, 0.83rem w500; color = primario).
+  static const textoProximoDisponible = TextStyle(
+    fontSize: 13.3, // 0.83rem
+    fontWeight: FontWeight.w500,
+    color: primario,
+  );
+
+  /// Texto de los chips de hora (.btn-hora del mockup, 0.875rem w500).
+  /// El COLOR lo aplica el componente según estado con `copyWith`
+  /// (activo → superficie, inactivo → texto).
+  static const textoChipHora = TextStyle(
+    fontSize: 14, // 0.875rem
+    fontWeight: FontWeight.w500,
+  );
+
+  // ─── Registro móvil (plan-movil-1, M2) ───────────────────────────────────
+  // Agregados SOLO al final de la clase: no renombran ni duplican nada.
+
+  // Fondo tenue del cartel de éxito de la auth card (bootstrap
+  // `.alert-success` del mockup, F1 Registrarse).
+  static const exitoSuave = Color(0xFFD1E7DD);
+
+  // ─── Tokens de Historia Clínica móvil (plan-movil-3, F1) ──────────────────
+  // Agregados SOLO al final de la clase: no renombran ni duplican nada.
+
+  // Alerta info de "nueva consulta registrada" (alert-info de Bootstrap).
+  static const fondoAlertInformacion = Color(0xFFCFF4FC);
+  static const bordeAlertInformacion = Color(0xFFB6EFFB);
+  static const textoAlertInformacion = Color(0xFF055C65);
+
+  static const textoTitularAlertInformacion = TextStyle(
+    fontSize: 15.2, // 0.95rem
+    fontWeight: FontWeight.w700,
+    color: textoAlertInformacion,
+  );
+
+  static const textoMensajeAlertInformacion = TextStyle(
+    fontSize: 14.4, // 0.9rem (.text-sm del mockup; hereda el color del alert)
+    color: textoAlertInformacion,
+    height: 1.4,
+  );
+
+  // Badge verde "Realizada" (bg-success-subtle del mockup); el texto del
+  // badge usa el token textoInsigniaConsulta (exito) del plan móvil 0.
+  static const fondoInsigniaExito = Color(0xFFD1E7DD);
+
+  // Badge contador "N consultas" (bg-primary-subtle + text-primary).
+  static const textoInsigniaContador = TextStyle(
+    fontSize: 13.6, // 0.85rem
+    fontWeight: FontWeight.w600,
+    color: primario,
+  );
+
+  // Título del listado (h6 fw-bold del mockup, 1rem) y su hint (.hint-text).
+  static const tituloSeccionConsultasMovil = TextStyle(
+    fontSize: 16.0,
+    fontWeight: FontWeight.w700,
+    color: texto,
+  );
+
+  static const textoHintMovil = TextStyle(
+    fontSize: 13.1, // 0.82rem
+    color: textoSecundario,
+  );
+
+  // Estado vacío del historial: fuerte semibold + ícono grande (fs-3).
+  static const textoEstadoVacioFuerte = TextStyle(
+    fontSize: 16.0, // 1rem
+    fontWeight: FontWeight.w600,
+    color: texto,
+  );
+
+  static const tamanoIconoEstadoVacio = 28.0;
+
+  // Colapsable "Ver detalles clínicos" (.consulta-switch, 0.85rem w600) con
+  // chevron de 0.2s (sin sombras, criterio del mockup).
+  static const textoSwitchDetalles = TextStyle(
+    fontSize: 13.6,
+    fontWeight: FontWeight.w600,
+    color: primario,
+  );
+
+  static const duracionChevronDetalle = Duration(milliseconds: 200);
+
+  // Ítems del detalle (.consulta-detalle-*): etiqueta primaria uppercase y
+  // texto multilínea (equivalente de white-space: pre-line).
+  static const textoDetalleClinicoEtiqueta = TextStyle(
+    fontSize: 11.5, // 0.72rem
+    fontWeight: FontWeight.w700,
+    color: primario,
+    letterSpacing: 0.6, // 0.05em
+  );
+
+  static const textoDetalleClinicoValor = TextStyle(
+    fontSize: 14.1, // 0.88rem
+    color: texto,
+    height: 1.55,
+  );
+
+  static const iconoTamanoDetalleClinico = 14.0;
+
+  // Espaciados del listado: gap .consultas-lista (0.875rem) y gap de datos
+  // .consulta-datos (0.625rem).
+  static const espacioListaConsultas = 14.0;
+  static const espacioEntreDatos = 10.0;
+
+  // Banner de error del estado error() de la máquina de estados.
+  static const textoBannerPeligroMovil = TextStyle(
+    fontSize: 14.0,
+    color: peligro,
+    height: 1.4,
+  );
 }

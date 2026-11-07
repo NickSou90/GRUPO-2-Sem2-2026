@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:medisync/app.dart';
 import 'package:medisync/data/repositories/registro_paciente_repo.dart';
+import 'package:medisync/routing/ruta_app.dart';
 import 'package:medisync/ui/paciente/registrarse/registro_view.dart';
 
 class _RegistroRepoFalso implements RegistroPacienteRepository {
@@ -23,15 +24,19 @@ class _RegistroRepoFalso implements RegistroPacienteRepository {
 }
 
 void main() {
-  // CU 1.1 M3: «Iniciar sesión» del navbar público ABRE UN POP-UP sobre la
-  // landing. El envío valida el Form localmente y no cruza a la red.
+  // CU 1.1 M3 (web): «Iniciar sesión» del navbar público ABRE UN POP-UP sobre
+  // la landing. El envío valida el Form localmente y no cruza a la red.
+  // Flujo WEB con ubicación explícita: el default móvil sigue otro recorrido
+  // (ver widget_test / app_router_test).
   for (final ancho in [320.0, 1280.0]) {
     testWidgets('Iniciar sesión: abre el pop-up y valida en $ancho', (
       tester,
     ) async {
       await tester.binding.setSurfaceSize(Size(ancho, 800));
       addTearDown(() => tester.binding.setSurfaceSize(null));
-      await tester.pumpWidget(const MediSyncApp());
+      await tester.pumpWidget(
+        MediSyncApp(ubicacionInicial: RutaApp.inicio.path),
+      );
       await tester.pumpAndSettle();
 
       await tester.tap(find.text('Iniciar sesión'));
@@ -75,6 +80,11 @@ void main() {
     });
   }
 
+  // CU 2.1 — Registro del portal (común a web y móvil en el navbar
+  // público): se monta `RegistroView` con un repo falso para cubrir la
+  // validación y el envío sin tocar la red. El registro PROPIAMENTE MÓVIL
+  // (pantalla completa de la ruta `/registrarse`) tiene su suite en
+  // test/ui/paciente/movil/registrarse/.
   for (final ancho in [320.0, 1280.0]) {
     testWidgets('Registro valida y envía los datos al repositorio en $ancho', (
       tester,

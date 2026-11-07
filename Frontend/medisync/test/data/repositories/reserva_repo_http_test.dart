@@ -10,8 +10,11 @@
 // fecha ausente, `numero` = índice+1 SOLO presentacional), `confirmarReserva`
 // (body EXACTO {turnoId, fecha 'yyyy-MM-dd', hora 'HH:mm:ss'}; parse del 201
 // con el `ReservaDTO` completo; tabla 400/401/404/409/500/timeout → ApiError
-// correcto con `mensajeDeBackend` del `ProblemDetail`) y `datosDelPaciente()`
-// → null SIN tocar HTTP.
+// correcto con `mensajeDeBackend` del `ProblemDetail`), `datosDelPaciente()`
+// → null SIN tocar HTTP y `obtenerReservasPaciente` (RF-10: GET /api/reservas
+// SIN `pacienteId`, paginado español, multi-página, decodificación del
+// `ReservaDetalleDTO` anidado con composición fecha+hora y propagación de
+// 401/403).
 import 'dart:async';
 import 'dart:convert';
 
@@ -24,6 +27,7 @@ import 'package:medisync/data/services/api_client.dart';
 import 'package:medisync/data/services/api_error.dart';
 import 'package:medisync/data/services/token_provider.dart';
 import 'package:medisync/domain/models/disponibilidad.dart';
+import 'package:medisync/domain/models/filtro_historial.dart';
 import 'package:medisync/domain/models/reserva.dart';
 import 'package:medisync/domain/models/turno.dart';
 
@@ -142,6 +146,47 @@ final reservaJson = <String, Object?>{
   'numeroEnTurno': 3,
   'estado': 'RESERVADO',
 };
+
+/// `ReservaDetalleDTO` de `GET /api/reservas` (RF-10, plan §4.1): shape
+/// DISTINTO del `ReservaDTO` del POST — fecha/hora SEPARADAS y los objetos
+/// anidados `medico`/`especialidad`/`consultorio`/`pase`.
+Map<String, Object?> reservaDetalleJson(
+  int id, {
+  int turnoId = 11,
+  int numeroEnTurno = 3,
+  String estado = 'RESERVADO',
+  String fecha = '2026-11-11',
+  String hora = '10:30:00',
+  int medicoId = 17,
+  int especialidadId = 4,
+  int consultorioId = 3,
+}) =>
+    {
+      'id': id,
+      'estado': estado,
+      'fecha': fecha,
+      'hora': hora,
+      'numeroEnTurno': numeroEnTurno,
+      'turnoId': turnoId,
+      'medico': {
+        'id': medicoId,
+        'nombre': 'Médico $medicoId',
+        'apellido': 'Apellido $medicoId',
+      },
+      'especialidad': {
+        'id': especialidadId,
+        'nombre': 'Especialidad $especialidadId',
+        'descripcion': 'Descripción $especialidadId',
+        'requierePase': false,
+      },
+      'consultorio': {
+        'id': consultorioId,
+        'numero': consultorioId,
+        'piso': 1,
+        'ubicacion': 'PB',
+      },
+      'pase': {'id': 900, 'fechaVencimiento': '2026-12-31'},
+    };
 
 void main() {
   group('ReservaRepoHttp · cargarCatalogo (Spring Pageable, §7.1)', () {
@@ -570,6 +615,352 @@ void main() {
       expect(reserva.medicoId, 17);
       expect(reserva.especialidadId, 4);
       expect(reserva.pacienteId, 1);
+    });
+  });
+
+  group('ReservaRepoHttp · obtenerReservasPaciente (RF-10, GET /api/reservas)',
+      () {
+    test('consulta /api/reservas SIN pacienteId y con paginado español '
+        'pagina=0 & tamano=100', () async {
+      final uris = <Uri>[];
+      final repo = repoCon(
+        MockClient((p) async {
+          uris.add(p.url);
+          return respuesta(200, pagina([reservaDetalleJson(74921)]));
+        }),
+        ahora: () => ahoraFija,
+      );
+
+      final reservas = await repo.obtenerReservasPaciente('1');
+
+      expect(uris, hasLength(1));
+      final uri = uris.single;
+      expect(uri.path, '/api/reservas');
+      // RF-10: el paciente lo resuelve la sesión (RN-08); el parámetro
+      // `pacienteId` de la firma es SOLO para el modo demo/mock.
+      expect(uri.queryParameters.containsKey('pacienteId'), isFalse);
+      expect(uri.queryParameters.containsKey('id'), isFalse);
+      expect(uri.queryParameters['pagina'], '0');
+      // `tamano` máximo de la API: con más de una página se itera 0, 1, …
+      expect(uri.queryParameters['tamano'], '100');
+      expect(uri.queryParameters, {'pagina': '0', 'tamano': '100'});
+      expect(reservas, hasLength(1));
+    });
+
+    test('totalElementos=120 agota 2 páginas (pagina=0 y 1) y acumula el '
+        'contenido hasta el total', () async {
+      final paginasPedidas = <String>[];
+      final repo = repoCon(
+        MockClient((p) async {
+          final paginaPedida = p.url.queryParameters['pagina']!;
+          paginasPedidas.add(paginaPedida);
+          final indice = int.parse(paginaPedida);
+          final desde = indice * 100;
+          final hasta = indice == 0 ? 100 : 120;
+          return respuesta(
+            200,
+            pagina([
+              for (var i = desde; i < hasta; i++)
+                reservaDetalleJson(1000 + i),
+            ], total: 120),
+          );
+        }),
+        ahora: () => ahoraFija,
+      );
+
+      final reservas = await repo.obtenerReservasPaciente('1');
+
+      expect(paginasPedidas, ['0', '1']);
+      expect(reservas, hasLength(120));
+      expect(reservas.first.id, 1000);
+      expect(reservas.last.id, 1119);
+    });
+
+    test('decodifica el ReservaDetalleDTO anidado y compone fecha+hora: '
+        '10:30:00 → DateTime(…, 10, 30)', () async {
+      final repo = repoCon(
+        MockClient(
+          (p) async => respuesta(
+            200,
+            pagina([
+              reservaDetalleJson(
+                74921,
+                turnoId: 11,
+                numeroEnTurno: 3,
+                estado: 'RESERVADO',
+                fecha: '2026-11-11',
+                hora: '10:30:00',
+                medicoId: 17,
+                especialidadId: 4,
+              ),
+            ]),
+          ),
+        ),
+        ahora: () => ahoraFija,
+      );
+
+      final reserva = (await repo.obtenerReservasPaciente('pac-01')).single;
+
+      // Ids/cardinales del DTO anidado (`medico{id,...}`,
+      // `especialidad{id,...}`) → ids planos del `Reserva` web.
+      expect(reserva.id, 74921);
+      expect(reserva.turnoId, 11);
+      expect(reserva.numeroEnTurno, 3);
+      expect(reserva.estado, EstadoReserva.RESERVADO);
+      expect(reserva.medicoId, 17);
+      expect(reserva.especialidadId, 4);
+      // `fecha` LocalDate + `hora` LocalTime se COMPONEN en el DateTime
+      // único del dominio (`_fechaConHoraDe`).
+      expect(reserva.fecha, DateTime(2026, 11, 11, 10, 30));
+      expect(reserva.fecha.hour, 10);
+      expect(reserva.fecha.minute, 30);
+      expect(reserva.fecha.second, 0);
+    });
+
+    test('401 → ErrorSesion propagado tal cual (sin catch silencioso)',
+        () async {
+      final repo = repoCon(
+        MockClient(
+          (p) async =>
+              detalleDe(401, 'No autenticado', 'Token expirado o inválido.'),
+        ),
+        ahora: () => ahoraFija,
+      );
+
+      final error = await falloEsperado(
+        () => repo.obtenerReservasPaciente('1'),
+        ErrorSesion,
+      );
+      expect(error.mensajeDeBackend, 'Token expirado o inválido.');
+      expect(error.status, 401);
+    });
+
+    test('403 → ErrorSesion propagado tal cual (rol sin permiso)', () async {
+      final repo = repoCon(
+        MockClient(
+          (p) async => detalleDe(
+            403,
+            'Acceso denegado',
+            'No tiene permisos para listar reservas.',
+          ),
+        ),
+        ahora: () => ahoraFija,
+      );
+
+      final error = await falloEsperado(
+        () => repo.obtenerReservasPaciente('1'),
+        ErrorSesion,
+      );
+      expect(error.mensajeDeBackend, 'No tiene permisos para listar reservas.');
+      expect(error.status, 403);
+    });
+
+    test('lista vacía → [] sin excepción', () async {
+      final repo = repoCon(
+        MockClient(
+            (p) async => respuesta(200, pagina(<Map<String, Object?>>[]))),
+        ahora: () => ahoraFija,
+      );
+
+      expect(await repo.obtenerReservasPaciente('1'), isEmpty);
+    });
+  });
+
+  // ===========================================================================
+  // RF-10 con búsqueda — `historialReservasPaciente` (filtros §5.1 en query)
+  // ===========================================================================
+  group('ReservaRepoHttp · historialReservasPaciente (RF-10 con filtros)', () {
+    test('query EXACTA: filtros §5.1 + drenaje pagina=0 & tamano=100, SIN '
+        'pacienteId (RN-08)', () async {
+      final uris = <Uri>[];
+      final repo = repoCon(
+        MockClient((p) async {
+          uris.add(p.url);
+          return respuesta(200, pagina([reservaDetalleJson(74921)]));
+        }),
+        ahora: () => ahoraFija,
+      );
+
+      final reservas = await repo.historialReservasPaciente(
+        'pac-01',
+        filtros: (
+          especialidadId: 3,
+          desde: DateTime(2026, 11, 1),
+          hasta: DateTime(2026, 11, 30),
+          orden: OrdenHistorial.descendente,
+        ),
+      );
+
+      expect(uris, hasLength(1));
+      final uri = uris.single;
+      expect(uri.path, '/api/reservas');
+      // Query EXACTA del milestone M1 (§6 M1 + §5.1): los filtros viajan
+      // como los pide el contrato (`desde`/`hasta` parte-date ISO,
+      // `orden` UPPERCASE) y el drenaje repite pagina/tamano=100.
+      expect(uri.queryParameters, {
+        'especialidadId': '3',
+        'desde': '2026-11-01',
+        'hasta': '2026-11-30',
+        'orden': 'DESC',
+        'pagina': '0',
+        'tamano': '100',
+      });
+      // RN-08: el paciente lo resuelve la sesión — ese parámetro nunca
+      // viaja en query (el de la firma es SOLO para el mock).
+      expect(uri.queryParameters.containsKey('pacienteId'), isFalse);
+      expect(reservas, hasLength(1));
+      expect(reservas.single.id, 74921);
+      expect(reservas.single.fecha, DateTime(2026, 11, 11, 10, 30));
+    });
+
+    test('sin filtros (null) ⇒ query JUSTO la del drenaje (igual que '
+        'obtenerReservasPaciente): sin orden/especialidad/fechas', () async {
+      final uris = <Uri>[];
+      final repo = repoCon(
+        MockClient((p) async {
+          uris.add(p.url);
+          return respuesta(200, pagina([reservaDetalleJson(74921)]));
+        }),
+        ahora: () => ahoraFija,
+      );
+
+      await repo.historialReservasPaciente('1');
+
+      // El parámetro OMITIDO deja el default del backend («recientes
+      // primero», DESC): nada de 'orden=' vacío ni campos nulos.
+      expect(uris.single.queryParameters, {'pagina': '0', 'tamano': '100'});
+    });
+
+    test('filtros PARCIALES: solo lo seteado viaja (orden ASC sin fechas ni '
+        'especialidad)', () async {
+      final uris = <Uri>[];
+      final repo = repoCon(
+        MockClient((p) async {
+          uris.add(p.url);
+          return respuesta(200, pagina([reservaDetalleJson(74170)]));
+        }),
+        ahora: () => ahoraFija,
+      );
+
+      await repo.historialReservasPaciente(
+        '1',
+        filtros: (especialidadId: null, desde: null, hasta: null,
+            orden: OrdenHistorial.ascendente),
+      );
+
+      expect(
+        uris.single.queryParameters,
+        {'orden': 'ASC', 'pagina': '0', 'tamano': '100'},
+      );
+    });
+
+    test('drenaje multi-página: CADA página repite TODOS los filtros (el '
+        'backend pagina el resultado ya filtrado)', () async {
+      final pedidos = <Map<String, String>>[];
+      final repo = repoCon(
+        MockClient((p) async {
+          pedidos.add(Map<String, String>.of(p.url.queryParameters));
+          final indice = int.parse(p.url.queryParameters['pagina']!);
+          final desde = indice * 100;
+          final hasta = indice == 0 ? 100 : 120;
+          return respuesta(
+            200,
+            pagina([
+              for (var i = desde; i < hasta; i++) reservaDetalleJson(2000 + i),
+            ], total: 120),
+          );
+        }),
+        ahora: () => ahoraFija,
+      );
+
+      final reservas = await repo.historialReservasPaciente(
+        '1',
+        filtros: (
+          especialidadId: 3,
+          desde: DateTime(2026, 11, 1),
+          hasta: DateTime(2026, 11, 30),
+          orden: OrdenHistorial.ascendente,
+        ),
+      );
+
+      // Dos páginas (0 y 1) y AMBAS con los filtros completos.
+      expect(pedidos, hasLength(2));
+      for (final pedido in pedidos) {
+        expect(pedido['especialidadId'], '3',
+            reason: 'cada página repite TODOS los filtros');
+        expect(pedido['desde'], '2026-11-01');
+        expect(pedido['hasta'], '2026-11-30');
+        expect(pedido['orden'], 'ASC');
+        expect(pedido['tamano'], '100');
+      }
+      expect(pedidos[0]['pagina'], '0');
+      expect(pedidos[1]['pagina'], '1');
+      expect(reservas, hasLength(120));
+      expect(reservas.first.id, 2000);
+      expect(reservas.last.id, 2119);
+    });
+
+    test('400 orden inválido → ErrorDatosInvalidos TAL CUAL (sin '
+        'reempaquetar, RNF-09)', () async {
+      final repo = repoCon(
+        MockClient(
+          (p) async => detalleDe(
+            400,
+            'Datos de reserva inválidos',
+            'El orden debe ser ASC o DESC.',
+          ),
+        ),
+        ahora: () => ahoraFija,
+      );
+
+      final error = await falloEsperado(
+        () => repo.historialReservasPaciente(
+          '1',
+          filtros: (
+            especialidadId: null,
+            desde: null,
+            hasta: null,
+            orden: OrdenHistorial.ascendente,
+          ),
+        ),
+        ErrorDatosInvalidos,
+      );
+      expect(error.mensajeDeBackend, 'El orden debe ser ASC o DESC.');
+      expect(error.status, 400);
+    });
+
+    test('401 → ErrorSesion TAL CUAL (sesión expirada, banner con '
+        'reintentar aguas abajo)', () async {
+      final repo = repoCon(
+        MockClient(
+          (p) async =>
+              detalleDe(401, 'No autenticado', 'Token expirado o inválido.'),
+        ),
+        ahora: () => ahoraFija,
+      );
+
+      final error = await falloEsperado(
+        () => repo.historialReservasPaciente('1'),
+        ErrorSesion,
+      );
+      expect(error.mensajeDeBackend, 'Token expirado o inválido.');
+      expect(error.status, 401);
+    });
+
+    test('lista filtrada vacía del backend → [] sin excepción', () async {
+      final repo = repoCon(
+        MockClient(
+            (p) async => respuesta(200, pagina(<Map<String, Object?>>[]))),
+        ahora: () => ahoraFija,
+      );
+
+      expect(
+        await repo.historialReservasPaciente(
+          '1',
+          filtros: (especialidadId: 99, desde: null, hasta: null, orden: null),
+        ),
+        isEmpty,
+      );
     });
   });
 

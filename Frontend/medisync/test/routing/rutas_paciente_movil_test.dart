@@ -1,0 +1,372 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
+
+import 'package:medisync/data/repositories/reserva_repo_mock.dart';
+import 'package:medisync/data/repositories/perfil_repo.dart';
+import 'package:medisync/routing/app_router.dart';
+import 'package:medisync/routing/rutas_roles.dart';
+import 'package:medisync/routing/ruta_app.dart';
+import 'package:medisync/ui/componentes/pagina_contenido.dart';
+import 'package:medisync/ui/compartidas/novedades/novedades_view_model.dart';
+import 'package:medisync/ui/compartidas/perfil/perfil_view.dart';
+import 'package:medisync/domain/models/datos_perfil.dart';
+import 'package:medisync/ui/estilos/app_theme.dart';
+import 'package:medisync/ui/paciente/componentes/navbar_paciente.dart';
+import 'package:medisync/ui/paciente/inicio/inicio_paciente_view.dart';
+import 'package:medisync/ui/paciente/movil/componentes/barra_navegacion_inferior.dart';
+import 'package:medisync/ui/paciente/movil/inicio/inicio_paciente_movil_view.dart';
+import 'package:medisync/ui/paciente/movil/plataforma_cliente.dart';
+import 'package:medisync/ui/paciente/movil/shell_paciente_movil.dart';
+
+/// Fake del `PerfilRepo` para el PerfilView fusionado (fase HTTP): el VM
+/// llama a `obtener()` al montar, así el marcador de perfil renderiza datos
+/// sin tocar la red.
+class _PerfilRepoFake implements PerfilRepo {
+  @override
+  Future<DatosPerfil> obtener() async => const DatosPerfil(
+    nombre: 'Ana',
+    apellido: 'Prueba',
+    email: 'ana@dominio.com',
+  );
+
+  @override
+  Future<DatosPerfil> editar({
+    required String usuarioId,
+    required String telefono,
+    required String domicilio,
+    Genero? genero,
+  }) => throw UnimplementedError();
+}
+
+/// Test del selector de shell en la ruta del paciente (plan móvil 0 §5.2/M3).
+///
+/// `esClienteMovil` es una `const` (en el host de pruebas `kIsWeb == false`
+/// → móvil), así la decisión se extrae a helpers con parámetro bool para
+/// poder probar el lado web también: `seleccionarShellPaciente` y
+/// `vistaInicioPaciente`. En producción se les pasa la constante.
+void main() {
+  Widget appPrueba(
+    Widget Function(BuildContext context) armar,
+  ) => MaterialApp(
+    theme: AppTheme.claro,
+    home: Builder(builder: (context) => armar(context)),
+  );
+
+  testWidgets('seleccionarShellPaciente (movil: true) monta el shell móvil', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      appPrueba(
+        (context) => seleccionarShellPaciente(
+          context,
+          movil: true,
+          seccionActual: SeccionPaciente.inicio,
+          destinoActual: RutaApp.paciente,
+          child: const Text('Contenido de la ruta'),
+        ),
+      ),
+    );
+
+    expect(find.byType(ShellPacienteMovil), findsOneWidget);
+    expect(find.byType(BarraNavegacionInferior), findsOneWidget);
+    // Encabezado del portal (M5.4): eyebrow + saludo del paciente demo.
+    expect(find.text('PORTAL DEL PACIENTE'), findsOneWidget);
+    expect(find.text('Hola, Romina'), findsOneWidget);
+    expect(find.text('Contenido de la ruta'), findsOneWidget);
+    expect(find.byType(NavbarPaciente), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('seleccionarShellPaciente (movil: false) conserva el shell web', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      appPrueba(
+        (context) => seleccionarShellPaciente(
+          context,
+          movil: false,
+          seccionActual: SeccionPaciente.inicio,
+          destinoActual: RutaApp.paciente,
+          child: const Text('Contenido de la ruta'),
+        ),
+      ),
+    );
+
+    // El Scaffold de SIEMPRE con la barra de escritorio, sin cambios.
+    expect(find.byType(NavbarPaciente), findsOneWidget);
+    expect(find.text('Contenido de la ruta'), findsOneWidget);
+    expect(find.byType(ShellPacienteMovil), findsNothing);
+    expect(find.text('PORTAL DEL PACIENTE'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('vistaInicioPaciente elige la vista por plataforma', (
+    tester,
+  ) async {
+    final modelo = NovedadesViewModel();
+    addTearDown(modelo.dispose);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.claro,
+        home: Scaffold(
+          body: vistaInicioPaciente(movil: true, novedades: modelo),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.byType(InicioPacienteMovilView), findsOneWidget);
+    expect(find.byType(InicioPacienteView), findsNothing);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.claro,
+        home: Scaffold(
+          body: vistaInicioPaciente(movil: false, novedades: modelo),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.byType(InicioPacienteView), findsOneWidget);
+    expect(find.byType(InicioPacienteMovilView), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets(
+    'En runtime (const móvil) /paciente monta el shell móvil con el portal',
+    (tester) async {
+      expect(esClienteMovil, isTrue); // host de pruebas: kIsWeb == false
+      final modelo = NovedadesViewModel();
+      addTearDown(modelo.dispose);
+      // Fase de conexión (plan §2.1): el default del shell es la fábrica
+      // `crearReservaRepo` (HTTP) — el recorrido demo del test inyecta el
+      // mock explícito por constructor (regla del doc: los tests SIEMPRE
+      // inyectan sus fakes).
+      final router = crearAppRouter(
+        ubicacionInicial: RutaApp.paciente.path,
+        novedades: modelo,
+        repositorioReservas: ReservaRepoMock(),
+      );
+      addTearDown(router.dispose);
+      await tester.pumpWidget(
+        MaterialApp.router(theme: AppTheme.claro, routerConfig: router),
+      );
+      await tester.pumpAndSettle();
+
+      expect(router.routeInformationProvider.value.uri.path, '/paciente');
+      expect(find.byType(ShellPacienteMovil), findsOneWidget);
+      expect(find.byType(NavbarPaciente), findsNothing);
+      expect(find.text('PORTAL DEL PACIENTE'), findsOneWidget);
+      expect(find.text('Hola, Romina'), findsOneWidget);
+      // Secciones del portal (los datos vienen de los seeds demo).
+      expect(find.text('¿Qué necesitás hacer?'), findsOneWidget);
+      expect(find.text('Mis reservas'), findsOneWidget);
+      expect(find.text('Historia clínica'), findsOneWidget);
+      expect(find.text('Cerrar sesión'), findsOneWidget);
+      await tester.ensureVisible(find.text('CONSULTA AGENDADA'));
+      expect(find.text('Consultorio 3 · Orden MS-74921 · Número 7'),
+          findsOneWidget);
+      await tester.ensureVisible(
+        find.text('Nuevo horario de atención en recepción'),
+      );
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets('La tab Novedades navega y marca su destino', (tester) async {
+    final modelo = NovedadesViewModel();
+    addTearDown(modelo.dispose);
+    // Misma inyección del mock demo que el portal de arriba (default HTTP
+    // desde el swap de la fase de conexión).
+    final router = crearAppRouter(
+      ubicacionInicial: RutaApp.paciente.path,
+      novedades: modelo,
+      repositorioReservas: ReservaRepoMock(),
+    );
+    addTearDown(router.dispose);
+    await tester.pumpWidget(
+      MaterialApp.router(theme: AppTheme.claro, routerConfig: router),
+    );
+    await tester.pumpAndSettle();
+
+    // La pestaña "Novedades" del tab bar (el portal también tiene un acceso
+    // con ese texto; se apunta a la pestaña por su estilo inactivo).
+    await tester.tap(
+      find.byWidgetPredicate(
+        (widget) =>
+            widget is Text &&
+            widget.data == 'Novedades' &&
+            widget.style == AppTheme.textoTabMovilInactiva,
+      ),
+    );
+    await tester.pumpAndSettle();
+    // La pantalla de novedades del paciente sigue provisional (plan 3).
+    expect(find.byType(PaginaProvisional), findsOneWidget);
+    // La pestaña marcada quedó en Novedades (texto primario + negrita) y
+    // la de Inicio volvió a inactiva.
+    expect(
+      find.byWidgetPredicate(
+        (widget) =>
+            widget is Text &&
+            widget.style == AppTheme.textoTabMovilActiva &&
+            widget.data == 'Novedades',
+      ),
+      findsOneWidget,
+    );
+    expect(
+      find.byWidgetPredicate(
+        (widget) =>
+            widget is Text &&
+            widget.style == AppTheme.textoTabMovilInactiva &&
+            widget.data == 'Inicio',
+      ),
+      findsOneWidget,
+    );
+
+    // Vuelta al inicio por el tab bar.
+    await tester.tap(find.text('Inicio'));
+    await tester.pumpAndSettle();
+    expect(router.routeInformationProvider.value.uri.path, '/paciente');
+    expect(tester.takeException(), isNull);
+  });
+
+  // ---- Espejo de navegación WEB de escritorio del paciente ----
+  //
+  // Los loops generales de app_router/role_navigation ya no incluyen al
+  // paciente (en host corre el shell móvil); el reemplazo solo probaba la
+  // presencia del NavbarPaciente con `movil: false`. Acá se restaura la
+  // cobertura: un GoRouter de prueba que monta el shell de escritorio vía
+  // `seleccionarShellPaciente(movil: false, ...)` y verifica que tocar una
+  // sección del navbar navega a su RutaApp, que "Ver mi perfil" llega a
+  // perfil y que el deep-link `/paciente` monta el shell desktop.
+
+/// Router de prueba con el shell de escritorio del paciente: replica el
+/// contorno de `crearRutasPaciente` con `movil: false` fijo.
+GoRouter routerPacienteEscritorio() => GoRouter(
+    initialLocation: RutaApp.paciente.path,
+    routes: [
+      ShellRoute(
+        builder: (context, state, nav) => seleccionarShellPaciente(
+          context,
+          movil: false,
+          seccionActual: SeccionPaciente.values.firstWhere(
+            (seccion) => seccion.ruta.name == state.topRoute?.name,
+          ),
+          child: nav,
+        ),
+        routes: [
+          for (final seccion in SeccionPaciente.values)
+            GoRoute(
+              path: seccion.ruta.path,
+              name: seccion.ruta.name,
+              builder: (context, state) => switch (seccion) {
+                // En escritorio el portal no es el móvil (la vista real
+                // tiene su propia cobertura; acá basta un marcador claro).
+                SeccionPaciente.inicio => const Text(
+                  'Portal de escritorio (prueba)',
+                ),
+                SeccionPaciente.perfil => PerfilView(
+                  repositorioPerfil: _PerfilRepoFake(),
+                ),
+                // Igual que el router real: áreas sin pantalla quedan
+                // provisionales (planes 1–3 las completan).
+                _ => PaginaProvisional(titulo: seccion.texto),
+              },
+            ),
+        ],
+      ),
+    ],
+  );
+
+  testWidgets(
+    'Navegación completa del paciente con NavbarPaciente (escritorio)',
+    (tester) async {
+      await tester.binding.setSurfaceSize(const Size(1280, 800));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      final router = routerPacienteEscritorio();
+      addTearDown(router.dispose);
+      await tester.pumpWidget(
+        MaterialApp.router(theme: AppTheme.claro, routerConfig: router),
+      );
+      await tester.pumpAndSettle();
+
+      // Deep-link por URL /paciente: shell desktop montado (NavbarPaciente
+      // con menú extendido a 1280px, sin el shell móvil).
+      expect(router.routeInformationProvider.value.uri.path, '/paciente');
+      expect(find.byType(NavbarPaciente), findsOneWidget);
+      expect(find.byType(ShellPacienteMovil), findsNothing);
+      expect(find.byType(BarraNavegacionInferior), findsNothing);
+      expect(find.byType(InicioPacienteMovilView), findsNothing);
+      expect(find.text('Portal de escritorio (prueba)'), findsOneWidget);
+
+      // Tocar cada sección del navbar navega a su RutaApp.
+      for (final seccion in SeccionPaciente.values.where(
+        (item) => item != SeccionPaciente.perfil,
+      )) {
+        if (seccion != SeccionPaciente.inicio) {
+          final opcion = find.widgetWithText(TextButton, seccion.texto);
+          await tester.ensureVisible(opcion);
+          await tester.tap(opcion);
+          await tester.pumpAndSettle();
+        }
+        expect(
+          router.routeInformationProvider.value.uri.path,
+          seccion.ruta.path,
+        );
+        expect(find.text('Página no encontrada'), findsNothing);
+        expect(tester.takeException(), isNull);
+        if (seccion != SeccionPaciente.inicio) {
+          expect(find.byType(PaginaProvisional), findsOneWidget);
+          router.goNamed(RutaApp.paciente.name);
+          await tester.pumpAndSettle();
+        }
+      }
+
+      // "Ver mi perfil" (tooltip de AccionesUsuario) llega a pacientePerfil.
+      final miPerfil = find.byTooltip('Ver mi perfil');
+      await tester.ensureVisible(miPerfil);
+      await tester.tap(miPerfil);
+      await tester.pumpAndSettle();
+      expect(
+        router.routeInformationProvider.value.uri.path,
+        RutaApp.pacientePerfil.path,
+      );
+      expect(find.byType(PerfilView), findsOneWidget);
+      // El PerfilView fusionado (fase HTTP) con el repo fake muestra los
+      // datos del perfil: hay acción de edición disponible.
+      expect(find.text('Modificar información'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
+    'Deep-link /paciente con marcador del portal de escritorio montado',
+    (tester) async {
+      await tester.binding.setSurfaceSize(const Size(1280, 800));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      final router = routerPacienteEscritorio();
+      addTearDown(router.dispose);
+      await tester.pumpWidget(
+        MaterialApp.router(theme: AppTheme.claro, routerConfig: router),
+      );
+      await tester.pumpAndSettle();
+
+      expect(router.routeInformationProvider.value.uri.path, '/paciente');
+      expect(find.byType(NavbarPaciente), findsOneWidget);
+      // La sección Inicio quedó marcada como seleccionada en el navbar.
+      expect(
+        find.byWidgetPredicate(
+          (widget) =>
+              widget is Semantics &&
+              widget.properties.selected == true &&
+              widget.child is Text &&
+              (widget.child as Text).data == 'Inicio',
+        ),
+        findsOneWidget,
+      );
+      expect(find.byType(ShellPacienteMovil), findsNothing);
+      expect(tester.takeException(), isNull);
+    },
+  );
+}

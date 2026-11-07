@@ -1,4 +1,6 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Sin esto, las APK release fallan con SocketException EPERM (errno 1). -->
+    <uses-permission android:name="android.permission.INTERNET"/>
     <application
         android:label="medisync"
         android:name="${applicationName}"

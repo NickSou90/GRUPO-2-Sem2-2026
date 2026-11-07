@@ -29,7 +29,7 @@ void main() {
       );
     });
     addTearDown(cliente.close);
-    final repo = RegistroRepo(
+    final repo = RegistroRepoHttp(
       api: ApiClient(
         tokenProvider: const TokenProviderAnonimo(),
         cliente: cliente,
@@ -51,7 +51,7 @@ void main() {
     test('no confirma una cuenta con respuesta inválida: $cuerpo', () async {
       final cliente = MockClient((_) async => http.Response(cuerpo, 201));
       addTearDown(cliente.close);
-      final repo = RegistroRepo(
+      final repo = RegistroRepoHttp(
         api: ApiClient(
           tokenProvider: const TokenProviderAnonimo(),
           cliente: cliente,
