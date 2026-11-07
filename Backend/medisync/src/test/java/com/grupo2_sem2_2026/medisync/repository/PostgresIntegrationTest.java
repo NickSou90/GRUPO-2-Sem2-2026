@@ -94,8 +94,6 @@ class PostgresIntegrationTest {
 
     @BeforeEach
     void cargarDatos() {
-        // la auditoría (V5) rechaza escrituras sin actor: los datos de prueba son del sistema
-        jdbc.queryForObject("select set_config('app.actor_sistema', 'FIXTURE_TEST', true)", String.class);
         pacienteA = nuevoPaciente("39900001", "a");
         pacienteB = nuevoPaciente("39900002", "b");
         long turnoGeneral = turno("LUNES");

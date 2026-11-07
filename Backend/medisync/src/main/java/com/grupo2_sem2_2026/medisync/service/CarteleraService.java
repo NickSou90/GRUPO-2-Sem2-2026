@@ -40,15 +40,12 @@ public class CarteleraService {
     private static final long TAMANO_MAXIMO_IMAGEN = 5L * 1024 * 1024;
 
     private final AnuncioRepository anuncioRepository;
-    private final GuardadorDeAnuncios guardadorDeAnuncios;
     private final UsuarioRepository usuarioRepository;
     private final SupabaseStorageIntegration supabaseStorageIntegration;
 
-    public CarteleraService(AnuncioRepository anuncioRepository, GuardadorDeAnuncios guardadorDeAnuncios,
-                            UsuarioRepository usuarioRepository,
+    public CarteleraService(AnuncioRepository anuncioRepository, UsuarioRepository usuarioRepository,
                             SupabaseStorageIntegration supabaseStorageIntegration) {
         this.anuncioRepository = anuncioRepository;
-        this.guardadorDeAnuncios = guardadorDeAnuncios;
         this.usuarioRepository = usuarioRepository;
         this.supabaseStorageIntegration = supabaseStorageIntegration;
     }
@@ -109,7 +106,7 @@ public class CarteleraService {
             anuncio.setTexto(texto);
             anuncio.setRutasImagen(new HashSet<>(rutasSubidas));
             anuncio.setFuncionario(autor);
-            return aDTO(guardadorDeAnuncios.guardar(anuncio));
+            return aDTO(anuncioRepository.save(anuncio));
         } catch (RuntimeException error) {
             if (!rutasSubidas.isEmpty()) {
                 supabaseStorageIntegration.borrarImagenesAnuncio(rutasSubidas);

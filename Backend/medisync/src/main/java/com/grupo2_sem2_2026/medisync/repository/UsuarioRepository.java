@@ -125,12 +125,4 @@ public interface UsuarioRepository extends JpaRepository<Usuario, Long>, JpaSpec
     @Modifying(flushAutomatically = true, clearAutomatically = true)
     @Query(value = "delete from notificacion where id_paciente = :id", nativeQuery = true)
     void eliminarNotificacionesDelPaciente(@Param("id") Long pacienteId);
-
-    /**
-     * Carga el usuario bloqueando su fila: serializa los cambios concurrentes de su
-     * foto de perfil, para que dos cargas simultáneas no dejen un objeto huérfano.
-     */
-    @Lock(LockModeType.PESSIMISTIC_WRITE)
-    @Query("select u from Usuario u where u.id = :id")
-    Optional<Usuario> findByIdParaActualizar(@Param("id") Long id);
 }

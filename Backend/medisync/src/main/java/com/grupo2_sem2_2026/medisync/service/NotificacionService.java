@@ -1,6 +1,5 @@
 package com.grupo2_sem2_2026.medisync.service;
 
-import com.grupo2_sem2_2026.medisync.config.ActorSistema;
 import com.grupo2_sem2_2026.medisync.dto.DestinatarioDTO;
 import com.grupo2_sem2_2026.medisync.dto.NotificacionDTO;
 import com.grupo2_sem2_2026.medisync.dto.SesionDTO;
@@ -136,7 +135,6 @@ public class NotificacionService {
      * RF-35 (individual) — Recordatorio de una reserva a 48 hs de la consulta (3 canales).
      * Bloquea la reserva: si ya tiene recordatorio o se canceló mientras tanto, no hace nada.
      */
-    @ActorSistema("RECORDATORIOS")
     @Transactional
     public void notificarRecordatorio(Long reservaId) {
         ReservaOrden reserva = reservaRepository.bloquearReservaParaRecordatorio(reservaId).orElse(null);
