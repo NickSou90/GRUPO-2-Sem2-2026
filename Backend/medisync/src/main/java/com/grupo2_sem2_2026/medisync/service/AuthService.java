@@ -1,5 +1,6 @@
 package com.grupo2_sem2_2026.medisync.service;
 
+import com.grupo2_sem2_2026.medisync.config.ActorSistema;
 import com.grupo2_sem2_2026.medisync.dto.CambioPasswordRequest;
 import com.grupo2_sem2_2026.medisync.dto.LoginRequest;
 import com.grupo2_sem2_2026.medisync.dto.ResetPasswordRequest;
@@ -227,6 +228,7 @@ public class AuthService {
      *                                 o de una cuenta que no figura en el sistema
      * @throws DatosInvalidosException contraseña nueva faltante o muy corta
      */
+    @ActorSistema("ACTIVACION_CUENTA")
     @Transactional
     public void activarCuenta(String tokenActivacion, String passwordNueva) {
         if (estaVacio(tokenActivacion)) {
