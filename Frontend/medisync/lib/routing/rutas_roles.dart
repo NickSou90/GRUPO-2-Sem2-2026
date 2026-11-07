@@ -49,6 +49,7 @@ import '../ui/paciente/movil/componentes/barra_navegacion_inferior.dart';
 import '../ui/paciente/movil/confirmacion_reserva/confirmacion_reserva_movil_view.dart';
 import '../ui/paciente/movil/historia_clinica/historia_clinica_movil_view.dart';
 import '../ui/paciente/movil/inicio/inicio_paciente_movil_view.dart';
+import '../ui/paciente/movil/perfil/perfil_movil_view.dart';
 import '../ui/paciente/movil/plataforma_cliente.dart';
 import '../ui/paciente/movil/reservar_orden/reservar_orden_movil_view.dart';
 import '../ui/paciente/movil/shell_paciente_movil.dart';
@@ -133,6 +134,12 @@ const _destinosTabPaciente = [
     icono: Icons.campaign,
     ruta: RutaApp.pacienteNovedades,
   ),
+  // RF-05/RF-03 móvil: «Mi perfil» (datos personales y cambio de contraseña).
+  DestinoTabMovil(
+    etiqueta: 'Perfil',
+    icono: Icons.person,
+    ruta: RutaApp.pacientePerfil,
+  ),
 ];
 
 /// Ruta activa de la navegación del paciente según el estado del router.
@@ -188,6 +195,9 @@ Widget seleccionarShellPaciente(
     // Encabezado de la Historia Clínica (mockup de la pantalla, plan
     // móvil 3): título + subtítulo propios, sin eyebrow ni saludo.
     final esHistoria = destinoFinal == RutaApp.pacienteHistoriaClinica;
+    // Encabezado de «Mi perfil» (RF-05 móvil): mismo título y subtítulo
+    // que la página web; la vista no repite encabezado.
+    final esPerfil = destinoFinal == RutaApp.pacientePerfil;
     return ShellPacienteMovil(
       destinosTab: _destinosTabPaciente,
       seccionActual: seccion ?? SeccionPaciente.inicio,
@@ -197,9 +207,15 @@ Widget seleccionarShellPaciente(
       // Encabezado del portal: solo en la ruta de inicio (M5.4).
       eyebrow: esPortal ? 'Portal del paciente' : null,
       saludo: esPortal ? saludoPacienteDe(sesion) : null,
-      titulo: esHistoria ? 'Historia Clínica' : null,
+      titulo: esHistoria
+          ? 'Historia Clínica'
+          : esPerfil
+          ? 'Mi perfil'
+          : null,
       subtitulo: esHistoria
           ? 'Consultá la información de tus consultas realizadas.'
+          : esPerfil
+          ? 'Consultá y actualizá tus datos personales.'
           : null,
       child: child,
     );
@@ -385,6 +401,10 @@ ShellRoute crearRutasPaciente(
                 repositorioReservas: reservas,
                 pacienteId: pacienteIdDelShell(),
               ),
+            // RF-05/RF-03: móvil usa su vista de una columna (misma lógica
+            // que la web: `PerfilViewModel` + `CambiarPasswordView`).
+            SeccionPaciente.perfil when esClienteMovil =>
+              PerfilMovilView(sesion: sesion),
             SeccionPaciente.perfil => PerfilView(sesion: sesion),
             _ => PaginaProvisional(titulo: seccion.texto),
           },

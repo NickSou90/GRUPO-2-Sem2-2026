@@ -13,6 +13,11 @@ enum RutaApp {
   /// el router solo la crea si `esClienteMovil`.
   registrarse('/registrarse'),
 
+  /// RF-04 paso 1, ruta SOLO del cliente móvil: pantalla «Recuperar
+  /// contraseña» abierta desde el login móvil. En la WEB es un pop-up del
+  /// login y no existe como ruta.
+  recuperarPassword('/recuperar-password'),
+
   // RF-04 paso 2 (pública): abre el enlace del correo de recuperación
   restablecerPassword('/restablecer-password'),
 
