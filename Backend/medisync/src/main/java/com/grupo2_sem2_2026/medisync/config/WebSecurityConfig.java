@@ -84,6 +84,8 @@ public class WebSecurityConfig {
                 .requestMatchers(HttpMethod.POST, API_PREFIX + "/usuarios/internos").hasRole("ADMINISTRADOR")
                 // perfil propio (RF-05): declarado antes de GET /usuarios/*, que es solo de gestión
                 .requestMatchers(HttpMethod.GET, API_PREFIX + "/usuarios/perfil").authenticated()
+                // foto de perfil propia: cualquier rol autenticado, siempre sobre su propio usuario
+                .requestMatchers(API_PREFIX + "/usuarios/perfil/foto").authenticated()
                 .requestMatchers(HttpMethod.GET, API_PREFIX + "/usuarios").hasRole("ADMINISTRADOR")
                 .requestMatchers(HttpMethod.GET, API_PREFIX + "/usuarios/*").hasAnyRole("ADMINISTRADOR", "FUNCIONARIO")
                 // regla fina de pertenencia (cada usuario su perfil) es del service
