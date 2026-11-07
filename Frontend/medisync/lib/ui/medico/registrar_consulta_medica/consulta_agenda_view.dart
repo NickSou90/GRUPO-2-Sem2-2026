@@ -213,9 +213,10 @@ class _ConsultaAgendaViewState extends State<ConsultaAgendaView> {
                           style: AppTheme.textoAyudaCampo,
                         ),
                       OutlinedButton.icon(
-                        onPressed: widget.borrador.validada
-                            ? widget.onOtorgarPase
-                            : null,
+                        onPressed: () {
+                          _confirmar();
+                          if (widget.borrador.validada) widget.onOtorgarPase();
+                        },
                         icon: const Icon(Icons.north_east),
                         label: Text(
                           widget.borrador.paseValidado

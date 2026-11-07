@@ -123,9 +123,7 @@ void main() {
       expect(find.text('Página no encontrada'), findsNothing);
       expect(
         router.routeInformationProvider.value.uri.path,
-        ruta.path.contains(':') ||
-                ruta == RutaApp.medicoRegistrarConsulta ||
-                ruta == RutaApp.medicoOtorgarPase
+        ruta.path.contains(':') || ruta == RutaApp.medicoRegistrarConsulta
             ? RutaApp.medicoTurnos.path
             : ruta.path,
       );
@@ -145,7 +143,13 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.byType(ListadoTurnosView), findsOneWidget);
+    expect(
+      find.byWidgetPredicate(
+        (widget) => widget is ListadoTurnosView && widget.agenda != null,
+      ),
+      findsOneWidget,
+    );
+    expect(find.text('Consultas del día'), findsOneWidget);
     expect(find.byType(NavbarMedico), findsOneWidget);
     expect(find.text('Mis turnos'), findsWidgets);
     expect(find.byType(Scaffold), findsOneWidget);

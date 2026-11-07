@@ -8,6 +8,9 @@ import '../../../data/services/api_client.dart';
 import '../../../data/services/api_error.dart';
 import '../../../data/services/sesion_actual.dart';
 import '../../../domain/models/catalogos.dart';
+import '../../../domain/models/agenda.dart' as lectura;
+import 'agenda_medica.dart';
+import 'listado_turnos_view.dart';
 import '../../../domain/models/turno.dart';
 import '../../componentes/pagina_contenido.dart';
 import '../../componentes/tarjeta.dart';
@@ -17,11 +20,15 @@ class TurnosAsignadosView extends StatefulWidget {
   const TurnosAsignadosView({
     super.key,
     this.sesion,
+    this.agenda,
+    this.onSeleccionarReserva,
     this.repositorio,
     this.repositorioEspecialidades,
   });
 
   final SesionActual? sesion;
+  final AgendaMedica? agenda;
+  final ValueChanged<lectura.ReservaOrden>? onSeleccionarReserva;
   final TurnoRepo? repositorio;
   final EspecialidadRepository? repositorioEspecialidades;
 
@@ -30,6 +37,7 @@ class TurnosAsignadosView extends StatefulWidget {
 }
 
 class _TurnosAsignadosViewState extends State<TurnosAsignadosView> {
+  late final _agenda = widget.agenda ?? AgendaMedica();
   late final TurnoRepo _turnoRepo =
       widget.repositorio ??
       TurnoRepoHttp(
@@ -50,23 +58,38 @@ class _TurnosAsignadosViewState extends State<TurnosAsignadosView> {
   String? _errorTurnos;
   String? _errorEspecialidades;
   String? _errorFiltro;
+  int? _minimoAplicado;
+  int? _maximoAplicado;
   String _busquedaEspecialidad = '';
+  bool _cargandoPacientes = false;
+  String? _errorPacientes;
+  int _solicitudPacientes = 0;
+  DateTime? _semanaPacientes;
+
+  bool get _consultasDisponibles =>
+      !_cargandoTurnos &&
+      !_cargandoPacientes &&
+      _errorTurnos == null &&
+      _errorPacientes == null;
 
   @override
   void initState() {
     super.initState();
+    _agenda.seleccion.addListener(_cambioSeleccion);
     _cargarTurnos();
     _cargarEspecialidades();
   }
 
   @override
   void dispose() {
+    _agenda.seleccion.removeListener(_cambioSeleccion);
+    if (widget.agenda == null) _agenda.seleccion.dispose();
     _minimoController.dispose();
     _maximoController.dispose();
     super.dispose();
   }
 
-  Future<void> _cargarTurnos({int? minimoReservas, int? maximoReservas}) async {
+  Future<void> _cargarTurnos() async {
     setState(() {
       _cargandoTurnos = true;
       _errorTurnos = null;
@@ -74,12 +97,13 @@ class _TurnosAsignadosViewState extends State<TurnosAsignadosView> {
     });
 
     try {
-      final turnos = await _turnoRepo.listarMisTurnos(
-        minimoReservas: minimoReservas,
-        maximoReservas: maximoReservas,
-      );
+      final turnos = await _turnoRepo.listarMisTurnos();
       if (!mounted) return;
-      setState(() => _turnos = turnos);
+      setState(() {
+        _turnos = turnos;
+      });
+      _actualizarAgenda();
+      await _cargarPacientes();
     } on ApiError catch (error) {
       if (mounted) setState(() => _errorTurnos = error.mensajeDeBackend);
     } on FormatException catch (error) {
@@ -103,6 +127,7 @@ class _TurnosAsignadosViewState extends State<TurnosAsignadosView> {
       final especialidades = await _especialidadRepo.listar();
       if (!mounted) return;
       setState(() => _especialidades = especialidades);
+      _actualizarAgenda();
     } on ApiError catch (error) {
       if (mounted) {
         setState(() => _errorEspecialidades = error.mensajeDeBackend);
@@ -118,32 +143,122 @@ class _TurnosAsignadosViewState extends State<TurnosAsignadosView> {
     }
   }
 
-  void _aplicarFiltroReservas() {
+  void _actualizarAgenda() {
+    final agenda = _agenda;
+    agenda.medicoId = _turnos.firstOrNull?.medicoId;
+    agenda.especialidades = _especialidades;
+    agenda.turnos = [
+      for (final turno in _turnos)
+        lectura.TurnoSemanal(
+          id: turno.id,
+          medicoId: turno.medicoId,
+          diaSemana: turno.diaSemana.name,
+          horaInicio: turno.horaInicioCorta,
+          horaFin: turno.horaFinCorta,
+          estado: switch (turno.estado) {
+            EstadoTurno.HABILITADO => lectura.EstadoTurno.habilitado,
+            EstadoTurno.SUSPENDIDO_TEMPORAL =>
+              lectura.EstadoTurno.suspendidoTemporal,
+            EstadoTurno.SUSPENDIDO_PERMANENTE =>
+              lectura.EstadoTurno.suspendidoPermanente,
+          },
+          especialidad: _especialidades
+              .where((e) => e.id == turno.especialidadId)
+              .firstOrNull
+              ?.nombre,
+          consultorio: 'Consultorio ${turno.consultorioId}',
+        ),
+    ];
+  }
+
+  void _cambioSeleccion() {
+    if (_agenda.seleccion.inicioSemana != _semanaPacientes) {
+      _cargarPacientes();
+    }
+  }
+
+  Future<void> _cargarPacientes() async {
+    final agenda = _agenda;
+    final repo = agenda.repositorio;
+    if (repo == null) return;
+    final solicitud = ++_solicitudPacientes;
+    final inicio = agenda.seleccion.inicioSemana;
+    _semanaPacientes = inicio;
+    setState(() {
+      _cargandoPacientes = true;
+      _errorPacientes = null;
+      agenda.reservas = const [];
+    });
+    try {
+      final resultados = await Future.wait([
+        for (final turno in agenda.turnos)
+          if (turno.estado == lectura.EstadoTurno.habilitado)
+            repo.pacientes(
+              turno,
+              DateTime(
+                inicio.year,
+                inicio.month,
+                inicio.day +
+                    (DiaSemana.values
+                                .firstWhere((d) => d.name == turno.diaSemana)
+                                .index +
+                            1) %
+                        7,
+              ),
+            ),
+      ]);
+      if (!mounted || solicitud != _solicitudPacientes) return;
+      setState(() => agenda.reservas = resultados.expand((r) => r).toList());
+    } on ApiError catch (error) {
+      if (mounted && solicitud == _solicitudPacientes) {
+        setState(() => _errorPacientes = error.mensajeDeBackend);
+      }
+    } catch (_) {
+      if (mounted && solicitud == _solicitudPacientes) {
+        setState(
+          () => _errorPacientes =
+              'No se pudieron cargar los pacientes del turno.',
+        );
+      }
+    } finally {
+      if (mounted && solicitud == _solicitudPacientes) {
+        setState(() => _cargandoPacientes = false);
+      }
+    }
+  }
+
+  void _aplicarFiltroConsultas() {
+    if (!_consultasDisponibles) return;
     final minimo = int.tryParse(_minimoController.text);
     final maximo = int.tryParse(_maximoController.text);
     if ((_minimoController.text.isNotEmpty && minimo == null) ||
         (_maximoController.text.isNotEmpty && maximo == null)) {
-      setState(() => _errorFiltro = 'Ingresá cantidades de reservas válidas.');
+      setState(() => _errorFiltro = 'Ingresá cantidades de consultas válidas.');
       return;
     }
     if (minimo != null && maximo != null && minimo > maximo) {
       setState(() => _errorFiltro = 'El mínimo no puede superar al máximo.');
       return;
     }
-    _cargarTurnos(minimoReservas: minimo, maximoReservas: maximo);
+    setState(() {
+      _minimoAplicado = minimo;
+      _maximoAplicado = maximo;
+      _errorFiltro = null;
+    });
   }
 
-  void _limpiarFiltroReservas() {
+  void _limpiarFiltroConsultas() {
     _minimoController.clear();
     _maximoController.clear();
-    _cargarTurnos();
+    setState(() {
+      _minimoAplicado = null;
+      _maximoAplicado = null;
+      _errorFiltro = null;
+    });
   }
 
   @override
   Widget build(BuildContext context) {
-    final especialidadesPorId = {
-      for (final especialidad in _especialidades) especialidad.id: especialidad,
-    };
     final especialidadesFiltradas = _especialidades
         .where(
           (especialidad) => especialidad.nombre.toLowerCase().contains(
@@ -157,7 +272,21 @@ class _TurnosAsignadosViewState extends State<TurnosAsignadosView> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          _construirSeccionTurnos(especialidadesPorId),
+          ListadoTurnosView(
+            embebido: true,
+            medicoId: _agenda.medicoId,
+            turnos: _agenda.turnos,
+            reservas: _agenda.reservas,
+            seleccion: _agenda.seleccion,
+            controlesAgenda: _construirFiltroConsultas(),
+            minimoConsultas: _minimoAplicado,
+            maximoConsultas: _maximoAplicado,
+            consultasDisponibles: _consultasDisponibles,
+            cargandoConsultas: _cargandoTurnos || _cargandoPacientes,
+            onSeleccionarReserva: _consultasDisponibles
+                ? widget.onSeleccionarReserva
+                : null,
+          ),
           const SizedBox(height: AppTheme.espacioLg),
           _construirSeccionEspecialidades(especialidadesFiltradas),
         ],
@@ -165,94 +294,102 @@ class _TurnosAsignadosViewState extends State<TurnosAsignadosView> {
     );
   }
 
-  Widget _construirSeccionTurnos(Map<int, Especialidad> especialidades) {
-    return Tarjeta(
-      padding: const EdgeInsets.all(AppTheme.espacioMd),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Text('Turnos asignados', style: AppTheme.tituloSeccion),
-          const SizedBox(height: AppTheme.espacioXs),
-          const Text(
-            'Consultá tus turnos y filtrá por cantidad de reservas activas.',
-            style: AppTheme.descripcionPagina,
-          ),
-          const SizedBox(height: AppTheme.espacioMd),
-          LayoutBuilder(
-            builder: (context, constraints) {
-              final campos = [
-                Expanded(
-                  child: _campoCantidad(
-                    _minimoController,
-                    'Mínimo de reservas',
-                  ),
-                ),
-                const SizedBox(width: AppTheme.espacioMd),
-                Expanded(
-                  child: _campoCantidad(
-                    _maximoController,
-                    'Máximo de reservas',
-                  ),
-                ),
-              ];
-              return constraints.maxWidth < AppTheme.anchoMovil
-                  ? Column(
-                      children: [
-                        _campoCantidad(_minimoController, 'Mínimo de reservas'),
-                        const SizedBox(height: AppTheme.espacioSm),
-                        _campoCantidad(_maximoController, 'Máximo de reservas'),
-                      ],
-                    )
-                  : Row(children: campos);
-            },
-          ),
-          const SizedBox(height: AppTheme.espacioSm),
-          Wrap(
-            spacing: AppTheme.espacioSm,
-            runSpacing: AppTheme.espacioSm,
-            children: [
-              FilledButton.icon(
-                onPressed: _cargandoTurnos ? null : _aplicarFiltroReservas,
-                icon: const Icon(Icons.filter_list),
-                label: const Text('Filtrar turnos'),
+  Widget _construirFiltroConsultas() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const Text('Consultas por día', style: AppTheme.etiquetaCampo),
+        const SizedBox(height: AppTheme.espacioXs),
+        const Text(
+          'Suma las consultas de todos los turnos del día en la semana seleccionada.',
+          style: AppTheme.textoAyudaCampo,
+        ),
+        const SizedBox(height: AppTheme.espacioMd),
+        LayoutBuilder(
+          builder: (context, constraints) {
+            final campos = [
+              Expanded(
+                child: _campoCantidad(_minimoController, 'Mínimo de consultas'),
               ),
-              OutlinedButton(
-                onPressed: _cargandoTurnos ? null : _limpiarFiltroReservas,
-                child: const Text('Limpiar filtro'),
+              const SizedBox(width: AppTheme.espacioMd),
+              Expanded(
+                child: _campoCantidad(_maximoController, 'Máximo de consultas'),
               ),
-            ],
-          ),
-          if (_errorFiltro != null) ...[
-            const SizedBox(height: AppTheme.espacioMd),
-            _mensajeError(_errorFiltro!),
-          ],
-          if (_errorTurnos != null) ...[
-            const SizedBox(height: AppTheme.espacioMd),
-            _mensajeError(_errorTurnos!),
-            Align(
-              alignment: Alignment.centerLeft,
-              child: TextButton.icon(
-                onPressed: _cargandoTurnos ? null : () => _cargarTurnos(),
-                icon: const Icon(Icons.refresh),
-                label: const Text('Reintentar'),
-              ),
+            ];
+            return constraints.maxWidth < AppTheme.anchoMovil
+                ? Column(
+                    children: [
+                      _campoCantidad(_minimoController, 'Mínimo de consultas'),
+                      const SizedBox(height: AppTheme.espacioSm),
+                      _campoCantidad(_maximoController, 'Máximo de consultas'),
+                    ],
+                  )
+                : Row(children: campos);
+          },
+        ),
+        const SizedBox(height: AppTheme.espacioSm),
+        Wrap(
+          spacing: AppTheme.espacioSm,
+          runSpacing: AppTheme.espacioSm,
+          children: [
+            FilledButton.icon(
+              onPressed: _consultasDisponibles ? _aplicarFiltroConsultas : null,
+              icon: const Icon(Icons.filter_list),
+              label: const Text('Filtrar días'),
+            ),
+            OutlinedButton(
+              onPressed: _consultasDisponibles ? _limpiarFiltroConsultas : null,
+              child: const Text('Limpiar filtro'),
             ),
           ],
-          const SizedBox(height: AppTheme.espacioMd),
-          if (_cargandoTurnos)
-            const Center(
-              child: Padding(
-                padding: EdgeInsets.all(AppTheme.espacioLg),
-                child: CircularProgressIndicator(),
+        ),
+        const SizedBox(height: AppTheme.espacioSm),
+        Wrap(
+          spacing: AppTheme.espacioSm,
+          runSpacing: AppTheme.espacioSm,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            const Text('Filtros aplicados:', style: AppTheme.textoAyudaCampo),
+            if (_minimoAplicado == null && _maximoAplicado == null)
+              const Text(
+                'Sin filtros de consultas',
+                style: AppTheme.textoAyudaCampo,
               ),
-            )
-          else if (_turnos.isEmpty)
-            const Text('No hay turnos para mostrar.')
-          else
-            for (final turno in _turnos)
-              _tarjetaTurno(turno, especialidades[turno.especialidadId]),
+            if (_minimoAplicado != null)
+              Chip(label: Text('Mínimo: $_minimoAplicado consultas/día')),
+            if (_maximoAplicado != null)
+              Chip(label: Text('Máximo: $_maximoAplicado consultas/día')),
+          ],
+        ),
+        if (_errorFiltro != null) ...[
+          const SizedBox(height: AppTheme.espacioMd),
+          _mensajeError(_errorFiltro!),
         ],
-      ),
+        if (_errorTurnos != null) ...[
+          const SizedBox(height: AppTheme.espacioMd),
+          _mensajeError(_errorTurnos!),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: TextButton.icon(
+              onPressed: _cargandoTurnos ? null : _cargarTurnos,
+              icon: const Icon(Icons.refresh),
+              label: const Text('Reintentar'),
+            ),
+          ),
+        ],
+        if (_cargandoTurnos || _cargandoPacientes) ...[
+          const SizedBox(height: AppTheme.espacioMd),
+          const LinearProgressIndicator(),
+        ],
+        if (_errorPacientes != null) ...[
+          const SizedBox(height: AppTheme.espacioMd),
+          _mensajeError(_errorPacientes!),
+          TextButton(
+            onPressed: _cargarPacientes,
+            child: const Text('Reintentar pacientes'),
+          ),
+        ],
+      ],
     );
   }
 
@@ -262,44 +399,8 @@ class _TurnosAsignadosViewState extends State<TurnosAsignadosView> {
         keyboardType: TextInputType.number,
         inputFormatters: [FilteringTextInputFormatter.digitsOnly],
         decoration: InputDecoration(labelText: etiqueta),
-        onSubmitted: (_) => _aplicarFiltroReservas(),
+        onSubmitted: (_) => _aplicarFiltroConsultas(),
       );
-
-  Widget _tarjetaTurno(Turno turno, Especialidad? especialidad) {
-    final cantidad = turno.cantidadReservas;
-    return Padding(
-      padding: const EdgeInsets.only(top: AppTheme.espacioSm),
-      child: Card(
-        margin: EdgeInsets.zero,
-        child: ListTile(
-          leading: const Icon(Icons.event_available_outlined),
-          title: Text('${turno.diaSemana.etiqueta} · ${turno.franja}'),
-          subtitle: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                [
-                  especialidad?.nombre ??
-                      (turno.especialidadId == null
-                          ? 'Sin especialidad'
-                          : 'Especialidad ${turno.especialidadId}'),
-                  'Consultorio ${turno.consultorioId}',
-                  turno.estado.etiqueta,
-                ].join(' ? '),
-              ),
-              if (cantidad != null)
-                Chip(
-                  avatar: const Icon(Icons.people_outline),
-                  label: Text(
-                    '$cantidad ${cantidad == 1 ? 'reserva' : 'reservas'}',
-                  ),
-                ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
 
   Widget _construirSeccionEspecialidades(
     List<Especialidad> especialidadesFiltradas,

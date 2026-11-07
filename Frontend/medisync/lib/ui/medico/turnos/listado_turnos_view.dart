@@ -15,6 +15,13 @@ class ListadoTurnosView extends StatefulWidget {
   const ListadoTurnosView({
     super.key,
     this.sesion,
+    this.agenda,
+    this.embebido = false,
+    this.controlesAgenda,
+    this.minimoConsultas,
+    this.maximoConsultas,
+    this.consultasDisponibles = true,
+    this.cargandoConsultas = false,
     this.repositorio,
     this.repositorioEspecialidades,
     this.medicoId,
@@ -26,6 +33,13 @@ class ListadoTurnosView extends StatefulWidget {
   });
 
   final SesionActual? sesion;
+  final AgendaMedica? agenda;
+  final bool embebido;
+  final Widget? controlesAgenda;
+  final int? minimoConsultas;
+  final int? maximoConsultas;
+  final bool consultasDisponibles;
+  final bool cargandoConsultas;
   final TurnoRepo? repositorio;
   final EspecialidadRepository? repositorioEspecialidades;
   final int? medicoId;
@@ -127,14 +141,27 @@ class _ListadoTurnosViewState extends State<ListadoTurnosView> {
           );
   }
 
-  Widget _panelDias(List<DateTime> dias, List<TurnoSemanal> turnos) => Tarjeta(
+  Widget _panelDias(
+    List<DateTime> dias,
+    List<TurnoSemanal> turnos,
+    Map<DateTime, int> consultasPorDia, {
+    required bool hayDiasConTurnos,
+  }) => Tarjeta(
     padding: const EdgeInsets.all(AppTheme.espacioMd),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: AppTheme.espacioMd,
       children: [
         const Text('Días con turnos', style: AppTheme.tituloSeccion),
-        if (dias.isEmpty)
+        if (!widget.consultasDisponibles)
+          Text(
+            widget.cargandoConsultas ? 'Cargando consultas de la semana…' : 'No se pueden calcular las consultas de la semana. Reintentá la carga.',
+          )
+        else if (dias.isEmpty && hayDiasConTurnos)
+          const Text(
+            'No hay días que cumplan el rango de consultas en esta semana.',
+          )
+        else if (dias.isEmpty)
           const Text('No tenés turnos habilitados para esta semana.')
         else
           ConstrainedBox(
@@ -154,14 +181,7 @@ class _ListadoTurnosViewState extends State<ListadoTurnosView> {
                 final turnosDia = turnos
                     .where((t) => _correspondeAlDia(t, fecha))
                     .toList();
-                final ids = turnosDia.map((t) => t.id).toSet();
-                final cantidad = widget.reservas
-                    .where(
-                      (r) =>
-                          ids.contains(r.turnoId) &&
-                          DateUtilsAgenda.mismoDia(r.fecha, fecha),
-                    )
-                    .length;
+                final cantidad = consultasPorDia[fecha]!;
                 return ListTile(
                   selected: seleccionado,
                   selectedTileColor: AppTheme.primarioSuave,
@@ -195,12 +215,15 @@ class _ListadoTurnosViewState extends State<ListadoTurnosView> {
 
   @override
   Widget build(BuildContext context) =>
-      widget.medicoId == null &&
-          widget.seleccion == null &&
-          widget.turnos.isEmpty &&
-          widget.reservas.isEmpty &&
-          !widget.esDemostracion
+      widget.agenda?.repositorio != null ||
+          widget.medicoId == null &&
+              widget.seleccion == null &&
+              widget.turnos.isEmpty &&
+              widget.reservas.isEmpty &&
+              !widget.esDemostracion
       ? TurnosAsignadosView(
+          agenda: widget.agenda,
+          onSeleccionarReserva: widget.onSeleccionarReserva,
           sesion: widget.sesion,
           repositorio: widget.repositorio,
           repositorioEspecialidades: widget.repositorioEspecialidades,
@@ -217,7 +240,7 @@ class _ListadoTurnosViewState extends State<ListadoTurnosView> {
                 )
                 .toList();
             final inicio = _seleccion.inicioSemana;
-            final dias =
+            final diasConTurnos =
                 <DateTime>[
                       for (var i = 0; i < 7; i++)
                         DateTime(inicio.year, inicio.month, inicio.day + i),
@@ -226,12 +249,35 @@ class _ListadoTurnosViewState extends State<ListadoTurnosView> {
                       (fecha) => turnos.any((t) => _correspondeAlDia(t, fecha)),
                     )
                     .toList();
+            final consultasPorDia = <DateTime, int>{
+              if (widget.consultasDisponibles)
+                for (final fecha in diasConTurnos)
+                  fecha: widget.reservas
+                      .where(
+                        (reserva) =>
+                            DateUtilsAgenda.mismoDia(reserva.fecha, fecha) &&
+                            turnos.any(
+                              (turno) =>
+                                  turno.id == reserva.turnoId &&
+                                  _correspondeAlDia(turno, fecha),
+                            ),
+                      )
+                      .length,
+            };
+            final dias = diasConTurnos.where((fecha) {
+              final cantidad = consultasPorDia[fecha];
+              return cantidad != null &&
+                  (widget.minimoConsultas == null ||
+                      cantidad >= widget.minimoConsultas!) &&
+                  (widget.maximoConsultas == null ||
+                      cantidad <= widget.maximoConsultas!);
+            }).toList();
             final seleccionado = dias
                 .where((d) => d == _seleccion.diaSeleccionado)
                 .firstOrNull;
             return LayoutBuilder(
-              builder: (context, constraints) => SingleChildScrollView(
-                child: Center(
+              builder: (context, constraints) => _envolverContenido(
+                Center(
                   child: ConstrainedBox(
                     constraints: const BoxConstraints(
                       maxWidth: AppTheme.anchoContenido,
@@ -246,10 +292,11 @@ class _ListadoTurnosViewState extends State<ListadoTurnosView> {
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         spacing: AppTheme.espacioLg,
                         children: [
-                          const Text(
-                            'Mis turnos',
-                            style: AppTheme.tituloPagina,
-                          ),
+                          if (!widget.embebido)
+                            const Text(
+                              'Mis turnos',
+                              style: AppTheme.tituloPagina,
+                            ),
                           const Text(
                             'Elegí un día para revisar todas sus consultas y registrar la atención.',
                             style: AppTheme.descripcionPagina,
@@ -262,9 +309,16 @@ class _ListadoTurnosViewState extends State<ListadoTurnosView> {
                           _selectorSemana(
                             constraints.maxWidth < AppTheme.anchoFormulario,
                           ),
+                          if (widget.controlesAgenda != null)
+                            widget.controlesAgenda!,
                           LayoutBuilder(
                             builder: (context, paneles) {
-                              final izquierda = _panelDias(dias, turnos);
+                              final izquierda = _panelDias(
+                                dias,
+                                turnos,
+                                consultasPorDia,
+                                hayDiasConTurnos: diasConTurnos.isNotEmpty,
+                              );
                               final derecha = ConsultasDiaView(
                                 fecha: seleccionado,
                                 turnos: turnos
@@ -306,4 +360,6 @@ class _ListadoTurnosViewState extends State<ListadoTurnosView> {
             );
           },
         );
+  Widget _envolverContenido(Widget contenido) =>
+      widget.embebido ? contenido : SingleChildScrollView(child: contenido);
 }

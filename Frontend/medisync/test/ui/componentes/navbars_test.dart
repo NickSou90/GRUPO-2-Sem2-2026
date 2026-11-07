@@ -115,6 +115,7 @@ void main() {
         expect(opciones.map((opcion) => (opcion.child! as Text).data), [
           'Inicio',
           'Mis turnos',
+          'Otorgar pase',
           'Novedades',
         ]);
         expect(opciones.where((opcion) => opcion.checked).single.value, 1);

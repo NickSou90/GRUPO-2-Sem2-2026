@@ -2,6 +2,10 @@ import 'package:flutter/foundation.dart';
 
 import '../../../domain/models/agenda.dart';
 import '../../../domain/models/catalogos.dart';
+import '../../../domain/models/consulta.dart';
+import '../../../data/repositories/agenda_medica_repo.dart';
+import '../../../data/repositories/consulta_repo.dart';
+import '../../../data/repositories/pase_repo.dart';
 
 class AgendaMedica {
   AgendaMedica({
@@ -10,13 +14,19 @@ class AgendaMedica {
     this.reservas = const [],
     this.especialidades = const [],
     this.esDemostracion = false,
+    this.repositorio,
+    this.repositorioConsultas,
+    this.repositorioPases,
     SeleccionAgendaMedica? seleccion,
   }) : seleccion = seleccion ?? SeleccionAgendaMedica();
 
-  final int? medicoId;
-  final List<TurnoSemanal> turnos;
-  final List<ReservaOrden> reservas;
-  final List<Especialidad> especialidades;
+  int? medicoId;
+  List<TurnoSemanal> turnos;
+  List<ReservaOrden> reservas;
+  List<Especialidad> especialidades;
+  final AgendaMedicaRepository? repositorio;
+  final ConsultaRepository? repositorioConsultas;
+  final PaseRepository? repositorioPases;
   final bool esDemostracion;
   final SeleccionAgendaMedica seleccion;
   final _borradores = <int, BorradorConsulta>{};
@@ -44,6 +54,16 @@ class AgendaMedica {
 
   BorradorConsulta borrador(int reservaId) =>
       _borradores.putIfAbsent(reservaId, BorradorConsulta.new);
+
+  void limpiar() {
+    _borradores.clear();
+    if (!esDemostracion) {
+      medicoId = null;
+      turnos = const [];
+      reservas = const [];
+      especialidades = const [];
+    }
+  }
 }
 
 class SeleccionAgendaMedica extends ChangeNotifier {
@@ -99,8 +119,12 @@ class BorradorConsulta {
   String diagnostico = '';
   String tratamiento = '';
   String seguimiento = '';
+  String otrosDatos = '';
+  Consulta? consultaRegistrada;
   bool validada = false;
   int? especialidadPaseId;
   String? tipoPase;
   bool paseValidado = false;
+  DateTime? vencimientoPase;
+  int? paseId;
 }

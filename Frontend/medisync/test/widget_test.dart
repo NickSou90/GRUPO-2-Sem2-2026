@@ -25,10 +25,11 @@ void main() {
       GoRouter.of(tester.element(find.byType(Scaffold).first))
           .goNamed(RutaApp.medico.name);
       await tester.pumpAndSettle();
-      await pulsar(tester, find.text('Ir a Mis turnos'));
+      await pulsar(tester, find.byKey(const ValueKey('acceso-medico-turnos')));
 
       if (!demo) {
-        expect(find.text('Turnos asignados'), findsOneWidget);
+        expect(find.text('Días con turnos'), findsOneWidget);
+        expect(find.text('Turnos asignados'), findsNothing);
         expect(find.textContaining('Agenda de demostración'), findsNothing);
         return;
       }

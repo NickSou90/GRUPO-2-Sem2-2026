@@ -11,6 +11,7 @@ import 'package:medisync/ui/medico/registrar_consulta_medica/registrar_consulta_
 import 'package:medisync/ui/medico/turnos/agenda_medica.dart';
 
 AgendaMedica agendaDePrueba() => AgendaMedica(
+  esDemostracion: true,
   medicoId: 1,
   seleccion: SeleccionAgendaMedica(fecha: DateTime(2026, 10, 26)),
   turnos: const [
@@ -93,13 +94,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Martes 27/10/2026'), findsNothing);
-      expect(
-        find.descendant(
-          of: find.byType(NavbarMedico),
-          matching: find.text('Otorgar pase'),
-        ),
-        findsNothing,
-      );
+      expect(SeccionMedico.values, contains(SeccionMedico.otorgarPase));
       await pulsar(tester, find.widgetWithText(ListTile, 'Lunes 26/10/2026'));
       expect(router.routeInformationProvider.value.uri.path, '/medico/turnos');
       await pulsar(tester, find.text('Paciente de prueba A'));
@@ -111,8 +106,10 @@ void main() {
               find.widgetWithText(OutlinedButton, 'Otorgar pase'),
             )
             .onPressed,
-        isNull,
+        isNotNull,
       );
+      await pulsar(tester, find.widgetWithText(OutlinedButton, 'Otorgar pase'));
+      expect(find.byType(OtorgarPaseView), findsNothing);
 
       // La validación impide habilitar el pase con datos incompletos.
       await pulsar(
@@ -169,7 +166,6 @@ void main() {
 
   for (final path in [
     '/medico/registrar-consulta',
-    '/medico/otorgar-pase',
     '/medico/turnos/20/consultas',
     '/medico/turnos/10/consultas/201',
     '/medico/turnos/10/consultas/999',

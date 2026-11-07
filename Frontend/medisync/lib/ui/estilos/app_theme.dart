@@ -42,6 +42,7 @@ abstract final class AppTheme {
   static const anchoAgendaDosPaneles = 760.0;
   static const altoPanelAgenda = 560.0;
   static const grosorBordeSeleccion = 2.0;
+  static const ladoIconoModulo = 52.0;
 
   // Sombras reutilizables
   static const sombraTarjeta = [
@@ -90,6 +91,18 @@ abstract final class AppTheme {
     fontSize: 16,
     fontWeight: FontWeight.w600,
     color: texto,
+  );
+
+  static const tituloModuloDestacado = TextStyle(
+    fontSize: 16,
+    fontWeight: FontWeight.w600,
+    color: superficie,
+  );
+
+  static const descripcionModuloDestacado = TextStyle(
+    fontSize: 14,
+    color: superficie,
+    height: 1.5,
   );
 
   static const etiquetaCampo = TextStyle(

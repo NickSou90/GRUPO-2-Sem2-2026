@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/foundation.dart' show kDebugMode;
 
 import 'data/services/sesion_actual.dart';
 import 'demo/agenda_medica_demo.dart';
@@ -12,7 +11,7 @@ class MediSyncApp extends StatefulWidget {
     super.key,
     this.usarAgendaDemo = const bool.fromEnvironment(
       'AGENDA_MEDICA_DEMO',
-      defaultValue: kDebugMode,
+      defaultValue: false,
     ),
   });
 
