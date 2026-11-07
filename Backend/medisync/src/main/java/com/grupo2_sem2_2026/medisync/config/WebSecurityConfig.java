@@ -131,6 +131,8 @@ public class WebSecurityConfig {
                 .requestMatchers(HttpMethod.POST, API_PREFIX + "/anuncios").hasRole("FUNCIONARIO")
                 // estadísticas, altas masivas por CSV, notificaciones y backups
                 .requestMatchers(HttpMethod.GET, API_PREFIX + "/estadisticas/**").hasRole("ADMINISTRADOR")
+                // listado de auditoría (V5): quién cambió qué; solo el administrador
+                .requestMatchers(API_PREFIX + "/auditoria/**").hasRole("ADMINISTRADOR")
                 // todo lo que cuelga de /altaMasiva (formatos e importaciones) es solo del administrador
                 .requestMatchers(API_PREFIX + "/altaMasiva/**").hasRole("ADMINISTRADOR")
                 .requestMatchers(HttpMethod.GET, API_PREFIX + "/notificaciones").hasRole("PACIENTE")
