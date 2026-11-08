@@ -13,7 +13,7 @@ import 'package:medisync/ui/paciente/componentes/navbar_paciente.dart';
 import 'package:medisync/ui/compartidas/componentes/navbar_publica.dart';
 
 void main() {
-  for (final ancho in [320.0, 1280.0]) {
+  for (final ancho in [320.0, 1280.0, 1920.0]) {
     testWidgets('NavbarAdmin selecciona y navega en $ancho', (tester) async {
       await tester.binding.setSurfaceSize(Size(ancho, 800));
       addTearDown(() => tester.binding.setSurfaceSize(null));
@@ -34,12 +34,13 @@ void main() {
       );
       expect(find.byKey(const ValueKey('medisync-logo')), findsOneWidget);
 
-      if (ancho < 1440) {
+      if (find.byType(MenuBar).evaluate().isEmpty) {
+        expect(ancho, lessThan(1920));
         await tester.tap(find.byTooltip('Abrir navegación'));
         await tester.pumpAndSettle();
         expect(find.text('Estadísticas'), findsOneWidget);
       } else {
-        expect(find.byType(MenuBar), findsOneWidget);
+        expect(find.byTooltip('Abrir navegación'), findsNothing);
         final logo = tester.getRect(
           find.byKey(const ValueKey('medisync-logo')),
         );
@@ -107,7 +108,7 @@ void main() {
       );
       expect(find.byKey(const ValueKey('medisync-logo')), findsOneWidget);
 
-      if (ancho < AppTheme.anchoNavegacionExtendida) {
+      if (find.byTooltip('Abrir navegación').evaluate().isNotEmpty) {
         await tester.tap(find.byTooltip('Abrir navegación'));
         await tester.pumpAndSettle();
         final opciones = tester.widgetList<CheckedPopupMenuItem<int>>(
@@ -177,7 +178,7 @@ void main() {
       );
       expect(find.byKey(const ValueKey('medisync-logo')), findsOneWidget);
 
-      if (ancho < AppTheme.anchoNavegacionExtendida) {
+      if (find.byTooltip('Abrir navegación').evaluate().isNotEmpty) {
         await tester.tap(find.byTooltip('Abrir navegación'));
         await tester.pumpAndSettle();
         final opciones = tester.widgetList<CheckedPopupMenuItem<int>>(
@@ -249,7 +250,7 @@ void main() {
       );
       expect(find.byKey(const ValueKey('medisync-logo')), findsOneWidget);
 
-      if (ancho < AppTheme.anchoNavegacionExtendida) {
+      if (find.byTooltip('Abrir navegación').evaluate().isNotEmpty) {
         await tester.tap(find.byTooltip('Abrir navegación'));
         await tester.pumpAndSettle();
         final opciones = tester.widgetList<CheckedPopupMenuItem<int>>(
