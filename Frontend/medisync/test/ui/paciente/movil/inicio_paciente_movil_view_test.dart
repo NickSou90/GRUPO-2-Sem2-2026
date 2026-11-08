@@ -18,6 +18,15 @@ import 'package:medisync/ui/estilos/app_theme.dart';
 import 'package:medisync/ui/paciente/movil/inicio/inicio_paciente_movil_view.dart';
 import 'package:medisync/ui/paciente/movil/inicio/inicio_paciente_movil_view_model.dart';
 
+/// Reloj fijo de todos los usos de `InicioPacienteMovilView` en este archivo
+/// (determinismo): sin inyección, la vista segmenta próximas/pasadas contra
+/// `DateTime.now()` REAL y las fechas fijas del `_reserva` (6/11 y 13/11 de
+/// 2026) envejecen a «pasadas» apenas pasa el día, haciendo desaparecer el
+/// bloque «CONSULTA AGENDADA». Con el reloj fijo 2026-11-01 08:00 ambas
+/// quedan deterministamente «a futuro», sin depender de la fecha de corrida.
+/// (Mismo reloj que el test e2e del flujo de reserva.)
+DateTime relojFijo() => DateTime(2026, 11, 1, 8);
+
 /// Repo falso (interfaz UNIFICADA M1.4) para controlar el estado (vacío,
 /// orden) en el portal: la LECTURA del paciente devuelve la lista dada; el
 /// contexto (catálogo/turnos) viene del mock demo para que las
@@ -154,8 +163,11 @@ Reserva _reserva(
       pacienteId: 1,
     );
 
-/// Router real y mínimo: las vistas del portal navegan con `goNamed`; los
-/// restantes son placeholders para verificar los destinos de los accesos.
+/// Router real y mínimo: las vistas del portal navegan con la FACHADA
+/// móvil (`abrirPantallaMovil`, M3.1 del plan «botón atrás» — push con
+/// cota); los restantes son placeholders para verificar los destinos de
+/// los accesos. El reset de «Cerrar sesión» queda con `goNamed` directo,
+/// fuera de la fachada.
 GoRouter _portalRouter({
   required ReservaRepo? repo,
   NovedadesViewModel? novedades,
@@ -172,6 +184,12 @@ GoRouter _portalRouter({
           child: InicioPacienteMovilView(
             repositorio: repo,
             novedades: novedades,
+            // Reloj fijo: la segmentación próximas/pasadas del portal es
+            // determinista (ver doc de `relojFijo`); los textos esperados
+            // («viernes 6 de noviembre, 10:30 h», «Consultorio 3 · Orden
+            // MS-74921 · Número 7») usan la FECHA de la reserva, no la de
+            // hoy, así que siguen válidos con esa segmentación.
+            ahora: relojFijo,
           ),
         ),
       ),
@@ -349,17 +367,21 @@ void main() {
       // El pie lleva directo a la reserva de orden.
       final boton = find.widgetWithText(FilledButton, 'Reservar orden');
       await tester.ensureVisible(boton);
-      await tester.tap(boton);
-      await tester.pumpAndSettle();
-      expect(
-        router.routeInformationProvider.value.uri.path,
-        RutaApp.pacienteReservarOrden.path,
-      );
-      expect(find.text('Vista Reservar orden (provisional)'), findsOneWidget);
-      expect(find.text('Mis reservas'), findsNothing);
-      expect(tester.takeException(), isNull);
-    },
-  );
+        await tester.tap(boton);
+        await tester.pumpAndSettle();
+        // La navegación ya es por la FACHADA (M3.1: abrirPantallaMovil =
+        // pushNamed) y el URI del provider NO refleja push imperativos:
+        // la lectura del destino va por la configuración del delegate
+        // (último match). El destino esperado sigue EXACTO.
+        expect(
+          router.routerDelegate.currentConfiguration.last.route.name,
+          RutaApp.pacienteReservarOrden.name,
+        );
+        expect(find.text('Vista Reservar orden (provisional)'), findsOneWidget);
+        expect(find.text('Mis reservas'), findsNothing);
+        expect(tester.takeException(), isNull);
+      },
+    );
 
   testWidgets(
     'Los accesos navegan: Historia clínica, Novedades y Cerrar sesión',
@@ -374,9 +396,11 @@ void main() {
       await tester.ensureVisible(find.text('Historia clínica'));
       await tester.tap(find.text('Historia clínica'));
       await tester.pumpAndSettle();
+      // Push por la fachada (M3.1): el URI del provider NO se actualiza;
+      // se lee la ruta activa del delegate. Destino EXACTO intacto.
       expect(
-        router.routeInformationProvider.value.uri.path,
-        RutaApp.pacienteHistoriaClinica.path,
+        router.routerDelegate.currentConfiguration.last.route.name,
+        RutaApp.pacienteHistoriaClinica.name,
       );
 
       router.goNamed(RutaApp.paciente.name);
@@ -384,9 +408,11 @@ void main() {
       await tester.ensureVisible(find.text('Ver todas las novedades'));
       await tester.tap(find.text('Ver todas las novedades'));
       await tester.pumpAndSettle();
+      // Mismo matiz del push imperativo (el goNamed de arriba sí deja el
+      // URI actualizado, pero este tap NO es un goNamed).
       expect(
-        router.routeInformationProvider.value.uri.path,
-        RutaApp.pacienteNovedades.path,
+        router.routerDelegate.currentConfiguration.last.route.name,
+        RutaApp.pacienteNovedades.name,
       );
 
       router.goNamed(RutaApp.paciente.name);
@@ -396,6 +422,8 @@ void main() {
       await tester.pumpAndSettle();
       // M3 (plan móvil 1): el tile llega al login móvil (el cierre real con
       // limpiar SesionActual queda pendiente para la conexión, plan 4).
+      // Reset con goNamed directo (NO pasa por la fachada): el URI del
+      // provider sí se actualiza y la aserción sigue estricta.
       expect(
         router.routeInformationProvider.value.uri.path,
         RutaApp.iniciarSesion.path,

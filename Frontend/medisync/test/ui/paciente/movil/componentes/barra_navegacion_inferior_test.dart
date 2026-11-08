@@ -128,7 +128,7 @@ void main() {
     },
   );
 
-  testWidgets('BarraNavegacionInferior navega con goNamed al tocar', (
+  testWidgets('BarraNavegacionInferior navega al tocar (fachada irATabMovil)', (
     tester,
   ) async {
     final router = GoRouter(
@@ -158,13 +158,33 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    // Sin callback: el comportamiento por defecto navega con context.goNamed.
+    // Sin callback: el comportamiento por defecto navega con la FACHADA
+    // irATabMovil (M2.1 del plan «botón atrás», modelo M5.4). La tab
+    // 'Historia' NO es la raíz (`RutaApp.paciente`), así que la fachada
+    // navega con la secuencia «reset + apilar»: `goNamed(paciente)`
+    // seguida de `pushNamed(pacienteHistoriaClinica)`.
+    //
+    // MATIZ go+push (documentado en la fachada): el `goNamed` deja el URI
+    // del provider en `/paciente` y el `pushNamed` NO lo actualiza ⇒ el
+    // URI SIEMPRE refleja Inicio tras un tap de tab no-raíz. La lectura
+    // CORRECTA del destino real es el `currentConfiguration` (la ruta del
+    // ÚLTIMO match, que también marca el push imperativo). Aserción
+    // ESTRICTA: destino final = último match.
     await tester.tap(find.text('Historia'));
     await tester.pumpAndSettle();
 
     expect(
       router.routeInformationProvider.value.uri.path,
-      RutaApp.pacienteHistoriaClinica.path,
+      RutaApp.paciente.path,
+      reason: 'matiz go+push: tras un tap de tab no-raíz el URI del '
+          'provider siempre refleja Inicio (el URI no es observable en '
+          'móviles); el destino real se lee del currentConfiguration',
+    );
+    expect(
+      router.routerDelegate.currentConfiguration.last.route.name,
+      RutaApp.pacienteHistoriaClinica.name,
+      reason: 'aserción estricta del destino final: la ruta del último '
+          'match es la de la pestaña tocada',
     );
     expect(tester.takeException(), isNull);
   });

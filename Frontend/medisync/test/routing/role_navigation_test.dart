@@ -111,7 +111,20 @@ void main() {
       ]) {
         await tester.tap(find.text(etiqueta));
         await tester.pumpAndSettle();
-        expect(router.routeInformationProvider.value.uri.path, destino.path);
+        // Modelo M5.4 de la fachada (irATabMovil): tab NO-raíz ⇒ «reset +
+        // apilar» (`goNamed(paciente)` + `pushNamed(destino)`). El URI del
+        // provider queda en /paciente (el goNamed lo deja ahí y el
+        // pushNamed NO lo actualiza); el destino REAL se lee del
+        // currentConfiguration (la ruta del último match) y la aserción
+        // de CONTENIDO estricta queda abajo (el widget real del destino).
+        expect(
+          router.routeInformationProvider.value.uri.path,
+          RutaApp.paciente.path,
+        );
+        expect(
+          router.routerDelegate.currentConfiguration.last.route.name,
+          destino.name,
+        );
         switch (destino) {
           case RutaApp.pacienteReservarOrden:
             // Plan móvil 2 M4: la sección «Reservar orden» ya monta el wizard

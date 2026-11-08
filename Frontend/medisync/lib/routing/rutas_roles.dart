@@ -56,6 +56,7 @@ import '../ui/paciente/movil/shell_paciente_movil.dart';
 import '../ui/paciente/reservar_orden/reservar_orden_view.dart';
 import '../ui/paciente/reservar_orden/reservar_orden_view_model.dart';
 import '../domain/models/sesion.dart';
+import 'navegacion_movil.dart';
 import 'ruta_app.dart';
 
 /// [sesion] es la sesión iniciada del app (CU 1.1): las pantallas que llaman
@@ -374,9 +375,15 @@ ShellRoute crearRutasPaciente(
               ReservarOrdenMovilView(
                 repositorio: reservas,
                 pacienteId: pacienteIdDelShell(),
-                alConfirmar: (datos) => context.goNamed(
-                  RutaApp.pacienteReservaConfirmada.name,
+                // wizard→confirmación apila FUERA de la cota a propósito
+                // (apilar:true): el back de la confirmación devuelve al
+                // wizard CON SU ESTADO; los dos botones de la confirmación
+                // son resets (goNamed) que normalizan el stack.
+                alConfirmar: (datos) => abrirPantallaMovil(
+                  context,
+                  RutaApp.pacienteReservaConfirmada,
                   extra: datos,
+                  apilar: true,
                 ),
               ),
             SeccionPaciente.reservarOrden => ReservarOrdenView(sesion: sesion),

@@ -17,6 +17,7 @@ import '../ui/paciente/movil/iniciar_sesion/iniciar_sesion_movil_view.dart';
 import '../ui/paciente/movil/plataforma_cliente.dart';
 import '../ui/paciente/movil/recuperar_password/recuperar_password_movil_view.dart';
 import '../ui/paciente/movil/registrarse/registrarse_movil_view.dart';
+import 'navegacion_movil.dart';
 import 'ruta_app.dart';
 import 'rutas_roles.dart';
 
@@ -100,6 +101,11 @@ GoRouter crearAppRouter({
     initialLocation:
         ubicacionInicial ??
         ubicacionInicialPorPlataforma(clienteMovil: esClienteMovil),
+    // El observador global de `RouteAware` (decisión (a) del gap §2.7: el
+    // portal recarga al recobrar visibilidad): el GoRouter lo propaga a los
+    // Navigators top-level y al de cada shell (builder.dart del paquete), así
+    // las vistas suscritas reciben `didPopNext` también dentro del shell.
+    observers: [observadorRutasApp],
     routes: [
       GoRoute(
         path: RutaApp.inicio.path,
