@@ -65,6 +65,7 @@ class InicioPacienteMovilViewModel extends ChangeNotifier {
   final String pacienteId;
 
   bool _cargando = true;
+  bool _cargadoUnaVez = false;
   List<VistaReserva> _proximas = const [];
   List<VistaReserva> _pasadas = const [];
   List<TurnoReservable> _turnos = const [];
@@ -125,6 +126,31 @@ class InicioPacienteMovilViewModel extends ChangeNotifier {
     if (!_disposed) notifyListeners();
   }
 
+  /// Entrada del MONTAJE de la vista de ESCRITORIO (D10-portal del plan
+  /// web, mismo patrón de `ReservasViewModel`). El shell (`crearRutasPaciente`)
+  /// construye la ÚNICA instancia del VM con vida del router y la vista
+  /// de escritorio lo recibe INYECTADO: en cada `initState` llama
+  /// [montar] en vez de construir su propio VM.
+  ///
+  /// Semántica de PRIMERA VEZ:
+  ///   * si el VM NUNCA terminó una [cargar] → la dispara (la lectura del
+  ///     historial se consulta UNA vez);
+  ///   * si YA consultó una vez (con datos, con resultado vacío e incluso
+  ///     con `ApiError` asimilado) → NO OPERA: ni reconsulta ni notifica —
+  ///     el estado de la tarjeta «Próxima consulta» quedó servido en el
+  ///     shell y volver al portal remonta la tarjeta con sus datos,
+  ///     badge y CTA intactos (0 llamadas nuevas).
+  ///
+  /// La cara MÓVIL no cambia: el portal móvil sigue montando su PROPIO VM
+  /// (constructor en `InicioPacienteMovilView`) con la entrada [cargar]
+  /// directa de siempre — acá solo gana la entrada de montaje compartida
+  /// que usa el escritorio (la extracción del VM fuera de `movil/` sigue
+  /// siendo la deuda §9.3 del plan web).
+  Future<void> montar() {
+    if (_cargadoUnaVez) return Future<void>.value();
+    return cargar();
+  }
+
   /// Carga única del portal (historial + contexto de la presentación).
   ///
   /// Ambas lecturas están guardadas: el `on ApiError catch` es el patrón de
@@ -133,7 +159,10 @@ class InicioPacienteMovilViewModel extends ChangeNotifier {
   /// los fallbacks «`#<id>`» de `VistaReserva` — mismos criterios, mismos
   /// sinónimos de severidad. Con el catch asimilado, `cargando=false` y la
   /// segmentación corren SIEMPRE (un ApiError ya no cuelga el spinner ni
-  /// propaga el error fuera de `cargar()`).
+  /// propaga el error fuera de `cargar()`). Al TERMINAR (siempre: también
+  /// tras un `ApiError` asimilado) marca la consulta como hecha —
+  /// `_cargadoUnaVez`, el flag que frena los remontajes de `montar()`
+  /// (D10-portal).
   Future<void> cargar() async {
     _cargando = true;
     _notificar();
@@ -156,6 +185,7 @@ class InicioPacienteMovilViewModel extends ChangeNotifier {
     }
     _segmentar(historial);
     _cargando = false;
+    _cargadoUnaVez = true;
     _notificar();
   }
 

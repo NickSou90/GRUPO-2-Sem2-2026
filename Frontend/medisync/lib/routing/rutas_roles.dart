@@ -49,12 +49,15 @@ import '../ui/paciente/movil/componentes/barra_navegacion_inferior.dart';
 import '../ui/paciente/movil/confirmacion_reserva/confirmacion_reserva_movil_view.dart';
 import '../ui/paciente/movil/historia_clinica/historia_clinica_movil_view.dart';
 import '../ui/paciente/movil/inicio/inicio_paciente_movil_view.dart';
+import '../ui/paciente/movil/inicio/inicio_paciente_movil_view_model.dart';
 import '../ui/paciente/movil/perfil/perfil_movil_view.dart';
 import '../ui/paciente/movil/plataforma_cliente.dart';
 import '../ui/paciente/movil/reservar_orden/reservar_orden_movil_view.dart';
 import '../ui/paciente/movil/shell_paciente_movil.dart';
 import '../ui/paciente/reservar_orden/reservar_orden_view.dart';
 import '../ui/paciente/reservar_orden/reservar_orden_view_model.dart';
+import '../ui/paciente/reservas/reservas_view.dart';
+import '../ui/paciente/reservas/reservas_view_model.dart';
 import '../domain/models/sesion.dart';
 import 'ruta_app.dart';
 
@@ -238,18 +241,115 @@ Widget seleccionarShellPaciente(
 /// shell lo crea con `crearReservaRepo`, §2.1), para que lo reservado
 /// aparezca en el portal. [pacienteId] (RN-08) es el usuario de la sesión
 /// real; null → identidad demo (`pacienteDemoId`) como siempre.
+/// [modeloPortal] es el VM COMPARTIDO del shell (D10-portal): en la rama de
+/// ESCRITORIO la tarjeta «Próxima consulta» lo recibe inyectado (vida del
+/// router, `montar()` = primera-carga-única); la rama MÓVIL lo ignora (el
+/// portal móvil mantiene su PROPIO VM con `cargar()` como siempre).
 Widget vistaInicioPaciente({
   required bool movil,
   required NovedadesViewModel novedades,
   ReservaRepo? repositorioReservas,
   String? pacienteId,
+  InicioPacienteMovilViewModel? modeloPortal,
 }) => movil
     ? InicioPacienteMovilView(
         novedades: novedades,
         repositorio: repositorioReservas,
         pacienteId: pacienteId,
       )
-    : InicioPacienteView(novedades: novedades); // TODO(RF-10 web): listado de historial de reservas del paciente — ver planes/plan-movil-5-rf10-historial-reservas-filtros.md §8
+    // RF-10 web (M5): el portal de escritorio se hidrata con el MISMO VM
+    // del portal (semántica D8 del plan web: resumen con la segmentación
+    // del móvil, ApiError degrada a estado vacío). D10-portal: el VM llega
+    // COMPARTIDO del shell (vida del router) — el regreso a /paciente NO
+    // reconsulta la tarjeta. Sin TODO: el listado completo vive en la
+    // pestaña «Reservas» (CTA de la tarjeta).
+    : InicioPacienteView(
+        modelo: modeloPortal!,
+        novedades: novedades,
+      );
+
+/// Vista del paciente por sección y plataforma (RF-10 web, plan M4):
+/// switch de las pestañas del shell EXTRAÍDO del builder de
+/// `crearRutasPaciente` a helper público por la MISMA razón que
+/// [vistaInicioPaciente] — `esClienteMovil` es `const` (en el host de
+/// pruebas da móvil), así que los tests de escritorio llaman esta función
+/// con `movil: false` fijo para cubrir el camino web.
+///
+/// Recibe los repos COMPARTIDOS del shell (`reservas` como única instancia
+/// del shell, `consultasHistoria` igual), los VMs COMPARTIDOS del shell
+/// (`modeloReservas` para la pestaña «Reservas» y `modeloPortal` para la
+/// tarjeta «Próxima consulta» del inicio de escritorio — ambos D10/D10-por-
+/// tal: única instancia con vida del router) y el paciente de la sesión
+/// (RN-08). [context] lo necesitan las ramas que navegan (el wizard móvil
+/// al confirmar).
+Widget vistaDeSeccionPaciente(
+  BuildContext context, {
+  required SeccionPaciente seccion,
+  required bool movil,
+  required NovedadesViewModel novedades,
+  required ReservaRepo reservas,
+  required ReservasViewModel modeloReservas,
+  required InicioPacienteMovilViewModel modeloPortal,
+  required ConsultasRepo consultasHistoria,
+  SesionActual? sesion,
+  required String? pacienteId,
+}) => switch (seccion) {
+  // El portal móvil toma /paciente (M5); la web se hidrata con el mismo
+  // VM del portal (M5, plan web). D10-portal: el VM de la tarjeta llega
+  // COMPARTIDO del shell (en móvil el portal monta el SUYO, este queda
+  // sin montar — construcción gratuita, 0 consultas).
+  SeccionPaciente.inicio => vistaInicioPaciente(
+    movil: movil,
+    novedades: novedades,
+    repositorioReservas: reservas,
+    pacienteId: pacienteId,
+    modeloPortal: modeloPortal,
+  ),
+  // Wizard «Reservar orden» (plan móvil 2 M4 + CU 2.2 web fase HTTP): el
+  // switch por [movil] es el ÚNICO selector por ruta — móvil usa el repo
+  // compartido del shell (fase de conexión: fábrica `crearReservaRepo`);
+  // la web queda la pantalla en fase HTTP con SU fábrica ([sesion]
+  // alimenta el `TokenProviderSesion` de la suya; `null` en tests →
+  // `ErrorSesion` con banner).
+  SeccionPaciente.reservarOrden when movil => ReservarOrdenMovilView(
+    repositorio: reservas,
+    pacienteId: pacienteId,
+    alConfirmar: (datos) => context.goNamed(
+      RutaApp.pacienteReservaConfirmada.name,
+      extra: datos,
+    ),
+  ),
+  SeccionPaciente.reservarOrden => ReservarOrdenView(sesion: sesion),
+  // La Historia Clínica solo existe en móvil (plan móvil 3): el builder
+  // pasa la ÚNICA instancia del shell (`reservas`) + el paciente de la
+  // sesión (RN-08) — la sección RF-10 hidrata con ese repo SIN crear otro.
+  // En web sigue provisional (deuda TODO(plan móvil 7 §8.1) declarada).
+  SeccionPaciente.historiaClinica when movil => HistoriaClinicaMovilView(
+    // Consultas RF-12/13/35: la ÚNICA instancia del shell (la vista jamás
+    // compone nada; sin sesión el guard de `ApiClient` corta con
+    // `ErrorSesion` ANTES de la red, como en reservas).
+    repositorio: consultasHistoria,
+    repositorioReservas: reservas,
+    pacienteId: pacienteId,
+  ),
+  // RF-05/RF-03: móvil usa su vista de una columna (misma lógica que la
+  // web: `PerfilViewModel` + `CambiarPasswordView`).
+  SeccionPaciente.perfil when movil => PerfilMovilView(sesion: sesion),
+  SeccionPaciente.perfil => PerfilView(sesion: sesion),
+  // RF-10 web (M4, plan web): `/paciente/reservas-vigentes` deja de caer
+  // en `PaginaProvisional` en ESCRITORIO y monta la vista real con la
+  // única instancia compartida del repo del shell y el paciente de la
+  // sesión (RN-08). En MÓVIL cae al default (la cara móvil vive en la
+  // hoja «Mis reservas» del portal; esta pestaña es del navbar web).
+  // D10: el VM de la pestaña llega COMPARTIDO del shell (vida del
+  // router): el regreso a «Reservas» remonta la vista con el MISMO VM y
+  // NO reconsultan el historial (0 llamadas — `montar()` ya servido).
+  SeccionPaciente.reservasVigentes when !movil =>
+      ReservasView(modelo: modeloReservas),
+  // Igual que todos los routers: áreas sin pantalla quedan provisionales
+  // (historia clínica web, novedades-web, reservas-vigentes en móvil).
+  _ => PaginaProvisional(titulo: seccion.texto),
+};
 
 /// §2.5 del plan móvil 1 (M3): guard del portal del paciente.
 ///
@@ -327,6 +427,46 @@ ShellRoute crearRutasPaciente(
   // que el `usuarioId` NO se captura acá (quedaría congelado en `null` tras
   // el login); cada builder lo lee al MONTAR su vista (portal y wizard).
   String? pacienteIdDelShell() => sesion?.sesion?.usuarioId;
+  // D10 — VM de la pestaña «Reservas» COMPARTIDO del shell: única
+  // instancia con vida del router (exactamente como el repo `reservas` y
+  // el `NovedadesViewModel` que este shell ya comparte), armado con el
+  // MISMO repo y el paciente del shell (RN-08). La CONSTRUCCIÓN es
+  // gratuita (el VM no consulta en el constructor): solo la vista web
+  // `ReservasView` lo monta (`montar()` en su `initState`) — en MÓVIL la
+  // pestaña cae en `PaginaProvisional` y NADIE lo monta, cero consultas
+  // extra del portal. Con el VM compartido, regresar a «Reservas»
+  // remonta la vista SIN reconsultar el historial (0 llamadas; el
+  // refresco queda en manos de solapa/filtros/limpiar/reintentar).
+  // Matiz RN-08 (LECTURA ÚNICA): el router se construye UNA vez
+  // pre-login, así que el `usuarioId` queda capturado AL CONSTRUIR — en
+  // demo/tests es `null` → identidad demo; en HTTP el backend IGNORA
+  // `pacienteId` (resuelve al paciente por token) y el congelamiento no
+  // cambia la semántica de la consulta.
+  final ReservasViewModel modeloReservas = ReservasViewModel(
+    repositorio: reservas,
+    pacienteId: pacienteIdDelShell() ?? pacienteDemoId,
+  );
+  // D10-portal — VM de la tarjeta «Próxima consulta» del portal de
+  // ESCRITORIO compartido del shell: única instancia de
+  // `InicioPacienteMovilViewModel` con vida del router, armado con el
+  // MISMO repo `reservas`, el modelo de novedades y el paciente del shell
+  // (mismo criterio que `modeloReservas`). La CONSTRUCCIÓN es gratuita (el
+  // VM no consulta en el constructor): en MÓVIL nadie lo monta (el portal
+  // móvil usa el SUYO; esta instancia queda sin montar) y en ESCRITORIO la
+  // vista lo monta en `initState` vía `montar()` — primera-carga-única:
+  // volver al portal remonta la tarjeta con SUS datos y CERO llamadas
+  // nuevas del repo. Los datos de la tarjeta y de la pestaña «Reservas» NO
+  // comparten almacenamiento: la tarjeta usa ESTE VM
+  // (`obtenerReservasPaciente`, corte D8) y la pestaña usa
+  // `modeloReservas` (`historialReservasPaciente`, composición D2/D3) —
+  // comparten SOLO la instancia del repo (una única puerta HTTP). La
+  // extracción del VM fuera de `movil/` sigue siendo la deuda §9.3.
+  final InicioPacienteMovilViewModel modeloPortal =
+      InicioPacienteMovilViewModel(
+        repositorio: reservas,
+        novedades: novedades,
+        pacienteId: pacienteIdDelShell() ?? pacienteDemoId,
+      );
   // M1.4 (plan Móvil 4 §2.1): la agenda del wizard es la CASCADA del repo
   // — `listarTurnosHabilitados`/`horariosDeTurno` del mock recalculan la
   // ocupación VIVA en cada selección (revisión F1), así que el adapter
@@ -355,59 +495,22 @@ ShellRoute crearRutasPaciente(
         GoRoute(
           path: seccion.ruta.path,
           name: seccion.ruta.name,
-          builder: (context, state) => switch (seccion) {
-            // El portal móvil toma /paciente (M5); la web queda intacta.
-            SeccionPaciente.inicio => vistaInicioPaciente(
-              movil: esClienteMovil,
-              novedades: novedades,
-              repositorioReservas: reservas,
-              pacienteId: pacienteIdDelShell(),
-            ),
-            // Wizard «Reservar orden» (plan móvil 2 M4 + CU 2.2 web fase
-            // HTTP): el switch por `esClienteMovil` es el ÚNICO selector
-            // por ruta — móvil usa el repo compartido del shell (fase de
-            // conexión: fábrica `crearReservaRepo`); la web queda la
-            // pantalla en fase HTTP con SU fábrica ([sesion] alimenta el
-            // `TokenProviderSesion` de la suya; `null` en tests →
-            // `ErrorSesion` con banner).
-            SeccionPaciente.reservarOrden when esClienteMovil =>
-              ReservarOrdenMovilView(
-                repositorio: reservas,
-                pacienteId: pacienteIdDelShell(),
-                alConfirmar: (datos) => context.goNamed(
-                  RutaApp.pacienteReservaConfirmada.name,
-                  extra: datos,
-                ),
-              ),
-            SeccionPaciente.reservarOrden => ReservarOrdenView(sesion: sesion),
-            // La Historia Clínica solo existe en móvil (plan móvil 3):
-            // /paciente/historia-clinica monta la pantalla de la tab
-            // "Historia"; en web no hay vista → sigue provisional.
-            // Plan Móvil 6 §2.4: el builder pasa la ÚNICA instancia del
-            // shell (`reservas`, L266) + el paciente de la sesión (RN-08) —
-            // la sección RF-10 hidrata con ese repo SIN crear otro. La web
-            // sigue `PaginaProvisional` (sin cambios).
-            // TODO(plan móvil 7 §8.1): historia clínica en WEB — cuando la
-            // cara web la pida, reusar la interface HTTP congelada acá
-            // (vista/VM de escritorio propios; deuda declarada).
-            SeccionPaciente.historiaClinica
-                when esClienteMovil =>
-              HistoriaClinicaMovilView(
-                // Consultas RF-12/13/35: la ÚNICA instancia del shell
-                // (consultasHistoria, plan Móvil 7 §2.4/B1 — la vista no
-                // compone nada; sin sesión el guard de `ApiClient` corta
-                // con `ErrorSesion` ANTES de la red, como en reservas).
-                repositorio: consultasHistoria,
-                repositorioReservas: reservas,
-                pacienteId: pacienteIdDelShell(),
-              ),
-            // RF-05/RF-03: móvil usa su vista de una columna (misma lógica
-            // que la web: `PerfilViewModel` + `CambiarPasswordView`).
-            SeccionPaciente.perfil when esClienteMovil =>
-              PerfilMovilView(sesion: sesion),
-            SeccionPaciente.perfil => PerfilView(sesion: sesion),
-            _ => PaginaProvisional(titulo: seccion.texto),
-          },
+          // El switch de vistas vive en el helper público
+          // `vistaDeSeccionPaciente` (RF-10 web M4): los tests de escritorio
+          // lo llaman con `movil: false` porque en el host `esClienteMovil`
+          // es const móvil.
+          builder: (context, state) => vistaDeSeccionPaciente(
+            context,
+            seccion: seccion,
+            movil: esClienteMovil,
+            novedades: novedades,
+            reservas: reservas,
+            modeloReservas: modeloReservas,
+            modeloPortal: modeloPortal,
+            consultasHistoria: consultasHistoria,
+            sesion: sesion,
+            pacienteId: pacienteIdDelShell(),
+          ),
         ),
       // Pantalla de novedades del paciente (tab móvil); no existía en
       // `SeccionPaciente` así que no había ruta en web. Mientras no haya

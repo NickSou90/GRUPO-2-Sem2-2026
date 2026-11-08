@@ -259,7 +259,7 @@ void main() {
           'Inicio',
           'Reservar orden',
           'Historia clínica',
-          'Reservas vigentes',
+          'Reservas',
         ]);
         expect(opciones.where((opcion) => opcion.checked).single.value, 2);
         await tester.tap(

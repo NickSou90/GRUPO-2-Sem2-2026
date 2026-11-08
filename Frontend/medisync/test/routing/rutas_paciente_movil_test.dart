@@ -16,6 +16,7 @@ import 'package:medisync/ui/paciente/componentes/navbar_paciente.dart';
 import 'package:medisync/ui/paciente/inicio/inicio_paciente_view.dart';
 import 'package:medisync/ui/paciente/movil/componentes/barra_navegacion_inferior.dart';
 import 'package:medisync/ui/paciente/movil/inicio/inicio_paciente_movil_view.dart';
+import 'package:medisync/ui/paciente/movil/inicio/inicio_paciente_movil_view_model.dart';
 import 'package:medisync/ui/paciente/movil/plataforma_cliente.dart';
 import 'package:medisync/ui/paciente/movil/shell_paciente_movil.dart';
 
@@ -119,11 +120,25 @@ void main() {
     expect(find.byType(InicioPacienteMovilView), findsOneWidget);
     expect(find.byType(InicioPacienteView), findsNothing);
 
+    // RF-10/M5: la vista de escritorio hidrata la tarjeta «Próxima
+    // consulta» con el MISMO VM del portal (D8), que llega COMPARTIDO del
+    // shell (D10-portal). Acá se lo inyecta armado con el mock demo
+    // explícito (el fallback del VM es la fábrica `crearReservaRepo`,
+    // HTTP en tests — el demo nunca es implícito).
+    final modeloPortal = InicioPacienteMovilViewModel(
+      repositorio: ReservaRepoMock(),
+      novedades: modelo,
+    );
+    addTearDown(modeloPortal.dispose);
     await tester.pumpWidget(
       MaterialApp(
         theme: AppTheme.claro,
         home: Scaffold(
-          body: vistaInicioPaciente(movil: false, novedades: modelo),
+          body: vistaInicioPaciente(
+            movil: false,
+            novedades: modelo,
+            modeloPortal: modeloPortal,
+          ),
         ),
       ),
     );

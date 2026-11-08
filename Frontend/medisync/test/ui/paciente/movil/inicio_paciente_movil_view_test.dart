@@ -15,6 +15,7 @@ import 'package:medisync/domain/models/reserva.dart';
 import 'package:medisync/routing/ruta_app.dart';
 import 'package:medisync/ui/compartidas/novedades/novedades_view_model.dart';
 import 'package:medisync/ui/estilos/app_theme.dart';
+import 'package:medisync/ui/paciente/movil/componentes/tarjeta_consulta.dart';
 import 'package:medisync/ui/paciente/movil/inicio/inicio_paciente_movil_view.dart';
 import 'package:medisync/ui/paciente/movil/inicio/inicio_paciente_movil_view_model.dart';
 
@@ -133,26 +134,32 @@ class _NovedadesFalso implements AnuncioRepository {
       throw UnsupportedError('El falso del test no publica.');
 }
 
+/// Reserva RESERVADO con fecha RELATIVA al reloj real: día = hoy +
+/// [dias] a la hora [hora]:30. Las semillas ANUALES fijas (viernes 6/11
+/// y viernes 13/11 del 2026) envejecen: cuando la fecha real las alcanza
+/// dejan de ser «próximas» y la segmentación del portal las manda a
+/// «pasadas» — así se rompieron estas pruebas al correr el 7/11/2026.
+/// La franja del demo (MS-74921, n.º 7, 10:30) queda cubierta con la hora
+/// fija; las presentaciones no dependen del día del turno (contexto nulo).
 Reserva _reserva(
   int id,
-  int mes,
-  int dia,
+  int dias,
   int hora, {
   int? numero,
-}) =>
-    Reserva(
-      id: id,
-      turnoId: 1,
-      // viernes 6/11 y viernes 13/11 — la franja del demo (MS-74921, n.º 7,
-      // 10:30 del miércoles) queda cubierta por el seed de contexto nulo:
-      // las presentaciones no dependen de la hora del turno.
-      fecha: DateTime(2026, mes, dia, hora, 30),
-      numeroEnTurno: numero ?? 1,
-      estado: EstadoReserva.RESERVADO,
-      medicoId: 1,
-      especialidadId: 1,
-      pacienteId: 1,
-    );
+}) {
+  final hoy = DateTime.now();
+  return Reserva(
+    id: id,
+    turnoId: 1,
+    fecha: DateTime(hoy.year, hoy.month, hoy.day, hora, 30)
+        .add(Duration(days: dias)),
+    numeroEnTurno: numero ?? 1,
+    estado: EstadoReserva.RESERVADO,
+    medicoId: 1,
+    especialidadId: 1,
+    pacienteId: 1,
+  );
+}
 
 /// Router real y mínimo: las vistas del portal navegan con `goNamed`; los
 /// restantes son placeholders para verificar los destinos de los accesos.
@@ -204,7 +211,8 @@ void main() {
   testWidgets(
     'Portal completo: atajo principal, grid, próxima consulta y novedades',
     (tester) async {
-      final repo = _LectorFalso([_reserva(74921, 11, 6, 10, numero: 7)]);
+      final proxima = _reserva(74921, 2, 10, numero: 7);
+      final repo = _LectorFalso([proxima]);
       final router = _portalRouter(repo: repo);
       addTearDown(router.dispose);
       await tester.pumpWidget(
@@ -229,7 +237,10 @@ void main() {
       expect(find.text('Tu próxima consulta'), findsOneWidget);
       expect(find.text('CONSULTA AGENDADA'), findsOneWidget);
       expect(find.text('Terapia'), findsOneWidget);
-      expect(find.text('viernes 6 de noviembre, 10:30 h'), findsOneWidget);
+      expect(
+        find.text(TarjetaConsulta.formatearFechaLarga(proxima.fecha)),
+        findsOneWidget,
+      );
       expect(
         find.text('Consultorio 3 · Orden MS-74921 · Número 7'),
         findsOneWidget,
@@ -311,8 +322,8 @@ void main() {
     (tester) async {
       final router = _portalRouter(
         repo: _LectorFalso([
-          _reserva(74922, 11, 13, 9),
-          _reserva(74921, 11, 6, 10, numero: 7),
+          _reserva(74922, 9, 9),
+          _reserva(74921, 2, 10, numero: 7),
         ]),
       );
       addTearDown(router.dispose);
