@@ -1,5 +1,6 @@
 package com.grupo2_sem2_2026.medisync.service;
 
+import com.grupo2_sem2_2026.medisync.config.ActorSistema;
 import com.grupo2_sem2_2026.medisync.dto.CambioPasswordRequest;
 import com.grupo2_sem2_2026.medisync.dto.LoginRequest;
 import com.grupo2_sem2_2026.medisync.dto.ResetPasswordRequest;
@@ -21,7 +22,6 @@ import com.grupo2_sem2_2026.medisync.repository.SesionAuthRepository;
 import com.grupo2_sem2_2026.medisync.repository.UsuarioRepository;
 import java.util.Optional;
 import java.util.UUID;
-import java.util.regex.Pattern;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.security.oauth2.jwt.Jwt;
@@ -45,7 +45,6 @@ public class AuthService {
 
     /** Mismo mínimo que Supabase Auth (Authentication -> Providers -> Email); sin caracteres obligatorios. */
     private static final int LARGO_MINIMO_PASSWORD = 6;
-    private static final Pattern EMAIL_PATTERN = Pattern.compile("^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$");
 
     private static final Logger log = LoggerFactory.getLogger(AuthService.class);
 
@@ -167,7 +166,7 @@ public class AuthService {
      * @throws DatosInvalidosException el correo falta o no tiene formato válido
      */
     public void solicitarRecuperacionPassword(String email) {
-        if (estaVacio(email) || !EMAIL_PATTERN.matcher(email.trim()).matches()) {
+        if (estaVacio(email) || !ValidacionCorreo.esValido(email.trim())) {
             throw new DatosInvalidosException("Ingrese un correo electrónico válido.");
         }
         String correo = email.trim();
@@ -229,6 +228,7 @@ public class AuthService {
      *                                 o de una cuenta que no figura en el sistema
      * @throws DatosInvalidosException contraseña nueva faltante o muy corta
      */
+    @ActorSistema("ACTIVACION_CUENTA")
     @Transactional
     public void activarCuenta(String tokenActivacion, String passwordNueva) {
         if (estaVacio(tokenActivacion)) {

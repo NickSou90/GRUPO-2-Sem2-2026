@@ -61,6 +61,8 @@ class CarteleraServiceTest {
     @Mock
     private AnuncioRepository anuncioRepository;
     @Mock
+    private GuardadorDeAnuncios guardadorDeAnuncios;
+    @Mock
     private UsuarioRepository usuarioRepository;
     @Mock
     private SupabaseStorageIntegration supabaseStorageIntegration;
@@ -108,7 +110,7 @@ class CarteleraServiceTest {
     void publicarAnuncio_subeLasImagenesEnOrdenYGuardaElAnuncioDelFuncionario() {
         when(usuarioRepository.findById(3L)).thenReturn(Optional.<Usuario>of(autor()));
         when(supabaseStorageIntegration.urlPublica(anyString())).thenAnswer(ruta -> "https://cdn/" + ruta.getArgument(0));
-        when(anuncioRepository.save(any(Anuncio.class))).thenAnswer(invocacion -> guardado(invocacion.getArgument(0)));
+        when(guardadorDeAnuncios.guardar(any(Anuncio.class))).thenAnswer(invocacion -> guardado(invocacion.getArgument(0)));
 
         AnuncioDTO dto = carteleraService.publicarAnuncio(FUNCIONARIO, new PublicarAnuncioRequest(
                 "  Vacunación antigripal ", "  ", List.of(imagen(PNG), imagen(JPG), imagen(WEBP))));
@@ -123,7 +125,7 @@ class CarteleraServiceTest {
                 tipos.getAllValues());
 
         ArgumentCaptor<Anuncio> anuncio = ArgumentCaptor.forClass(Anuncio.class);
-        verify(anuncioRepository).save(anuncio.capture());
+        verify(guardadorDeAnuncios).guardar(anuncio.capture());
         assertEquals("Vacunación antigripal", anuncio.getValue().getTitulo());
         assertNull(anuncio.getValue().getTexto());
         assertEquals(Set.copyOf(rutas.getAllValues()), anuncio.getValue().getRutasImagen());
@@ -138,7 +140,7 @@ class CarteleraServiceTest {
     @Test
     void publicarAnuncio_soloConTextoNoSubeImagenesEIgnoraPartesVacias() {
         when(usuarioRepository.findById(3L)).thenReturn(Optional.<Usuario>of(autor()));
-        when(anuncioRepository.save(any(Anuncio.class))).thenAnswer(invocacion -> guardado(invocacion.getArgument(0)));
+        when(guardadorDeAnuncios.guardar(any(Anuncio.class))).thenAnswer(invocacion -> guardado(invocacion.getArgument(0)));
 
         AnuncioDTO dto = carteleraService.publicarAnuncio(FUNCIONARIO, new PublicarAnuncioRequest(
                 "Horario de feriado", "El viernes se atiende hasta las 12.",
@@ -155,7 +157,7 @@ class CarteleraServiceTest {
 
         assertThrows(AccesoNoAutorizadoException.class, () -> carteleraService.publicarAnuncio(
                 FUNCIONARIO, new PublicarAnuncioRequest("Título", "Texto", null)));
-        verifyNoInteractions(anuncioRepository, supabaseStorageIntegration);
+        verifyNoInteractions(anuncioRepository, guardadorDeAnuncios, supabaseStorageIntegration);
     }
 
     @Test
@@ -176,13 +178,13 @@ class CarteleraServiceTest {
         for (PublicarAnuncioRequest request : invalidos) {
             assertThrows(DatosInvalidosException.class, () -> carteleraService.publicarAnuncio(FUNCIONARIO, request));
         }
-        verifyNoInteractions(anuncioRepository, supabaseStorageIntegration);
+        verifyNoInteractions(anuncioRepository, guardadorDeAnuncios, supabaseStorageIntegration);
     }
 
     @Test
     void publicarAnuncio_siFallaElGuardadoBorraLasImagenesYaSubidas() {
         when(usuarioRepository.findById(3L)).thenReturn(Optional.<Usuario>of(autor()));
-        when(anuncioRepository.save(any(Anuncio.class))).thenThrow(new DataAccessResourceFailureException("caída"));
+        when(guardadorDeAnuncios.guardar(any(Anuncio.class))).thenThrow(new DataAccessResourceFailureException("caída"));
 
         assertThrows(DataAccessResourceFailureException.class, () -> carteleraService.publicarAnuncio(
                 FUNCIONARIO, new PublicarAnuncioRequest("Título", null, List.of(imagen(JPG), imagen(PNG)))));
@@ -206,7 +208,7 @@ class CarteleraServiceTest {
         verify(supabaseStorageIntegration).borrarImagenesAnuncio(borradas.capture());
         assertEquals(1, borradas.getValue().size());
         assertTrue(borradas.getValue().get(0).endsWith("/0.jpg"));
-        verify(anuncioRepository, never()).save(any());
+        verify(guardadorDeAnuncios, never()).guardar(any());
     }
 
     private static MultipartFile imagen(byte[] contenido) {

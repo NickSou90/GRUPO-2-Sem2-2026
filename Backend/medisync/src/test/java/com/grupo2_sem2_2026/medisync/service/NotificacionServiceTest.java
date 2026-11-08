@@ -18,17 +18,20 @@ import com.grupo2_sem2_2026.medisync.repository.NotificacionRepository;
 import com.grupo2_sem2_2026.medisync.repository.PaseRepository;
 import com.grupo2_sem2_2026.medisync.repository.ReservaRepository;
 import com.grupo2_sem2_2026.medisync.repository.UsuarioRepository;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
-import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.security.access.AccessDeniedException;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 import java.time.Clock;
+import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalTime;
@@ -71,8 +74,16 @@ class NotificacionServiceTest {
     @Mock
     private ReservaRepository reservaRepository;
 
-    @InjectMocks
     private NotificacionService notificacionService;
+
+    /** Envío externo real sin hilos ni pausa: en un test sin Spring, @Async no aplica. */
+    @BeforeEach
+    void crearServicio() {
+        EnvioNotificacionesExternas envioExterno = new EnvioNotificacionesExternas(resendIntegration, firebaseIntegration);
+        envioExterno.setPausaEntreIntentos(Duration.ZERO);
+        notificacionService = new NotificacionService(envioExterno, notificacionRepository, usuarioRepository,
+                consultaRepository, paseRepository, reservaRepository);
+    }
 
     @Test
     void enviarCorreoActivacion_delegaEnResendIntegrationConDatosCorrectos() {
@@ -85,7 +96,7 @@ class NotificacionServiceTest {
         ArgumentCaptor<String> asuntoCaptor = ArgumentCaptor.forClass(String.class);
         ArgumentCaptor<String> htmlCaptor = ArgumentCaptor.forClass(String.class);
 
-        verify(resendIntegration).enviarCorreo(emailCaptor.capture(), asuntoCaptor.capture(), htmlCaptor.capture());
+        verify(resendIntegration).enviarCorreo(emailCaptor.capture(), asuntoCaptor.capture(), htmlCaptor.capture(), anyString());
 
         assertEquals(email, emailCaptor.getValue());
         assertEquals("Activación de cuenta - MediSync", asuntoCaptor.getValue());
@@ -107,7 +118,7 @@ class NotificacionServiceTest {
         verify(notificacionRepository).save(captor.capture());
         assertEquals(paciente, captor.getValue().getPaciente());
         assertEquals(consulta, captor.getValue().getConsulta());
-        verify(resendIntegration).enviarCorreo(eq("ana@mail.uy"), anyString(), anyString());
+        verify(resendIntegration).enviarCorreo(eq("ana@mail.uy"), anyString(), anyString(), anyString());
         verify(firebaseIntegration).enviarPush(any(), anyString(), anyString());
     }
 
@@ -117,13 +128,46 @@ class NotificacionServiceTest {
         consulta.setId(500L);
         when(usuarioRepository.findById(42L)).thenReturn(Optional.of(paciente()));
         when(consultaRepository.findById(500L)).thenReturn(Optional.of(consulta));
-        doThrow(new RuntimeException("caído")).when(resendIntegration).enviarCorreo(anyString(), anyString(), anyString());
+        doThrow(new RuntimeException("caído")).when(resendIntegration).enviarCorreo(anyString(), anyString(), anyString(), anyString());
 
         notificacionService.notificarConsultaDisponible(42L, 500L);
 
-        verify(resendIntegration, times(2)).enviarCorreo(anyString(), anyString(), anyString());
+        verify(resendIntegration, times(2)).enviarCorreo(anyString(), anyString(), anyString(), anyString());
         verify(notificacionRepository).save(any(Notificacion.class));
         verify(firebaseIntegration).enviarPush(any(), anyString(), anyString());
+    }
+
+    @Test
+    void notificarConsultaDisponible_enUnaTransaccionEnviaRecienAlConfirmar() {
+        Consulta consulta = new Consulta();
+        consulta.setId(500L);
+        when(usuarioRepository.findById(42L)).thenReturn(Optional.of(paciente()));
+        when(consultaRepository.findById(500L)).thenReturn(Optional.of(consulta));
+        TransactionSynchronizationManager.initSynchronization();
+        try {
+            notificacionService.notificarConsultaDisponible(42L, 500L);
+
+            verify(notificacionRepository).save(any(Notificacion.class));
+            verifyNoInteractions(resendIntegration, firebaseIntegration);
+
+            TransactionSynchronizationManager.getSynchronizations().forEach(TransactionSynchronization::afterCommit);
+        } finally {
+            TransactionSynchronizationManager.clearSynchronization();
+        }
+        verify(resendIntegration).enviarCorreo(eq("ana@mail.uy"), anyString(), anyString(), anyString());
+        verify(firebaseIntegration).enviarPush(any(), anyString(), anyString());
+    }
+
+    @Test
+    void reintentoDeCorreoUsaLaMismaClaveDeIdempotencia() {
+        doThrow(new RuntimeException("caído")).when(resendIntegration)
+                .enviarCorreo(anyString(), anyString(), anyString(), anyString());
+
+        notificacionService.enviarCorreoRecuperacion("ana@mail.uy", "https://front/restablecer-password?token=t");
+
+        ArgumentCaptor<String> claves = ArgumentCaptor.forClass(String.class);
+        verify(resendIntegration, times(2)).enviarCorreo(eq("ana@mail.uy"), anyString(), anyString(), claves.capture());
+        assertEquals(claves.getAllValues().get(0), claves.getAllValues().get(1));
     }
 
     @Test
@@ -176,7 +220,7 @@ class NotificacionServiceTest {
         assertNull(notificacion.getConsulta());
         assertEquals("Le recordamos su consulta de Cardiología con Marta Suárez el 04/11/2026 a las 09:30.",
                 notificacion.getMensaje());
-        verify(resendIntegration).enviarCorreo(eq("ana@mail.uy"), eq("Recordatorio de consulta"), anyString());
+        verify(resendIntegration).enviarCorreo(eq("ana@mail.uy"), eq("Recordatorio de consulta"), anyString(), anyString());
         verify(firebaseIntegration).enviarPush(any(), eq("Recordatorio de consulta"), anyString());
     }
 
@@ -201,12 +245,12 @@ class NotificacionServiceTest {
     void notificarRecordatorio_siFallaElCorreoReintentaYSigueConElPush() {
         when(reservaRepository.bloquearReservaParaRecordatorio(7L)).thenReturn(Optional.of(
                 reserva(7L, LocalDate.of(2026, 11, 4), LocalTime.of(9, 30), EstadoReserva.RESERVADO)));
-        doThrow(new RuntimeException("caído")).when(resendIntegration).enviarCorreo(anyString(), anyString(), anyString());
+        doThrow(new RuntimeException("caído")).when(resendIntegration).enviarCorreo(anyString(), anyString(), anyString(), anyString());
 
         notificacionService.notificarRecordatorio(7L);
 
         verify(notificacionRepository).save(any());
-        verify(resendIntegration, times(2)).enviarCorreo(anyString(), anyString(), anyString());
+        verify(resendIntegration, times(2)).enviarCorreo(anyString(), anyString(), anyString(), anyString());
         verify(firebaseIntegration).enviarPush(any(), anyString(), anyString());
     }
 
