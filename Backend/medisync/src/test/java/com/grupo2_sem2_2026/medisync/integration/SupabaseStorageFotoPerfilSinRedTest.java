@@ -6,6 +6,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.boot.test.system.CapturedOutput;
 import org.springframework.boot.test.system.OutputCaptureExtension;
+import org.springframework.core.io.ByteArrayResource;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
@@ -147,7 +148,7 @@ class SupabaseStorageFotoPerfilSinRedTest {
 
         supabase.expect(requestTo(BASE_URL + "/storage/v1/object/anuncios/x/0.jpg"))
                 .andRespond(withSuccess("{}", MediaType.APPLICATION_JSON));
-        storage.subirImagenAnuncio("x/0.jpg", new byte[]{1}, MediaType.IMAGE_JPEG);
+        storage.subirArchivoAnuncio("x/0.jpg", new ByteArrayResource(new byte[]{1}), MediaType.IMAGE_JPEG);
         supabase.verify();
     }
 }
