@@ -23,9 +23,10 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * RF-06 — Página de la cartelera contra un PostgreSQL real y descartable
- * (Testcontainers): orden, desempate, autor e imágenes. Si no hay Docker, la
- * clase se omite.
+ * RF-06 y RF-19 — Cartelera contra un PostgreSQL real y descartable
+ * (Testcontainers): orden, desempate, autor e imágenes de la página, y la
+ * carga, edición y eliminación de un anuncio con sus archivos. Si no hay
+ * Docker, la clase se omite.
  */
 @DataJpaTest(properties = "spring.jpa.hibernate.ddl-auto=validate")
 @AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
@@ -89,6 +90,40 @@ class AnuncioRepositoryIntegrationTest {
         assertTrue(Hibernate.isInitialized(masNuevo.getFuncionario()));
         assertEquals("Lucía", masNuevo.getFuncionario().getNombre());
         assertEquals(Set.of("a.jpg", "b.png"), masNuevo.getRutasImagen());
+    }
+
+    // ------------------------------------------------- RF-19: editar y eliminar
+
+    @Test
+    void findConDetalleByIdTraeAutorYArchivosYVacioSiNoExiste() {
+        Anuncio anuncio = anuncioRepository.findConDetalleById(nuevo).orElseThrow();
+
+        assertTrue(Hibernate.isInitialized(anuncio.getFuncionario()));
+        assertTrue(Hibernate.isInitialized(anuncio.getRutasImagen()));
+        assertEquals(Set.of("a.jpg", "b.png"), anuncio.getRutasImagen());
+        assertTrue(anuncioRepository.findConDetalleById(-1L).isEmpty());
+    }
+
+    @Test
+    void editarLosArchivosActualizaSoloLasFilasDeAnuncioImagen() {
+        Anuncio anuncio = anuncioRepository.findConDetalleById(nuevo).orElseThrow();
+        anuncio.getRutasImagen().remove("a.jpg");
+        anuncio.getRutasImagen().add("c/2.mp4");
+        anuncioRepository.flush();
+
+        assertEquals(List.of("b.png", "c/2.mp4"), jdbc.queryForList(
+                "select ruta_imagen from anuncio_imagen where id_anuncio = ? order by ruta_imagen",
+                String.class, nuevo));
+    }
+
+    @Test
+    void eliminarElAnuncioBorraTambienSusArchivosYNoTocaLosDemas() {
+        anuncioRepository.delete(anuncioRepository.findConDetalleById(nuevo).orElseThrow());
+        anuncioRepository.flush();
+
+        assertEquals(0, jdbc.queryForObject(
+                "select count(*) from anuncio_imagen where id_anuncio = ?", Integer.class, nuevo));
+        assertEquals(3, anuncioRepository.count());
     }
 
     private long anuncio(long funcionario, String fechaPublicacion) {
