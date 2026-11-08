@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../estilos/app_theme.dart';
+import 'barra_navegacion.dart';
 
 class AccionesUsuario extends StatelessWidget {
   const AccionesUsuario({
@@ -13,6 +14,10 @@ class AccionesUsuario extends StatelessWidget {
   final String nombre;
   final VoidCallback? onVerPerfil;
   final VoidCallback? onCerrarSesion;
+
+  /// Ancho aproximado que ocupa en la barra: botón de perfil + cerrar sesión.
+  double anchoEstimado(BuildContext context) =>
+      BarraNavegacion.anchoBoton(context, nombre) + kMinInteractiveDimension;
 
   @override
   Widget build(BuildContext context) => Row(

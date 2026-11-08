@@ -49,7 +49,7 @@ void main() {
         );
         await tester.pumpAndSettle();
         for (final seccion in rol.secciones) {
-          if (ancho < 1120) {
+          if (find.byTooltip('Abrir navegación').evaluate().isNotEmpty) {
             await tester.tap(find.byTooltip('Abrir navegación'));
             await tester.pumpAndSettle();
             await tester.tap(
