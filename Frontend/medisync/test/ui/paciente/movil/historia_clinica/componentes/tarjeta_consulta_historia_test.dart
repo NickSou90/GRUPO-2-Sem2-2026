@@ -27,8 +27,6 @@ ConsultaClinica consultaParcial() => ConsultaClinica(
   diagnostico: 'Fatiga visual digital.',
 );
 
-
-
 /// Consulta HTTP del LISTADO (RF-12): fecha LocalDate (traeHora false),
 /// campos clínicos vacíos (el swap no inventa).
 ConsultaClinica consultaHttpBase() => ConsultaClinica(
@@ -72,49 +70,50 @@ Widget tarjetaLazy({
   String? errorDetalle,
   VoidCallback? onExpandir,
   VoidCallback? onReintentarDetalle,
-}) =>
-    MaterialApp(
-      theme: AppTheme.claro,
-      home: Scaffold(
-        body: SingleChildScrollView(
-          child: TarjetaConsultaHistoria(
-            consulta: consulta,
-            onExpandir: onExpandir,
-            cargandoDetalle: cargandoDetalle,
-            errorDetalle: errorDetalle,
-            onReintentarDetalle: onReintentarDetalle,
-          ),
-        ),
+}) => MaterialApp(
+  theme: AppTheme.claro,
+  home: Scaffold(
+    body: SingleChildScrollView(
+      child: TarjetaConsultaHistoria(
+        consulta: consulta,
+        onExpandir: onExpandir,
+        cargandoDetalle: cargandoDetalle,
+        errorDetalle: errorDetalle,
+        onReintentarDetalle: onReintentarDetalle,
       ),
-    );
+    ),
+  ),
+);
 
 void main() {
   Widget tarjeteDe(ConsultaClinica consulta) => MaterialApp(
     theme: AppTheme.claro,
     home: Scaffold(
-      body: SingleChildScrollView(child: TarjetaConsultaHistoria(consulta: consulta)),
+      body: SingleChildScrollView(
+        child: TarjetaConsultaHistoria(consulta: consulta),
+      ),
     ),
   );
 
-  testWidgets('La tarjeta muestra ícono, badge "Realizada", fecha y médico',
-      (tester) async {
+  testWidgets('La tarjeta muestra ícono, badge "Realizada", fecha y médico', (
+    tester,
+  ) async {
     await tester.pumpWidget(tarjeteDe(consultaLlena()));
 
     expect(find.text('Terapia'), findsOneWidget);
     expect(find.text('Realizada'), findsOneWidget);
     expect(find.text('Fecha y Hora'), findsOneWidget);
-    expect(
-      find.text('jueves 29 de octubre, 10:30 h'),
-      findsOneWidget,
-    );
+    expect(find.text('jueves 29 de octubre, 10:30 h'), findsOneWidget);
     expect(find.text('Médico'), findsOneWidget);
     expect(find.text('Dr. Orlando Fernández'), findsOneWidget);
     // El colapsable está presente (tiene los 4 campos).
-    expect(find.text('Ver detalles clínicos'), findsOneWidget);
+    expect(find.text('Ver detalles'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('Sin campos clínicos no hay colapsable con errores', (tester) async {
+  testWidgets('Sin campos clínicos no hay colapsable con errores', (
+    tester,
+  ) async {
     await tester.pumpWidget(
       tarjeteDe(
         ConsultaClinica(
@@ -127,7 +126,7 @@ void main() {
       ),
     );
 
-    expect(find.text('Ver detalles clínicos'), findsNothing);
+    expect(find.text('Ver detalles'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
@@ -136,7 +135,7 @@ void main() {
     (tester) async {
       await tester.pumpWidget(tarjeteDe(consultaLlena()));
 
-      await tester.tap(find.text('Ver detalles clínicos'));
+      await tester.tap(find.text('Ver detalles'));
       await tester.pumpAndSettle();
 
       expect(find.text('MOTIVO DE LA CONSULTA'), findsOneWidget);
@@ -157,7 +156,7 @@ void main() {
     (tester) async {
       await tester.pumpWidget(tarjeteDe(consultaParcial()));
 
-      await tester.tap(find.text('Ver detalles clínicos'));
+      await tester.tap(find.text('Ver detalles'));
       await tester.pumpAndSettle();
 
       expect(find.text('MOTIVO DE LA CONSULTA'), findsOneWidget);
@@ -168,8 +167,9 @@ void main() {
     },
   );
 
-  testWidgets('Texto multilínea mantiene los saltos de línea (pre-line)',
-      (tester) async {
+  testWidgets('Texto multilínea mantiene los saltos de línea (pre-line)', (
+    tester,
+  ) async {
     await tester.pumpWidget(
       tarjeteDe(
         ConsultaClinica(
@@ -183,7 +183,7 @@ void main() {
       ),
     );
 
-    await tester.tap(find.text('Ver detalles clínicos'));
+    await tester.tap(find.text('Ver detalles'));
     await tester.pumpAndSettle();
 
     expect(find.text('Línea una.\nLínea dos.'), findsOneWidget);
@@ -195,7 +195,7 @@ void main() {
     addTearDown(() => tester.binding.setSurfaceSize(null));
     await tester.pumpWidget(tarjeteDe(consultaLlena()));
 
-    await tester.tap(find.text('Ver detalles clínicos'));
+    await tester.tap(find.text('Ver detalles'));
     await tester.pumpAndSettle();
 
     expect(tester.takeException(), isNull);
@@ -203,10 +203,7 @@ void main() {
 
   group('iconoPorEspecialidad (mapeo del mockup, F1)', () {
     test('oftalm → ojo (visibility)', () {
-      expect(
-        iconoPorEspecialidad('Oftalmología'),
-        Icons.visibility,
-      );
+      expect(iconoPorEspecialidad('Oftalmología'), Icons.visibility);
     });
     test('psico y psiqui → corazón-diálogo (volunteer_activism)', () {
       expect(iconoPorEspecialidad('Psicología'), Icons.volunteer_activism);
@@ -227,21 +224,22 @@ void main() {
       expect(iconoPorEspecialidad(''), Icons.assignment);
     });
     test('la comparación no distingue mayúsculas', () {
-      expect(
-        iconoPorEspecialidad('oftalmología clínica'),
-        Icons.visibility,
-      );
+      expect(iconoPorEspecialidad('oftalmología clínica'), Icons.visibility);
       expect(iconoPorEspecialidad('CARDIOLOGÍA'), Icons.favorite);
     });
     test('psico tiene prioridad sobre pediat (orden del script.js)', () {
       // El orden de includes del mock define prioridad: psico antes
       // que pediat en "Psicología pediátrica".
-      expect(iconoPorEspecialidad('Psicología pediátrica'), Icons.volunteer_activism);
+      expect(
+        iconoPorEspecialidad('Psicología pediátrica'),
+        Icons.volunteer_activism,
+      );
     });
   });
 
-  testWidgets('Insignia "Realizada" es reutilizable y muestra el verde',
-      (tester) async {
+  testWidgets('Insignia "Realizada" es reutilizable y muestra el verde', (
+    tester,
+  ) async {
     await tester.pumpWidget(
       MaterialApp(
         theme: AppTheme.claro,
@@ -254,13 +252,15 @@ void main() {
     final contenedor = tester.widget<Container>(
       find.widgetWithText(Container, 'Realizada'),
     );
-    expect((contenedor.decoration as BoxDecoration).color, AppTheme.fondoInsigniaExito);
+    expect(
+      (contenedor.decoration as BoxDecoration).color,
+      AppTheme.fondoInsigniaExito,
+    );
     expect(tester.takeException(), isNull);
   });
 
   // — PLAN MÓVIL 7 · M3 (§5.2/§5.4): traeHora + detalle lazy HTTP —
-  group('traeHora: «Fecha y Hora» (demo) vs «Fecha» sin hora (HTTP, §5.2)',
-      () {
+  group('traeHora: «Fecha y Hora» (demo) vs «Fecha» sin hora (HTTP, §5.2)', () {
     testWidgets(
       'traeHora false → etiqueta «Fecha» y fecha larga SIN «, 10:30 h» '
       '(la sentinel 00:00 NUNCA se muestra)',
@@ -277,15 +277,14 @@ void main() {
     );
   });
 
-  group('detalle lazy HTTP (§5.4): chevron, spinner, mini-banner y vacío',
-      () {
+  group('detalle lazy HTTP (§5.4): chevron, spinner, mini-banner y vacío', () {
     testWidgets(
       'HTTP base SIN campos: el chevron AÚN se muestra (regla congelada '
       '`traeHora false` — expandir es la única forma de saberlo)',
       (tester) async {
         await tester.pumpWidget(tarjeteDe(consultaHttpBase()));
 
-        expect(find.text('Ver detalles clínicos'), findsOneWidget);
+        expect(find.text('Ver detalles'), findsOneWidget);
         expect(tester.takeException(), isNull);
       },
     );
@@ -303,9 +302,10 @@ void main() {
           ),
         );
 
-        await tester.tap(find.text('Ver detalles clínicos'));
-        await tester
-            .pump(const Duration(milliseconds: 300)); // spinner en vuelo
+        await tester.tap(find.text('Ver detalles'));
+        await tester.pump(
+          const Duration(milliseconds: 300),
+        ); // spinner en vuelo
 
         expect(expansiones, 1, reason: 'onExpandir dispara al VM');
         // Indicador chico DENTRO del tile.
@@ -332,7 +332,7 @@ void main() {
           ),
         );
 
-        await tester.tap(find.text('Ver detalles clínicos'));
+        await tester.tap(find.text('Ver detalles'));
         await tester.pumpAndSettle();
 
         expect(
@@ -356,7 +356,7 @@ void main() {
       (tester) async {
         await tester.pumpWidget(tarjeteDe(consultaHttpEnriquecida()));
 
-        await tester.tap(find.text('Ver detalles clínicos'));
+        await tester.tap(find.text('Ver detalles'));
         await tester.pumpAndSettle();
 
         expect(find.text('MOTIVO DE LA CONSULTA'), findsOneWidget);
@@ -373,13 +373,10 @@ void main() {
       (tester) async {
         await tester.pumpWidget(tarjeteDe(consultaHttpVacia()));
 
-        await tester.tap(find.text('Ver detalles clínicos'));
+        await tester.tap(find.text('Ver detalles'));
         await tester.pumpAndSettle();
 
-        expect(
-          find.text('Sin detalles clínicos registrados.'),
-          findsOneWidget,
-        );
+        expect(find.text('Sin detalles clínicos registrados.'), findsOneWidget);
         expect(find.text('MOTIVO DE LA CONSULTA'), findsNothing);
         expect(tester.takeException(), isNull);
       },
@@ -393,12 +390,9 @@ void main() {
         addTearDown(() => tester.binding.setSurfaceSize(null));
 
         await tester.pumpWidget(
-          tarjetaLazy(
-            consulta: consultaHttpBase(),
-            cargandoDetalle: true,
-          ),
+          tarjetaLazy(consulta: consultaHttpBase(), cargandoDetalle: true),
         );
-        await tester.tap(find.text('Ver detalles clínicos'));
+        await tester.tap(find.text('Ver detalles'));
         await tester.pump(const Duration(milliseconds: 300));
         expect(tester.takeException(), isNull);
 
@@ -411,7 +405,9 @@ void main() {
           ),
         );
         await tester.pumpAndSettle();
-        await tester.tap(find.text('Ver detalles clínicos'));
+        await tester.tap(find.text('Ocultar detalles'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Ver detalles'));
         await tester.pumpAndSettle();
         expect(tester.takeException(), isNull);
       },

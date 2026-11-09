@@ -251,6 +251,18 @@ Widget vistaInicioPaciente({
       )
     : InicioPacienteView(novedades: novedades); // TODO(RF-10 web): listado de historial de reservas del paciente — ver planes/plan-movil-5-rf10-historial-reservas-filtros.md §8
 
+Widget vistaHistoriaClinicaPaciente({
+  required bool movil,
+  ConsultasRepo? repositorio,
+  ReservaRepo? repositorioReservas,
+  String? pacienteId,
+}) => HistoriaClinicaMovilView(
+  repositorio: repositorio,
+  repositorioReservas: repositorioReservas,
+  pacienteId: pacienteId,
+  mostrarEncabezadoPagina: !movil,
+);
+
 /// §2.5 del plan móvil 1 (M3): guard del portal del paciente.
 ///
 /// Función PURA y testeable (los tests pueden fijar `clienteMovil` contra
@@ -315,8 +327,8 @@ ShellRoute crearRutasPaciente(
   // compone su fuente); comparto instancia aunque hoy solo consuma una
   // pantalla, por simetría de la casa con `reservas`. El seam
   // [repositorioConsultas] (tests) gana a la fábrica, como `reservas`.
-  final ConsultasRepo consultasHistoria = repositorioConsultas ??
-      crearConsultasRepo(sesion: sesion);
+  final ConsultasRepo consultasHistoria =
+      repositorioConsultas ?? crearConsultasRepo(sesion: sesion);
   // RN-08 (plan §4, tarea 9): el paciente de la sesión real alimenta los
   // VMs móviles; sin sesión (demo/tests) cae al `pacienteDemoId` de cada
   // VM. En modo HTTP el backend IGNORA `pacienteId` (el GET /api/reservas
@@ -380,31 +392,19 @@ ShellRoute crearRutasPaciente(
                 ),
               ),
             SeccionPaciente.reservarOrden => ReservarOrdenView(sesion: sesion),
-            // La Historia Clínica solo existe en móvil (plan móvil 3):
-            // /paciente/historia-clinica monta la pantalla de la tab
-            // "Historia"; en web no hay vista → sigue provisional.
-            // Plan Móvil 6 §2.4: el builder pasa la ÚNICA instancia del
-            // shell (`reservas`, L266) + el paciente de la sesión (RN-08) —
-            // la sección RF-10 hidrata con ese repo SIN crear otro. La web
-            // sigue `PaginaProvisional` (sin cambios).
-            // TODO(plan móvil 7 §8.1): historia clínica en WEB — cuando la
-            // cara web la pida, reusar la interface HTTP congelada acá
-            // (vista/VM de escritorio propios; deuda declarada).
-            SeccionPaciente.historiaClinica
-                when esClienteMovil =>
-              HistoriaClinicaMovilView(
-                // Consultas RF-12/13/35: la ÚNICA instancia del shell
-                // (consultasHistoria, plan Móvil 7 §2.4/B1 — la vista no
-                // compone nada; sin sesión el guard de `ApiClient` corta
-                // con `ErrorSesion` ANTES de la red, como en reservas).
-                repositorio: consultasHistoria,
-                repositorioReservas: reservas,
-                pacienteId: pacienteIdDelShell(),
-              ),
+            // Historia Clínica en web y móvil comparte el repo HTTP del
+            // shell y la misma funcionalidad; web agrega encabezado propio.
+            SeccionPaciente.historiaClinica => vistaHistoriaClinicaPaciente(
+              movil: esClienteMovil,
+              repositorio: consultasHistoria,
+              repositorioReservas: reservas,
+              pacienteId: pacienteIdDelShell(),
+            ),
             // RF-05/RF-03: móvil usa su vista de una columna (misma lógica
             // que la web: `PerfilViewModel` + `CambiarPasswordView`).
-            SeccionPaciente.perfil when esClienteMovil =>
-              PerfilMovilView(sesion: sesion),
+            SeccionPaciente.perfil when esClienteMovil => PerfilMovilView(
+              sesion: sesion,
+            ),
             SeccionPaciente.perfil => PerfilView(sesion: sesion),
             _ => PaginaProvisional(titulo: seccion.texto),
           },
