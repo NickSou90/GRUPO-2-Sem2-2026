@@ -13,6 +13,7 @@ class AgendaMedica {
     this.turnos = const [],
     this.reservas = const [],
     this.especialidades = const [],
+    this.esDemostracion = false,
     this.repositorio,
     this.repositorioConsultas,
     this.repositorioPases,
@@ -26,6 +27,7 @@ class AgendaMedica {
   final AgendaMedicaRepository? repositorio;
   final ConsultaRepository? repositorioConsultas;
   final PaseRepository? repositorioPases;
+  final bool esDemostracion;
   final SeleccionAgendaMedica seleccion;
   final _borradores = <int, BorradorConsulta>{};
 
@@ -55,10 +57,12 @@ class AgendaMedica {
 
   void limpiar() {
     _borradores.clear();
-    medicoId = null;
-    turnos = const [];
-    reservas = const [];
-    especialidades = const [];
+    if (!esDemostracion) {
+      medicoId = null;
+      turnos = const [];
+      reservas = const [];
+      especialidades = const [];
+    }
   }
 }
 
@@ -117,8 +121,10 @@ class BorradorConsulta {
   String seguimiento = '';
   String otrosDatos = '';
   Consulta? consultaRegistrada;
+  bool validada = false;
   int? especialidadPaseId;
   String? tipoPase;
+  bool paseValidado = false;
   DateTime? vencimientoPase;
   int? paseId;
 }

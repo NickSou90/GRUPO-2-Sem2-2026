@@ -1,7 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 
-import '../../support/datos_demo_reserva.dart';
-import '../../support/reserva_repo_mock.dart';
+import 'package:medisync/data/repositories/datos_demo_reserva.dart';
+import 'package:medisync/data/repositories/reserva_repo_mock.dart';
 import 'package:medisync/domain/models/disponibilidad.dart';
 import 'package:medisync/domain/models/reserva.dart';
 import 'package:medisync/domain/models/turno.dart';

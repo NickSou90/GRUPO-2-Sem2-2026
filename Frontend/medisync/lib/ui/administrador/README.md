@@ -28,7 +28,8 @@ Usuarios, Especialidades y Consultorios. El grupo y la opción activa se marcan
 según la URL. En anchos menores, las opciones se agrupan en el menú compacto.
 A la derecha aparecen el nombre y el botón «Cerrar sesión».
 
-El nombre de usuario se obtiene de la sesión activa mediante `NavbarAdmin`.
+Por ahora el nombre es `admin`. En `navegacion/admin_shell.dart`, el comentario
+TODO junto a `nombreUsuario` señala dónde colocar el nombre obtenido del usuario.
 «Cerrar sesión» revoca la sesión mediante `POST /api/auth/logout`, limpia el
 estado local y vuelve al inicio público.
 
@@ -94,7 +95,7 @@ flutter test
 flutter run -d chrome
 ```
 
-Iniciar sesión con un perfil administrador. Comprobar tarjetas y
+Entrar desde «Acceso temporal por rol → Administrador». Comprobar tarjetas y
 menú, recorrer varias secciones, usar Atrás y Adelante y recargar una URL de
 módulo. En pantallas angostas o con texto ampliado, un botón a la izquierda
 abre la navegación con el mismo submenú Altas. En escritorio, las opciones
@@ -102,5 +103,6 @@ aparecen en una fila junto al logo. Las pruebas cubren anchos de
 320 y 1280 px, URLs directas, transiciones de duración cero, continuidad de la
 barra, descarte de la vista anterior y reinicio del desplazamiento.
 
-El inicio público abre las ventanas de inicio de sesión y registro. La
-autenticación usa el backend y navega al inicio correspondiente al perfil.
+El inicio público, sus ventanas de inicio de sesión y registro, y la navegación
+de los otros roles conservan su comportamiento. El acceso por rol sigue siendo
+temporal, sin autenticación real.

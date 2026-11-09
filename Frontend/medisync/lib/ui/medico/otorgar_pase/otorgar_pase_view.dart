@@ -38,6 +38,7 @@ class OtorgarPaseView extends StatefulWidget {
     super.key,
     this.sesion,
     this.repositorio,
+    this.esDemostracion = false,
     this.reserva,
     this.borrador,
     this.onVolver,
@@ -47,6 +48,7 @@ class OtorgarPaseView extends StatefulWidget {
 
   final SesionActual? sesion;
   final PaseRepository? repositorio;
+  final bool esDemostracion;
   final ReservaOrden? reserva;
   final BorradorConsulta? borrador;
   final VoidCallback? onVolver;
@@ -154,12 +156,17 @@ class _OtorgarPaseViewState extends State<OtorgarPaseView> {
   void _conservar() {
     _borrador.especialidadPaseId = _claveEspecialidad.currentState?.value?.id;
     _borrador.tipoPase = _claveTipo.currentState?.value?.name;
+    if (!_otorgado) setState(() => _borrador.paseValidado = false);
   }
 
   Future<void> _otorgar() async {
     if (_guardando ||
         _otorgado ||
         !(_formKey.currentState?.validate() ?? false)) {
+      return;
+    }
+    if (widget.esDemostracion) {
+      setState(() => _borrador.paseValidado = true);
       return;
     }
     if (widget.reserva != null && _borrador.consultaRegistrada == null) {
@@ -179,6 +186,7 @@ class _OtorgarPaseViewState extends State<OtorgarPaseView> {
       if (!mounted) return;
       setState(() {
         _borrador.paseId = id;
+        _borrador.paseValidado = true;
       });
     } on ApiError catch (error) {
       if (mounted) setState(() => _error = error.mensajeDeBackend);
@@ -291,12 +299,22 @@ class _OtorgarPaseViewState extends State<OtorgarPaseView> {
                     ),
                   ],
                 ),
+                if (widget.esDemostracion)
+                  const Text(
+                    'El pase queda asociado a esta consulta. Los datos se conservan solo durante esta sesión y todavía no se guardan.',
+                    style: AppTheme.textoAyudaCampo,
+                  ),
                 if (_error != null)
                   BannerMensaje(tipo: TipoBanner.error, texto: _error!),
                 if (_otorgado)
                   BannerMensaje(
                     tipo: TipoBanner.exito,
                     texto: 'Pase #${_borrador.paseId} otorgado con éxito.',
+                  ),
+                if (widget.esDemostracion && _borrador.paseValidado)
+                  const Text(
+                    'Pase preparado para esta consulta.',
+                    style: AppTheme.etiquetaCampo,
                   ),
                 Tarjeta(
                   padding: padding,
@@ -314,38 +332,39 @@ class _OtorgarPaseViewState extends State<OtorgarPaseView> {
                             style: AppTheme.tituloSeccion,
                           ),
                           const Divider(),
-                          _CampoPase(
-                            etiqueta: 'Cédula de identidad del paciente',
-                            child: TextFormField(
-                              key: const ValueKey('cedula-pase'),
-                              controller: _cedulaController,
-                              readOnly: widget.reserva != null,
-                              keyboardType: TextInputType.number,
-                              textInputAction: TextInputAction.next,
-                              decoration: InputDecoration(
-                                hintText:
-                                    'Ingresá la cédula sin puntos ni guion',
-                                hintMaxLines: 2,
-                                errorMaxLines: 2,
-                                filled: widget.reserva != null,
-                                fillColor: AppTheme.fondoCampoBloqueado,
-                                prefixIcon: const Icon(Icons.badge_outlined),
+                          if (!widget.esDemostracion || widget.reserva == null)
+                            _CampoPase(
+                              etiqueta: 'Cédula de identidad del paciente',
+                              child: TextFormField(
+                                key: const ValueKey('cedula-pase'),
+                                controller: _cedulaController,
+                                readOnly: widget.reserva != null,
+                                keyboardType: TextInputType.number,
+                                textInputAction: TextInputAction.next,
+                                decoration: InputDecoration(
+                                  hintText:
+                                      'Ingresá la cédula sin puntos ni guion',
+                                  hintMaxLines: 2,
+                                  errorMaxLines: 2,
+                                  filled: widget.reserva != null,
+                                  fillColor: AppTheme.fondoCampoBloqueado,
+                                  prefixIcon: const Icon(Icons.badge_outlined),
+                                ),
+                                validator: (valor) {
+                                  final cedula = valor?.trim() ?? '';
+                                  if (cedula.isEmpty) {
+                                    return 'Ingresá la cédula del paciente.';
+                                  }
+                                  if (!RegExp(r'^\d{7,8}$').hasMatch(cedula)) {
+                                    return 'Ingresá una cédula de 7 u 8 dígitos, sin puntos ni guion.';
+                                  }
+                                  return null;
+                                },
                               ),
-                              validator: (valor) {
-                                final cedula = valor?.trim() ?? '';
-                                if (cedula.isEmpty) {
-                                  return 'Ingresá la cédula del paciente.';
-                                }
-                                if (!RegExp(r'^\d{7,8}$').hasMatch(cedula)) {
-                                  return 'Ingresá una cédula de 7 u 8 dígitos, sin puntos ni guion.';
-                                }
-                                return null;
-                              },
                             ),
-                          ),
                           _selectorEspecialidad(),
                           _selectorTipo(),
-                          _vencimiento(),
+                          if (!widget.esDemostracion) _vencimiento(),
                           const Divider(),
                           LayoutBuilder(
                             builder: (context, constraints) {
@@ -363,7 +382,8 @@ class _OtorgarPaseViewState extends State<OtorgarPaseView> {
                                     _guardando ||
                                         _cargandoEspecialidades ||
                                         _errorEspecialidades != null ||
-                                        _otorgado
+                                        _otorgado ||
+                                        _borrador.paseValidado
                                     ? null
                                     : _otorgar,
                                 icon: const Icon(Icons.check_circle_outline),

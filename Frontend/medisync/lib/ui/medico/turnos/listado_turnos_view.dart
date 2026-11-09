@@ -28,6 +28,7 @@ class ListadoTurnosView extends StatefulWidget {
     this.turnos = const [],
     this.reservas = const [],
     this.seleccion,
+    this.esDemostracion = false,
     this.onSeleccionarReserva,
   });
 
@@ -45,6 +46,7 @@ class ListadoTurnosView extends StatefulWidget {
   final List<TurnoSemanal> turnos;
   final List<ReservaOrden> reservas;
   final SeleccionAgendaMedica? seleccion;
+  final bool esDemostracion;
   final ValueChanged<ReservaOrden>? onSeleccionarReserva;
 
   @override
@@ -217,7 +219,8 @@ class _ListadoTurnosViewState extends State<ListadoTurnosView> {
           widget.medicoId == null &&
               widget.seleccion == null &&
               widget.turnos.isEmpty &&
-              widget.reservas.isEmpty
+              widget.reservas.isEmpty &&
+              !widget.esDemostracion
       ? TurnosAsignadosView(
           agenda: widget.agenda,
           onSeleccionarReserva: widget.onSeleccionarReserva,
@@ -298,6 +301,11 @@ class _ListadoTurnosViewState extends State<ListadoTurnosView> {
                             'Elegí un día para revisar todas sus consultas y registrar la atención.',
                             style: AppTheme.descripcionPagina,
                           ),
+                          if (widget.esDemostracion)
+                            const Text(
+                              'Agenda de demostración · pacientes ficticios. Las consultas y los pases no se guardan.',
+                              style: AppTheme.textoAyudaCampo,
+                            ),
                           _selectorSemana(
                             constraints.maxWidth < AppTheme.anchoFormulario,
                           ),

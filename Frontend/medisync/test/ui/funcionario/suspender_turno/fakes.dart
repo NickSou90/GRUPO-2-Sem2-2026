@@ -1,6 +1,7 @@
 // Fake de `TurnoRepo` para los widget tests del CU 4.2 «Suspender turno».
 //
-// Este fake permite que los tests configuren las respuestas: registra contadores
+// A diferencia de `TurnoRepoMock` (demo completo con la RN-11 simulada), este
+// fake existe para que los tests SCRIPTEN las respuestas: registra contadores
 // de llamadas y los argumentos de la última llamada a cada método, devuelve
 // un preview CONFIGURABLE (fecha de entrada en vigor y reservas afectadas
 // conocidas, para congelar los textos esperados) y lanza los `ApiError`

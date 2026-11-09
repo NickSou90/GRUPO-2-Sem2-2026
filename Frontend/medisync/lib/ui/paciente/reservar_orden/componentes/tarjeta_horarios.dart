@@ -156,7 +156,8 @@ class ChipsHorarios extends StatelessWidget {
     );
   }
 
-  /// Igualdad de selección por turno, fecha sin hora y horario elegido.
+  /// Igualdad de selección por turno + fecha + hora (los DateTime del demo
+  /// son medianoche locales; se comparan campo a campo por robustez).
   static bool mismoHorario(HorarioDisponible a, HorarioDisponible b) =>
       a.turnoId == b.turnoId &&
       a.fecha.year == b.fecha.year &&

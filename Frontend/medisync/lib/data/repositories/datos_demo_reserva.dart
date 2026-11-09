@@ -15,15 +15,15 @@
 //      la segunda del mismo turno+fecha dispara el 409 de duplicado.
 //   4. Corte RN-06: las franjas de HOY a menos de 15 minutos no se ofrecen
 //      y confirmarlas tras el corte responde 404 («ventanilla»).
-import 'package:medisync/domain/models/catalogo_reserva.dart';
-import 'package:medisync/domain/models/disponibilidad.dart';
-import 'package:medisync/domain/models/reserva.dart';
-import 'package:medisync/domain/models/turno.dart';
+import '../../domain/models/catalogo_reserva.dart';
+import '../../domain/models/disponibilidad.dart';
+import '../../domain/models/reserva.dart';
+import '../../domain/models/turno.dart';
 
 // Compat transitorio (§M1 del plan de fase lógica): las clases del catálogo
 // mudaron a `lib/domain/models/catalogo_reserva.dart`; se re-exportan para no
 // romper usos pendientes de actualizar su import.
-export 'package:medisync/domain/models/catalogo_reserva.dart';
+export '../../domain/models/catalogo_reserva.dart';
 
 // ---------------------------------------------------------------------------
 // Reservas demo (fechas resueltas contra el reloj del mock)
@@ -127,10 +127,8 @@ class DatosDemoReserva {
   final int idPrimeraReservaNueva;
 
   /// Catálogo listo para el dropdown/UX del mock-up.
-  CatalogoReserva get catalogo => CatalogoReserva(
-    especialidades: especialidades,
-    consultorios: consultorios,
-  );
+  CatalogoReserva get catalogo =>
+      CatalogoReserva(especialidades: especialidades, consultorios: consultorios);
 
   // -- Semilla demo ---------------------------------------------------------
 
@@ -146,10 +144,7 @@ class DatosDemoReserva {
     const especialidades = <ReferenciaEspecialidad>[
       ReferenciaEspecialidad(id: 1, nombre: 'Terapia', requierePase: false),
       ReferenciaEspecialidad(
-        id: 2,
-        nombre: 'Oftalmología',
-        requierePase: false,
-      ),
+          id: 2, nombre: 'Oftalmología', requierePase: false),
       ReferenciaEspecialidad(id: 3, nombre: 'Pediatría', requierePase: false),
       // Ajuste demo 1: Psiquiatría requiere pase y no hay pases demo.
       ReferenciaEspecialidad(id: 4, nombre: 'Psiquiatría', requierePase: true),
@@ -157,7 +152,8 @@ class DatosDemoReserva {
       ReferenciaEspecialidad(id: 6, nombre: 'Urología', requierePase: false),
       // Cardiología del brief: requiere pase y SIN turnos — el dropdown del
       // mock-up solo lista especialidades con turnos, así que no aparece.
-      ReferenciaEspecialidad(id: 7, nombre: 'Cardiología', requierePase: true),
+      ReferenciaEspecialidad(
+          id: 7, nombre: 'Cardiología', requierePase: true),
     ];
 
     const consultorios = <ReferenciaConsultorio>[
@@ -275,7 +271,11 @@ class DatosDemoReserva {
     //  · MS-74922 → turno-1, la semana siguiente 09:00, número 1.
     //  · Oftalmología (ajuste demo 2) → próximo Jueves reservable, EXTRA del
     //    mock con paciente distinto para reproducir cupo agotado (409).
-    final fecha1 = _proximaFecha(DiaSemana.MIERCOLES, '10:30', ahoraResuelto);
+    final fecha1 = _proximaFecha(
+      DiaSemana.MIERCOLES,
+      '10:30',
+      ahoraResuelto,
+    );
     final reservasDemo = <ReservaDemo>[];
     if (fecha1 != null) {
       reservasDemo.add(
@@ -299,11 +299,8 @@ class DatosDemoReserva {
         ),
       );
     }
-    final fechaOftalmologia = _proximaFechaReservable(
-      DiaSemana.JUEVES,
-      '14:00',
-      ahoraResuelto,
-    );
+    final fechaOftalmologia =
+        _proximaFechaReservable(DiaSemana.JUEVES, '14:00', ahoraResuelto);
     if (fechaOftalmologia != null) {
       reservasDemo.add(
         ReservaDemo(
@@ -402,7 +399,11 @@ class DatosDemoReserva {
 
   /// `proximaFechaTurno` de `turnos.js`: primera fecha desde hoy (ventana de
   /// 8 días) cuyo día coincida y cuya hora del día sea posterior a `ahora`.
-  static DateTime? _proximaFecha(DiaSemana dia, String hora, DateTime ahora) {
+  static DateTime? _proximaFecha(
+    DiaSemana dia,
+    String hora,
+    DateTime ahora,
+  ) {
     final hoy = DateTime(ahora.year, ahora.month, ahora.day);
     final (h, m) = _partesDeHora(hora);
     for (var i = 0; i < 8; i++) {
@@ -429,7 +430,8 @@ class DatosDemoReserva {
     for (var i = 0; i < 28; i++) {
       final fecha = hoy.add(Duration(days: i));
       if (fecha.weekday != _diaDe(dia)) continue;
-      if (DateTime(fecha.year, fecha.month, fecha.day, h, m).isBefore(limite)) {
+      if (DateTime(fecha.year, fecha.month, fecha.day, h, m)
+          .isBefore(limite)) {
         continue;
       }
       return fecha;

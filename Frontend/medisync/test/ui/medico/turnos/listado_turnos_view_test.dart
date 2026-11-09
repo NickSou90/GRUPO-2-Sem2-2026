@@ -11,13 +11,12 @@ import 'package:medisync/domain/models/preview_suspension.dart';
 import 'package:medisync/domain/models/turno.dart';
 import 'package:medisync/domain/models/agenda.dart' as lectura;
 import 'package:medisync/data/services/api_client.dart';
+import 'package:medisync/data/services/token_provider.dart';
 import 'package:medisync/ui/medico/turnos/agenda_medica.dart';
 import 'package:medisync/data/repositories/agenda_medica_repo.dart';
 import 'package:medisync/ui/estilos/app_theme.dart';
 import 'package:medisync/ui/medico/turnos/listado_turnos_view.dart';
 import 'package:medisync/ui/medico/turnos/consultas_dia_view.dart';
-
-import '../../../support/token_provider_fijo.dart';
 
 class _TurnoRepoFake implements TurnoRepo {
   final llamadasFiltro = <({int? minimoReservas, int? maximoReservas})>[];

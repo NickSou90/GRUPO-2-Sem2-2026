@@ -9,13 +9,11 @@ class AdminShell extends StatelessWidget {
     super.key,
     required this.seccionActual,
     required this.child,
-    this.nombreUsuario = 'Administrador',
     this.onCerrarSesion,
   });
 
   final SeccionAdmin seccionActual;
   final Widget child;
-  final String nombreUsuario;
   final VoidCallback? onCerrarSesion;
 
   @override
@@ -23,7 +21,7 @@ class AdminShell extends StatelessWidget {
     return Scaffold(
       appBar: NavbarAdmin(
         seccionActual: seccionActual,
-        nombreUsuario: nombreUsuario,
+        nombreUsuario: 'admin',
         onVerPerfil: () => context.goNamed(RutaApp.adminPerfil.name),
         onCerrarSesion: onCerrarSesion,
         onSeleccionar: (seccion) {

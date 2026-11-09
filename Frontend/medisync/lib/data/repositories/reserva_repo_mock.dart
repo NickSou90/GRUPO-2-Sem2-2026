@@ -1,13 +1,11 @@
-import 'package:medisync/domain/models/turno.dart';
-import 'package:medisync/domain/models/disponibilidad.dart';
-import 'package:medisync/domain/models/reserva.dart';
-import 'package:medisync/data/services/api_error.dart';
-
+import '../../domain/models/turno.dart';
+import '../../domain/models/disponibilidad.dart';
+import '../../domain/models/reserva.dart';
+import '../services/api_error.dart';
 // El catálogo (CatalogoReserva/Referencia*) llega por el export de compat de
 // `datos_demo_reserva.dart` (§M1); este import es el mismo que trae la semilla.
 import 'datos_demo_reserva.dart';
-
-import 'package:medisync/data/repositories/reserva_repo.dart';
+import 'reserva_repo.dart';
 
 /// Fuente de datos DEMO del CU 2.2 (fase visual): replica `obtenerHorariosReservables`
 /// y `reservarOrdenTurno` de `turnos.js` + `tienePaseVigente` de `pases.js`,
@@ -31,8 +29,8 @@ class ReservaRepoMock implements ReservaRepo {
   /// [datos] semilla inyectable para variantes de test (pases, suspensiones);
   /// el default es el seed demo de `datos_demo_reserva.dart`.
   ReservaRepoMock({DateTime Function()? ahora, DatosDemoReserva? datos})
-    : _ahora = ahora ?? DateTime.now,
-      _datos = datos ?? DatosDemoReserva.demo(ahora: ahora ?? DateTime.now) {
+      : _ahora = ahora ?? DateTime.now,
+        _datos = datos ?? DatosDemoReserva.demo(ahora: ahora ?? DateTime.now) {
     _reservas = List<ReservaDemo>.of(_datos.reservasDemo);
     _siguienteId = _datos.idPrimeraReservaNueva;
   }
@@ -49,10 +47,11 @@ class ReservaRepoMock implements ReservaRepo {
   Future<CatalogoReserva> cargarCatalogo() async => _datos.catalogo;
 
   @override
-  Future<List<TurnoReservable>> listarTurnosHabilitados() async => [
-    for (final turno in _datos.turnos)
-      if (turno.estado == EstadoTurno.HABILITADO) turno,
-  ];
+  Future<List<TurnoReservable>> listarTurnosHabilitados() async =>
+      [
+        for (final turno in _datos.turnos)
+          if (turno.estado == EstadoTurno.HABILITADO) turno,
+      ];
 
   @override
   Future<DatosPacienteReserva?> datosDelPaciente() async {
@@ -288,10 +287,11 @@ class ReservaRepoMock implements ReservaRepo {
   }
 
   List<ReservaDemo> _reservasEn(int turnoId, DateTime fecha) => [
-    for (final reserva in _reservas)
-      if (reserva.turnoId == turnoId && _soloFecha(reserva.fecha) == fecha)
-        reserva,
-  ];
+        for (final reserva in _reservas)
+          if (reserva.turnoId == turnoId &&
+              _soloFecha(reserva.fecha) == fecha)
+            reserva,
+      ];
 
   /// Grilla de horas 'HH:mm' de las franjas del turno (D-2): franjas
   /// equidistantes en cantidad `capacidadMaxima` entre horaInicio y horaFin

@@ -1,6 +1,7 @@
 // Agenda legible del CU 2.2 (pantalla V2). Los nombres de
-// médico/especialidad/consultorio son opcionales: `TurnoDTO` puede traer solo
-// IDs y la interfaz utiliza una etiqueta alternativa cuando no hay nombres.
+// médico/especialidad/consultorio son OPCIONALES: en el modo demo llegan del
+// mock; con HTTP (fase lógica) el `TurnoDTO` viaja solo con IDs y se muestra
+// «Médico #<id>» hasta congelar con P4. Nada de estos nombres viaja en la API.
 import 'turno.dart'; // DiaSemana / EstadoTurno — ya existen (CU 4.1)
 
 class TurnoReservable {

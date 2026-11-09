@@ -7,6 +7,7 @@ import 'package:http/testing.dart';
 import 'package:medisync/data/repositories/especialidad_repo.dart';
 import 'package:medisync/data/repositories/pase_repo.dart';
 import 'package:medisync/data/services/api_client.dart';
+import 'package:medisync/data/services/token_provider.dart';
 import 'package:medisync/routing/app_router.dart';
 import 'package:medisync/routing/ruta_app.dart';
 import 'package:medisync/ui/estilos/app_theme.dart';
@@ -14,9 +15,8 @@ import 'package:medisync/ui/medico/componentes/navbar_medico.dart';
 import 'package:medisync/ui/medico/otorgar_pase/otorgar_pase_view.dart';
 import 'package:medisync/ui/medico/turnos/agenda_medica.dart';
 
-import '../../support/agenda_medica.dart';
-
-import '../../support/token_provider_fijo.dart';
+import '../../routing/flujo_consulta_medica_test.dart'
+    show agendaDePrueba, pulsar;
 
 void main() {
   for (final ancho in [320.0, 1280.0]) {

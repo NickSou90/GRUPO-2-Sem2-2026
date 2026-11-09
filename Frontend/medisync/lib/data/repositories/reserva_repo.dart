@@ -1,6 +1,7 @@
-// Fuente de datos de la reserva del paciente — CU 2.2.
-// ReservaRepoHttp usa ApiClient sin acoplar las pantallas al transporte.
-// Contrato: POST /api/reservas
+// Fuente de datos de la reserva del paciente — CU 2.2. La FASE VISUAL la
+// implementa con ReservaRepoMock; la FASE DE LÓGICA agrega ReservaRepoHttp
+// con ApiClient sin modificar pantallas/VMs (solo la interface se adapta al
+// contrato congelado con P3/P4, plan §6). Contrato real: POST /api/reservas
 // con {turnoId, fecha, hora} → 201 ReservaDTO (la hora la eligió el
 // paciente, D-5; el backend valida grilla + ocupación + cupo y asigna
 // numeroEnTurno). Los errores ApiError SE PROPAGAN siempre tal como salen
@@ -13,20 +14,21 @@ import '../../domain/models/reserva.dart';
 
 abstract interface class ReservaRepo {
   /// Catálogo para la pantalla: especialidades (nombre + requierePase) y
-  /// consultorios (id + nombre de presentación).
-  /// GET /api/especialidades + GET /api/consultorios.
+  /// consultorios (id + nombre de presentación). HTTP (fase lógica):
+  /// GET /api/especialidades + GET /api/consultorios; mock: semilla de turnos.js.
   Future<CatalogoReserva> cargarCatalogo();
 
   /// Turnos de la agenda visibles para el paciente (solo HABILITADO).
   /// HTTP: iteración de consultorios `GET /api/turnos?consultorioId=` con
-  /// `pagina/tamano/orden`.
+  /// `pagina/tamano/orden` (ver brief); mock: seed demo.
   Future<List<TurnoReservable>> listarTurnosHabilitados();
 
   /// Horarios de un turno: fechas (horizonte de 28 días), franjas divididas
   /// por `capacidadMaxima` entre horaInicio y horaFin (excluye fin), horas
   /// pasadas y franjas de hoy a menos de 15 min (RN-06) excluidas, fechas de
-  /// suspensión excluidas y ocupadas por reservas removidas. El algoritmo
-  /// sirve de regla de presentación; el backend valida el POST (409/404).
+  /// suspensión excluidas y ocupadas por reservas removidas. El mock replica
+  /// turnos.js; con HTTP el mismo algoritmo sirve de regla de presentación y
+  /// la validación fina SIEMPRE la hace el backend (409/404 del POST).
   Future<List<DiaDisponible>> horariosDeTurno(TurnoReservable turno);
 
   /// POST /api/reservas con {turnoId, fecha, hora} — la hora la eligió el
@@ -36,11 +38,10 @@ abstract interface class ReservaRepo {
   Future<Reserva> confirmarReserva({
     required int turnoId,
     required DateTime fecha,
-    required String
-    hora, // 'HH:mm:ss' — venir de HorarioDisponible.horaTransporte
+    required String hora, // 'HH:mm:ss' — venir de HorarioDisponible.horaTransporte
   });
 
-  /// Datos del paciente para el ticket cuando están disponibles.
-  /// HTTP devuelve null mientras la sesión no incluya la cédula.
+  /// Datos del paciente para el ticket; provisorio hasta que exista sesión
+  /// real (CU 1.1). Demo en la fase visual; HTTP devuelve null por ahora.
   Future<DatosPacienteReserva?> datosDelPaciente();
 }

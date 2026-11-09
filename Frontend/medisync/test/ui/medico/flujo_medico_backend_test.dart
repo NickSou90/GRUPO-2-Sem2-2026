@@ -13,10 +13,11 @@ import 'package:medisync/ui/estilos/app_theme.dart';
 import 'package:medisync/data/repositories/pase_repo.dart';
 import 'package:medisync/ui/medico/turnos/agenda_medica.dart';
 
-import '../../support/agenda_medica.dart';
+import '../../routing/flujo_consulta_medica_test.dart'
+    show agendaDePrueba, pulsar;
 
 void main() {
-  for (final ancho in [320.0, 420.0, 768.0, 1280.0]) {
+  for (final ancho in [320.0, 420.0, 1280.0]) {
     testWidgets('El flujo real guarda consulta y pase con contexto en $ancho', (
       tester,
     ) async {

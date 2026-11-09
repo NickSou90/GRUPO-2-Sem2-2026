@@ -57,7 +57,7 @@ En `ui/componentes/` están:
 
 ## Agregar una funcionalidad
 
-### Routing y acceso
+### Routing y acceso temporal
 
 Ver la [guía paso a paso de routing](lib/routing/README.md), con el ejemplo
 completo de paciente y los pasos para agregar una ruta nueva.
@@ -74,9 +74,10 @@ libera el router durante el ciclo de vida de la aplicación.
 | `/funcionario` | Inicio del funcionario |
 | `/administrador` | Inicio del administrador |
 
-El inicio público abre los formularios de inicio de sesión y registro. Tras
-autenticarse, la aplicación abre el inicio correspondiente al perfil de la
-sesión. Cada inicio está en la carpeta `inicio/` de su rol.
+El bloque «Acceso temporal por rol» de `InicioView` tiene cuatro botones para
+explorar estos inicios como usuario genérico, sin crear una sesión. Cada inicio
+está en la carpeta `inicio/` de su rol y permite volver al inicio público.
+Las opciones de las barras cuyas pantallas aún no existen están deshabilitadas.
 
 Se navega por nombre, por ejemplo `context.goNamed(RutaApp.paciente.name)`.
 En web se conserva la estrategia predeterminada con `#`, por ejemplo
@@ -86,8 +87,8 @@ el servidor. El router también recibe los cambios de URL del navegador.
 Para agregar una sección, crear la vista en su rol, registrar el destino en
 `RutaApp` y su `GoRoute` en `app_router.dart`, y conectar el callback de la barra.
 Las futuras subsecciones pueden registrarse como rutas hijas del rol.
-Las rutas no implementan una guarda global por sesión/rol; los repositorios
-envían el token de la sesión y el backend aplica la autorización.
+Cuando exista autenticación, agregar las redirecciones por sesión/rol en el
+router y retirar el bloque temporal de `InicioView`.
 
 ### Recorrido de atención médica
 
@@ -101,11 +102,10 @@ El acceso a la consulta y al pase comienza en **Mis turnos**:
    muestra la agenda de dos paneles.
 3. `/medico/turnos/:turnoId/consultas/:reservaId`: formulario de la consulta seleccionada.
 4. `/medico/turnos/:turnoId/consultas/:reservaId/pase`: pase opcional, disponible
-   después de registrar esa consulta en el backend.
+   después de validar los datos de esa consulta.
 
-La URL anterior `/medico/registrar-consulta` redirige a Mis turnos.
-`/medico/otorgar-pase` permite otorgar un pase independiente desde la barra.
-Las rutas de consulta verifican que la reserva corresponda al
+Las URLs anteriores `/medico/registrar-consulta` y `/medico/otorgar-pase`
+redirigen a Mis turnos. Las rutas verifican que la reserva corresponda al
 turno y que este pertenezca al médico de la sesión. Estas comprobaciones de
 navegación no sustituyen la autorización del servidor.
 
@@ -116,18 +116,33 @@ necesita su `id` real para poder abrirse. La interfaz identifica la consulta
 agendada por esa reserva y conserva el paciente sin pedir una nueva cédula.
 
 Los formularios conservan borradores independientes por reserva durante la
-vida del router, incluso al navegar al pase y regresar. Las consultas se
-registran mediante `POST /api/consultas` y los pases mediante `POST /api/pases`,
-con el token de la sesión activa. El pase requiere especialidad, cédula y
-vencimiento. Los indicadores de éxito se muestran después de la respuesta del
-servidor. Recargar la aplicación elimina los borradores locales.
+vida del router, incluso al navegar al pase y regresar. **El guardado de
+consultas y pases sigue pendiente de integración**: validar el formulario
+no crea identificadores ni registros en el backend. Recargar la aplicación
+elimina los borradores. No se modificó el backend ni su contrato HTTP.
 
-Los datos y repositorios simulados utilizados por las pruebas viven únicamente
-en `test/support/`. La aplicación obtiene sus datos de los repositorios HTTP.
+### Agenda médica de demostración
+
+En desarrollo (`flutter run`), **Médico → Mis turnos** muestra datos ficticios
+inyectados desde `lib/demo/agenda_medica_demo.dart`. Incluye turnos los lunes,
+miércoles y viernes, con cuatro reservas por la mañana y dos por la tarde,
+unificadas al seleccionar el día. Las fechas se generan para la semana actual
+y la siguiente, para que siempre haya datos al abrir la demo.
+Las especialidades permiten recorrer el pase
+opcional; los formularios mantienen su comportamiento temporal en memoria.
+
+La demo no cambia la identidad de la barra de navegación ni usa la API.
+`crearAppRouter` conserva su agenda vacía si no se le inyectan datos.
+
+- Desactivar en desarrollo: `flutter run --dart-define=AGENDA_MEDICA_DEMO=false`.
+- Activar para una presentación en release:
+  `flutter run --release --dart-define=AGENDA_MEDICA_DEMO=true`.
+
+En release los datos demo están desactivados por defecto.
 
 ### Barras de navegación
 
-El inicio compartido consulta la cartelera institucional y usa
+El inicio compartido muestra una lista de novedades de ejemplo y usa
 `NavbarPublica` (Iniciar sesión y Registrarse), ubicada en
 `ui/compartidas/componentes/`. Ambos botones permanecen visibles en móvil y
 escritorio y abren la card independiente del formulario correspondiente en un
@@ -142,9 +157,8 @@ Los formularios tienen vistas y ViewModels independientes:
 
 Cada vista es una `Tarjeta` con su propio `Form`, validación y ViewModel.
 Inicio de sesión pide correo y contraseña; registro pide nombre, correo,
-contraseña y confirmación. Los formularios usan los repositorios HTTP de
-autenticación y registro de pacientes; el inicio de sesión guarda la sesión
-recibida del backend.
+contraseña y confirmación. Los botones muestran un resultado simulado:
+no se envían datos ni se crean cuentas o sesiones reales.
 Las funciones `mostrarIniciarSesion` y `mostrarRegistro` presentan cada card;
 también se pueden usar las vistas fuera de un diálogo. Cada vista crea su
 ViewModel y lo libera en `dispose`, cuando se desmonta. Al volver a abrir,
@@ -154,8 +168,8 @@ Las pantallas autenticadas, incluido el inicio propio de cada rol, deben usar
 su variante:
 
 - `NavbarAdmin`: Inicio, Usuarios, Pacientes, Especialidades y Consultorios.
-- `NavbarMedico`: Inicio, Mis turnos, Otorgar pase y Novedades. Registrar consulta
-  y otorgar un pase con contexto se abren desde una consulta en Mis turnos.
+- `NavbarMedico`: Inicio, Mis turnos y Novedades. Registrar consulta y otorgar
+  pase se abren desde una consulta seleccionada dentro de Mis turnos.
 - `NavbarFuncionario`: Inicio, Alta de turno, Suspender turno y Emitir orden.
 - `NavbarPaciente`: Inicio, Reservar orden e Historia clínica.
 
@@ -174,8 +188,9 @@ NavbarAdmin(
 ```
 
 `InicioView` también recibe `onSeleccionar` para que un contenedor pueda
-reemplazar la apertura de los diálogos por otra acción. Las barras delegan la
-navegación al contenedor; la de administrador recibe el nombre de la sesión.
+reemplazar la apertura de los diálogos por otra acción. Las barras no resuelven
+sesiones ni permisos; cuando se implemente
+la autenticación, el contenedor elegirá la variante según la sesión.
 
 ### Pantallas
 

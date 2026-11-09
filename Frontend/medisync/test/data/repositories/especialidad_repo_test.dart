@@ -5,8 +5,7 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:medisync/data/repositories/especialidad_repo.dart';
 import 'package:medisync/data/services/api_client.dart';
-
-import '../../support/token_provider_fijo.dart';
+import 'package:medisync/data/services/token_provider.dart';
 
 void main() {
   test('lista todas las páginas de especialidades', () async {

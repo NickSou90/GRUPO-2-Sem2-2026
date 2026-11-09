@@ -7,9 +7,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:medisync/data/repositories/turno_repo_http.dart';
 import 'package:medisync/data/services/api_client.dart';
 import 'package:medisync/data/services/api_error.dart';
+import 'package:medisync/data/services/token_provider.dart';
 import 'package:medisync/domain/models/turno.dart';
-
-import '../../support/token_provider_fijo.dart';
 
 const urlBase = 'http://backend.local';
 

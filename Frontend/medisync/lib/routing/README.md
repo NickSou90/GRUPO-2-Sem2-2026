@@ -50,9 +50,9 @@ La aplicación conserva la estrategia web con `#`. Por ejemplo, el path
 `/paciente` se ve como `http://localhost:PUERTO/#/paciente` en el navegador.
 El fragmento `#` no se escribe en los `GoRoute`.
 
-El inicio público abre el formulario de autenticación y el perfil recibido
-determina el inicio de destino. El router todavía no implementa una guarda
-global por sesión/rol; el backend verifica el token y los permisos.
+El bloque de acceso temporal del inicio público permite explorar los roles sin
+autenticación. La configuración actual no verifica una sesión ni permisos por
+rol.
 
 ### Inicio de sesión desde el landing
 

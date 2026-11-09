@@ -4,8 +4,10 @@
 // backend (DiaSemana, EstadoTurno, TipoSuspension, EstadoReserva) — contrato.
 // Contrato de fuente de datos de turnos — interface CONGELADA CU 4.1/4.2.
 //
-// Las vistas no hacen HTTP: ViewModel → TurnoRepo → ApiClient.
-// La implementación de la aplicación está en `turno_repo_http.dart`.
+// `lib/data/repositories/` — patrón mock-ups: las vistas NO hacen HTTP;
+// ViewModel → TurnoRepo → ApiClient. CU 4.1 aporta la implementación HTTP
+// (`turno_repo_http.dart`); CU 4.2 la demo (`turno_repo_mock.dart`, patrón
+// `turnos.js` + RN-11). Ambas implementan ESTA interface sin modificarla.
 //
 // Errores: los métodos propagan `ApiError` (sealed, ya tipado) — la UI hace
 // `on ApiError catch` y muestra `mensajeDeBackend` (RNF-09, español).
@@ -39,7 +41,8 @@ abstract interface class TurnoRepo {
   Future<List<Turno>> listarTurnosDeConsultorio(int consultorioId);
 
   /// `obtenerDatosFormularioAlta()` — paso 1–2 de CU 4.1 (una sola llamada).
-  /// `GET /api/turnos/formulario-alta` devuelve los catálogos del formulario.
+  /// ⚠ Ruta REST a congelar con P3; mientras tanto la impl HTTP usa el plan B
+  /// (catálogos de P2) y la impl mock devuelve datos demo (patrón `turnos.js`).
   Future<DatosFormularioAlta> obtenerDatosFormularioAlta();
 
   /// `POST /api/turnos` — alta de turno, `201` → `TurnoDTO` (HABILITADO).

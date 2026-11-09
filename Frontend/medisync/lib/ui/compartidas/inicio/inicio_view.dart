@@ -19,7 +19,8 @@ class InicioView extends StatelessWidget {
   final ValueChanged<SeccionPublica>? onSeleccionar;
   final NovedadesViewModel? novedades;
 
-  /// Sesión de la aplicación entregada al diálogo de inicio de sesión.
+  /// CU 1.1: sesión del app entregada al pop-up de iniciar sesión (§7.5);
+  /// `null` en tests/demos (el pop-up corre con el repo demo).
   final SesionActual? sesion;
 
   void _abrirAcceso(BuildContext context, SeccionPublica seccion) {
