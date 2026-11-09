@@ -1,11 +1,13 @@
 import 'package:flutter/material.dart';
-import 'package:go_router/go_router.dart';
 
 import '../../../estilos/app_theme.dart';
+import '../../../../routing/navegacion_movil.dart';
 import '../../../../routing/ruta_app.dart';
 
 /// Destino de una pestaña de la barra inferior: etiqueta, ícono Material
-/// y [RutaApp] al que navega con `context.goNamed(...)`.
+/// y [RutaApp] al que navega con la FACHADA [irATabMovil] (la tab raíz
+/// `RutaApp.paciente` resetea con `goNamed`; el resto apila sobre Inicio
+/// con reset+push — ver la documentación de la fachada).
 ///
 /// La barra es un widget puro (M2): la lista viene como parámetro para que
 /// el shell y los planes siguientes decidan los destinos (la ruta de
@@ -28,7 +30,8 @@ class DestinoTabMovil {
 ///
 /// La pestaña activa se marca comparando cada destino con [destinoActual]
 /// (el shell pasa `seccionActual.ruta` o la ruta en curso). Al tocar una
-/// pestaña navega con `context.goNamed(destino.ruta.name)`; si se pasa
+/// pestaña navega con la FACHADA [irATabMovil] (tab raíz = reset; el resto
+/// apila sobre Inicio: back desde cualquier pestaña → Inicio); si se pasa
 /// [onSeleccionar], delega en ese callback (útil para tests y para shells
 /// que quieran interceptar la navegación).
 class BarraNavegacionInferior extends StatelessWidget
@@ -104,7 +107,11 @@ class _PestanaTabbar extends StatelessWidget {
       if (seleccionar != null) {
         seleccionar(destino.ruta);
       } else {
-        context.goNamed(destino.ruta.name);
+        // Fachada móvil (plan «botón atrás — Opción A», M5.4): la tab
+        // raíz resetea con goNamed; el resto apila sobre Inicio con
+        // reset+push — el back desde la pestaña SIEMPRE aterriza en
+        // Inicio. La regla vive SOLO en la fachada.
+        irATabMovil(context, destino.ruta);
       }
     }
 

@@ -506,9 +506,14 @@ void main() {
       );
       await tester.tap(find.byKey(const ValueKey('link-crear-cuenta-movil')));
       await tester.pumpAndSettle();
+      // M3.2 del plan «botón atrás»: el link va por la FACHADA
+      // (abrirPantallaMovil = pushNamed) y el URI del provider NO refleja
+      // push imperativo — la lectura va por la configuración del delegate.
+      // El destino esperado sigue EXACTO (no hay shell, pero el matiz aplica
+      // igual en rutas top-level: el match imperativo no modifica el URI).
       expect(
-        router.routeInformationProvider.value.uri.path,
-        RutaApp.registrarse.path,
+        router.routerDelegate.currentConfiguration.last.route.name,
+        RutaApp.registrarse.name,
       );
       expect(find.text('destino-registrarse'), findsOneWidget);
       expect(tester.takeException(), isNull);

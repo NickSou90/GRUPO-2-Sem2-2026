@@ -82,6 +82,10 @@ class ConfirmacionReservaMovilView extends StatelessWidget {
             texto: TextosReservaOrden.notaVentanilla(_codigo),
           ),
           const SizedBox(height: AppTheme.espacioEntreSeccionesMovil),
+          // Resets de la confirmación: SIEMPRE goNamed (navegación
+          // imperativa queda afuera del detalle del wiring, acá no se
+          // consulta la cota). Son los que normalizan el stack del shell
+          // tras el apilar:true del wizard→confirmación (plan §2, regla 2).
           OutlinedButton.icon(
             onPressed: () =>
                 context.goNamed(RutaApp.pacienteReservarOrden.name),
