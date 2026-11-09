@@ -25,6 +25,8 @@ class TurnoSemanal {
 
 class ReservaOrden {
   const ReservaOrden({
+    this.id,
+    this.cedulaPaciente,
     required this.turnoId,
     required this.fecha,
     required this.numero,
@@ -35,6 +37,8 @@ class ReservaOrden {
     this.consultorio,
   });
 
+  final int? id;
+  final String? cedulaPaciente;
   final int turnoId;
   final DateTime fecha;
   final int numero;

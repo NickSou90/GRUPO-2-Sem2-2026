@@ -17,6 +17,7 @@ import '../ui/paciente/movil/iniciar_sesion/iniciar_sesion_movil_view.dart';
 import '../ui/paciente/movil/plataforma_cliente.dart';
 import '../ui/paciente/movil/recuperar_password/recuperar_password_movil_view.dart';
 import '../ui/paciente/movil/registrarse/registrarse_movil_view.dart';
+import '../ui/medico/turnos/agenda_medica.dart';
 import 'ruta_app.dart';
 import 'rutas_roles.dart';
 
@@ -69,6 +70,7 @@ String? ubicacionDesdeEnlace(Uri url) {
 GoRouter crearAppRouter({
   String? ubicacionInicial,
   NovedadesViewModel? novedades,
+  AgendaMedica? agendaMedica,
   SesionActual? sesion,
   ReservaRepo? repositorioReservas,
   SesionRepo? repositorioSesion,
@@ -156,7 +158,12 @@ GoRouter crearAppRouter({
         sesion: sesion,
         repositorioSesion: repoSesion,
       ),
-      crearRutasMedico(modeloNovedades, sesion, repoSesion),
+      crearRutasMedico(
+        modeloNovedades,
+        sesion,
+        repoSesion,
+        agendaMedica: agendaMedica,
+      ),
       crearRutasFuncionario(
         modeloNovedades,
         sesion,
