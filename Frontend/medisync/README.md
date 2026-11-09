@@ -102,10 +102,11 @@ El acceso a la consulta y al pase comienza en **Mis turnos**:
    muestra la agenda de dos paneles.
 3. `/medico/turnos/:turnoId/consultas/:reservaId`: formulario de la consulta seleccionada.
 4. `/medico/turnos/:turnoId/consultas/:reservaId/pase`: pase opcional, disponible
-   después de validar los datos de esa consulta.
+   después de registrar esa consulta en el backend.
 
-Las URLs anteriores `/medico/registrar-consulta` y `/medico/otorgar-pase`
-redirigen a Mis turnos. Las rutas verifican que la reserva corresponda al
+La URL anterior `/medico/registrar-consulta` redirige a Mis turnos.
+`/medico/otorgar-pase` permite otorgar un pase independiente desde la barra.
+Las rutas de consulta verifican que la reserva corresponda al
 turno y que este pertenezca al médico de la sesión. Estas comprobaciones de
 navegación no sustituyen la autorización del servidor.
 
@@ -116,29 +117,14 @@ necesita su `id` real para poder abrirse. La interfaz identifica la consulta
 agendada por esa reserva y conserva el paciente sin pedir una nueva cédula.
 
 Los formularios conservan borradores independientes por reserva durante la
-vida del router, incluso al navegar al pase y regresar. **El guardado de
-consultas y pases sigue pendiente de integración**: validar el formulario
-no crea identificadores ni registros en el backend. Recargar la aplicación
-elimina los borradores. No se modificó el backend ni su contrato HTTP.
+vida del router, incluso al navegar al pase y regresar. Las consultas se
+registran mediante `POST /api/consultas` y los pases mediante `POST /api/pases`,
+con el token de la sesión activa. El pase requiere especialidad, cédula y
+vencimiento. Los indicadores de éxito se muestran después de la respuesta del
+servidor. Recargar la aplicación elimina los borradores locales.
 
-### Agenda médica de demostración
-
-En desarrollo (`flutter run`), **Médico → Mis turnos** muestra datos ficticios
-inyectados desde `lib/demo/agenda_medica_demo.dart`. Incluye turnos los lunes,
-miércoles y viernes, con cuatro reservas por la mañana y dos por la tarde,
-unificadas al seleccionar el día. Las fechas se generan para la semana actual
-y la siguiente, para que siempre haya datos al abrir la demo.
-Las especialidades permiten recorrer el pase
-opcional; los formularios mantienen su comportamiento temporal en memoria.
-
-La demo no cambia la identidad de la barra de navegación ni usa la API.
-`crearAppRouter` conserva su agenda vacía si no se le inyectan datos.
-
-- Desactivar en desarrollo: `flutter run --dart-define=AGENDA_MEDICA_DEMO=false`.
-- Activar para una presentación en release:
-  `flutter run --release --dart-define=AGENDA_MEDICA_DEMO=true`.
-
-En release los datos demo están desactivados por defecto.
+La agenda médica utiliza los repositorios HTTP; no incluye datos ficticios
+ni un modo de demostración. Las pruebas inyectan sus propios datos.
 
 ### Barras de navegación
 

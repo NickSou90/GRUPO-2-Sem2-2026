@@ -1,5 +1,13 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+import 'package:medisync/data/repositories/consulta_repo.dart';
+import 'package:medisync/data/repositories/pase_repo.dart';
+import 'package:medisync/data/services/api_client.dart';
+import 'package:medisync/data/services/token_provider.dart';
 import 'package:medisync/domain/models/agenda.dart';
 import 'package:medisync/domain/models/catalogos.dart';
 import 'package:medisync/routing/app_router.dart';
@@ -10,8 +18,9 @@ import 'package:medisync/ui/medico/otorgar_pase/otorgar_pase_view.dart';
 import 'package:medisync/ui/medico/registrar_consulta_medica/registrar_consulta_medica_view.dart';
 import 'package:medisync/ui/medico/turnos/agenda_medica.dart';
 
-AgendaMedica agendaDePrueba() => AgendaMedica(
-  esDemostracion: true,
+AgendaMedica agendaDePrueba({ApiClient? api}) => AgendaMedica(
+  repositorioConsultas: api == null ? null : ConsultaRepositoryHttp(api),
+  repositorioPases: api == null ? null : PaseRepositoryHttp(api),
   medicoId: 1,
   seleccion: SeleccionAgendaMedica(fecha: DateTime(2026, 10, 26)),
   turnos: const [
@@ -82,7 +91,34 @@ void main() {
     ) async {
       await tester.binding.setSurfaceSize(Size(ancho, 900));
       addTearDown(() => tester.binding.setSurfaceSize(null));
-      final agenda = agendaDePrueba();
+      final solicitudes = <http.Request>[];
+      final cliente = MockClient((request) async {
+        expect(request.headers['Authorization'], 'Bearer token-prueba');
+        solicitudes.add(request);
+        if (request.url.path == '/api/consultas') {
+          return http.Response(
+            jsonEncode({
+              'id': 42,
+              'pacienteId': 1,
+              'medicoId': 1,
+              'especialidadId': 3,
+              'fecha': '2026-10-26',
+              ...jsonDecode(request.body) as Map<String, dynamic>,
+            }),
+            201,
+          );
+        }
+        expect(request.url.path, '/api/pases');
+        return http.Response(jsonEncode({'id': 55}), 201);
+      });
+      addTearDown(cliente.close);
+      final agenda = agendaDePrueba(
+        api: ApiClient(
+          tokenProvider: const TokenProviderFijo('token-prueba'),
+          cliente: cliente,
+        ),
+      );
+      addTearDown(agenda.seleccion.dispose);
       final router = crearAppRouter(
         ubicacionInicial: RutaApp.medicoTurnos.path,
         agendaMedica: agenda,
@@ -114,9 +150,10 @@ void main() {
       // La validación impide habilitar el pase con datos incompletos.
       await pulsar(
         tester,
-        find.widgetWithText(FilledButton, 'Confirmar datos de consulta'),
+        find.widgetWithText(FilledButton, 'Confirmar y registrar consulta'),
       );
-      expect(agenda.borrador(101).validada, isFalse);
+      expect(agenda.borrador(101).consultaRegistrada, isNull);
+      expect(solicitudes, isEmpty);
       for (var i = 0; i < 4; i++) {
         final campo = find.byType(TextFormField).at(i);
         await tester.ensureVisible(campo);
@@ -124,9 +161,9 @@ void main() {
       }
       await pulsar(
         tester,
-        find.widgetWithText(FilledButton, 'Confirmar datos de consulta'),
+        find.widgetWithText(FilledButton, 'Confirmar y registrar consulta'),
       );
-      expect(agenda.borrador(101).validada, isTrue);
+      expect(agenda.borrador(101).consultaRegistrada?.id, 42);
       await pulsar(tester, find.widgetWithText(OutlinedButton, 'Otorgar pase'));
       expect(
         router.routeInformationProvider.value.uri.path,
@@ -138,20 +175,25 @@ void main() {
 
       await pulsar(tester, find.text('Especialidad de prueba'));
       await pulsar(tester, find.text('Derivación a otra especialidad'));
+      await pulsar(tester, find.text('Seleccionar vencimiento'));
+      await pulsar(tester, find.text('OK'));
       await pulsar(tester, find.widgetWithText(FilledButton, 'Otorgar pase'));
-      expect(agenda.borrador(101).paseValidado, isTrue);
-      expect(agenda.borrador(102).paseValidado, isFalse);
+      expect(agenda.borrador(101).paseId, 55);
+      expect(agenda.borrador(102).paseId, isNull);
+      expect(solicitudes.map((request) => request.url.path), [
+        '/api/consultas',
+        '/api/pases',
+      ]);
+      expect(jsonDecode(solicitudes.first.body)['idReserva'], 101);
+      expect(jsonDecode(solicitudes.last.body)['cedulaPaciente'], '12345678');
 
       await pulsar(tester, find.text('Volver a la consulta'));
       expect(find.text('Dato clínico 0'), findsOneWidget);
       expect(find.text('Dato clínico 3'), findsOneWidget);
-      expect(
-        find.text('Hay un pase preparado para esta consulta.'),
-        findsOneWidget,
-      );
-      await pulsar(tester, find.text('Ver pase preparado'));
+      expect(find.text('Consulta registrada'), findsOneWidget);
+      await pulsar(tester, find.text('Ver pase otorgado'));
       expect(find.text('Seleccionada: Especialidad de prueba'), findsOneWidget);
-      expect(find.text('Pase preparado para esta consulta.'), findsOneWidget);
+      expect(find.text('Pase #55 otorgado con éxito.'), findsOneWidget);
       await pulsar(tester, find.text('Volver a la consulta'));
       await pulsar(tester, find.text('Volver a Mis turnos'));
       expect(router.routeInformationProvider.value.uri.path, '/medico/turnos');

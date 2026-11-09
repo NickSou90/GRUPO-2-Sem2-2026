@@ -255,8 +255,7 @@ ShellRoute crearRutasMedico(
               key: const ValueKey('pase-independiente'),
               sesion: sesion,
               repositorio: agenda.repositorioPases,
-              especialidades:
-                  agenda.especialidades.isNotEmpty || agenda.esDemostracion
+              especialidades: agenda.especialidades.isNotEmpty
                   ? agenda.especialidades
                   : null,
               onVolver: () => context.goNamed(RutaApp.medicoTurnos.name),
@@ -307,7 +306,6 @@ ShellRoute crearRutasMedico(
                             key: ValueKey(reserva.id),
                             sesion: sesion,
                             repositorio: agenda.repositorioConsultas,
-                            esDemostracion: agenda.esDemostracion,
                             reserva: reserva,
                             borrador: agenda.borrador(reserva.id!),
                             onVolver: () {
@@ -328,7 +326,9 @@ ShellRoute crearRutasMedico(
                               final id = int.tryParse(
                                 state.pathParameters['reservaId'] ?? '',
                               );
-                              if (id == null || !agenda.borrador(id).validada) {
+                              if (id == null ||
+                                  agenda.borrador(id).consultaRegistrada ==
+                                      null) {
                                 return state.namedLocation(
                                   RutaApp.medicoConsulta.name,
                                   pathParameters: state.pathParameters,
@@ -346,12 +346,9 @@ ShellRoute crearRutasMedico(
                                 key: ValueKey(reserva.id),
                                 sesion: sesion,
                                 repositorio: agenda.repositorioPases,
-                                esDemostracion: agenda.esDemostracion,
                                 reserva: reserva,
                                 borrador: agenda.borrador(reserva.id!),
-                                especialidades:
-                                    agenda.especialidades.isNotEmpty ||
-                                        agenda.esDemostracion
+                                especialidades: agenda.especialidades.isNotEmpty
                                     ? agenda.especialidades
                                     : null,
                                 onVolver: () => context.goNamed(
@@ -382,7 +379,6 @@ Widget _vistaAgendaMedica(
   turnos: agenda.turnos,
   reservas: agenda.reservas,
   seleccion: agenda.seleccion,
-  esDemostracion: agenda.esDemostracion,
   onSeleccionarReserva: (reserva) {
     agenda.seleccion.mostrarReserva(reserva);
     context.goNamed(
