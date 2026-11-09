@@ -666,4 +666,42 @@ abstract final class AppTheme {
     color: peligro,
     height: 1.4,
   );
+
+  // ─── Tokens del historial de reservas WEB (RF-10, plan web M2) ───────────
+  // Agregados SOLO al final de la clase: no renombran ni duplican nada.
+
+  /// Ancho máximo de la tarjeta blanca del historial web (mockup de
+  /// Historia Clínica: `max-width: 760px` sobre la sección central).
+  static const anchoTarjetaReservas = 760.0;
+
+  /// Gap del grid de detalles de la tarjeta de reserva (mockup
+  /// `.consulta-detalles-grid`: `gap: 0.75rem`).
+  static const espacioDetallesReserva = 12.0;
+
+  /// Padding de cada item del grid de detalles (mockup
+  /// `.consulta-detalle-item`: caja con fondo tenue y su propio ritmo).
+  static const radioItemDetalleReserva = 8.0;
+
+  /// Texto del badge de estado de una reserva («Confirmada»/«Cancelada»/
+  /// «Emitida»). El COLOR lo aplica la tarjeta según estado con `copyWith`
+  /// (mismo patrón de `textoChipHora`), siempre con tokens de la casa.
+  static const textoEtiquetaEstado = TextStyle(
+    fontSize: 12,
+    fontWeight: FontWeight.w600,
+  );
+
+  /// Copys PILL del selector de pestañas del historial web
+  /// (la etiqueta del enum vive con la vista; acá solo el ritmo visual:
+  /// las pills reusan `textoPestanaActiva/Inactiva` + `fondoControl`).
+  static const paddingPillReserva = EdgeInsets.symmetric(
+    horizontal: espacioMd,
+    vertical: espacioSm + 2,
+  );
+
+  /// Título del badge contador del heading («N reservas»/«N consultas» del
+  /// mockup, `bg-primary-subtle` sobre tint del primario).
+  static const paddingInsigniaContador = EdgeInsets.symmetric(
+    horizontal: espacioMd,
+    vertical: espacioSm,
+  );
 }
