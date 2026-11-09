@@ -248,49 +248,37 @@ class _TarjetaConsultaHistoriaState extends State<TarjetaConsultaHistoria> {
               ],
             ),
           ),
-          // Colapsable estilado (plan §5): radio 10, SIN borde y chevron
-          // rotante de 0.2s (token `duracionChevronDetalle`) — sin
-          // sombras, como en el mockup. El `trailing` propio reemplaza el
-          // del tile porque su rotación no es configurable de fábrica.
-          //
-          // Visibilidad (regla del M3, §5.4): con campos del DEMO como
-          // siempre; en HTTP (`traeHora false`) SIEMPRE visible — el
-          // listado no trae clínico y expandir es la forma de saberlo.
-          if (consulta.tieneDetallesClinicos || !consulta.traeHora)
-            ExpansionTile(
-              tilePadding: const EdgeInsets.symmetric(
-                horizontal: AppTheme.espacioMd,
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: AppTheme.espacioMd),
+            child: Align(
+              alignment: Alignment.centerLeft,
+              child: TextButton.icon(
+                onPressed: () {
+                  final expandir = !_expandido;
+                  if (expandir) widget.onExpandir?.call();
+                  setState(() => _expandido = expandir);
+                },
+                icon: AnimatedRotation(
+                  turns: _expandido ? 0.5 : 0.0,
+                  duration: AppTheme.duracionChevronDetalle,
+                  child: const Icon(Icons.expand_more),
+                ),
+                label: Text(_expandido ? 'Ocultar detalles' : 'Ver detalles'),
               ),
-              childrenPadding: const EdgeInsets.fromLTRB(
+            ),
+          ),
+          if (_expandido)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(
                 AppTheme.espacioMd,
                 0,
                 AppTheme.espacioMd,
                 AppTheme.espacioMd,
               ),
-              title: const Text(
-                'Ver detalles clínicos',
-                style: AppTheme.textoSwitchDetalles,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: _contenidoDelDetalle(consulta),
               ),
-              onExpansionChanged: (expandido) {
-                // El detalle lazy: el VM resuelve idempotente/cacheado,
-                // así que avisar en cada hilo de apertura es barato (§5.4).
-                if (expandido) widget.onExpandir?.call();
-                setState(() => _expandido = expandido);
-              },
-              trailing: AnimatedRotation(
-                turns: _expandido ? 0.5 : 0.0,
-                duration: AppTheme.duracionChevronDetalle,
-                child: const Icon(Icons.expand_more, color: AppTheme.primario),
-              ),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(AppTheme.radio),
-              ),
-              collapsedShape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(AppTheme.radio),
-              ),
-              backgroundColor: AppTheme.superficie,
-              collapsedBackgroundColor: AppTheme.superficie,
-              children: _contenidoDelDetalle(consulta),
             ),
         ],
       ),
@@ -353,10 +341,7 @@ class _TarjetaConsultaHistoriaState extends State<TarjetaConsultaHistoria> {
             ),
             const SizedBox(width: AppTheme.espacioAcceso),
             Expanded(
-              child: Text(
-                mensaje,
-                style: AppTheme.textoBannerPeligroMovil,
-              ),
+              child: Text(mensaje, style: AppTheme.textoBannerPeligroMovil),
             ),
           ],
         ),

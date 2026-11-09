@@ -1,4 +1,6 @@
 import '../../domain/models/consulta_clinica.dart';
+import '../../domain/models/catalogos.dart';
+import '../../domain/models/filtro_historia_clinica.dart';
 import 'consultas_repo.dart';
 import 'datos_demo_consultas.dart';
 
@@ -21,10 +23,14 @@ import 'datos_demo_consultas.dart';
 /// o se alterne entre tabs; persistirla en sesión real es parte del HTTP de
 /// la fase de conexión.
 class ConsultasRepoMock implements ConsultasRepo {
-  ConsultasRepoMock({
-    DateTime Function()? ahora,
-    this._semillas,
-  }) : _ahora = ahora ?? DateTime.now;
+  static const _especialidadesDemo = <int, String>{
+    1: 'Terapia',
+    2: 'Oftalmología',
+    3: 'Psicología',
+  };
+
+  ConsultasRepoMock({DateTime Function()? ahora, this._semillas})
+    : _ahora = ahora ?? DateTime.now;
 
   /// Bandera de la notificación a nivel de SESIÓN (estática de la clase):
   /// true cuando el mensaje ya fue entregado a cualquier carga y no vuelve
@@ -47,27 +53,56 @@ class ConsultasRepoMock implements ConsultasRepo {
 
   final List<ConsultaClinica>? _semillas;
 
-  // TODO(fase-conexion): shape previsto del query avanzado del RF-12.
-  // GET /api/consultas?pacienteId={id}&desde={ISO}&hasta={ISO}
-  //    &especialidad={texto}&medicoId={id}&orden={asc|desc}
-  //    &pagina={n}&tamanio={n}
-  // — la búsqueda con filtros avanzados y el orden configurable quedan
-  //   como deuda de la fase de conexión (este mock solo ordena desc).
+  // El modo demo usa el conjunto de especialidades de sus semillas; la
+  // aplicación productiva usa los mismos filtros contra el endpoint RF-12.
   @override
   Future<List<ConsultaClinica>> obtenerConsultasPaciente(
-    String pacienteId,
-  ) async {
+    String pacienteId, {
+    int? especialidadId,
+    DateTime? desde,
+    DateTime? hasta,
+    OrdenConsultasHistoria orden = OrdenConsultasHistoria.descendente,
+  }) async {
     final ahora = _ahora();
     final semillas = _semillas ?? consultasDemo(ahora: () => ahora);
+    final especialidad = especialidadId == null
+        ? null
+        : _especialidadesDemo[especialidadId];
     final consultas =
-        semillas
-            .where((consulta) => consulta.pacienteId == pacienteId)
-            .toList()
-          // De la más reciente a la más antigua, igual que el mockup
-          // (`obtenerConsultasPaciente` ordena desc por fechaISO).
-          ..sort((a, b) => b.fecha.compareTo(a.fecha));
+        semillas.where((consulta) {
+          if (consulta.pacienteId != pacienteId) return false;
+          if (especialidadId != null && consulta.especialidad != especialidad) {
+            return false;
+          }
+          final fecha = DateTime(
+            consulta.fecha.year,
+            consulta.fecha.month,
+            consulta.fecha.day,
+          );
+          if (desde != null && fecha.isBefore(_soloFecha(desde))) return false;
+          if (hasta != null && fecha.isAfter(_soloFecha(hasta))) return false;
+          return true;
+        }).toList()..sort(
+          (a, b) => orden == OrdenConsultasHistoria.ascendente
+              ? a.fecha.compareTo(b.fecha)
+              : b.fecha.compareTo(a.fecha),
+        );
     return List.unmodifiable(consultas);
   }
+
+  @override
+  Future<List<Especialidad>> listarEspecialidades() async => List.unmodifiable([
+    for (final item in _especialidadesDemo.entries)
+      Especialidad(
+        id: item.key,
+        nombre: item.value,
+        descripcion: '',
+        requierePase: false,
+      ),
+  ]);
+
+  static DateTime _soloFecha(DateTime fecha) =>
+      DateTime(fecha.year, fecha.month, fecha.day);
 
   // TODO(fase-conexion): PATCH /api/notificaciones/{id}/leer — la marca de
   // leída pasa del flag en memoria a la persistencia del backend.
@@ -94,9 +129,7 @@ class ConsultasRepoMock implements ConsultasRepo {
   @override
   Future<ConsultaClinica> detalleConsulta(String consultaId) async {
     final semillas = _semillas ?? consultasDemo(ahora: () => _ahora());
-    final encontradas = semillas.where(
-      (consulta) => consulta.id == consultaId,
-    );
+    final encontradas = semillas.where((consulta) => consulta.id == consultaId);
     if (encontradas.isEmpty) {
       throw ArgumentError(
         'El modo demo no conoce la consulta "$consultaId" (no está en su '

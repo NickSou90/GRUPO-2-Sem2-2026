@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:medisync/data/repositories/consultas_repo_mock.dart';
 import 'package:medisync/data/repositories/reserva_repo_mock.dart';
 import 'package:medisync/routing/app_router.dart';
 import 'package:medisync/routing/ruta_app.dart';
+import 'package:medisync/routing/rutas_roles.dart';
 import 'package:medisync/ui/componentes/pagina_contenido.dart';
 import 'package:medisync/ui/estilos/app_theme.dart';
 import 'package:medisync/ui/funcionario/componentes/navbar_funcionario.dart';
@@ -12,6 +14,35 @@ import 'package:medisync/ui/paciente/movil/historia_clinica/historia_clinica_mov
 import 'package:medisync/ui/paciente/movil/shell_paciente_movil.dart';
 
 void main() {
+  testWidgets('Historia clínica del paciente funciona en la vista web', (
+    tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(1280, 900));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.claro,
+        home: Scaffold(
+          body: vistaHistoriaClinicaPaciente(
+            movil: false,
+            repositorio: ConsultasRepoMock(),
+            repositorioReservas: ReservaRepoMock(),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Historia clínica'), findsOneWidget);
+    expect(find.text('Buscar consultas'), findsOneWidget);
+    expect(find.text('Especialidad del médico'), findsOneWidget);
+    expect(
+      find.text('Esta funcionalidad está pendiente de implementación.'),
+      findsNothing,
+    );
+    expect(tester.takeException(), isNull);
+  });
+
   final roles = [
     (
       inicio: RutaApp.funcionario,
@@ -119,8 +150,7 @@ void main() {
             expect(find.text('Seleccionar especialidad'), findsOneWidget);
             expect(find.byType(PaginaProvisional), findsNothing);
           case RutaApp.pacienteHistoriaClinica:
-            // Plan móvil 3 (RF-12/13): ya monta la pantalla real de la
-            // Historia Clínica (sigue provisional solo en desktop/web).
+            // RF-12/13: la ruta monta la pantalla real de Historia Clínica.
             expect(find.byType(HistoriaClinicaMovilView), findsOneWidget);
             expect(find.byType(PaginaProvisional), findsNothing);
           default:

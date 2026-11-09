@@ -4,7 +4,9 @@ import '../../../../data/repositories/consultas_repo.dart';
 import '../../../../data/repositories/crear_reserva_repo.dart';
 import '../../../../data/repositories/datos_demo_paciente.dart';
 import '../../../../data/repositories/reserva_repo.dart';
+import '../../../../domain/models/filtro_historia_clinica.dart';
 import '../../../estilos/app_theme.dart';
+import '../../../componentes/campo_selector.dart';
 import 'componentes/alerta_nueva_consulta.dart';
 import 'componentes/estado_vacio_consultas.dart';
 import 'componentes/tarjeta_consulta_historia.dart';
@@ -42,6 +44,7 @@ class HistoriaClinicaMovilView extends StatefulWidget {
     this.repositorio,
     this.repositorioReservas,
     this.pacienteId,
+    this.mostrarEncabezadoPagina = false,
   });
 
   /// Fuente de consultas del paciente (RF-12/13/35, plan Móvil 7 §2.4/B1):
@@ -59,6 +62,9 @@ class HistoriaClinicaMovilView extends StatefulWidget {
   /// manda el shell; null → `pacienteDemoId` (demo/tests), como el VM de
   /// consultas. En HTTP el backend lo ignora (resuelve por token).
   final String? pacienteId;
+
+  /// La navegación web no tiene un encabezado de página dentro del shell.
+  final bool mostrarEncabezadoPagina;
 
   @override
   State<HistoriaClinicaMovilView> createState() =>
@@ -84,6 +90,7 @@ class _HistoriaClinicaMovilViewState extends State<HistoriaClinicaMovilView> {
       // (`?? crearConsultasRepo()` — idéntico patrón portal/hoja del plan
       // 5/6). El mock solo es la fábrica con `MEDISYNC_DEMO=true`.
       repositorio: widget.repositorio,
+      pacienteId: widget.pacienteId ?? pacienteDemoId,
     );
     _modelo.addListener(_refrescar);
     _modelo.cargar();
@@ -98,86 +105,230 @@ class _HistoriaClinicaMovilViewState extends State<HistoriaClinicaMovilView> {
 
   void _refrescar() => setState(() {});
 
+  Future<void> _seleccionarFecha({required bool desde}) async {
+    final actual = desde ? _modelo.desdeFiltro : _modelo.hastaFiltro;
+    final otra = desde ? _modelo.hastaFiltro : _modelo.desdeFiltro;
+    final hoy = DateTime.now();
+    final inicial = actual ?? otra ?? hoy;
+    final fecha = await showDatePicker(
+      context: context,
+      initialDate: inicial,
+      firstDate: desde ? DateTime(1900) : (otra ?? DateTime(1900)),
+      lastDate: desde ? (otra ?? hoy) : hoy,
+      helpText: desde ? 'Fecha desde' : 'Fecha hasta',
+    );
+    if (fecha == null || !mounted) return;
+    await _modelo.actualizarFiltros(
+      especialidadId: _modelo.especialidadIdFiltro,
+      desde: desde ? fecha : _modelo.desdeFiltro,
+      hasta: desde ? _modelo.hastaFiltro : fecha,
+      orden: _modelo.orden,
+    );
+  }
+
+  Future<void> _actualizarEspecialidad(int? especialidadId) =>
+      _modelo.actualizarFiltros(
+        especialidadId: especialidadId,
+        desde: _modelo.desdeFiltro,
+        hasta: _modelo.hastaFiltro,
+        orden: _modelo.orden,
+      );
+
+  Future<void> _actualizarOrden(OrdenConsultasHistoria? orden) =>
+      _modelo.actualizarFiltros(
+        especialidadId: _modelo.especialidadIdFiltro,
+        desde: _modelo.desdeFiltro,
+        hasta: _modelo.hastaFiltro,
+        orden: orden ?? _modelo.orden,
+      );
+
+  String _fechaCorta(DateTime? fecha) {
+    if (fecha == null) return 'Cualquier fecha';
+    return '${fecha.day.toString().padLeft(2, '0')}/'
+        '${fecha.month.toString().padLeft(2, '0')}/${fecha.year}';
+  }
+
   @override
   Widget build(BuildContext context) {
-    if (_modelo.cargando
-        && _modelo.consultas.isEmpty
-        && _modelo.error == null) {
+    if (_modelo.cargando &&
+        _modelo.consultas.isEmpty &&
+        _modelo.error == null) {
       return const Center(child: CircularProgressIndicator());
     }
     return SafeArea(
       top: false,
-      child: SingleChildScrollView(
-        primary: false,
-        // .msmov-content: padding 1rem y separación 1.25rem entre secciones
-        // (igual que el portal del plan móvil 0).
-        padding: const EdgeInsets.fromLTRB(
-          AppTheme.espacioMd,
-          AppTheme.espacioMd,
-          AppTheme.espacioMd,
-          AppTheme.espacioLg,
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            // Contrato error/lista (revisión del plan 3): el banner se
-            // muestra ENCIMA del contenido y NO lo reemplaza — la alerta,
-            // el listado y el estado vacío siguen debajo con lo que haya.
-            if (_modelo.error case final error?) ...[
-              _BannerError(mensaje: error, onReintentar: _modelo.reintentar),
-              const SizedBox(height: AppTheme.espacioEntreSeccionesMovil),
-            ],
-            // .alert-info (una sola vez por sesión, bandera en el mock).
-            if (_modelo.mensajeAlerta case final mensaje?) ...[
-              AlertaNuevaConsulta(mensaje: mensaje),
-              const SizedBox(height: AppTheme.espacioEntreSeccionesMovil),
-            ],
-            _encabezadoConsultas(),
-            const SizedBox(height: AppTheme.espacioMd),
-            if (_modelo.consultas case final consultas when consultas.isNotEmpty)
-              for (final (indice, consulta) in consultas.indexed)
-                Padding(
-                  padding: EdgeInsets.only(
-                    bottom:
-                        indice == consultas.length - 1
+      child: Align(
+        alignment: Alignment.topCenter,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: AppTheme.anchoContenido),
+          child: SingleChildScrollView(
+            primary: false,
+            // .msmov-content: padding 1rem y separación 1.25rem entre secciones
+            // (igual que el portal del plan móvil 0).
+            padding: const EdgeInsets.fromLTRB(
+              AppTheme.espacioMd,
+              AppTheme.espacioMd,
+              AppTheme.espacioMd,
+              AppTheme.espacioLg,
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                if (widget.mostrarEncabezadoPagina) ...[
+                  Text(
+                    'Historia clínica',
+                    style: Theme.of(context).textTheme.headlineLarge,
+                  ),
+                  const SizedBox(height: AppTheme.espacioSm),
+                  Text(
+                    'Consultá la información de tus consultas realizadas.',
+                    style: AppTheme.descripcionPagina,
+                  ),
+                  const SizedBox(height: AppTheme.espacioLg),
+                ],
+                // Contrato error/lista (revisión del plan 3): el banner se
+                // muestra ENCIMA del contenido y NO lo reemplaza — la alerta,
+                // el listado y el estado vacío siguen debajo con lo que haya.
+                if (_modelo.error case final error?) ...[
+                  _BannerError(
+                    mensaje: error,
+                    onReintentar: _modelo.reintentar,
+                  ),
+                  const SizedBox(height: AppTheme.espacioEntreSeccionesMovil),
+                ],
+                // .alert-info (una sola vez por sesión, bandera en el mock).
+                if (_modelo.mensajeAlerta case final mensaje?) ...[
+                  AlertaNuevaConsulta(mensaje: mensaje),
+                  const SizedBox(height: AppTheme.espacioEntreSeccionesMovil),
+                ],
+                _encabezadoConsultas(),
+                const SizedBox(height: AppTheme.espacioMd),
+                _filtrosHistoria(),
+                const SizedBox(height: AppTheme.espacioMd),
+                if (_modelo.cargando) const LinearProgressIndicator(),
+                if (_modelo.cargando)
+                  const SizedBox(height: AppTheme.espacioSm),
+                if (_modelo.consultas case final consultas
+                    when consultas.isNotEmpty)
+                  for (final (indice, consulta) in consultas.indexed)
+                    Padding(
+                      padding: EdgeInsets.only(
+                        bottom: indice == consultas.length - 1
                             ? 0
                             : AppTheme.espacioListaConsultas,
-                  ),
-                  // Detalle lazy (RF-13, plan Móvil 7 §5.4/§4.2): la
-                  // tarjeta recibe la ENRIQUECIDA si ya cargó
-                  // (`vm.consulta(id) ?? consulta` congelado del plan),
-                  // el spinner/mini-banner de ESTA tarjeta viajan por-id
-                  // (error aislado — un detalle fallido no toca la lista)
-                  // y `onExpandir` deja que el VM decida la consulta (su
-                  // cache la hace idempotentemente barata). El resto del
-                  // flujo (alerta/banner/vacío/badge) queda INTACTO.
-                  child: TarjetaConsultaHistoria(
-                    consulta: _modelo.consulta(consulta.id) ?? consulta,
-                    onExpandir: () => _modelo.cargarDetalles(consulta.id),
-                    cargandoDetalle: _modelo.cargandoDetalle(consulta.id),
-                    errorDetalle: _modelo.errorDetalle(consulta.id),
-                    onReintentarDetalle: () =>
-                        _modelo.cargarDetalles(consulta.id),
-                  ),
-                )
-            else
-              const EstadoVacioConsultas(),
-            // Sección RF-10 «Historial de reservas» (plan Móvil 6 §2.2):
-            // SIEMPRE al final del Column (§4.2), con la separación
-            // standard de secciones del mockup. Su hidratación es SU
-            // costo propio (igual que entrar al inicio — §3); el flujo de
-            // consultas de arriba queda INTACTO (F5 propio, guard de la
-            // casa) y los dominios NO se fusionan (F8).
-            const SizedBox(height: AppTheme.espacioEntreSeccionesMovil),
-            HistorialReservasSeccion(
-              repositorioReservas: _repositorioReservas,
-              pacienteId: widget.pacienteId ?? pacienteDemoId,
+                      ),
+                      // Detalle lazy (RF-13, plan Móvil 7 §5.4/§4.2): la
+                      // tarjeta recibe la ENRIQUECIDA si ya cargó
+                      // (`vm.consulta(id) ?? consulta` congelado del plan),
+                      // el spinner/mini-banner de ESTA tarjeta viajan por-id
+                      // (error aislado — un detalle fallido no toca la lista)
+                      // y `onExpandir` deja que el VM decida la consulta (su
+                      // cache la hace idempotentemente barata). El resto del
+                      // flujo (alerta/banner/vacío/badge) queda INTACTO.
+                      child: TarjetaConsultaHistoria(
+                        consulta: _modelo.consulta(consulta.id) ?? consulta,
+                        onExpandir: () => _modelo.cargarDetalles(consulta.id),
+                        cargandoDetalle: _modelo.cargandoDetalle(consulta.id),
+                        errorDetalle: _modelo.errorDetalle(consulta.id),
+                        onReintentarDetalle: () =>
+                            _modelo.cargarDetalles(consulta.id),
+                      ),
+                    )
+                else
+                  const EstadoVacioConsultas(),
+                // Sección RF-10 «Historial de reservas» (plan Móvil 6 §2.2):
+                // SIEMPRE al final del Column (§4.2), con la separación
+                // standard de secciones del mockup. Su hidratación es SU
+                // costo propio (igual que entrar al inicio — §3); el flujo de
+                // consultas de arriba queda INTACTO (F5 propio, guard de la
+                // casa) y los dominios NO se fusionan (F8).
+                const SizedBox(height: AppTheme.espacioEntreSeccionesMovil),
+                HistorialReservasSeccion(
+                  repositorioReservas: _repositorioReservas,
+                  pacienteId: widget.pacienteId ?? pacienteDemoId,
+                ),
+              ],
             ),
-          ],
+          ),
         ),
       ),
     );
   }
+
+  Widget _filtrosHistoria() => Card(
+    child: Padding(
+      padding: const EdgeInsets.all(AppTheme.espacioMd),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text('Buscar consultas', style: AppTheme.tituloSeccion),
+          const SizedBox(height: AppTheme.espacioSm),
+          CampoSelector<int?>(
+            etiqueta: 'Especialidad del médico',
+            textoVacio: 'Todas las especialidades',
+            valor: _modelo.especialidadIdFiltro,
+            items: [
+              const OpcionSelector<int?>(null, 'Todas las especialidades'),
+              for (final especialidad in _modelo.especialidades)
+                OpcionSelector<int?>(especialidad.id, especialidad.nombre),
+            ],
+            onChanged: _actualizarEspecialidad,
+          ),
+          const SizedBox(height: AppTheme.espacioSm),
+          Wrap(
+            spacing: AppTheme.espacioSm,
+            runSpacing: AppTheme.espacioSm,
+            children: [
+              OutlinedButton.icon(
+                onPressed: () => _seleccionarFecha(desde: true),
+                icon: const Icon(Icons.calendar_today_outlined),
+                label: Text('Desde: ${_fechaCorta(_modelo.desdeFiltro)}'),
+              ),
+              OutlinedButton.icon(
+                onPressed: () => _seleccionarFecha(desde: false),
+                icon: const Icon(Icons.event_outlined),
+                label: Text('Hasta: ${_fechaCorta(_modelo.hastaFiltro)}'),
+              ),
+            ],
+          ),
+          const SizedBox(height: AppTheme.espacioSm),
+          CampoSelector<OrdenConsultasHistoria>(
+            etiqueta: 'Ordenar por fecha',
+            valor: _modelo.orden,
+            items: const [
+              OpcionSelector(
+                OrdenConsultasHistoria.descendente,
+                'Más recientes primero',
+              ),
+              OpcionSelector(
+                OrdenConsultasHistoria.ascendente,
+                'Más antiguas primero',
+              ),
+            ],
+            onChanged: _actualizarOrden,
+          ),
+          if (_modelo.especialidadIdFiltro != null ||
+              _modelo.desdeFiltro != null ||
+              _modelo.hastaFiltro != null) ...[
+            const SizedBox(height: AppTheme.espacioXs),
+            Align(
+              alignment: Alignment.centerRight,
+              child: TextButton.icon(
+                onPressed: () => _modelo.actualizarFiltros(
+                  especialidadId: null,
+                  desde: null,
+                  hasta: null,
+                  orden: _modelo.orden,
+                ),
+                icon: const Icon(Icons.filter_alt_off_outlined),
+                label: const Text('Limpiar filtros'),
+              ),
+            ),
+          ],
+        ],
+      ),
+    ),
+  );
 
   /// Encabezado del listado (.consultas-heading): título + hint a la
   /// izquierda y badge contador "N consultas" a la derecha.
