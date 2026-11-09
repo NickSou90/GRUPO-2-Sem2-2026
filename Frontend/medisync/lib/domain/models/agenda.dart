@@ -1,10 +1,10 @@
 enum EstadoTurno { habilitado, suspendidoTemporal, suspendidoPermanente }
 
 // Datos de lectura de la agenda (TurnoDTO), sin operaciones clínicas.
-// El modelo legacy `ReservaOrden` que vivía acá quedó RETIRADO por
-// RF-10 web (plan M5 — M.5: la tarjeta «Próxima consulta» consume la
-// presentación `VistaReserva` con nombres por contexto; el historial
-// completo vive en la pestaña «Reservas» del portal web).
+// `ReservaOrden` sigue vivo acá para la AGENDA MÉDICA (`agenda_medica_repo`,
+// con `id` + `cedulaPaciente`); la cara web de RF-10 NO la usa: el historial
+// del paciente consume la presentación `VistaReserva` con nombres por
+// contexto (tarjeta «Próxima consulta» y pestaña «Reservas» del portal web).
 class TurnoSemanal {
   const TurnoSemanal({
     required this.id,
@@ -23,6 +23,32 @@ class TurnoSemanal {
   final String horaInicio;
   final String horaFin;
   final EstadoTurno estado;
+  final String? especialidad;
+  final String? consultorio;
+}
+
+class ReservaOrden {
+  const ReservaOrden({
+    this.id,
+    this.cedulaPaciente,
+    required this.turnoId,
+    required this.fecha,
+    required this.numero,
+    this.hora,
+    this.paciente,
+    this.medico,
+    this.especialidad,
+    this.consultorio,
+  });
+
+  final int? id;
+  final String? cedulaPaciente;
+  final int turnoId;
+  final DateTime fecha;
+  final int numero;
+  final String? hora;
+  final String? paciente;
+  final String? medico;
   final String? especialidad;
   final String? consultorio;
 }

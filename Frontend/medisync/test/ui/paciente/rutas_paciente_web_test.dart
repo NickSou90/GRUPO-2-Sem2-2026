@@ -15,8 +15,10 @@ import 'package:medisync/data/repositories/consultas_repo.dart';
 import 'package:medisync/data/repositories/reserva_repo.dart';
 import 'package:medisync/data/repositories/reserva_repo_mock.dart';
 import 'package:medisync/domain/models/catalogo_reserva.dart';
+import 'package:medisync/domain/models/catalogos.dart';
 import 'package:medisync/domain/models/consulta_clinica.dart';
 import 'package:medisync/domain/models/disponibilidad.dart';
+import 'package:medisync/domain/models/filtro_historia_clinica.dart';
 import 'package:medisync/domain/models/filtro_historial.dart';
 import 'package:medisync/domain/models/reserva.dart';
 import 'package:medisync/routing/rutas_roles.dart';
@@ -32,9 +34,22 @@ import 'package:medisync/ui/paciente/reservas/reservas_view_model.dart';
 /// Fake del repo de CONSULTAS (Historia Clínica): la pestaña «Reservas» no
 /// lo toca (es requisito de composición de `vistaDeSeccionPaciente`).
 class _ConsultasFalso implements ConsultasRepo {
+  // Interfaz EVOLUCIONADA en Frontend (RF-12/13: filtros + orden y catálogo
+  // de especialidades); el fake mantiene la promesa del original: la
+  // pestaña «Reservas» no toca el historial, así que cualquier llamada
+  // revienta.
   @override
-  Future<List<ConsultaClinica>> obtenerConsultasPaciente(String pacienteId) =>
-      throw UnimplementedError('el camino «Reservas» no consulta historial');
+  Future<List<ConsultaClinica>> obtenerConsultasPaciente(
+    String pacienteId, {
+    int? especialidadId,
+    DateTime? desde,
+    DateTime? hasta,
+    OrdenConsultasHistoria orden = OrdenConsultasHistoria.descendente,
+  }) => throw UnimplementedError('el camino «Reservas» no consulta historial');
+
+  @override
+  Future<List<Especialidad>> listarEspecialidades() =>
+      throw UnimplementedError('el camino «Reservas» no lista especialidades');
 
   @override
   Future<String?> marcarNotificacionLeida(String pacienteId) =>

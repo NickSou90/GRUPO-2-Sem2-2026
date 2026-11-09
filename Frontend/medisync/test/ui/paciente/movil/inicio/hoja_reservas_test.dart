@@ -703,9 +703,13 @@ void main() {
       expect(find.text('Pasadas'), findsOneWidget);
       await tester.tap(find.text('Reservar orden'));
       await tester.pumpAndSettle();
+      // M3.3 del plan «botón atrás»: el pie navega por la FACHADA
+      // (abrirPantallaMovilEn = pushNamed tras el pop del sheet) y el URI
+      // del provider NO refleja push imperativo — la lectura va por la
+      // configuración del delegate. Destino esperado EXACTO intacto.
       expect(
-        router.routeInformationProvider.value.uri.path,
-        RutaApp.pacienteReservarOrden.path,
+        router.routerDelegate.currentConfiguration.last.route.name,
+        RutaApp.pacienteReservarOrden.name,
       );
       expect(find.text('Mis reservas'), findsNothing);
       expect(tester.takeException(), isNull);

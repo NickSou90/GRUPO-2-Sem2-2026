@@ -5,6 +5,7 @@ import com.grupo2_sem2_2026.medisync.exception.ArchivoInvalidoException;
 import com.grupo2_sem2_2026.medisync.exception.CancelacionFueraDePlazoException;
 import com.grupo2_sem2_2026.medisync.exception.CapacidadTurnoAgotadaException;
 import com.grupo2_sem2_2026.medisync.exception.CanalNoPermitidoException;
+import com.grupo2_sem2_2026.medisync.exception.AnuncioInexistenteException;
 import com.grupo2_sem2_2026.medisync.exception.ConsultaInexistenteException;
 import com.grupo2_sem2_2026.medisync.exception.ConsultaYaRealizadaException;
 import com.grupo2_sem2_2026.medisync.exception.ConsultorioDuplicadoException;
@@ -109,6 +110,7 @@ public class GlobalExceptionHandler {
      * inexistente), para que el catch-all no la convierta en 500.
      */
     @ExceptionHandler({
+        AnuncioInexistenteException.class,
         ConsultaInexistenteException.class,
         EspecialidadInexistenteException.class,
         NoResourceFoundException.class,
@@ -252,7 +254,7 @@ public class GlobalExceptionHandler {
     public ProblemDetail archivoDemasiadoGrande(MaxUploadSizeExceededException e, HttpServletRequest request) {
         log.warn("{}: {}", e.getClass().getSimpleName(), e.getMessage());
         return problema(HttpStatus.CONTENT_TOO_LARGE, "Archivo demasiado grande", slug(e.getClass()),
-            "Cada archivo puede pesar hasta 5 MB y el envío completo hasta 30 MB.", request);
+            "Cada archivo puede pesar hasta 50 MB y el envío completo hasta 100 MB.", request);
     }
 
     /**

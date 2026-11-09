@@ -13,6 +13,19 @@ abstract interface class AnuncioRepository {
     required String? texto,
     required List<ImagenAnuncioAdjunta> imagenes,
   });
+
+  /// RF-19 — Reemplaza título y texto, quita los archivos de [rutasAEliminar]
+  /// (las `ruta` de [MedioAnuncio]) y agrega [imagenesNuevas].
+  Future<Anuncio> editar({
+    required int id,
+    required String titulo,
+    required String? texto,
+    required List<String> rutasAEliminar,
+    required List<ImagenAnuncioAdjunta> imagenesNuevas,
+  });
+
+  /// RF-19 — Elimina el anuncio completo con sus archivos.
+  Future<void> eliminar(int id);
 }
 
 class AnuncioRepositoryHttp implements AnuncioRepository {
@@ -89,4 +102,37 @@ class AnuncioRepositoryHttp implements AnuncioRepository {
     );
     return Anuncio.fromJson(respuesta);
   }
+
+  @override
+  Future<Anuncio> editar({
+    required int id,
+    required String titulo,
+    required String? texto,
+    required List<String> rutasAEliminar,
+    required List<ImagenAnuncioAdjunta> imagenesNuevas,
+  }) async {
+    final respuesta = await _api.putMultipartForm(
+      '/api/anuncios/$id',
+      campos: {
+        'titulo': titulo,
+        if (texto != null && texto.trim().isNotEmpty) 'texto': texto.trim(),
+        // un campo multipart no se puede repetir con este cliente: Spring
+        // separa por comas un único valor de una lista (las rutas no las tienen)
+        if (rutasAEliminar.isNotEmpty)
+          'rutasAEliminar': rutasAEliminar.join(','),
+      },
+      archivos: [
+        for (final imagen in imagenesNuevas)
+          MultipartFormFile(
+            nombreCampo: 'archivos',
+            nombreArchivo: imagen.nombreArchivo,
+            bytes: imagen.bytes,
+          ),
+      ],
+    );
+    return Anuncio.fromJson(respuesta);
+  }
+
+  @override
+  Future<void> eliminar(int id) => _api.delete('/api/anuncios/$id');
 }

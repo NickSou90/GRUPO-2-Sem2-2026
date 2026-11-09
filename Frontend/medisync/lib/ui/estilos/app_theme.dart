@@ -42,7 +42,26 @@ abstract final class AppTheme {
   static const anchoNavegacionExtendida = 800.0;
   static const anchoMovil = 600.0;
   static const altoListaSeleccion = 240.0;
+
+  // Carrusel de imágenes de las novedades: el alto sigue la proporción de
+  // cada foto, con un tope para que una foto vertical no ocupe toda la página.
+  static const altoMaximoImagenNovedad = 720.0;
+
+  /// Proporción (ancho / alto) mientras la foto carga, y la de los videos.
+  static const proporcionMedioNovedad = 16 / 9;
+  static const intervaloCarrusel = Duration(seconds: 10);
+  static const duracionTransicionCarrusel = Duration(milliseconds: 400);
+  static const fondoFlechaCarrusel = Color(0xE6FFFFFF);
+  static const ladoPuntoCarrusel = 8.0;
+
+  /// Debajo de este ancho, las filas de una tarjeta se apilan (AGENTS.md §5).
+  static const anchoTarjetaCompacta = 420.0;
+  static const ladoBotonAccionNovedad = 36.0;
+  static const ladoMiniaturaNovedad = 48.0;
+  static const anchoAgendaDosPaneles = 760.0;
+  static const altoPanelAgenda = 560.0;
   static const grosorBordeSeleccion = 2.0;
+  static const ladoIconoModulo = 52.0;
 
   // Sombras reutilizables
   static const sombraTarjeta = [
@@ -92,6 +111,18 @@ abstract final class AppTheme {
     fontSize: 16,
     fontWeight: FontWeight.w600,
     color: texto,
+  );
+
+  static const tituloModuloDestacado = TextStyle(
+    fontSize: 16,
+    fontWeight: FontWeight.w600,
+    color: superficie,
+  );
+
+  static const descripcionModuloDestacado = TextStyle(
+    fontSize: 14,
+    color: superficie,
+    height: 1.5,
   );
 
   static const etiquetaCampo = TextStyle(
@@ -162,6 +193,7 @@ abstract final class AppTheme {
   // Tokens del CU 2.2 «Reservar Orden V2» (mock-up de Paciente).
   /// Ancho mínimo de la tarjeta de médico (mock `grid minmax(272px, 1fr)`).
   static const anchoMinimoTarjetaMedico = 272.0;
+
   /// Línea «Próximo disponible: …» de la tarjeta de médico (plan §9:
   /// `primario` semi-negrita).
   static const textoDetalleProximo = TextStyle(
@@ -169,8 +201,12 @@ abstract final class AppTheme {
     fontWeight: FontWeight.w600,
     color: primario,
   );
+
   /// Meta de la tarjeta de médico (consultorios y horarios del mock-up V2).
-  static const textoDetalleMeta = TextStyle(fontSize: 13, color: textoSecundario);
+  static const textoDetalleMeta = TextStyle(
+    fontSize: 13,
+    color: textoSecundario,
+  );
 
   static ThemeData get claro {
     final colores = ColorScheme.fromSeed(seedColor: primario).copyWith(

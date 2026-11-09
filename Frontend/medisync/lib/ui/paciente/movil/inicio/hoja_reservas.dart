@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import '../../../../data/repositories/reserva_repo.dart';
 import '../../../../domain/models/catalogo_reserva.dart';
 import '../../../../domain/models/disponibilidad.dart';
+import '../../../../routing/navegacion_movil.dart';
 import '../../../../routing/ruta_app.dart';
 import '../../../componentes/banner_mensaje.dart';
 import '../../../estilos/app_theme.dart';
@@ -119,10 +120,14 @@ class _HojaReservasState extends State<HojaReservas> {
 
   void _irAReservar(BuildContext context) {
     // El router se captura antes de cerrar: tras el pop el contexto de la
-    // hoja deja de estar montado.
+    // hoja deja de estar montado (por eso la variante `En` de la fachada,
+    // que navega sobre el GoRouter directo). Secuencia observable: el pop
+    // cierra el sheet ⇒ la fachada apila Reservar sobre Inicio (profundidad
+    // 1 en ese momento ⇒ pushNamed) ⇒ el back desde Reservar vuelve a
+    // Inicio con la hoja YA cerrada.
     final router = GoRouter.of(context);
     Navigator.of(context).pop();
-    router.goNamed(RutaApp.pacienteReservarOrden.name);
+    abrirPantallaMovilEn(router, RutaApp.pacienteReservarOrden);
   }
 
   @override

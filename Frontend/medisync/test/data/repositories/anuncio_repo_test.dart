@@ -6,8 +6,10 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:medisync/data/repositories/anuncio_repo.dart';
 import 'package:medisync/data/services/api_client.dart';
+import 'package:medisync/data/services/api_error.dart';
 import 'package:medisync/data/services/sesion_actual.dart';
 import 'package:medisync/data/services/token_provider.dart';
+import 'package:medisync/domain/models/anuncio.dart';
 import 'package:medisync/domain/models/sesion.dart';
 
 void main() {
@@ -110,6 +112,125 @@ void main() {
     expect(solicitud.headers.containsKey('Authorization'), isFalse);
     expect(anuncios.single.urlsImagenes, respuestaAnuncio['urlsImagenes']);
     expect(anuncios.single.autorNombre, 'Ana Funcionario');
+  });
+
+  group('RF-19 editar y eliminar', () {
+    test('sin medios en la respuesta los arma desde las URLs, sin ruta', () {
+      final anuncio = Anuncio.fromJson(respuestaAnuncio);
+
+      expect(anuncio.medios.map((medio) => medio.url), anuncio.urlsImagenes);
+      expect(anuncio.medios.every((medio) => medio.ruta == null), isTrue);
+    });
+
+    test('editar manda PUT multipart con rutas separadas por coma', () async {
+      late http.Request solicitud;
+      final repositorio = AnuncioRepositoryHttp(
+        ApiClient(
+          tokenProvider: const _TokenPrueba(),
+          baseUrl: 'http://backend.local',
+          cliente: MockClient((request) async {
+            solicitud = request;
+            return http.Response(
+              jsonEncode({
+                ...respuestaAnuncio,
+                'medios': [
+                  {
+                    'ruta': '42/2.mp4',
+                    'url': 'https://storage.example/anuncios/42/2.mp4',
+                    'tipo': 'VIDEO',
+                  },
+                ],
+              }),
+              200,
+              headers: {'content-type': 'application/json'},
+            );
+          }),
+        ),
+      );
+
+      final anuncio = await repositorio.editar(
+        id: 42,
+        titulo: 'Campaña',
+        texto: '  Nuevo texto ',
+        rutasAEliminar: const ['42/0.png', '42/1.jpg'],
+        imagenesNuevas: [
+          (nombreArchivo: 'nueva.png', bytes: Uint8List.fromList([7])),
+        ],
+      );
+
+      expect(solicitud.method, 'PUT');
+      expect(solicitud.url.path, '/api/anuncios/42');
+      expect(solicitud.headers['Authorization'], 'Bearer jwt-de-prueba');
+      expect(solicitud.body, contains('name="rutasAEliminar"'));
+      expect(solicitud.body, contains('42/0.png,42/1.jpg'));
+      expect(solicitud.body, contains('Nuevo texto'));
+      expect(solicitud.body, contains('name="archivos"; filename="nueva.png"'));
+      expect(anuncio.medios.single.ruta, '42/2.mp4');
+      expect(anuncio.medios.single.esVideo, isTrue);
+    });
+
+    test('editar sin rutas ni archivos no manda esos campos', () async {
+      late http.Request solicitud;
+      final repositorio = AnuncioRepositoryHttp(
+        ApiClient(
+          tokenProvider: const _TokenPrueba(),
+          baseUrl: 'http://backend.local',
+          cliente: MockClient((request) async {
+            solicitud = request;
+            return http.Response(jsonEncode(respuestaAnuncio), 200);
+          }),
+        ),
+      );
+
+      await repositorio.editar(
+        id: 42,
+        titulo: 'Campaña',
+        texto: null,
+        rutasAEliminar: const [],
+        imagenesNuevas: const [],
+      );
+
+      expect(solicitud.body, isNot(contains('rutasAEliminar')));
+      expect(solicitud.body, isNot(contains('name="texto"')));
+      expect(solicitud.body, isNot(contains('name="archivos"')));
+    });
+
+    test('eliminar manda DELETE y avisa si el anuncio no existe', () async {
+      final solicitudes = <http.Request>[];
+      var estado = 204;
+      final repositorio = AnuncioRepositoryHttp(
+        ApiClient(
+          tokenProvider: const _TokenPrueba(),
+          baseUrl: 'http://backend.local',
+          cliente: MockClient((request) async {
+            solicitudes.add(request);
+            return estado == 204
+                ? http.Response('', 204)
+                : http.Response(
+                    jsonEncode({'detail': 'No existe el anuncio 42.'}),
+                    estado,
+                    headers: {'content-type': 'application/json'},
+                  );
+          }),
+        ),
+      );
+
+      await repositorio.eliminar(42);
+      expect(solicitudes.single.method, 'DELETE');
+      expect(solicitudes.single.url.path, '/api/anuncios/42');
+
+      estado = 404;
+      await expectLater(
+        repositorio.eliminar(42),
+        throwsA(
+          isA<ErrorNoEncontrado>().having(
+            (error) => error.mensajeDeBackend,
+            'mensaje',
+            'No existe el anuncio 42.',
+          ),
+        ),
+      );
+    });
   });
 }
 

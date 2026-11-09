@@ -7,6 +7,7 @@ import '../../../../data/repositories/sesion_repo_http.dart';
 import '../../../../data/services/api_client.dart';
 import '../../../../data/services/sesion_actual.dart';
 import '../../../../domain/models/sesion.dart';
+import '../../../../routing/navegacion_movil.dart';
 import '../../../../routing/ruta_app.dart';
 import '../../../compartidas/iniciar_sesion/componentes/banner_error_sesion.dart';
 import '../../../compartidas/iniciar_sesion/iniciar_sesion_view.dart'
@@ -203,8 +204,11 @@ class _IniciarSesionMovilViewState extends State<IniciarSesionMovilView> {
     child: InkWell(
       key: const ValueKey('link-olvide-password-movil'),
       borderRadius: BorderRadius.circular(AppTheme.radioCampo),
-      onTap: () => context.goNamed(
-        RutaApp.recuperarPassword.name,
+      // Fachada móvil (cota de pila): el extra (el correo ya escrito)
+      // viaja EXACTO igual, por el param `extra:` de la fachada.
+      onTap: () => abrirPantallaMovil(
+        context,
+        RutaApp.recuperarPassword,
         extra: _correoController.text.trim(),
       ),
       child: ConstrainedBox(
@@ -266,7 +270,8 @@ class _IniciarSesionMovilViewState extends State<IniciarSesionMovilView> {
         InkWell(
           key: const ValueKey('link-crear-cuenta-movil'),
           borderRadius: BorderRadius.circular(AppTheme.radioCampo),
-          onTap: () => context.goNamed(RutaApp.registrarse.name),
+          // Fachada móvil (cota de pila; el registro apila sobre el login).
+          onTap: () => abrirPantallaMovil(context, RutaApp.registrarse),
           child: const Padding(
             padding: EdgeInsets.symmetric(horizontal: AppTheme.espacioXs),
             child: Text(

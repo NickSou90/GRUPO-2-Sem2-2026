@@ -6,6 +6,8 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 
+import java.util.Optional;
+
 /**
  * Acceso a datos del Anuncio (tabla anuncio) para la cartelera.
  */
@@ -22,4 +24,11 @@ public interface AnuncioRepository extends JpaRepository<Anuncio, Long> {
      */
     @EntityGraph(attributePaths = "funcionario")
     Page<Anuncio> findAllByOrderByFechaPublicacionDescIdDesc(Pageable pageable);
+
+    /**
+     * RF-19 — Un anuncio con su autor y sus archivos, para editarlo o eliminarlo
+     * y devolverlo ya armado (fuera de la transacción no se pueden cargar después).
+     */
+    @EntityGraph(attributePaths = {"funcionario", "rutasImagen"})
+    Optional<Anuncio> findConDetalleById(Long id);
 }

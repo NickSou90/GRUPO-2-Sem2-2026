@@ -1,17 +1,48 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:medisync/data/repositories/consultas_repo_mock.dart';
 import 'package:medisync/data/repositories/reserva_repo_mock.dart';
 import 'package:medisync/routing/app_router.dart';
 import 'package:medisync/routing/ruta_app.dart';
+import 'package:medisync/routing/rutas_roles.dart';
 import 'package:medisync/ui/componentes/pagina_contenido.dart';
 import 'package:medisync/ui/estilos/app_theme.dart';
 import 'package:medisync/ui/funcionario/componentes/navbar_funcionario.dart';
 import 'package:medisync/ui/medico/componentes/navbar_medico.dart';
-import 'package:medisync/ui/medico/registrar_consulta_medica/registrar_consulta_medica_view.dart';
+import 'package:medisync/ui/medico/turnos/listado_turnos_view.dart';
 import 'package:medisync/ui/paciente/movil/historia_clinica/historia_clinica_movil_view.dart';
 import 'package:medisync/ui/paciente/movil/shell_paciente_movil.dart';
 
 void main() {
+  testWidgets('Historia clínica del paciente funciona en la vista web', (
+    tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(1280, 900));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.claro,
+        home: Scaffold(
+          body: vistaHistoriaClinicaPaciente(
+            movil: false,
+            repositorio: ConsultasRepoMock(),
+            repositorioReservas: ReservaRepoMock(),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Historia clínica'), findsOneWidget);
+    expect(find.text('Buscar consultas'), findsOneWidget);
+    expect(find.text('Especialidad del médico'), findsOneWidget);
+    expect(
+      find.text('Esta funcionalidad está pendiente de implementación.'),
+      findsNothing,
+    );
+    expect(tester.takeException(), isNull);
+  });
+
   final roles = [
     (
       inicio: RutaApp.funcionario,
@@ -49,7 +80,7 @@ void main() {
         );
         await tester.pumpAndSettle();
         for (final seccion in rol.secciones) {
-          if (ancho < 1120) {
+          if (find.byTooltip('Abrir navegación').evaluate().isNotEmpty) {
             await tester.tap(find.byTooltip('Abrir navegación'));
             await tester.pumpAndSettle();
             await tester.tap(
@@ -111,7 +142,20 @@ void main() {
       ]) {
         await tester.tap(find.text(etiqueta));
         await tester.pumpAndSettle();
-        expect(router.routeInformationProvider.value.uri.path, destino.path);
+        // Modelo M5.4 de la fachada (irATabMovil): tab NO-raíz ⇒ «reset +
+        // apilar» (`goNamed(paciente)` + `pushNamed(destino)`). El URI del
+        // provider queda en /paciente (el goNamed lo deja ahí y el
+        // pushNamed NO lo actualiza); el destino REAL se lee del
+        // currentConfiguration (la ruta del último match) y la aserción
+        // de CONTENIDO estricta queda abajo (el widget real del destino).
+        expect(
+          router.routeInformationProvider.value.uri.path,
+          RutaApp.paciente.path,
+        );
+        expect(
+          router.routerDelegate.currentConfiguration.last.route.name,
+          destino.name,
+        );
         switch (destino) {
           case RutaApp.pacienteReservarOrden:
             // Plan móvil 2 M4: la sección «Reservar orden» ya monta el wizard
@@ -119,8 +163,7 @@ void main() {
             expect(find.text('Seleccionar especialidad'), findsOneWidget);
             expect(find.byType(PaginaProvisional), findsNothing);
           case RutaApp.pacienteHistoriaClinica:
-            // Plan móvil 3 (RF-12/13): ya monta la pantalla real de la
-            // Historia Clínica (sigue provisional solo en desktop/web).
+            // RF-12/13: la ruta monta la pantalla real de Historia Clínica.
             expect(find.byType(HistoriaClinicaMovilView), findsOneWidget);
             expect(find.byType(PaginaProvisional), findsNothing);
           default:
@@ -178,38 +221,33 @@ void main() {
       );
       await tester.pumpAndSettle();
       expect(find.text('Página no encontrada'), findsNothing);
-      if (ruta == RutaApp.pacienteReservaConfirmada) {
-        // Guard del plan móvil 2 M4: la confirmación SIN extra redirige al
-        // wizard (deep link pegado → reservar-orden, como el mockup).
-        expect(
-          router.routeInformationProvider.value.uri.path,
-          RutaApp.pacienteReservarOrden.path,
-        );
-        expect(find.text('Seleccionar especialidad'), findsOneWidget);
-      } else {
-        expect(router.routeInformationProvider.value.uri.path, ruta.path);
-      }
+      expect(router.routeInformationProvider.value.uri.path, ruta.path);
       expect(tester.takeException(), isNull);
     });
   }
 
-  testWidgets(
-    'Registrar consulta muestra su vista dentro de la navegación médica',
-    (tester) async {
-      final router = crearAppRouter(
-        ubicacionInicial: RutaApp.medicoRegistrarConsulta.path,
-      );
-      addTearDown(router.dispose);
-      await tester.pumpWidget(
-        MaterialApp.router(theme: AppTheme.claro, routerConfig: router),
-      );
-      await tester.pumpAndSettle();
+  testWidgets('El acceso anterior a Registrar consulta redirige a Mis turnos', (
+    tester,
+  ) async {
+    final router = crearAppRouter(
+      ubicacionInicial: RutaApp.medicoRegistrarConsulta.path,
+    );
+    addTearDown(router.dispose);
+    await tester.pumpWidget(
+      MaterialApp.router(theme: AppTheme.claro, routerConfig: router),
+    );
+    await tester.pumpAndSettle();
 
-      expect(find.byType(RegistrarConsultaMedicaView), findsOneWidget);
-      expect(find.byType(NavbarMedico), findsOneWidget);
-      expect(find.text('Registrar datos de consulta médica'), findsOneWidget);
-      expect(find.byType(Scaffold), findsOneWidget);
-      expect(tester.takeException(), isNull);
-    },
-  );
+    expect(
+      find.byWidgetPredicate(
+        (widget) => widget is ListadoTurnosView && widget.agenda != null,
+      ),
+      findsOneWidget,
+    );
+    expect(find.text('Consultas del día'), findsOneWidget);
+    expect(find.byType(NavbarMedico), findsOneWidget);
+    expect(find.text('Mis turnos'), findsWidgets);
+    expect(find.byType(Scaffold), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
 }

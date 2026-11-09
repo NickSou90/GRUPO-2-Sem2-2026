@@ -16,6 +16,8 @@ import 'package:medisync/data/repositories/reserva_repo.dart';
 import 'package:medisync/data/services/api_error.dart';
 import 'package:medisync/domain/models/catalogo_reserva.dart';
 import 'package:medisync/domain/models/consulta_clinica.dart';
+import 'package:medisync/domain/models/catalogos.dart';
+import 'package:medisync/domain/models/filtro_historia_clinica.dart';
 import 'package:medisync/domain/models/disponibilidad.dart';
 import 'package:medisync/domain/models/filtro_historial.dart';
 import 'package:medisync/domain/models/reserva.dart';
@@ -80,15 +82,14 @@ Reserva pasada(
   DateTime fecha,
   EstadoReserva estado, {
   int turnoId = 1,
-}) =>
-    Reserva(
-      id: id,
-      turnoId: turnoId,
-      fecha: fecha,
-      numeroEnTurno: 1,
-      estado: estado,
-      especialidadId: turnoId == 99 ? 3 : 1,
-    );
+}) => Reserva(
+  id: id,
+  turnoId: turnoId,
+  fecha: fecha,
+  numeroEnTurno: 1,
+  estado: estado,
+  especialidadId: turnoId == 99 ? 3 : 1,
+);
 
 /// Historial de seed variado: la semilla F4 (helper M1) solo deja las
 /// pasadas — las fechas pasadas arriba ya son vencidas para siempre.
@@ -191,8 +192,7 @@ class _RepoFalso implements ReservaRepo {
     required int turnoId,
     required DateTime fecha,
     required String hora,
-  }) =>
-      throw UnimplementedError('la sección no confirma reservas');
+  }) => throw UnimplementedError('la sección no confirma reservas');
 
   @override
   Future<DatosPacienteReserva?> datosDelPaciente() =>
@@ -207,20 +207,28 @@ class _RepoFalso implements ReservaRepo {
 /// consulta, sin alerta pendiente: corta el ruido del dominio de arriba).
 class _ConsultasFalso implements ConsultasRepo {
   @override
-  Future<List<ConsultaClinica>> obtenerConsultasPaciente(String pacienteId) =>
-      Future.value([
-        ConsultaClinica(
-          id: 'cons-01',
-          pacienteId: 'pac-01',
-          medico: 'Dr. Orlando Fernández',
-          especialidad: 'Terapia',
-          fecha: DateTime(2026, 10, 25, 10, 30),
-          motivo: 'Motivo.',
-          diagnostico: 'Diagnóstico.',
-          tratamiento: 'Tratamiento.',
-          instrucciones: 'Instrucciones.',
-        ),
-      ]);
+  Future<List<ConsultaClinica>> obtenerConsultasPaciente(
+    String pacienteId, {
+    int? especialidadId,
+    DateTime? desde,
+    DateTime? hasta,
+    OrdenConsultasHistoria orden = OrdenConsultasHistoria.descendente,
+  }) => Future.value([
+    ConsultaClinica(
+      id: 'cons-01',
+      pacienteId: 'pac-01',
+      medico: 'Dr. Orlando Fernández',
+      especialidad: 'Terapia',
+      fecha: DateTime(2026, 10, 25, 10, 30),
+      motivo: 'Motivo.',
+      diagnostico: 'Diagnóstico.',
+      tratamiento: 'Tratamiento.',
+      instrucciones: 'Instrucciones.',
+    ),
+  ]);
+
+  @override
+  Future<List<Especialidad>> listarEspecialidades() async => const [];
 
   @override
   Future<String?> marcarNotificacionLeida(String pacienteId) async => null;
@@ -231,20 +239,19 @@ class _ConsultasFalso implements ConsultasRepo {
 }
 
 /// Monto la SECCIÓN sola (hija directa de un scroll como en la pantalla).
-Future<void> _montar(WidgetTester tester, _RepoFalso repo) =>
-    tester.pumpWidget(
-      MaterialApp(
-        theme: AppTheme.claro,
-        home: Scaffold(
-          body: SingleChildScrollView(
-            child: HistorialReservasSeccion(
-              repositorioReservas: repo,
-              pacienteId: 'pac-01',
-            ),
-          ),
+Future<void> _montar(WidgetTester tester, _RepoFalso repo) => tester.pumpWidget(
+  MaterialApp(
+    theme: AppTheme.claro,
+    home: Scaffold(
+      body: SingleChildScrollView(
+        child: HistorialReservasSeccion(
+          repositorioReservas: repo,
+          pacienteId: 'pac-01',
         ),
       ),
-    );
+    ),
+  ),
+);
 
 void main() {
   testWidgets(
@@ -310,7 +317,9 @@ void main() {
     (tester) async {
       final repo = _RepoFalso(
         historial: historialSeed,
-        filtrado: [pasada(300, pasadaLejana, EstadoReserva.EMITIDO, turnoId: 99)],
+        filtrado: [
+          pasada(300, pasadaLejana, EstadoReserva.EMITIDO, turnoId: 99),
+        ],
       );
       await _montar(tester, repo);
       await tester.pumpAndSettle();
@@ -330,8 +339,10 @@ void main() {
       expect(filtros.orden, isNull);
       // La lista se ACTUALIZA con el resultado del repo (turno 99 → nombres
       // del contexto del loader) y la semilla desaparece.
-      expect(find.text('Consultorio 5 · Orden MS-300 · Número 1'),
-          findsOneWidget);
+      expect(
+        find.text('Consultorio 5 · Orden MS-300 · Número 1'),
+        findsOneWidget,
+      );
       expect(find.text('CONFIRMADA'), findsNothing);
       expect(tester.takeException(), isNull);
     },
@@ -342,7 +353,9 @@ void main() {
     (tester) async {
       final repo = _RepoFalso(
         historial: historialSeed,
-        filtrado: [pasada(300, pasadaLejana, EstadoReserva.EMITIDO, turnoId: 99)],
+        filtrado: [
+          pasada(300, pasadaLejana, EstadoReserva.EMITIDO, turnoId: 99),
+        ],
       );
       await _montar(tester, repo);
       await tester.pumpAndSettle();
@@ -381,9 +394,7 @@ void main() {
         find.text(HistorialReservasSeccion.textoVacioConFiltros),
         findsOneWidget,
       );
-      await tester.tap(
-        find.byKey(HistorialReservasSeccion.claveLimpiarVacio),
-      );
+      await tester.tap(find.byKey(HistorialReservasSeccion.claveLimpiarVacio));
       await tester.pumpAndSettle();
 
       expect(repo.llamadasHistorial, 2); // SIN consulta extra
@@ -428,25 +439,19 @@ void main() {
     'montadas acá — el test completo está abajo)',
     (tester) async {
       const mensaje = 'Tu sesión expiró. Ingresá de nuevo.';
-      final repo = _RepoFalso(
-        historial: historialSeed,
-      )..rechazoHistorial = ErrorSesion(mensaje, 401);
+      final repo = _RepoFalso(historial: historialSeed)
+        ..rechazoHistorial = ErrorSesion(mensaje, 401);
       await _montar(tester, repo);
       await tester.pumpAndSettle();
 
       // Banner del LOADER con mensajeDeBackend tal cual (RNF-09).
-      expect(
-        find.byKey(HistorialReservasSeccion.claveBanner),
-        findsOneWidget,
-      );
+      expect(find.byKey(HistorialReservasSeccion.claveBanner), findsOneWidget);
       expect(find.text(mensaje), findsOneWidget);
       expect(find.text('Historial de reservas'), findsNothing);
 
       // Reintentar (fallo desconectado): rehidrata y muestra la sección.
       repo.rechazoHistorial = null;
-      await tester.tap(
-        find.byKey(HistorialReservasSeccion.claveReintentar),
-      );
+      await tester.tap(find.byKey(HistorialReservasSeccion.claveReintentar));
       await tester.pumpAndSettle();
 
       expect(find.text(mensaje), findsNothing);
@@ -459,45 +464,39 @@ void main() {
     },
   );
 
-  testWidgets(
-    'PANTALLA COMPLETA: consultas de arriba INTACTAS + sección RF-10 coexistente '
-    'abajo (dominios NO fusionados, F8)',
-    (tester) async {
-      final reservasFalso = _RepoFalso(historial: historialSeed);
-      await tester.pumpWidget(
-        MaterialApp(
-          theme: AppTheme.claro,
-          home: Scaffold(
-            body: SafeArea(
-              child: SingleChildScrollView(
-                child: HistoriaClinicaMovilView(
-                  repositorio: _ConsultasFalso(),
-                  repositorioReservas: reservasFalso,
-                  pacienteId: 'pac-01',
-                ),
+  testWidgets('PANTALLA COMPLETA: consultas de arriba INTACTAS + sección RF-10 coexistente '
+      'abajo (dominios NO fusionados, F8)', (tester) async {
+    final reservasFalso = _RepoFalso(historial: historialSeed);
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.claro,
+        home: Scaffold(
+          body: SafeArea(
+            child: SingleChildScrollView(
+              child: HistoriaClinicaMovilView(
+                repositorio: _ConsultasFalso(),
+                repositorioReservas: reservasFalso,
+                pacienteId: 'pac-01',
               ),
             ),
           ),
         ),
-      );
-      await tester.pumpAndSettle();
+      ),
+    );
+    await tester.pumpAndSettle();
 
-      // Arriba: el dominio consultas intacto (encabezado + contador + fila).
-      expect(find.text('Consultas realizadas'), findsOneWidget);
-      expect(find.text('1 consulta'), findsOneWidget);
-      expect(find.text('Realizada'), findsOneWidget); // badge de la consulta
-      expect(
-        find.text('De la más reciente a la más antigua'),
-        findsOneWidget,
-      );
-      // Abajo: la sección de reservas con SU dominio (título, hint, badges).
-      expect(find.text('Historial de reservas'), findsOneWidget);
-      expect(find.text('3 reservas'), findsOneWidget);
-      expect(find.text('CANCELADA'), findsOneWidget);
-      expect(find.byType(TarjetaConsulta), findsNWidgets(3));
-      expect(tester.takeException(), isNull);
-    },
-  );
+    // Arriba: el dominio consultas intacto (encabezado + contador + fila).
+    expect(find.text('Consultas realizadas'), findsOneWidget);
+    expect(find.text('1 consulta'), findsOneWidget);
+    expect(find.text('Realizada'), findsOneWidget); // badge de la consulta
+    expect(find.text('De la más reciente a la más antigua'), findsOneWidget);
+    // Abajo: la sección de reservas con SU dominio (título, hint, badges).
+    expect(find.text('Historial de reservas'), findsOneWidget);
+    expect(find.text('3 reservas'), findsOneWidget);
+    expect(find.text('CANCELADA'), findsOneWidget);
+    expect(find.byType(TarjetaConsulta), findsNWidgets(3));
+    expect(tester.takeException(), isNull);
+  });
 
   testWidgets(
     'Sin overflow a 320px con la sección llena (estilo de la suite de la hoja)',
@@ -544,60 +543,54 @@ void main() {
     },
   );
 
-  testWidgets(
-    'Doble-tap rápido de Reintentar en el banner del LOADER: solo UNA '
-    'hidratación (guard del VM + disabled UX)',
-    (tester) async {
-      const mensaje = 'Tu sesión expiró. Ingresá de nuevo.';
-      final repo = _RepoFalso(historial: historialSeed)
-        ..rechazoHistorial = const ErrorSesion(mensaje, 401);
-      await _montar(tester, repo);
-      await tester.pumpAndSettle();
+  testWidgets('Doble-tap rápido de Reintentar en el banner del LOADER: solo UNA '
+      'hidratación (guard del VM + disabled UX)', (tester) async {
+    const mensaje = 'Tu sesión expiró. Ingresá de nuevo.';
+    final repo = _RepoFalso(historial: historialSeed)
+      ..rechazoHistorial = const ErrorSesion(mensaje, 401);
+    await _montar(tester, repo);
+    await tester.pumpAndSettle();
 
-      // El banner del loader está visible con SU botón.
-      expect(find.byKey(HistorialReservasSeccion.claveBanner), findsOneWidget);
-      expect(
-        find.byKey(HistorialReservasSeccion.claveReintentar),
-        findsOneWidget,
-      );
+    // El banner del loader está visible con SU botón.
+    expect(find.byKey(HistorialReservasSeccion.claveBanner), findsOneWidget);
+    expect(
+      find.byKey(HistorialReservasSeccion.claveReintentar),
+      findsOneWidget,
+    );
 
-      // El reintento pasará a estar EN VUELO: sin rechazo + historial pendiente.
-      final enVuelo = Completer<List<Reserva>>();
-      repo
-        ..rechazoHistorial = null
-        ..pendienteHistorial = enVuelo;
+    // El reintento pasará a estar EN VUELO: sin rechazo + historial pendiente.
+    final enVuelo = Completer<List<Reserva>>();
+    repo
+      ..rechazoHistorial = null
+      ..pendienteHistorial = enVuelo;
 
-      // Doble-tap SIN pump intermedio: el árbol aún muestra el botón, así
-      // que AMBOS taps disparan al mismo VM — el guard ignora el segundo.
-      await tester.tap(find.byKey(HistorialReservasSeccion.claveReintentar));
-      await tester.tap(find.byKey(HistorialReservasSeccion.claveReintentar));
+    // Doble-tap SIN pump intermedio: el árbol aún muestra el botón, así
+    // que AMBOS taps disparan al mismo VM — el guard ignora el segundo.
+    await tester.tap(find.byKey(HistorialReservasSeccion.claveReintentar));
+    await tester.tap(find.byKey(HistorialReservasSeccion.claveReintentar));
 
-      // Frame: banner limpio al arrancar ⇒ placeholder de la hidratación.
-      await tester.pump();
-      expect(
-        find.byKey(HistorialReservasSeccion.claveCargando),
-        findsOneWidget,
-      );
-      await tester.pump();
+    // Frame: banner limpio al arrancar ⇒ placeholder de la hidratación.
+    await tester.pump();
+    expect(find.byKey(HistorialReservasSeccion.claveCargando), findsOneWidget);
+    await tester.pump();
 
-      // Contador ANTES de resolver: carga fallada + UN reintento (el
-      // doble-tap NO suma).
-      expect(repo.llamadasHistorial, 2);
+    // Contador ANTES de resolver: carga fallada + UN reintento (el
+    // doble-tap NO suma).
+    expect(repo.llamadasHistorial, 2);
 
-      // La única en vuelo resuelve → la sección queda lista (converge).
-      enVuelo.complete(historialSeed);
-      await tester.pump();
-      await tester.pumpAndSettle();
+    // La única en vuelo resuelve → la sección queda lista (converge).
+    enVuelo.complete(historialSeed);
+    await tester.pump();
+    await tester.pumpAndSettle();
 
-      expect(find.text('Historial de reservas'), findsOneWidget);
-      expect(find.text('3 reservas'), findsOneWidget);
-      expect(find.text(mensaje), findsNothing);
-      expect(repo.llamadasHistorial, 2, reason: 'UNA sola hidratación extra');
-      expect(repo.llamadasCatalogo, 1);
-      expect(repo.llamadasTurnos, 1);
-      expect(tester.takeException(), isNull);
-    },
-  );
+    expect(find.text('Historial de reservas'), findsOneWidget);
+    expect(find.text('3 reservas'), findsOneWidget);
+    expect(find.text(mensaje), findsNothing);
+    expect(repo.llamadasHistorial, 2, reason: 'UNA sola hidratación extra');
+    expect(repo.llamadasCatalogo, 1);
+    expect(repo.llamadasTurnos, 1);
+    expect(tester.takeException(), isNull);
+  });
 
   testWidgets(
     'Chequeo 3a · consulta FILTRADA del VM de pasadas FALLA: banner del VM '
@@ -645,14 +638,11 @@ void main() {
       );
       expect(find.text('3 reservas'), findsOneWidget);
       // El orden EN EL ÁRBOL es el ENTREGADO ASC (ver helper de orden).
-      expect(
-        lineasLugar(tester),
-        [
-          'Consultorio 3 · Orden MS-8 · Número 1',
-          'Consultorio 3 · Orden MS-6 · Número 1',
-          'Consultorio 3 · Orden MS-10 · Número 1',
-        ],
-      );
+      expect(lineasLugar(tester), [
+        'Consultorio 3 · Orden MS-8 · Número 1',
+        'Consultorio 3 · Orden MS-6 · Número 1',
+        'Consultorio 3 · Orden MS-10 · Número 1',
+      ]);
       expect(tester.takeException(), isNull);
     },
   );
@@ -676,10 +666,7 @@ void main() {
       // Desmontar con la hidratación en vuelo (el VM completo pasa a disposed).
       await tester.pumpWidget(MaterialApp(home: Scaffold()));
       await tester.pumpAndSettle();
-      expect(
-        find.byKey(HistorialReservasSeccion.claveCargando),
-        findsNothing,
-      );
+      expect(find.byKey(HistorialReservasSeccion.claveCargando), findsNothing);
 
       // El futuro RESUELVE con la vista ya desmontada: la guard de la casa
       // (disposed listener + mounted) lo absorbe — el pump post-dispose
