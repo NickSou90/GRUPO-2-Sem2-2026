@@ -75,6 +75,10 @@ public class Usuario {
     @Column(name = "auth_id", unique = true)
     private UUID authId;
 
+    /** Ruta del objeto en el bucket privado "perfiles" (nunca una URL); nula si no tiene foto. */
+    @Column(name = "ruta_foto_perfil")
+    private String rutaFotoPerfil;
+
     @Enumerated(EnumType.STRING)
     @Column(name = "tipo", nullable = false, columnDefinition = "character varying")
     private Perfil tipo;

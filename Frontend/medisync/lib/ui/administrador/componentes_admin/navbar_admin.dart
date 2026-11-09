@@ -33,9 +33,7 @@ class NavbarAdmin extends StatelessWidget implements PreferredSizeWidget {
     return TextButton.styleFrom(
       minimumSize: const Size(48, 44),
       foregroundColor: AppTheme.primario,
-      backgroundColor: seleccionada
-          ? AppTheme.primarioSuave
-          : null,
+      backgroundColor: seleccionada ? AppTheme.primarioSuave : null,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(AppTheme.radio),
       ),
@@ -116,6 +114,26 @@ class NavbarAdmin extends StatelessWidget implements PreferredSizeWidget {
     ];
   }
 
+  /// Textos de la barra extendida, en el mismo orden que [_opciones].
+  static const _textosExtendidos = [
+    'Inicio',
+    'Altas',
+    'Especialidades',
+    'Usuarios',
+    'Consultorios',
+    'Estadísticas',
+    'Novedades',
+  ];
+
+  double _anchoExtendido(BuildContext context) {
+    var ancho = BarraNavegacion.holgura;
+    for (final texto in _textosExtendidos) {
+      // MenuItemButton usa un ancho mínimo de 48 (ver [_estilo]).
+      ancho += BarraNavegacion.anchoBoton(context, texto, minimo: 48);
+    }
+    return ancho;
+  }
+
   @override
   Size get preferredSize => const Size.fromHeight(kToolbarHeight);
 
@@ -123,36 +141,39 @@ class NavbarAdmin extends StatelessWidget implements PreferredSizeWidget {
   Widget build(BuildContext context) {
     return LayoutBuilder(
       builder: (context, constraints) {
-        final extendida =
-            constraints.maxWidth >= 1440 &&
-            MediaQuery.textScalerOf(context).scale(14) <= 20;
         final tema = Theme.of(context);
+        final angosta = constraints.maxWidth < AppTheme.anchoMovil;
+        final radioAvatar = angosta ? 16.0 : 18.0;
+        final anchoMaximoNombre = angosta ? 82.0 : 180.0;
+        final anchoNombre = BarraNavegacion.anchoBoton(context, nombreUsuario);
 
         return BarraNavegacion(
-          opcionesExtendidas: extendida
-              ? MenuBar(
-                  style: const MenuStyle(
-                    elevation: WidgetStatePropertyAll(0),
-                    backgroundColor: WidgetStatePropertyAll(
-                      Colors.transparent,
-                    ),
-                    padding: WidgetStatePropertyAll(EdgeInsets.zero),
-                  ),
-                  children: _opciones(context, extendida: true),
-                )
-              : null,
-          opcionesCompactas: extendida
-              ? null
-              : MenuAnchor(
-                  menuChildren: _opciones(context),
-                  builder: (context, controller, child) => IconButton(
-                    tooltip: 'Abrir navegación',
-                    onPressed: () => controller.isOpen
-                        ? controller.close()
-                        : controller.open(),
-                    icon: const Icon(Icons.menu),
-                  ),
-                ),
+          anchoOpcionesExtendidas: _anchoExtendido(context),
+          // Separador + avatar + nombre + cerrar sesión (ver `acciones`).
+          anchoAcciones:
+              AppTheme.espacioSm * 3 +
+              radioAvatar * 2 +
+              (anchoNombre < anchoMaximoNombre
+                  ? anchoNombre
+                  : anchoMaximoNombre) +
+              kMinInteractiveDimension,
+          opcionesExtendidas: MenuBar(
+            style: const MenuStyle(
+              elevation: WidgetStatePropertyAll(0),
+              backgroundColor: WidgetStatePropertyAll(Colors.transparent),
+              padding: WidgetStatePropertyAll(EdgeInsets.zero),
+            ),
+            children: _opciones(context, extendida: true),
+          ),
+          opcionesCompactas: MenuAnchor(
+            menuChildren: _opciones(context),
+            builder: (context, controller, child) => IconButton(
+              tooltip: 'Abrir navegación',
+              onPressed: () =>
+                  controller.isOpen ? controller.close() : controller.open(),
+              icon: const Icon(Icons.menu),
+            ),
+          ),
           acciones: [
             Container(
               padding: const EdgeInsets.only(left: AppTheme.espacioSm),
@@ -164,7 +185,7 @@ class NavbarAdmin extends StatelessWidget implements PreferredSizeWidget {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   CircleAvatar(
-                    radius: constraints.maxWidth < 600 ? 16 : 18,
+                    radius: radioAvatar,
                     backgroundColor: AppTheme.primarioSuave,
                     child: const Icon(
                       Icons.person_outline,
@@ -176,9 +197,7 @@ class NavbarAdmin extends StatelessWidget implements PreferredSizeWidget {
                   Tooltip(
                     message: 'Ver mi perfil',
                     child: ConstrainedBox(
-                      constraints: BoxConstraints(
-                        maxWidth: constraints.maxWidth < 600 ? 82 : 180,
-                      ),
+                      constraints: BoxConstraints(maxWidth: anchoMaximoNombre),
                       child: TextButton(
                         onPressed: onVerPerfil,
                         style: TextButton.styleFrom(

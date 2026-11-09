@@ -58,7 +58,7 @@ void main() {
   testWidgets('el navbar del inicio de funcionario navega a la ruta del CU', (
     tester,
   ) async {
-    await tester.binding.setSurfaceSize(const Size(1280, 800));
+    await tester.binding.setSurfaceSize(const Size(1920, 800));
     addTearDown(() => tester.binding.setSurfaceSize(null));
     final repositorio = FakeTurnoRepo();
     final router = crearAppRouter(repositorioTurnos: repositorio);
@@ -123,7 +123,7 @@ void main() {
   testWidgets('la opción «Suspender turno» queda marcada activa en el navbar', (
     tester,
   ) async {
-    await tester.binding.setSurfaceSize(const Size(1280, 800));
+    await tester.binding.setSurfaceSize(const Size(1920, 800));
     addTearDown(() => tester.binding.setSurfaceSize(null));
 
     // Harness de las pantallas del rol del proyecto: `Scaffold` con el

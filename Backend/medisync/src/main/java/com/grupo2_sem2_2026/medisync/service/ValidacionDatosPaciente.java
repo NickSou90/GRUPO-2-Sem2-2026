@@ -14,7 +14,6 @@ import java.util.regex.Pattern;
 final class ValidacionDatosPaciente {
 
     private static final Pattern CI_PATTERN = Pattern.compile("\\d{7,8}");
-    private static final Pattern EMAIL_PATTERN = Pattern.compile("^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$");
     private static final int LARGO_MAXIMO_NOMBRE = 100;
     private static final int LARGO_MAXIMO_EMAIL = 254;
 
@@ -37,7 +36,7 @@ final class ValidacionDatosPaciente {
             return Optional.of("El nombre y el apellido no pueden superar los "
                     + LARGO_MAXIMO_NOMBRE + " caracteres.");
         }
-        if (email == null || email.length() > LARGO_MAXIMO_EMAIL || !EMAIL_PATTERN.matcher(email).matches()) {
+        if (email == null || email.length() > LARGO_MAXIMO_EMAIL || !ValidacionCorreo.esValido(email)) {
             return Optional.of("El correo electrónico no es válido.");
         }
         return Optional.empty();

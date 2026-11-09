@@ -90,6 +90,42 @@ Las futuras subsecciones pueden registrarse como rutas hijas del rol.
 Cuando exista autenticación, agregar las redirecciones por sesión/rol en el
 router y retirar el bloque temporal de `InicioView`.
 
+### Recorrido de atención médica
+
+El acceso a la consulta y al pase comienza en **Mis turnos**:
+
+1. `/medico/turnos`: agenda semanal, de domingo a sábado. A la izquierda se
+   muestran únicamente los días con turnos habilitados del médico. Al elegir
+   un día, todas sus consultas se muestran juntas a la derecha, ordenadas por
+   horario y sin separar las franjas. Elegir un día no cambia de página.
+2. `/medico/turnos/:turnoId/consultas`: ruta compatible con el acceso anterior;
+   muestra la agenda de dos paneles.
+3. `/medico/turnos/:turnoId/consultas/:reservaId`: formulario de la consulta seleccionada.
+4. `/medico/turnos/:turnoId/consultas/:reservaId/pase`: pase opcional, disponible
+   después de registrar esa consulta en el backend.
+
+La URL anterior `/medico/registrar-consulta` redirige a Mis turnos.
+`/medico/otorgar-pase` permite otorgar un pase independiente desde la barra.
+Las rutas de consulta verifican que la reserva corresponda al
+turno y que este pertenezca al médico de la sesión. Estas comprobaciones de
+navegación no sustituyen la autorización del servidor.
+
+`crearAppRouter` recibe opcionalmente una `AgendaMedica` con `medicoId`,
+`turnos`, `reservas` y `especialidades`. Los datos deben provenir de la sesión
+y de los repositorios; por defecto las listas están vacías. Cada reserva
+necesita su `id` real para poder abrirse. La interfaz identifica la consulta
+agendada por esa reserva y conserva el paciente sin pedir una nueva cédula.
+
+Los formularios conservan borradores independientes por reserva durante la
+vida del router, incluso al navegar al pase y regresar. Las consultas se
+registran mediante `POST /api/consultas` y los pases mediante `POST /api/pases`,
+con el token de la sesión activa. El pase requiere especialidad, cédula y
+vencimiento. Los indicadores de éxito se muestran después de la respuesta del
+servidor. Recargar la aplicación elimina los borradores locales.
+
+La agenda médica utiliza los repositorios HTTP; no incluye datos ficticios
+ni un modo de demostración. Las pruebas inyectan sus propios datos.
+
 ### Barras de navegación
 
 El inicio compartido muestra una lista de novedades de ejemplo y usa
@@ -142,7 +178,8 @@ Las pantallas autenticadas, incluido el inicio propio de cada rol, deben usar
 su variante:
 
 - `NavbarAdmin`: Inicio, Usuarios, Pacientes, Especialidades y Consultorios.
-- `NavbarMedico`: Inicio, Registrar consulta y Otorgar pase.
+- `NavbarMedico`: Inicio, Mis turnos y Novedades. Registrar consulta y otorgar
+  pase se abren desde una consulta seleccionada dentro de Mis turnos.
 - `NavbarFuncionario`: Inicio, Alta de turno, Suspender turno y Emitir orden.
 - `NavbarPaciente`: Inicio, Reservar orden e Historia clínica.
 

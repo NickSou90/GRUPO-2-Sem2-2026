@@ -4,7 +4,9 @@ import '../../../../data/repositories/consultas_repo.dart';
 import '../../../../data/repositories/crear_consultas_repo.dart';
 import '../../../../data/repositories/datos_demo_paciente.dart';
 import '../../../../data/services/api_error.dart';
+import '../../../../domain/models/catalogos.dart';
 import '../../../../domain/models/consulta_clinica.dart';
+import '../../../../domain/models/filtro_historia_clinica.dart';
 
 /// Estado del ViewModel de la Historia Clínica móvil (RF-12/RF-13, plan
 /// móvil 3 §5): máquina de estados `cargando / listo / error(banner)` PLUS
@@ -41,6 +43,11 @@ class HistoriaClinicaMovilViewModel extends ChangeNotifier {
 
   bool _cargando = true;
   List<ConsultaClinica> _consultas = const [];
+  List<Especialidad> _especialidades = const [];
+  int? _especialidadIdFiltro;
+  DateTime? _desdeFiltro;
+  DateTime? _hastaFiltro;
+  OrdenConsultasHistoria _orden = OrdenConsultasHistoria.descendente;
   String? _mensajeAlerta;
   String? _error;
   bool _disposed = false;
@@ -58,6 +65,11 @@ class HistoriaClinicaMovilViewModel extends ChangeNotifier {
   /// versiones ENRIQUECIDAS (del detalle RF-13) NO van acá: la vista las
   /// toma con [consulta] — el renglón base queda como llegó del repo.
   List<ConsultaClinica> get consultas => List.unmodifiable(_consultas);
+  List<Especialidad> get especialidades => List.unmodifiable(_especialidades);
+  int? get especialidadIdFiltro => _especialidadIdFiltro;
+  DateTime? get desdeFiltro => _desdeFiltro;
+  DateTime? get hastaFiltro => _hastaFiltro;
+  OrdenConsultasHistoria get orden => _orden;
 
   /// La consulta ENRIQUECIDA del id (detalle RF-13 ya cargado) o null
   /// (aún no expandida / aún cargando): la vista resuelve
@@ -93,7 +105,19 @@ class HistoriaClinicaMovilViewModel extends ChangeNotifier {
     _error = null;
     _notificar();
     try {
-      _consultas = await _repositorio.obtenerConsultasPaciente(_pacienteId);
+      _especialidades = await _repositorio.listarEspecialidades();
+    } on ApiError catch (error) {
+      _error = error.mensajeDeBackend;
+    } on FormatException catch (error) {
+      _error = error.message;
+    } catch (_) {
+      _error =
+          'No pudimos cargar las especialidades. Revisá tu conexión e '
+          'intentá de nuevo.';
+    }
+
+    try {
+      _consultas = await _consultasFiltradas();
       // Marcado una sola vez: null cuando ya no queda nada sin leer. El
       // mensaje YA capturado se conserva al reintentar (solo se asigna si
       // el campo está vacío): una re-carga no borra la alerta mostrada.
@@ -110,6 +134,44 @@ class HistoriaClinicaMovilViewModel extends ChangeNotifier {
     _cargando = false;
     _notificar();
   }
+
+  Future<void> actualizarFiltros({
+    required int? especialidadId,
+    required DateTime? desde,
+    required DateTime? hasta,
+    required OrdenConsultasHistoria orden,
+  }) async {
+    _especialidadIdFiltro = especialidadId;
+    _desdeFiltro = desde;
+    _hastaFiltro = hasta;
+    _orden = orden;
+    _cargando = true;
+    _error = null;
+    _notificar();
+    try {
+      _consultas = await _consultasFiltradas();
+    } on ApiError catch (error) {
+      _error = error.mensajeDeBackend;
+    } on FormatException catch (error) {
+      _error = error.message;
+    } catch (_) {
+      _error =
+          'No pudimos buscar tus consultas. Revisá tu conexión e '
+          'intentá de nuevo.';
+    } finally {
+      _cargando = false;
+      _notificar();
+    }
+  }
+
+  Future<List<ConsultaClinica>> _consultasFiltradas() =>
+      _repositorio.obtenerConsultasPaciente(
+        _pacienteId,
+        especialidadId: _especialidadIdFiltro,
+        desde: _desdeFiltro,
+        hasta: _hastaFiltro,
+        orden: _orden,
+      );
 
   /// Reintento del banner de error (mismo flujo de carga).
   Future<void> reintentar() => cargar();
