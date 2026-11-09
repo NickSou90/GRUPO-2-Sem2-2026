@@ -131,6 +131,8 @@ public class WebSecurityConfig {
                 .requestMatchers(HttpMethod.GET, API_PREFIX + "/anuncios").permitAll()
                 // RF-19: solo el funcionario publica (la tabla anuncio exige un funcionario como autor)
                 .requestMatchers(HttpMethod.POST, API_PREFIX + "/anuncios").hasRole("FUNCIONARIO")
+                .requestMatchers(HttpMethod.PUT, API_PREFIX + "/anuncios/*").hasRole("FUNCIONARIO")
+                .requestMatchers(HttpMethod.DELETE, API_PREFIX + "/anuncios/*").hasRole("FUNCIONARIO")
                 // estadísticas, altas masivas por CSV, notificaciones y backups
                 .requestMatchers(HttpMethod.GET, API_PREFIX + "/estadisticas/**").hasRole("ADMINISTRADOR")
                 // listado de auditoría (V5): quién cambió qué; solo el administrador

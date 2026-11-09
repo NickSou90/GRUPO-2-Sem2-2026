@@ -7,6 +7,7 @@ import com.grupo2_sem2_2026.medisync.exception.TokenInvalidoException;
 import com.grupo2_sem2_2026.medisync.exception.UsuarioDuplicadoException;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.core.io.ByteArrayResource;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
@@ -232,7 +233,7 @@ class SupabasePasswordYStorageSinRedTest {
     // --- Storage (RF-19) ------------------------------------------------------
 
     @Test
-    void subirImagenAnuncioMandaLosBytesAlBucketConLaSecretKey() {
+    void subirArchivoAnuncioMandaLosBytesAlBucketConLaSecretKey() {
         byte[] contenido = {1, 2, 3};
         supabase.expect(requestTo(BASE_URL + "/storage/v1/object/anuncios/carpeta/0.png"))
                 .andExpect(method(HttpMethod.POST))
@@ -242,7 +243,7 @@ class SupabasePasswordYStorageSinRedTest {
                 .andExpect(content().bytes(contenido))
                 .andRespond(withSuccess("{\"Key\":\"anuncios/carpeta/0.png\"}", MediaType.APPLICATION_JSON));
 
-        storage.subirImagenAnuncio("carpeta/0.png", contenido, MediaType.IMAGE_PNG);
+        storage.subirArchivoAnuncio("carpeta/0.png", new ByteArrayResource(contenido), MediaType.IMAGE_PNG);
 
         supabase.verify();
         assertThat(storage.urlPublica("carpeta/0.png"))
@@ -250,15 +251,15 @@ class SupabasePasswordYStorageSinRedTest {
     }
 
     @Test
-    void subirImagenAnuncioRechazadaOSinConfiguracionLanzaFalla() {
+    void subirArchivoAnuncioRechazadaOSinConfiguracionLanzaFalla() {
         supabase.expect(requestTo(BASE_URL + "/storage/v1/object/anuncios/carpeta/0.png"))
                 .andRespond(withStatus(HttpStatus.BAD_REQUEST));
         assertThrows(FallaServicioStorageException.class,
-                () -> storage.subirImagenAnuncio("carpeta/0.png", new byte[]{1}, MediaType.IMAGE_PNG));
+                () -> storage.subirArchivoAnuncio("carpeta/0.png", new ByteArrayResource(new byte[]{1}), MediaType.IMAGE_PNG));
 
         SupabaseStorageIntegration sinSecretKey = new SupabaseStorageIntegration(RestClient.builder(), BASE_URL, "");
         assertThrows(FallaServicioStorageException.class,
-                () -> sinSecretKey.subirImagenAnuncio("carpeta/0.png", new byte[]{1}, MediaType.IMAGE_PNG));
+                () -> sinSecretKey.subirArchivoAnuncio("carpeta/0.png", new ByteArrayResource(new byte[]{1}), MediaType.IMAGE_PNG));
     }
 
     @Test

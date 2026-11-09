@@ -1,9 +1,13 @@
 package com.grupo2_sem2_2026.medisync.service;
 
 import com.grupo2_sem2_2026.medisync.dto.AnuncioDTO;
+import com.grupo2_sem2_2026.medisync.dto.EditarAnuncioRequest;
+import com.grupo2_sem2_2026.medisync.dto.MedioAnuncioDTO;
+import com.grupo2_sem2_2026.medisync.dto.MedioAnuncioDTO.TipoMedio;
 import com.grupo2_sem2_2026.medisync.dto.PublicarAnuncioRequest;
 import com.grupo2_sem2_2026.medisync.dto.SesionDTO;
 import com.grupo2_sem2_2026.medisync.exception.AccesoNoAutorizadoException;
+import com.grupo2_sem2_2026.medisync.exception.AnuncioInexistenteException;
 import com.grupo2_sem2_2026.medisync.exception.DatosInvalidosException;
 import com.grupo2_sem2_2026.medisync.exception.FallaServicioStorageException;
 import com.grupo2_sem2_2026.medisync.integration.SupabaseStorageIntegration;
@@ -17,6 +21,7 @@ import com.grupo2_sem2_2026.medisync.repository.UsuarioRepository;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
+import org.mockito.InOrder;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -41,7 +46,9 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doNothing;
+import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
@@ -57,6 +64,8 @@ class CarteleraServiceTest {
     private static final byte[] JPG = {(byte) 0xFF, (byte) 0xD8, (byte) 0xFF, (byte) 0xE0, 1, 2};
     private static final byte[] PNG = {(byte) 0x89, 'P', 'N', 'G', 0x0D, 0x0A, 0x1A, 0x0A};
     private static final byte[] WEBP = {'R', 'I', 'F', 'F', 0, 0, 0, 0, 'W', 'E', 'B', 'P'};
+    private static final byte[] MP4 = {0, 0, 0, 0x18, 'f', 't', 'y', 'p', 'i', 's', 'o', 'm'};
+    private static final byte[] WEBM = {0x1A, 0x45, (byte) 0xDF, (byte) 0xA3, 1, 2};
 
     @Mock
     private AnuncioRepository anuncioRepository;
@@ -118,7 +127,7 @@ class CarteleraServiceTest {
         ArgumentCaptor<String> rutas = ArgumentCaptor.forClass(String.class);
         ArgumentCaptor<MediaType> tipos = ArgumentCaptor.forClass(MediaType.class);
         verify(supabaseStorageIntegration, times(3))
-                .subirImagenAnuncio(rutas.capture(), any(), tipos.capture());
+                .subirArchivoAnuncio(rutas.capture(), any(), tipos.capture());
         String carpeta = rutas.getAllValues().get(0).split("/")[0];
         assertEquals(List.of(carpeta + "/0.png", carpeta + "/1.jpg", carpeta + "/2.webp"), rutas.getAllValues());
         assertEquals(List.of(MediaType.IMAGE_PNG, MediaType.IMAGE_JPEG, MediaType.parseMediaType("image/webp")),
@@ -148,7 +157,7 @@ class CarteleraServiceTest {
 
         assertEquals("El viernes se atiende hasta las 12.", dto.texto());
         assertTrue(dto.urlsImagenes().isEmpty());
-        verify(supabaseStorageIntegration, never()).subirImagenAnuncio(anyString(), any(), any());
+        verify(supabaseStorageIntegration, never()).subirArchivoAnuncio(anyString(), any(), any());
     }
 
     @Test
@@ -190,7 +199,7 @@ class CarteleraServiceTest {
                 FUNCIONARIO, new PublicarAnuncioRequest("Título", null, List.of(imagen(JPG), imagen(PNG)))));
 
         ArgumentCaptor<String> ruta = ArgumentCaptor.forClass(String.class);
-        verify(supabaseStorageIntegration, times(2)).subirImagenAnuncio(ruta.capture(), any(), any());
+        verify(supabaseStorageIntegration, times(2)).subirArchivoAnuncio(ruta.capture(), any(), any());
         verify(supabaseStorageIntegration).borrarImagenesAnuncio(ruta.getAllValues());
     }
 
@@ -199,7 +208,7 @@ class CarteleraServiceTest {
         when(usuarioRepository.findById(3L)).thenReturn(Optional.<Usuario>of(autor()));
         // la primera subida anda y la segunda falla
         doNothing().doThrow(new FallaServicioStorageException("caída"))
-                .when(supabaseStorageIntegration).subirImagenAnuncio(anyString(), any(), any());
+                .when(supabaseStorageIntegration).subirArchivoAnuncio(anyString(), any(), any());
 
         assertThrows(FallaServicioStorageException.class, () -> carteleraService.publicarAnuncio(
                 FUNCIONARIO, new PublicarAnuncioRequest("Título", null, List.of(imagen(JPG), imagen(PNG)))));
@@ -209,6 +218,192 @@ class CarteleraServiceTest {
         assertEquals(1, borradas.getValue().size());
         assertTrue(borradas.getValue().get(0).endsWith("/0.jpg"));
         verify(guardadorDeAnuncios, never()).guardar(any());
+    }
+
+    // ------------------------------------------------------- RF-19: videos
+
+    @Test
+    void publicarAnuncio_aceptaVideosMp4YWebmYLosDevuelveComoVideo() {
+        when(usuarioRepository.findById(3L)).thenReturn(Optional.<Usuario>of(autor()));
+        when(supabaseStorageIntegration.urlPublica(anyString())).thenAnswer(ruta -> "https://cdn/" + ruta.getArgument(0));
+        when(guardadorDeAnuncios.guardar(any(Anuncio.class))).thenAnswer(invocacion -> guardado(invocacion.getArgument(0)));
+
+        AnuncioDTO dto = carteleraService.publicarAnuncio(FUNCIONARIO, new PublicarAnuncioRequest(
+                "Campaña", null, List.of(imagen(JPG), imagen(MP4), imagen(WEBM))));
+
+        ArgumentCaptor<MediaType> tipos = ArgumentCaptor.forClass(MediaType.class);
+        verify(supabaseStorageIntegration, times(3)).subirArchivoAnuncio(anyString(), any(), tipos.capture());
+        assertEquals(List.of(MediaType.IMAGE_JPEG, MediaType.parseMediaType("video/mp4"),
+                MediaType.parseMediaType("video/webm")), tipos.getAllValues());
+        assertEquals(List.of(TipoMedio.IMAGEN, TipoMedio.VIDEO, TipoMedio.VIDEO),
+                dto.medios().stream().map(MedioAnuncioDTO::tipo).toList());
+        assertTrue(dto.medios().get(1).ruta().endsWith("/1.mp4"));
+        assertEquals(dto.urlsImagenes(), dto.medios().stream().map(MedioAnuncioDTO::url).toList());
+    }
+
+    @Test
+    void publicarAnuncio_rechazaVideosPesadosQuickTimeEImagenesDeMasDe5Mb() {
+        when(usuarioRepository.findById(3L)).thenReturn(Optional.<Usuario>of(autor()));
+        byte[] mov = {0, 0, 0, 0x14, 'f', 't', 'y', 'p', 'q', 't', ' ', ' '};
+
+        for (MultipartFile archivo : List.of(
+                conTamano(MP4, 50L * 1024 * 1024 + 1),
+                conTamano(JPG, 5L * 1024 * 1024 + 1),
+                imagen(mov))) {
+            assertThrows(DatosInvalidosException.class, () -> carteleraService.publicarAnuncio(
+                    FUNCIONARIO, new PublicarAnuncioRequest("Título", null, List.of(archivo))));
+        }
+        verifyNoInteractions(guardadorDeAnuncios, supabaseStorageIntegration);
+    }
+
+    @Test
+    void publicarAnuncio_unVideoDe50MbJustoSePuedeSubir() {
+        when(usuarioRepository.findById(3L)).thenReturn(Optional.<Usuario>of(autor()));
+        when(guardadorDeAnuncios.guardar(any(Anuncio.class))).thenAnswer(invocacion -> guardado(invocacion.getArgument(0)));
+
+        carteleraService.publicarAnuncio(FUNCIONARIO, new PublicarAnuncioRequest(
+                "Título", null, List.of(conTamano(MP4, 50L * 1024 * 1024))));
+
+        verify(supabaseStorageIntegration).subirArchivoAnuncio(anyString(), any(), any());
+    }
+
+    @Test
+    void listarAnuncios_ordenaLosArchivosPorIndiceNumerico() {
+        when(supabaseStorageIntegration.urlPublica(anyString())).thenAnswer(ruta -> "https://cdn/" + ruta.getArgument(0));
+        PageRequest pagina = PageRequest.of(0, 20);
+        when(anuncioRepository.findAllByOrderByFechaPublicacionDescIdDesc(pagina)).thenReturn(new PageImpl<>(
+                List.of(anuncio(7L, Set.of("c/10.mp4", "c/9.png", "c/2.jpg"))), pagina, 1));
+
+        AnuncioDTO dto = carteleraService.listarAnuncios(pagina).getContent().get(0);
+
+        assertEquals(List.of("c/2.jpg", "c/9.png", "c/10.mp4"),
+                dto.medios().stream().map(MedioAnuncioDTO::ruta).toList());
+    }
+
+    // ------------------------------------------------------ RF-19: edición
+
+    @Test
+    void editarAnuncio_quitaYAgregaArchivosYBorraLosQuitadosRecienDespuesDeGuardar() {
+        when(usuarioRepository.findById(3L)).thenReturn(Optional.<Usuario>of(autor()));
+        when(anuncioRepository.findConDetalleById(7L))
+                .thenReturn(Optional.of(anuncio(7L, Set.of("c/0.jpg", "c/1.png"))));
+        when(supabaseStorageIntegration.urlPublica(anyString())).thenAnswer(ruta -> "https://cdn/" + ruta.getArgument(0));
+        Anuncio editado = anuncio(7L, Set.of("c/0.jpg", "c/2.mp4"));
+        editado.setTitulo("Nuevo título");
+        when(guardadorDeAnuncios.aplicarEdicion(any(), any(), any(), any(), any())).thenReturn(editado);
+
+        AnuncioDTO dto = carteleraService.editarAnuncio(FUNCIONARIO, 7L, new EditarAnuncioRequest(
+                " Nuevo título ", " ", List.of("c/1.png"), List.of(imagen(MP4))));
+
+        // el nuevo va a la misma carpeta después del último índice, aunque ese se esté quitando
+        InOrder orden = inOrder(supabaseStorageIntegration, guardadorDeAnuncios);
+        orden.verify(supabaseStorageIntegration).subirArchivoAnuncio(eq("c/2.mp4"), any(), any());
+        orden.verify(guardadorDeAnuncios).aplicarEdicion(7L, "Nuevo título", null, Set.of("c/1.png"),
+                List.of("c/2.mp4"));
+        orden.verify(supabaseStorageIntegration).borrarImagenesAnuncio(List.of("c/1.png"));
+        assertEquals("Nuevo título", dto.titulo());
+        assertEquals(List.of("c/0.jpg", "c/2.mp4"), dto.medios().stream().map(MedioAnuncioDTO::ruta).toList());
+    }
+
+    @Test
+    void editarAnuncio_soloTituloYTextoNoTocaStorage() {
+        when(usuarioRepository.findById(3L)).thenReturn(Optional.<Usuario>of(autor()));
+        when(anuncioRepository.findConDetalleById(7L)).thenReturn(Optional.of(anuncio(7L, Set.of())));
+        when(guardadorDeAnuncios.aplicarEdicion(any(), any(), any(), any(), any())).thenReturn(anuncio(7L, Set.of()));
+
+        carteleraService.editarAnuncio(FUNCIONARIO, 7L, new EditarAnuncioRequest("Título", "Texto", null, null));
+
+        verify(guardadorDeAnuncios).aplicarEdicion(7L, "Título", "Texto", Set.of(), List.of());
+        verify(supabaseStorageIntegration, never()).subirArchivoAnuncio(anyString(), any(), any());
+    }
+
+    @Test
+    void editarAnuncio_invalidoNoSubeNiGuardaNada() {
+        when(usuarioRepository.findById(3L)).thenReturn(Optional.<Usuario>of(autor()));
+        when(anuncioRepository.findConDetalleById(7L))
+                .thenReturn(Optional.of(anuncio(7L, Set.of("c/0.jpg", "c/1.png"))));
+        List<EditarAnuncioRequest> invalidos = List.of(
+                // archivo que no es del anuncio
+                new EditarAnuncioRequest("Título", "Texto", List.of("otra/0.jpg"), null),
+                // quedaría sin texto ni archivos
+                new EditarAnuncioRequest("Título", null, List.of("c/0.jpg", "c/1.png"), null),
+                // 2 que quedan + 4 nuevos = 6
+                new EditarAnuncioRequest("Título", null, null,
+                        List.of(imagen(JPG), imagen(JPG), imagen(JPG), imagen(JPG))),
+                new EditarAnuncioRequest(" ", "Texto", null, null));
+
+        for (EditarAnuncioRequest request : invalidos) {
+            assertThrows(DatosInvalidosException.class,
+                    () -> carteleraService.editarAnuncio(FUNCIONARIO, 7L, request));
+        }
+        verifyNoInteractions(guardadorDeAnuncios, supabaseStorageIntegration);
+    }
+
+    @Test
+    void editarAnuncio_inexistenteResponde404SinSubirNada() {
+        when(usuarioRepository.findById(3L)).thenReturn(Optional.<Usuario>of(autor()));
+        when(anuncioRepository.findConDetalleById(7L)).thenReturn(Optional.empty());
+
+        assertThrows(AnuncioInexistenteException.class, () -> carteleraService.editarAnuncio(
+                FUNCIONARIO, 7L, new EditarAnuncioRequest("Título", null, null, List.of(imagen(JPG)))));
+        verifyNoInteractions(guardadorDeAnuncios, supabaseStorageIntegration);
+    }
+
+    @Test
+    void editarAnuncio_siFallaElGuardadoBorraLosNuevosYConservaLosQueIbaAQuitar() {
+        when(usuarioRepository.findById(3L)).thenReturn(Optional.<Usuario>of(autor()));
+        when(anuncioRepository.findConDetalleById(7L)).thenReturn(Optional.of(anuncio(7L, Set.of("c/0.jpg"))));
+        when(guardadorDeAnuncios.aplicarEdicion(any(), any(), any(), any(), any()))
+                .thenThrow(new DataAccessResourceFailureException("caída"));
+
+        assertThrows(DataAccessResourceFailureException.class, () -> carteleraService.editarAnuncio(
+                FUNCIONARIO, 7L, new EditarAnuncioRequest("Título", null, List.of("c/0.jpg"), List.of(imagen(PNG)))));
+
+        verify(supabaseStorageIntegration).borrarImagenesAnuncio(List.of("c/1.png"));
+        verify(supabaseStorageIntegration, never()).borrarImagenesAnuncio(List.of("c/0.jpg"));
+    }
+
+    // --------------------------------------------------- RF-19: eliminación
+
+    @Test
+    void eliminarAnuncio_borraDeLaBaseYDespuesSusArchivos() {
+        when(usuarioRepository.findById(3L)).thenReturn(Optional.<Usuario>of(autor()));
+        when(guardadorDeAnuncios.eliminar(7L)).thenReturn(Set.of("c/0.jpg"));
+
+        carteleraService.eliminarAnuncio(FUNCIONARIO, 7L);
+
+        InOrder orden = inOrder(guardadorDeAnuncios, supabaseStorageIntegration);
+        orden.verify(guardadorDeAnuncios).eliminar(7L);
+        orden.verify(supabaseStorageIntegration).borrarImagenesAnuncio(List.of("c/0.jpg"));
+    }
+
+    @Test
+    void eliminarAnuncio_inexistenteNoTocaStorage() {
+        when(usuarioRepository.findById(3L)).thenReturn(Optional.<Usuario>of(autor()));
+        when(guardadorDeAnuncios.eliminar(7L)).thenThrow(new AnuncioInexistenteException("No existe"));
+
+        assertThrows(AnuncioInexistenteException.class, () -> carteleraService.eliminarAnuncio(FUNCIONARIO, 7L));
+        verifyNoInteractions(supabaseStorageIntegration);
+    }
+
+    @Test
+    void quienNoEsFuncionarioNoPuedeEditarNiEliminar() {
+        when(usuarioRepository.findById(3L)).thenReturn(Optional.<Usuario>of(new Paciente()));
+
+        assertThrows(AccesoNoAutorizadoException.class, () -> carteleraService.editarAnuncio(
+                FUNCIONARIO, 7L, new EditarAnuncioRequest("Título", "Texto", null, null)));
+        assertThrows(AccesoNoAutorizadoException.class, () -> carteleraService.eliminarAnuncio(FUNCIONARIO, 7L));
+        verifyNoInteractions(anuncioRepository, guardadorDeAnuncios, supabaseStorageIntegration);
+    }
+
+    /** Archivo con la firma dada que dice pesar {@code tamano} bytes, sin reservar esa memoria. */
+    private static MultipartFile conTamano(byte[] firma, long tamano) {
+        return new MockMultipartFile("imagenes", "archivo", "application/octet-stream", firma) {
+            @Override
+            public long getSize() {
+                return tamano;
+            }
+        };
     }
 
     private static MultipartFile imagen(byte[] contenido) {

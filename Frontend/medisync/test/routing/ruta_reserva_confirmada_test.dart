@@ -31,6 +31,19 @@ class _NovedadesVacias implements AnuncioRepository {
     required String? texto,
     required List<ImagenAnuncioAdjunta> imagenes,
   }) => throw UnsupportedError('El falso del test no publica.');
+
+  @override
+  Future<Anuncio> editar({
+    required int id,
+    required String titulo,
+    required String? texto,
+    required List<String> rutasAEliminar,
+    required List<ImagenAnuncioAdjunta> imagenesNuevas,
+  }) => throw UnsupportedError('El falso del test no edita.');
+
+  @override
+  Future<void> eliminar(int id) =>
+      throw UnsupportedError('El falso del test no elimina.');
 }
 
 NovedadesViewModel _novedadesVacias() =>
