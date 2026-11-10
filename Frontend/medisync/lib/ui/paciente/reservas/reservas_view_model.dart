@@ -100,6 +100,7 @@ class ReservasViewModel extends ChangeNotifier {
   CatalogoReserva? _catalogo;
   bool _cargando = false;
   String? _error;
+  String? _avisoExito;
   bool _disposed = false;
 
 /// Guard de época (H1): monotónico; cada consulta NUEVA incrementa el
@@ -125,6 +126,11 @@ final Map<VistaReservas, _Servido> _servidos = {};
   /// Mensaje del banner (`mensajeDeBackend` tal cual — RNF-09). null = listo.
   String? get error => _error;
 
+  /// Aviso de ÉXITO de la última cancelación (RF-09): «La reserva fue
+  /// cancelada.» — la vista lo pinta encima del listado (`TipoBanner.exito`)
+  /// y se limpia en la PRÓXIMA consulta (`_consultar` lo resetea).
+  String? get avisoExito => _avisoExito;
+
   /// Listado en el orden ENTREGADO por el repo (sin re-sort: la orden ya es
   /// del contrato/reservación, la presentación confía).
   List<VistaReserva> get reservas => List.unmodifiable(_reservas);
@@ -149,6 +155,12 @@ final Map<VistaReservas, _Servido> _servidos = {};
 
   /// Orden ELEGIDO por el usuario (null = el default D3 de la pestaña).
   OrdenHistorial? get ordenElegido => _ordenElegido;
+
+  /// Reloj de presentación para el precheck del botón «Cancelar» (RF-09):
+  /// el mismo reloj inyectable de las fechas de corte (`_ahora`) — la
+  /// tarjeta lo usa al construirse (construirlo = leerlo, no capturarlo):
+  /// los tests fijan su «ahora» y la evaluación queda determinista.
+  DateTime get ahora => _ahora();
 
   /// Orden que va en la QUERY: el elegido por el usuario, o el default de
   /// la pestaña (D3: Próximas ASC — la más próxima primero; Pasadas DESC —
@@ -291,6 +303,27 @@ final Map<VistaReservas, _Servido> _servidos = {};
   Future<void> reintentar() =>
       _consultar(_filtroCompuesto(), forzar: true);
 
+  /// RF-09 — cancela una reserva (`DELETE /api/reservas/{id}`) y refresca
+  /// la solapa activa.
+  ///
+  /// Contrato §5.5b: PROPAGA `ApiError` tal cual (RNF-09 — jamás se atrapa
+  /// ni se re-traduce): el diálogo de confirmación muestra
+  /// `error.mensajeDeBackend` en su banner interno y queda ABIERTO. Solo
+  /// con el 204 del backend: aviso de éxito («La reserva fue cancelada.»)
+  /// + refresco FORZADO de la solapa activa reusando el camino de
+  /// `reintentar` (`forzar: true`, D10 — sin doble consulta ni maquinaria
+  /// de cache nueva: `_consultar` ya limpia banners y recompuso el slot).
+  ///
+  /// El aviso se fija DESPUÉS del refresco porque la propia consulta lo
+  /// resetea («se limpia en la próxima consulta»): así sobrevive justo a
+  /// esta y muere en la siguiente acción del usuario.
+  Future<void> cancelarReserva({required int reservaId}) async {
+    await _repositorio.cancelarReserva(pacienteId, reservaId: reservaId);
+    await reintentar();
+    _avisoExito = 'La reserva fue cancelada.';
+    _notificar();
+  }
+
   /// Filtro compuesto del corte de pestaña (D2/D3 + D9): record
   /// `FiltroHistorialReservas` con la especialidad/fechas del usuario y el
   /// orden efectivo (elegido o default de la pestaña).
@@ -341,6 +374,9 @@ final Map<VistaReservas, _Servido> _servidos = {};
     FiltroHistorialReservas filtro, {
     bool forzar = false,
   }) async {
+    // Aviso de éxito de la cancelación (RF-09): toda consulta nueva lo
+    // limpia («se limpia en la próxima consulta»).
+    _avisoExito = null;
     final servido = _servidos[_solapa];
     if (!forzar && servido != null && servido.filtro == filtro) {
       // Token adelante: cualquier consulta en vuelo (composición ya

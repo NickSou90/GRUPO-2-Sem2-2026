@@ -79,6 +79,16 @@ class _ReservasFalso implements ReservaRepo {
   /// ESCRITORIO, 0 en los remontajes).
   int llamadasPortal = 0;
 
+  /// RF-09 (contrato actualizado): estos fakes NO ejercitan la
+  /// cancelación; una llamada real rompe el test a propósito.
+  @override
+  Future<void> cancelarReserva(
+    String pacienteId, {
+    required int reservaId,
+  }) async {
+    throw UnimplementedError('RF-09 no se ejercita en estos tests');
+  }
+
   @override
   Future<List<Reserva>> historialReservasPaciente(
     String pacienteId, {

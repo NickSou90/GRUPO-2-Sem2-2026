@@ -193,6 +193,16 @@ class ReservaRepoConCacheCatalogo implements ReservaRepo {
   }) =>
       _origen.historialReservasPaciente(pacienteId, filtros: filtros);
 
+  /// RF-09: paso transparente (D2/JAMÁS toca persistencia — este decorator
+  /// SOLO cachea el catálogo; la cancelación golpea al origen tal cual y
+  /// el `ApiError` propaga sin atraparse, RNF-09).
+  @override
+  Future<void> cancelarReserva(
+    String pacienteId, {
+    required int reservaId,
+  }) =>
+      _origen.cancelarReserva(pacienteId, reservaId: reservaId);
+
   // ---------------------------------------------------------------------------
   // Serialización del sobre (D7): mapas JSON ida/vuelta de los DECODIFICADOS.
   // En la deserialización NO se inventa defaults: si un dato falta o viene

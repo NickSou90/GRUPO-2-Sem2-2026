@@ -704,4 +704,15 @@ abstract final class AppTheme {
     horizontal: espacioMd,
     vertical: espacioSm,
   );
+
+  // ─── Tokens del botón «Cancelar» gris-presentacional (RF-09, plan §4.2) ─
+  // Agregados SOLO al final de la clase: no renombran ni duplican nada.
+
+  /// Texto del botón «Cancelar» cuando la reserva NO es cancelable
+  /// (look deshabilitado PRESENTACIONAL: el gris NO traga el tap).
+  static const textoDeshabilitado = Color(0xFF94A3B8);
+
+  /// Borde del botón «Cancelar» en su look deshabilitado (RF-09); mismo
+  /// gris institucional del borde del botón secundario.
+  static const bordeDeshabilitado = Color(0xFFCBD5E1);
 }
