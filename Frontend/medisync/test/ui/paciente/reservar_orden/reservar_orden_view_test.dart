@@ -28,6 +28,14 @@ import 'package:medisync/ui/paciente/reservar_orden/reservar_orden_view_model.da
 /// Envoltorio del mock que registra llamadas y puede forzar un error
 /// tipado en la confirmación — patrón de fake inyectado como `AltaTurnoView`.
 class ReservaRepoFalso implements ReservaRepo {
+  /// RF-09: los fakes de esta albergan lecturas/creación; cancelar es TODO
+  /// de la integración — stub no-op solo para conformar la interface.
+  @override
+  Future<void> cancelarReserva(
+    String pacienteId, {
+    required int reservaId,
+  }) => Future.value();
+
   ReservaRepoFalso({DateTime? instante})
       : _interior = ReservaRepoMock(
           ahora: () => instante ?? DateTime(2026, 10, 26, 8),

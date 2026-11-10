@@ -68,6 +68,14 @@ class _ConsultasFalso implements ConsultasRepo {
 /// consulta» del portal (`obtenerReservasPaciente`) — la ida y vuelta por
 /// «Inicio» reataca la tarjeta servida con CERO llamadas nuevas.
 class _ReservasFalso implements ReservaRepo {
+  /// RF-09: los fakes de esta albergan lecturas/creación; cancelar es TODO
+  /// de la integración — stub no-op solo para conformar la interface.
+  @override
+  Future<void> cancelarReserva(
+    String pacienteId, {
+    required int reservaId,
+  }) => Future.value();
+
   final ReservaRepo _contexto = ReservaRepoMock();
 
   /// Consultas al historial vivas en el VM compartido del shell (D10:

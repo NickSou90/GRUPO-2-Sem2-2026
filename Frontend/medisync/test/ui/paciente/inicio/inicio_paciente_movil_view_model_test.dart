@@ -24,6 +24,14 @@ import 'package:medisync/ui/paciente/movil/inicio/inicio_paciente_movil_view_mod
 /// nombres (catálogo + turnos) delega al mock demo (la presentación
 /// resuelve por contexto — nada hardcodeado, regla 1 de AGENTS.md).
 class _RepoContado implements ReservaRepo {
+  /// RF-09: los fakes de esta albergan lecturas/creación; cancelar es TODO
+  /// de la integración — stub no-op solo para conformar la interface.
+  @override
+  Future<void> cancelarReserva(
+    String pacienteId, {
+    required int reservaId,
+  }) => Future.value();
+
   _RepoContado(this.reservas, {this.rechazo});
 
   final List<Reserva> reservas;

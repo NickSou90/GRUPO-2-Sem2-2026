@@ -121,6 +121,14 @@ List<String> lineasLugar(WidgetTester tester) => tester
 /// rechazar POR PASO y dejar el historial PENDIENTE (Completer para el
 /// placeholder del loader).
 class _RepoFalso implements ReservaRepo {
+  /// RF-09: los fakes de esta albergan lecturas/creación; cancelar es TODO
+  /// de la integración — stub no-op solo para conformar la interface.
+  @override
+  Future<void> cancelarReserva(
+    String pacienteId, {
+    required int reservaId,
+  }) => Future.value();
+
   _RepoFalso({
     this.historial = const [],
     this.filtrado = const [],

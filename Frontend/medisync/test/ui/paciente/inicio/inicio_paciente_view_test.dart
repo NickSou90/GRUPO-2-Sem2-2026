@@ -41,6 +41,14 @@ import 'package:medisync/ui/paciente/movil/reservar_orden/componentes/fechas_es.
 /// D10-portal: anota el contador de llamadas AL HISTORIAL — la métrica del
 /// test de ida y vuelta del remontaje.
 class _LectorFalso implements ReservaRepo {
+  /// RF-09: los fakes de esta albergan lecturas/creación; cancelar es TODO
+  /// de la integración — stub no-op solo para conformar la interface.
+  @override
+  Future<void> cancelarReserva(
+    String pacienteId, {
+    required int reservaId,
+  }) => Future.value();
+
   _LectorFalso(this.reservas, {this.rechazo, this.lecturaPendiente});
 
   final List<Reserva> reservas;

@@ -32,6 +32,14 @@ import 'package:medisync/routing/rutas_roles.dart';
 /// «listo» con su vacío propio y NO mete ruido de banner en los tests de
 /// consultas (expectativas originales INTACTAS).
 class _ReservasFalsas implements ReservaRepo {
+  /// RF-09: los fakes de esta albergan lecturas/creación; cancelar es TODO
+  /// de la integración — stub no-op solo para conformar la interface.
+  @override
+  Future<void> cancelarReserva(
+    String pacienteId, {
+    required int reservaId,
+  }) => Future.value();
+
   const _ReservasFalsas();
 
   @override

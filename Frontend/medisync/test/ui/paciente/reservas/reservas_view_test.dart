@@ -45,6 +45,14 @@ final pasada2 = DateTime(2020, 5, 10, 14, 30); // con hora
 /// pedido (D3), anota llamadas y puede forzar un «ApiError» tipado. El
 /// contexto D5 (catálogo + turnos con nombres) siempre responde.
 class RepoFalso implements ReservaRepo {
+  /// RF-09: los fakes de esta albergan lecturas/creación; cancelar es TODO
+  /// de la integración — stub no-op solo para conformar la interface.
+  @override
+  Future<void> cancelarReserva(
+    String pacienteId, {
+    required int reservaId,
+  }) => Future.value();
+
   RepoFalso({this.reservas = const []});
 
   List<Reserva> reservas;

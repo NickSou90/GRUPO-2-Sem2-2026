@@ -193,6 +193,13 @@ class ReservaRepoConCacheCatalogo implements ReservaRepo {
   }) =>
       _origen.historialReservasPaciente(pacienteId, filtros: filtros);
 
+  @override
+  Future<void> cancelarReserva(
+    String pacienteId, {
+    required int reservaId,
+  }) =>
+      _origen.cancelarReserva(pacienteId, reservaId: reservaId);
+
   // ---------------------------------------------------------------------------
   // Serialización del sobre (D7): mapas JSON ida/vuelta de los DECODIFICADOS.
   // En la deserialización NO se inventa defaults: si un dato falta o viene

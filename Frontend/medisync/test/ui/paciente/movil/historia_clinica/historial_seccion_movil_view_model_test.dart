@@ -98,6 +98,14 @@ List<int> ids(List<VistaReserva> lista) =>
 /// `Completer` para probar el spinner en pleno vuelo y el guard de
 /// disposed). Las demás firmas D-5 (wizard/grupo) jamás las toca este VM.
 class _RepoFalso implements ReservaRepo {
+  /// RF-09: los fakes de esta albergan lecturas/creación; cancelar es TODO
+  /// de la integración — stub no-op solo para conformar la interface.
+  @override
+  Future<void> cancelarReserva(
+    String pacienteId, {
+    required int reservaId,
+  }) => Future.value();
+
   _RepoFalso({
     this.historial = const <Reserva>[],
     this.pendienteHistorial,

@@ -31,6 +31,14 @@ const especialidadDemo = 3;
 /// armada o lanza el `ApiError` fijado. Las demás firmas D-5 jamás las
 /// toca este VM (acá no hay catálogo/turnos/wizard).
 class _RepoFalso implements ReservaRepo {
+  /// RF-09: los fakes de esta albergan lecturas/creación; cancelar es TODO
+  /// de la integración — stub no-op solo para conformar la interface.
+  @override
+  Future<void> cancelarReserva(
+    String pacienteId, {
+    required int reservaId,
+  }) => Future.value();
+
   _RepoFalso({this.resultado = const <Reserva>[], this.pendiente});
 
   /// Lista a devolver (armada a mano por cada caso).

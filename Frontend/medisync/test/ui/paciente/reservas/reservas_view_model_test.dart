@@ -38,6 +38,14 @@ const especialidadDemo = 3;
 /// llamada (paciente + filtros) y devuelve lo acordado o lanza el `ApiError`.
 /// Las demás firmas D-5 jamás las toca este VM (acá no hay agenda ni ticket).
 class _RepoFalso implements ReservaRepo {
+  /// RF-09: los fakes de esta albergan lecturas/creación; cancelar es TODO
+  /// de la integración — stub no-op solo para conformar la interface.
+  @override
+  Future<void> cancelarReserva(
+    String pacienteId, {
+    required int reservaId,
+  }) => Future.value();
+
   _RepoFalso({
     this.resultado = const <Reserva>[],
     this.catalogo,

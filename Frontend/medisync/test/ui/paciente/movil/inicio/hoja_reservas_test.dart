@@ -71,6 +71,14 @@ const catalogoPrueba = CatalogoReserva(
 /// la lista armada o lanza el `ApiError` fijado (RNF-09). Las demás firmas
 /// D-5 jamás las toca el VM de la hoja.
 class _RepoFalso implements ReservaRepo {
+  /// RF-09: los fakes de esta albergan lecturas/creación; cancelar es TODO
+  /// de la integración — stub no-op solo para conformar la interface.
+  @override
+  Future<void> cancelarReserva(
+    String pacienteId, {
+    required int reservaId,
+  }) => Future.value();
+
   _RepoFalso({this.resultado = const <Reserva>[]});
 
   List<Reserva> resultado;
@@ -249,6 +257,11 @@ void main() {
   testWidgets(
     'Abrir la hoja es GRATUITO: Pasadas muestra la semilla sin spinner ni llamadas al repo',
     (tester) async {
+      // RF-09 (plan móvil 9 M3): cada fila lleva el pie de cancelación
+      // (más alto); se sube la superficie para VER las dos filas juntas —
+      // sin tocar el contenido del assertion.
+      await tester.binding.setSurfaceSize(const Size(800, 1000));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
       final repo = _RepoFalso();
       await montar(
         tester,
@@ -431,6 +444,10 @@ void main() {
   testWidgets(
     'Limpiar desde la BARRA: vuelve a la semilla SIN consulta extra',
     (tester) async {
+      // RF-09 (plan móvil 9 M3): los pies de cancelación agrandan las
+      // filas — superficie más alta para ver ambas filas juntas.
+      await tester.binding.setSurfaceSize(const Size(800, 1000));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
       final repo = _RepoFalso(
         resultado: [pasada(300, DateTime(2021, 5, 10, 9), turnoId: 99)],
       );

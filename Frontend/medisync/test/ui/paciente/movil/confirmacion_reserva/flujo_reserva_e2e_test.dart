@@ -281,6 +281,13 @@ void main() {
     expect(find.text(proxima.lugar), findsOneWidget);
 
     // …y la hoja «Mis reservas» comparte el mock del portal.
+    // RF-09 (plan móvil 9 M3): cada fila de la hoja lleva el pie de
+    // cancelación (más alto). Artefacto de test, NO de producto (la lista
+    // es scrollable en real): se abre la hoja con una superficie más alta
+    // para que las DOS filas de Próximas sigan en el viewport, y se
+    // restaura a 430x950 después del bloque de la hoja.
+    await tester.binding.setSurfaceSize(const Size(430, 1200));
+    await tester.pumpAndSettle();
     await tester.ensureVisible(find.text('Mis reservas'));
     await tester.tap(find.text('Mis reservas'));
     await tester.pumpAndSettle();
@@ -310,6 +317,11 @@ void main() {
           'el seed más cercano, que sigue siendo MS-74921)',
     );
     expect(find.text(proxima.lugar), findsNWidgets(2));
+
+    // Restaura la superficie original del E2E (los pies de RF-09 ya no
+    // condicionan lo que sigue: el wizard y el portal).
+    await tester.binding.setSurfaceSize(const Size(430, 950));
+    await tester.pumpAndSettle();
 
     // 5) Volver al wizard («Nueva Reserva» equivalente por el portal):
     //    arranca EN LIMPIO Y con la ocupación VIVA del mock compartido.
