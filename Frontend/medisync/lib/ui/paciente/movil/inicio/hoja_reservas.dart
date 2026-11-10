@@ -2,12 +2,16 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../data/repositories/reserva_repo.dart';
+import '../../../../domain/logica_cancelacion.dart';
 import '../../../../domain/models/catalogo_reserva.dart';
 import '../../../../domain/models/disponibilidad.dart';
+import '../../../../domain/models/reserva.dart';
 import '../../../../routing/navegacion_movil.dart';
 import '../../../../routing/ruta_app.dart';
 import '../../../componentes/banner_mensaje.dart';
 import '../../../estilos/app_theme.dart';
+import '../../componentes/boton_cancelar_reserva.dart';
+import '../../componentes/dialogo_cancelar_reserva.dart';
 import '../componentes/tarjeta_consulta.dart';
 import '../presentacion_reserva.dart';
 import 'filtros_pasadas.dart';
@@ -189,15 +193,53 @@ class _HojaReservasState extends State<HojaReservas> {
     );
   }
 
-  /// Solapa «Próximas» (RF-11) — INTACTA: lista asc por fecha (la lista del
+  /// Solapa «Próximas» (RF-11) — el listado asc por fecha (la lista del
   /// repo ya viene asc; se re-ordena por robustez para cualquier inyección
-  /// de tests) con badge del estado "agendada".
+  /// de tests) con badge por fila y el pie de cancelación RF-09 (§6 M3).
+  /// `ListenableBuilder` sobre el VM: hasta la PRIMERA cancelación la
+  /// solapa es la semilla del portal (apertura gratuita §7.2 — sin HTTP,
+  /// [MisReservasMovilViewModel.recargoProximas] false); tras cancelar,
+  /// la recarga del VM alimenta la lista en SIEMPRE — incluso si la
+  /// recarga trae lista vacía, que muestra el estado vacío NORMAL de la
+  /// solapa y NUNCA vuelve a la semilla stale (hallazgo revisión #2:
+  /// una reserva ya cancelada jamás se vería activa) — y
+  /// `cancelando`/`reservaCancelandoId` ponen el spinner SOLO en la fila
+  /// en vuelo.
   Widget _contenidoProximas() {
-    final proximas = [...widget.reservas]
-      ..sort((a, b) => a.reserva.fecha.compareTo(b.reserva.fecha));
-    if (proximas.isEmpty) return _estadoVacioProximas();
-    return _listaDe(proximas, etiquetaEstado: 'Consulta agendada');
+    final vm = _modeloPasadas;
+    return ListenableBuilder(
+      listenable: vm,
+      builder: (context, _) {
+        final List<VistaReserva> proximas;
+        if (vm.recargoProximas) {
+          // Recarga del RF-09 terminó (EXITOSA, así que `recargoProximas`
+          // true): el orden ENTREGADO se confía (asc, cero re-sort — igual
+          // que «Pasadas», §4.2). Vacía ⇒ estado vacío normal, NUNCA la
+          // semilla del portal (hallazgo revisión #2).
+          proximas = [...vm.proximas];
+        } else {
+          // Nunca hubo recarga: semilla del portal, asc (mismo re-sort
+          // idempotente de antes).
+          proximas =
+              ([...widget.reservas]
+                ..sort((a, b) => a.reserva.fecha.compareTo(b.reserva.fecha)));
+        }
+        if (proximas.isEmpty) return _estadoVacioProximas();
+        return _listaDe(proximas, etiquetaEstadoDe: _etiquetaProximas);
+      },
+    );
   }
+
+  /// Etiqueta del badge POR FILA de «Próximas» (§7.2/D2 — hallazgo
+  /// revisión #1): la recarga del RF-09 trae el estado REAL del backend,
+  /// así que una fila CANCELADO muestra «Cancelada» (el estado es SOLO
+  /// badge: la fila futura SIGUE en Próximas); la SEMILLA del portal (que
+  /// por definición llega toda RESERVADO y sin estado fresco) mantiene el
+  /// literal «Consulta agendada» de siempre.
+  String _etiquetaProximas(VistaReserva vista) =>
+      vista.reserva.estado == EstadoReserva.CANCELADO
+          ? vista.etiquetaEstado
+          : 'Consulta agendada';
 
   /// Solapa «Pasadas» (RF-10 con filtros, plan Móvil 5 §6 M3):
   /// `ListenableBuilder` sobre [MisReservasMovilViewModel]. La barra de
@@ -249,8 +291,9 @@ class _HojaReservasState extends State<HojaReservas> {
                   : _listaDe(
                       vm.pasadas,
                       // RF-10 pasadas = "realizada" (badge verde del token
-                      // textoInsigniaConsulta, sin hardcodear).
-                      etiquetaEstado: 'Consulta realizada',
+                      // textoInsigniaConsulta, sin hardcodear) — FIJO para
+                      // todas las filas.
+                      etiquetaEstadoDe: (_) => 'Consulta realizada',
                     ),
             ),
           ],
@@ -260,9 +303,20 @@ class _HojaReservasState extends State<HojaReservas> {
   }
 
   /// Lista de consultas compartida entre solapas (TarjetaConsulta con el
-  /// badge de estado y separación `espacioLg - 4` del mockup).
-  Widget _listaDe(List<VistaReserva> vistas, {required String etiquetaEstado}) =>
-      ListView(
+  /// badge de estado y separación `espacioLg - 4` del mockup). RF-09 (plan
+  /// móvil 9 §6 M3): cada fila lleva el pie `BotonCancelarReserva` con su
+  /// key congelada (`reservas-boton-cancelar-MS<id>`) — en «Próximas» el
+  /// botón activo abre el `DialogoCancelarReserva`; en «Pasadas» siempre
+  /// sale GRIS (la segmentación F4 nunca incluye una reserva cancelable)
+  /// y responde con el motivo.
+  ///
+  /// El badge es POR FILA ([etiquetaEstadoDe]): las solapas deciden —
+  /// «Próximas» evalúa el estado real de la fila (hallazgo revisión #1,
+  /// §7.2/D2) y «Pasadas» mantiene su literal fijo.
+  Widget _listaDe(
+    List<VistaReserva> vistas, {
+    required String Function(VistaReserva vista) etiquetaEstadoDe,
+  }) => ListView(
         shrinkWrap: true,
         primary: false,
         children: [
@@ -275,12 +329,79 @@ class _HojaReservasState extends State<HojaReservas> {
                 key: ValueKey('hoja-${vista.codigo}'),
                 fecha: vista.reserva.fecha,
                 especialidad: vista.especialidad,
-                etiquetaEstado: etiquetaEstado,
+                etiquetaEstado: etiquetaEstadoDe(vista),
                 lugar: vista.lugar,
+                pie: _pieCancelarReserva(vista, _modeloPasadas),
               ),
             ),
         ],
       );
+
+  /// Pie de cancelación de UNA fila (RF-09, §6 M3): precheck de
+  /// presentación `evaluarCancelacion` (solo presentación — el backend
+  /// árbitro es el 409, §5.2) + spinner SOLO en la fila en vuelo
+  /// (`cancelando` + `reservaCancelandoId` del VM) o el
+  /// `BotonCancelarReserva` con su key congelada.
+  Widget _pieCancelarReserva(
+    VistaReserva vista,
+    MisReservasMovilViewModel vm,
+  ) {
+    final id = vista.reserva.id;
+    final evaluacion = evaluarCancelacion(vista.reserva);
+    final Widget contenido;
+    if (vm.cancelando && vm.reservaCancelandoId == id) {
+      contenido = const SizedBox(
+        height: AppTheme.altoTapMinimo,
+        child: Align(
+          alignment: Alignment.centerLeft,
+          child: SizedBox.square(
+            dimension: 20,
+            child: CircularProgressIndicator(strokeWidth: 2),
+          ),
+        ),
+      );
+    } else {
+      contenido = BotonCancelarReserva(
+        key: ValueKey('reservas-boton-cancelar-MS$id'),
+        permitida: evaluacion.permitida,
+        motivo: evaluacion.motivo,
+        onCancelar: () => _confirmarCancelacion(vista, vm),
+      );
+    }
+    return contenido;
+  }
+
+  /// Confirmación RF-09 (§6 M3): `DialogoCancelarReserva` con el detalle
+  /// de la fila; su callback PROPAGA `ApiError` (el banner interno del
+  /// diálogo lo muestra tal cual, RNF-09) y el VM recarga «Próximas» en
+  /// el éxito. Tras el pop exitoso (`SnackBar` de éxito «La reserva fue
+  /// cancelada.», §5.7) → patrón de la casa. El flag se
+  /// fija SOLO si el VM terminó sin lanzar: «Volver» y los errores no
+  /// muestran el feedback.
+  Future<void> _confirmarCancelacion(
+    VistaReserva vista,
+    MisReservasMovilViewModel vm,
+  ) async {
+    var cancelada = false;
+    await DialogoCancelarReserva.mostrar(
+      context,
+      tituloDetalle: _detalleFila(vista),
+      onConfirmar: () async {
+        await vm.cancelarReserva(reservaId: vista.reserva.id);
+        cancelada = true;
+      },
+    );
+    if (!cancelada || !mounted) return;
+    ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+      const SnackBar(content: Text('La reserva fue cancelada.')),
+    );
+  }
+
+  /// Detalle es-UY de la fila para el diálogo: lo compone la presentación
+  /// (`VistaReserva`, cero datos hardcodeados — regla 1 AGENTS.md).
+  String _detalleFila(VistaReserva vista) =>
+      '${TarjetaConsulta.formatearFechaLarga(vista.reserva.fecha)} · '
+      '${vista.especialidad} · ${vista.lugar}';
 
   /// Selector de solapas (segmented pill): contenedor `fondoControl` con
   /// dos botones de radio `radioCampo`; la activa lleva `superficie` +
