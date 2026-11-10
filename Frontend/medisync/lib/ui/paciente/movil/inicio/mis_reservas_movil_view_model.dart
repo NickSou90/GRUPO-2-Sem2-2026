@@ -8,9 +8,10 @@ import '../../../../domain/models/filtro_historial.dart';
 import '../../../../domain/models/reserva.dart';
 import '../presentacion_reserva.dart';
 
-/// ViewModel de la solapa «Pasadas» de la hoja «Mis reservas» (RF-10, plan
-/// Móvil 5 §5.3): máquina de estados `sinFiltros (semilla) / cargando /
-/// listo / error(banner)` con el patrón F5 de la historia clínica móvil.
+/// ViewModel de la hoja «Mis reservas» (RF-10, plan Móvil 5 §5.3 — solapa
+/// «Pasadas» con filtros, y RF-09 recarga de «Próximas»): máquina de
+/// estados `sinFiltros (semilla) / cargando / listo / error(banner)` con
+/// el patrón F5 de la historia clínica móvil.
 ///
 /// - Arranque GRATUITO: [semillaPasadas] es lo que el portal YA calculó
 ///   (M1.4 del plan Móvil 4); abrir la hoja NO dispara HTTP nuevo
@@ -35,21 +36,33 @@ import '../presentacion_reserva.dart';
 ///   token, y la respuesta vieja se descarta SIN notificar estados
 ///   fantasma (ni resultado ni banner de una query que el usuario ya
 ///   abandonó).
+/// - Cancelación (RF-09, §6 M2): [cancelarReserva] ejecuta el
+///   `DELETE /api/reservas/{id}` con [cancelando] (spinner por fila vía
+///   [reservaCancelandoId]) y, CON ÉXITO, recarga las «Próximas» con el
+///   corte D2 (`desde = HOY` inclusivo, cual estado que sea — el estado es
+///   SOLO badge: la fila futura cancelada queda en Próximas con
+///   «Cancelada», igual que la web). El `ApiError` del repo SE PROPAGA
+///   tal cual (RNF-09: jamás atrapar/traducir — el backend es el único
+///   árbitro, §5.2): `try/finally` solo garantiza que el estado
+///   `cancelando` baje SIEMPRE.
 class MisReservasMovilViewModel extends ChangeNotifier {
   // El `ignore` apaga `prefer_initializing_formals` A PROPÓSITO: los
   // parámetros llegan con los nombres PÚBLICOS de la firma congelada
-  // §5.3 (`repositorio`/`contextoCatalogo`) que la vista (M3) e inyección
-  // ya usan; los campos son privados de la casa.
+  // §5.3 (`repositorio`/`contextoCatalogo`, y el reloj `ahora` opcional
+  // del RF-09) que la vista (M3) e inyección ya usan; los campos son
+  // privados de la casa.
   MisReservasMovilViewModel({
     required ReservaRepo repositorio,
     required this.pacienteId,
     required List<VistaReserva> semillaPasadas,
     required List<TurnoReservable> contextoTurnos,
     required CatalogoReserva? contextoCatalogo,
+    DateTime Function()? ahora,
   })  : _repositorio = repositorio, // ignore: prefer_initializing_formals
         _semilla = List.unmodifiable(semillaPasadas),
         _contextoTurnos = List.unmodifiable(contextoTurnos),
-        _contextoCatalogo = contextoCatalogo { // ignore: prefer_initializing_formals
+        _contextoCatalogo = contextoCatalogo, // ignore: prefer_initializing_formals
+        _ahora = ahora ?? DateTime.now {
     // Sin filtros la lista es la semilla, en desc por fecha — EXACTO a F4
     // (portal `_segmentar`): el portal la entrega YA desc, así que el
     // re-sort es idempotente de presentación (cero lecturas del repo:
@@ -58,6 +71,13 @@ class MisReservasMovilViewModel extends ChangeNotifier {
   }
 
   final ReservaRepo _repositorio;
+
+  /// Reloj de las fechas compuestas de la recarga de «Próximas» (corte D2:
+  /// `desde = HOY`). Inyectable — MISMO patrón del portal y del VM web
+  /// («hoy» fijado lejos de la fecha real en tests): sin inyección una
+  /// fecha demo fija del mock deja de ser «próxima» cuando el día real la
+  /// alcanza (F8: reloj inyectable, plan Móvil 4 portal bug 6/11/2026).
+  final DateTime Function() _ahora;
 
   /// Paciente de la lectura (RN-08, igual que el portal): `usuarioId` de la
   /// sesión real; en HTTP el backend lo IGNORA (resuelve por token) y solo
@@ -81,6 +101,29 @@ class MisReservasMovilViewModel extends ChangeNotifier {
   String? _error;
   bool _disposed = false;
 
+  /// Estado de cancelación (RF-09, §6 M2): [cancelando] true SOLO mientras
+  /// vuela el `DELETE` (+ su recarga de próximas); [reservaCancelandoId]
+  /// fija QUÉ fila muestra el spinner (las demás quedan igual — la vista
+  /// M3 decide). Se resetean SIEMPRE en el `finally` de [cancelarReserva].
+  bool _cancelando = false;
+  int? _reservaCancelandoId;
+
+  /// Reservas del corte «Próximas» (D2: `desde = HOY` inclusivo del repo,
+  /// asc — el orden ENTREGADO se confía, igual que `_segmentar`). `const`
+  /// hasta la PRIMERA [cancelarReserva]: la hoja muestra la semilla del
+  /// portal (`widget.reservas`) y el getter solo pasa a alimentarla cuando
+  /// la recarga del RF-09 trae datos frescos (M3). SIN filtros del
+  /// usuario: es la lectura del historial que la cancelación necesita,
+  /// separada del estado `pasadas` (la consulta de filtros del RF-10 NO
+  /// la toca — solapas independientes, cero regresión RF-10).
+  List<VistaReserva> _proximas = const [];
+
+  /// Compañero de [_proximas] (hallazgo revisión #2): true desde la
+  /// PRIMERA recarga exitosa de «Próximas», SIEMPRE (aunque la lista venga
+  /// vacía — entonces el estado vacío de la solapa reemplaza a la semilla
+  /// stale). Vea [recargoProximas].
+  bool _recargoProximas = false;
+
   /// Guard de época (H1): monotónico; cada consulta NUEVA incrementa el
   /// token. Una consulta con token distinto al vigente, al resolver, se
   /// descarta entera (sin resultado, sin error, sin spinner ni notificar).
@@ -101,6 +144,30 @@ class MisReservasMovilViewModel extends ChangeNotifier {
   /// resultado del repo ya segmentado (AQUÍ el orden lo entregó el
   /// contrato — se confía, SIN re-sort, igual que `hoja_reservas`).
   List<VistaReserva> get pasadas => List.unmodifiable(_pasadas);
+
+  /// true SOLO mientras vuela la cancelación (el DELETE del RF-09 con su
+  /// recarga de próximas): el botón de la fila en vuelo muestra spinner.
+  bool get cancelando => _cancelando;
+
+  /// Id de la reserva en cancelación EN VUELO (null = ninguna): qué fila
+  /// dibuja el spinner; las demás filas quedan como estaban.
+  int? get reservaCancelandoId => _reservaCancelandoId;
+
+  /// Solapa «Próximas» ya RECARGADA por el RF-09 (corte D2: todo lo que
+  /// es fecha ≥ HOY, el estado es solo badge — la futura cancelada sigue
+  /// acá con «Cancelada»): lista ASC como la ENTREGA el repo (cero
+  /// re-sort). Vacía hasta la primera recarga (la hoja arranca con la
+  /// semilla del portal — apertura gratuita §7.2).
+  List<VistaReserva> get proximas => List.unmodifiable(_proximas);
+
+  /// true si AL MENOS UNA recarga de «Próximas» del RF-09 terminó OK (§6
+  /// M2): la hoja distingue «NUNCA hubo recarga ⇒ semilla del portal» de
+  /// «la recarga TERMINÓ y dio lista vacía ⇒ estado vacío normal de la
+  /// solapa» (nunca la semilla stale, que aún vería activa una reserva
+  /// ya cancelada — hallazgo revisión #2). Se sube SOLO al final de una
+  /// lectura exitosa; un `ApiError` de la recarga lo deja como estaba
+  /// (el diálogo queda abierto con su banner y la hoja ni se entera).
+  bool get recargoProximas => _recargoProximas;
 
   /// Opciones del dropdown de especialidad («Todas» lo agrega la vista):
   /// del catálogo POR CONTEXTO; sin catálogo, vacío (M3 deshabilita).
@@ -157,6 +224,51 @@ class MisReservasMovilViewModel extends ChangeNotifier {
     await _consultar(_filtros!, epoca);
   }
 
+  /// Cancelación de la reserva (RF-09, §6 M2): `DELETE /api/reservas/{id}`
+  /// vía `ReservaRepo.cancelarReserva` — MISMO criterio de paciente que la
+  /// consulta del RF-10 ([pacienteId], el `usuarioId` de la sesión real /
+  /// demo; en HTTP el backend lo IGNORA — resuelve por token, RN-08).
+  ///
+  /// Secuencia EXACTA:
+  ///   1. subir `cancelando` + fijar `reservaCancelandoId` (spinner en esa
+  ///      fila) y notificar;
+  ///   2. `DELETE` al repo con el `pacienteId` del VM;
+  ///   3. en ÉXITO: recarga «Próximas» ([_recargarProximas], la MISMA
+  ///      consulta `historialReservasPaciente` del VM) y notifica;
+  ///   4. SIEMPRE (`finally`): bajar el estado de cancelación y notificar.
+  ///
+  /// El `ApiError` del repo (409 fuera de plazo / ya cancelada o orden
+  /// emitida, 404 inexistente, 401/403 sesión, 5xx, red) SE PROPAGA tal
+  /// cual — RNF-09 (§5.2): el `catch` es de LA VISTA (diálogo M3 con
+  /// `BannerMensaje(error)` y `mensajeDeBackend` sin traducir). Jamás se
+  /// reempaqueta ni se decide por su cuenta que «falló el plazo»: el
+  /// backend es el único árbitro. El `try/finally` NO atrapa el error
+  /// NUNCA — solo garantiza que `cancelando`/`reservaCancelandoId` bajen
+  /// SIEMPRE (exitoso, fallido o recarga fallida: el spinner jamás queda
+  /// pegado).
+  /// [reservaId] es el id numérico del contrato (el «`MS-<id>`» de la
+  /// presentación es SOLO formato de la fila).
+  Future<void> cancelarReserva({required int reservaId}) async {
+    _cancelando = true;
+    _reservaCancelandoId = reservaId;
+    _notificar();
+    try {
+      await _repositorio.cancelarReserva(
+        pacienteId,
+        reservaId: reservaId,
+      );
+      // Éxito (204 sin cuerpo): el estado demo/backend cambió — las
+      // «Próximas» ya no reflejan la realidad hasta recargar (criterio D2
+      // del plan web y §7.2: la fila futura SIGUE en Próximas, con el
+      // badge «Cancelada» que trae la fila fresca del repo).
+      await _recargarProximas();
+    } finally {
+      _cancelando = false;
+      _reservaCancelandoId = null;
+      _notificar();
+    }
+  }
+
   /// Consulta del repo con filtros (F5): `cargando` arriba, banner limpio
   /// y — si falla — la lista previa queda INTACTA; `cargando=false` corre
   /// SIEMPRE (`finally`). El `ApiError` se asimila SOLO para el banner:
@@ -187,6 +299,49 @@ class MisReservasMovilViewModel extends ChangeNotifier {
         _notificar();
       }
     }
+  }
+
+  /// Recarga de «Próximas» del RF-09 (§6 M2): REUSA la consulta ya
+  /// existente del VM (`historialReservasPaciente` — su único método de
+  /// lectura del repo) con el corte D2 de la web («Próximas» ⇒
+  /// `desde = HOY` inclusivo, SIN re-segmentar acá: el estado es SOLO
+  /// badge y una futura cancelada sigue en la solapa con «Cancelada»),
+  /// orden ASC (D3: «la más próxima primera» — el orden ENTREGADO se
+  /// confía, igual que `_segmentar`; cero re-sort) y la MISMA resolución
+  /// de nombres por contexto del VM (`_contextoTurnos` +
+  /// `_contextoCatalogo`, regla 1 de AGENTS.md).
+  ///
+  /// El `ApiError` PROPAGA sin atrapar (RNF-09): quien llama
+  /// ([cancelarReserva], vi) decide cómo lo muestra. Escribe SOLO
+  /// `_proximas` — la consulta de filtros del RF-10 (`pasadas`, banner,
+  /// época) jamás la toca y esta jamás toca aquellos: solapas
+  /// independientes, cero regresión.
+  Future<void> _recargarProximas() async {
+    final hoy = _ahora();
+    final hoySolo = DateTime(hoy.year, hoy.month, hoy.day);
+    final historial = await _repositorio.historialReservasPaciente(
+      pacienteId,
+      filtros: (
+        especialidadId: null,
+        desde: hoySolo,
+        hasta: null,
+        orden: OrdenHistorial.ascendente,
+      ),
+    );
+    _proximas = List.unmodifiable(
+      [
+        for (final reserva in historial)
+          VistaReserva(
+            reserva,
+            turnos: _contextoTurnos,
+            catalogo: _contextoCatalogo,
+          ),
+      ],
+    );
+    // Lectura EXITOSA: hubieron datos frescos (aunque vacíos) — la vista
+    // puede ya NO volver a la semilla del portal (hallazgo revisión #2).
+    _recargoProximas = true;
+    _notificar();
   }
 
   /// Lista de «Pasadas» sin filtros: la semilla desc por fecha (mismo
