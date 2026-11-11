@@ -53,7 +53,9 @@ NovedadesViewModel _novedadesVacias() =>
 /// ruta `pacienteReservaConfirmada` navega CON el paquete
 /// `DatosConfirmacionReserva` (`extra`, compartido con la web), el guard
 /// redirige al wizard si llega SIN datos y la pestaña activa del shell
-/// móvil para ambas pantallas es «Reservar».
+/// móvil para ambas pantallas es «Reservas» (plan móvil 10, ETA 2: el
+/// wizard ya no es pestaña — su ruta sigue viva como pantalla apilada y
+/// resalta la nueva pestaña del listado).
 void main() {
   DatosConfirmacionReserva datosFija() => DatosConfirmacionReserva(
         reserva: Reserva(
@@ -161,7 +163,7 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('La tab «Reservar» queda activa en wizard Y confirmación',
+  testWidgets('La tab «Reservas» queda activa en wizard Y confirmación',
       (tester) async {
     final modelo = _novedadesVacias();
     addTearDown(modelo.dispose);
@@ -179,10 +181,11 @@ void main() {
           widget.style == AppTheme.textoTabMovilActiva,
     );
 
-    // En el wizard la pestaña «Reservar» está activa.
+    // En el wizard la pestaña «Reservas» está activa (ETA 2: el wizard ya
+    // no es tab; su ruta resalta la pestaña nueva del listado).
     router.goNamed(RutaApp.pacienteReservarOrden.name);
     await tester.pumpAndSettle();
-    expect(pestanaActiva('Reservar'), findsOneWidget);
+    expect(pestanaActiva('Reservas'), findsOneWidget);
     expect(pestanaActiva('Inicio'), findsNothing);
 
     router.goNamed(
@@ -191,13 +194,13 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    // En la confirmación el tab «Reservar» TAMBIÉN está marcado (§4.2,
-    // `orElse` del shell: mockup nav-inferior data-activa="reservar").
+    // En la confirmación el tab «Reservas» TAMBIÉN está marcado (ETA 2:
+    // la confirmación vive en el flujo del wizard, que ya no es tab).
     expect(
       find.byWidgetPredicate(
         (widget) =>
             widget is Text &&
-            widget.data == 'Reservar' &&
+            widget.data == 'Reservas' &&
             widget.style == AppTheme.textoTabMovilActiva,
       ),
       findsOneWidget,

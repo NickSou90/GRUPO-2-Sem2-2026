@@ -9,6 +9,8 @@ import 'package:medisync/ui/paciente/movil/shell_paciente_movil.dart';
 
 // Mapeo de prueba: los destinos definitivos los decide el milestone de
 // routing (M3/M5); la barra es data-driven (ver BarraNavegacionInferior).
+// Plan móvil 10 (ETA 2): la 2ª pestaña es «Reservas» (listado), no
+// «Reservar» (el wizard quedó como pantalla apilada del shell).
 const _destinos = [
   DestinoTabMovil(
     etiqueta: 'Inicio',
@@ -16,9 +18,9 @@ const _destinos = [
     ruta: RutaApp.paciente,
   ),
   DestinoTabMovil(
-    etiqueta: 'Reservar',
-    icono: Icons.edit_calendar,
-    ruta: RutaApp.pacienteReservarOrden,
+    etiqueta: 'Reservas',
+    icono: Icons.calendar_month,
+    ruta: RutaApp.pacienteReservas,
   ),
   DestinoTabMovil(
     etiqueta: 'Historia',
@@ -60,7 +62,7 @@ void main() {
 
         // Barra inferior con las 4 pestañas.
         expect(find.text('Inicio'), findsOneWidget);
-        expect(find.text('Reservar'), findsOneWidget);
+        expect(find.text('Reservas'), findsOneWidget);
         expect(find.text('Historia'), findsOneWidget);
         expect(find.text('Novedades'), findsOneWidget);
         expect(find.byIcon(Icons.campaign), findsOneWidget);
@@ -90,13 +92,14 @@ void main() {
         theme: AppTheme.claro,
         home: ShellPacienteMovil(
           destinosTab: _destinos,
-          seccionActual: SeccionPaciente.reservarOrden,
+          seccionActual: SeccionPaciente.inicio,
+          destinoActual: RutaApp.pacienteReservas,
           child: const Text('Contenido de la ruta'),
         ),
       ),
     );
 
-    final estiloActivar = tester.widget<Text>(find.text('Reservar')).style!;
+    final estiloActivar = tester.widget<Text>(find.text('Reservas')).style!;
     expect(estiloActivar.color, AppTheme.primario);
     expect(estiloActivar.fontWeight, FontWeight.w700);
 

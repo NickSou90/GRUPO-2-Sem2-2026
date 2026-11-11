@@ -29,7 +29,9 @@ const especialidadDemo = 3;
 /// Repo falso con CONTADOR (§6 M2): solo `historialReservasPaciente` tiene
 /// lógica — anota cada llamada (paciente + filtros), devuelve la lista
 /// armada o lanza el `ApiError` fijado. Las demás firmas D-5 jamás las
-/// toca este VM (acá no hay catálogo/turnos/wizard).
+/// toca el modo SEMILLA del VM (acá no hay catálogo/turnos/wizard); el
+/// modo AUTÓNOMO (ETA 2) SÍ usa las tres de lectura, con contadores y
+/// fijaciones propias (resultado/catálogo/turnos).
 class _RepoFalso implements ReservaRepo {
   /// RF-09: los fakes de esta albergan lecturas/creación; cancelar es TODO
   /// de la integración — stub no-op solo para conformar la interface.
@@ -39,7 +41,13 @@ class _RepoFalso implements ReservaRepo {
     required int reservaId,
   }) => Future.value();
 
-  _RepoFalso({this.resultado = const <Reserva>[], this.pendiente});
+  _RepoFalso({
+    this.resultado = const <Reserva>[],
+    this.pendiente,
+    this.resultadoObtener = const <Reserva>[],
+    this.pendienteObtener,
+    this.turnos = const <TurnoReservable>[],
+  });
 
   /// Lista a devolver (armada a mano por cada caso).
   List<Reserva> resultado;
@@ -51,7 +59,28 @@ class _RepoFalso implements ReservaRepo {
   /// `cargando` en pleno vuelo).
   Completer<List<Reserva>>? pendiente;
 
+  // ---- Modo autónomo (ETA 2): lectura inicial del repo ----
+
+  /// Lista del `obtenerReservasPaciente` (la ÚNICA consulta del montaje).
+  List<Reserva> resultadoObtener;
+
+  /// Si no es null, el montaje lanza tal cual (banner + reintentar).
+  ApiError? rechazoObtener;
+
+  /// Si no es null, el `obtenerReservasPaciente` del montaje devuelve este
+  /// futuro (guard de época del montaje en pleno vuelo).
+  Completer<List<Reserva>>? pendienteObtener;
+
+  /// Catálogo de contexto de nombres (accesorio del montaje).
+  CatalogoReserva catalogo = catalogoDemo;
+
+  /// Turnos de contexto de nombres (accesorio del montaje).
+  List<TurnoReservable> turnos;
+
   int llamadas = 0;
+  int llamadasObtener = 0;
+  int llamadasCatalogo = 0;
+  int llamadasTurnos = 0;
   String? ultimoPacienteId;
   FiltroHistorialReservas? ultimosFiltros;
 
@@ -71,12 +100,29 @@ class _RepoFalso implements ReservaRepo {
   }
 
   @override
-  Future<CatalogoReserva> cargarCatalogo() =>
-      throw UnimplementedError('el VM RF-10 no toca el catálogo');
+  Future<CatalogoReserva> cargarCatalogo() {
+    llamadasCatalogo++;
+    final rechazoFijado = rechazoObtener;
+    if (rechazoFijado != null) throw rechazoFijado;
+    return Future.value(catalogo);
+  }
 
   @override
-  Future<List<TurnoReservable>> listarTurnosHabilitados() =>
-      throw UnimplementedError('el VM RF-10 no lista turnos');
+  Future<List<TurnoReservable>> listarTurnosHabilitados() {
+    llamadasTurnos++;
+    return Future.value(turnos);
+  }
+
+  @override
+  Future<List<Reserva>> obtenerReservasPaciente(String pacienteId) {
+    llamadasObtener++;
+    ultimoPacienteId = pacienteId;
+    final rechazoFijado = rechazoObtener;
+    if (rechazoFijado != null) throw rechazoFijado;
+    final futuro = pendienteObtener;
+    if (futuro != null) return futuro.future;
+    return Future.value(resultadoObtener);
+  }
 
   @override
   Future<List<DiaDisponible>> horariosDeTurno(TurnoReservable turno) =>
@@ -93,10 +139,6 @@ class _RepoFalso implements ReservaRepo {
   @override
   Future<DatosPacienteReserva?> datosDelPaciente() =>
       throw UnimplementedError('el VM RF-10 no pide datos del paciente');
-
-  @override
-  Future<List<Reserva>> obtenerReservasPaciente(String pacienteId) =>
-      throw UnimplementedError('el VM solo consulta con filtros');
 }
 
 /// `Reserva` de prueba: id + fecha + estado (turno/especialidad fijos).
@@ -580,6 +622,211 @@ void main() {
         () {
       final sut = _vm(_RepoFalso(), catalogo: null);
       expect(sut.opcionesEspecialidad, isEmpty);
+    });
+  });
+
+  group('modo AUTÓNOMO (ETA 2, plan móvil 10): montar con semilla propia', () {
+    /// Historial PROPIO del grupo (fechas todas DISTINCTAS: el desc de
+    /// presentación es determinista, sin depender del desempate del sort).
+    final historialMontaje = [
+      reserva(11, fechaFutura, EstadoReserva.RESERVADO), // → próxima (asc)
+      reserva(10, pasadaCercana, EstadoReserva.RESERVADO), // vencida
+      reserva(9, DateTime(2029, 6, 15), EstadoReserva.CANCELADO), // futura
+      reserva(8, DateTime(2020, 5, 10), EstadoReserva.EMITIDO),
+      reserva(7, DateTime(2030, 2, 21), EstadoReserva.CANCELADO), // futura
+      reserva(6, DateTime(2020, 9, 18), EstadoReserva.RESERVADO), // vencida
+      reserva(5, DateTime(2019, 8, 1), EstadoReserva.CANCELADO),
+    ];
+
+    MisReservasMovilViewModel vmAutonomo(_RepoFalso repo) =>
+        MisReservasMovilViewModel.autonomo(
+          repositorio: repo,
+          pacienteId: 'pac-01',
+        );
+
+    test(
+      'montar: UNA consulta obtenerReservasPaciente + contexto del MISMO '
+      'repo (catálogo + turnos) — sin semillas del portal',
+      () async {
+        final repo = _RepoFalso(
+          resultadoObtener: historialMontaje,
+          turnos: const [],
+        );
+        final sut = vmAutonomo(repo);
+
+        await sut.montar();
+
+        // RN-08: la lectura viaja con el paciente del VM.
+        expect(repo.ultimoPacienteId, 'pac-01');
+        expect(repo.llamadasObtener, 1);
+        expect(repo.llamadasCatalogo, 1);
+        expect(repo.llamadasTurnos, 1);
+        expect(repo.llamadas, 0); // el historial de FILTROS no se tocó
+        // Estados del montaje: listo, sin banner ni spinner.
+        expect(sut.cargandoInicial, isFalse);
+        expect(sut.errorInicial, isNull);
+        // Sin filtros: la semilla es la segmentación del propio montaje.
+        expect(sut.filtros, isNull);
+        expect(sut.hayFiltrosActivos, isFalse);
+        expect(sut.opcionesEspecialidad, same(catalogoDemo.especialidades));
+      },
+    );
+
+    test(
+      'segmentación F4 del montaje: próximas ASC (RESERVADO ∧ fecha ≥ hoy) '
+      'y pasadas DESC (el resto, como semilla de «Pasadas»)',
+      () async {
+        final repo = _RepoFalso(resultadoObtener: historialMontaje);
+        final sut = vmAutonomo(repo);
+
+        await sut.montar();
+
+        // Próximas: SOLO el RESERVADO a futuro (11), asc.
+        expect(ids(sut.proximas), [11]);
+        // Pasadas: el resto (futuras canceladas, vencidas, emitidas),
+        // desc por fecha — la más reciente primero.
+        expect(ids(sut.pasadas), [7, 9, 10, 6, 8, 5]);
+        // El montaje escribió la bandera del RF-09: el panel muestra
+        // SIEMPRE las listas del VM (jamás una semilla stale).
+        expect(sut.recargoProximas, isTrue);
+      },
+    );
+
+    test('nombres POR CONTEXTO del catálogo que el montaje trajo', () async {
+      final repo = _RepoFalso(
+        resultadoObtener: [
+          reserva(8, pasadaLejana, EstadoReserva.EMITIDO),
+          reserva(11, fechaFutura, EstadoReserva.RESERVADO),
+        ],
+      );
+      final sut = vmAutonomo(repo);
+
+      await sut.montar();
+
+      // Con el catálogo del propio montaje: nombre real de la
+      // especialidad (medico cae a su fallback — sin inventar datos).
+      expect(sut.pasadas.single.especialidad, 'Cardiología');
+      expect(sut.pasadas.single.medico, 'Médico #?');
+    });
+
+    test(
+      'arranque en cargando y en vuelo (Completer): cargandoInicial true '
+      'hasta resolver, sin error',
+      () async {
+        final marcaCuandoLlega = Completer<List<Reserva>>();
+        final repo = _RepoFalso(
+          resultadoObtener: historialMontaje,
+          pendienteObtener: marcaCuandoLlega,
+        );
+        final sut = vmAutonomo(repo);
+
+        // Nada más construir: el montaje está EN VUELO (vista con spinner).
+        expect(sut.cargandoInicial, isTrue);
+        expect(sut.errorInicial, isNull);
+        expect(repo.llamadasObtener, 0); // aún no arrancó (lazy)
+
+        final montaje = sut.montar();
+        expect(repo.llamadasObtener, 1);
+        expect(sut.cargandoInicial, isTrue, reason: 'en pleno vuelo');
+
+        marcaCuandoLlega.complete(historialMontaje);
+        await montaje;
+        expect(sut.cargandoInicial, isFalse);
+        expect(sut.errorInicial, isNull);
+        expect(ids(sut.proximas), [11]);
+      },
+    );
+
+    test(
+      'montaje FALLIDO: errorInicial = mensajeDeBackend tal cual (RNF-09) '
+      'y reintentar re-ejecuta el montaje',
+      () async {
+        final repo = _RepoFalso()
+          ..rechazoObtener = const ErrorServidor();
+        final sut = vmAutonomo(repo);
+
+        await sut.montar();
+        expect(sut.errorInicial, 'Ocurrió un problema del servidor.');
+        expect(sut.cargandoInicial, isFalse);
+        expect(ids(sut.proximas), isEmpty);
+
+        // Reintento (el botón del banner): consulta nueva y banner fuera.
+        repo
+          ..rechazoObtener = null
+          ..resultadoObtener = historialMontaje;
+        await sut.reintentar();
+        expect(repo.llamadasObtener, 2);
+        expect(sut.errorInicial, isNull);
+        expect(ids(sut.proximas), [11]);
+        expect(ids(sut.pasadas), [7, 9, 10, 6, 8, 5]);
+      },
+    );
+
+    test(
+      'guard de ÉPOCA del montaje: dos montar en vuelo — gana el SEGUNDO y '
+      'la respuesta lenta de la primera se descarta entera',
+      () async {
+        final lenta1 = Completer<List<Reserva>>();
+        final rapida2 = Completer<List<Reserva>>();
+        final repo = _RepoFalso(pendienteObtener: lenta1);
+        final sut = vmAutonomo(repo);
+
+        final montaje1 = sut.montar();
+        expect(sut.cargandoInicial, isTrue);
+
+        repo.pendienteObtener = rapida2;
+        final montaje2 = sut.montar();
+
+        // El segundo resuelve primero con SU resultado.
+        rapida2.complete(historialMontaje);
+        await montaje2;
+        expect(ids(sut.proximas), [11]);
+        expect(sut.cargandoInicial, isFalse);
+        expect(sut.errorInicial, isNull);
+
+        // La PRIMERA (época abandonada) resuelve TARDE y FALLA: ni banner
+        // ni estados fantasma sobre el resultado vigente.
+        lenta1.completeError(const ErrorServidor());
+        await montaje1;
+        expect(ids(sut.proximas), [11], reason: 'gana el SEGUNDO montaje');
+        expect(sut.errorInicial, isNull);
+        expect(sut.cargandoInicial, isFalse);
+      },
+    );
+
+    test(
+      'recarga (didPopNext de la pestaña): reconsulta el historial PERO '
+      'NO repite la carga del catálogo si el VM ya lo trae',
+      () async {
+        final repo = _RepoFalso(resultadoObtener: historialMontaje);
+        final sut = vmAutonomo(repo);
+
+        await sut.montar();
+        expect(repo.llamadasCatalogo, 1);
+        expect(repo.llamadasTurnos, 1);
+
+        // Nueva reserva del wizard (misma instancia del repo en real):
+        // la recarga trae datos frescos.
+        repo.resultadoObtener = [
+          ...historialMontaje,
+          reserva(20, fechaFutura.add(const Duration(days: 1)),
+              EstadoReserva.RESERVADO),
+        ];
+        await sut.montar();
+
+        // El historial SÍ se reconsulta; el contexto NO (una sola carga).
+        expect(repo.llamadasObtener, 2);
+        expect(repo.llamadasCatalogo, 1);
+        expect(repo.llamadasTurnos, 1);
+        // Próximas frescas, asc.
+        expect(ids(sut.proximas), [11, 20]);
+      },
+    );
+
+    test('el constructor SEMILLA no entra en el estado del montaje', () {
+      final sut = _vm(_RepoFalso());
+      expect(sut.cargandoInicial, isFalse, reason: 'apertura gratuita §7.2');
+      expect(sut.errorInicial, isNull);
     });
   });
 }

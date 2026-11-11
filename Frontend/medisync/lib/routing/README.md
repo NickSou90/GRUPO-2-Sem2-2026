@@ -454,6 +454,24 @@ cerraba la app desde cualquier pestaña). El modelo que impone:
 congelada por el test de calibración M1.2). El `extra` viaja intacto
 (wizard→confirmación y «recuperar password» del login).
 
+### Pestaña «Reservas» y wizard fuera del tab bar (plan móvil 10, ETA 2)
+
+Desde el plan móvil 10, el tab bar del paciente es
+**Inicio · Reservas · Historia · Novedades · Perfil**:
+
+| Pieza | Comportamiento |
+| --- | --- |
+| Ruta nueva | `RutaApp.pacienteReservas` (`/paciente/reservas`), registrada DENTRO del shell del paciente (patrón de la ruta de confirmación). En móvil monta `ReservasMovilView` con el repo COMPARTIDO del shell y el paciente de la sesión. |
+| Solo móvil | La pestaña nueva es exclusiva del cliente móvil: en WEB `/paciente/reservas` redirige a `/paciente/reservas-vigentes` (helper puro `redirectReservasPaciente`; la cara escritorio sigue siendo `ReservasView` con el VM D10). |
+| Pestaña | La 2ª pestaña pasa de «Reservar» a **«Reservas»** (icono `Icons.calendar_month`): muestra el LISTADO (RF-10/11 con filtros y cancelación RF-09), no el wizard. Crear reserva es la excepción, no la regla. |
+| VM autónomo | `MisReservasMovilViewModel.autonomo` (`montar()`): UNA consulta `obtenerReservasPaciente` + segmentación F4 + contexto de nombres del MISMO repo (sin segunda carga del catálogo en recargas). El constructor semilla-based queda intacto (lo usan la hoja del portal e Historia Clínica). |
+| Wizard | `/paciente/reservar-orden` YA NO es pestaña, pero la ruta SIGUE existiendo como pantalla apilada del shell: el deep-link de la confirmación y el atajo «Reservar orden» del portal dependen de ella. El wizard (`pacienteReservarOrden`) y la confirmación (`pacienteReservaConfirmada`) resaltan «Reservas» en la barra (mapeo `destinoTab` del builder). |
+| Cabecera | En la pestaña «Reservas» el shell repite título «Mis reservas» + subtítulo en la `CabeceraMovil` (mismo patrón que Historia Clínica y Mi perfil); la vista no trae encabezado propio. |
+
+La pestaña es `RouteAware` con `observadorRutasApp` (igual que el portal):
+al volver de un destino apilado (p. ej. del wizard con una reserva
+confirmada) recarga su VM en `didPopNext`.
+
 ### Call sites migrados (referencia viva)
 
 | Call site | Navegación |

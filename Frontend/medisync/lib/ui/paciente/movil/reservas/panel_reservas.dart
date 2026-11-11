@@ -37,6 +37,9 @@ enum _SolapaReservas { proximas, pasadas }
 /// la hoja): mismas semillas, misma firma de parámetros, mismas keys de
 /// test congeladas — `filtros-pasadas-*` y
 /// `reservas-boton-cancelar-MS<id>` NO cambian de nombre (regla del plan).
+/// Desde la ETA 2 (plan móvil 10) la pestaña «Reservas» INYECTA su VM
+/// autónomo (param [PanelReservas.modelo]): mismo cuerpo, mismo VM de
+/// «Pasadas» (RF-10/RF-09), solo cambia quién es dueño del ciclo de vida.
 class PanelReservas extends StatefulWidget {
   const PanelReservas({
     super.key,
@@ -46,6 +49,7 @@ class PanelReservas extends StatefulWidget {
     this.reservasPasadas = const [],
     this.contextoTurnos = const [],
     this.contextoCatalogo,
+    this.modelo,
   });
 
   /// Reservas confirmadas a futuro (RF-11, asc por fecha — las calculó/el
@@ -71,6 +75,19 @@ class PanelReservas extends StatefulWidget {
   /// especialidad de la barra queda deshabilitado sin catálogo).
   final CatalogoReserva? contextoCatalogo;
 
+  /// VM de «Pasadas» INYECTADO por la vista dueña (pestaña «Reservas», ETA
+  /// 2 del plan móvil 10): el modo autónomo de `MisReservasMovilViewModel`
+  /// (decisión 4 de §5) calcula su propia semilla leyendo DIRECTO del repo
+  /// (`montar()`), así que la vista pasa SU instancia y el panel la usa
+  /// TAL CUAL (con `recargoProximas` ya arriba, la solapa «Próximas»
+  /// muestra `vm.proximas` de la lectura autónoma). El panel NO es dueño
+  /// del ciclo de vida del VM inyectado (no lo despacha en `dispose`).
+  /// La HOJA (y los tests de siempre) no lo pasan: el panel construye el
+  /// VM semilla-based de siempre con los parámetros de arriba y SÍ lo
+  /// despacha al morir. El VM inyectado debe ser estable durante toda la
+  /// vida del panel (la vista dueña lo crea en su `initState`).
+  final MisReservasMovilViewModel? modelo;
+
   @override
   State<PanelReservas> createState() => _PanelReservasState();
 }
@@ -78,16 +95,21 @@ class PanelReservas extends StatefulWidget {
 class _PanelReservasState extends State<PanelReservas> {
   _SolapaReservas _solapa = _SolapaReservas.proximas;
 
-  /// VM de «Pasadas» (RF-10 §5.3), montado con la semilla del portal y el
-  /// repo/contexto compartidos. Sin filtros NUNCA toca el repo (cero HTTP
-  /// al abrir la hoja); se destruye con el panel.
-  late final MisReservasMovilViewModel _modeloPasadas = MisReservasMovilViewModel(
-    repositorio: widget.repositorio,
-    pacienteId: widget.pacienteId,
-    semillaPasadas: widget.reservasPasadas,
-    contextoTurnos: widget.contextoTurnos,
-    contextoCatalogo: widget.contextoCatalogo,
-  );
+  /// VM de «Pasadas» (RF-10 §5.3): el INYECTADO por la vista dueña
+  /// (pestaña «Reservas», modo autónomo — [PanelReservas.modelo]) o el
+  /// PROPIO, montado con la semilla del portal y el repo/contexto
+  /// compartidos (hoja/portal: sin filtros NUNCA toca el repo, cero HTTP
+  /// al abrir la hoja). `late final` + lazy: con VM inyectado el propio
+  /// jamás se construye.
+  late final MisReservasMovilViewModel _modeloPasadas =
+      widget.modelo ??
+      MisReservasMovilViewModel(
+        repositorio: widget.repositorio,
+        pacienteId: widget.pacienteId,
+        semillaPasadas: widget.reservasPasadas,
+        contextoTurnos: widget.contextoTurnos,
+        contextoCatalogo: widget.contextoCatalogo,
+      );
 
   /// Borrar filtros desde el estado vacío filtrado (mismo camino que la
   /// barra: `vm.limpiarFiltros` — vuelve a semilla SIN consulta). Key
@@ -96,7 +118,9 @@ class _PanelReservasState extends State<PanelReservas> {
 
   @override
   void dispose() {
-    _modeloPasadas.dispose();
+    // Solo el VM PROPIO muere con el panel: el inyectado es de la vista
+    // dueña (pestaña «Reservas»), que lo crea y lo despacha.
+    if (widget.modelo == null) _modeloPasadas.dispose();
     super.dispose();
   }
 

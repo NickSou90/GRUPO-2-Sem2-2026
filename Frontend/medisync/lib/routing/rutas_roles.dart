@@ -55,6 +55,7 @@ import '../ui/paciente/movil/inicio/inicio_paciente_movil_view_model.dart';
 import '../ui/paciente/movil/perfil/perfil_movil_view.dart';
 import '../ui/paciente/movil/plataforma_cliente.dart';
 import '../ui/paciente/movil/reservar_orden/reservar_orden_movil_view.dart';
+import '../ui/paciente/movil/reservas/reservas_movil_view.dart';
 import '../ui/paciente/movil/shell_paciente_movil.dart';
 import '../ui/paciente/reservar_orden/reservar_orden_view.dart';
 import '../ui/paciente/reservar_orden/reservar_orden_view_model.dart';
@@ -115,10 +116,19 @@ Widget _vistaAdmin(
 };
 
 /// Pestañas del tab bar inferior del shell móvil del paciente (F2):
-/// Inicio / Reservar / Historia / Novedades. La ruta de novedades no existe
+/// Inicio / Reservas / Historia / Novedades. La ruta de novedades no existe
 /// en `SeccionPaciente` (barra de escritorio) y apunta a la pantalla de
 /// novedades; mientras no hay una pantalla propia del paciente queda en
 /// `PaginaProvisional` (los planes 1–3 la completan).
+///
+/// Plan móvil 10 (ETA 2): la 2ª pestaña pasa de «Reservar»
+/// (`pacienteReservarOrden`) a «Reservas» (`pacienteReservas`, el listado
+/// RF-10/11 a página completa) — crear reserva deja de ser la regla y pasa
+/// a ser la excepción. El icono `Icons.calendar_month` conserva el
+/// lenguaje visual de la pestaña que reemplaza. El wizard NO muere: la
+/// ruta `/paciente/reservar-orden` sigue existiendo como pantalla apilada
+/// del shell (la FAB de la ETA 3 y el atajo del portal la abren; aquí
+/// simplemente ya nadie la muestra como tab).
 const _destinosTabPaciente = [
   DestinoTabMovil(
     etiqueta: 'Inicio',
@@ -126,9 +136,9 @@ const _destinosTabPaciente = [
     ruta: RutaApp.paciente,
   ),
   DestinoTabMovil(
-    etiqueta: 'Reservar',
-    icono: Icons.edit_calendar,
-    ruta: RutaApp.pacienteReservarOrden,
+    etiqueta: 'Reservas',
+    icono: Icons.calendar_month,
+    ruta: RutaApp.pacienteReservas,
   ),
   DestinoTabMovil(
     etiqueta: 'Historia',
@@ -161,10 +171,17 @@ RutaApp? _destinoPaciente(GoRouterState state) {
 /// (p. ej. la nueva pantalla de novedades del paciente).
 SeccionPaciente? _seccionPacienteDe(RutaApp? destino) => switch (destino) {
   RutaApp.paciente => SeccionPaciente.inicio,
-  RutaApp.pacienteReservarOrden => SeccionPaciente.reservarOrden,
-  // La confirmación comparte la sección/pestaña «Reservar» (plan §4.2):
-  // el mockup nav-inferior la marca como reservar en AMBAS pantallas.
-  RutaApp.pacienteReservaConfirmada => SeccionPaciente.reservarOrden,
+  // Pestaña «Reservas» (plan móvil 10, ETA 2): en móvil es la tab nueva;
+  // en escritorio resalta «Reservas» del navbar (la ruta nueva es SOLO
+  // móvil — la web redirige a `pacienteReservasVigentes`).
+  RutaApp.pacienteReservas => SeccionPaciente.reservasVigentes,
+  // El wizard y la confirmación ya NO son pestaña (ETA 2): su ruta sigue
+  // viva (pantalla apilada / deep-link) pero AMBAS resaltan «Reservas» —
+  // en móvil por el mapeo `destinoTab` del builder y acá también para la
+  // web (la sección «Reservar orden» del navbar desktop sigue llevando a
+  // su ruta de siempre).
+  RutaApp.pacienteReservarOrden => SeccionPaciente.reservasVigentes,
+  RutaApp.pacienteReservaConfirmada => SeccionPaciente.reservasVigentes,
   RutaApp.pacienteHistoriaClinica => SeccionPaciente.historiaClinica,
   RutaApp.pacienteReservasVigentes => SeccionPaciente.reservasVigentes,
   RutaApp.pacientePerfil => SeccionPaciente.perfil,
@@ -204,6 +221,13 @@ Widget seleccionarShellPaciente(
     // Encabezado de «Mi perfil» (RF-05 móvil): mismo título y subtítulo
     // que la página web; la vista no repite encabezado.
     final esPerfil = destinoFinal == RutaApp.pacientePerfil;
+    // Encabezado de la pestaña «Reservas» (plan móvil 10, ETA 2): mismo
+    // patrón que Historia/perfil — el shell repite el título y la vista
+    // NO trae cabecera propia. También es el encabezado que se ve en el
+    // wizard y la confirmación (mapeo `destinoTab` del builder: ambas
+    // rutas resaltan «Reservas»; el wizard es pantalla apilada y no
+    // reemplaza la cabecera de la tab debajo).
+    final esReservas = destinoFinal == RutaApp.pacienteReservas;
     return ShellPacienteMovil(
       destinosTab: _destinosTabPaciente,
       seccionActual: seccion ?? SeccionPaciente.inicio,
@@ -217,11 +241,15 @@ Widget seleccionarShellPaciente(
           ? 'Historia Clínica'
           : esPerfil
           ? 'Mi perfil'
+          : esReservas
+          ? 'Mis reservas'
           : null,
       subtitulo: esHistoria
           ? 'Consultá la información de tus consultas realizadas.'
           : esPerfil
           ? 'Consultá y actualizá tus datos personales.'
+          : esReservas
+          ? 'Gestioná tus consultas agendadas y realizadas.'
           : null,
       child: child,
     );
@@ -397,6 +425,17 @@ String? guardPortalPaciente({
   return null;
 }
 
+/// Redirect de la ruta de la pestaña «Reservas» (plan móvil 10, ETA 2):
+/// la pestaña nueva es EXCLUSIVA del cliente móvil. En ESCRITORIO
+/// `/paciente/reservas` aterriza en la pestaña web de siempre
+/// (`pacienteReservasVigentes` — `ReservasView` con el VM D10 del shell y
+/// su navbar «Reservas»): sin pantalla nueva para la web, cero cambios
+/// upstream. Función PURA y testeable (los tests pueden fijar
+/// `clienteMovil` contra la constante `esClienteMovil`, igual que
+/// `guardPortalPaciente`): `null` ⇒ móvil, la ruta sigue a su builder.
+String? redirectReservasPaciente({required bool clienteMovil}) =>
+    clienteMovil ? null : RutaApp.pacienteReservasVigentes.path;
+
 ShellRoute crearRutasPaciente(
   NovedadesViewModel novedades, {
   ReservaRepo? repositorioReservas,
@@ -496,10 +535,16 @@ ShellRoute crearRutasPaciente(
     redirect: (context, state) => guardPortalPaciente(sesion: sesion),
     builder: (context, state, nav) {
       final destino = _destinoPaciente(state);
-      // La tab «Reservar» queda activa también en la confirmación (§4.2):
-      // la ruta nueva no está en la tab bar, así que mapea a la del wizard.
-      final destinoTab = destino == RutaApp.pacienteReservaConfirmada
-          ? RutaApp.pacienteReservarOrden
+      // Plan móvil 10 (ETA 2): la pestaña activa del wizard y la
+      // confirmación pasa de «Reservar» a «Reservas» — el wizard ya no es
+      // tab (su ruta sigue viva como pantalla apilada) y ambas rutas
+      // resaltan la nueva pestaña del listado. La ruta nueva no está en
+      // `SeccionPaciente`, así que mapea a la de «Reservas» vía
+      // `_seccionPacienteDe`.
+      final destinoTab =
+          destino == RutaApp.pacienteReservaConfirmada ||
+              destino == RutaApp.pacienteReservarOrden
+          ? RutaApp.pacienteReservas
           : destino;
       return seleccionarShellPaciente(
         context,
@@ -541,6 +586,29 @@ ShellRoute crearRutasPaciente(
         name: RutaApp.pacienteNovedades.name,
         builder: (context, state) =>
             const PaginaProvisional(titulo: 'Novedades'),
+      ),
+      // Pestaña móvil «Reservas» (plan móvil 10, ETA 2): el listado
+      // RF-10/11 a página completa — la 2ª pestaña del tab bar deja de ser
+      // el wizard (que queda como pantalla apilada en
+      // `/paciente/reservar-orden`, ruta INTACTA: el deep-link de la
+      // confirmación y el atajo del portal dependen de ella). Patrón de la
+      // ruta de confirmación de abajo:
+      // - MÓVIL monta `ReservasMovilView` con el repo COMPARTIDO del shell
+      //   (`reservas`) y el paciente de la sesión (RN-08, lectura lazy
+      //   igual que portal/wizard).
+      // - WEB `redirect` a `pacienteReservasVigentes` (la pestaña nueva es
+      //   SOLO móvil; la cara escritorio del listado sigue siendo
+      //   `ReservasView` con el VM D10 y su navbar «Reservas») — el
+      //   builder de abajo nunca corre en web.
+      GoRoute(
+        path: RutaApp.pacienteReservas.path,
+        name: RutaApp.pacienteReservas.name,
+        redirect: (context, state) =>
+            redirectReservasPaciente(clienteMovil: esClienteMovil),
+        builder: (context, state) => ReservasMovilView(
+          repositorio: reservas,
+          pacienteId: pacienteIdDelShell(),
+        ),
       ),
       // ¡Reserva Confirmada! (plan móvil 2 §2.5/M4 + CU 2.2 web): navega
       // CON datos (`state.extra`). El switch por `esClienteMovil` decide
