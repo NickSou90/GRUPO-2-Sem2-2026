@@ -26,8 +26,11 @@ import 'package:medisync/routing/navegacion_movil.dart';
 import 'package:medisync/routing/rutas_roles.dart';
 import 'package:medisync/routing/ruta_app.dart';
 import 'package:medisync/ui/estilos/app_theme.dart';
+import 'package:medisync/ui/paciente/movil/confirmacion_reserva/confirmacion_reserva_movil_view.dart';
+import 'package:medisync/ui/paciente/movil/reservar_orden/reservar_orden_movil_view.dart';
 import 'package:medisync/ui/paciente/movil/reservas/panel_reservas.dart';
 import 'package:medisync/ui/paciente/movil/reservas/reservas_movil_view.dart';
+import 'package:medisync/ui/paciente/reservar_orden/reservar_orden_view_model.dart';
 
 /// Contexto de nombres del turno 1 (resolución de la presentación, regla 1
 /// AGENTS.md — jamás hardcodear: los nombres vienen del turno del repo).
@@ -514,6 +517,103 @@ void main() {
       expect(find.text('Shell web del paciente'), findsOneWidget);
       expect(find.byKey(const Key('reservas-fab-crear')), findsNothing);
       expect(find.byType(FloatingActionButton), findsNothing);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
+    'ETA 3 (fix FAB sobre apiladas): con el router real de móvil, el tap '
+    'del FAB apila el wizard y el FAB DESAPARECE de la pantalla visible; '
+    'el back devuelve a la pestaña y el FAB reaparece',
+    (tester) async {
+      final router = crearAppRouter(
+        ubicacionInicial: RutaApp.pacienteReservas.path,
+        repositorioReservas: ReservaRepoMock(),
+        repositorioConsultas: ConsultasRepoMock(),
+      );
+      addTearDown(router.dispose);
+      await tester.pumpWidget(
+        MaterialApp.router(theme: AppTheme.claro, routerConfig: router),
+      );
+      await tester.pumpAndSettle();
+
+      // Precondición (congelada por los tests de ETA 3 de arriba): en la
+      // pestaña Reservas el FAB está.
+      expect(find.byKey(const Key('reservas-fab-crear')), findsOneWidget);
+
+      // Tap del FAB: apila el wizard con `apilar: true` — la ruta REAL
+      // encima del stack deja de ser la pestaña (el shell la sigue
+      // MAPEANDO a «Reservas» para la pestaña activa y la cabecera, pero
+      // el FAB depende de la ruta sin mapear).
+      await tester.tap(find.byKey(const Key('reservas-fab-crear')));
+      await tester.pumpAndSettle();
+
+      // El wizard está REALMENTE encima (visible en el stage)…
+      expect(find.byType(ReservarOrdenMovilView), findsOneWidget);
+      // …y el FAB ya no existe NI offstage: el shell es UNO solo para toda
+      // la pila (cabecera «Mis reservas» persiste encima del wizard por el
+      // mapeo — intencional) y su slot de acción flotante queda vacío
+      // cuando la pantalla visible no es la pestaña.
+      expect(
+        find.byKey(const Key('reservas-fab-crear'), skipOffstage: false),
+        findsNothing,
+      );
+      expect(find.byType(FloatingActionButton), findsNothing);
+
+      // Back (botón atrás del sistema): regresa a la pestaña con su
+      // estado y el FAB vuelve a estar.
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(find.byType(ReservasMovilView), findsOneWidget);
+      expect(find.byKey(const Key('reservas-fab-crear')), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
+    'ETA 3 (fix FAB sobre apiladas): en la ruta de confirmación '
+    '(pacienteReservaConfirmada) el FAB tampoco está — es otra pantalla '
+    'apilada sobre la pestaña; el back a la pestaña lo restaura',
+    (tester) async {
+      final router = crearAppRouter(
+        ubicacionInicial: RutaApp.pacienteReservas.path,
+        repositorioReservas: ReservaRepoMock(),
+        repositorioConsultas: ConsultasRepoMock(),
+      );
+      addTearDown(router.dispose);
+      await tester.pumpWidget(
+        MaterialApp.router(theme: AppTheme.claro, routerConfig: router),
+      );
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('reservas-fab-crear')), findsOneWidget);
+
+      // La confirmación navega CON datos (state.extra, paquete del
+      // wizard): mismo guard de la ruta real (`DatosConfirmacionReserva`
+      // sin datos redirige al wizard).
+      router.pushNamed(
+        RutaApp.pacienteReservaConfirmada.name,
+        extra: DatosConfirmacionReserva(
+          reserva: futura(74921),
+          horaInicioTurno: '09:00',
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      // La confirmación está encima y el FAB no existe ni offstage (la
+      // ruta real apilada no es la pestaña, aunque el shell la MAPEE a
+      // «Reservas» para la cabecera/pestaña activa).
+      expect(find.byType(ConfirmacionReservaMovilView), findsOneWidget);
+      expect(
+        find.byKey(const Key('reservas-fab-crear'), skipOffstage: false),
+        findsNothing,
+      );
+      expect(find.byType(FloatingActionButton), findsNothing);
+
+      // Back: de vuelta a la pestaña, el FAB reaparece.
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(find.byType(ReservasMovilView), findsOneWidget);
+      expect(find.byKey(const Key('reservas-fab-crear')), findsOneWidget);
       expect(tester.takeException(), isNull);
     },
   );

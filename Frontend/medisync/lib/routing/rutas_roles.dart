@@ -207,12 +207,27 @@ SeccionPaciente? _seccionPacienteDe(RutaApp? destino) => switch (destino) {
 /// - escritorio → el Scaffold con `NavbarPaciente`; el cierre de sesión
 ///   (fase HTTP) usa [repositorioSesion] como seam (igual que `_cerrarSesion`
 ///   de los demás shells).
+///
+/// ## [destinoActual] (mapeado) vs. [destinoReal] (sin mapear)
+/// [destinoActual] es el destino ya MAPEADO por el builder del shell: el
+/// wizard y la confirmación llegan como `pacienteReservas` (ambas rutas
+/// resaltan la pestaña, plan móvil 10 ETA 2) — con él se decide la
+/// CABECERA («Mis reservas» sobre wizard/confirmación es intencional: el
+/// wizard es pantalla apilada y no reemplaza la cabecera de la tab
+/// debajo) y la pestaña activa de la barra. [destinoReal] es el destino
+/// SIN mapear — la ruta que está REALMENTE encima del stack — y es el que
+/// gobierna el FAB: si el wizard (o la confirmación) están encima, la
+/// pantalla visible NO es la pestaña y el FAB no se arma (fix del defecto
+/// de la ETA 3: el FAB seguía visible sobre el wizard apilado). `null`
+/// (default) cae a [destinoActual] — solo hay pantalla real ≠ tab cuando
+/// el builder mapea.
 Widget seleccionarShellPaciente(
   BuildContext context, {
   required bool movil,
   required Widget child,
   SeccionPaciente? seccionActual,
   RutaApp? destinoActual,
+  RutaApp? destinoReal,
   SesionActual? sesion,
   SesionRepo? repositorioSesion,
 }) {
@@ -235,16 +250,22 @@ Widget seleccionarShellPaciente(
     final esReservas = destinoFinal == RutaApp.pacienteReservas;
     // FAB extendido «Crear nueva reserva» (plan móvil 10, ETA 3, §5
     // decisión 2): SOLO en la pestaña Reservas y SOLO en cliente móvil —
-    // en cualquier otra pestaña y en web NO hay FAB. El `onPressed` apila
-    // el wizard con `abrirPantallaMovil(..., apilar: true)` (F1): desde
-    // una tab la pila visible ya es `[Inicio, Reservas]` = cota 2, un
-    // abrir normal haría pushReplacement MATANDO la pestaña; con
-    // `apilar: true` la pila queda `[Inicio, Reservas, Wizard]` y el back
-    // devuelve a la pestaña con su estado de filtros/solapa (riesgo nº1
-    // del plan, congelado por test en `navegacion_movil_test.dart`).
+    // en cualquier otra pestaña y en web NO hay FAB. La condición usa la
+    // RUTA REAL de encima del stack ([destinoReal], fix del defecto en
+    // dispositivo: con el mapeo del builder el wizard y la confirmación
+    // también caen en `pacienteReservas` y el FAB seguía visible sobre
+    // ellos; la ruta real apilada no es la pestaña ⇒ sin FAB). El
+    // `onPressed` apila el wizard con
+    // `abrirPantallaMovil(..., apilar: true)` (F1): desde una tab la pila
+    // visible ya es `[Inicio, Reservas]` = cota 2, un abrir normal haría
+    // pushReplacement MATANDO la pestaña; con `apilar: true` la pila queda
+    // `[Inicio, Reservas, Wizard]` y el back devuelve a la pestaña con su
+    // estado de filtros/solapa (riesgo nº1 del plan, congelado por test en
+    // `navegacion_movil_test.dart`).
     // Estilo 100% con tokens de `AppTheme` (regla 2 de AGENTS.md).
+    final pantallaRealEncima = destinoReal ?? destinoFinal;
     Widget? accionFlotante;
-    if (esReservas) {
+    if (esReservas && pantallaRealEncima == RutaApp.pacienteReservas) {
       accionFlotante = FloatingActionButton.extended(
         key: const Key('reservas-fab-crear'),
         tooltip: 'Crear nueva reserva',
@@ -591,7 +612,11 @@ ShellRoute crearRutasPaciente(
         context,
         movil: esClienteMovil,
         seccionActual: _seccionPacienteDe(destinoTab),
+        // destinoTab (mapeado) decide cabecera/pestaña activa; el destino
+        // SIN mapear gobierna el FAB (con el wizard o la confirmación
+        // encima del stack la pantalla real NO es la pestaña).
         destinoActual: destinoTab,
+        destinoReal: destino,
         sesion: sesion,
         repositorioSesion: repositorioSesion,
         child: nav,
