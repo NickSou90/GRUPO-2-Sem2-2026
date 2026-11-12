@@ -16,7 +16,10 @@ import 'package:medisync/ui/paciente/componentes/navbar_paciente.dart';
 import 'package:medisync/ui/paciente/inicio/inicio_paciente_view.dart';
 import 'package:medisync/ui/paciente/movil/componentes/barra_navegacion_inferior.dart';
 import 'package:medisync/ui/paciente/movil/inicio/inicio_paciente_movil_view.dart';
+import 'package:medisync/ui/paciente/movil/inicio/inicio_paciente_movil_view_model.dart';
 import 'package:medisync/ui/paciente/movil/plataforma_cliente.dart';
+import 'package:medisync/ui/paciente/movil/reservar_orden/reservar_orden_movil_view.dart';
+import 'package:medisync/ui/paciente/movil/reservas/reservas_movil_view.dart';
 import 'package:medisync/ui/paciente/movil/shell_paciente_movil.dart';
 
 /// Fake del `PerfilRepo` para el PerfilView fusionado (fase HTTP): el VM
@@ -119,11 +122,25 @@ void main() {
     expect(find.byType(InicioPacienteMovilView), findsOneWidget);
     expect(find.byType(InicioPacienteView), findsNothing);
 
+    // RF-10/M5: la vista de escritorio hidrata la tarjeta «Próxima
+    // consulta» con el MISMO VM del portal (D8), que llega COMPARTIDO del
+    // shell (D10-portal). Acá se lo inyecta armado con el mock demo
+    // explícito (el fallback del VM es la fábrica `crearReservaRepo`,
+    // HTTP en tests — el demo nunca es implícito).
+    final modeloPortal = InicioPacienteMovilViewModel(
+      repositorio: ReservaRepoMock(),
+      novedades: modelo,
+    );
+    addTearDown(modeloPortal.dispose);
     await tester.pumpWidget(
       MaterialApp(
         theme: AppTheme.claro,
         home: Scaffold(
-          body: vistaInicioPaciente(movil: false, novedades: modelo),
+          body: vistaInicioPaciente(
+            movil: false,
+            novedades: modelo,
+            modeloPortal: modeloPortal,
+          ),
         ),
       ),
     );
@@ -230,6 +247,100 @@ void main() {
     expect(router.routeInformationProvider.value.uri.path, '/paciente');
     expect(tester.takeException(), isNull);
   });
+
+  // ---- Pestaña «Reservas» (plan móvil 10, ETA 2) ----
+
+  testWidgets(
+    'Deep-link /paciente/reservas en runtime (móvil) monta ReservasMovilView '
+    'con la cabecera del shell y la tab «Reservas» activa',
+    (tester) async {
+      final modelo = NovedadesViewModel();
+      addTearDown(modelo.dispose);
+      final router = crearAppRouter(
+        ubicacionInicial: RutaApp.pacienteReservas.path,
+        novedades: modelo,
+        repositorioReservas: ReservaRepoMock(),
+      );
+      addTearDown(router.dispose);
+      await tester.pumpWidget(
+        MaterialApp.router(theme: AppTheme.claro, routerConfig: router),
+      );
+      await tester.pumpAndSettle();
+
+      expect(router.routeInformationProvider.value.uri.path,
+          RutaApp.pacienteReservas.path);
+      expect(find.byType(ReservasMovilView), findsOneWidget);
+      // Cabecera del shell (mismo patrón que Historia): título «Mis
+      // reservas» + subtítulo; la vista NO repite encabezado.
+      expect(find.text('Mis reservas'), findsOneWidget);
+      expect(
+        find.text('Gestioná tus consultas agendadas y realizadas.'),
+        findsOneWidget,
+      );
+      // El cuerpo es el panel (solapas de siempre, key del mockup).
+      expect(find.text('Próximas'), findsOneWidget);
+      expect(find.text('Pasadas'), findsOneWidget);
+      // La tab «Reservas» quedó activa (y Inicio inactiva).
+      expect(
+        find.byWidgetPredicate(
+          (widget) =>
+              widget is Text &&
+              widget.data == 'Reservas' &&
+              widget.style == AppTheme.textoTabMovilActiva,
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.byWidgetPredicate(
+          (widget) =>
+              widget is Text &&
+              widget.data == 'Inicio' &&
+              widget.style == AppTheme.textoTabMovilInactiva,
+        ),
+        findsOneWidget,
+      );
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
+    'Deep-link /paciente/reservar-orden (runtime móvil): el wizard YA NO es '
+    'pestaña pero SU RUTA sigue montando ReservarOrdenMovilView — resalta '
+    '«Reservas» (mapeo destinoTab de la ETA 2)',
+    (tester) async {
+      final modelo = NovedadesViewModel();
+      addTearDown(modelo.dispose);
+      final router = crearAppRouter(
+        ubicacionInicial: RutaApp.pacienteReservarOrden.path,
+        novedades: modelo,
+        repositorioReservas: ReservaRepoMock(),
+      );
+      addTearDown(router.dispose);
+      await tester.pumpWidget(
+        MaterialApp.router(theme: AppTheme.claro, routerConfig: router),
+      );
+      await tester.pumpAndSettle();
+
+      expect(router.routeInformationProvider.value.uri.path,
+          RutaApp.pacienteReservarOrden.path);
+      // El wizard sigue vivo en su ruta (el deep-link de la confirmación y
+      // los resets dependen de ella).
+      expect(find.byType(ReservarOrdenMovilView), findsOneWidget);
+      expect(find.text('Seleccionar especialidad'), findsOneWidget);
+      expect(find.byType(ReservasMovilView), findsNothing);
+      // La tab activa es «Reservas» (el wizard ya no es pestaña).
+      expect(
+        find.byWidgetPredicate(
+          (widget) =>
+              widget is Text &&
+              widget.data == 'Reservas' &&
+              widget.style == AppTheme.textoTabMovilActiva,
+        ),
+        findsOneWidget,
+      );
+      expect(tester.takeException(), isNull);
+    },
+  );
 
   // ---- Espejo de navegación WEB de escritorio del paciente ----
   //

@@ -20,7 +20,8 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
  * RF-34 contra Supabase Auth real: la cuenta se crea con la admin API, se elimina con
  * {@link SupabaseAuthIntegration#eliminarCuenta} y deja de existir. Requiere SUPABASE_SECRET_KEY.
  */
-@SpringBootTest
+// sin clave de Resend: aunque el .env la tenga, los tests nunca mandan correos reales
+@SpringBootTest(properties = "RESEND_API_KEY=")
 @DirtiesContext(classMode = DirtiesContext.ClassMode.AFTER_CLASS)
 @EnabledIfSystemProperty(named = "medisync.integration", matches = "true")
 class EliminarCuentaAuthIntegrationTest {
@@ -37,7 +38,7 @@ class EliminarCuentaAuthIntegrationTest {
     @Test
     void eliminaLaCuentaDeAuthYEsIdempotente() {
         RestClient cliente = RestClient.create();
-        String email = "qa.tmp." + UUID.randomUUID().toString().substring(0, 8) + "@example.com";
+        String email = "delivered+qa.tmp." + UUID.randomUUID().toString().substring(0, 8) + "@resend.dev";
         Map<?, ?> creada = cliente.post().uri(url + "/auth/v1/admin/users")
                 .header("apikey", claveServicio).header("Authorization", "Bearer " + claveServicio)
                 .header("Content-Type", "application/json")

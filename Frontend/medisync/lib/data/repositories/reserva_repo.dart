@@ -68,4 +68,9 @@ abstract interface class ReservaRepo {
     String pacienteId, {
     FiltroHistorialReservas? filtros,
   });
+
+  /// RF-09: `DELETE /api/reservas/{id}` — 204 sin cuerpo (sin body).
+  /// El backend resuelve el paciente por token (RN-08); [pacienteId] queda
+  /// por simetría con el resto de la interface (el demo/mock lo usa).
+  Future<void> cancelarReserva(String pacienteId, {required int reservaId});
 }

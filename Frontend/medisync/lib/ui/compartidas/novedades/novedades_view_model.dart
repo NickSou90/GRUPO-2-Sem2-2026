@@ -23,6 +23,7 @@ class NovedadesViewModel extends ChangeNotifier {
   }
 
   final _novedades = <Anuncio>[];
+  final _procesando = <int>{};
   final SesionActual? _sesion;
   final AnuncioRepository? _repositorio;
   bool _cargando = false;
@@ -81,6 +82,57 @@ class NovedadesViewModel extends ChangeNotifier {
       _error = null;
     } finally {
       _publicando = false;
+      notifyListeners();
+    }
+  }
+
+  /// RF-19 — Edita la novedad [id] y la reemplaza en la lista.
+  Future<void> editar({
+    required int id,
+    required String titulo,
+    required String? texto,
+    required List<String> rutasAEliminar,
+    required List<ImagenAnuncioAdjunta> imagenesNuevas,
+  }) => _procesar(id, (repositorio) async {
+    final editado = await repositorio.editar(
+      id: id,
+      titulo: titulo.trim(),
+      texto: texto,
+      rutasAEliminar: rutasAEliminar,
+      imagenesNuevas: imagenesNuevas,
+    );
+    final indice = _novedades.indexWhere((item) => item.id == id);
+    if (indice >= 0) _novedades[indice] = editado;
+  });
+
+  /// RF-19 — Elimina la novedad [id] y la saca de la lista.
+  Future<void> eliminar(int id) => _procesar(id, (repositorio) async {
+    await repositorio.eliminar(id);
+    _novedades.removeWhere((item) => item.id == id);
+  });
+
+  /// Si la novedad [id] tiene una edición o eliminación en curso.
+  bool estaProcesando(int id) => _procesando.contains(id);
+
+  Future<void> _procesar(
+    int id,
+    Future<void> Function(AnuncioRepository repositorio) operacion,
+  ) async {
+    if (_sesion?.sesion?.perfil != Perfil.FUNCIONARIO) {
+      throw const ErrorSesion(
+        'Solo un funcionario puede editar o eliminar anuncios.',
+      );
+    }
+    final repositorio = _repositorio;
+    if (repositorio == null) {
+      throw const ErrorSesion('No hay una sesión activa.');
+    }
+    if (!_procesando.add(id)) return;
+    notifyListeners();
+    try {
+      await operacion(repositorio);
+    } finally {
+      _procesando.remove(id);
       notifyListeners();
     }
   }

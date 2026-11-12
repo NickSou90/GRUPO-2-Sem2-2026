@@ -8,7 +8,10 @@ enum SeccionPaciente {
   inicio('Inicio', RutaApp.paciente),
   reservarOrden('Reservar orden', RutaApp.pacienteReservarOrden),
   historiaClinica('Historia clínica', RutaApp.pacienteHistoriaClinica),
-  reservasVigentes('Reservas vigentes', RutaApp.pacienteReservasVigentes),
+  // D1 (plan RF-10 web): SOLO la etiqueta cambia («Reservas»): el id del
+  // enum, la ruta `/paciente/reservas-vigentes` y los deep links quedan
+  // congelados (deuda de rename §9.2 del plan).
+  reservasVigentes('Reservas', RutaApp.pacienteReservasVigentes),
   perfil('Mi perfil', RutaApp.pacientePerfil);
 
   const SeccionPaciente(this.texto, this.ruta);

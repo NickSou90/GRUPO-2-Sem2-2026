@@ -12,10 +12,12 @@ const _destinos = [
     icono: Icons.home,
     ruta: RutaApp.paciente,
   ),
+  // Plan móvil 10 (ETA 2): la 2ª pestaña es «Reservas» (el listado), no
+  // «Reservar» (el wizard quedó como pantalla apilada).
   DestinoTabMovil(
-    etiqueta: 'Reservar',
-    icono: Icons.edit_calendar,
-    ruta: RutaApp.pacienteReservarOrden,
+    etiqueta: 'Reservas',
+    icono: Icons.calendar_month,
+    ruta: RutaApp.pacienteReservas,
   ),
   DestinoTabMovil(
     etiqueta: 'Historia',
@@ -34,7 +36,7 @@ void main() {
         home: Scaffold(
           bottomNavigationBar: BarraNavegacionInferior(
             destinos: _destinos,
-            destinoActual: RutaApp.pacienteReservarOrden,
+            destinoActual: RutaApp.pacienteReservas,
             // Sin callback: en este test no se navega.
             onSeleccionar: (_) {},
           ),
@@ -43,11 +45,11 @@ void main() {
     );
 
     expect(find.text('Inicio'), findsOneWidget);
-    expect(find.text('Reservar'), findsOneWidget);
+    expect(find.text('Reservas'), findsOneWidget);
     expect(find.text('Historia'), findsOneWidget);
-    expect(find.byIcon(Icons.edit_calendar), findsOneWidget);
+    expect(find.byIcon(Icons.calendar_month), findsOneWidget);
 
-    final estiloActivar = tester.widget<Text>(find.text('Reservar')).style!;
+    final estiloActivar = tester.widget<Text>(find.text('Reservas')).style!;
     expect(estiloActivar.color, AppTheme.primario);
     expect(estiloActivar.fontWeight, FontWeight.w700);
 
@@ -117,7 +119,7 @@ void main() {
       expect(barra.height, closeTo(AppTheme.altoTabBar, 1.0));
 
       // Cada pestaña mide su alto de diseño (no toda la ventana).
-      final pestana = tester.getRect(find.widgetWithText(InkWell, 'Reservar'));
+      final pestana = tester.getRect(find.widgetWithText(InkWell, 'Reservas'));
       expect(pestana.height, closeTo(AppTheme.altoTabBar, 1.0));
       expect(pestana.bottom, 950.0);
 
@@ -128,7 +130,7 @@ void main() {
     },
   );
 
-  testWidgets('BarraNavegacionInferior navega con goNamed al tocar', (
+  testWidgets('BarraNavegacionInferior navega al tocar (fachada irATabMovil)', (
     tester,
   ) async {
     final router = GoRouter(
@@ -158,13 +160,33 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    // Sin callback: el comportamiento por defecto navega con context.goNamed.
+    // Sin callback: el comportamiento por defecto navega con la FACHADA
+    // irATabMovil (M2.1 del plan «botón atrás», modelo M5.4). La tab
+    // 'Historia' NO es la raíz (`RutaApp.paciente`), así que la fachada
+    // navega con la secuencia «reset + apilar»: `goNamed(paciente)`
+    // seguida de `pushNamed(pacienteHistoriaClinica)`.
+    //
+    // MATIZ go+push (documentado en la fachada): el `goNamed` deja el URI
+    // del provider en `/paciente` y el `pushNamed` NO lo actualiza ⇒ el
+    // URI SIEMPRE refleja Inicio tras un tap de tab no-raíz. La lectura
+    // CORRECTA del destino real es el `currentConfiguration` (la ruta del
+    // ÚLTIMO match, que también marca el push imperativo). Aserción
+    // ESTRICTA: destino final = último match.
     await tester.tap(find.text('Historia'));
     await tester.pumpAndSettle();
 
     expect(
       router.routeInformationProvider.value.uri.path,
-      RutaApp.pacienteHistoriaClinica.path,
+      RutaApp.paciente.path,
+      reason: 'matiz go+push: tras un tap de tab no-raíz el URI del '
+          'provider siempre refleja Inicio (el URI no es observable en '
+          'móviles); el destino real se lee del currentConfiguration',
+    );
+    expect(
+      router.routerDelegate.currentConfiguration.last.route.name,
+      RutaApp.pacienteHistoriaClinica.name,
+      reason: 'aserción estricta del destino final: la ruta del último '
+          'match es la de la pestaña tocada',
     );
     expect(tester.takeException(), isNull);
   });

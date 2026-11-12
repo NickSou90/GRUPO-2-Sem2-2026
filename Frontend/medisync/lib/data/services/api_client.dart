@@ -43,13 +43,16 @@ class ApiClient {
   final http.Client _cliente;
   final String _baseUrl;
   final Duration _timeout;
+  final Duration _timeoutArchivos;
 
   ApiClient({
     required this.tokenProvider,
     http.Client? cliente,
     String? baseUrl,
     Duration? timeout,
-  }) : _cliente = cliente ?? http.Client(),
+    Duration? timeoutArchivos,
+  }) : _timeoutArchivos = timeoutArchivos ?? const Duration(minutes: 2),
+       _cliente = cliente ?? http.Client(),
        _baseUrl =
            baseUrl ??
            const String.fromEnvironment(
@@ -135,9 +138,46 @@ class ApiClient {
     String ruta, {
     required Map<String, String> campos,
     required List<MultipartFormFile> archivos,
-  }) async {
+  }) => _enviarMultipart('POST', ruta, campos, archivos);
+
+  /// PUT multipart/form-data, mismo contrato que [postMultipartForm]
+  /// (p. ej. RF-19 `PUT /api/anuncios/{id}`).
+  Future<Map<String, Object?>> putMultipartForm(
+    String ruta, {
+    required Map<String, String> campos,
+    required List<MultipartFormFile> archivos,
+  }) => _enviarMultipart('PUT', ruta, campos, archivos);
+
+  /// PATCH, mismo contrato que [post].
+  Future<Map<String, Object?>> patch(String ruta, {Object? cuerpo}) =>
+      _enviar('PATCH', ruta, cuerpo);
+
+  /// PUT, mismo contrato que [post] (p. ej. RF-05 `PUT /api/usuarios/{id}`).
+  Future<Map<String, Object?>> put(String ruta, {Object? cuerpo}) =>
+      _enviar('PUT', ruta, cuerpo);
+
+  /// DELETE; la respuesta esperable es vacía. Un estado de error se lanza
+  /// como [ApiError], igual que en el resto de los métodos.
+  Future<void> delete(String ruta) async {
+    final encabezados = await _headers();
+    final respuesta = await _ejecutar(
+      () => _cliente.delete(_uri(ruta), headers: encabezados),
+    );
+    _decodificado(respuesta);
+  }
+
+  // ----------------------------------------------------------------------
+
+  /// Los envíos con archivos usan [_timeoutArchivos]: subir imágenes o videos
+  /// tarda bastante más que una llamada JSON.
+  Future<Map<String, Object?>> _enviarMultipart(
+    String metodo,
+    String ruta,
+    Map<String, String> campos,
+    List<MultipartFormFile> archivos,
+  ) async {
     final respuesta = await _ejecutar(() async {
-      final peticion = http.MultipartRequest('POST', _uri(ruta));
+      final peticion = http.MultipartRequest(metodo, _uri(ruta));
       peticion.headers.addAll(await _headers());
       peticion.fields.addAll(campos);
       peticion.files.addAll(
@@ -150,25 +190,9 @@ class ApiClient {
         ),
       );
       return http.Response.fromStream(await _cliente.send(peticion));
-    });
+    }, timeout: _timeoutArchivos);
     return _decodificado(respuesta);
   }
-
-  /// PATCH, mismo contrato que [post].
-  Future<Map<String, Object?>> patch(String ruta, {Object? cuerpo}) =>
-      _enviar('PATCH', ruta, cuerpo);
-
-  /// PUT, mismo contrato que [post] (p. ej. RF-05 `PUT /api/usuarios/{id}`).
-  Future<Map<String, Object?>> put(String ruta, {Object? cuerpo}) =>
-      _enviar('PUT', ruta, cuerpo);
-
-  /// DELETE; la respuesta esperable es vacía.
-  Future<void> delete(String ruta) async {
-    final encabezados = await _headers();
-    await _ejecutar(() => _cliente.delete(_uri(ruta), headers: encabezados));
-  }
-
-  // ----------------------------------------------------------------------
 
   Future<Map<String, Object?>> _enviar(
     String metodo,
@@ -186,10 +210,11 @@ class ApiClient {
   }
 
   Future<http.Response> _ejecutar(
-    Future<http.Response> Function() operacion,
-  ) async {
+    Future<http.Response> Function() operacion, {
+    Duration? timeout,
+  }) async {
     try {
-      return await operacion().timeout(_timeout);
+      return await operacion().timeout(timeout ?? _timeout);
     } on TimeoutException {
       throw const ErrorConexion();
     } on ApiError {

@@ -27,6 +27,15 @@ enum RutaApp {
   pacienteReservaConfirmada('/paciente/reserva-confirmada'),
   pacienteHistoriaClinica('/paciente/historia-clinica'),
   pacienteReservasVigentes('/paciente/reservas-vigentes'),
+
+  /// Pestaña «Reservas» del paciente en MÓVIL (plan móvil 10, ETA 2): el
+  /// listado RF-10/11 a página completa (`ReservasMovilView` con el VM
+  /// autónomo) — reemplaza a la pestaña «Reservar» del tab bar. El wizard
+  /// NO se redirige: `/paciente/reservar-orden` sigue siendo la ruta del
+  /// wizard como pantalla apilada del shell. En WEB la ruta redirige a
+  /// `pacienteReservasVigentes` (la pestaña nueva es SOLO móvil).
+  pacienteReservas('/paciente/reservas'),
+
   pacientePerfil('/paciente/perfil'),
   pacienteNovedades('/paciente/novedades'),
 
@@ -45,6 +54,9 @@ enum RutaApp {
   medicoRegistrarConsulta('/medico/registrar-consulta'),
   medicoOtorgarPase('/medico/otorgar-pase'),
   medicoTurnos('/medico/turnos'),
+  medicoConsultasTurno('/medico/turnos/:turnoId/consultas'),
+  medicoConsulta('/medico/turnos/:turnoId/consultas/:reservaId'),
+  medicoPaseConsulta('/medico/turnos/:turnoId/consultas/:reservaId/pase'),
   medicoNovedades('/medico/novedades'),
   medicoPerfil('/medico/perfil'),
 

@@ -430,6 +430,100 @@ destino. Luego hacer un hot restart y comprobar:
 4. Comprobar la navegación hacia las otras secciones y el historial del navegador.
 5. Volver al inicio público.
 
+## Semántica móvil: fachada de navegación y botón atrás
+
+En el cliente móvil del paciente, navegación = fachada
+(`irATabMovil`/`abrirPantallaMovil`); resets = `goNamed` directo. Si el
+archivo es compartido web/móvil → `goNamed` (web) o `switch` por
+`esClienteMovil` (el wizard de `rutas_roles.dart` ya es el patrón).
+
+La fachada vive en `lib/routing/navegacion_movil.dart` y corrige el bug del
+botón atrás de Android: con `goNamed`-solo el stack del shell quedaba con
+una sola página y el pop subía al `Navigator` raíz (`SystemNavigator.pop()`
+cerraba la app desde cualquier pestaña). El modelo que impone:
+
+| Pieza | Comportamiento |
+| --- | --- |
+| Tabs (`irATabMovil`) | La tab RAÍZ (`RutaApp.paciente`, Inicio) resetea con `goNamed` (back en Inicio ⇒ cierra el app). El resto apila SIEMPRE sobre Inicio con la secuencia determinista `goNamed(paciente)` + `pushNamed(destino)`: la pila queda fija `[Inicio, tab]` ⇒ back desde cualquier pestaña → Inicio (M5.4). Re-tap de la tab activa = no-op estricto (conserva scroll/VM). |
+| Adelante (`abrirPantallaMovil`) | Apila (`pushNamed`) mientras la pila visible esté por debajo de `nivelMaximoPilaMovil`; al llegar al tope reemplaza (`pushReplacementNamed`). |
+| `apilar: true` | Excepciones con back-con-estado (apila SIEMPRE, sin consultar la cota): wizard→confirmación y el FAB de la pestaña Reservas→wizard (plan móvil 10, ETA 3). |
+| Back | ≡ pop del stack del shell; llegado a Inicio, `canPop` es `false` y el próximo pop cierra la app, sin condicionales. |
+
+`nivelMaximoPilaMovil` vale 2 (Inicio + 1 destino) y la medición única es
+`_profundidadDePila` del mismo archivo (páginas visibles del shell; queda
+congelada por el test de calibración M1.2). El `extra` viaja intacto
+(wizard→confirmación y «recuperar password» del login).
+
+### Pestaña «Reservas» y wizard fuera del tab bar (plan móvil 10, ETA 2)
+
+Desde el plan móvil 10, el tab bar del paciente es
+**Inicio · Reservas · Historia · Novedades · Perfil**:
+
+| Pieza | Comportamiento |
+| --- | --- |
+| Ruta nueva | `RutaApp.pacienteReservas` (`/paciente/reservas`), registrada DENTRO del shell del paciente (patrón de la ruta de confirmación). En móvil monta `ReservasMovilView` con el repo COMPARTIDO del shell y el paciente de la sesión. |
+| Solo móvil | La pestaña nueva es exclusiva del cliente móvil: en WEB `/paciente/reservas` redirige a `/paciente/reservas-vigentes` (helper puro `redirectReservasPaciente`; la cara escritorio sigue siendo `ReservasView` con el VM D10). |
+| Pestaña | La 2ª pestaña pasa de «Reservar» a **«Reservas»** (icono `Icons.calendar_month`): muestra el LISTADO (RF-10/11 con filtros y cancelación RF-09), no el wizard. Crear reserva es la excepción, no la regla. |
+| VM autónomo | `MisReservasMovilViewModel.autonomo` (`montar()`): UNA consulta `obtenerReservasPaciente` + segmentación F4 + contexto de nombres del MISMO repo (sin segunda carga del catálogo en recargas). El constructor semilla-based queda intacto (lo usa Historia Clínica; la hoja del portal murió en la ETA 4). |
+| Wizard | `/paciente/reservar-orden` YA NO es pestaña, pero la ruta SIGUE existiendo como pantalla apilada del shell: el deep-link de la confirmación y el atajo «Reservar orden» del portal dependen de ella. El wizard (`pacienteReservarOrden`) y la confirmación (`pacienteReservaConfirmada`) resaltan «Reservas» en la barra (mapeo `destinoTab` del builder). |
+| Cabecera | En la pestaña «Reservas» el shell repite título «Mis reservas» + subtítulo en la `CabeceraMovil` (mismo patrón que Historia Clínica y Mi perfil); la vista no trae encabezado propio. |
+
+La pestaña es `RouteAware` con `observadorRutasApp` (igual que el portal):
+al volver de un destino apilado (p. ej. del wizard con una reserva
+confirmada) recarga su VM en `didPopNext`.
+
+### Call sites migrados (referencia viva)
+
+| Call site | Navegación |
+| --- | --- |
+| `ui/paciente/movil/componentes/barra_navegacion_inferior.dart` | Tabs → `irATabMovil`. |
+| `ui/paciente/movil/inicio/inicio_paciente_movil_view.dart` | Atajo Reservar, Novedades (×2) e Historia → `abrirPantallaMovil`. «Mis reservas» → `irATabMovil` a la pestaña `pacienteReservas` (plan móvil 10, ETA 4 — la hoja modal murió). «Cerrar sesión» = reset `goNamed`. |
+| `ui/paciente/movil/iniciar_sesion/iniciar_sesion_movil_view.dart` | «Recuperar password» (con `extra`) y «Crear cuenta» → `abrirPantallaMovil`. Éxito de login = reset `goNamed`. |
+| `routing/rutas_roles.dart` (wizard móvil, `esClienteMovil`) | `alConfirmar` → `abrirPantallaMovil(..., apilar: true)`. |
+| `routing/rutas_roles.dart` (FAB de la pestaña Reservas, ETA 3) | `seleccionarShellPaciente` → `abrirPantallaMovil(..., apilar: true)` (key `reservas-fab-crear`). |
+| `ui/paciente/movil/confirmacion_reserva/confirmacion_reserva_movil_view.dart` | «Nueva Reserva» = reset+apilar `goNamed(paciente)` + `pushNamed(pacienteReservarOrden)` (pila `[Inicio, Wizard]`, plan móvil 10 ETA 4); «Ir al Inicio» = reset `goNamed(paciente)`. |
+
+### La hoja «Mis reservas» ya no existe (plan móvil 10, ETA 4)
+
+El acceso «Mis reservas» del grid del portal aterriza en la PESTAÑA
+«Reservas» (`irATabMovil`, pila `[Inicio, Reservas]`, back → Inicio): ya no
+abre ninguna hoja modal. Consecuencias vivas:
+
+- El módulo de la hoja modal «Mis reservas» del inicio y su función de
+  apertura fueron ELIMINADOS (sin punto de entrada, quedaron muertos); el
+  cuerpo del listado sobrevive en
+  `PanelReservas` (`ui/paciente/movil/reservas/panel_reservas.dart`),
+  montado por la pestaña con el VM autónomo.
+- El portal (`InicioPacienteMovilViewModel`) ya no pre-segmenta el
+  historial para nadie: conservó SOLO el corte de próximas que alimenta
+  «Tu próxima consulta» (`proximaConsulta`); los getters de listas
+  completas (`reservasProximas`/`reservasPasadas`) se bajaron.
+- El reset «Nueva Reserva» de la confirmación usa el patrón reset+apilar de
+  la fachada (dos llamadas: `goNamed(paciente)` + `pushNamed(wizard)`): un
+  `goNamed` directo a la ruta del wizard dejaría la pila `[Wizard]` sin
+  Inicio y el back cerraría el app.
+
+Fuera de alcance: la navbar de escritorio, `ReservarOrdenView` (web, usa
+`pushNamed` propio del historial del navegador) y los shells web/admin: la
+fachada es SOLO cliente móvil.
+
+### Frescura del portal y de la pestaña + seguro de aceite
+
+El portal y la pestaña «Reservas» de la fachada quedan vivos debajo del
+destino apilado, así que ambos se recargan al recobrar visibilidad:
+`observadorRutasApp` (`RouteObserver` montado como `observers` del
+`GoRouter` en `app_router.dart`) + cada vista suscripta como `RouteAware`
+(recarga su VM en `didPopNext`). La garantía de frescura de «lo reservado
+aparece en el listado» (plan móvil 2 §2.7) pasa por ESA recarga — en el
+portal para «Tu próxima consulta» y en la pestaña para el panel de
+reservas (desde la ETA 4 del plan móvil 10, que eliminó la hoja).
+
+El seguro contra regresiones es el test de aceite
+(`test/routing/navegacion_movil_test.dart`): calibra el «peso base», congela
+la cota, verifica back/canPop y recorre el tour
+Inicio→Reservar→Historia→Reservar con back ×3. Si cambiás la semántica
+móvil, actualizá primero ese test.
+
 ## Problemas frecuentes
 
 | Síntoma | Qué revisar |

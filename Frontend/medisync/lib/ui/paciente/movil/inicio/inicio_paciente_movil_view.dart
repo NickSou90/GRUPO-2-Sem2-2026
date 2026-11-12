@@ -5,18 +5,19 @@ import '../../../../data/repositories/crear_reserva_repo.dart';
 import '../../../../data/repositories/datos_demo_paciente.dart';
 import '../../../../data/repositories/reserva_repo.dart';
 import '../../../../domain/models/anuncio.dart';
+import '../../../../routing/navegacion_movil.dart';
 import '../../../../routing/ruta_app.dart';
 import '../../../compartidas/novedades/novedades_view_model.dart';
 import '../../../estilos/app_theme.dart';
 import '../componentes/tarjeta_accion_movil.dart';
 import '../componentes/tarjeta_consulta.dart';
 import '../presentacion_reserva.dart';
-import 'hoja_reservas.dart';
 import 'inicio_paciente_movil_view_model.dart';
 
-/// Tarjeta de consulta lista para las listas del portal (resumen y hoja):
-/// el lugar/especialidad vienen de la presentación (`VistaReserva`) —
-/// «Consultorio 3 · Orden MS-74921 · Número 7» igual que el mock.
+/// Tarjeta de consulta lista para el resumen del portal («Tu próxima
+/// consulta»): el lugar/especialidad vienen de la presentación
+/// (`VistaReserva`) — «Consultorio 3 · Orden MS-74921 · Número 7» igual
+/// que el mock.
 TarjetaConsulta tarjetaConsultaDe({required VistaReserva vista}) =>
     TarjetaConsulta(
       key: ValueKey(vista.codigo),
@@ -82,18 +83,30 @@ class InicioPacienteMovilView extends StatefulWidget {
 }
 
 /// Estado de la vista: `late final ReservaRepo _repositorio` y el VM del
-/// portal. La hoja «Mis reservas» (RF-10, plan Móvil 5 §4.2) y el VM
-/// REUSAN la MISMA instancia de `ReservaRepo`: la del shell en modo real
-/// o el fallback de la fábrica (`crearReservaRepo`, F7). Nunca hay una
+/// portal. El VM REUSA la instancia de `ReservaRepo`: la del shell en modo
+/// real o el fallback de la fábrica (`crearReservaRepo`, F7). Nunca hay una
 /// segunda instancia (una sola fuente de verdad para el repo compartido).
-class _InicioPacienteMovilViewState extends State<InicioPacienteMovilView> {
+///
+/// La vista es `RouteAware` con el [observadorRutasApp] (decisión (a) del
+/// gap §2.7): al recobrar visibilidad tras un pop sobre el portal, llama
+/// `cargar()` del VM para refrescar el snapshot de reservas (el portal
+/// queda VIVO bajo el destino apilado por la fachada móvil; el page-diff
+/// del shell reutiliza la página base sin volver a correr `initState`).
+class _InicioPacienteMovilViewState extends State<InicioPacienteMovilView>
+    with RouteAware {
   /// ÚNICA instancia del repo (plan Móvil 5 §4.2): `widget.repositorio` del
-  /// shell; la fábrica como fallback en tests/uso aislado. La usan el VM del
-  /// portal (cargando) y el call site de la hoja «Mis reservas».
+  /// shell; la fábrica como fallback en tests/uso aislado. La usa el VM del
+  /// portal (carga de «Tu próxima consulta»).
   late final ReservaRepo _repositorio =
       widget.repositorio ?? crearReservaRepo();
 
   late final InicioPacienteMovilViewModel _modelo;
+
+  /// ¿Ya nos suscribimos al [observadorRutasApp]? `didChangeDependencies`
+  /// corre una vez por dependencia cambiada (y al menos una al montar): sin
+  /// guardia re-suscribimos en cada movida — el RouteObserver reemplaza la
+  /// suscripción, pero el costo es evitable.
+  bool _suscriptoRutas = false;
 
   @override
   void initState() {
@@ -109,7 +122,36 @@ class _InicioPacienteMovilViewState extends State<InicioPacienteMovilView> {
   }
 
   @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_suscriptoRutas) return;
+    // Sin modal route (uso fuera de Navigator, teórico) no hay a quién
+    // observar: la vista queda sin recarga, igual que antes de RouteAware.
+    // En routers de tests SIN observers el `ModalRoute` existe igual y la
+    // suscripción al observador global no dispara nada: inofensiva.
+    // (`PageRoute<void>` es lo que el RouteObserver strip discretamente:
+    // `ModalRoute.of` devuelve el supertipo — el push del shell móvil,
+    // páginas Material, SIEMPRE calza.)
+    final ModalRoute<Object?>? ruta = ModalRoute.of(context);
+    if (ruta is PageRoute<void>) {
+      observadorRutasApp.subscribe(this, ruta);
+      _suscriptoRutas = true;
+    }
+  }
+
+  @override
+  void didPopNext() {
+    // Recarga el portal al recobrar visibilidad (fachada móvil): el portal
+    // queda vivo bajo el destino apilado y su snapshot de reservas agota —
+    // ver plan móvil 2 §2.7 (decisión (a) del gap M2-M4). `cargar()` es
+    // idempotente: relee el historial del repo COMPARTIDO y notifica; la
+    // Reserva nueva del wizard entra por la MISMA instancia.
+    _modelo.cargar();
+  }
+
+  @override
   void dispose() {
+    observadorRutasApp.unsubscribe(this);
     _modelo.removeListener(_refrescar);
     _modelo.dispose();
     super.dispose();
@@ -140,7 +182,13 @@ class _InicioPacienteMovilViewState extends State<InicioPacienteMovilView> {
               titulo: 'Reservar orden',
               descripcion: 'Agendá una consulta con uno de nuestros médicos',
               icono: Icons.calendar_month,
-              onTap: () => context.goNamed(RutaApp.pacienteReservarOrden.name),
+              // Fachada móvil: el atajo empuja el destino sobre el portal
+              // (el back del wizard vuelve acá; tabs se recorren con la
+              // barra inferior).
+              onTap: () => abrirPantallaMovil(
+                context,
+                RutaApp.pacienteReservarOrden,
+              ),
             ),
             const SizedBox(height: AppTheme.espacioEntreSeccionesMovil),
             _accesosGrid(),
@@ -170,7 +218,11 @@ class _InicioPacienteMovilViewState extends State<InicioPacienteMovilView> {
             Align(
               alignment: Alignment.centerLeft,
               child: InkWell(
-                onTap: () => context.goNamed(RutaApp.pacienteNovedades.name),
+                // Fachada móvil (cota de pila; el link es consumible).
+                onTap: () => abrirPantallaMovil(
+                  context,
+                  RutaApp.pacienteNovedades,
+                ),
                 borderRadius: BorderRadius.circular(AppTheme.radioCampo),
                 child: const Padding(
                   padding: EdgeInsets.symmetric(
@@ -217,26 +269,24 @@ class _InicioPacienteMovilViewState extends State<InicioPacienteMovilView> {
             TarjetaAccionMovil(
               titulo: 'Mis reservas',
               icono: Icons.watch_later,
-              // RF-10 (plan Móvil 5 §4.2): la hoja recibe el MISMO repo
-              // compartido del portal + `pacienteId` (RN-08) + el contexto
-              // de nombres ya cargado (`turnos`/`catalogo` del VM) — así
-              // abrir la hoja sigue siendo GRATUITO (cero HTTP extra) y el
-              // dropdown de la solapa «Pasadas» busca el catálogo vivo.
-              onTap: () => mostrarHojaReservas(
-                context,
-                reservas: _modelo.reservasProximas,
-                reservasPasadas: _modelo.reservasPasadas,
-                repositorio: _repositorio,
-                pacienteId: _modelo.pacienteId,
-                contextoTurnos: _modelo.turnos,
-                contextoCatalogo: _modelo.catalogo,
-              ),
+              // Plan móvil 10 (ETA 4, decisión 5 de §5): el acceso deja de
+              // abrir la hoja modal — navega por la fachada con SEMÁNTICA
+              // DE TAB (`irATabMovil`, NO `abrirPantallaMovil`, que a cota 2
+              // haría pushReplacement y mataría la pestaña de origen): la
+              // pila queda `[Inicio, Reservas]` y el back vuelve a Inicio.
+              // El listado vive en la pestaña «Reservas», que se
+              // autoabastece con su VM autónomo (cero semillas del portal).
+              onTap: () => irATabMovil(context, RutaApp.pacienteReservas),
             ),
             const SizedBox(height: AppTheme.espacioAcceso),
             TarjetaAccionMovil(
               titulo: 'Novedades',
               icono: Icons.campaign,
-              onTap: () => context.goNamed(RutaApp.pacienteNovedades.name),
+              // Fachada móvil (cota de pila; el acceso es consumible).
+              onTap: () => abrirPantallaMovil(
+                context,
+                RutaApp.pacienteNovedades,
+              ),
             ),
           ],
         ),
@@ -248,8 +298,11 @@ class _InicioPacienteMovilViewState extends State<InicioPacienteMovilView> {
             TarjetaAccionMovil(
               titulo: 'Historia clínica',
               icono: Icons.assignment,
-              onTap: () =>
-                  context.goNamed(RutaApp.pacienteHistoriaClinica.name),
+              // Fachada móvil (cota de pila; el acceso es consumible).
+              onTap: () => abrirPantallaMovil(
+                context,
+                RutaApp.pacienteHistoriaClinica,
+              ),
             ),
             const SizedBox(height: AppTheme.espacioAcceso),
             TarjetaAccionMovil(

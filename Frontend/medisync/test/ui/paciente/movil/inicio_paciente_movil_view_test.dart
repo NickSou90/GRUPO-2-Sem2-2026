@@ -15,8 +15,18 @@ import 'package:medisync/domain/models/reserva.dart';
 import 'package:medisync/routing/ruta_app.dart';
 import 'package:medisync/ui/compartidas/novedades/novedades_view_model.dart';
 import 'package:medisync/ui/estilos/app_theme.dart';
+import 'package:medisync/ui/paciente/movil/componentes/tarjeta_consulta.dart';
 import 'package:medisync/ui/paciente/movil/inicio/inicio_paciente_movil_view.dart';
 import 'package:medisync/ui/paciente/movil/inicio/inicio_paciente_movil_view_model.dart';
+
+/// Reloj fijo de todos los usos de `InicioPacienteMovilView` en este archivo
+/// (determinismo): sin inyección, la vista segmenta próximas/pasadas contra
+/// `DateTime.now()` REAL y las fechas fijas del `_reserva` (6/11 y 13/11 de
+/// 2026) envejecen a «pasadas» apenas pasa el día, haciendo desaparecer el
+/// bloque «CONSULTA AGENDADA». Con el reloj fijo 2026-11-01 08:00 ambas
+/// quedan deterministamente «a futuro», sin depender de la fecha de corrida.
+/// (Mismo reloj que el test e2e del flujo de reserva.)
+DateTime relojFijo() => DateTime(2026, 11, 1, 8);
 
 /// Repo falso (interfaz UNIFICADA M1.4) para controlar el estado (vacío,
 /// orden) en el portal: la LECTURA del paciente devuelve la lista dada; el
@@ -24,6 +34,14 @@ import 'package:medisync/ui/paciente/movil/inicio/inicio_paciente_movil_view_mod
 /// presentaciones resuelvan «Consultorio 3 · Orden MS-74921 · Número 7»
 /// como siempre.
 class _LectorFalso implements ReservaRepo {
+  /// RF-09: los fakes de esta albergan lecturas/creación; cancelar es TODO
+  /// de la integración — stub no-op solo para conformar la interface.
+  @override
+  Future<void> cancelarReserva(
+    String pacienteId, {
+    required int reservaId,
+  }) => Future.value();
+
   _LectorFalso(this.reservas);
 
   final List<Reserva> reservas;
@@ -76,6 +94,14 @@ class _LectorFalso implements ReservaRepo {
 /// (con `late`, después del `dispose()`) para forzar la resolución tardía
 /// que ocurrirá en la fase HTTP (plan 2).
 class _RepoLento implements ReservaRepo {
+  /// RF-09: los fakes de esta albergan lecturas/creación; cancelar es TODO
+  /// de la integración — stub no-op solo para conformar la interface.
+  @override
+  Future<void> cancelarReserva(
+    String pacienteId, {
+    required int reservaId,
+  }) => Future.value();
+
   final pendiente = Completer<List<Reserva>>();
   final ReservaRepo _contexto = ReservaRepoMock();
 
@@ -131,31 +157,53 @@ class _NovedadesFalso implements AnuncioRepository {
     required List<ImagenAnuncioAdjunta> imagenes,
   }) =>
       throw UnsupportedError('El falso del test no publica.');
+
+  @override
+  Future<Anuncio> editar({
+    required int id,
+    required String titulo,
+    required String? texto,
+    required List<String> rutasAEliminar,
+    required List<ImagenAnuncioAdjunta> imagenesNuevas,
+  }) => throw UnsupportedError('El falso del test no edita.');
+
+  @override
+  Future<void> eliminar(int id) =>
+      throw UnsupportedError('El falso del test no elimina.');
 }
 
+/// Reserva RESERVADO con fecha RELATIVA al reloj real: día = hoy +
+/// [dias] a la hora [hora]:30. Las semillas ANUALES fijas (viernes 6/11
+/// y viernes 13/11 del 2026) envejecen: cuando la fecha real las alcanza
+/// dejan de ser «próximas» y la segmentación del portal las manda a
+/// «pasadas» — así se rompieron estas pruebas al correr el 7/11/2026.
+/// La franja del demo (MS-74921, n.º 7, 10:30) queda cubierta con la hora
+/// fija; las presentaciones no dependen del día del turno (contexto nulo).
 Reserva _reserva(
   int id,
-  int mes,
-  int dia,
+  int dias,
   int hora, {
   int? numero,
-}) =>
-    Reserva(
-      id: id,
-      turnoId: 1,
-      // viernes 6/11 y viernes 13/11 — la franja del demo (MS-74921, n.º 7,
-      // 10:30 del miércoles) queda cubierta por el seed de contexto nulo:
-      // las presentaciones no dependen de la hora del turno.
-      fecha: DateTime(2026, mes, dia, hora, 30),
-      numeroEnTurno: numero ?? 1,
-      estado: EstadoReserva.RESERVADO,
-      medicoId: 1,
-      especialidadId: 1,
-      pacienteId: 1,
-    );
+}) {
+  final hoy = DateTime.now();
+  return Reserva(
+    id: id,
+    turnoId: 1,
+    fecha: DateTime(hoy.year, hoy.month, hoy.day, hora, 30)
+        .add(Duration(days: dias)),
+    numeroEnTurno: numero ?? 1,
+    estado: EstadoReserva.RESERVADO,
+    medicoId: 1,
+    especialidadId: 1,
+    pacienteId: 1,
+  );
+}
 
-/// Router real y mínimo: las vistas del portal navegan con `goNamed`; los
-/// restantes son placeholders para verificar los destinos de los accesos.
+/// Router real y mínimo: las vistas del portal navegan con la FACHADA
+/// móvil (`abrirPantallaMovil`, M3.1 del plan «botón atrás» — push con
+/// cota); los restantes son placeholders para verificar los destinos de
+/// los accesos. El reset de «Cerrar sesión» queda con `goNamed` directo,
+/// fuera de la fachada.
 GoRouter _portalRouter({
   required ReservaRepo? repo,
   NovedadesViewModel? novedades,
@@ -172,6 +220,12 @@ GoRouter _portalRouter({
           child: InicioPacienteMovilView(
             repositorio: repo,
             novedades: novedades,
+            // Reloj fijo: la segmentación próximas/pasadas del portal es
+            // determinista (ver doc de `relojFijo`); los textos esperados
+            // («viernes 6 de noviembre, 10:30 h», «Consultorio 3 · Orden
+            // MS-74921 · Número 7») usan la FECHA de la reserva, no la de
+            // hoy, así que siguen válidos con esa segmentación.
+            ahora: relojFijo,
           ),
         ),
       ),
@@ -180,6 +234,11 @@ GoRouter _portalRouter({
       path: RutaApp.pacienteReservarOrden.path,
       name: RutaApp.pacienteReservarOrden.name,
       builder: (_, _) => const Text('Vista Reservar orden (provisional)'),
+    ),
+    GoRoute(
+      path: RutaApp.pacienteReservas.path,
+      name: RutaApp.pacienteReservas.name,
+      builder: (_, _) => const Text('Vista Reservas (provisional)'),
     ),
     GoRoute(
       path: RutaApp.pacienteHistoriaClinica.path,
@@ -204,7 +263,8 @@ void main() {
   testWidgets(
     'Portal completo: atajo principal, grid, próxima consulta y novedades',
     (tester) async {
-      final repo = _LectorFalso([_reserva(74921, 11, 6, 10, numero: 7)]);
+      final proxima = _reserva(74921, 2, 10, numero: 7);
+      final repo = _LectorFalso([proxima]);
       final router = _portalRouter(repo: repo);
       addTearDown(router.dispose);
       await tester.pumpWidget(
@@ -229,7 +289,10 @@ void main() {
       expect(find.text('Tu próxima consulta'), findsOneWidget);
       expect(find.text('CONSULTA AGENDADA'), findsOneWidget);
       expect(find.text('Terapia'), findsOneWidget);
-      expect(find.text('viernes 6 de noviembre, 10:30 h'), findsOneWidget);
+      expect(
+        find.text(TarjetaConsulta.formatearFechaLarga(proxima.fecha)),
+        findsOneWidget,
+      );
       expect(
         find.text('Consultorio 3 · Orden MS-74921 · Número 7'),
         findsOneWidget,
@@ -281,7 +344,8 @@ void main() {
   });
 
   testWidgets(
-    'Sin reservas muestra el estado vacío en el resumen y en la hoja',
+    'Sin reservas muestra el estado vacío en el resumen; «Mis reservas» '
+    'aterriza en la PESTAÑA Reservas (ya no abre ninguna hoja)',
     (tester) async {
       final router = _portalRouter(repo: _LectorFalso(const []));
       addTearDown(router.dispose);
@@ -293,26 +357,45 @@ void main() {
       expect(
         find.text('Todavía no tenés consultas agendadas.'),
         findsOneWidget,
+        reason: 'el estado vacío SOLO en el resumen: no hay hoja modal '
+            'que lo repita (ETA 4: la hoja murió)',
       );
+      expect(find.byType(BottomSheet), findsNothing);
+
       await tester.ensureVisible(find.text('Mis reservas'));
       await tester.tap(find.text('Mis reservas'));
       await tester.pumpAndSettle();
-      // El mismo estado vacío en la hoja inferior + uno en el resumen.
+      // Plan móvil 10 (ETA 4, decisión 5 de §5): el acceso navega por la
+      // fachada con semántica de TAB (`irATabMovil` = goNamed + pushNamed;
+      // NO abrirPantallaMovil): el destino REAL se lee del delegate y el
+      // URI del provider queda en /paciente (matiz go+push documentado).
       expect(
-        find.text('Todavía no tenés consultas agendadas.'),
-        findsNWidgets(2),
+        router.routerDelegate.currentConfiguration.last.route.name,
+        RutaApp.pacienteReservas.name,
       );
+      expect(
+        router.routeInformationProvider.value.uri.path,
+        RutaApp.paciente.path,
+      );
+      // El portal sigue vivo debajo de la pestaña apilada (pila
+      // [Inicio, Reservas]) y no quedó ningún sheet abierto.
+      expect(
+        find.text('¿Qué necesitás hacer?', skipOffstage: false),
+        findsOneWidget,
+      );
+      expect(find.byType(BottomSheet), findsNothing);
       expect(tester.takeException(), isNull);
     },
   );
 
   testWidgets(
-    'Hoja "Mis reservas": lista asc, botón de pie y navegación a reservar',
+    '«Mis reservas» va por la fachada a la pestaña Reservas: pila '
+    '[Inicio, Reservas] y el back aterriza en Inicio',
     (tester) async {
       final router = _portalRouter(
         repo: _LectorFalso([
-          _reserva(74922, 11, 13, 9),
-          _reserva(74921, 11, 6, 10, numero: 7),
+          _reserva(74922, 9, 9),
+          _reserva(74921, 2, 10, numero: 7),
         ]),
       );
       addTearDown(router.dispose);
@@ -325,38 +408,40 @@ void main() {
       await tester.tap(find.text('Mis reservas'));
       await tester.pumpAndSettle();
 
-      // Título del modal + texto de la tarjeta de acceso.
-      expect(find.text('Mis reservas'), findsNWidgets(2));
-      // Ambas consultas presentes: la MS-74921 está una vez en el hoja y
-      // otra en el resumen del fondo; la MS-74922 solo en la hoja. Con la
-      // hoja completa (plan móvil 3) la lista de próximas scrollea dentro
-      // de la hoja: la MS-74922 queda fuera del viewport y hay que traerla.
+      // Tab no-raíz: la fachada deja la pila EXACTAMENTE [Inicio, tab] = 2
+      // matches (el reset goNamed fabricó la base y el push apiló la
+      // pestaña). El URI queda en /paciente; la ruta activa es la pestaña.
       expect(
-        find.text('Consultorio 3 · Orden MS-74921 · Número 7'),
-        findsNWidgets(2),
-      );
-      await tester.scrollUntilVisible(
-        find.text('Consultorio 3 · Orden MS-74922 · Número 1'),
-        56.0,
-        // El ListView de la hoja (rutas de arriba = última Scrollable
-        // registrada en el árbol).
-        scrollable: find.byType(Scrollable).last,
+        router.routerDelegate.currentConfiguration.matches.length,
+        equals(2),
+        reason: 'pila de tab no-raíz: Inicio (leaf del goNamed) + la '
+            'pestaña apilada (match imperativo) — sin hoja en el medio',
       );
       expect(
-        find.text('Consultorio 3 · Orden MS-74922 · Número 1'),
+        router.routerDelegate.currentConfiguration.last.route.name,
+        RutaApp.pacienteReservas.name,
+      );
+      expect(find.text('Vista Reservas (provisional)'), findsOneWidget);
+      expect(
+        find.text('Consultorio 3 · Orden MS-74921 · Número 7',
+            skipOffstage: false),
         findsOneWidget,
+        reason: 'la tarjeta de «Tu próxima consulta» sigue en el portal '
+            'VIVO debajo de la pestaña (offstage, pila de tab)',
       );
-      // El pie lleva directo a la reserva de orden.
-      final boton = find.widgetWithText(FilledButton, 'Reservar orden');
-      await tester.ensureVisible(boton);
-      await tester.tap(boton);
+
+      // Back desde la pestaña: aterriza en Inicio (M5.4: back desde cada
+      // tab → Inicio), el portal reaparece y canPop vuelve a false.
+      await tester.binding.handlePopRoute();
       await tester.pumpAndSettle();
       expect(
         router.routeInformationProvider.value.uri.path,
-        RutaApp.pacienteReservarOrden.path,
+        RutaApp.paciente.path,
       );
-      expect(find.text('Vista Reservar orden (provisional)'), findsOneWidget);
-      expect(find.text('Mis reservas'), findsNothing);
+      expect(find.text('Vista Reservas (provisional)'), findsNothing);
+      expect(find.text('¿Qué necesitás hacer?'), findsOneWidget);
+      expect(tester.element(find.text('¿Qué necesitás hacer?')).canPop(),
+          isFalse);
       expect(tester.takeException(), isNull);
     },
   );
@@ -374,9 +459,11 @@ void main() {
       await tester.ensureVisible(find.text('Historia clínica'));
       await tester.tap(find.text('Historia clínica'));
       await tester.pumpAndSettle();
+      // Push por la fachada (M3.1): el URI del provider NO se actualiza;
+      // se lee la ruta activa del delegate. Destino EXACTO intacto.
       expect(
-        router.routeInformationProvider.value.uri.path,
-        RutaApp.pacienteHistoriaClinica.path,
+        router.routerDelegate.currentConfiguration.last.route.name,
+        RutaApp.pacienteHistoriaClinica.name,
       );
 
       router.goNamed(RutaApp.paciente.name);
@@ -384,9 +471,11 @@ void main() {
       await tester.ensureVisible(find.text('Ver todas las novedades'));
       await tester.tap(find.text('Ver todas las novedades'));
       await tester.pumpAndSettle();
+      // Mismo matiz del push imperativo (el goNamed de arriba sí deja el
+      // URI actualizado, pero este tap NO es un goNamed).
       expect(
-        router.routeInformationProvider.value.uri.path,
-        RutaApp.pacienteNovedades.path,
+        router.routerDelegate.currentConfiguration.last.route.name,
+        RutaApp.pacienteNovedades.name,
       );
 
       router.goNamed(RutaApp.paciente.name);
@@ -396,6 +485,8 @@ void main() {
       await tester.pumpAndSettle();
       // M3 (plan móvil 1): el tile llega al login móvil (el cierre real con
       // limpiar SesionActual queda pendiente para la conexión, plan 4).
+      // Reset con goNamed directo (NO pasa por la fachada): el URI del
+      // provider sí se actualiza y la aserción sigue estricta.
       expect(
         router.routeInformationProvider.value.uri.path,
         RutaApp.iniciarSesion.path,

@@ -8,7 +8,9 @@ import 'package:medisync/data/repositories/datos_demo_consultas.dart';
 import 'package:medisync/data/repositories/reserva_repo.dart';
 import 'package:medisync/domain/models/catalogo_reserva.dart';
 import 'package:medisync/domain/models/consulta_clinica.dart';
+import 'package:medisync/domain/models/catalogos.dart';
 import 'package:medisync/domain/models/disponibilidad.dart';
+import 'package:medisync/domain/models/filtro_historia_clinica.dart';
 import 'package:medisync/domain/models/filtro_historial.dart';
 import 'package:medisync/domain/models/reserva.dart';
 import 'package:medisync/routing/app_router.dart';
@@ -30,14 +32,21 @@ import 'package:medisync/routing/rutas_roles.dart';
 /// «listo» con su vacío propio y NO mete ruido de banner en los tests de
 /// consultas (expectativas originales INTACTAS).
 class _ReservasFalsas implements ReservaRepo {
+  /// RF-09: los fakes de esta albergan lecturas/creación; cancelar es TODO
+  /// de la integración — stub no-op solo para conformar la interface.
+  @override
+  Future<void> cancelarReserva(
+    String pacienteId, {
+    required int reservaId,
+  }) => Future.value();
+
   const _ReservasFalsas();
 
   @override
   Future<List<Reserva>> historialReservasPaciente(
     String pacienteId, {
     FiltroHistorialReservas? filtros,
-  }) async =>
-      const <Reserva>[];
+  }) async => const <Reserva>[];
 
   @override
   Future<CatalogoReserva> cargarCatalogo() async =>
@@ -56,8 +65,7 @@ class _ReservasFalsas implements ReservaRepo {
     required int turnoId,
     required DateTime fecha,
     required String hora,
-  }) =>
-      throw UnimplementedError('estos tests no confirman reservas');
+  }) => throw UnimplementedError('estos tests no confirman reservas');
 
   @override
   Future<DatosPacienteReserva?> datosDelPaciente() =>
@@ -80,10 +88,30 @@ class _HistoriaFalsa implements ConsultasRepo {
 
   @override
   Future<List<ConsultaClinica>> obtenerConsultasPaciente(
-    String pacienteId,
-  ) async => List.unmodifiable(
+    String pacienteId, {
+    int? especialidadId,
+    DateTime? desde,
+    DateTime? hasta,
+    OrdenConsultasHistoria orden = OrdenConsultasHistoria.descendente,
+  }) async => List.unmodifiable(
     [...consultas]..sort((a, b) => b.fecha.compareTo(a.fecha)),
   );
+
+  @override
+  Future<List<Especialidad>> listarEspecialidades() async => const [
+    Especialidad(
+      id: 1,
+      nombre: 'Terapia',
+      descripcion: '',
+      requierePase: false,
+    ),
+    Especialidad(
+      id: 2,
+      nombre: 'Oftalmología',
+      descripcion: '',
+      requierePase: false,
+    ),
+  ];
 
   @override
   Future<String?> marcarNotificacionLeida(String pacienteId) async {
@@ -111,8 +139,12 @@ class _HistoriaControlada implements ConsultasRepo {
 
   @override
   Future<List<ConsultaClinica>> obtenerConsultasPaciente(
-    String pacienteId,
-  ) {
+    String pacienteId, {
+    int? especialidadId,
+    DateTime? desde,
+    DateTime? hasta,
+    OrdenConsultasHistoria orden = OrdenConsultasHistoria.descendente,
+  }) {
     if (rota) {
       return Future.error(Exception('servicio caído'));
     }
@@ -120,6 +152,9 @@ class _HistoriaControlada implements ConsultasRepo {
       List.unmodifiable([...seeds]..sort((a, b) => b.fecha.compareTo(a.fecha))),
     );
   }
+
+  @override
+  Future<List<Especialidad>> listarEspecialidades() async => const [];
 
   @override
   Future<String?> marcarNotificacionLeida(String pacienteId) {
@@ -189,10 +224,7 @@ void main() {
       expect(find.byIcon(Icons.notifications), findsOneWidget);
       // Encabezado con hint y contador "2 consultas" (plural del mockup).
       expect(find.text('Consultas realizadas'), findsOneWidget);
-      expect(
-        find.text('De la más reciente a la más antigua'),
-        findsOneWidget,
-      );
+      expect(find.text('De la más reciente a la más antigua'), findsOneWidget);
       expect(find.text('2 consultas'), findsOneWidget);
       // Tarjetas de la más reciente a la más antigua: el orden en el
       // árbol lo confirma el orden de los widgets de tarjeta.
@@ -325,17 +357,15 @@ void main() {
     },
   );
 
-  testWidgets('Sin consultas: estado vacío con los textos del mockup',
-      (tester) async {
+  testWidgets('Sin consultas: estado vacío con los textos del mockup', (
+    tester,
+  ) async {
     await tester.pumpWidget(vistaPrueba(_HistoriaFalsa(const [])));
     await tester.pumpAndSettle();
 
     expect(find.text('Consultas realizadas'), findsOneWidget);
     expect(find.text('0 consultas'), findsOneWidget);
-    expect(
-      find.text('Todavía no hay consultas registradas.'),
-      findsOneWidget,
-    );
+    expect(find.text('Todavía no hay consultas registradas.'), findsOneWidget);
     expect(
       find.text(
         'Cuando un médico registre los datos de tu consulta, vas a poder '
@@ -351,10 +381,7 @@ void main() {
     'I-2 · Estado error(banner) ENCIMA del contenido: no reemplaza el listado',
     (tester) async {
       // Repo que quiebra y se puede desconectar la avería a mano.
-      final repo = _HistoriaControlada(
-        [consulta('cons-01', 25)],
-        rota: true,
-      );
+      final repo = _HistoriaControlada([consulta('cons-01', 25)], rota: true);
       await tester.pumpWidget(
         MaterialApp(
           theme: AppTheme.claro,
@@ -408,9 +435,8 @@ void main() {
   testWidgets(
     'I-2 · Con datos cargados y error posterior: banner y TARJETAS coexisten',
     (tester) async {
-      final repo = _HistoriaControlada(
-        [consulta('cons-01', 25)],
-      )..romperAlMarcar = true;
+      final repo = _HistoriaControlada([consulta('cons-01', 25)])
+        ..romperAlMarcar = true;
       await tester.pumpWidget(
         MaterialApp(
           theme: AppTheme.claro,
@@ -542,7 +568,10 @@ void main() {
       );
       // Sin el encabezado del portal (solo vive en /paciente).
       expect(find.text('PORTAL DEL PACIENTE'), findsNothing);
-      expect(find.text('Vista de Historia Clínica del mockup.'), findsOneWidget);
+      expect(
+        find.text('Vista de Historia Clínica del mockup.'),
+        findsOneWidget,
+      );
       expect(tester.takeException(), isNull);
     },
   );

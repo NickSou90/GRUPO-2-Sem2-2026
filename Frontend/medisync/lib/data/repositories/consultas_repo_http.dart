@@ -18,8 +18,11 @@
 // repicado LOCAL del patrón de reservas (replicación sin extraer helper
 // cross-repo — nota M2 del plan).
 import '../../domain/models/consulta_clinica.dart';
+import '../../domain/models/catalogos.dart';
+import '../../domain/models/filtro_historia_clinica.dart';
 import '../services/api_client.dart';
 import 'consultas_repo.dart';
+import 'especialidad_repo.dart';
 
 class ConsultasRepoHttp implements ConsultasRepo {
   // El reloj inyectable de la plantilla de reservas NO viaja acá: este
@@ -46,20 +49,36 @@ class ConsultasRepoHttp implements ConsultasRepo {
 
   @override
   Future<List<ConsultaClinica>> obtenerConsultasPaciente(
-    String pacienteId,
-  ) async {
+    String pacienteId, {
+    int? especialidadId,
+    DateTime? desde,
+    DateTime? hasta,
+    OrdenConsultasHistoria orden = OrdenConsultasHistoria.descendente,
+  }) async {
     // RF-12 — GET /api/historia-clinica/mia: el listado completo del
     // PACIENTE AUTENTICADO, drenando TODAS las páginas con `tamano=100`
     // (el backend pagina el resultado estable; `pagina` avanza 0,1,2…
     // hasta agotar `totalElementos`, y una página vacía corta el ciclo).
-    // SIN los filtros opcionales (ni `orden`): el default del backend es
-    // DESC («recientes primero») y el contrato de la pantalla lo asume
-    // (§5.1). Sin catch: los `ApiError` propagan tal cual (RNF-09).
-    final paginas = await _todasLasPaginas('/api/historia-clinica/mia');
-    return List.unmodifiable(
-      [for (final json in paginas) ConsultaClinica.desdeConsultaResumenDto(json)],
+    // Los filtros y el orden se aplican en el backend antes de paginar. Sin
+    // catch: los `ApiError` propagan tal cual (RNF-09).
+    final query = <String, String>{
+      if (especialidadId != null) 'especialidadId': '$especialidadId',
+      if (desde != null) 'desde': _fechaIso(desde),
+      if (hasta != null) 'hasta': _fechaIso(hasta),
+      'orden': orden.transporte,
+    };
+    final paginas = await _todasLasPaginas(
+      '/api/historia-clinica/mia',
+      query: query,
     );
+    return List.unmodifiable([
+      for (final json in paginas) ConsultaClinica.desdeConsultaResumenDto(json),
+    ]);
   }
+
+  @override
+  Future<List<Especialidad>> listarEspecialidades() =>
+      EspecialidadRepositoryHttp(_api).listar();
 
   @override
   Future<ConsultaClinica> detalleConsulta(String consultaId) async {
@@ -101,15 +120,18 @@ class ConsultasRepoHttp implements ConsultasRepo {
   // Paginación (patrón de la plantilla, REPICADO local — nota M2 del plan):
   // `PagedResponse` con lista en `contenido` y cardinal en `totalElementos`.
   // ---------------------------------------------------------------------------
-  Future<List<Map<String, Object?>>> _todasLasPaginas(String ruta) async {
+  Future<List<Map<String, Object?>>> _todasLasPaginas(
+    String ruta, {
+    Map<String, String> query = const {},
+  }) async {
     final acumuladas = <Map<String, Object?>>[];
     var pagina = 0;
     var totalElementos = 0;
     do {
-      final respuesta = await _api.get(ruta, query: {
-        'pagina': '$pagina',
-        'tamano': '$_tamano',
-      });
+      final respuesta = await _api.get(
+        ruta,
+        query: {...query, 'pagina': '$pagina', 'tamano': '$_tamano'},
+      );
       final contenido = _contenidoDe(respuesta);
       acumuladas.addAll(contenido);
       // Guard defensivo (F6): un `totalElementos` mentiroso no congela el
@@ -122,6 +144,11 @@ class ConsultasRepoHttp implements ConsultasRepo {
     } while (acumuladas.length < totalElementos);
     return acumuladas;
   }
+
+  static String _fechaIso(DateTime fecha) =>
+      '${fecha.year.toString().padLeft(4, '0')}-'
+      '${fecha.month.toString().padLeft(2, '0')}-'
+      '${fecha.day.toString().padLeft(2, '0')}';
 
   /// Clave `contenido` del `PagedResponse` (ficha F1/F7).
   static List<Map<String, Object?>> _contenidoDe(Map<String, Object?> pagina) {

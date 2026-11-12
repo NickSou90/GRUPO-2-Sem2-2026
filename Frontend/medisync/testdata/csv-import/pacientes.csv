@@ -1,4 +1,4 @@
 cedula,nombre,apellido,email
-99100101,Ana,Prueba,ana.csv.99100101@example.invalid
-99100102,Bruno,Prueba,bruno.csv.99100102@example.invalid
-99100103,Carla,Prueba,carla.csv.99100103@example.invalid
+99100101,Ana,Prueba,delivered+ana.csv.99100101@resend.dev
+99100102,Bruno,Prueba,delivered+bruno.csv.99100102@resend.dev
+99100103,Carla,Prueba,delivered+carla.csv.99100103@resend.dev

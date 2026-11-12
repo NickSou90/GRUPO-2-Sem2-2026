@@ -16,7 +16,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:medisync/data/repositories/consultas_repo.dart';
 import 'package:medisync/data/repositories/consultas_repo_mock.dart';
 import 'package:medisync/data/services/api_error.dart';
+import 'package:medisync/domain/models/catalogos.dart';
 import 'package:medisync/domain/models/consulta_clinica.dart';
+import 'package:medisync/domain/models/filtro_historia_clinica.dart';
 import 'package:medisync/ui/paciente/movil/historia_clinica/historia_clinica_movil_view_model.dart';
 
 final ahoraFija = DateTime(2026, 11, 1, 8);
@@ -32,17 +34,17 @@ ConsultaClinica consulta(String id, {String pacienteId = 'pac-01'}) =>
 
 /// Detalle ENRIQUECIDO esperado (RF-13: los 4 campos clínicos complete).
 ConsultaClinica detalle(String id) => ConsultaClinica(
-      id: id,
-      pacienteId: '',
-      medico: 'Médico del detalle $id',
-      especialidad: 'Terapia',
-      fecha: DateTime(2026, 10, 25), // LocalDate / traeHora false
-      motivo: 'Motivo de $id.',
-      diagnostico: 'Diagnóstico de $id.',
-      tratamiento: 'Tratamiento de $id.',
-      instrucciones: 'Instrucciones de $id.',
-      traeHora: false,
-    );
+  id: id,
+  pacienteId: '',
+  medico: 'Médico del detalle $id',
+  especialidad: 'Terapia',
+  fecha: DateTime(2026, 10, 25), // LocalDate / traeHora false
+  motivo: 'Motivo de $id.',
+  diagnostico: 'Diagnóstico de $id.',
+  tratamiento: 'Tratamiento de $id.',
+  instrucciones: 'Instrucciones de $id.',
+  traeHora: false,
+);
 
 /// Fake del repo: el listado fijo + detalles a medida por id (los ids
 /// con error LANZAN el ApiError seteado; uno puede quedar PENDIENTE en un
@@ -64,10 +66,33 @@ class _RepoFalso implements ConsultasRepo {
 
   int llamadasDetalle = 0;
   final List<String> idsPedidos = [];
+  ({
+    int? especialidadId,
+    DateTime? desde,
+    DateTime? hasta,
+    OrdenConsultasHistoria orden,
+  })?
+  filtrosRecibidos;
 
   @override
-  Future<List<ConsultaClinica>> obtenerConsultasPaciente(String pacienteId) =>
-      Future.value(consultasBase);
+  Future<List<ConsultaClinica>> obtenerConsultasPaciente(
+    String pacienteId, {
+    int? especialidadId,
+    DateTime? desde,
+    DateTime? hasta,
+    OrdenConsultasHistoria orden = OrdenConsultasHistoria.descendente,
+  }) {
+    filtrosRecibidos = (
+      especialidadId: especialidadId,
+      desde: desde,
+      hasta: hasta,
+      orden: orden,
+    );
+    return Future.value(consultasBase);
+  }
+
+  @override
+  Future<List<Especialidad>> listarEspecialidades() async => const [];
 
   @override
   Future<String?> marcarNotificacionLeida(String pacienteId) async => null;
@@ -102,8 +127,33 @@ Future<HistoriaClinicaMovilViewModel> _vmListo(_RepoFalso repo) async {
 }
 
 void main() {
-  group('detalle-on-demand · ok + cache (§5.4: expandir N veces = 1 HTTP)',
-      () {
+  test(
+    'actualiza el listado con filtros por especialidad, fecha y orden',
+    () async {
+      final repo = _RepoFalso(consultasBase: [consulta('cons-01')]);
+      final vm = await _vmListo(repo);
+      final desde = DateTime(2026, 10, 1);
+      final hasta = DateTime(2026, 10, 31);
+
+      await vm.actualizarFiltros(
+        especialidadId: 12,
+        desde: desde,
+        hasta: hasta,
+        orden: OrdenConsultasHistoria.ascendente,
+      );
+
+      expect(repo.filtrosRecibidos, (
+        especialidadId: 12,
+        desde: desde,
+        hasta: hasta,
+        orden: OrdenConsultasHistoria.ascendente,
+      ));
+      expect(vm.cargando, isFalse);
+      expect(vm.error, isNull);
+    },
+  );
+
+  group('detalle-on-demand · ok + cache (§5.4: expandir N veces = 1 HTTP)', () {
     test('primera expansión consulta el detalle y el VM EXPONE la '
         'enriquecida (campos completos)', () async {
       final repo = _RepoFalso(consultasBase: [consulta('cons-01')]);
@@ -126,17 +176,19 @@ void main() {
       expect(enriquecida.traeHora, isFalse); // RF-13 LocalDate
     });
 
-    test('segunda expansión del MISMO id: NO re-consulta (cache por id)',
-        () async {
-      final repo = _RepoFalso(consultasBase: [consulta('cons-01')]);
-      final vm = await _vmListo(repo);
+    test(
+      'segunda expansión del MISMO id: NO re-consulta (cache por id)',
+      () async {
+        final repo = _RepoFalso(consultasBase: [consulta('cons-01')]);
+        final vm = await _vmListo(repo);
 
-      await vm.cargarDetalles('cons-01');
-      await vm.cargarDetalles('cons-01');
-      await vm.cargarDetalles('cons-01');
+        await vm.cargarDetalles('cons-01');
+        await vm.cargarDetalles('cons-01');
+        await vm.cargarDetalles('cons-01');
 
-      expect(repo.llamadasDetalle, 1, reason: 'cacheada: idempotente');
-    });
+        expect(repo.llamadasDetalle, 1, reason: 'cacheada: idempotente');
+      },
+    );
 
     test('consultas (el renglón base) NUNCA cambia con el detalle', () async {
       final repo = _RepoFalso(consultasBase: [consulta('cons-01')]);
@@ -179,7 +231,10 @@ void main() {
         consultasBase: [consulta('cons-01'), consulta('cons-02')],
       );
       final vm = await _vmListo(repo);
-      repo.detalleError['cons-02'] = const ErrorSesion('Sesión armada. Lotus.', 403);
+      repo.detalleError['cons-02'] = const ErrorSesion(
+        'Sesión armada. Lotus.',
+        403,
+      );
 
       await vm.cargarDetalles('cons-02');
 
@@ -206,48 +261,52 @@ void main() {
       expect(repo.idsPedidos, ['cons-01', 'cons-01']);
     });
 
-    test('guard disposed: el detalle que resuelve DESPUÉS no explota',
-        () async {
-      final enVuelo = Completer<ConsultaClinica>();
-      final repo = _RepoFalso(consultasBase: [consulta('cons-01')])
-        ..pendiente = enVuelo;
-      final vm = await _vmListo(repo);
-      var notificaciones = 0;
-      vm.addListener(() => notificaciones++);
+    test(
+      'guard disposed: el detalle que resuelve DESPUÉS no explota',
+      () async {
+        final enVuelo = Completer<ConsultaClinica>();
+        final repo = _RepoFalso(consultasBase: [consulta('cons-01')])
+          ..pendiente = enVuelo;
+        final vm = await _vmListo(repo);
+        var notificaciones = 0;
+        vm.addListener(() => notificaciones++);
 
-      final enVueloDetalle = vm.cargarDetalles('cons-01');
-      expect(vm.cargandoDetalle('cons-01'), isTrue);
-      vm.dispose();
+        final enVueloDetalle = vm.cargarDetalles('cons-01');
+        expect(vm.cargandoDetalle('cons-01'), isTrue);
+        vm.dispose();
 
-      enVuelo.complete(detalle('cons-01'));
-      await enVueloDetalle; // NO debe explotar (notify guardado)
+        enVuelo.complete(detalle('cons-01'));
+        await enVueloDetalle; // NO debe explotar (notify guardado)
 
-      expect(notificaciones, 1, reason: 'solo el arranque notificó');
-    });
+        expect(notificaciones, 1, reason: 'solo el arranque notificó');
+      },
+    );
   });
 
   group('detalle-on-demand · spinner y guard de reentrada', () {
-    test('cargandoDetalle true en pleno vuelo (Completer) / false al terminar',
-        () async {
-      final enVuelo = Completer<ConsultaClinica>();
-      final repo =
-          _RepoFalso(consultasBase: [consulta('cons-01')])..pendiente = enVuelo;
-      final vm = await _vmListo(repo);
+    test(
+      'cargandoDetalle true en pleno vuelo (Completer) / false al terminar',
+      () async {
+        final enVuelo = Completer<ConsultaClinica>();
+        final repo = _RepoFalso(consultasBase: [consulta('cons-01')])
+          ..pendiente = enVuelo;
+        final vm = await _vmListo(repo);
 
-      final consultaEnVuelo = vm.cargarDetalles('cons-01');
-      expect(vm.cargandoDetalle('cons-01'), isTrue);
+        final consultaEnVuelo = vm.cargarDetalles('cons-01');
+        expect(vm.cargandoDetalle('cons-01'), isTrue);
 
-      enVuelo.complete(detalle('cons-01'));
-      await consultaEnVuelo;
-      expect(vm.cargandoDetalle('cons-01'), isFalse);
-      expect(vm.consulta('cons-01'), isNotNull);
-    });
+        enVuelo.complete(detalle('cons-01'));
+        await consultaEnVuelo;
+        expect(vm.cargandoDetalle('cons-01'), isFalse);
+        expect(vm.consulta('cons-01'), isNotNull);
+      },
+    );
 
     test('doble llamada del MISMO id en vuelo: la segunda se ignora (la '
         'primera repite todo el pipeline — guard de la casa)', () async {
       final enVuelo = Completer<ConsultaClinica>();
-      final repo =
-          _RepoFalso(consultasBase: [consulta('cons-01')])..pendiente = enVuelo;
+      final repo = _RepoFalso(consultasBase: [consulta('cons-01')])
+        ..pendiente = enVuelo;
       final vm = await _vmListo(repo);
 
       final primera = vm.cargarDetalles('cons-01');
@@ -262,29 +321,29 @@ void main() {
   });
 
   group('modo demo (mock REAL de M1): el detalle es INSTANTÁNEO', () {
-    test('expandir un seed del demo trae los campos sin HTTP (mock completo)',
-        () async {
-      final mock = ConsultasRepoMock(ahora: () => ahoraFija);
-      final vm = HistoriaClinicaMovilViewModel(repositorio: mock);
-      await vm.cargar();
+    test(
+      'expandir un seed del demo trae los campos sin HTTP (mock completo)',
+      () async {
+        final mock = ConsultasRepoMock(ahora: () => ahoraFija);
+        final vm = HistoriaClinicaMovilViewModel(repositorio: mock);
+        await vm.cargar();
 
-      final idSemilla = vm.consultas.first.id; // 'cons-01'
-      await vm.cargarDetalles(idSemilla);
+        final idSemilla = vm.consultas.first.id; // 'cons-01'
+        await vm.cargarDetalles(idSemilla);
 
-      final enriquecida = vm.consulta(idSemilla);
-      expect(enriquecida, isNotNull);
-      expect(enriquecida!.motivo, isNotEmpty);
-      expect(enriquecida.tieneDetallesClinicos, isTrue);
-      expect(enriquecida.traeHora, isTrue); // seeds con hora real
-      expect(vm.errorDetalle(idSemilla), isNull);
-    });
+        final enriquecida = vm.consulta(idSemilla);
+        expect(enriquecida, isNotNull);
+        expect(enriquecida!.motivo, isNotEmpty);
+        expect(enriquecida.tieneDetallesClinicos, isTrue);
+        expect(enriquecida.traeHora, isTrue); // seeds con hora real
+        expect(vm.errorDetalle(idSemilla), isNull);
+      },
+    );
   });
 
-  group('detalle-on-demand · ArgumentError (shape parcial, revisión M1)',
-      () {
+  group('detalle-on-demand · ArgumentError (shape parcial, revisión M1)', () {
     test('detalle que no mapea → MENSAJE AMABLE FIJO aislado por tarjeta '
-        '(sin texto técnico), global/lista intactos y sin fantasma',
-        () async {
+        '(sin texto técnico), global/lista intactos y sin fantasma', () async {
       final repo = _RepoFalso(consultasBase: [consulta('cons-01')]);
       final vm = await _vmListo(repo);
       repo.detalleRoto.add('cons-01');

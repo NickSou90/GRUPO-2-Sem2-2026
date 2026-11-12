@@ -56,6 +56,14 @@ DatosDemoReserva seedCon({
 /// mock real (agenda viva/estados) y captura cada `confirmarReserva`,
 /// pudiendo forzar un error tipado o un futuro pendiente (doble envío).
 class _RepoCreacion implements ReservaRepo {
+  /// RF-09: los fakes de esta albergan lecturas/creación; cancelar es TODO
+  /// de la integración — stub no-op solo para conformar la interface.
+  @override
+  Future<void> cancelarReserva(
+    String pacienteId, {
+    required int reservaId,
+  }) => Future.value();
+
   _RepoCreacion({this.reserva, this.rechazo, this.pendiente})
       : _interior = repoMock();
 

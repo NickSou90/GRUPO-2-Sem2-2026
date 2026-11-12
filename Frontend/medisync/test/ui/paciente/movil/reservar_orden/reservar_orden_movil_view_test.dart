@@ -57,6 +57,14 @@ final ahoraFija = DateTime(2026, 11, 1, 8);
 /// `confirmarReserva`, pudiendo forzar error tipado o futuro pendiente.
 /// CERO llamadas esperadas = la validación va por delante del repo.
 class _RepoCreacion implements ReservaRepo {
+  /// RF-09: los fakes de esta albergan lecturas/creación; cancelar es TODO
+  /// de la integración — stub no-op solo para conformar la interface.
+  @override
+  Future<void> cancelarReserva(
+    String pacienteId, {
+    required int reservaId,
+  }) => Future.value();
+
   _RepoCreacion({
     this.rechazo,
     this.pendiente,
@@ -131,6 +139,14 @@ Reserva _reserva() => Reserva(
 /// Repo del Fix review F5: primer envío feliz; los siguientes lanzan el
 /// 409 del contrato para verificar que el banner de éxito no conviva.
 class _RepoExitoLuegoConflicto implements ReservaRepo {
+  /// RF-09: los fakes de esta albergan lecturas/creación; cancelar es TODO
+  /// de la integración — stub no-op solo para conformar la interface.
+  @override
+  Future<void> cancelarReserva(
+    String pacienteId, {
+    required int reservaId,
+  }) => Future.value();
+
   _RepoExitoLuegoConflicto() : _interior = ReservaRepoMock(
     ahora: () => ahoraFija,
   );

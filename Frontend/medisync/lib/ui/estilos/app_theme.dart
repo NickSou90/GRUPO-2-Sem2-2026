@@ -42,7 +42,26 @@ abstract final class AppTheme {
   static const anchoNavegacionExtendida = 800.0;
   static const anchoMovil = 600.0;
   static const altoListaSeleccion = 240.0;
+
+  // Carrusel de imágenes de las novedades: el alto sigue la proporción de
+  // cada foto, con un tope para que una foto vertical no ocupe toda la página.
+  static const altoMaximoImagenNovedad = 720.0;
+
+  /// Proporción (ancho / alto) mientras la foto carga, y la de los videos.
+  static const proporcionMedioNovedad = 16 / 9;
+  static const intervaloCarrusel = Duration(seconds: 10);
+  static const duracionTransicionCarrusel = Duration(milliseconds: 400);
+  static const fondoFlechaCarrusel = Color(0xE6FFFFFF);
+  static const ladoPuntoCarrusel = 8.0;
+
+  /// Debajo de este ancho, las filas de una tarjeta se apilan (AGENTS.md §5).
+  static const anchoTarjetaCompacta = 420.0;
+  static const ladoBotonAccionNovedad = 36.0;
+  static const ladoMiniaturaNovedad = 48.0;
+  static const anchoAgendaDosPaneles = 760.0;
+  static const altoPanelAgenda = 560.0;
   static const grosorBordeSeleccion = 2.0;
+  static const ladoIconoModulo = 52.0;
 
   // Sombras reutilizables
   static const sombraTarjeta = [
@@ -92,6 +111,18 @@ abstract final class AppTheme {
     fontSize: 16,
     fontWeight: FontWeight.w600,
     color: texto,
+  );
+
+  static const tituloModuloDestacado = TextStyle(
+    fontSize: 16,
+    fontWeight: FontWeight.w600,
+    color: superficie,
+  );
+
+  static const descripcionModuloDestacado = TextStyle(
+    fontSize: 14,
+    color: superficie,
+    height: 1.5,
   );
 
   static const etiquetaCampo = TextStyle(
@@ -162,6 +193,7 @@ abstract final class AppTheme {
   // Tokens del CU 2.2 «Reservar Orden V2» (mock-up de Paciente).
   /// Ancho mínimo de la tarjeta de médico (mock `grid minmax(272px, 1fr)`).
   static const anchoMinimoTarjetaMedico = 272.0;
+
   /// Línea «Próximo disponible: …» de la tarjeta de médico (plan §9:
   /// `primario` semi-negrita).
   static const textoDetalleProximo = TextStyle(
@@ -169,8 +201,12 @@ abstract final class AppTheme {
     fontWeight: FontWeight.w600,
     color: primario,
   );
+
   /// Meta de la tarjeta de médico (consultorios y horarios del mock-up V2).
-  static const textoDetalleMeta = TextStyle(fontSize: 13, color: textoSecundario);
+  static const textoDetalleMeta = TextStyle(
+    fontSize: 13,
+    color: textoSecundario,
+  );
 
   static ThemeData get claro {
     final colores = ColorScheme.fromSeed(seedColor: primario).copyWith(
@@ -629,5 +665,83 @@ abstract final class AppTheme {
     fontSize: 14.0,
     color: peligro,
     height: 1.4,
+  );
+
+  // ─── Tokens del historial de reservas WEB (RF-10, plan web M2) ───────────
+  // Agregados SOLO al final de la clase: no renombran ni duplican nada.
+
+  /// Ancho máximo de la tarjeta blanca del historial web (mockup de
+  /// Historia Clínica: `max-width: 760px` sobre la sección central).
+  static const anchoTarjetaReservas = 760.0;
+
+  /// Gap del grid de detalles de la tarjeta de reserva (mockup
+  /// `.consulta-detalles-grid`: `gap: 0.75rem`).
+  static const espacioDetallesReserva = 12.0;
+
+  /// Padding de cada item del grid de detalles (mockup
+  /// `.consulta-detalle-item`: caja con fondo tenue y su propio ritmo).
+  static const radioItemDetalleReserva = 8.0;
+
+  /// Texto del badge de estado de una reserva («Confirmada»/«Cancelada»/
+  /// «Emitida»). El COLOR lo aplica la tarjeta según estado con `copyWith`
+  /// (mismo patrón de `textoChipHora`), siempre con tokens de la casa.
+  static const textoEtiquetaEstado = TextStyle(
+    fontSize: 12,
+    fontWeight: FontWeight.w600,
+  );
+
+  /// Copys PILL del selector de pestañas del historial web
+  /// (la etiqueta del enum vive con la vista; acá solo el ritmo visual:
+  /// las pills reusan `textoPestanaActiva/Inactiva` + `fondoControl`).
+  static const paddingPillReserva = EdgeInsets.symmetric(
+    horizontal: espacioMd,
+    vertical: espacioSm + 2,
+  );
+
+  /// Título del badge contador del heading («N reservas»/«N consultas» del
+  /// mockup, `bg-primary-subtle` sobre tint del primario).
+  static const paddingInsigniaContador = EdgeInsets.symmetric(
+    horizontal: espacioMd,
+    vertical: espacioSm,
+  );
+
+  // ─── Tokens del botón «Cancelar» gris-presentacional (RF-09, plan §4.2) ─
+  // Agregados SOLO al final de la clase: no renombran ni duplican nada.
+
+  /// Texto del botón «Cancelar» cuando la reserva NO es cancelable
+  /// (look deshabilitado PRESENTACIONAL: el gris NO traga el tap).
+  static const textoDeshabilitado = Color(0xFF94A3B8);
+
+  /// Borde del botón «Cancelar» en su look deshabilitado (RF-09); mismo
+  /// gris institucional del borde del botón secundario.
+  static const bordeDeshabilitado = Color(0xFFCBD5E1);
+
+  // ─── Tokens de la acción flotante «Crear nueva reserva» (plan móvil 10,
+  // ─── ETA 3) ──────────────────────────────────────────────────────────────
+  // Agregados SOLO al final de la clase: no renombran ni duplican nada.
+  // Los COLORES del FAB son los tokens existentes de la casa:
+  // `primario` (fondo) y `superficie` (icono + label).
+
+  /// Elevación del FAB extendido (menor que la default de Material 3 para
+  /// no pelear con la sombra institucional `sombraTarjeta` del frame).
+  static const elevacionAccionFlotante = 4.0;
+
+  /// Radio de curvatura del FAB extendido: el mismo language visual de las
+  /// tarjetas del frame móvil (`radioTarjeta`).
+  static const radioAccionFlotante = 16.0;
+
+  /// Padding horizontal/vertical del FAB extendido (ritmo del mockup:
+  /// cómodo sin invadir el contenido de la pestaña en 320px).
+  static const paddingAccionFlotante = EdgeInsets.symmetric(
+    horizontal: espacioLg,
+    vertical: espacioMd,
+  );
+
+  /// Label del FAB extendido («Crear nueva reserva»): 0.9rem w600 sobre el
+  /// primario — el color lo toma de `foregroundColor` (token `superficie`),
+  /// acá solo peso/tamaño como el resto de la tipografía del shell.
+  static const textoAccionFlotante = TextStyle(
+    fontSize: 14.4, // 0.9rem
+    fontWeight: FontWeight.w600,
   );
 }
