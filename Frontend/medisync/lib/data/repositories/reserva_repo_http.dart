@@ -272,6 +272,18 @@ class ReservaRepoHttp implements ReservaRepo {
     ]);
   }
 
+  /// RF-09 — cancelación: `DELETE /api/reservas/{id}` (204 sin cuerpo) con
+  /// header `Authorization` del token de sesión (lo agrega [ApiClient]).
+  @override
+  Future<void> cancelarReserva(
+    String pacienteId, {
+    required int reservaId,
+  }) async {
+    // 204 sin cuerpo — el backend es el árbitro (RN-05/RN-13);
+    // los 409/404/403 salen como `ApiError` de `ApiClient` tal cual.
+    await _api.delete('/api/reservas/$reservaId');
+  }
+
   /// Query de los filtros RF-10 (§5.1): `especialidadId` (del MÉDICO de la
   /// reserva) solo cuando viene — si el id no existe el backend filtra y
   /// responde vacío (no hay 400 dedicado); `desde`/`hasta` como parte-date

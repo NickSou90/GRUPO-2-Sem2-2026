@@ -1,3 +1,4 @@
+import '../../domain/logica_cancelacion.dart';
 import '../../domain/models/filtro_historial.dart';
 import '../../domain/models/turno.dart';
 import '../../domain/models/disponibilidad.dart';
@@ -57,6 +58,12 @@ class ReservaRepoMock implements ReservaRepo {
 
   late final List<ReservaDemo> _reservas;
   late int _siguienteId;
+
+  /// Cancelaciones de la SESIÓN demo (RF-09): el `ReservaDemo` de la semilla
+  /// NO trae estado (`historialDemo` lo fija en RESERVADO), así que el estado
+  /// CANCELADO lo lleva este set — al leer el historial, una reserva acá
+  /// viaja como «Cancelada» y ya no es cancelable (espejo del backend).
+  final Set<int> _cancelados = {};
 
   static const _margenVentanilla = Duration(minutes: 15); // RN-06
 
@@ -405,33 +412,42 @@ class ReservaRepoMock implements ReservaRepo {
   /// Cada entrada lleva la fecha-HORA de la franja (`franja`): la lectura
   /// viaja con la hora incrustada en `fecha` — la presentación móvil la
   /// formatea («viernes 6 de noviembre, 10:30 h») y el `Reserva` web no
-  /// trae campo de hora (RFCdetalle la dará con HTTP; P4).
+  /// trae campo de hora (el detalle la dará con HTTP; P4).
+  DateTime _franjaDe(ReservaDemo r) =>
+      DateTime(r.fecha.year, r.fecha.month, r.fecha.day).add(
+        Duration(
+          hours: _minutosDe(r.hora) ~/ 60,
+          minutes: _minutosDe(r.hora) % 60,
+        ),
+      );
+
+  /// `Reserva` del dominio (shape D-5) construida desde la demo, compartida
+  /// por las lecturas del historial y la cancelación RF-09. El estado es el
+  /// de la sesión: `_cancelados` pone CANCELADO (badge «Cancelada» y ya no
+  /// cancelable), el resto queda RESERVADO.
+  Reserva _reservaDe(ReservaDemo r) {
+    final franja = _franjaDe(r);
+    return Reserva(
+      id: r.id, // «MS-<id>» — formato de presentación demo (MS-74921)
+      turnoId: r.turnoId,
+      fecha: franja,
+      numeroEnTurno: r.numero,
+      estado: _cancelados.contains(r.id)
+          ? EstadoReserva.CANCELADO
+          : EstadoReserva.RESERVADO,
+      medicoId: _turnoDe(r.turnoId)?.medicoId,
+      especialidadId: _turnoDe(r.turnoId)?.especialidadId,
+      pacienteId: r.pacienteId,
+    );
+  }
+
   List<({Reserva reserva, DateTime franja})> _historialDemo() {
     final historial = <({Reserva reserva, DateTime franja})>[
       for (final r in _reservas)
         if (r.pacienteId == _datos.idPaciente)
           (
-            franja: DateTime(r.fecha.year, r.fecha.month, r.fecha.day).add(
-              Duration(
-                hours: _minutosDe(r.hora) ~/ 60,
-                minutes: _minutosDe(r.hora) % 60,
-              ),
-            ),
-            reserva: Reserva(
-              id: r.id, // «MS-<id>» — formato de presentación demo (MS-74921)
-              turnoId: r.turnoId,
-              fecha: DateTime(r.fecha.year, r.fecha.month, r.fecha.day).add(
-                Duration(
-                  hours: _minutosDe(r.hora) ~/ 60,
-                  minutes: _minutosDe(r.hora) % 60,
-                ),
-              ),
-              numeroEnTurno: r.numero,
-              estado: EstadoReserva.RESERVADO,
-              medicoId: _turnoDe(r.turnoId)?.medicoId,
-              especialidadId: _turnoDe(r.turnoId)?.especialidadId,
-              pacienteId: r.pacienteId,
-            ),
+            franja: _franjaDe(r),
+            reserva: _reservaDe(r),
           ),
     ]..sort((a, b) => b.franja.compareTo(a.franja)); // recientes primero
     return historial;
@@ -506,6 +522,47 @@ class ReservaRepoMock implements ReservaRepo {
   static bool pacienteNumerico(String pacienteId, int idPaciente) {
     final numero = int.tryParse(pacienteId);
     return numero == idPaciente;
+  }
+
+  // ---------------------------------------------------------------------------
+  // Cancelación RF-09 — DELETE /api/reservas/{id} en modo demo. Mismo rol
+  // que el POST demo: REVALIDA en espejo las reglas del backend antes de
+  // marcar la fila (RN-05 de 48 h con el reloj demo; el árbitro final SIEMPRE
+  // es el backend real con HTTP).
+  // ---------------------------------------------------------------------------
+
+  @override
+  Future<void> cancelarReserva(
+    String pacienteId, {
+    required int reservaId,
+  }) async {
+    // 1. buscar la ReservaDemo por [reservaId]; no está (o no es del paciente
+    //    demo — RN-08: con HTTP el backend resuelve al paciente por token, y
+    //    una reserva ajena es 404 para él) => ErrorNoEncontrado con el detail
+    //    EXACTO del backend (`reserva-inexistente`).
+    ReservaDemo? demo;
+    for (final r in _reservas) {
+      if (r.id == reservaId) {
+        demo = r;
+        break;
+      }
+    }
+    if (!_esPacienteDemo(pacienteId) ||
+        demo == null ||
+        demo.pacienteId != _datos.idPaciente) {
+      throw const ErrorNoEncontrado('La reserva no existe.', 404);
+    }
+
+    // 2. evaluarCancelacion con SU reloj inyectable (`_ahora`); !permitida =>
+    //    ErrorConflicto con la MISMA copy congelada (espejo del 409 backend).
+    final evaluacion = evaluarCancelacion(_reservaDe(demo), ahora: _ahora());
+    if (!evaluacion.permitida) {
+      throw ErrorConflicto(evaluacion.motivo, 409);
+    }
+
+    // 3. OK: estado = EstadoReserva.CANCELADO (la fila deja de ser
+    //    cancelable y el badge pasa a «Cancelada» con la consulta vigente).
+    _cancelados.add(reservaId);
   }
 
   // ---------------------------------------------------------------------------
