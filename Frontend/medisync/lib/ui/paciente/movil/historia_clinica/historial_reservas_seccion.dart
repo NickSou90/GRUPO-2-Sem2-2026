@@ -316,10 +316,11 @@ class _HistorialReservasSeccionState extends State<HistorialReservasSeccion> {
         ],
       );
 
-  /// Pie de cancelación de UNA fila (RF-09, §6 M3) — MISMA forma que el de
-  /// la hoja (`hoja_reservas.dart`): precheck de presentación +
-  /// spinner SOLO en la fila en vuelo o el `BotonCancelarReserva` con su
-  /// key congelada. Es el patrón privado-a-cada-vista de la casa (igual
+  /// Pie de cancelación de UNA fila (RF-09, §6 M3) — MISMA forma que la
+  /// del panel de reservas (`panel_reservas.dart`): precheck de
+  /// presentación + spinner SOLO en la fila en vuelo o el
+  /// `BotonCancelarReserva` con su key congelada. Es el patrón
+  /// privado-a-cada-vista de la casa (igual
   /// que `_BannerErrorPasadas`), sobre piezas del §5 compartidas.
   Widget _pieCancelarReserva(
     VistaReserva vista,

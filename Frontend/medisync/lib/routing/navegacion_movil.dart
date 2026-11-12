@@ -118,8 +118,9 @@ void irATabMovil(BuildContext context, RutaApp destino) =>
     irATabMovilEn(GoRouter.of(context), destino);
 
 /// Análogo de [irATabMovil] sobre el [GoRouter] directo: variante para
-/// call sites SIN `BuildContext` montado (ej. `hoja_reservas.dart` captura
-/// el router ANTES de hacer pop del sheet y navega sobre ese `router`).
+/// call sites SIN `BuildContext` montado (ej. una vista que cierra un
+/// modal/sheet: captura el router ANTES del pop y navega sobre ese
+/// `router`).
 ///
 /// Misma regla que documenta [irATabMovil]: la tab raíz `RutaApp.paciente`
 /// va con `goNamed` puro (reset; back ⇒ cierra el app), el resto va con la
@@ -219,9 +220,9 @@ void abrirPantallaMovil(
 );
 
 /// Análogo de [abrirPantallaMovil] sobre el [GoRouter] directo: variante
-/// para call sites sin `BuildContext` montado (la hoja de reservas captura
-/// el router antes de cerrarse), con la MISMA regla de cota que
-/// documenta [abrirPantallaMovil].
+/// para call sites sin `BuildContext` montado (una vista que cierra un
+/// modal/sheet captura el router antes del pop), con la MISMA regla de
+/// cota que documenta [abrirPantallaMovil].
 void abrirPantallaMovilEn(
   GoRouter router,
   RutaApp destino, {

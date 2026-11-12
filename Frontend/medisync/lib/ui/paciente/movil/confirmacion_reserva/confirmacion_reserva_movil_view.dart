@@ -24,8 +24,8 @@ import 'componentes/tarjeta_datos.dart';
 /// plan Móvil 4) que NAVEGA CON LOS DATOS (extra de go_router, patrón
 /// congelado del brief web CU 2.2): NO releé del repo. El guard de la ruta
 /// (rutas_roles.dart) redirige al wizard si llega sin datos. La pestaña
-/// activa de la barra es «Reservar» (el shell mapea esta ruta a la sección
-/// de reservar, §4.2).
+/// activa de la barra es «Reservas» (desde la ETA 2 del plan móvil 10 el
+/// shell mapea esta ruta a la pestaña del listado, §4.2).
 ///
 /// Ticket M1.2 armado desde la `Reserva` + contexto del wizard (turno →
 /// médico/especialidad/consultorio vía los nombres del paquete; con catálogo
@@ -86,9 +86,20 @@ class ConfirmacionReservaMovilView extends StatelessWidget {
           // imperativa queda afuera del detalle del wiring, acá no se
           // consulta la cota). Son los que normalizan el stack del shell
           // tras el apilar:true del wizard→confirmación (plan §2, regla 2).
+          //
+          // «Nueva Reserva» (plan móvil 10, ETA 4): el wizard YA NO es
+          // pestaña, así que un `goNamed(pacienteReservarOrden)` a secas
+          // dejaría la pila `[Wizard]` SIN Inicio ⇒ el back de Android
+          // cerraría la app. Se reproduce el patrón «reset + apilar» de la
+          // fachada F1 (el mismo de `irATabMovilEn`, que es dos llamadas:
+          // no existe helper aparte): `goNamed(paciente)` +
+          // `pushNamed(pacienteReservarOrden)` ⇒ pila `[Inicio, Wizard]`,
+          // FRESCA (nueva selección en cero) y normalizada (back → Inicio).
           OutlinedButton.icon(
-            onPressed: () =>
-                context.goNamed(RutaApp.pacienteReservarOrden.name),
+            onPressed: () {
+              context.goNamed(RutaApp.paciente.name);
+              context.pushNamed(RutaApp.pacienteReservarOrden.name);
+            },
             icon: const Icon(Icons.add_circle_outline, size: 20),
             label: const Text('Nueva Reserva'),
           ),

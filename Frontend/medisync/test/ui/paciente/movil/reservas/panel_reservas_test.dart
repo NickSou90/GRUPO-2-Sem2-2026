@@ -1,6 +1,7 @@
-// Widget tests del PANEL de reservas (ETA 1, plan móvil 10): port de
-// `hoja_reservas_test.dart` montando `PanelReservas` DIRECTAMENTE (sin la
-// cáscara modal). MISMAS coberturas: solapas, listados con
+// Widget tests del PANEL de reservas (ETA 1, plan móvil 10): port de las
+// 13 coberturas del listado (antes vivían en el test de la hoja modal,
+// eliminada en la ETA 4) montando `PanelReservas` DIRECTAMENTE. MISMAS
+// coberturas: solapas, listados con
 // `TarjetaConsulta` (apertura gratuita/cero HTTP), badge POR FILA, filtros
 // RF-10 (especialidad/orden/rango), limpiar (desde la barra Y desde el
 // estado vacío filtrado), banner de error F5/F6 con `mensajeDeBackend` +
@@ -8,9 +9,10 @@
 // la cobertura RF-09 que aporta el panel como widget del cuerpo: spinner
 // SOLO en la fila en vuelo y éxito (recarga de «Próximas» + snackbar).
 //
-// NO se porta el test del pie «Reservar orden» (es de la CÁSCARA modal de
-// la hoja — cabecera, pie y navegación quedan en la hoja; sigue vivo y
-// verde en `test/ui/paciente/movil/inicio/hoja_reservas_test.dart`).
+// NO se porta el test del pie «Reservar orden» (era de la CÁSCARA modal
+// eliminada — cabecera, pie y su navegación murieron con ella: crear una
+// reserva hoy es el FAB «Crear nueva reserva» de la pestaña Reservas,
+// congelado en `reservas_movil_view_test.dart` y `navegacion_movil_test`).
 // Keys de test congeladas: viajan al panel TAL CUAL (sin renombrar).
 import 'dart:async';
 

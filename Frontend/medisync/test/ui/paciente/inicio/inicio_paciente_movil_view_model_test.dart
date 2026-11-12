@@ -148,7 +148,6 @@ void main() {
 
       await vm.montar(); // primera carga: datos servidos.
       final antes = vm.proximaConsulta;
-      final proximasAntes = vm.reservasProximas;
 
       var notificaciones = 0;
       vm.addListener(() => notificaciones++);
@@ -165,11 +164,11 @@ void main() {
         0,
         reason: 'el remontaje NO notifica (el estado no cambió)',
       );
-      // Estado preservado: misma consulta (misma instancia) y la lista de
-      // próximas con los mismos elementos (el getter devuelve una envoltura
-      // nueva inmodificable en cada lectura, con el MISMO contenido).
+      // Estado preservado: MISMA consulta (misma instancia de `VistaReserva`,
+      // el corte próximas del portal no se recorre). Desde la ETA 4 del plan
+      // móvil 10 el único observable de la segmentación es `proximaConsulta`
+      // (los getters de listas completas de la hoja murieron con ella).
       expect(vm.proximaConsulta, same(antes));
-      expect(vm.reservasProximas, proximasAntes);
     },
   );
 

@@ -933,4 +933,90 @@ void main() {
       expect(tester.element(find.text('PORTAL')).canPop(), isFalse);
     },
   );
+
+  testWidgets(
+    'ETA 4 (plan móvil 10): el reset «Nueva Reserva» de la confirmación '
+    '(goNamed(paciente) + pushNamed(wizard)) deja la pila [Inicio, Wizard] '
+    'fresca y normalizada — el back vuelve a Inicio, jamás cierra el app',
+    (tester) async {
+      // La confirmación YA NO puede resetear con `goNamed(wizard)` a
+      // secas: desde la ETA 2 el wizard no es pestaña y ese reset dejaría
+      // la pila `[Wizard]` SIN Inicio ⇒ el back de Android cerraría el
+      // app. La vista (F9) reproduce el patrón «reset + apilar» de la
+      // fachada (la MISMA secuencia de dos llamadas de `irATabMovilEn`):
+      // este test congela la geometría que produce, partiendo del peor
+      // caso real — la confirmación apilada a profundidad 4
+      // ([Inicio, Reservas, Wizard, Conf], FAB → wizard → confirmación).
+      final router = routerPrueba();
+      addTearDown(router.dispose);
+      await bombearApp(tester, router);
+
+      // Arriba de la pila del caso real: tab Reservas (2) → FAB apila
+      // wizard (3) → wizard apila confirmación (4).
+      irTabPorContexto(
+        marcador: 'PORTAL',
+        destino: RutaApp.pacienteReservas,
+        tester: tester,
+      );
+      await tester.pumpAndSettle();
+      abrirPorContexto(
+        tester,
+        'RESERVAS (listado)',
+        RutaApp.pacienteReservarOrden,
+        apilar: true,
+      );
+      await tester.pumpAndSettle();
+      abrirPorContexto(
+        tester,
+        'RESERVA (wizard)',
+        RutaApp.pacienteReservaConfirmada,
+        apilar: true,
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('CONFIRMADA ← null'), findsOneWidget);
+      expect(paginasVisiblesDelShell(router), equals(4));
+
+      // El reset EXACTO que ejecuta el botón «Nueva Reserva» de
+      // `confirmacion_reserva_movil_view.dart` (dos llamadas secuenciales,
+      // como la fachada: no hay helper aparte).
+      router.goNamed(RutaApp.paciente.name);
+      router.pushNamed(RutaApp.pacienteReservarOrden.name);
+      await tester.pumpAndSettle();
+
+      // GEOMETRÍA congelada: [Inicio, Wizard] = 2 páginas visibles — el
+      // reset descarta la pestaña y la confirmación (ningún huérfano) y
+      // el wizard arranca FRESCO sobre una base Inicio sólida.
+      expect(find.text('RESERVA (wizard)'), findsOneWidget);
+      expect(find.text('CONFIRMADA ← null'), findsNothing);
+      expect(find.text('RESERVAS (listado)'), findsNothing);
+      expect(nombreRutaActiva(router), RutaApp.pacienteReservarOrden.name);
+      expect(paginasVisiblesDelShell(router), equals(2));
+      expect(matchesDelArbol(router), equals(3));
+      expect(router.routeInformationProvider.value.uri.path,
+          RutaApp.paciente.path,
+          reason: 'el goNamed del reset fija el URI en /paciente y el '
+              'pushNamed no lo actualiza (matiz go+push de la fachada)');
+      expect(
+        find.text('PORTAL', skipOffstage: false),
+        findsOneWidget,
+        reason: 'la base Inicio del reset quedó VIVA debajo del wizard '
+            '(el back tiene adónde ir)',
+      );
+      expect(
+        tester.element(find.text('RESERVA (wizard)')).canPop(),
+        isTrue,
+        reason: 'pila [Inicio, Wizard]: el back desanda a Inicio, NO '
+            'cierra el app',
+      );
+
+      // Back desde el wizard fresco: aterriza en Inicio (peso base) —
+      // nunca un cierre del app por la pila huérfana que evitó el reset.
+      await backAndroid(tester);
+      expect(find.text('PORTAL'), findsOneWidget);
+      expect(find.text('RESERVA (wizard)'), findsNothing);
+      expect(nombreRutaActiva(router), RutaApp.paciente.name);
+      expect(paginasVisiblesDelShell(router), equals(1));
+      expect(tester.element(find.text('PORTAL')).canPop(), isFalse);
+    },
+  );
 }

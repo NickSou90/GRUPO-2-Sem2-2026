@@ -17,11 +17,15 @@ import '../presentacion_reserva.dart';
   /// - Reservas: lectura unificada `obtenerReservasPaciente` (RF-10) del
   ///   `ReservaRepo` por constructor — sin inyección el fallback es la
   ///   fábrica `crearReservaRepo()` (único punto de composición del repo:
-  ///   HTTP decorado con el cache del catálogo — plan-movil-7). El historial
-///   (próximas y pasadas) se SEGMENTA ACÁ por fecha+estado:
-///   · próximas: fecha de hoy o posterior con estado RESERVADO («Confirmada»),
-///     asc por fecha (el más cercano primero es la «próxima consulta»);
-///   · pasadas: todo lo demás (fecha vencida u otro estado), desc por fecha.
+  ///   HTTP decorado con el cache del catálogo — plan-movil-7). Del
+  ///   historial el portal solo necesita las PRÓXIMAS (corte F4: fecha de
+  ///   hoy o posterior con estado RESERVADO, asc por fecha — el más
+  ///   cercano primero es la «próxima consulta»). DESDE EL PLAN MÓVIL 10
+  ///   (ETA 4) el portal ya NO pre-segmenta pasadas: la hoja modal murió
+  ///   (§4.3 del plan) y quien muestra el historial completo es la
+  ///   pestaña «Reservas» con SU VM autónomo
+  ///   (`MisReservasMovilViewModel.autonomo`), que corre SU propio corte
+  ///   F4 sobre el mismo repo — cero pre-cálculo heredado.
 /// - Novedades: reusa el `NovedadesViewModel` COMPARTIDO de la app (no hay
 ///   repo nuevo de novedades). Con el modelo vacío (arranque mock, antes de
 ///   que gestión de avisos cargue datos) cae a las semillas demo de
@@ -67,7 +71,6 @@ class InicioPacienteMovilViewModel extends ChangeNotifier {
   bool _cargando = true;
   bool _cargadoUnaVez = false;
   List<VistaReserva> _proximas = const [];
-  List<VistaReserva> _pasadas = const [];
   List<TurnoReservable> _turnos = const [];
   CatalogoReserva? _catalogo;
   bool _disposed = false;
@@ -75,25 +78,28 @@ class InicioPacienteMovilViewModel extends ChangeNotifier {
   /// true mientras no respondió el repo (mock: casi instantáneo).
   bool get cargando => _cargando;
 
-  /// Reservas confirmadas a futuro del paciente, asc por fecha
-  /// (presentación con nombres por contexto del catálogo/turnos).
-  List<VistaReserva> get reservasProximas => List.unmodifiable(_proximas);
-
-  /// Historial (fecha vencida u otro estado), desc por fecha.
-  List<VistaReserva> get reservasPasadas => List.unmodifiable(_pasadas);
-
   /// La consulta más próxima (nada si no hay reservas a futuro).
+  ///
+  /// ÚNICO consumidor del corte próximas del portal (decisión ETA 4 del
+  /// plan móvil 10): «Tu próxima consulta» lee POR ACÁ — los getters
+  /// públicos `reservasProximas`/`reservasPasadas` de la segmentación
+  /// completa (los que alimentaban la hoja modal «Mis reservas») se BAJAN
+  /// con la hoja: nada fuera del VM usa las listas completas y el historial
+  /// con filtros vive en la pestaña «Reservas» con su VM autónomo.
   VistaReserva? get proximaConsulta => _proximas.isEmpty ? null : _proximas.first;
 
   /// Turnos de la agenda ya cargados por la carga del portal (LECTURA
-  /// pública para la hoja «Mis reservas» — RF-10, plan Móvil 5 §4.2): la
-  /// hoja resuelve nombres con ESTE contexto, SIN segunda carga del
-  /// catálogo/turnos (cero HTTP extra al abrir la hoja).
+  /// pública del contexto de nombres — RF-10, plan Móvil 5 §4.2): antes era
+  /// el contexto que la hoja usaba para resolver nombres sin segunda carga
+  /// del catálogo; con la hoja muerta (ETA 4) queda como lectura pública
+  /// del contexto de la presentación (`vistaDe`) — el mismo que ya usan
+  /// interno «próxima consulta» y que un futuro consumidor del portal
+  /// podría reusar sin duplicar la carga.
   List<TurnoReservable> get turnos => List.unmodifiable(_turnos);
 
-  /// Catálogo ya cargado del MISMO repo (LECTURA pública para la hoja,
-  /// §4.2). null ⇒ sin contexto: el dropdown de especialidad se
-  /// deshabilita y los nombres caen a los fallbacks «`#<id>`» de
+  /// Catálogo ya cargado del MISMO repo (lectura pública del contexto de
+  /// nombres, §4.2 — mismo destino que [turnos] tras morir la hoja). null ⇒
+  /// sin contexto: los nombres caen a los fallbacks «`#<id>`» de
   /// `VistaReserva` (regla 1 de AGENTS.md — nada hardcodeado).
   CatalogoReserva? get catalogo => _catalogo;
 
@@ -189,19 +195,16 @@ class InicioPacienteMovilViewModel extends ChangeNotifier {
     _notificar();
   }
 
-  /// Separa próximas/pasadas por FECHA+ESTADO (RF-10/11) y las ordena
-  /// (próximas asc; pasadas desc).
+  /// Extrae las PRÓXIMAS del portal (corte F4: RESERVADO ∧ fecha ≥ hoy,
+  /// asc por fecha) para «Tu próxima consulta».
   ///
-  /// El lado «pasadas» DELEGA en el helper público `pasadasDelHistorial`
-  /// (plan Móvil 6 §5.2 — su predicado, su comparación de fecha y su línea
-  /// de orden COMO LLEGA eran EXACTamente los de acá); este portal aplica
-  /// SU re-orden de presentación desc sobre ese resultado (misma lista
-  /// entrada ⇒ mismo resultado, cero cambio observable — §4.2, "mínimo").
-  ///
-  /// El lado «próximas» NO lo segmenta el helper (F4 solo segrega pasadas):
-  /// es el COMPLEMENTO EXACTO de la regla del helper (RESERVADO ∧ fecha ≥
-  /// hoy), con la MISMA comparación de fecha literal, ordenado asc aquí
-  /// (portal F4) y construido con este VM `vistaDe` (mismo contexto).
+  /// DECISIÓN ETA 4 (plan móvil 10, §6.3): acá vivía la segmentación
+  /// COMPLETA próximas/pasadas que pre-computaba las semillas de la hoja
+  /// «Mis reservas» — con la hoja eliminada el portal ya no pre-calcula
+  /// NADA para el historial (decisión 4 de §5): el lado «pasadas» (que
+  /// delegaba en `pasadasDelHistorial` y alimentaba el getter bajado) se
+  /// retiró; la pestaña «Reservas» corre SU corte F4 completo con el VM
+  /// autónomo (`MisReservasMovilViewModel.autonomo`) sobre el MISMO repo.
   void _segmentar(List<Reserva> historial) {
     final hoy = _ahora();
     final hoySolo = DateTime(hoy.year, hoy.month, hoy.day);
@@ -212,18 +215,12 @@ class InicioPacienteMovilViewModel extends ChangeNotifier {
         proximas.add(reserva);
       }
     }
-    // El histórico del repo viene recientes PRIMERO (desc): reordeno cada
-    // segmento para la presentación (asc para la columna de próximas).
+    // El histórico del repo viene recientes PRIMERO (desc): reordeno el
+    // segmento para la presentación (asc — el más cercano primero es la
+    // «próxima consulta»).
     _proximas = List.unmodifiable(
       proximas.map(vistaDe).toList()
         ..sort((a, b) => a.reserva.fecha.compareTo(b.reserva.fecha)),
-    );
-    _pasadas = List.unmodifiable(
-      pasadasDelHistorial(
-        historial: historial,
-        turnos: _turnos,
-        catalogo: _catalogo,
-      )..sort((a, b) => b.reserva.fecha.compareTo(a.reserva.fecha)),
     );
   }
 

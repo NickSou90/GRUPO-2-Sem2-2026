@@ -228,7 +228,7 @@ class MisReservasMovilViewModel extends ChangeNotifier {
 
   /// Solapa «Pasadas»: sin filtros, la semilla en desc; con filtros, el
   /// resultado del repo ya segmentado (AQUÍ el orden lo entregó el
-  /// contrato — se confía, SIN re-sort, igual que `hoja_reservas`).
+  /// contrato — se confía, SIN re-sort, igual que `panel_reservas`).
   List<VistaReserva> get pasadas => List.unmodifiable(_pasadas);
 
   /// true SOLO mientras vuela la cancelación (el DELETE del RF-09 con su
