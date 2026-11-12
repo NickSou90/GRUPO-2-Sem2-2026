@@ -28,6 +28,7 @@ import '../ui/administrador/novedades/novedades_admin_view.dart';
 import '../ui/compartidas/novedades/novedades_view_model.dart';
 import '../ui/compartidas/perfil/perfil_view.dart';
 import '../ui/componentes/pagina_contenido.dart';
+import '../ui/estilos/app_theme.dart';
 import '../ui/funcionario/alta_turno/alta_turno_view.dart';
 import '../ui/funcionario/emitir_orden/emitir_orden_view.dart';
 import '../ui/funcionario/componentes/navbar_funcionario.dart';
@@ -199,6 +200,10 @@ SeccionPaciente? _seccionPacienteDe(RutaApp? destino) => switch (destino) {
 ///   que pedirá la CU: primera palabra del nombre) cuando hay sesión; sin
 ///   sesión (demo/tests) cae al paciente demo — [sesion] es opcional como
 ///   el `sesion` de las vistas que piden sesión (patrón web hermana).
+///   En la pestaña «Reservas» arma además el FAB extendido «Crear nueva
+///   reserva» (plan móvil 10, ETA 3, slot
+///   [ShellPacienteMovil.floatingActionButton]); en el resto de las
+///   pestañas y en web no hay FAB.
 /// - escritorio → el Scaffold con `NavbarPaciente`; el cierre de sesión
 ///   (fase HTTP) usa [repositorioSesion] como seam (igual que `_cerrarSesion`
 ///   de los demás shells).
@@ -228,12 +233,48 @@ Widget seleccionarShellPaciente(
     // rutas resaltan «Reservas»; el wizard es pantalla apilada y no
     // reemplaza la cabecera de la tab debajo).
     final esReservas = destinoFinal == RutaApp.pacienteReservas;
+    // FAB extendido «Crear nueva reserva» (plan móvil 10, ETA 3, §5
+    // decisión 2): SOLO en la pestaña Reservas y SOLO en cliente móvil —
+    // en cualquier otra pestaña y en web NO hay FAB. El `onPressed` apila
+    // el wizard con `abrirPantallaMovil(..., apilar: true)` (F1): desde
+    // una tab la pila visible ya es `[Inicio, Reservas]` = cota 2, un
+    // abrir normal haría pushReplacement MATANDO la pestaña; con
+    // `apilar: true` la pila queda `[Inicio, Reservas, Wizard]` y el back
+    // devuelve a la pestaña con su estado de filtros/solapa (riesgo nº1
+    // del plan, congelado por test en `navegacion_movil_test.dart`).
+    // Estilo 100% con tokens de `AppTheme` (regla 2 de AGENTS.md).
+    Widget? accionFlotante;
+    if (esReservas) {
+      accionFlotante = FloatingActionButton.extended(
+        key: const Key('reservas-fab-crear'),
+        tooltip: 'Crear nueva reserva',
+        backgroundColor: AppTheme.primario,
+        foregroundColor: AppTheme.superficie,
+        elevation: AppTheme.elevacionAccionFlotante,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(AppTheme.radioAccionFlotante),
+        ),
+        extendedPadding: AppTheme.paddingAccionFlotante,
+        icon: const Icon(Icons.add),
+        label: const Text(
+          'Crear nueva reserva',
+          style: AppTheme.textoAccionFlotante,
+        ),
+        onPressed: () => abrirPantallaMovil(
+          context,
+          RutaApp.pacienteReservarOrden,
+          apilar: true,
+        ),
+      );
+    }
     return ShellPacienteMovil(
       destinosTab: _destinosTabPaciente,
       seccionActual: seccion ?? SeccionPaciente.inicio,
       // destinoFinal prevalece sobre la sección (rutas sin sección,
       // como novedades, también marcan su pestaña).
       destinoActual: destinoFinal,
+      // FAB extendido de la pestaña Reservas (ETA 3); null en el resto.
+      floatingActionButton: accionFlotante,
       // Encabezado del portal: solo en la ruta de inicio (M5.4).
       eyebrow: esPortal ? 'Portal del paciente' : null,
       saludo: esPortal ? saludoPacienteDe(sesion) : null,

@@ -863,4 +863,74 @@ void main() {
       expect(tester.element(find.text('PORTAL')).canPop(), isFalse);
     },
   );
+
+  testWidgets(
+    'ETA 3 (plan móvil 10): el FAB de la pestaña Reservas apila el wizard '
+    'con apilar:true — pila CONGELADA [Inicio, Reservas, Wizard] y el back '
+    'vuelve a la PESTAÑA con su estado (anti pushReplacement, riesgo nº1)',
+    (tester) async {
+      // Riesgo nº1 del plan (§8.1): desde una tab la pila visible ya es
+      // [Inicio, Reservas] = cota 2, así que un `abrirPantallaMovil` SIN
+      // apilar haría pushReplacement y MATARÍA la pestaña (el back del
+      // wizard iría a Inicio y los filtros/solapa se perderían). El call
+      // site real (`seleccionarShellPaciente` de `rutas_roles.dart`) abre
+      // el wizard con `apilar: true` — este test congela la geometría que
+      // produce, EXACTAMENTE la fachada que usa el FAB.
+      final router = routerPrueba();
+      addTearDown(router.dispose);
+      await bombearApp(tester, router);
+
+      // Tab Reservas (modelo M5.4): pila fija [Inicio, Reservas] = 2.
+      irTabPorContexto(
+        marcador: 'PORTAL',
+        destino: RutaApp.pacienteReservas,
+        tester: tester,
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('RESERVAS (listado)'), findsOneWidget);
+      expect(paginasVisiblesDelShell(router), equals(2));
+
+      // Tap del FAB: la fachada del call site real es
+      // `abrirPantallaMovil(context, pacienteReservarOrden, apilar: true)`.
+      abrirPorContexto(
+        tester,
+        'RESERVAS (listado)',
+        RutaApp.pacienteReservarOrden,
+        apilar: true,
+      );
+      await tester.pumpAndSettle();
+
+      // GEOMETRÍA CONGELADA: [Inicio, Reservas, Wizard] = 3 páginas
+      // visibles (sobre la cota a propósito, como wizard→confirmación) —
+      // el push APILA, no reemplaza: la pestaña Reservas sigue VIVA
+      // debajo (offstage; con un pushReplacement habría muerto).
+      expect(find.text('RESERVA (wizard)'), findsOneWidget);
+      expect(nombreRutaActiva(router), RutaApp.pacienteReservarOrden.name);
+      expect(paginasVisiblesDelShell(router), equals(3));
+      expect(matchesDelArbol(router), equals(4));
+      expect(
+        find.text('RESERVAS (listado)', skipOffstage: false),
+        findsOneWidget,
+        reason: 'la pestaña Reservas SOBREVIVE debajo del wizard apilado '
+            '(es la que conserva el estado de filtros/solapa)',
+      );
+
+      // Back desde el wizard: vuelve a la PESTAÑA (no a Inicio) — la
+      // pestaña se destapa CON SU ESTADO (misma instancia de página
+      // preservada por el Navigator del shell).
+      await backAndroid(tester);
+      expect(find.text('RESERVAS (listado)'), findsOneWidget);
+      expect(find.text('RESERVA (wizard)'), findsNothing);
+      expect(nombreRutaActiva(router), RutaApp.pacienteReservas.name);
+      expect(paginasVisiblesDelShell(router), equals(2));
+
+      // Y el recorrido de la fachada sigue intacto: un back más aterriza
+      // en Inicio (peso base).
+      await backAndroid(tester);
+      expect(find.text('PORTAL'), findsOneWidget);
+      expect(nombreRutaActiva(router), RutaApp.paciente.name);
+      expect(paginasVisiblesDelShell(router), equals(1));
+      expect(tester.element(find.text('PORTAL')).canPop(), isFalse);
+    },
+  );
 }

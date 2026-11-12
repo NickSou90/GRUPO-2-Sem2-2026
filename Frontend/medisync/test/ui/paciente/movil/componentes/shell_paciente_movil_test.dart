@@ -125,4 +125,52 @@ void main() {
     expect(estiloActivar.color, AppTheme.primario);
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets(
+    'floatingActionButton (plan móvil 10, ETA 3): el slot del Scaffold '
+    'posiciona el FAB que llega armado',
+    (tester) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.claro,
+          home: ShellPacienteMovil(
+            destinosTab: _destinos,
+            seccionActual: SeccionPaciente.inicio,
+            destinoActual: RutaApp.pacienteReservas,
+            // El FAB lo arma `seleccionarShellPaciente`; el shell solo lo
+            // posiciona. Marcador propio para probar el slot en aislado.
+            floatingActionButton: FloatingActionButton.extended(
+              key: const Key('reservas-fab-crear'),
+              onPressed: () {},
+              icon: const Icon(Icons.add),
+              label: const Text('Crear nueva reserva'),
+            ),
+            child: const Text('Contenido de la ruta'),
+          ),
+        ),
+      );
+
+      // El FAB cae en el slot del Scaffold y queda visible en el árbol.
+      final scaffold = tester.widget<Scaffold>(find.byType(Scaffold));
+      expect(scaffold.floatingActionButton, isNotNull);
+      expect(find.byKey(const Key('reservas-fab-crear')), findsOneWidget);
+      expect(find.text('Crear nueva reserva'), findsOneWidget);
+      expect(find.byIcon(Icons.add), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
+    'floatingActionButton ausente (null): sin FAB (Inicio/Perfil/etc. y web)',
+    (tester) async {
+      await tester.pumpWidget(
+        MaterialApp(theme: AppTheme.claro, home: _shell()),
+      );
+
+      final scaffold = tester.widget<Scaffold>(find.byType(Scaffold));
+      expect(scaffold.floatingActionButton, isNull);
+      expect(find.byType(FloatingActionButton), findsNothing);
+      expect(tester.takeException(), isNull);
+    },
+  );
 }

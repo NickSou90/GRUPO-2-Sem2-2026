@@ -12,6 +12,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 
+import 'package:medisync/data/repositories/consultas_repo_mock.dart';
 import 'package:medisync/data/repositories/reserva_repo.dart';
 import 'package:medisync/data/repositories/reserva_repo_mock.dart';
 import 'package:medisync/data/services/api_error.dart';
@@ -419,6 +420,100 @@ void main() {
           RutaApp.pacienteReservasVigentes.path);
       expect(find.text('Reservas (web)'), findsOneWidget);
       expect(find.text('pestaña móvil (inalcanzable en web)'), findsNothing);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
+    'ETA 3: en la pestaña Reservas (runtime móvil) el shell monta el FAB '
+    'extendido «Crear nueva reserva» con los tokens de AppTheme',
+    (tester) async {
+      final router = crearAppRouter(
+        ubicacionInicial: RutaApp.pacienteReservas.path,
+        repositorioReservas: ReservaRepoMock(),
+        repositorioConsultas: ConsultasRepoMock(),
+      );
+      addTearDown(router.dispose);
+      await tester.pumpWidget(
+        MaterialApp.router(theme: AppTheme.claro, routerConfig: router),
+      );
+      await tester.pumpAndSettle();
+
+      // El FAB extendido existe, con la key congelada del plan y el label
+      // LITERAL del pedido (§5 decisión 2).
+      final fab = tester.widget<FloatingActionButton>(
+        find.byKey(const Key('reservas-fab-crear')),
+      );
+      expect(find.text('Crear nueva reserva'), findsOneWidget);
+      expect(find.byIcon(Icons.add), findsOneWidget);
+      expect(fab.tooltip, 'Crear nueva reserva');
+
+      // Estilo SOLO con tokens (regla 2 de AGENTS.md): fondo primario,
+      // icono/label superficie, label con el estilo propio del FAB.
+      expect(fab.backgroundColor, AppTheme.primario);
+      expect(fab.foregroundColor, AppTheme.superficie);
+      expect(fab.elevation, AppTheme.elevacionAccionFlotante);
+      final label = tester.widget<Text>(find.text('Crear nueva reserva'));
+      expect(label.style, AppTheme.textoAccionFlotante);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
+    'ETA 3: el FAB NO aparece en el resto de las pestañas — Inicio, '
+    'Historia y Perfil van sin acción flotante',
+    (tester) async {
+      final pestanas = [
+        RutaApp.paciente,
+        RutaApp.pacienteHistoriaClinica,
+        RutaApp.pacientePerfil,
+      ];
+      for (final ruta in pestanas) {
+        final router = crearAppRouter(
+          ubicacionInicial: ruta.path,
+          repositorioReservas: ReservaRepoMock(),
+          repositorioConsultas: ConsultasRepoMock(),
+        );
+        addTearDown(router.dispose);
+        await tester.pumpWidget(
+          MaterialApp.router(theme: AppTheme.claro, routerConfig: router),
+        );
+        await tester.pumpAndSettle();
+
+        expect(
+          find.byKey(const Key('reservas-fab-crear')),
+          findsNothing,
+          reason: 'en ${ruta.path} no hay FAB (solo vive en la pestaña '
+              'Reservas)',
+        );
+        expect(find.byType(FloatingActionButton), findsNothing);
+        expect(tester.takeException(), isNull);
+      }
+    },
+  );
+
+  testWidgets(
+    'ETA 3: en WEB no hay FAB ni siquiera con el destino de la pestaña '
+    'Reservas (la FAB es exclusiva del cliente móvil)',
+    (tester) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.claro,
+          home: Builder(
+            builder: (context) => seleccionarShellPaciente(
+              context,
+              movil: false,
+              destinoActual: RutaApp.pacienteReservas,
+              child: const Text('Shell web del paciente'),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Shell web del paciente'), findsOneWidget);
+      expect(find.byKey(const Key('reservas-fab-crear')), findsNothing);
+      expect(find.byType(FloatingActionButton), findsNothing);
       expect(tester.takeException(), isNull);
     },
   );
