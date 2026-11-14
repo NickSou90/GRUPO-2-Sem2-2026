@@ -27,6 +27,7 @@ import com.grupo2_sem2_2026.medisync.model.EstadoReserva;
 import com.grupo2_sem2_2026.medisync.model.EstadoTurno;
 import com.grupo2_sem2_2026.medisync.model.Funcionario;
 import com.grupo2_sem2_2026.medisync.model.Genero;
+import com.grupo2_sem2_2026.medisync.integration.SupabaseStorageIntegration;
 import com.grupo2_sem2_2026.medisync.model.Medico;
 import com.grupo2_sem2_2026.medisync.model.Perfil;
 import com.grupo2_sem2_2026.medisync.model.ReservaOrden;
@@ -54,6 +55,8 @@ import java.security.NoSuchAlgorithmException;
 import java.util.Comparator;
 import java.util.HexFormat;
 import java.util.List;
+import java.util.Map;
+import java.util.Objects;
 
 /**
  * Turnos y agenda médica: alta, suspensión, habilitación y listados.
@@ -69,6 +72,7 @@ public class TurnoService {
     private final EspecialidadRepository especialidadRepository;
     private final TurnoRepository turnoRepository;
     private final ReservaRepository reservaRepository;
+    private final SupabaseStorageIntegration storage;
 
     public TurnoService(
             CatalogoService catalogoService,
@@ -76,7 +80,8 @@ public class TurnoService {
             ConsultorioRepository consultorioRepository,
             EspecialidadRepository especialidadRepository,
             TurnoRepository turnoRepository,
-            ReservaRepository reservaRepository
+            ReservaRepository reservaRepository,
+            SupabaseStorageIntegration storage
     ) {
         this.catalogoService = catalogoService;
         this.usuarioRepository = usuarioRepository;
@@ -84,6 +89,7 @@ public class TurnoService {
         this.especialidadRepository = especialidadRepository;
         this.turnoRepository = turnoRepository;
         this.reservaRepository = reservaRepository;
+        this.storage = storage;
     }
 
     /** RF-20 — reúne especialidades, consultorios y médicos para el formulario. */
@@ -96,11 +102,21 @@ public class TurnoService {
         List<ConsultorioDTO> consultorios = catalogoService
                 .listarConsultorios(new ConsultorioFiltro(null, null, null, null), Pageable.unpaged())
                 .getContent();
-        List<UsuarioDTO> medicos = usuarioRepository.buscarPorPerfil(Perfil.MEDICO)
+        List<Medico> listados = usuarioRepository.buscarPorPerfil(Perfil.MEDICO)
                 .stream()
                 .filter(Medico.class::isInstance)
                 .map(Medico.class::cast)
-                .map(this::aUsuarioDTO)
+                .toList();
+        List<String> rutasFoto = listados.stream()
+                .map(Medico::getRutaFotoPerfil)
+                .filter(Objects::nonNull)
+                .distinct()
+                .toList();
+        Map<String, String> urlsFirmadas =
+                storage.urlsFirmadasFotoPerfil(rutasFoto, FotoPerfilService.VIGENCIA_URL_SEGUNDOS);
+        List<UsuarioDTO> medicos = listados.stream()
+                .map(medico -> aUsuarioDTO(medico, medico.getRutaFotoPerfil() == null
+                        ? null : urlsFirmadas.get(medico.getRutaFotoPerfil())))
                 .toList();
         return new DatosFormularioAltaDTO(especialidades, consultorios, medicos);
     }
@@ -473,7 +489,7 @@ public class TurnoService {
         );
     }
 
-    private UsuarioDTO aUsuarioDTO(Medico medico) {
+    private UsuarioDTO aUsuarioDTO(Medico medico, String urlFotoPerfil) {
         Long especialidadId = medico.getEspecialidades().size() == 1
                 ? medico.getEspecialidades().iterator().next().getId()
                 : null;
@@ -481,7 +497,7 @@ public class TurnoService {
         EstadoCuenta estado = medico.isActivo() ? EstadoCuenta.ACTIVA : EstadoCuenta.DADA_DE_BAJA;
         return new UsuarioDTO(
                 medico.getId(), medico.getDni(), medico.getNombre(), medico.getApellido(),
-                medico.getCorreo(), genero, medico.getTipo(), estado, especialidadId
+                medico.getCorreo(), genero, medico.getTipo(), estado, especialidadId, urlFotoPerfil
         );
     }
 }

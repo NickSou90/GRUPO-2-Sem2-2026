@@ -19,6 +19,7 @@ import com.grupo2_sem2_2026.medisync.exception.PacienteInexistenteException;
 import com.grupo2_sem2_2026.medisync.exception.UsuarioDuplicadoException;
 import com.grupo2_sem2_2026.medisync.exception.UsuarioInexistenteException;
 import com.grupo2_sem2_2026.medisync.integration.SupabaseAuthIntegration;
+import com.grupo2_sem2_2026.medisync.integration.SupabaseStorageIntegration;
 import com.grupo2_sem2_2026.medisync.model.Administrador;
 import com.grupo2_sem2_2026.medisync.model.DireccionOrden;
 import com.grupo2_sem2_2026.medisync.model.Especialidad;
@@ -50,6 +51,8 @@ import org.springframework.web.multipart.MultipartFile;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
+import java.util.Objects;
 import java.util.UUID;
 import java.util.regex.Pattern;
 
@@ -72,6 +75,7 @@ public class UsuarioService {
     private final UsuarioRepository usuarioRepository;
     private final EspecialidadRepository especialidadRepository;
     private final SupabaseAuthIntegration supabaseAuthIntegration;
+    private final SupabaseStorageIntegration storage;
     private final NotificacionService notificacionService;
     private final CsvImportService csvImportService;
     private final ProcesadorUsuariosCsv procesadorUsuariosCsv;
@@ -83,6 +87,7 @@ public class UsuarioService {
             UsuarioRepository usuarioRepository,
             EspecialidadRepository especialidadRepository,
             SupabaseAuthIntegration supabaseAuthIntegration,
+            SupabaseStorageIntegration storage,
             NotificacionService notificacionService,
             CsvImportService csvImportService,
             ProcesadorUsuariosCsv procesadorUsuariosCsv,
@@ -92,6 +97,7 @@ public class UsuarioService {
         this.usuarioRepository = usuarioRepository;
         this.especialidadRepository = especialidadRepository;
         this.supabaseAuthIntegration = supabaseAuthIntegration;
+        this.storage = storage;
         this.notificacionService = notificacionService;
         this.csvImportService = csvImportService;
         this.procesadorUsuariosCsv = procesadorUsuariosCsv;
@@ -360,7 +366,8 @@ public class UsuarioService {
                 null,
                 guardado.getTipo(),
                 EstadoCuenta.PENDIENTE_ACTIVACION,
-                espId
+                espId,
+                null
         );
     }
 
@@ -411,6 +418,14 @@ public class UsuarioService {
 
         Page<Usuario> pagina = usuarioRepository.findAll(spec, resolucionPageable);
 
+        List<String> rutasFoto = pagina.getContent().stream()
+                .map(Usuario::getRutaFotoPerfil)
+                .filter(Objects::nonNull)
+                .distinct()
+                .toList();
+        Map<String, String> urlsFirmadas =
+                storage.urlsFirmadasFotoPerfil(rutasFoto, FotoPerfilService.VIGENCIA_URL_SEGUNDOS);
+
         return pagina.map(u -> {
             Long espId = (u instanceof Medico m && !m.getEspecialidades().isEmpty())
                     ? m.getEspecialidades().iterator().next().getId()
@@ -434,7 +449,8 @@ public class UsuarioService {
                     gen,
                     u.getTipo(),
                     estado,
-                    espId
+                    espId,
+                    u.getRutaFotoPerfil() == null ? null : urlsFirmadas.get(u.getRutaFotoPerfil())
             );
         });
     }
