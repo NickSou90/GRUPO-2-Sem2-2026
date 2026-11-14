@@ -58,7 +58,8 @@ class _AltaTurnoViewState extends State<AltaTurnoView> {
   static const _placeholderConsultorio = 'Seleccionar consultorio';
   static const _placeholderMedicoSinEspecialidad =
       'Selecciona una especialidad primero';
-  static const _ayudaMedicoVacio = 'No hay médicos registrados para esta especialidad.';
+  static const _ayudaMedicoVacio =
+      'No hay médicos registrados para esta especialidad.';
   static const _mensajeDia = 'Selecciona el día';
   static const _mensajeEspecialidad = 'Selecciona la especialidad';
   static const _mensajeHora = 'Selecciona la hora';
@@ -130,9 +131,7 @@ class _AltaTurnoViewState extends State<AltaTurnoView> {
       child: SingleChildScrollView(
         padding: const EdgeInsets.all(AppTheme.espacioLg),
         child: ConstrainedBox(
-          constraints: const BoxConstraints(
-            maxWidth: AppTheme.anchoContenido,
-          ),
+          constraints: const BoxConstraints(maxWidth: AppTheme.anchoContenido),
           child: ListenableBuilder(
             listenable: _modelo,
             builder: (context, _) => _cuerpo(context),
@@ -146,14 +145,8 @@ class _AltaTurnoViewState extends State<AltaTurnoView> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          _eyebrow,
-          style: Theme.of(context).textTheme.bodyMedium,
-        ),
-        Text(
-          _titulo,
-          style: Theme.of(context).textTheme.headlineLarge,
-        ),
+        Text(_eyebrow, style: Theme.of(context).textTheme.bodyMedium),
+        Text(_titulo, style: Theme.of(context).textTheme.headlineLarge),
         const SizedBox(height: AppTheme.espacioSm),
         Text(_subtitulo, style: Theme.of(context).textTheme.bodyMedium),
         if (_modelo.banner case final banner?) ...[
@@ -163,22 +156,19 @@ class _AltaTurnoViewState extends State<AltaTurnoView> {
         const SizedBox(height: AppTheme.espacioLg),
         switch (_modelo.estado) {
           EstadoAlta.cargandoFormulario => const Padding(
-              padding: EdgeInsets.symmetric(vertical: AppTheme.espacioXl),
-              child: Center(child: CircularProgressIndicator()),
-            ),
+            padding: EdgeInsets.symmetric(vertical: AppTheme.espacioXl),
+            child: Center(child: CircularProgressIndicator()),
+          ),
           EstadoAlta.listo when _modelo.datosFormulario == null => Padding(
-              padding: const EdgeInsets.symmetric(
-                vertical: AppTheme.espacioMd,
-              ),
-              child: OutlinedButton(
-                onPressed: () => _modelo.cargarFormulario(),
-                child: const Text(_botonReintentar),
-              ),
+            padding: const EdgeInsets.symmetric(vertical: AppTheme.espacioMd),
+            child: OutlinedButton(
+              onPressed: () => _modelo.cargarFormulario(),
+              child: const Text(_botonReintentar),
             ),
+          ),
           _ => _tarjetaFormulario(context),
         },
-        if (_modelo.exito case final turno?)
-          ..._seccionExito(context, turno),
+        if (_modelo.exito case final turno?) ..._seccionExito(context, turno),
       ],
     );
   }
@@ -206,12 +196,9 @@ class _AltaTurnoViewState extends State<AltaTurnoView> {
                       for (final dia in DiaSemana.values)
                         OpcionSelector(dia, dia.etiqueta),
                     ],
-                    onChanged: bloqueado
-                        ? null
-                        : (valor) => setState(() {}),
+                    onChanged: bloqueado ? null : (valor) => setState(() {}),
                     textoVacio: _placeholderDia,
-                    validator: (valor) =>
-                        valor == null ? _mensajeDia : null,
+                    validator: (valor) => valor == null ? _mensajeDia : null,
                   ),
                 ),
                 const SizedBox(width: AppTheme.espacioMd),
@@ -221,10 +208,7 @@ class _AltaTurnoViewState extends State<AltaTurnoView> {
                     etiqueta: _etiquetaEspecialidad,
                     items: [
                       for (final especialidad in datos.especialidades)
-                        OpcionSelector(
-                          especialidad.id,
-                          especialidad.texto,
-                        ),
+                        OpcionSelector(especialidad.id, especialidad.texto),
                     ],
                     onChanged: bloqueado
                         ? null
@@ -267,9 +251,7 @@ class _AltaTurnoViewState extends State<AltaTurnoView> {
                       for (final consultorio in datos.consultorios)
                         OpcionSelector(consultorio.id, consultorio.texto),
                     ],
-                    onChanged: bloqueado
-                        ? null
-                        : (id) => setState(() {}),
+                    onChanged: bloqueado ? null : (id) => setState(() {}),
                     textoVacio: _placeholderConsultorio,
                     validator: (valor) =>
                         valor == null ? _mensajeConsultorio : null,
@@ -334,8 +316,8 @@ class _AltaTurnoViewState extends State<AltaTurnoView> {
       items: [
         for (final medico in medicos) OpcionSelector(medico.id, medico.texto),
       ],
-      onChanged: _modelo.puedeElegirMedico &&
-              _modelo.estado != EstadoAlta.enviando
+      onChanged:
+          _modelo.puedeElegirMedico && _modelo.estado != EstadoAlta.enviando
           ? (id) => setState(() {})
           : null,
       textoVacio: conEspecialidad
@@ -354,9 +336,9 @@ class _AltaTurnoViewState extends State<AltaTurnoView> {
     final numeros = _modelo.numerosCalculados;
     final texto = numeros == null
         ? '${TextosAltaTurno.textoNumeros}'
-            '${TextosAltaTurno.textoNumerosPendiente}'
+              '${TextosAltaTurno.textoNumerosPendiente}'
         : '${TextosAltaTurno.textoNumeros}$numeros '
-            '${TextosAltaTurno.textoNumerosDetalle}';
+              '${TextosAltaTurno.textoNumerosDetalle}';
 
     return Padding(
       key: const Key('texto-numeros'),
@@ -429,7 +411,10 @@ class _AltaTurnoViewState extends State<AltaTurnoView> {
   List<Widget> _seccionExito(BuildContext context, Turno turno) {
     final datos = _modelo.datosFormulario;
     final medico = _referencia(datos?.medicos, turno.medicoId);
-    final especialidad = _referencia(datos?.especialidades, turno.especialidadId);
+    final especialidad = _referencia(
+      datos?.especialidades,
+      turno.especialidadId,
+    );
     final consultorio = _referencia(datos?.consultorios, turno.consultorioId);
 
     return [
@@ -453,7 +438,8 @@ class _AltaTurnoViewState extends State<AltaTurnoView> {
             _par(context, _resumenNumeros, '${turno.capacidadMaxima}'),
             const SizedBox(height: AppTheme.espacioMd),
             OutlinedButton(
-              onPressed: null, // Se habilita con el merge del CU 4.2 (ruta suspender).
+              onPressed:
+                  null, // Se habilita con el merge del CU 4.2 (ruta suspender).
               child: const Text(_botonVerTurnos),
             ),
           ],

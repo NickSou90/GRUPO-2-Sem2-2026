@@ -30,6 +30,7 @@ import '../ui/compartidas/perfil/perfil_view.dart';
 import '../ui/componentes/pagina_contenido.dart';
 import '../ui/funcionario/alta_turno/alta_turno_view.dart';
 import '../ui/funcionario/emitir_orden/emitir_orden_view.dart';
+import '../ui/funcionario/componentes/funcionario_shell.dart';
 import '../ui/funcionario/componentes/navbar_funcionario.dart';
 import '../ui/funcionario/habilitar_turno/habilitar_turno_view.dart';
 import '../ui/funcionario/inicio/inicio_funcionario_view.dart';
@@ -77,6 +78,7 @@ ShellRoute crearRutasAdmin(
       seccionActual: SeccionAdmin.values.firstWhere(
         (seccion) => seccion.ruta.name == state.topRoute?.name,
       ),
+      sesion: sesion,
       child: child,
       onCerrarSesion: () => _cerrarSesion(context, sesion, repositorioSesion),
     ),
@@ -99,7 +101,7 @@ Widget _vistaAdmin(
   NovedadesViewModel novedades,
   SesionActual? sesion,
 ) => switch (seccion) {
-  SeccionAdmin.inicio => const InicioAdminView(),
+  SeccionAdmin.inicio => InicioAdminView(sesion: sesion),
   SeccionAdmin.altaConsultorios => AltaConsultoriosView(sesion: sesion),
   SeccionAdmin.altaEspecialidades => AltaEspecialidadesView(sesion: sesion),
   SeccionAdmin.altaPacientes => AltaPacientesView(sesion: sesion),
@@ -584,16 +586,13 @@ ShellRoute crearRutasFuncionario(
   SesionRepo? repositorioSesion,
   TurnoRepo? repositorioTurnos,
 ) => ShellRoute(
-  builder: (context, state, child) => Scaffold(
-    appBar: NavbarFuncionario(
-      seccionActual: SeccionFuncionario.values.firstWhere(
-        (item) => item.ruta.name == state.topRoute?.name,
-      ),
-      onSeleccionar: (seccion) => context.goNamed(seccion.ruta.name),
-      onVerPerfil: () => context.goNamed(RutaApp.funcionarioPerfil.name),
-      onCerrarSesion: () => _cerrarSesion(context, sesion, repositorioSesion),
+  builder: (context, state, child) => FuncionarioShell(
+    seccionActual: SeccionFuncionario.values.firstWhere(
+      (item) => item.ruta.name == state.topRoute?.name,
     ),
-    body: SafeArea(child: child),
+    sesion: sesion,
+    onCerrarSesion: () => _cerrarSesion(context, sesion, repositorioSesion),
+    child: child,
   ),
   routes: [
     for (final seccion in SeccionFuncionario.values)
@@ -601,7 +600,10 @@ ShellRoute crearRutasFuncionario(
         path: seccion.ruta.path,
         name: seccion.ruta.name,
         builder: (context, state) => switch (seccion) {
-          SeccionFuncionario.inicio => const InicioFuncionarioView(),
+          SeccionFuncionario.inicio => InicioFuncionarioView(
+            repositorioTurnos: repositorioTurnos,
+            sesion: sesion,
+          ),
           SeccionFuncionario.suspenderTurno => SuspenderTurnoView(
             repo: repositorioTurnos,
             sesion: sesion,

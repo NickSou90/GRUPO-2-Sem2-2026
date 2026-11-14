@@ -1,84 +1,357 @@
 import 'package:flutter/material.dart';
 
+import '../../../data/repositories/sesion_repo.dart';
 import '../../../data/services/sesion_actual.dart';
+import '../../componentes/escala_proporcional.dart';
 import '../../estilos/app_theme.dart';
-import '../../paciente/registrarse/registro_view.dart';
 import '../componentes/navbar_publica.dart';
 import '../iniciar_sesion/iniciar_sesion_view.dart';
-import '../novedades/lista_novedades.dart';
+import '../novedades/grilla_novedades.dart';
 import '../novedades/novedades_view_model.dart';
+import 'textos_inicio.dart';
 
-class InicioView extends StatelessWidget {
+/// Pantalla pública (antes de iniciar sesión): hero con la presentación del
+/// sistema y el inicio de sesión embebido, y debajo las últimas novedades.
+class InicioView extends StatefulWidget {
   const InicioView({
     super.key,
-    this.onSeleccionar,
     this.novedades,
     this.sesion,
+    this.repositorioSesion,
+    this.onNovedades,
+    this.onContacto,
   });
 
-  final ValueChanged<SeccionPublica>? onSeleccionar;
   final NovedadesViewModel? novedades;
 
-  /// CU 1.1: sesión del app entregada al pop-up de iniciar sesión (§7.5);
-  /// `null` en tests/demos (el pop-up corre con el repo demo).
+  /// CU 1.1: sesión del app entregada al inicio de sesión embebido (§7.5);
+  /// `null` en tests/demos.
   final SesionActual? sesion;
 
-  void _abrirAcceso(BuildContext context, SeccionPublica seccion) {
-    final seleccionar = onSeleccionar;
-    if (seleccionar != null) {
-      seleccionar(seccion);
-      return;
-    }
+  /// Inyección para tests (fake); por defecto el login usa el backend HTTP.
+  final SesionRepo? repositorioSesion;
 
+  /// Enlace «Novedades» de la barra; el router abre `/novedades`. Sin
+  /// valor (tests, demos), baja a la sección «Últimas Novedades».
+  final VoidCallback? onNovedades;
+
+  /// Píldora «Contacto» de la barra; el router abre `/contacto`.
+  final VoidCallback? onContacto;
+
+  @override
+  State<InicioView> createState() => _InicioViewState();
+}
+
+class _InicioViewState extends State<InicioView> {
+  final _desplazamiento = ScrollController();
+  final _claveNovedades = GlobalKey();
+
+  @override
+  void dispose() {
+    _desplazamiento.dispose();
+    super.dispose();
+  }
+
+  void _irA(SeccionPublica seccion) {
     switch (seccion) {
-      case SeccionPublica.iniciarSesion:
-        mostrarIniciarSesion(context, sesion: sesion);
-      case SeccionPublica.registrarse:
-        mostrarRegistro(context);
+      case SeccionPublica.inicio:
+        _desplazamiento.animateTo(
+          0,
+          duration: AppTheme.duracionDesplazamientoSeccion,
+          curve: Curves.easeInOut,
+        );
+      case SeccionPublica.novedades:
+        final abrirNovedades = widget.onNovedades;
+        if (abrirNovedades != null) {
+          abrirNovedades();
+          return;
+        }
+        final destino = _claveNovedades.currentContext;
+        if (destino == null) return;
+        Scrollable.ensureVisible(
+          destino,
+          duration: AppTheme.duracionDesplazamientoSeccion,
+          curve: Curves.easeInOut,
+        );
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    final tema = Theme.of(context);
-
-    return Scaffold(
-      appBar: NavbarPublica(
-        onSeleccionar: (seccion) => _abrirAcceso(context, seccion),
-      ),
-      body: SafeArea(
-        child: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(
-              maxWidth: AppTheme.anchoContenido,
-            ),
-            child: ListView.separated(
-              padding: const EdgeInsets.all(AppTheme.espacioLg),
-              itemCount: 2,
-              separatorBuilder: (context, index) =>
-                  const SizedBox(height: AppTheme.espacioMd),
-              itemBuilder: (context, index) {
-                if (index == 0) {
-                  return Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text('Novedades', style: tema.textTheme.headlineLarge),
-                      const SizedBox(height: AppTheme.espacioSm),
-                      Text(
-                        'Noticias de la institución.',
-                        style: tema.textTheme.bodyLarge,
-                      ),
-                      const SizedBox(height: AppTheme.espacioLg),
-                    ],
-                  );
-                }
-
-                return ListaNovedades(modelo: novedades);
-              },
+    // En pantallas más anchas que el diseño la página se amplía entera, así
+    // se ve con las mismas proporciones del mockup en cualquier resolución.
+    return EscalaProporcional(
+      anchoDiseno: AppTheme.anchoDisenoPublico,
+      escalaMaxima: AppTheme.escalaMaximaPublica,
+      child: Theme(
+        data: AppTheme.publico,
+        child: Scaffold(
+          backgroundColor: AppTheme.superficie,
+          appBar: NavbarPublica(
+            onSeleccionar: _irA,
+            onContacto: widget.onContacto,
+          ),
+          body: SafeArea(
+            child: SingleChildScrollView(
+              controller: _desplazamiento,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  _Hero(
+                    login: IniciarSesionView(
+                      embebida: true,
+                      sesion: widget.sesion,
+                      repositorio: widget.repositorioSesion,
+                    ),
+                  ),
+                  _SeccionNovedades(
+                    key: _claveNovedades,
+                    modelo: widget.novedades,
+                  ),
+                ],
+              ),
             ),
           ),
         ),
       ),
+    );
+  }
+}
+
+/// Franja superior: descriptores, título y descripción a la izquierda y la
+/// tarjeta de login a la derecha. En pantallas angostas se apila en columna.
+class _Hero extends StatelessWidget {
+  const _Hero({required this.login});
+
+  final Widget login;
+
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final ancho = constraints.maxWidth;
+        final dosColumnas = ancho >= AppTheme.anchoHeroDosColumnas;
+        final margen = ancho < AppTheme.anchoTarjetaCompacta
+            ? AppTheme.espacioMd
+            : AppTheme.espacioLg;
+        final presentacion = _Presentacion(compacta: !dosColumnas);
+
+        // El bloque azul arranca un poco a la izquierda de la tarjeta de
+        // login (como en el mockup) y llega hasta el borde derecho.
+        final contenido = AppTheme.anchoContenidoPublico(ancho);
+        final bordeTarjeta =
+            (ancho - contenido) / 2 +
+            contenido -
+            margen -
+            AppTheme.anchoTarjetaLoginHero;
+
+        return ColoredBox(
+          color: AppTheme.fondo,
+          child: Stack(
+            children: [
+              if (dosColumnas)
+                Positioned(
+                  top: 0,
+                  right: 0,
+                  bottom: 0,
+                  left: bordeTarjeta - AppTheme.asomaDecorativoHero,
+                  child: const DecoratedBox(
+                    decoration: BoxDecoration(
+                      color: AppTheme.fondoDecorativoHero,
+                      borderRadius: BorderRadius.only(
+                        bottomLeft: Radius.circular(
+                          AppTheme.radioDecorativoHero,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              Center(
+                child: SizedBox(
+                  width: contenido,
+                  child: Padding(
+                    padding: EdgeInsets.symmetric(
+                      horizontal: margen,
+                      vertical: dosColumnas ? AppTheme.espacioXl : margen,
+                    ),
+                    child: dosColumnas
+                        ? Row(
+                            children: [
+                              // El texto se limita para que el título quede
+                              // en dos líneas; el resto es aire hasta la
+                              // tarjeta de login.
+                              Expanded(
+                                child: Align(
+                                  alignment: Alignment.centerLeft,
+                                  child: ConstrainedBox(
+                                    constraints: const BoxConstraints(
+                                      maxWidth:
+                                          AppTheme.anchoMaximoPresentacionHero,
+                                    ),
+                                    child: presentacion,
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(
+                                width: AppTheme.separacionMinimaHeroLogin,
+                              ),
+                              SizedBox(
+                                width: AppTheme.anchoTarjetaLoginHero,
+                                child: login,
+                              ),
+                            ],
+                          )
+                        : Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              presentacion,
+                              const SizedBox(height: AppTheme.espacioLg),
+                              Center(
+                                child: ConstrainedBox(
+                                  constraints: const BoxConstraints(
+                                    maxWidth: AppTheme.anchoFormulario,
+                                  ),
+                                  child: login,
+                                ),
+                              ),
+                            ],
+                          ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+}
+
+class _Presentacion extends StatelessWidget {
+  const _Presentacion({required this.compacta});
+
+  final bool compacta;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Wrap(
+          spacing: AppTheme.espacioSm,
+          runSpacing: AppTheme.espacioSm,
+          children: [
+            for (final (icono, texto) in TextosInicio.descriptores)
+              _Descriptor(icono: icono, texto: texto),
+          ],
+        ),
+        const SizedBox(height: AppTheme.espacioMd),
+        Text(
+          TextosInicio.titulo,
+          style: compacta ? AppTheme.tituloHeroCompacto : AppTheme.tituloHero,
+        ),
+        const SizedBox(height: AppTheme.espacioMd),
+        Text(
+          TextosInicio.descripcion,
+          style: Theme.of(context).textTheme.bodyLarge,
+        ),
+      ],
+    );
+  }
+}
+
+/// Píldora informativa del hero: describe una función del sistema. NO es un
+/// botón (sin gesto ni foco).
+class _Descriptor extends StatelessWidget {
+  const _Descriptor({required this.icono, required this.texto});
+
+  final IconData icono;
+  final String texto;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppTheme.espacioSm + AppTheme.espacioXs,
+        vertical: AppTheme.espacioXs + 2,
+      ),
+      decoration: BoxDecoration(
+        color: AppTheme.publicoTealSuave,
+        borderRadius: BorderRadius.circular(AppTheme.radioPildora),
+        border: Border.all(color: AppTheme.publicoTeal),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(
+            icono,
+            size: AppTheme.iconoTamanoChipHero,
+            color: AppTheme.publicoTealOscuro,
+          ),
+          const SizedBox(width: AppTheme.espacioXs + 2),
+          Flexible(
+            child: Text(
+              texto,
+              style: AppTheme.textoChipHero,
+              overflow: TextOverflow.ellipsis,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// El inicio solo muestra las últimas novedades; el listado completo está
+/// en la página «Novedades».
+const cantidadNovedadesInicio = 4;
+
+class _SeccionNovedades extends StatelessWidget {
+  const _SeccionNovedades({super.key, this.modelo});
+
+  final NovedadesViewModel? modelo;
+
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final margen = constraints.maxWidth < AppTheme.anchoTarjetaCompacta
+            ? AppTheme.espacioMd
+            : AppTheme.espacioLg;
+        return Center(
+          child: SizedBox(
+            width: AppTheme.anchoContenidoPublico(constraints.maxWidth),
+            child: Padding(
+              padding: EdgeInsets.fromLTRB(
+                margen,
+                AppTheme.espacioXl,
+                margen,
+                AppTheme.espacioLg,
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  const Text(
+                    TextosInicio.antetituloNovedades,
+                    style: AppTheme.antetituloSeccion,
+                  ),
+                  const SizedBox(height: AppTheme.espacioXs),
+                  const Text(
+                    TextosInicio.tituloNovedades,
+                    style: AppTheme.tituloPagina,
+                  ),
+                  const SizedBox(height: AppTheme.espacioLg),
+                  GrillaNovedades(
+                    modelo: modelo,
+                    limite: cantidadNovedadesInicio,
+                  ),
+                ],
+              ),
+            ),
+          ),
+        );
+      },
     );
   }
 }

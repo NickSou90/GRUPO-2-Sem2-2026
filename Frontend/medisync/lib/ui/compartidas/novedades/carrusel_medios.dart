@@ -499,8 +499,10 @@ class _Puntos extends StatelessWidget {
                 height: AppTheme.ladoPuntoCarrusel,
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
+                  // Acento del tema: azul en la app, teal en la parte
+                  // pública.
                   color: indice == actual
-                      ? AppTheme.primario
+                      ? Theme.of(context).colorScheme.primary
                       : AppTheme.bordeBotonSecundario,
                 ),
               ),

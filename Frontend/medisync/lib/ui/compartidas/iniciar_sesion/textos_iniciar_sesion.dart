@@ -11,10 +11,18 @@ abstract final class TextosIniciarSesion {
   static const etiquetaClave = 'Contraseña';
   static const olvidePassword = '¿Olvidaste tu contraseña?';
   static const accionLogin = 'Iniciar Sesión';
+
+  // Tarjeta embebida en la pantalla pública (hero).
+  static const tituloTarjeta = 'Iniciar Sesión';
+  static const etiquetaCorreoTarjeta = 'Correo electrónico';
+  static const accionIngresar = 'Ingresar';
+  static const mostrarClave = 'Mostrar contraseña';
+  static const ocultarClave = 'Ocultar contraseña';
   static const pieRegistro = '¿Todavía no tienes cuenta?';
   static const accionRegistro = 'Registrate';
   static const validacionCorreo = 'Ingresá un correo válido.';
   static const validacionClave = 'Ingresá una contraseña.';
-  static const bannerValidacion = 'Ingresa tu correo y contraseña para continuar.';
+  static const bannerValidacion =
+      'Ingresa tu correo y contraseña para continuar.';
   static const errorServidor = 'No es posible iniciar sesión en este momento.';
 }

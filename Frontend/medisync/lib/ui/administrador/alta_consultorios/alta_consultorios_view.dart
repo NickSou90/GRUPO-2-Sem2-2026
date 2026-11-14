@@ -9,6 +9,7 @@ import '../../../routing/ruta_app.dart';
 import '../../componentes/banner_mensaje.dart';
 import '../../estilos/app_theme.dart';
 import '../componentes_admin/formulario_carga_masiva.dart';
+import '../componentes_admin/panel_ultimos_registros.dart';
 import '../componentes_admin/seccion_admin_view.dart';
 import '../navegacion/seccion_admin.dart';
 
@@ -44,6 +45,9 @@ class _AltaConsultoriosViewState extends State<AltaConsultoriosView> {
 
   _MetodoRegistro _metodo = _MetodoRegistro.individual;
   bool _guardando = false;
+
+  /// Sube tras cada alta para que el panel de últimos registros recargue.
+  int _versionUltimos = 0;
   (TipoBanner, String)? _banner;
 
   @override
@@ -89,6 +93,7 @@ class _AltaConsultoriosViewState extends State<AltaConsultoriosView> {
 
         if (!mounted) return;
         setState(() {
+          _versionUltimos++;
           _banner = (
             TipoBanner.exito,
             'Consultorio ${consultorio.numero} (Piso ${consultorio.piso}) registrado con éxito.',
@@ -139,6 +144,7 @@ class _AltaConsultoriosViewState extends State<AltaConsultoriosView> {
       }
     } else {
       await _csvFormKey.currentState?.importar();
+      if (mounted) setState(() => _versionUltimos++);
     }
   }
 
@@ -442,8 +448,8 @@ class _AltaConsultoriosViewState extends State<AltaConsultoriosView> {
     return SeccionAdminView(
       seccion: SeccionAdmin.altaConsultorios,
       mostrarEncabezado: false,
-      contenido: Center(
-        child: LayoutBuilder(
+      contenido: DisposicionAlta(
+        formulario: LayoutBuilder(
           builder: (context, constraints) {
             final esCompacto = constraints.maxWidth < 420;
             final paddingH = esCompacto
@@ -521,6 +527,25 @@ class _AltaConsultoriosViewState extends State<AltaConsultoriosView> {
                 ),
               ),
             );
+          },
+        ),
+        panel: PanelUltimosRegistros(
+          titulo: 'Últimos consultorios registrados',
+          textoVacio: 'Todavía no hay consultorios registrados.',
+          version: _versionUltimos,
+          onVerListado: () =>
+              context.goNamed(RutaApp.adminListadoConsultorios.name),
+          cargar: () async {
+            final consultorios = [...await _repositorio.listar()]
+              ..sort((a, b) => b.id.compareTo(a.id));
+            return [
+              for (final c in consultorios)
+                (
+                  titulo: tituloConsultorio(c.numero, c.piso),
+                  detalle: c.ubicacion,
+                  etiqueta: null,
+                ),
+            ];
           },
         ),
       ),

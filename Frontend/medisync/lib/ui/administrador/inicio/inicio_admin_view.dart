@@ -1,85 +1,148 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../data/repositories/resumen_admin_repo.dart';
+import '../../../data/services/sesion_actual.dart';
+import '../../componentes/panel/inicio_panel.dart';
 import '../../estilos/app_theme.dart';
 import '../navegacion/seccion_admin.dart';
 
-class InicioAdminView extends StatelessWidget {
-  const InicioAdminView({super.key});
+/// Inicio del administrador: título, indicadores con los totales del
+/// sistema y una tarjeta por módulo («Acceder →»).
+class InicioAdminView extends StatefulWidget {
+  const InicioAdminView({super.key, this.repositorio, this.sesion});
+
+  /// Inyección para tests; por defecto lee los totales del backend.
+  final ResumenAdminRepository? repositorio;
+  final SesionActual? sesion;
+
+  static const titulo = 'Inicio de administrador';
+  static const subtitulo = 'Módulos y funciones disponibles';
+
+  /// Valor que se muestra mientras carga o si un total no está disponible.
+  static const sinValor = InicioPanel.sinValor;
+
+  @override
+  State<InicioAdminView> createState() => _InicioAdminViewState();
+}
+
+/// Módulos del inicio, en el orden del mockup, con su icono y color.
+const _modulos = <(SeccionAdmin, IconData, Color)>[
+  (
+    SeccionAdmin.altaConsultorios,
+    Icons.apartment_outlined,
+    AppTheme.azulModuloAdmin,
+  ),
+  (
+    SeccionAdmin.altaPacientes,
+    Icons.person_add_alt_outlined,
+    AppTheme.azulModuloAdmin,
+  ),
+  (
+    SeccionAdmin.listadoEspecialidades,
+    Icons.medical_services_outlined,
+    AppTheme.verdeAzuladoModuloAdmin,
+  ),
+  (
+    SeccionAdmin.altaEspecialidades,
+    Icons.assignment_outlined,
+    AppTheme.verdeAzuladoModuloAdmin,
+  ),
+  (
+    SeccionAdmin.altaUsuarios,
+    Icons.badge_outlined,
+    AppTheme.verdeAzuladoModuloAdmin,
+  ),
+  (
+    SeccionAdmin.listadoUsuarios,
+    Icons.list_alt_outlined,
+    AppTheme.azulMarinoModuloAdmin,
+  ),
+  (
+    SeccionAdmin.listadoConsultorios,
+    Icons.meeting_room_outlined,
+    AppTheme.azulModuloAdmin,
+  ),
+  (
+    SeccionAdmin.estadisticas,
+    Icons.bar_chart_outlined,
+    AppTheme.verdeAzuladoModuloAdmin,
+  ),
+  (
+    SeccionAdmin.novedades,
+    Icons.campaign_outlined,
+    AppTheme.azulMarinoModuloAdmin,
+  ),
+];
+
+class _InicioAdminViewState extends State<InicioAdminView> {
+  ResumenAdmin? _resumen;
+
+  @override
+  void initState() {
+    super.initState();
+    _cargar();
+  }
+
+  Future<void> _cargar() async {
+    final repositorio =
+        widget.repositorio ??
+        crearResumenAdminRepository(sesion: widget.sesion);
+    try {
+      final resumen = await repositorio.obtener();
+      if (mounted) setState(() => _resumen = resumen);
+    } catch (_) {
+      // Sin totales: los indicadores quedan con «—».
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
-    final tema = Theme.of(context);
-
-    return Align(
-      alignment: Alignment.topCenter,
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: AppTheme.anchoContenido),
-        child: SingleChildScrollView(
-          primary: false,
-          child: Padding(
-            padding: const EdgeInsets.all(AppTheme.espacioLg),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Text(
-                  'Inicio de administrador',
-                  style: tema.textTheme.headlineLarge,
-                ),
-                const SizedBox(height: AppTheme.espacioLg),
-                const Text('MÓDULOS Y FUNCIONES DISPONIBLES'),
-                const SizedBox(height: AppTheme.espacioMd),
-                for (final seccion
-                    in SeccionAdmin.values
-                        .skip(1)
-                        .where((item) => item != SeccionAdmin.perfil))
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: AppTheme.espacioMd),
-                    child: Card(
-                      clipBehavior: Clip.antiAlias,
-                      child: InkWell(
-                        onTap: () => context.goNamed(seccion.ruta.name),
-                        child: Padding(
-                          padding: const EdgeInsets.all(AppTheme.espacioLg),
-                          child: Row(
-                            children: [
-                              Container(
-                                width: 52,
-                                height: 52,
-                                decoration: BoxDecoration(
-                                  color: tema.colorScheme.secondaryContainer,
-                                  borderRadius: BorderRadius.circular(12),
-                                ),
-                                child: Icon(
-                                  seccion.icono,
-                                  color: tema.colorScheme.primary,
-                                ),
-                              ),
-                              const SizedBox(width: AppTheme.espacioMd),
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text(
-                                      seccion.texto,
-                                      style: tema.textTheme.titleMedium,
-                                    ),
-                                    const SizedBox(height: AppTheme.espacioXs),
-                                    Text(seccion.descripcion),
-                                  ],
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-              ],
-            ),
-          ),
+    final resumen = _resumen;
+    return InicioPanel(
+      titulo: InicioAdminView.titulo,
+      subtitulo: InicioAdminView.subtitulo,
+      indicadores: [
+        IndicadorPanel(
+          icono: Icons.groups_outlined,
+          etiqueta: 'Pacientes Registrados:',
+          valor: InicioPanel.formatear(resumen?.pacientes),
+          fondoIcono: AppTheme.verdeAzuladoSuave,
+          colorIcono: AppTheme.verdeAzuladoModuloAdmin,
         ),
-      ),
+        IndicadorPanel(
+          icono: Icons.domain_outlined,
+          etiqueta: 'Consultorios Activos:',
+          valor: InicioPanel.formatear(resumen?.consultorios),
+          fondoIcono: AppTheme.verdeAzuladoSuave,
+          colorIcono: AppTheme.verdeAzuladoModuloAdmin,
+        ),
+        IndicadorPanel(
+          icono: Icons.layers_outlined,
+          etiqueta: 'Especialidades:',
+          valor: InicioPanel.formatear(resumen?.especialidades),
+          fondoIcono: AppTheme.fondoControl,
+          colorIcono: AppTheme.azulMarinoModuloAdmin,
+        ),
+        IndicadorPanel(
+          icono: Icons.manage_accounts_outlined,
+          etiqueta: 'Usuarios del Sistema:',
+          valor: InicioPanel.formatear(resumen?.usuarios),
+          fondoIcono: AppTheme.fondoControl,
+          colorIcono: AppTheme.azulMarinoModuloAdmin,
+        ),
+      ],
+      modulos: [
+        for (final (seccion, icono, color) in _modulos)
+          TarjetaModuloPanel(
+            key: ValueKey('admin-modulo-${seccion.name}'),
+            titulo: seccion.texto,
+            descripcion: seccion.descripcion,
+            icono: icono,
+            color: color,
+            onAcceder: () => context.goNamed(seccion.ruta.name),
+          ),
+      ],
     );
   }
 }

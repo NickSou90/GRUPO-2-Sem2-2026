@@ -51,7 +51,7 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
-    // CU 1.1 M3 upstream (WEB): la landing `/` abre el login como pop-up de
+    // WEB: la landing `/` muestra el login embebido en el hero de
     // `InicioView` (no es ruta). En el host de pruebas el default por
     // plataforma da móvil, así que la landing se fuerza con
     // `ubicacionInicial` explícita (contrato del plan 0: el explícito gana).
@@ -64,7 +64,8 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      expect(find.text('Novedades'), findsOneWidget);
+      expect(find.text('Últimas Novedades'), findsOneWidget);
+      expect(find.text('Ingresar'), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
   }

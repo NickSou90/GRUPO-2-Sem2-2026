@@ -12,6 +12,10 @@ void main() {
       (tester) async {
     await tester.binding.setSurfaceSize(const Size(1920, 900));
     addTearDown(() => tester.binding.setSurfaceSize(null));
+    // Ancho suficiente para que la navegación del funcionario se vea
+    // extendida (sin menú hamburguesa) con la fuente de prueba.
+    await tester.binding.setSurfaceSize(const Size(2600, 900));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
     final router = crearAppRouter(
       ubicacionInicial: RutaApp.funcionarioAltaTurno.path,
     );

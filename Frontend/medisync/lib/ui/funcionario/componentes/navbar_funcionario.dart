@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 
 import '../../../routing/ruta_app.dart';
-import '../../componentes/barra_navegacion.dart';
-import '../../componentes/acciones_usuario.dart';
+import '../../componentes/panel/barra_panel.dart';
+import '../../estilos/app_theme.dart';
 
 enum SeccionFuncionario {
   inicio(
@@ -67,48 +67,78 @@ enum SeccionFuncionario {
   final RutaApp ruta;
 }
 
+/// Barra superior del funcionario: misma barra que el panel del
+/// administrador ([BarraPanel]) con el rótulo «Funcionario - MediSync».
 class NavbarFuncionario extends StatelessWidget implements PreferredSizeWidget {
   const NavbarFuncionario({
     super.key,
     this.seccionActual = SeccionFuncionario.inicio,
     this.onSeleccionar,
+    this.nombreUsuario = 'Funcionario',
     this.onVerPerfil,
     this.onCerrarSesion,
   });
 
+  static const rotulo = 'Funcionario - MediSync';
+
   final SeccionFuncionario seccionActual;
   final ValueChanged<SeccionFuncionario>? onSeleccionar;
+  final String nombreUsuario;
   final VoidCallback? onVerPerfil;
   final VoidCallback? onCerrarSesion;
 
+  /// Secciones de la navegación (el perfil va en el menú de la cuenta).
+  static final _secciones = [
+    for (final seccion in SeccionFuncionario.values)
+      if (seccion != SeccionFuncionario.perfil) seccion,
+  ];
+
   @override
-  Size get preferredSize => const Size.fromHeight(kToolbarHeight);
+  Size get preferredSize => const Size.fromHeight(AppTheme.altoBarraAdmin);
+
+  Widget _opcion(SeccionFuncionario seccion) {
+    final seleccionar = onSeleccionar;
+    final seleccionada = seccion == seccionActual;
+    return TextButton(
+      onPressed: seleccionar == null ? null : () => seleccionar(seccion),
+      style: BarraPanel.estiloOpcion(seleccionada),
+      child: Semantics(selected: seleccionada, child: Text(seccion.texto)),
+    );
+  }
+
+  Widget _menuCompacto() => PopupMenuButton<int>(
+    tooltip: 'Abrir navegación',
+    icon: const Icon(Icons.menu),
+    onSelected: (indice) => onSeleccionar?.call(_secciones[indice]),
+    itemBuilder: (context) => [
+      for (var i = 0; i < _secciones.length; i++)
+        CheckedPopupMenuItem<int>(
+          value: i,
+          enabled: onSeleccionar != null,
+          checked: _secciones[i] == seccionActual,
+          child: Text(
+            _secciones[i].texto,
+            style: AppTheme.textoNavegacionAdmin,
+          ),
+        ),
+    ],
+  );
 
   @override
   Widget build(BuildContext context) {
-    final seleccionar = onSeleccionar;
-
-    return BarraNavegacion(
-      acciones: [
-        if (onVerPerfil != null)
-          AccionesUsuario(
-            nombre: 'Funcionario',
-            onVerPerfil: onVerPerfil,
-            onCerrarSesion: onCerrarSesion,
-          ),
-      ],
-      opciones: [
-        for (final seccion in SeccionFuncionario.values.where(
-          (item) => item != SeccionFuncionario.perfil,
-        ))
-          OpcionNavegacion(
-            texto: seccion.texto,
-            seleccionada: seccion == seccionActual,
-            onSeleccionar: seleccionar == null
-                ? null
-                : () => seleccionar(seccion),
-          ),
-      ],
+    return BarraPanel(
+      rotulo: rotulo,
+      nombreUsuario: nombreUsuario,
+      onVerPerfil: onVerPerfil,
+      onCerrarSesion: onCerrarSesion,
+      anchoOpcionesExtendidas: BarraPanel.anchoOpciones(context, [
+        for (final seccion in _secciones) seccion.texto,
+      ]),
+      opcionesExtendidas: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [for (final seccion in _secciones) _opcion(seccion)],
+      ),
+      opcionesCompactas: _menuCompacto(),
     );
   }
 }

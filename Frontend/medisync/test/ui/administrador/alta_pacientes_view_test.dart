@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:medisync/data/repositories/csv_import_repo.dart';
 import 'package:medisync/data/repositories/paciente_repo.dart';
+import 'package:medisync/data/repositories/usuario_repo.dart';
 import 'package:medisync/data/services/api_error.dart';
 import 'package:medisync/domain/models/catalogos.dart';
 import 'package:medisync/domain/models/reporte_importacion.dart';
@@ -45,6 +46,31 @@ class _FakePacienteRepo implements PacienteRepository {
   }
 }
 
+/// Usuarios del panel «Últimos pacientes registrados»: devuelve como
+/// pacientes las altas que registró [_FakePacienteRepo].
+class _FakeUsuarioRepo implements UsuarioRepository {
+  _FakeUsuarioRepo(this.pacientes);
+
+  final _FakePacienteRepo pacientes;
+
+  @override
+  Future<List<Usuario>> listar() async => [
+    for (final (i, alta) in pacientes.altas.indexed)
+      Usuario(
+        id: i + 1,
+        cedula: alta.cedula,
+        nombre: alta.nombre,
+        apellido: alta.apellido,
+        email: alta.email,
+        perfil: Perfil.paciente,
+        estado: 'ACTIVO',
+      ),
+  ];
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => throw UnimplementedError();
+}
+
 void main() {
   testWidgets('Valida campos obligatorios y formato en AltaPacientesView', (tester) async {
     await tester.binding.setSurfaceSize(const Size(1280, 1000));
@@ -86,12 +112,14 @@ void main() {
         home: Scaffold(
           body: AltaPacientesView(
             repositorio: repo,
+            repositorioUsuarios: _FakeUsuarioRepo(repo),
             repositorioCsv: _FakeCsvRepo(),
           ),
         ),
       ),
     );
     await tester.pumpAndSettle();
+    expect(find.text('Todavía no hay pacientes registrados.'), findsOneWidget);
 
     await tester.enterText(find.widgetWithText(TextFormField, 'Nombre'), 'Lucía');
     await tester.enterText(find.widgetWithText(TextFormField, 'Apellido'), 'Fernández');
@@ -116,8 +144,10 @@ void main() {
     expect(repo.altas.first.email, 'lucia.fernandez@correo.uy');
 
     expect(find.text('Paciente "Lucía Fernández" incorporado al padrón.'), findsWidgets);
+    // El panel de últimos registrados recarga y muestra el alta nueva.
     expect(find.text('Lucía Fernández'), findsOneWidget);
-    expect(find.text('49876543'), findsOneWidget);
+    expect(find.text('CI 49876543'), findsOneWidget);
+    expect(find.text('Activo'), findsOneWidget);
   });
 
   testWidgets('Maneja error de cédula duplicada (409) de backend sin limpiar', (tester) async {
