@@ -25,6 +25,10 @@ abstract final class TextosIniciarSesionMovil {
   static const validacionCorreo = TextosIniciarSesion.validacionCorreo;
   static const validacionClave = TextosIniciarSesion.validacionClave;
 
+  // ─── App móvil exclusiva de pacientes ──────────────────────────────────
+  static const bannerSoloPacientes =
+      TextosIniciarSesion.bannerPerfilNoPermitido;
+
   // ─── Pie de la tarjeta móvil ────────────────────────────────────────────
   /// Link "¿Primera vez? **Crear cuenta**" (espejo del "¿Ya tenés cuenta?
   /// **Iniciá sesión**" de la tarjeta móvil de registro, F1; la web dice
