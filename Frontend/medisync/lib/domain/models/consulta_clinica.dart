@@ -1,3 +1,5 @@
+import 'url_foto.dart';
+
 /// Consulta médica realizada del paciente (RF-12/RF-13, plan móvil 3 §4.1):
 /// registro written-side del médico (CU 3.5.1) visto desde la Historia
 /// Clínica móvil. Los 4 campos clínicos son OPCIONALES (pueden venir null
@@ -17,7 +19,12 @@ class ConsultaClinica {
     this.tratamiento,
     this.instrucciones,
     this.traeHora = true,
+    this.urlFotoMedico,
   });
+
+  /// URL firmada (dura pocos minutos) de la foto del médico; `null` sin foto
+  /// (se muestran sus iniciales).
+  final String? urlFotoMedico;
 
   /// Identificador de la consulta (p. ej. "cons-01").
   final String id;
@@ -171,6 +178,7 @@ class ConsultaClinica {
       // El resumen RF-12 NO trae los otros clínicos (vienen del RF-13):
       // null SIEMPRE — no inventar.
       traeHora: false,
+      urlFotoMedico: urlFotoDe(json['urlFotoMedico']),
     );
   }
 
@@ -248,6 +256,9 @@ class ConsultaClinica {
       // se agrega como ítem condicional n.º 5 (ItemDetalleClinico ya es
       // genérica).
       traeHora: false,
+      urlFotoMedico: json['medico'] is Map<String, Object?>
+          ? urlFotoDe((json['medico'] as Map<String, Object?>)['urlFoto'])
+          : null,
     );
   }
 

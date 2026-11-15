@@ -178,7 +178,7 @@ public class TurnoService {
         }
         TurnoSemanal turno = buscarTurno(turnoId);
         List<ReservaOrden> reservas = reservasPendientes(turnoId);
-        List<ReservaDeTurnoDTO> reservasDTO = reservas.stream().map(this::aReservaDTO).toList();
+        List<ReservaDeTurnoDTO> reservasDTO = aReservasDTO(reservas);
         return new PreviewSuspensionDTO(
                 aTurnoDTO(turno), tipo, calcularFechaEntradaEnVigor(turno, reservas), reservasDTO,
                 huellaReservas(reservas)
@@ -273,8 +273,12 @@ public class TurnoService {
         if (consultorioId == null) {
             throw new DatosInvalidosException("El identificador del consultorio es obligatorio.");
         }
-        return turnoRepository.buscarPorConsultorio(consultorioId, pageable)
-                .map(turno -> aTurnoDTO(turno, fecha == null ? fechaDeReferencia(turno) : fecha));
+        Page<TurnoSemanal> pagina = turnoRepository.buscarPorConsultorio(consultorioId, pageable);
+        FotosDePerfil fotos = FotosDePerfil.firmar(
+                storage, pagina.getContent().stream().map(TurnoSemanal::getMedico).toList());
+        return pagina.map(turno -> aTurnoDTO(
+                turno, fecha == null ? fechaDeReferencia(turno) : fecha, null,
+                nombreCompleto(turno.getMedico()), fotos.urlDe(turno.getMedico())));
     }
 
     /**
@@ -317,9 +321,7 @@ public class TurnoService {
         if (sesion.perfil() == Perfil.MEDICO && !turno.getMedico().getId().equals(idUsuario(sesion))) {
             throw new AccesoNoAutorizadoException("Solo el médico asignado al turno puede consultar sus pacientes.");
         }
-        return reservaRepository.buscarActivasPorTurnoYFecha(turnoId, fecha).stream()
-                .map(this::aReservaDTO)
-                .toList();
+        return aReservasDTO(reservaRepository.buscarActivasPorTurnoYFecha(turnoId, fecha));
     }
 
     private void validarAlta(AltaTurnoRequest request) {
@@ -472,20 +474,37 @@ public class TurnoService {
     }
 
     private TurnoDTO aTurnoDTO(TurnoSemanal turno, LocalDate fecha, Long cantidadReservas) {
+        return aTurnoDTO(turno, fecha, cantidadReservas, null, null);
+    }
+
+    private TurnoDTO aTurnoDTO(TurnoSemanal turno, LocalDate fecha, Long cantidadReservas,
+                               String nombreMedico, String urlFotoMedico) {
         List<ReservaOrden> reservas = reservaRepository.buscarActivasPorTurnoYFecha(turno.getId(), fecha);
         return new TurnoDTO(
                 turno.getId(), turno.getDia(), turno.getHoraInicio(), turno.getHoraFin(),
                 turno.getMedico().getId(), turno.getEspecialidad().getId(),
                 turno.getConsultorio().getId(), turno.getCantidadCupos(), turno.getEstadoTurno(),
-                turno.getHorasDisponibles(reservas), cantidadReservas
+                turno.getHorasDisponibles(reservas), cantidadReservas, nombreMedico, urlFotoMedico
         );
     }
 
-    private ReservaDeTurnoDTO aReservaDTO(ReservaOrden reserva) {
+    private static String nombreCompleto(Usuario usuario) {
+        return usuario.getNombre() + " " + usuario.getApellido();
+    }
+
+    /** Reservas con la foto de cada paciente (firmadas en un solo lote). */
+    private List<ReservaDeTurnoDTO> aReservasDTO(List<ReservaOrden> reservas) {
+        FotosDePerfil fotos = FotosDePerfil.firmar(
+                storage, reservas.stream().map(ReservaOrden::getPaciente).toList());
+        return reservas.stream().map(reserva -> aReservaDTO(reserva, fotos)).toList();
+    }
+
+    private ReservaDeTurnoDTO aReservaDTO(ReservaOrden reserva, FotosDePerfil fotos) {
         Usuario paciente = reserva.getPaciente();
         return new ReservaDeTurnoDTO(
-                reserva.getId(), reserva.getNumero(), paciente.getNombre() + " " + paciente.getApellido(),
-                paciente.getDni(), reserva.getEstado(), paciente.getId(), reserva.getHora()
+                reserva.getId(), reserva.getNumero(), nombreCompleto(paciente),
+                paciente.getDni(), reserva.getEstado(), paciente.getId(), reserva.getHora(),
+                fotos.urlDe(paciente)
         );
     }
 

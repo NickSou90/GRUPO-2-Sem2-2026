@@ -236,6 +236,7 @@ class ReservarOrdenMovilViewModel extends ChangeNotifier {
           MedicoAgenda(
             id: medicoId,
             nombre: turnos.first.nombreMedico ?? 'Médico #$medicoId',
+            urlFoto: turnos.first.urlFotoMedico,
             consultorios: (consultoriosPorMedico[medicoId] ?? const {}).toList()
               ..sort(),
             turnos: List.unmodifiable(turnos),
@@ -471,7 +472,11 @@ class MedicoAgenda {
     required this.turnos,
     required this.proximo,
     required this.totalHorarios,
+    this.urlFoto,
   });
+
+  /// Foto de perfil del médico; `null` muestra sus iniciales.
+  final String? urlFoto;
 
   /// Identificador del médico en el contrato (int D-5; las tarjetas usan el
   /// nombre para el texto y este id para la clave/estado).

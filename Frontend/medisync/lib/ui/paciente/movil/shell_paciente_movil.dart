@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../../data/services/sesion_actual.dart';
+import '../../componentes/avatar_usuario.dart';
 import '../../estilos/app_theme.dart';
 import '../../../routing/ruta_app.dart';
 import '../componentes/navbar_paciente.dart';
@@ -32,6 +34,8 @@ class ShellPacienteMovil extends StatelessWidget {
     this.titulo,
     this.saludo,
     this.subtitulo,
+    this.sesion,
+    this.onVerPerfil,
   });
 
   /// Contenido de la ruta activa (el `child` del ShellRoute).
@@ -51,6 +55,11 @@ class ShellPacienteMovil extends StatelessWidget {
   final String? titulo;
   final String? saludo;
   final String? subtitulo;
+
+  /// Con sesión, la cabecera muestra el avatar del usuario (foto o
+  /// iniciales); tocarlo llama a [onVerPerfil].
+  final SesionActual? sesion;
+  final VoidCallback? onVerPerfil;
 
   @override
   Widget build(BuildContext context) {
@@ -96,6 +105,17 @@ class ShellPacienteMovil extends StatelessWidget {
                         titulo: titulo,
                         saludo: saludo,
                         subtitulo: subtitulo,
+                        accion: sesion == null
+                            ? null
+                            : Tooltip(
+                                message: 'Ver mi perfil',
+                                child: InkWell(
+                                  key: const Key('avatar-cabecera-movil'),
+                                  customBorder: const CircleBorder(),
+                                  onTap: onVerPerfil,
+                                  child: AvatarUsuario(sesion: sesion),
+                                ),
+                              ),
                       ),
                     ),
                     Expanded(child: SafeArea(top: false, child: child)),

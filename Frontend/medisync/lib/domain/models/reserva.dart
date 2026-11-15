@@ -14,6 +14,8 @@ class Reserva {
     this.medicoId,
     this.especialidadId,
     this.pacienteId,
+    this.nombreMedico,
+    this.urlFotoMedico,
   });
 
   final int id; // `ReservaDTO.id` (Long) — es el «Código» del ticket
@@ -24,6 +26,12 @@ class Reserva {
   final int? medicoId;
   final int? especialidadId;
   final int? pacienteId;
+
+  /// Solo en el detalle (`ReservaDetalleDTO.medico`): nombre y apellido del
+  /// médico y la URL firmada (dura pocos minutos) de su foto; `null` si el
+  /// transporte no los trae (la presentación resuelve por contexto).
+  final String? nombreMedico;
+  final String? urlFotoMedico;
 
   factory Reserva.fromJson(Map<String, Object?> json) {
     return Reserva(

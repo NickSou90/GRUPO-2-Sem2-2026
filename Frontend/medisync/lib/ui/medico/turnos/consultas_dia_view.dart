@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../domain/models/agenda.dart';
 import '../../../domain/models/turno.dart' show DiaSemana;
+import '../../componentes/avatar_usuario.dart';
 import '../../componentes/tarjeta.dart';
 import '../../estilos/app_theme.dart';
 import 'agenda_medica.dart';
@@ -88,6 +89,12 @@ class ConsultasDiaView extends StatelessWidget {
                         reserva.id != null && onSeleccionarReserva != null;
                     return ListTile(
                       contentPadding: EdgeInsets.zero,
+                      leading: AvatarPersona(
+                        key: ValueKey('avatar-paciente-${reserva.id}'),
+                        url: reserva.urlFotoPaciente,
+                        nombre: reserva.paciente ?? '',
+                        radio: AppTheme.radioAvatarLista,
+                      ),
                       title: Text(
                         reserva.paciente ?? 'Paciente sin nombre disponible',
                         style: AppTheme.etiquetaCampo,

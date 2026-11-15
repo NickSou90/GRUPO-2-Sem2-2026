@@ -34,6 +34,9 @@ dependencies:
 
   # Acceso HTTP del ApiClient (lib/data/services/api_client.dart)
   http: ^1.5.0
+  # Content-Type de las partes multipart (la foto de perfil lo exige; ya
+  # venía como dependencia transitiva de `http`).
+  http_parser: ^4.1.2
 
   # Caché local persistente del catálogo de reserva CU 2.2
   # (plan-movil-7 D3; cubre Android/iOS/Web con una sola implementación).

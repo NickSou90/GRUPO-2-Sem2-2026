@@ -715,4 +715,49 @@ abstract final class AppTheme {
   /// Borde del botón «Cancelar» en su look deshabilitado (RF-09); mismo
   /// gris institucional del borde del botón secundario.
   static const bordeDeshabilitado = Color(0xFFCBD5E1);
+
+  // ─── Tokens de la foto de perfil (Mi perfil, todos los roles) ─────────
+  // Agregados SOLO al final de la clase: no renombran ni duplican nada.
+
+  /// Radio del avatar grande de «Mi perfil» (diámetro 96px).
+  static const radioAvatarPerfil = 48.0;
+
+  /// Grosor del anillo blanco que separa el avatar del fondo de la tarjeta.
+  static const grosorAnilloAvatar = 3.0;
+
+  /// Lado del botón circular con la cámara, sobre el borde del avatar.
+  static const ladoBotonCamaraAvatar = 36.0;
+  static const iconoTamanoCamaraAvatar = 18.0;
+
+  /// Velo sobre la foto mientras se sube o elimina (texto principal al 50%).
+  static const veloAvatarOcupado = Color(0x8019314F);
+
+  /// Iniciales del avatar cuando no hay foto.
+  static const textoInicialesAvatar = TextStyle(
+    fontSize: 32,
+    fontWeight: FontWeight.w700,
+    color: primario,
+  );
+
+  /// Confirmación breve bajo los botones de la foto («Se actualizó»).
+  static const textoExitoCampo = TextStyle(fontSize: 12, color: exito);
+
+  /// Radio del avatar del usuario en las barras de navegación (36px).
+  static const radioAvatarBarra = 18.0;
+
+  /// Ancho máximo del nombre del usuario en las barras (se recorta con
+  /// «…»); mismos valores que ya usaba la barra del administrador.
+  static const anchoMaximoNombreBarra = 180.0;
+  static const anchoMaximoNombreBarraAngosta = 82.0;
+
+  /// Radio del avatar en las filas de los listados (40px) y en las filas
+  /// compactas (chips, selectores; 28px).
+  static const radioAvatarLista = 20.0;
+  static const radioAvatarListaChico = 14.0;
+
+  /// Iniciales del avatar de las barras (el tamaño se ajusta al radio).
+  static const textoInicialesBarra = TextStyle(
+    fontWeight: FontWeight.w700,
+    color: primario,
+  );
 }

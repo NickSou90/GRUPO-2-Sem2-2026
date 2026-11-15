@@ -1,3 +1,5 @@
+import 'url_foto.dart';
+
 enum Perfil {
   paciente('Paciente'),
   medico('Médico'),
@@ -20,6 +22,7 @@ class Usuario {
     this.genero,
     this.estado,
     this.especialidadId,
+    this.urlFotoPerfil,
   });
 
   final int id;
@@ -31,6 +34,9 @@ class Usuario {
   final String? genero;
   final String? estado;
   final int? especialidadId;
+
+  /// URL firmada (dura pocos minutos) de la foto de perfil; `null` sin foto.
+  final String? urlFotoPerfil;
 
   factory Usuario.fromJson(Map<String, Object?> json) {
     final id = json['id'];
@@ -76,6 +82,7 @@ class Usuario {
       perfil: perfilDecodificado,
       estado: estado as String?,
       especialidadId: (especialidadId as num?)?.toInt(),
+      urlFotoPerfil: urlFotoDe(json['urlFotoPerfil']),
     );
   }
 }

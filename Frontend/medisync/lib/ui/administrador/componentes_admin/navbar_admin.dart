@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../../data/services/sesion_actual.dart';
+import '../../componentes/avatar_usuario.dart';
 import '../../componentes/barra_navegacion.dart';
 import '../../estilos/app_theme.dart';
 import '../navegacion/seccion_admin.dart';
@@ -14,6 +16,7 @@ class NavbarAdmin extends StatelessWidget implements PreferredSizeWidget {
     this.nombreUsuario = 'Administrador',
     this.onCerrarSesion,
     this.onVerPerfil,
+    this.sesion,
   });
 
   final SeccionAdmin seccionActual;
@@ -21,6 +24,10 @@ class NavbarAdmin extends StatelessWidget implements PreferredSizeWidget {
   final String nombreUsuario;
   final VoidCallback? onCerrarSesion;
   final VoidCallback? onVerPerfil;
+
+  /// Sesión del usuario: con ella el avatar muestra su foto de perfil
+  /// (o sus iniciales); sin sesión, el ícono genérico de persona.
+  final SesionActual? sesion;
 
   static const _altas = [
     (seccion: SeccionAdmin.altaPacientes, texto: 'Pacientes'),
@@ -184,14 +191,11 @@ class NavbarAdmin extends StatelessWidget implements PreferredSizeWidget {
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  CircleAvatar(
-                    radius: radioAvatar,
-                    backgroundColor: AppTheme.primarioSuave,
-                    child: const Icon(
-                      Icons.person_outline,
-                      size: 20,
-                      color: AppTheme.primario,
-                    ),
+                  InkWell(
+                    key: const Key('avatar-ver-perfil'),
+                    customBorder: const CircleBorder(),
+                    onTap: onVerPerfil,
+                    child: AvatarUsuario(sesion: sesion, radio: radioAvatar),
                   ),
                   const SizedBox(width: AppTheme.espacioSm),
                   Tooltip(
