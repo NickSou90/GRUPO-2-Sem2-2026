@@ -9,7 +9,11 @@ Se revisa todo el plazo de 48 horas, no solo la marca exacta. Así, una reserva 
 de anticipación también recibe su recordatorio, y un corte de la tarea no hace perder avisos. Los pacientes
 dados de baja no reciben recordatorios.
 
-Correo y push funcionan hoy como mock: solo se registran en el log.
+El push usa Firebase Cloud Messaging (FCM) cuando el backend tiene credenciales: `FIREBASE_CREDENTIALS_JSON` (contenido JSON de la cuenta de servicio; prioridad en Render) o, en local, `FIREBASE_CREDENTIALS_PATH` (ruta al archivo). La app de Firebase del backend se llama `medisync`. Sin credenciales, el push queda en modo mock: se registra como `[MOCK FCM]` y el resto del sistema sigue funcionando, incluida la notificación en interfaz y el correo. Si las credenciales están configuradas pero son inválidas o inaccesibles, el push también queda en mock y el backend sigue operativo.
+
+El correo se envía por Resend cuando está configurada `RESEND_API_KEY` (activa en Render desde el 05/11/2026); sin esa clave queda en modo mock.
+
+La tarea de recordatorios RF-35 corre cada 15 minutos. En Render, las tareas programadas se pausan tras 15 minutos sin tráfico, por lo que el recordatorio puede demorarse; esta limitación conocida no se modifica aquí.
 
 Para apagar la tarea en un backend local conectado a una base compartida, agregar al `.env`:
 
@@ -44,3 +48,48 @@ Parámetros opcionales: `pagina` y `tamano` (entre 1 y 100).
 | 400 | Paginación inválida |
 | 401 | Sin token o token inválido |
 | 403 | El perfil no es paciente |
+
+## Registro del token FCM del dispositivo
+
+Estos endpoints permiten que la app móvil registre el token FCM del dispositivo del paciente para recibir push (RNF-10). Los avisos de consultas disponibles (RF-16), pases otorgados (RF-17) y recordatorios (RF-35) se envían a cada token registrado. El paciente se obtiene de la sesión autenticada, nunca del body. Ambos endpoints requieren `Authorization: Bearer <JWT Supabase>` y el perfil **PACIENTE**.
+
+### `POST /api/notificaciones/dispositivos`
+
+Registra el token del dispositivo al iniciar sesión. El body es:
+
+```json
+{"token":"dKj8x2...fcm-token-del-dispositivo"}
+```
+
+Ejemplo:
+
+```bash
+curl -i -X POST http://localhost:8080/api/notificaciones/dispositivos \
+  -H "Authorization: Bearer $TOK_PACIENTE" \
+  -H 'Content-Type: application/json' \
+  -d '{"token":"<token-fcm-del-dispositivo>"}'
+```
+
+La respuesta de éxito es `204 No Content`. La operación es idempotente: repetirla no duplica el registro. Si el token estaba registrado a nombre de otro paciente, se reasigna al paciente autenticado y también responde `204`.
+
+### `DELETE /api/notificaciones/dispositivos`
+
+Da de baja el token al cerrar sesión. Usa el mismo body JSON; un body en `DELETE` es válido:
+
+```bash
+curl -i -X DELETE http://localhost:8080/api/notificaciones/dispositivos \
+  -H "Authorization: Bearer $TOK_PACIENTE" \
+  -H 'Content-Type: application/json' \
+  -d '{"token":"<token-fcm-del-dispositivo>"}'
+```
+
+La respuesta es siempre `204 No Content`, aunque el token no exista o pertenezca a otro paciente. La baja es best-effort y no revela si el token estaba registrado; no se devuelve `404`.
+
+| Código | Cuándo |
+|---|---|
+| 204 | Registro correcto/idempotente o baja best-effort |
+| 400 | Token ausente o vacío (respuesta `ProblemDetail`); también si el body no es JSON válido |
+| 401 | Falta el JWT Supabase, no es válido, o la sesión no identifica a un paciente activo (p. ej. usuario inexistente o dado de baja) |
+| 403 | La sesión no tiene perfil PACIENTE |
+
+FCM puede dar de baja automáticamente un token que ya no está registrado (`UNREGISTERED`). Esta limpieza es transparente para la app: el endpoint de baja no necesita invocarse por ese motivo.
