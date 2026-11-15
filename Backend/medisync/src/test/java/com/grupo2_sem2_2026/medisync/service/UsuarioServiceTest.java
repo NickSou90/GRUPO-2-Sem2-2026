@@ -14,6 +14,7 @@ import com.grupo2_sem2_2026.medisync.exception.FallaServicioAuthException;
 import com.grupo2_sem2_2026.medisync.exception.UsuarioDuplicadoException;
 import com.grupo2_sem2_2026.medisync.exception.UsuarioInexistenteException;
 import com.grupo2_sem2_2026.medisync.integration.SupabaseAuthIntegration;
+import com.grupo2_sem2_2026.medisync.integration.SupabaseStorageIntegration;
 import com.grupo2_sem2_2026.medisync.model.DireccionOrden;
 import com.grupo2_sem2_2026.medisync.model.Especialidad;
 import com.grupo2_sem2_2026.medisync.model.EstadoCuenta;
@@ -47,10 +48,14 @@ import java.util.UUID;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
@@ -66,6 +71,9 @@ class UsuarioServiceTest {
 
     @Mock
     private SupabaseAuthIntegration supabaseAuthIntegration;
+
+    @Mock
+    private SupabaseStorageIntegration storage;
 
     @Mock
     private NotificacionService notificacionService;
@@ -141,7 +149,7 @@ class UsuarioServiceTest {
     @Test
     void darAltaUsuario_conDominioConfiguradoAceptaSoloEseDominio() {
         UsuarioService conOtroDominio = new UsuarioService(usuarioRepository, especialidadRepository,
-                supabaseAuthIntegration, notificacionService, csvImportService, procesadorUsuariosCsv,
+                supabaseAuthIntegration, storage, notificacionService, csvImportService, procesadorUsuariosCsv,
                 enlacesFront, "Hospital.UY");
 
         assertThrows(CorreoFueraDeDominioException.class, () -> conOtroDominio.darAltaUsuario(new AltaUsuarioRequest(
@@ -395,6 +403,59 @@ class UsuarioServiceTest {
         assertEquals(1, resultado.getTotalElements());
         assertEquals("Lucía", resultado.getContent().get(0).nombre());
         assertEquals(EstadoCuenta.ACTIVA, resultado.getContent().get(0).estado());
+    }
+
+    private Medico medicoConFoto(long id, String ruta) {
+        Medico m = new Medico();
+        m.setId(id);
+        m.setDni("4567890" + id);
+        m.setNombre("Med" + id);
+        m.setApellido("Ico");
+        m.setCorreo("m" + id + "@medisync.uy");
+        m.setTipo(Perfil.MEDICO);
+        m.setActivo(true);
+        m.setRutaFotoPerfil(ruta);
+        return m;
+    }
+
+    @Test
+    void listarUsuarios_firmaEnLoteUnaSolaVezConLasRutasNoNulas() {
+        Pageable pageable = PageRequest.of(0, 10);
+        Page<Usuario> pagina = new PageImpl<>(List.of(
+                medicoConFoto(1, "usuarios/1/a.png"), medicoConFoto(2, null),
+                medicoConFoto(3, "usuarios/3/c.png")), pageable, 3);
+        when(usuarioRepository.findAll(any(Specification.class), any(Pageable.class))).thenReturn(pagina);
+        when(storage.urlsFirmadasFotoPerfil(List.of("usuarios/1/a.png", "usuarios/3/c.png"), 300))
+                .thenReturn(java.util.Map.of("usuarios/1/a.png", "https://s/a?t=1", "usuarios/3/c.png", "https://s/c?t=3"));
+
+        List<UsuarioDTO> contenido = usuarioService.listarUsuarios(null, pageable).getContent();
+
+        verify(storage, times(1)).urlsFirmadasFotoPerfil(anyList(), anyInt());
+        assertEquals("https://s/a?t=1", contenido.get(0).urlFotoPerfil());
+        assertNull(contenido.get(1).urlFotoPerfil());
+        assertEquals("https://s/c?t=3", contenido.get(2).urlFotoPerfil());
+    }
+
+    @Test
+    void listarUsuarios_conStorageCaidoResuelveConNulls() {
+        Pageable pageable = PageRequest.of(0, 10);
+        Page<Usuario> pagina = new PageImpl<>(List.of(medicoConFoto(1, "usuarios/1/a.png")), pageable, 1);
+        when(usuarioRepository.findAll(any(Specification.class), any(Pageable.class))).thenReturn(pagina);
+        when(storage.urlsFirmadasFotoPerfil(anyList(), anyInt())).thenReturn(java.util.Map.of());
+
+        List<UsuarioDTO> contenido = usuarioService.listarUsuarios(null, pageable).getContent();
+
+        assertEquals(1, contenido.size());
+        assertNull(contenido.get(0).urlFotoPerfil());
+    }
+
+    @Test
+    void listarUsuarios_sinFotosDevuelveNullEnElCampoNuevo() {
+        Pageable pageable = PageRequest.of(0, 10);
+        Page<Usuario> pagina = new PageImpl<>(List.of(medicoConFoto(1, null)), pageable, 1);
+        when(usuarioRepository.findAll(any(Specification.class), any(Pageable.class))).thenReturn(pagina);
+
+        assertNull(usuarioService.listarUsuarios(null, pageable).getContent().get(0).urlFotoPerfil());
     }
 
     @Test

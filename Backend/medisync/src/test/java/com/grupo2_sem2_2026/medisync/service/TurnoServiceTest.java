@@ -11,6 +11,8 @@ import com.grupo2_sem2_2026.medisync.exception.AccesoNoAutorizadoException;
 import com.grupo2_sem2_2026.medisync.exception.DatosInvalidosException;
 import com.grupo2_sem2_2026.medisync.exception.SolapamientoTurnoException;
 import com.grupo2_sem2_2026.medisync.exception.TurnoNoSuspendidoException;
+import com.grupo2_sem2_2026.medisync.dto.UsuarioDTO;
+import com.grupo2_sem2_2026.medisync.integration.SupabaseStorageIntegration;
 import com.grupo2_sem2_2026.medisync.model.Consultorio;
 import com.grupo2_sem2_2026.medisync.model.DiaSemana;
 import com.grupo2_sem2_2026.medisync.model.Especialidad;
@@ -74,6 +76,8 @@ class TurnoServiceTest {
     private TurnoRepository turnoRepository;
     @Mock
     private ReservaRepository reservaRepository;
+    @Mock
+    private SupabaseStorageIntegration storage;
 
     @InjectMocks
     private TurnoService turnoService;
@@ -82,6 +86,60 @@ class TurnoServiceTest {
             LocalTime.of(9, 0), LocalTime.of(9, 30), LocalTime.of(10, 0),
             LocalTime.of(10, 30), LocalTime.of(11, 0), LocalTime.of(11, 30)
     );
+
+    private Medico medicoConFoto(long id, String ruta) {
+        Medico m = new Medico();
+        m.setId(id);
+        m.setDni("4567890" + id);
+        m.setNombre("Med" + id);
+        m.setApellido("Ico");
+        m.setCorreo("m" + id + "@medisync.uy");
+        m.setTipo(Perfil.MEDICO);
+        m.setActivo(true);
+        m.setEspecialidades(new HashSet<>());
+        m.setRutaFotoPerfil(ruta);
+        return m;
+    }
+
+    private void prepararFormulario(List<Medico> medicos) {
+        when(catalogoService.listarEspecialidades(any(), any())).thenReturn(Page.empty());
+        when(catalogoService.listarConsultorios(any(), any())).thenReturn(Page.empty());
+        when(usuarioRepository.buscarPorPerfil(Perfil.MEDICO)).thenReturn(new java.util.ArrayList<>(medicos));
+    }
+
+    @Test
+    void formularioFirmaEnLoteUnaVezLasRutasDeLosMedicos() {
+        prepararFormulario(List.of(medicoConFoto(1, "usuarios/1/a.png"), medicoConFoto(2, null)));
+        when(storage.urlsFirmadasFotoPerfil(List.of("usuarios/1/a.png"), 300))
+                .thenReturn(java.util.Map.of("usuarios/1/a.png", "https://s/a?t=1"));
+
+        List<UsuarioDTO> medicos = turnoService.obtenerDatosFormularioAlta(sesion(Perfil.FUNCIONARIO, 1L)).medicos();
+
+        verify(storage, org.mockito.Mockito.times(1)).urlsFirmadasFotoPerfil(any(), org.mockito.ArgumentMatchers.anyInt());
+        assertEquals("https://s/a?t=1", medicos.get(0).urlFotoPerfil());
+        org.junit.jupiter.api.Assertions.assertNull(medicos.get(1).urlFotoPerfil());
+    }
+
+    @Test
+    void formularioConStorageCaidoDevuelveMedicosConNulls() {
+        prepararFormulario(List.of(medicoConFoto(1, "usuarios/1/a.png")));
+        when(storage.urlsFirmadasFotoPerfil(any(), org.mockito.ArgumentMatchers.anyInt()))
+                .thenReturn(java.util.Map.of());
+
+        List<UsuarioDTO> medicos = turnoService.obtenerDatosFormularioAlta(sesion(Perfil.FUNCIONARIO, 1L)).medicos();
+
+        assertEquals(1, medicos.size());
+        org.junit.jupiter.api.Assertions.assertNull(medicos.get(0).urlFotoPerfil());
+    }
+
+    @Test
+    void formularioSinFotosDevuelveNullEnElCampoNuevo() {
+        prepararFormulario(List.of(medicoConFoto(1, null)));
+
+        List<UsuarioDTO> medicos = turnoService.obtenerDatosFormularioAlta(sesion(Perfil.FUNCIONARIO, 1L)).medicos();
+
+        org.junit.jupiter.api.Assertions.assertNull(medicos.get(0).urlFotoPerfil());
+    }
 
     @Test
     void altaValidaLosDosEjesYGuardaTurnoHabilitado() {
