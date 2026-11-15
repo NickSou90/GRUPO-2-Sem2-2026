@@ -141,6 +141,9 @@ public class WebSecurityConfig {
                 .requestMatchers(API_PREFIX + "/altaMasiva/**").hasRole("ADMINISTRADOR")
                 .requestMatchers(HttpMethod.GET, API_PREFIX + "/notificaciones").hasRole("PACIENTE")
                 .requestMatchers(HttpMethod.PATCH, API_PREFIX + "/notificaciones/*/leida").hasRole("PACIENTE")
+                // registro/baja del token FCM del dispositivo (RNF-10 · canal push, app móvil)
+                .requestMatchers(HttpMethod.POST, API_PREFIX + "/notificaciones/dispositivos").hasRole("PACIENTE")
+                .requestMatchers(HttpMethod.DELETE, API_PREFIX + "/notificaciones/dispositivos").hasRole("PACIENTE")
                 .requestMatchers(HttpMethod.GET, API_PREFIX + "/backups").hasRole("ADMINISTRADOR")
                 .requestMatchers(HttpMethod.POST, API_PREFIX + "/backups").hasRole("ADMINISTRADOR")
                 // auth restantes — session es el bootstrap del frontend
