@@ -69,6 +69,14 @@
 			<artifactId>openpdf</artifactId>
 			<version>2.0.4</version>
 		</dependency>
+		<!-- Firebase Admin SDK: envío push real por FCM (RNF-10, canal push).
+		     Credenciales SOLO por variables de entorno (D8); sin credenciales la
+		     integración opera en modo mock (D7). Java puro: no pega con Spring Boot 4. -->
+		<dependency>
+			<groupId>com.google.firebase</groupId>
+			<artifactId>firebase-admin</artifactId>
+			<version>9.12.0</version>
+		</dependency>
 
 		<dependency>
 			<groupId>org.springframework.boot</groupId>
