@@ -72,51 +72,66 @@ class ConsultasDiaView extends StatelessWidget {
             if (consultas.isEmpty)
               const Text('No hay consultas para el día seleccionado.')
             else
-              ConstrainedBox(
-                constraints: const BoxConstraints(
-                  maxHeight: AppTheme.altoPanelAgenda,
-                ),
-                child: ListView.separated(
-                  key: ValueKey(fecha),
-                  shrinkWrap: true,
-                  primary: false,
-                  itemCount: consultas.length,
-                  separatorBuilder: (_, _) => const Divider(),
-                  itemBuilder: (context, index) {
-                    final reserva = consultas[index];
-                    final turno = porId[reserva.turnoId]!;
-                    final puedeAbrir =
-                        reserva.id != null && onSeleccionarReserva != null;
-                    return ListTile(
-                      contentPadding: EdgeInsets.zero,
-                      leading: AvatarPersona(
-                        key: ValueKey('avatar-paciente-${reserva.id}'),
-                        url: reserva.urlFotoPaciente,
-                        nombre: reserva.paciente ?? '',
-                        radio: AppTheme.radioAvatarLista,
-                      ),
-                      title: Text(
-                        reserva.paciente ?? 'Paciente sin nombre disponible',
-                        style: AppTheme.etiquetaCampo,
-                      ),
-                      subtitle: Text(
-                        [
-                          reserva.hora ?? 'Horario no informado',
-                          'Reserva ${reserva.numero}',
-                          reserva.especialidad ?? turno.especialidad,
-                          reserva.consultorio ?? turno.consultorio,
-                        ].whereType<String>().join(' · '),
-                        style: AppTheme.textoAyudaCampo,
-                      ),
-                      trailing: puedeAbrir
-                          ? const Icon(Icons.chevron_right)
-                          : null,
-                      onTap: puedeAbrir
-                          ? () => onSeleccionarReserva!(reserva)
-                          : null,
-                    );
-                  },
-                ),
+              LayoutBuilder(
+                // En paneles muy angostos (teléfonos de 320px) se omite la
+                // foto: el nombre del paciente tiene prioridad y, con el
+                // avatar, se partiría en más líneas.
+                builder: (context, restricciones) {
+                  final conFoto =
+                      restricciones.maxWidth >=
+                      AppTheme.anchoMinimoConFotoLista;
+                  return ConstrainedBox(
+                    constraints: const BoxConstraints(
+                      maxHeight: AppTheme.altoPanelAgenda,
+                    ),
+                    child: ListView.separated(
+                      key: ValueKey(fecha),
+                      shrinkWrap: true,
+                      primary: false,
+                      itemCount: consultas.length,
+                      separatorBuilder: (_, _) => const Divider(),
+                      itemBuilder: (context, index) {
+                        final reserva = consultas[index];
+                        final turno = porId[reserva.turnoId]!;
+                        final puedeAbrir =
+                            reserva.id != null && onSeleccionarReserva != null;
+                        return ListTile(
+                          contentPadding: EdgeInsets.zero,
+                          leading: conFoto
+                              ? AvatarPersona(
+                                  key: ValueKey(
+                                    'avatar-paciente-${reserva.id}',
+                                  ),
+                                  url: reserva.urlFotoPaciente,
+                                  nombre: reserva.paciente ?? '',
+                                  radio: AppTheme.radioAvatarLista,
+                                )
+                              : null,
+                          title: Text(
+                            reserva.paciente ??
+                                'Paciente sin nombre disponible',
+                            style: AppTheme.etiquetaCampo,
+                          ),
+                          subtitle: Text(
+                            [
+                              reserva.hora ?? 'Horario no informado',
+                              'Reserva ${reserva.numero}',
+                              reserva.especialidad ?? turno.especialidad,
+                              reserva.consultorio ?? turno.consultorio,
+                            ].whereType<String>().join(' · '),
+                            style: AppTheme.textoAyudaCampo,
+                          ),
+                          trailing: puedeAbrir
+                              ? const Icon(Icons.chevron_right)
+                              : null,
+                          onTap: puedeAbrir
+                              ? () => onSeleccionarReserva!(reserva)
+                              : null,
+                        );
+                      },
+                    ),
+                  );
+                },
               ),
           ],
         ],

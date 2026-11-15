@@ -753,6 +753,10 @@ abstract final class AppTheme {
   /// Radio del avatar en las filas de los listados (40px) y en las filas
   /// compactas (chips, selectores; 28px).
   static const radioAvatarLista = 20.0;
+
+  /// Ancho mínimo de una lista para mostrar la foto junto al nombre; por
+  /// debajo (teléfonos de 320px) se prioriza el nombre completo.
+  static const anchoMinimoConFotoLista = 300.0;
   static const radioAvatarListaChico = 14.0;
 
   /// Iniciales del avatar de las barras (el tamaño se ajusta al radio).
