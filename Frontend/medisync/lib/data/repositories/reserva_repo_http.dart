@@ -18,6 +18,7 @@ import '../../domain/models/disponibilidad.dart';
 import '../../domain/models/filtro_historial.dart';
 import '../../domain/models/reserva.dart';
 import '../../domain/models/turno.dart'; // DiaSemana — enums del contrato
+import '../../domain/models/url_foto.dart';
 import '../services/api_client.dart';
 import 'reserva_repo.dart';
 
@@ -305,11 +306,12 @@ class ReservaRepoHttp implements ReservaRepo {
   }
 
   /// `ReservaDetalleDTO` (RF-10) decodificado al shape `Reserva` (D-5).
-  /// El detalle trae `medico{id, nombre, apellido}` y
-  /// `especialidad/consultorio` — los NOMBRES no viajan al dominio: la
-  /// presentación los resuelve por contexto (turnos/catálogo, «Médico
-  /// #`<id>`»), igual que en la cascada de creación. Los ids faltantes
-  /// quedan null (sin inventar).
+  /// El detalle trae `medico{id, nombre, apellido, urlFoto}` y
+  /// `especialidad/consultorio`. Del médico viajan al dominio su nombre y
+  /// su foto (para mostrarlos con la reserva); especialidad y consultorio
+  /// los resuelve la presentación por contexto (turnos/catálogo), igual que
+  /// en la cascada de creación. Los ids faltantes quedan null (sin
+  /// inventar).
   ///
   /// FECHA+HORA (M1.2, igual que el mock `reserva_repo_mock.dart
   /// `obtenerReservasPaciente`): el `ReservaDetalleDTO` viaja con `fecha`
@@ -325,6 +327,12 @@ class ReservaRepoHttp implements ReservaRepo {
     final idEspecialidad = especialidad is Map<String, Object?>
         ? _intDe(especialidad['id'])
         : null;
+    final nombreMedico = medico is Map<String, Object?>
+        ? [medico['nombre'], medico['apellido']]
+              .whereType<String>()
+              .where((parte) => parte.trim().isNotEmpty)
+              .join(' ')
+        : '';
     return Reserva(
       id: _intDe(json['id'])!,
       turnoId: _intDe(json['turnoId'])!,
@@ -333,6 +341,10 @@ class ReservaRepoHttp implements ReservaRepo {
       estado: EstadoReserva.desdeJson(json['estado']! as String),
       medicoId: idMedico,
       especialidadId: idEspecialidad,
+      nombreMedico: nombreMedico.isEmpty ? null : nombreMedico,
+      urlFotoMedico: medico is Map<String, Object?>
+          ? urlFotoDe(medico['urlFoto'])
+          : null,
     );
   }
 
@@ -443,7 +455,13 @@ class ReservaRepoHttp implements ReservaRepo {
         horaFin: json['horaFin']! as String,
         estado: EstadoTurno.HABILITADO, // ya filtrado por el llamador
         capacidadMaxima: _intDe(json['capacidadMaxima']),
-        // Sin nombres: el `TurnoDTO` viaja solo con IDs (plan §7.2.3).
+        // El listado por consultorio trae nombre y foto del médico; los
+        // demás nombres siguen resolviéndose por ID (plan §7.2.3).
+        nombreMedico: switch (json['nombreMedico']) {
+          final String nombre when nombre.trim().isNotEmpty => nombre,
+          _ => null,
+        },
+        urlFotoMedico: urlFotoDe(json['urlFotoMedico']),
       );
 
   // ---------------------------------------------------------------------------

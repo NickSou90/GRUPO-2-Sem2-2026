@@ -39,6 +39,7 @@ class ReservaOrden {
     this.medico,
     this.especialidad,
     this.consultorio,
+    this.urlFotoPaciente,
   });
 
   final int? id;
@@ -51,4 +52,7 @@ class ReservaOrden {
   final String? medico;
   final String? especialidad;
   final String? consultorio;
+
+  /// URL firmada (dura pocos minutos) de la foto del paciente; `null` sin foto.
+  final String? urlFotoPaciente;
 }

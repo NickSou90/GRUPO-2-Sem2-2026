@@ -49,6 +49,7 @@ import com.grupo2_sem2_2026.medisync.repository.ReservaRepository;
 import com.grupo2_sem2_2026.medisync.repository.EspecialidadRepository;
 import com.grupo2_sem2_2026.medisync.repository.UsuarioRepository;
 import com.grupo2_sem2_2026.medisync.integration.PdfGenerator;
+import com.grupo2_sem2_2026.medisync.integration.SupabaseStorageIntegration;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -62,6 +63,7 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.time.ZoneId;
+import java.util.ArrayList;
 import java.util.List;
 
 /**
@@ -81,6 +83,7 @@ public class ReservaService {
     private final ConsultaRepository consultaRepository;
     private final NotificacionService notificacionService;
     private final PdfGenerator pdfGenerator;
+    private final SupabaseStorageIntegration storage;
 
     /** Reloj de "ahora" en Montevideo; reemplazable solo desde los tests. */
     private Clock reloj = Clock.system(ZONA_MONTEVIDEO);
@@ -98,7 +101,8 @@ public class ReservaService {
             EspecialidadRepository especialidadRepository,
             ConsultaRepository consultaRepository,
             NotificacionService notificacionService,
-            PdfGenerator pdfGenerator
+            PdfGenerator pdfGenerator,
+            SupabaseStorageIntegration storage
     ) {
         this.usuarioRepository = usuarioRepository;
         this.reservaRepository = reservaRepository;
@@ -107,6 +111,7 @@ public class ReservaService {
         this.consultaRepository = consultaRepository;
         this.notificacionService = notificacionService;
         this.pdfGenerator = pdfGenerator;
+        this.storage = storage;
     }
 
     /**
@@ -372,17 +377,24 @@ public class ReservaService {
     ) {
         funcionarioDeLaSesion(sesion);
         LocalDate hoy = LocalDate.now(reloj);
-        return reservaRepository.buscarPendientesDeEmision(
+        Page<ReservaOrden> pagina = reservaRepository.buscarPendientesDeEmision(
                 hoy,
                 identificador,
                 normalizarFiltro(nombre),
                 normalizarFiltro(cedula),
                 normalizarFiltro(medico),
                 pageable
-        ).map(this::convertirReservaParaEmision);
+        );
+        List<Usuario> personas = new ArrayList<>();
+        for (ReservaOrden reserva : pagina.getContent()) {
+            personas.add(reserva.getPaciente());
+            personas.add(reserva.getTurno().getMedico());
+        }
+        FotosDePerfil fotos = FotosDePerfil.firmar(storage, personas);
+        return pagina.map(reserva -> convertirReservaParaEmision(reserva, fotos));
     }
 
-    private ReservaParaEmisionDTO convertirReservaParaEmision(ReservaOrden reserva) {
+    private ReservaParaEmisionDTO convertirReservaParaEmision(ReservaOrden reserva, FotosDePerfil fotos) {
         var paciente = reserva.getPaciente();
         var turno = reserva.getTurno();
         var medico = turno.getMedico();
@@ -397,7 +409,9 @@ public class ReservaService {
                 turno.getEspecialidad().getNombre(),
                 medico.getNombre() + " " + medico.getApellido(),
                 "Consultorio " + consultorio.getNumero(),
-                reserva.getEstado()
+                reserva.getEstado(),
+                fotos.urlDe(paciente),
+                fotos.urlDe(medico)
         );
     }
 
@@ -505,9 +519,12 @@ public class ReservaService {
         Pageable ordenado = PageRequest.of(
                 base.getPageNumber(), base.getPageSize(), Sort.by(direccion, "fecha", "hora", "id")
         );
-        return reservaRepository.buscarReservasDelPaciente(
+        Page<ReservaOrden> pagina = reservaRepository.buscarReservasDelPaciente(
                 paciente.getId(), criterios.especialidadId(), criterios.desde(), criterios.hasta(), ordenado
-        ).map(this::convertirDetalle);
+        );
+        FotosDePerfil fotos = FotosDePerfil.firmar(
+                storage, pagina.getContent().stream().map(reserva -> reserva.getTurno().getMedico()).toList());
+        return pagina.map(reserva -> convertirDetalle(reserva, fotos));
     }
 
     /**
@@ -526,10 +543,10 @@ public class ReservaService {
         }
         ReservaOrden reserva = reservaRepository.buscarDetalleDelPaciente(reservaId, paciente.getId())
                 .orElseThrow(() -> new ReservaInexistenteException("La reserva no existe."));
-        return convertirDetalle(reserva);
+        return convertirDetalle(reserva, FotosDePerfil.firmar(storage, List.of(reserva.getTurno().getMedico())));
     }
 
-    private ReservaDetalleDTO convertirDetalle(ReservaOrden reserva) {
+    private ReservaDetalleDTO convertirDetalle(ReservaOrden reserva, FotosDePerfil fotos) {
         TurnoSemanal turno = reserva.getTurno();
         Medico medico = turno.getMedico();
         Especialidad especialidad = turno.getEspecialidad();
@@ -542,7 +559,8 @@ public class ReservaService {
                 reserva.getHora(),
                 reserva.getNumero(),
                 turno.getId(),
-                new ReservaDetalleDTO.MedicoResumen(medico.getId(), medico.getNombre(), medico.getApellido()),
+                new ReservaDetalleDTO.MedicoResumen(medico.getId(), medico.getNombre(), medico.getApellido(),
+                        fotos.urlDe(medico)),
                 new EspecialidadDTO(especialidad.getId(), especialidad.getNombre(),
                         especialidad.getDescripcion(), especialidad.isRequierePase()),
                 new ConsultorioDTO(consultorio.getId(), consultorio.getNumero(), consultorio.getPiso(),

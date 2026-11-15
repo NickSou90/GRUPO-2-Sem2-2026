@@ -7,6 +7,7 @@ import '../../../data/repositories/turno_repo_http.dart';
 import '../../../data/services/api_client.dart';
 import '../../../data/services/sesion_actual.dart';
 import '../../../domain/models/turno.dart';
+import '../../componentes/avatar_usuario.dart';
 import '../../componentes/banner_mensaje.dart';
 import '../../componentes/pagina_contenido.dart';
 import '../../estilos/app_theme.dart';
@@ -175,6 +176,7 @@ class _TurnosConsultorioViewState extends State<TurnosConsultorioView> {
                       turno.consultorioId,
                     ),
                     nombreMedico: _modelo.nombreMedico(turno.medicoId),
+                    urlFotoMedico: _modelo.urlFotoMedico(turno.medicoId),
                     nombreEspecialidad: _modelo.nombreEspecialidad(
                       turno.especialidadId,
                     ),
@@ -203,12 +205,14 @@ class _TurnoConsultorioCard extends StatelessWidget {
     required this.nombreConsultorio,
     required this.nombreMedico,
     required this.nombreEspecialidad,
+    this.urlFotoMedico,
   });
 
   final Turno turno;
   final String nombreConsultorio;
   final String nombreMedico;
   final String nombreEspecialidad;
+  final String? urlFotoMedico;
 
   @override
   Widget build(BuildContext context) => Card(
@@ -224,7 +228,23 @@ class _TurnoConsultorioCard extends StatelessWidget {
           const SizedBox(height: AppTheme.espacioXs),
           Text('${turno.diaSemana.etiqueta} · ${turno.franja}'),
           Text('Especialidad: $nombreEspecialidad'),
-          Text('$nombreConsultorio · Médico: $nombreMedico'),
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: AppTheme.espacioXs),
+            child: Row(
+              children: [
+                AvatarPersona(
+                  key: ValueKey('avatar-medico-turno-${turno.id}'),
+                  url: urlFotoMedico,
+                  nombre: nombreMedico,
+                  radio: AppTheme.radioAvatarListaChico,
+                ),
+                const SizedBox(width: AppTheme.espacioSm),
+                Expanded(
+                  child: Text('$nombreConsultorio · Médico: $nombreMedico'),
+                ),
+              ],
+            ),
+          ),
           Text('Estado: ${turno.estado.etiqueta}'),
           Text('Cupos: ${turno.capacidadMaxima}'),
         ],

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../../domain/models/turno.dart';
+import '../../../componentes/avatar_usuario.dart';
 import '../../../componentes/banner_mensaje.dart';
 import '../../../componentes/boton_principal.dart';
 import '../../../componentes/tarjeta.dart';
@@ -185,10 +186,30 @@ class _DialogoSuspensionState extends State<DialogoSuspension> {
                 if (preview.reservasAfectadas.isNotEmpty) ...[
                   const SizedBox(height: AppTheme.espacioSm),
                   for (final reserva in preview.reservasAfectadas)
-                    Text(
-                      '${reserva.numeroEnTurno} · ${reserva.nombrePaciente} · '
-                      '${reserva.cedulaPaciente} · ${reserva.estado.etiqueta}',
-                      style: temas.bodyMedium,
+                    Padding(
+                      padding: const EdgeInsets.only(
+                        bottom: AppTheme.espacioXs,
+                      ),
+                      child: Row(
+                        children: [
+                          AvatarPersona(
+                            key: ValueKey(
+                              'avatar-paciente-afectado-${reserva.reservaId}',
+                            ),
+                            url: reserva.urlFotoPaciente,
+                            nombre: reserva.nombrePaciente,
+                            radio: AppTheme.radioAvatarListaChico,
+                          ),
+                          const SizedBox(width: AppTheme.espacioSm),
+                          Expanded(
+                            child: Text(
+                              '${reserva.numeroEnTurno} · ${reserva.nombrePaciente} · '
+                              '${reserva.cedulaPaciente} · ${reserva.estado.etiqueta}',
+                              style: temas.bodyMedium,
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
                 ],
               ],

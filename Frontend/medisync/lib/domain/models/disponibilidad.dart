@@ -1,7 +1,8 @@
 // Agenda legible del CU 2.2 (pantalla V2). Los nombres de
 // médico/especialidad/consultorio son OPCIONALES: en el modo demo llegan del
-// mock; con HTTP (fase lógica) el `TurnoDTO` viaja solo con IDs y se muestra
-// «Médico #<id>» hasta congelar con P4. Nada de estos nombres viaja en la API.
+// mock; con HTTP el `TurnoDTO` del listado por consultorio trae el nombre y
+// la foto del médico (`nombreMedico`, `urlFotoMedico`); si faltan se muestra
+// «Médico #<id>» y sus iniciales.
 import 'turno.dart'; // DiaSemana / EstadoTurno — ya existen (CU 4.1)
 
 class TurnoReservable {
@@ -18,6 +19,7 @@ class TurnoReservable {
     this.nombreMedico,
     this.nombreEspecialidad,
     this.nombreConsultorio,
+    this.urlFotoMedico,
   });
 
   final int id;
@@ -32,6 +34,9 @@ class TurnoReservable {
   final String? nombreMedico;
   final String? nombreEspecialidad;
   final String? nombreConsultorio;
+
+  /// URL firmada (dura pocos minutos) de la foto del médico; `null` sin foto.
+  final String? urlFotoMedico;
 
   String get horaInicioCorta => horaInicio.split(':').take(2).join(':');
 }

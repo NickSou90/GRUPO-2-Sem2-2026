@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 
 import '../../../data/repositories/cuenta_repo.dart';
 import '../../../data/repositories/cuenta_repo_http.dart';
+import '../../../data/repositories/foto_perfil_repo.dart';
+import '../../../data/repositories/foto_perfil_repo_http.dart';
 import '../../../data/repositories/perfil_repo.dart';
 import '../../../data/repositories/perfil_repo_http.dart';
 import '../../../data/services/api_client.dart';
@@ -16,6 +18,8 @@ import '../../componentes/tarjeta.dart';
 import '../../estilos/app_theme.dart';
 import '../iniciar_sesion/componentes/banner_error_sesion.dart';
 import 'cambiar_password_view.dart';
+import 'componentes/foto_perfil_editable.dart';
+import 'foto_perfil_view_model.dart';
 import 'perfil_view_model.dart';
 
 /// Valor que se muestra para un dato de contacto vacío.
@@ -41,11 +45,15 @@ class PerfilView extends StatefulWidget {
     this.sesion,
     this.repositorioPerfil,
     this.repositorioCuenta,
+    this.repositorioFoto,
+    this.seleccionarFoto = seleccionarFotoConFilePicker,
   });
 
   final SesionActual? sesion;
   final PerfilRepo? repositorioPerfil;
   final CuentaRepo? repositorioCuenta;
+  final FotoPerfilRepo? repositorioFoto;
+  final SeleccionarFotoPerfil seleccionarFoto;
 
   @override
   State<PerfilView> createState() => _PerfilViewState();
@@ -58,6 +66,12 @@ class _PerfilViewState extends State<PerfilView> {
   late final PerfilViewModel _modelo = PerfilViewModel(
     repositorio: widget.repositorioPerfil ?? PerfilRepoHttp(api: _api),
     usuarioId: widget.sesion?.sesion?.usuarioId,
+  );
+  late final FotoPerfilViewModel _foto = FotoPerfilViewModel(
+    repositorio: widget.repositorioFoto ?? FotoPerfilRepoHttp(api: _api),
+    // comparte la foto con las barras de navegación
+    alCargar: widget.sesion?.sincronizarFotoPerfil,
+    alCambiar: widget.sesion?.asignarFotoPerfil,
   );
 
   final _telefono = TextEditingController();
@@ -72,11 +86,13 @@ class _PerfilViewState extends State<PerfilView> {
   void initState() {
     super.initState();
     _modelo.cargar().then((_) => _sincronizarCampos());
+    _foto.cargar();
   }
 
   @override
   void dispose() {
     _modelo.dispose();
+    _foto.dispose();
     _telefono.dispose();
     _domicilio.dispose();
     super.dispose();
@@ -348,38 +364,29 @@ class _PerfilViewState extends State<PerfilView> {
         .where((parte) => parte.trim().isNotEmpty)
         .map((parte) => parte.trim()[0].toUpperCase())
         .join();
-    return Row(
-      children: [
-        CircleAvatar(
-          radius: AppTheme.espacioLg,
-          backgroundColor: AppTheme.primarioSuave,
-          foregroundColor: AppTheme.primario,
-          child: Text(
-            iniciales,
-            style: AppTheme.tituloSeccion.copyWith(color: AppTheme.primario),
+    return FotoPerfilEditable(
+      modelo: _foto,
+      iniciales: iniciales,
+      seleccionar: widget.seleccionarFoto,
+      datos: (alineacion) => Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            '${perfil.nombre} ${perfil.apellido}',
+            style: AppTheme.tituloTarjetaModal,
+            textAlign: alineacion,
+            overflow: TextOverflow.ellipsis,
           ),
-        ),
-        const SizedBox(width: AppTheme.espacioMd),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                '${perfil.nombre} ${perfil.apellido}',
-                style: AppTheme.tituloTarjetaModal,
-                overflow: TextOverflow.ellipsis,
-              ),
-              Text(
-                perfilSesion == null
-                    ? perfil.email
-                    : '${textoPerfil(perfilSesion)} · ${perfil.email}',
-                style: AppTheme.subtituloTarjetaModal,
-                overflow: TextOverflow.ellipsis,
-              ),
-            ],
+          Text(
+            perfilSesion == null
+                ? perfil.email
+                : '${textoPerfil(perfilSesion)} · ${perfil.email}',
+            style: AppTheme.subtituloTarjetaModal,
+            textAlign: alineacion,
+            overflow: TextOverflow.ellipsis,
           ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 

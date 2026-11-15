@@ -18,8 +18,16 @@ public record ReservaDetalleDTO(Long id, EstadoReserva estado, LocalDate fecha, 
                                 EspecialidadDTO especialidad, ConsultorioDTO consultorio,
                                 PaseResumen pase) {
 
-    /** Médico que atiende en el turno. */
-    public record MedicoResumen(Long id, String nombre, String apellido) {
+    /**
+     * Médico que atiende en el turno. {@code urlFoto} es una URL firmada de corta duración
+     * (nula si no tiene foto o no se pudo firmar).
+     */
+    public record MedicoResumen(Long id, String nombre, String apellido, String urlFoto) {
+
+        /** Sin foto. */
+        public MedicoResumen(Long id, String nombre, String apellido) {
+            this(id, nombre, apellido, null);
+        }
     }
 
     /** Pase asociado a la reserva y hasta cuándo vale. */

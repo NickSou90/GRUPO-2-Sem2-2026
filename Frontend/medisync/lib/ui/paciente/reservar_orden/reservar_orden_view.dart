@@ -278,7 +278,9 @@ class _ReservarOrdenViewState extends State<ReservarOrdenView> {
               SizedBox(
                 width: anchoTarjeta,
                 child: TarjetaMedico(
+                  key: ValueKey('tarjeta-medico-${medico.medicoId}'),
                   nombre: medico.nombre,
+                  urlFoto: medico.urlFoto,
                   proximoTexto: medico.proximo == null
                       ? null
                       : ReservarOrdenViewModel.textoProximo(medico.proximo!),

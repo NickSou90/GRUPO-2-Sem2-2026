@@ -1,6 +1,8 @@
 import 'dart:convert';
 import 'dart:typed_data';
 
+import 'url_foto.dart';
+
 class ReservaParaEmision {
   const ReservaParaEmision({
     required this.identificador,
@@ -13,6 +15,8 @@ class ReservaParaEmision {
     required this.medico,
     required this.consultorio,
     required this.estado,
+    this.urlFotoPaciente,
+    this.urlFotoMedico,
   });
 
   final int identificador;
@@ -25,6 +29,10 @@ class ReservaParaEmision {
   final String medico;
   final String consultorio;
   final String estado;
+
+  /// URLs firmadas (duran pocos minutos) de las fotos; `null` sin foto.
+  final String? urlFotoPaciente;
+  final String? urlFotoMedico;
 
   DateTime get fechaHoraReserva {
     final fechaHora = DateTime.tryParse('${fecha}T$hora');
@@ -80,6 +88,8 @@ class ReservaParaEmision {
       medico: json['medico']! as String,
       consultorio: json['consultorio']! as String,
       estado: json['estado']! as String,
+      urlFotoPaciente: urlFotoDe(json['urlFotoPaciente']),
+      urlFotoMedico: urlFotoDe(json['urlFotoMedico']),
     );
   }
 }

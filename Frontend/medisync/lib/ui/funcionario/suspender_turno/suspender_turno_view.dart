@@ -253,6 +253,7 @@ class _SuspenderTurnoViewState extends State<SuspenderTurnoView> {
                           TarjetaTurno(
                             turno: turno,
                             nombreMedico: _viewModel.nombreMedicoDe(turno),
+                            urlFotoMedico: _viewModel.urlFotoMedicoDe(turno),
                             textoEspecialidad: _viewModel.textoEspecialidadDe(
                               turno,
                             ),

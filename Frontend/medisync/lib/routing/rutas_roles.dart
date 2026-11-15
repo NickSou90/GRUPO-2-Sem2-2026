@@ -79,6 +79,7 @@ ShellRoute crearRutasAdmin(
       ),
       child: child,
       onCerrarSesion: () => _cerrarSesion(context, sesion, repositorioSesion),
+      sesion: sesion,
     ),
   ),
   routes: [
@@ -223,6 +224,8 @@ Widget seleccionarShellPaciente(
           : esPerfil
           ? 'Consultá y actualizá tus datos personales.'
           : null,
+      sesion: sesion,
+      onVerPerfil: () => context.goNamed(RutaApp.pacientePerfil.name),
       child: child,
     );
   }
@@ -232,6 +235,7 @@ Widget seleccionarShellPaciente(
       onSeleccionar: (seccion) => context.goNamed(seccion.ruta.name),
       onVerPerfil: () => context.goNamed(RutaApp.pacientePerfil.name),
       onCerrarSesion: () => _cerrarSesion(context, sesion, repositorioSesion),
+      sesion: sesion,
     ),
     body: SafeArea(child: child),
   );
@@ -592,6 +596,7 @@ ShellRoute crearRutasFuncionario(
       onSeleccionar: (seccion) => context.goNamed(seccion.ruta.name),
       onVerPerfil: () => context.goNamed(RutaApp.funcionarioPerfil.name),
       onCerrarSesion: () => _cerrarSesion(context, sesion, repositorioSesion),
+      sesion: sesion,
     ),
     body: SafeArea(child: child),
   ),
@@ -664,6 +669,7 @@ ShellRoute crearRutasMedico(
           agenda.limpiar();
           await _cerrarSesion(context, sesion, repositorioSesion);
         },
+        sesion: sesion,
       ),
       body: SafeArea(child: child),
     ),

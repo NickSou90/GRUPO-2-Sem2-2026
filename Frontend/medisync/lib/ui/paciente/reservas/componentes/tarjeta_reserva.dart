@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../../domain/logica_cancelacion.dart';
+import '../../../componentes/avatar_usuario.dart';
 import '../../../estilos/app_theme.dart';
 import '../../componentes/boton_cancelar_reserva.dart';
 import '../../movil/presentacion_reserva.dart';
@@ -126,7 +127,17 @@ class _TarjetaReservaState extends State<TarjetaReserva> {
                   spacing: AppTheme.espacioDetallesReserva,
                   runSpacing: AppTheme.espacioDetallesReserva,
                   children: [
-                    _itemDetalle('MÉDICO', vista.medico, itemAncho),
+                    _itemDetalle(
+                      'MÉDICO',
+                      vista.medico,
+                      itemAncho,
+                      avatar: AvatarPersona(
+                        key: ValueKey('avatar-medico-reserva-${vista.reserva.id}'),
+                        url: vista.urlFotoMedico,
+                        nombre: vista.medico,
+                        radio: AppTheme.radioAvatarListaChico,
+                      ),
+                    ),
                     _itemDetalle('ESPECIALIDAD', vista.especialidad, itemAncho),
                     _itemDetalle('CONSULTORIO', vista.consultorio, itemAncho),
                     _itemDetalle('CÓDIGO', vista.codigo, itemAncho),
@@ -160,7 +171,12 @@ class _TarjetaReservaState extends State<TarjetaReserva> {
 
   /// Item del grid (`.consulta-detalle-item`): caja fondo de página, badge
   /// de borde, label uppercase chico en primario y valor en texto normal.
-  Widget _itemDetalle(String etiqueta, String valor, double ancho) {
+  Widget _itemDetalle(
+    String etiqueta,
+    String valor,
+    double ancho, {
+    Widget? avatar,
+  }) {
     return Container(
       width: ancho,
       padding: const EdgeInsets.symmetric(
@@ -183,10 +199,18 @@ class _TarjetaReservaState extends State<TarjetaReserva> {
             style: AppTheme.textoDetalleClinicoEtiqueta,
           ),
           const SizedBox(height: AppTheme.espacioXs),
-          Text(
-            valor,
-            style: AppTheme.textoDetalleClinicoValor,
-          ),
+          if (avatar == null)
+            Text(valor, style: AppTheme.textoDetalleClinicoValor)
+          else
+            Row(
+              children: [
+                avatar,
+                const SizedBox(width: AppTheme.espacioSm),
+                Expanded(
+                  child: Text(valor, style: AppTheme.textoDetalleClinicoValor),
+                ),
+              ],
+            ),
         ],
       ),
     );

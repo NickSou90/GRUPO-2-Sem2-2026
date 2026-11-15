@@ -181,6 +181,7 @@ class SuspenderTurnoViewModel extends ChangeNotifier {
   // -- Catálogos resueltos UNA vez (el `TurnoDTO` viaja por IDs) ---------------
 
   final Map<int, String> _nombresMedicos = {};
+  final Map<int, String?> _fotosMedicos = {};
   final Map<int, String> _textosEspecialidades = {};
   final Map<int, String> _textosConsultorios = {};
   List<int> _consultorioIds = const [];
@@ -216,6 +217,7 @@ class SuspenderTurnoViewModel extends ChangeNotifier {
       final datos = await _repo.obtenerDatosFormularioAlta();
       for (final medico in datos.medicos) {
         _nombresMedicos[medico.id] = medico.texto;
+        _fotosMedicos[medico.id] = medico.urlFoto;
       }
       for (final especialidad in datos.especialidades) {
         _textosEspecialidades[especialidad.id] = especialidad.texto;
@@ -276,6 +278,10 @@ class SuspenderTurnoViewModel extends ChangeNotifier {
   /// aún no cargó o no lo trae, cae al ID para no ocultar la fila).
   String nombreMedicoDe(Turno turno) =>
       _nombresMedicos[turno.medicoId] ?? '${turno.medicoId}';
+
+  /// Foto de perfil del médico del turno; `null` si no tiene o el catálogo
+  /// aún no cargó (se muestran sus iniciales).
+  String? urlFotoMedicoDe(Turno turno) => _fotosMedicos[turno.medicoId];
 
   /// Texto de la especialidad del turno ('' si el turno no la trae).
   String textoEspecialidadDe(Turno turno) {

@@ -53,9 +53,13 @@ class MedicoDisponibilidad {
     required this.turnos,
     required this.totalHorarios,
     this.proximo,
+    this.urlFoto,
   });
 
   final int medicoId;
+
+  /// Foto de perfil del médico; `null` muestra sus iniciales.
+  final String? urlFoto;
 
   /// «Médico `#<id>`» cuando el transporte no trae nombre (fase lógica).
   final String nombre;
@@ -268,6 +272,7 @@ class ReservarOrdenViewModel extends ChangeNotifier {
           MedicoDisponibilidad(
             medicoId: entrada.key,
             nombre: entrada.value.first.nombreMedico ?? 'Médico #${entrada.key}',
+            urlFoto: entrada.value.first.urlFotoMedico,
             consultorios: [
               for (final turno in entrada.value)
                 turno.nombreConsultorio ?? _nombreDeConsultorio(turno.consultorioId),

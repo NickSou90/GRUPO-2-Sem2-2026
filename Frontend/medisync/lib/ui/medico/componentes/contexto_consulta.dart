@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../domain/models/agenda.dart';
+import '../../componentes/avatar_usuario.dart';
 import '../../componentes/tarjeta.dart';
 import '../../estilos/app_theme.dart';
 
@@ -21,7 +22,20 @@ class ContextoConsulta extends StatelessWidget {
           style: AppTheme.tituloSeccion,
         ),
         if (reserva.paciente != null)
-          Text(reserva.paciente!, style: AppTheme.etiquetaCampo),
+          Row(
+            children: [
+              AvatarPersona(
+                key: const Key('avatar-paciente-consulta'),
+                url: reserva.urlFotoPaciente,
+                nombre: reserva.paciente!,
+                radio: AppTheme.radioAvatarLista,
+              ),
+              const SizedBox(width: AppTheme.espacioSm),
+              Expanded(
+                child: Text(reserva.paciente!, style: AppTheme.etiquetaCampo),
+              ),
+            ],
+          ),
         if (reserva.cedulaPaciente != null)
           Text(
             'Cédula: ${reserva.cedulaPaciente}',
