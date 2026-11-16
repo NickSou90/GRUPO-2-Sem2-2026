@@ -279,8 +279,8 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('ana@dominio.com'), findsOneWidget);
-      // La seguridad (RF-03) sigue disponible en todo momento.
-      expect(find.byKey(const Key('boton-cambiar-password')), findsOneWidget);
+      // «Cambiar contraseña» (RF-03) se movió al menú de la cuenta.
+      expect(find.byKey(const Key('boton-cambiar-password')), findsNothing);
     });
   });
 

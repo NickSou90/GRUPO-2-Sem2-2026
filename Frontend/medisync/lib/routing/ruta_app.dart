@@ -18,6 +18,12 @@ enum RutaApp {
   /// login y no existe como ruta.
   recuperarPassword('/recuperar-password'),
 
+  /// Pública: pantalla «Contacto» (píldora de la barra pública).
+  contacto('/contacto'),
+
+  /// Pública: página «Novedades» (enlace de la barra pública).
+  novedades('/novedades'),
+
   // RF-04 paso 2 (pública): abre el enlace del correo de recuperación
   restablecerPassword('/restablecer-password'),
 

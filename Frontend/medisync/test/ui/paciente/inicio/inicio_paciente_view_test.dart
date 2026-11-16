@@ -21,15 +21,21 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 
+import 'package:medisync/data/repositories/consultas_repo.dart';
 import 'package:medisync/data/repositories/reserva_repo.dart';
 import 'package:medisync/data/repositories/reserva_repo_mock.dart';
 import 'package:medisync/data/services/api_error.dart';
 import 'package:medisync/domain/models/catalogo_reserva.dart';
+import 'package:medisync/domain/models/catalogos.dart';
+import 'package:medisync/domain/models/consulta_clinica.dart';
 import 'package:medisync/domain/models/disponibilidad.dart';
+import 'package:medisync/domain/models/filtro_historia_clinica.dart';
 import 'package:medisync/domain/models/filtro_historial.dart';
 import 'package:medisync/domain/models/reserva.dart';
 import 'package:medisync/routing/ruta_app.dart';
 import 'package:medisync/ui/compartidas/novedades/novedades_view_model.dart';
+import 'package:medisync/ui/componentes/panel/inicio_panel.dart';
+import 'package:medisync/ui/paciente/componentes/navbar_paciente.dart';
 import 'package:medisync/ui/paciente/inicio/inicio_paciente_view.dart';
 import 'package:medisync/ui/paciente/movil/inicio/inicio_paciente_movil_view_model.dart';
 import 'package:medisync/ui/paciente/movil/reservar_orden/componentes/fechas_es.dart';
@@ -372,4 +378,161 @@ void main() {
       expect(tester.takeException(), isNull);
     },
   );
+
+  testWidgets(
+    'Indicadores del panel: próxima consulta, reservas próximas, órdenes '
+    'emitidas y consultas realizadas',
+    (tester) async {
+      final proxima = _reserva(74921, 2, 10);
+      final otra = _reserva(74922, 5, 11);
+      final emitida = Reserva(
+        id: 74800,
+        turnoId: 1,
+        fecha: proxima.fecha.subtract(const Duration(days: 30)),
+        numeroEnTurno: 1,
+        estado: EstadoReserva.EMITIDO,
+        medicoId: 1,
+        especialidadId: 1,
+        pacienteId: 1,
+      );
+      await _pumpPanel(
+        tester,
+        _LectorFalso([proxima, otra, emitida]),
+        _ConsultasFijas(3),
+      );
+
+      final dia = proxima.fecha.day.toString().padLeft(2, '0');
+      final mes = proxima.fecha.month.toString().padLeft(2, '0');
+      expect(find.text('Próxima Consulta:'), findsOneWidget);
+      expect(find.text('$dia/$mes'), findsOneWidget);
+      expect(find.text('Reservas Próximas:'), findsOneWidget);
+      expect(find.text('2'), findsOneWidget);
+      expect(find.text('Órdenes Emitidas:'), findsOneWidget);
+      expect(find.text('1'), findsOneWidget);
+      expect(find.text('Consultas Realizadas:'), findsOneWidget);
+      expect(find.text('3'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets('Sin repo de consultas, ese indicador queda en «—»', (
+    tester,
+  ) async {
+    await _pumpPortal(tester, _LectorFalso(const []));
+
+    expect(find.text('Consultas Realizadas:'), findsOneWidget);
+    // «—» en «Próxima Consulta» y «Consultas Realizadas».
+    expect(find.text(InicioPanel.sinValor), findsNWidgets(2));
+  });
+
+  for (final ancho in [320.0, 420.0, 800.0, 1280.0, 1920.0]) {
+    testWidgets('Los módulos del panel navegan y no desbordan en $ancho', (
+      tester,
+    ) async {
+      await _pumpPanel(
+        tester,
+        _LectorFalso([_reserva(74921, 2, 10)]),
+        _ConsultasFijas(0),
+        tamano: Size(ancho, 900),
+      );
+      expect(tester.takeException(), isNull);
+
+      for (final seccion in _modulosPaciente) {
+        final acceso = find.byKey(ValueKey('acceso-paciente-${seccion.name}'));
+        await tester.ensureVisible(acceso);
+        await tester.tap(acceso);
+        await tester.pumpAndSettle();
+        expect(find.text('Pantalla ${seccion.texto} (prueba)'), findsOneWidget);
+        GoRouter.of(tester.element(find.byType(Scaffold)))
+            .goNamed(RutaApp.paciente.name);
+        await tester.pumpAndSettle();
+      }
+      expect(tester.takeException(), isNull);
+    });
+  }
+}
+
+const _modulosPaciente = [
+  SeccionPaciente.reservarOrden,
+  SeccionPaciente.historiaClinica,
+  SeccionPaciente.reservasVigentes,
+];
+
+/// Historia clínica falsa: devuelve [cantidad] consultas realizadas.
+class _ConsultasFijas implements ConsultasRepo {
+  const _ConsultasFijas(this.cantidad);
+
+  final int cantidad;
+
+  @override
+  Future<List<ConsultaClinica>> obtenerConsultasPaciente(
+    String pacienteId, {
+    int? especialidadId,
+    DateTime? desde,
+    DateTime? hasta,
+    OrdenConsultasHistoria orden = OrdenConsultasHistoria.descendente,
+  }) async => [
+    for (var i = 0; i < cantidad; i++)
+      ConsultaClinica(
+        id: 'cons-$i',
+        pacienteId: pacienteId,
+        medico: 'Médico',
+        especialidad: 'Terapia',
+        fecha: DateTime(2026, 1, i + 1),
+      ),
+  ];
+
+  @override
+  Future<List<Especialidad>> listarEspecialidades() async => const [];
+
+  @override
+  Future<String?> marcarNotificacionLeida(String pacienteId) async => null;
+
+  @override
+  Future<ConsultaClinica> detalleConsulta(String consultaId) =>
+      throw UnimplementedError();
+}
+
+/// Portal con historia clínica y una ruta de prueba por módulo del panel.
+Future<void> _pumpPanel(
+  WidgetTester tester,
+  ReservaRepo reservas,
+  ConsultasRepo consultas, {
+  Size tamano = const Size(1280, 900),
+}) async {
+  await tester.binding.setSurfaceSize(tamano);
+  addTearDown(() => tester.binding.setSurfaceSize(null));
+  final novedades = NovedadesViewModel();
+  addTearDown(novedades.dispose);
+  final modelo = InicioPacienteMovilViewModel(
+    repositorio: reservas,
+    novedades: novedades,
+  );
+  addTearDown(modelo.dispose);
+  final router = GoRouter(
+    initialLocation: RutaApp.paciente.path,
+    routes: [
+      GoRoute(
+        path: RutaApp.paciente.path,
+        name: RutaApp.paciente.name,
+        builder: (_, _) => Scaffold(
+          body: InicioPacienteView(
+            modelo: modelo,
+            novedades: novedades,
+            repositorioConsultas: consultas,
+          ),
+        ),
+      ),
+      for (final seccion in _modulosPaciente)
+        GoRoute(
+          path: seccion.ruta.path,
+          name: seccion.ruta.name,
+          builder: (_, _) =>
+              Scaffold(body: Text('Pantalla ${seccion.texto} (prueba)')),
+        ),
+    ],
+  );
+  addTearDown(router.dispose);
+  await tester.pumpWidget(MaterialApp.router(routerConfig: router));
+  await tester.pumpAndSettle();
 }

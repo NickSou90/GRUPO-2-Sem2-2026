@@ -1,6 +1,7 @@
 package com.grupo2_sem2_2026.medisync.service;
 
 import com.grupo2_sem2_2026.medisync.dto.SesionDTO;
+import com.grupo2_sem2_2026.medisync.exception.NotificacionInexistenteException;
 import com.grupo2_sem2_2026.medisync.integration.FirebaseMessagingIntegration;
 import com.grupo2_sem2_2026.medisync.integration.ResendIntegration;
 import com.grupo2_sem2_2026.medisync.model.Consulta;
@@ -40,6 +41,7 @@ import java.util.List;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -255,27 +257,164 @@ class NotificacionServiceTest {
     }
 
     @Test
-    void listarNotificaciones_usaElPacienteDeLaSesion() {
-        Paciente paciente = paciente();
-        paciente.setRegistrado(true);
-        when(usuarioRepository.findById(42L)).thenReturn(Optional.of(paciente));
-        Notificacion notificacion = new Notificacion();
-        notificacion.setId(3L);
-        notificacion.setMensaje("Le recordamos su consulta");
-        PageRequest pagina = PageRequest.of(0, 20);
-        when(notificacionRepository.findByPacienteIdOrderByFechaEnvioDescIdDesc(42L, pagina))
-                .thenReturn(new PageImpl<>(List.of(notificacion)));
+    void notificar_guardaElDestinatarioYElTituloDelCorreo() {
+        ReservaOrden reserva = reserva(7L, LocalDate.of(2026, 11, 4), LocalTime.of(9, 30), EstadoReserva.RESERVADO);
+        when(reservaRepository.bloquearReservaParaRecordatorio(7L)).thenReturn(Optional.of(reserva));
 
-        var resultado = notificacionService.listarNotificaciones(
-                new SesionDTO("t", null, "42", "ana@mail.uy", "Ana", Perfil.PACIENTE), pagina);
+        notificacionService.notificarRecordatorio(7L);
 
-        assertEquals("Le recordamos su consulta", resultado.getContent().get(0).mensaje());
+        ArgumentCaptor<Notificacion> captor = ArgumentCaptor.forClass(Notificacion.class);
+        verify(notificacionRepository).save(captor.capture());
+        assertEquals(reserva.getPaciente(), captor.getValue().getUsuario());
+        assertEquals(reserva.getPaciente(), captor.getValue().getPaciente());
+        assertEquals("Recordatorio de consulta", captor.getValue().getTitulo());
+        assertFalse(captor.getValue().isLeida());
     }
 
     @Test
-    void listarNotificaciones_rechazaOtroPerfil() {
-        assertThrows(AccessDeniedException.class, () -> notificacionService.listarNotificaciones(
-                new SesionDTO("t", null, "9", "m@x.uy", "M", Perfil.MEDICO), PageRequest.of(0, 20)));
+    void listarNotificaciones_devuelveLasDelUsuarioDeLaSesionDeCualquierPerfil() {
+        Notificacion notificacion = new Notificacion();
+        notificacion.setId(3L);
+        notificacion.setTitulo("Recuperación de contraseña");
+        notificacion.setMensaje("Te enviamos a tu correo un enlace");
+        PageRequest pagina = PageRequest.of(0, 20);
+        when(notificacionRepository.listarDelUsuario(9L, pagina)).thenReturn(new PageImpl<>(List.of(notificacion)));
+
+        var resultado = notificacionService.listarNotificaciones(
+                new SesionDTO("t", null, "9", "m@x.uy", "M", Perfil.MEDICO), pagina);
+
+        var dto = resultado.getContent().get(0);
+        assertEquals("Recuperación de contraseña", dto.titulo());
+        assertEquals("Te enviamos a tu correo un enlace", dto.mensaje());
+        assertFalse(dto.leida());
+    }
+
+    @Test
+    void listarNotificaciones_sinTituloLoDeduceDelOrigen() {
+        // filas creadas por código anterior a V7 (sin título)
+        Notificacion recordatorio = sinTitulo(1L, "Le recordamos su consulta");
+        recordatorio.setReserva(new ReservaOrden());
+        Notificacion pase = sinTitulo(2L, "Se le otorgó un pase para la especialidad Cardiología.");
+        pase.setConsulta(new Consulta());
+        Notificacion consulta = sinTitulo(3L, "Los datos de su consulta ya están disponibles.");
+        consulta.setConsulta(new Consulta());
+        Notificacion conTitulo = sinTitulo(4L, "Te enviamos a tu correo un enlace");
+        conTitulo.setTitulo("Recuperación de contraseña");
+        PageRequest pagina = PageRequest.of(0, 20);
+        when(notificacionRepository.listarDelUsuario(42L, pagina))
+                .thenReturn(new PageImpl<>(List.of(recordatorio, pase, consulta, conTitulo)));
+
+        var titulos = notificacionService.listarNotificaciones(
+                        new SesionDTO("t", null, "42", "a@x.uy", "A", Perfil.PACIENTE), pagina)
+                .map(dto -> dto.titulo()).getContent();
+
+        assertEquals(List.of("Recordatorio de consulta", "Nuevo pase otorgado",
+                "Nueva consulta en su historia clínica", "Recuperación de contraseña"), titulos);
+    }
+
+    private static Notificacion sinTitulo(Long id, String mensaje) {
+        Notificacion notificacion = new Notificacion();
+        notificacion.setId(id);
+        notificacion.setMensaje(mensaje);
+        return notificacion;
+    }
+
+    @Test
+    void contarYMarcarLeidas_usanElUsuarioDeLaSesion() {
+        SesionDTO sesion = new SesionDTO("t", null, "9", "m@x.uy", "M", Perfil.FUNCIONARIO);
+        when(notificacionRepository.contarNoLeidas(9L)).thenReturn(4L);
+
+        assertEquals(4L, notificacionService.contarNoLeidas(sesion));
+        notificacionService.marcarLeidas(sesion);
+
+        verify(notificacionRepository).marcarLeidas(9L);
+    }
+
+    @Test
+    void ocultar_borraDeLaBandejaSoloUnaDelUsuario() {
+        SesionDTO sesion = new SesionDTO("t", null, "9", "m@x.uy", "M", Perfil.MEDICO);
+        when(notificacionRepository.ocultar(5L, 9L)).thenReturn(1);
+
+        notificacionService.ocultar(sesion, 5L);
+
+        verify(notificacionRepository).ocultar(5L, 9L);
+    }
+
+    @Test
+    void ocultar_inexistenteAjenaOYaBorradaResponde404() {
+        SesionDTO sesion = new SesionDTO("t", null, "9", "m@x.uy", "M", Perfil.MEDICO);
+        when(notificacionRepository.ocultar(5L, 9L)).thenReturn(0);
+
+        assertThrows(NotificacionInexistenteException.class, () -> notificacionService.ocultar(sesion, 5L));
+        assertThrows(NotificacionInexistenteException.class, () -> notificacionService.ocultar(sesion, null));
+    }
+
+    @Test
+    void ocultarTodas_usaElUsuarioDeLaSesion() {
+        notificacionService.ocultarTodas(new SesionDTO("t", null, "42", "a@x.uy", "A", Perfil.PACIENTE));
+
+        verify(notificacionRepository).ocultarTodas(42L);
+    }
+
+    @Test
+    void unaSesionSinUsuarioNumericoSeRechaza() {
+        assertThrows(AccessDeniedException.class, () -> notificacionService.contarNoLeidas(
+                new SesionDTO("t", null, "abc", "m@x.uy", "M", Perfil.MEDICO)));
+    }
+
+    @Test
+    void avisarRecuperacionEnviada_guardaUnAvisoSinElEnlace() {
+        Medico medico = new Medico();
+        medico.setId(9L);
+        when(usuarioRepository.buscarPorCorreo("marta@x.uy")).thenReturn(Optional.of(medico));
+
+        notificacionService.avisarRecuperacionEnviada("marta@x.uy");
+
+        ArgumentCaptor<Notificacion> captor = ArgumentCaptor.forClass(Notificacion.class);
+        verify(notificacionRepository).save(captor.capture());
+        Notificacion aviso = captor.getValue();
+        assertEquals(medico, aviso.getUsuario());
+        assertNull(aviso.getPaciente());
+        assertEquals("Recuperación de contraseña", aviso.getTitulo());
+        assertTrue(aviso.getMensaje().contains("Te enviamos a tu correo"));
+        assertFalse(aviso.getMensaje().contains("http"));
+        verifyNoInteractions(resendIntegration, firebaseIntegration);
+    }
+
+    @Test
+    void avisarRecuperacionEnviada_sinUsuarioConEseCorreoNoGuardaNada() {
+        when(usuarioRepository.buscarPorCorreo("nadie@x.uy")).thenReturn(Optional.empty());
+
+        notificacionService.avisarRecuperacionEnviada("nadie@x.uy");
+
+        verify(notificacionRepository, never()).save(any());
+    }
+
+    @Test
+    void enviarCorreoActivacion_dentroDelAltaGuardaUnAvisoDeBienvenidaSinElEnlace() {
+        Medico medico = new Medico();
+        medico.setId(9L);
+        when(usuarioRepository.buscarPorCorreo("marta@x.uy")).thenReturn(Optional.of(medico));
+        TransactionSynchronizationManager.setActualTransactionActive(true);
+        try {
+            notificacionService.enviarCorreoActivacion("marta@x.uy", "https://front/activar?token=t");
+        } finally {
+            TransactionSynchronizationManager.setActualTransactionActive(false);
+        }
+
+        ArgumentCaptor<Notificacion> captor = ArgumentCaptor.forClass(Notificacion.class);
+        verify(notificacionRepository).save(captor.capture());
+        assertEquals(medico, captor.getValue().getUsuario());
+        assertEquals("Activación de cuenta", captor.getValue().getTitulo());
+        assertFalse(captor.getValue().getMensaje().contains("token"));
+    }
+
+    @Test
+    void enviarCorreoActivacion_fueraDeUnaTransaccionNoGuardaElAviso() {
+        notificacionService.enviarCorreoActivacion("marta@x.uy", "https://front/activar?token=t");
+
+        verify(notificacionRepository, never()).save(any());
+        verify(resendIntegration).enviarCorreo(eq("marta@x.uy"), anyString(), anyString(), anyString());
     }
 
     private static ReservaOrden reserva(Long id, LocalDate fecha, LocalTime hora, EstadoReserva estado) {

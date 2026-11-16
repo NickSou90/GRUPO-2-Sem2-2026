@@ -57,12 +57,14 @@ rol.
 ### Inicio de sesión desde el landing
 
 El acceso de inicio de sesión no es una pantalla registrada en el router. Desde
-el landing, `InicioView` abre el formulario como un pop-up mediante
-`mostrarIniciarSesion(context, {required sesion, repositorio})`, siguiendo el
-mismo patrón de diálogo que el registro. El helper muestra un `Dialog`
-transparente con una `Tarjeta` y un botón ✕ para cerrarlo. `InicioView` recibe la
-sesión como parámetro opcional y la pasa al pop-up; `repositorio` permite
-inyectar una implementación alternativa cuando hace falta.
+el landing, `InicioView` muestra el formulario embebido en el hero
+(`IniciarSesionView(embebida: true)`), al lado de la presentación del sistema.
+El registro se abre como pop-up desde el enlace «Registrate» de esa tarjeta.
+`InicioView` recibe la sesión como parámetro opcional y la pasa al formulario;
+`repositorioSesion` permite inyectar una implementación alternativa cuando hace
+falta. El helper `mostrarIniciarSesion(context, {required sesion, repositorio})`
+sigue disponible para abrir el mismo formulario como pop-up (`Dialog`
+transparente con una `Tarjeta` y un botón ✕), pero el landing ya no lo usa.
 
 Como el formulario no tiene una ruta propia, una URL directa que no esté
 registrada se atiende con `errorBuilder`.

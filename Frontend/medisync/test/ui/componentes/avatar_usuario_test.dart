@@ -4,6 +4,7 @@ import 'package:medisync/data/services/sesion_actual.dart';
 import 'package:medisync/domain/models/sesion.dart';
 import 'package:medisync/ui/administrador/componentes_admin/navbar_admin.dart';
 import 'package:medisync/ui/componentes/avatar_usuario.dart';
+import 'package:medisync/ui/componentes/panel/barra_panel.dart';
 import 'package:medisync/ui/estilos/app_theme.dart';
 import 'package:medisync/ui/funcionario/componentes/navbar_funcionario.dart';
 import 'package:medisync/ui/medico/componentes/navbar_medico.dart';
@@ -123,16 +124,24 @@ void main() {
       'funcionario': (s, ver) => NavbarFuncionario(sesion: s, onVerPerfil: ver),
     };
 
+    // Barra de los paneles (BarraPanel): la foto va en la cuenta y tocarla
+    // abre el menú con «Mi perfil» y «Cerrar sesión».
+    Future<void> abrirPerfilDesdeLaFoto(WidgetTester tester) async {
+      await tester.tap(find.byKey(const Key('imagen-avatar-usuario')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(BarraPanel.textoMiPerfil));
+      await tester.pumpAndSettle();
+    }
+
     for (final MapEntry(key: rol, value: crear) in barras.entries) {
-      testWidgets('$rol: muestra la foto y tocarla abre el perfil', (
+      testWidgets('$rol: muestra la foto y su menú abre el perfil', (
         tester,
       ) async {
         var abiertas = 0;
         await _montar(tester, crear(conFoto(), () => abiertas++));
 
-        final imagen = find.byKey(const Key('imagen-avatar-usuario'));
-        expect(imagen, findsOneWidget);
-        await tester.tap(imagen);
+        expect(find.byKey(const Key('imagen-avatar-usuario')), findsOneWidget);
+        await abrirPerfilDesdeLaFoto(tester);
         expect(abiertas, 1);
       });
 
@@ -163,12 +172,12 @@ void main() {
         expect(tester.takeException(), isNull);
       });
 
-      testWidgets('$rol: en pantalla angosta muestra solo la foto', (
+      testWidgets('$rol: en pantalla angosta muestra la foto sin overflow', (
         tester,
       ) async {
         await _montar(tester, crear(conFoto(), () {}), ancho: 320);
         expect(find.byKey(const Key('imagen-avatar-usuario')), findsOneWidget);
-        expect(find.text('Ana María Prueba'), findsNothing);
+        expect(tester.takeException(), isNull);
       });
     }
 
@@ -177,7 +186,7 @@ void main() {
       expect(find.text('Médico'), findsOneWidget);
     });
 
-    testWidgets('admin: muestra la foto y tocarla abre el perfil', (
+    testWidgets('admin: muestra la foto y su menú abre el perfil', (
       tester,
     ) async {
       var abiertas = 0;
@@ -187,7 +196,7 @@ void main() {
       );
 
       expect(find.byKey(const Key('imagen-avatar-usuario')), findsOneWidget);
-      await tester.tap(find.byKey(const Key('avatar-ver-perfil')));
+      await abrirPerfilDesdeLaFoto(tester);
       expect(abiertas, 1);
     });
 
@@ -203,12 +212,22 @@ void main() {
       );
     });
 
-    testWidgets('las barras sin sesión no muestran avatar (como antes)', (
-      tester,
-    ) async {
-      await _montar(tester, NavbarMedico(onVerPerfil: () {}));
-      expect(find.byKey(const Key('avatar-usuario')), findsNothing);
-    });
+    for (final MapEntry(key: rol, value: barra) in {
+      'médico': NavbarMedico(onVerPerfil: () {}),
+      'paciente': NavbarPaciente(onVerPerfil: () {}),
+      'funcionario': NavbarFuncionario(onVerPerfil: () {}),
+    }.entries) {
+      testWidgets('$rol sin sesión muestra el ícono genérico', (tester) async {
+        await _montar(tester, barra);
+        expect(
+          find.descendant(
+            of: find.byKey(const Key('avatar-usuario')),
+            matching: find.byIcon(Icons.person_outline),
+          ),
+          findsOneWidget,
+        );
+      });
+    }
 
     testWidgets('cabecera móvil: avatar a la derecha de la marca', (
       tester,

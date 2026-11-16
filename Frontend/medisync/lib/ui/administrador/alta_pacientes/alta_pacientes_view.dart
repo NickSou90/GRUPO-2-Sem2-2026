@@ -1,13 +1,17 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../../data/repositories/csv_import_repo.dart';
 import '../../../data/repositories/paciente_repo.dart';
+import '../../../data/repositories/usuario_repo.dart';
 import '../../../data/services/api_error.dart';
 import '../../../data/services/sesion_actual.dart';
 import '../../../domain/models/catalogos.dart';
+import '../../../routing/ruta_app.dart';
 import '../../componentes/banner_mensaje.dart';
 import '../../estilos/app_theme.dart';
 import '../componentes_admin/formulario_carga_masiva.dart';
+import '../componentes_admin/panel_ultimos_registros.dart';
 import '../componentes_admin/seccion_admin_view.dart';
 import '../navegacion/seccion_admin.dart';
 
@@ -18,11 +22,16 @@ class AltaPacientesView extends StatefulWidget {
     super.key,
     this.repositorioCsv,
     this.repositorio,
+    this.repositorioUsuarios,
     this.sesion,
   });
 
   final CsvImportRepository? repositorioCsv;
   final PacienteRepository? repositorio;
+
+  /// Fuente del panel «Últimos pacientes registrados» (los pacientes son
+  /// usuarios con perfil paciente).
+  final UsuarioRepository? repositorioUsuarios;
   final SesionActual? sesion;
 
   @override
@@ -41,13 +50,18 @@ class _AltaPacientesViewState extends State<AltaPacientesView> {
       widget.repositorioCsv ?? crearCsvImportRepository(sesion: widget.sesion);
   late final PacienteRepository _repositorio =
       widget.repositorio ?? crearPacienteRepository(sesion: widget.sesion);
+  late final UsuarioRepository _repositorioUsuarios =
+      widget.repositorioUsuarios ??
+      crearUsuarioRepository(sesion: widget.sesion);
   _MetodoRegistro _metodo = _MetodoRegistro.individual;
 
   bool _guardando = false;
+
+  /// Sube tras cada alta para que el panel de últimos registros recargue.
+  int _versionUltimos = 0;
   (TipoBanner, String)? _banner;
 
   // Pacientes incorporados en sesión
-  final List<Paciente> _pacientes = [];
 
   @override
   void dispose() {
@@ -94,7 +108,7 @@ class _AltaPacientesViewState extends State<AltaPacientesView> {
 
         if (!mounted) return;
         setState(() {
-          _pacientes.add(paciente);
+          _versionUltimos++;
           _banner = (
             TipoBanner.exito,
             'Paciente "${paciente.nombre} ${paciente.apellido}" incorporado al padrón.',
@@ -146,6 +160,7 @@ class _AltaPacientesViewState extends State<AltaPacientesView> {
       }
     } else {
       await _csvFormKey.currentState?.importar();
+      if (mounted) setState(() => _versionUltimos++);
     }
   }
 
@@ -511,77 +526,13 @@ class _AltaPacientesViewState extends State<AltaPacientesView> {
     );
   }
 
-  Widget _seccionPacientesIncorporados() {
-    return Container(
-      decoration: BoxDecoration(
-        color: AppTheme.superficie,
-        borderRadius: BorderRadius.circular(AppTheme.radioTarjeta),
-        border: Border.all(color: AppTheme.borde),
-        boxShadow: AppTheme.sombraTarjeta,
-      ),
-      padding: const EdgeInsets.all(AppTheme.espacioLg),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Row(
-            children: [
-              Expanded(
-                child: FittedBox(
-                  alignment: Alignment.centerLeft,
-                  fit: BoxFit.scaleDown,
-                  child: const Text(
-                    'Pacientes incorporados al padrón',
-                    style: AppTheme.tituloSeccion,
-                  ),
-                ),
-              ),
-              const SizedBox(width: AppTheme.espacioSm),
-              Text(
-                '${_pacientes.length}',
-                style: AppTheme.etiquetaCampo.copyWith(
-                  color: AppTheme.primario,
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: AppTheme.espacioMd),
-          if (_pacientes.isEmpty)
-            const Text(
-              'No hay pacientes incorporados todavía.',
-              style: AppTheme.textoAyudaCampo,
-            )
-          else
-            for (final p in _pacientes)
-              Padding(
-                padding: const EdgeInsets.only(bottom: AppTheme.espacioSm),
-                child: ListTile(
-                  contentPadding: EdgeInsets.zero,
-                  title: Text(
-                    '${p.nombre} ${p.apellido}',
-                    style: AppTheme.etiquetaCampo,
-                  ),
-                  subtitle: Text(p.cedula, style: AppTheme.textoAyudaCampo),
-                  trailing: Text(
-                    p.email,
-                    style: const TextStyle(
-                      fontSize: 12,
-                      color: AppTheme.textoSecundario,
-                    ),
-                  ),
-                ),
-              ),
-        ],
-      ),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     return SeccionAdminView(
       seccion: SeccionAdmin.altaPacientes,
       mostrarEncabezado: false,
-      contenido: Center(
-        child: LayoutBuilder(
+      contenido: DisposicionAlta(
+        formulario: LayoutBuilder(
           builder: (context, constraints) {
             final esCompacto = constraints.maxWidth < 420;
             final paddingH = esCompacto
@@ -647,11 +598,30 @@ class _AltaPacientesViewState extends State<AltaPacientesView> {
                       ],
                     ),
                   ),
-                  const SizedBox(height: AppTheme.espacioMd),
-                  _seccionPacientesIncorporados(),
                 ],
               ),
             );
+          },
+        ),
+        panel: PanelUltimosRegistros(
+          titulo: 'Últimos pacientes registrados',
+          textoVacio: 'Todavía no hay pacientes registrados.',
+          version: _versionUltimos,
+          onVerListado: () =>
+              context.goNamed(RutaApp.adminListadoUsuarios.name),
+          cargar: () async {
+            final pacientes = [
+              for (final u in await _repositorioUsuarios.listar())
+                if (u.perfil == Perfil.paciente) u,
+            ]..sort((a, b) => b.id.compareTo(a.id));
+            return [
+              for (final p in pacientes)
+                (
+                  titulo: '${p.nombre} ${p.apellido}',
+                  detalle: 'CI ${p.cedula}',
+                  etiqueta: estadoLegible(p.estado),
+                ),
+            ];
           },
         ),
       ),

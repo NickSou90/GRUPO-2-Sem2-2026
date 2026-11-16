@@ -1,14 +1,19 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../data/repositories/consultas_repo.dart';
+import '../../../data/repositories/datos_demo_paciente.dart';
+import '../../../domain/models/reserva.dart';
 import '../../../routing/ruta_app.dart';
 import '../../componentes/avatar_usuario.dart';
-import '../../componentes/pagina_contenido.dart';
+import '../../componentes/panel/inicio_panel.dart';
 import '../../componentes/tarjeta.dart';
 import '../../compartidas/novedades/lista_novedades.dart';
 import '../../compartidas/novedades/novedades_view_model.dart';
 import '../../estilos/app_theme.dart';
+import '../componentes/navbar_paciente.dart';
 import '../movil/inicio/inicio_paciente_movil_view_model.dart';
+import '../movil/presentacion_reserva.dart';
 import '../movil/reservar_orden/componentes/fechas_es.dart';
 import '../reservas/componentes/insignia_estado_reserva.dart';
 
@@ -38,7 +43,19 @@ class InicioPacienteView extends StatefulWidget {
     super.key,
     required this.modelo,
     this.novedades,
+    this.repositorioConsultas,
+    this.pacienteId,
   });
+
+  static const titulo = 'Inicio de paciente';
+  static const subtitulo = 'Tu espacio de atención y novedades institucionales';
+
+  /// Historia clínica del shell: de ella sale el total de consultas
+  /// realizadas. `null` (tests/demos) → el indicador queda en «—».
+  final ConsultasRepo? repositorioConsultas;
+
+  /// Paciente de la sesión (RN-08); `null` → identidad demo.
+  final String? pacienteId;
 
   /// VM COMPARTIDO del shell (D10-portal): única instancia de
   /// `InicioPacienteMovilViewModel` con vida del router; la vista SOLO lo
@@ -63,6 +80,22 @@ class _InicioPacienteViewState extends State<InicioPacienteView> {
     // (datos, vacío o ApiError asimilado) NO opera: la tarjeta quedó
     // servida en el shell (0 llamadas en el remontaje).
     _modelo.montar();
+    _contarConsultas();
+  }
+
+  int? _consultasRealizadas;
+
+  Future<void> _contarConsultas() async {
+    final repositorio = widget.repositorioConsultas;
+    if (repositorio == null) return;
+    try {
+      final consultas = await repositorio.obtenerConsultasPaciente(
+        widget.pacienteId ?? pacienteDemoId,
+      );
+      if (mounted) setState(() => _consultasRealizadas = consultas.length);
+    } catch (_) {
+      // Sin total: el indicador queda con «—».
+    }
   }
 
   Widget _consulta(BuildContext context) {
@@ -148,9 +181,8 @@ class _InicioPacienteViewState extends State<InicioPacienteView> {
                 Center(
                   child: TextButton(
                     key: InicioPacienteView.claveCta,
-                    onPressed: () => context.goNamed(
-                      RutaApp.pacienteReservasVigentes.name,
-                    ),
+                    onPressed: () =>
+                        context.goNamed(RutaApp.pacienteReservasVigentes.name),
                     style: TextButton.styleFrom(
                       foregroundColor: AppTheme.primario,
                     ),
@@ -179,42 +211,116 @@ class _InicioPacienteViewState extends State<InicioPacienteView> {
         : '${nombreDiaSemana(fecha)} ${fechaLarga(fecha)}';
   }
 
-  @override
-  Widget build(BuildContext context) => PaginaContenido(
-    titulo: 'Inicio de paciente',
-    descripcion: 'Tu espacio de atención y novedades institucionales.',
-    child: LayoutBuilder(
-      builder: (context, constraints) {
-        final seccionNovedades = Column(
+  /// «Próxima consulta» y novedades: lado a lado en pantallas anchas,
+  /// apiladas en las angostas.
+  Widget _consultaYNovedades() => LayoutBuilder(
+    builder: (context, constraints) {
+      final seccionNovedades = Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            'Novedades institucionales',
+            style: Theme.of(context).textTheme.titleLarge,
+          ),
+          const SizedBox(height: AppTheme.espacioMd),
+          ListaNovedades(modelo: widget.novedades),
+        ],
+      );
+      if (constraints.maxWidth < 760) {
+        return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text(
-              'Novedades institucionales',
-              style: Theme.of(context).textTheme.titleLarge,
-            ),
-            const SizedBox(height: AppTheme.espacioMd),
-            ListaNovedades(modelo: widget.novedades),
+            _consulta(context),
+            const SizedBox(height: AppTheme.espacioLg),
+            seccionNovedades,
           ],
         );
-        if (constraints.maxWidth < 760) {
-          return Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              _consulta(context),
-              const SizedBox(height: AppTheme.espacioLg),
-              seccionNovedades,
-            ],
-          );
-        }
-        return Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Expanded(child: _consulta(context)),
-            const SizedBox(width: AppTheme.espacioLg),
-            Expanded(child: seccionNovedades),
+      }
+      return Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Expanded(child: _consulta(context)),
+          const SizedBox(width: AppTheme.espacioLg),
+          Expanded(child: seccionNovedades),
+        ],
+      );
+    },
+  );
+
+  /// Valor de un total de reservas: «—» mientras se cargan.
+  String _total(Iterable<VistaReserva> Function() reservas) =>
+      _modelo.cargando ? InicioPanel.sinValor : '${reservas().length}';
+
+  @override
+  Widget build(BuildContext context) {
+    final pie = _consultaYNovedades();
+    return ListenableBuilder(
+      listenable: _modelo,
+      builder: (context, _) {
+        final proxima = _modelo.proximaConsulta?.reserva.fecha;
+        final todas = [..._modelo.reservasProximas, ..._modelo.reservasPasadas];
+        return InicioPanel(
+          titulo: InicioPacienteView.titulo,
+          subtitulo: InicioPacienteView.subtitulo,
+          indicadores: [
+            IndicadorPanel(
+              icono: Icons.event_outlined,
+              etiqueta: 'Próxima Consulta:',
+              valor: proxima == null
+                  ? InicioPanel.sinValor
+                  : '${_dosDigitos(proxima.day)}/${_dosDigitos(proxima.month)}',
+              fondoIcono: AppTheme.verdeAzuladoSuave,
+              colorIcono: AppTheme.verdeAzuladoModuloAdmin,
+            ),
+            IndicadorPanel(
+              icono: Icons.event_available_outlined,
+              etiqueta: 'Reservas Próximas:',
+              valor: _total(() => _modelo.reservasProximas),
+              fondoIcono: AppTheme.verdeAzuladoSuave,
+              colorIcono: AppTheme.verdeAzuladoModuloAdmin,
+            ),
+            IndicadorPanel(
+              icono: Icons.receipt_long_outlined,
+              etiqueta: 'Órdenes Emitidas:',
+              valor: _total(
+                () => todas.where(
+                  (vista) => vista.reserva.estado == EstadoReserva.EMITIDO,
+                ),
+              ),
+              fondoIcono: AppTheme.fondoControl,
+              colorIcono: AppTheme.azulMarinoModuloAdmin,
+            ),
+            IndicadorPanel(
+              icono: Icons.assignment_outlined,
+              etiqueta: 'Consultas Realizadas:',
+              valor: InicioPanel.formatear(_consultasRealizadas),
+              fondoIcono: AppTheme.fondoControl,
+              colorIcono: AppTheme.azulMarinoModuloAdmin,
+            ),
           ],
+          modulos: [
+            for (final (seccion, color) in _modulos)
+              TarjetaModuloPanel(
+                key: ValueKey('acceso-paciente-${seccion.name}'),
+                titulo: seccion.texto,
+                descripcion: seccion.descripcion,
+                icono: seccion.icono,
+                color: color,
+                onAcceder: () => context.goNamed(seccion.ruta.name),
+              ),
+          ],
+          pie: pie,
         );
       },
-    ),
-  );
+    );
+  }
 }
+
+String _dosDigitos(int valor) => valor.toString().padLeft(2, '0');
+
+/// Módulos del inicio con su color.
+const _modulos = <(SeccionPaciente, Color)>[
+  (SeccionPaciente.reservarOrden, AppTheme.azulModuloAdmin),
+  (SeccionPaciente.historiaClinica, AppTheme.verdeAzuladoModuloAdmin),
+  (SeccionPaciente.reservasVigentes, AppTheme.azulMarinoModuloAdmin),
+];

@@ -716,6 +716,399 @@ abstract final class AppTheme {
   /// gris institucional del borde del botón secundario.
   static const bordeDeshabilitado = Color(0xFFCBD5E1);
 
+  // ─── Tokens de la pantalla pública (rama mejoraInterfaz) ────────────────
+  // Agregados SOLO al final de la clase: no renombran ni duplican nada.
+
+  /// Paleta de la parte pública (inicio, novedades y contacto), tomada del
+  /// mockup: teal para acentos y enlaces y azul marino para el bloque del
+  /// hero y la píldora «Contacto». El resto de la app sigue con [primario].
+  static const publicoTeal = Color(0xFF2FA39A);
+
+  /// Teal para textos y enlaces (más oscuro, legible sobre blanco).
+  static const publicoTealOscuro = Color(0xFF1B7F78);
+  static const publicoTealSuave = Color(0xFFE4F5F3);
+
+  /// Teal saturado para los enlaces de la tarjeta de login de vidrio: se
+  /// destaca sobre el fondo translúcido.
+  static const publicoTealVivo = Color(0xFF0B9488);
+  static const publicoAzulMarino = Color(0xFF1E3A5F);
+
+  /// Extremo azul del fundido del botón «Ingresar».
+  static const publicoAzulDegradado = Color(0xFF2A6FA8);
+  static const degradadoBotonPublico = LinearGradient(
+    colors: [publicoTeal, publicoAzulDegradado],
+  );
+
+  /// Tarjeta de login «de vidrio»: blanco translúcido sobre el hero, con el
+  /// fondo desenfocado detrás y un fundido de más opaco (arriba a la
+  /// izquierda) a más transparente (abajo a la derecha), como en el mockup.
+  static const degradadoTarjetaVidrio = LinearGradient(
+    begin: Alignment.topLeft,
+    end: Alignment.bottomRight,
+    colors: [Color(0xD9FFFFFF), Color(0x80FFFFFF)],
+  );
+  static const bordeTarjetaVidrio = Color(0xCCFFFFFF);
+  static const desenfoqueTarjetaVidrio = 18.0;
+
+  /// Campos de la tarjeta de login de vidrio: etiquetas, textos de ayuda e
+  /// íconos en el texto oscuro (en vez del secundario) y la etiqueta en
+  /// teal vivo al escribir, para que se lean bien sobre el fondo translúcido.
+  static ThemeData camposVidrio(ThemeData base) => base.copyWith(
+    inputDecorationTheme: base.inputDecorationTheme.copyWith(
+      labelStyle: const TextStyle(color: texto, fontSize: 15),
+      hintStyle: const TextStyle(color: texto, fontSize: 14),
+      floatingLabelStyle: const TextStyle(
+        color: publicoTealVivo,
+        fontWeight: FontWeight.w600,
+      ),
+      prefixIconColor: texto,
+      suffixIconColor: texto,
+    ),
+  );
+
+  /// Pie «¿Todavía no tienes cuenta? Registrate» del login. La altura de
+  /// línea es fija para que la frase y el enlace queden parejos.
+  static const textoPieRegistro = TextStyle(
+    fontSize: 14,
+    color: textoSecundario,
+    height: 1.4,
+  );
+
+  /// Tema de la parte pública: el de la app con los acentos en teal (foco
+  /// de los campos, botones, enlaces e indicadores de carga).
+  static ThemeData get publico {
+    final base = claro;
+    return base.copyWith(
+      colorScheme: base.colorScheme.copyWith(
+        primary: publicoTealOscuro,
+        primaryContainer: publicoTealSuave,
+        secondary: publicoTeal,
+      ),
+      inputDecorationTheme: base.inputDecorationTheme.copyWith(
+        focusedBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(radioCampo),
+          borderSide: const BorderSide(color: publicoTealOscuro, width: 2),
+        ),
+      ),
+      filledButtonTheme: FilledButtonThemeData(
+        style: FilledButton.styleFrom(backgroundColor: publicoTealOscuro)
+            .merge(base.filledButtonTheme.style),
+      ),
+      textButtonTheme: TextButtonThemeData(
+        style: TextButton.styleFrom(foregroundColor: publicoTealOscuro)
+            .merge(base.textButtonTheme.style),
+      ),
+    );
+  }
+
+  /// Ancho de diseño de la pantalla pública: en pantallas más anchas se
+  /// amplía entera (hasta [escalaMaximaPublica]) para conservar las
+  /// proporciones del mockup en cualquier resolución. Es 1180 / 0,6: todo se
+  /// ve un 40% más chico que ampliando desde 1180 (a pedido del equipo).
+  static const anchoDisenoPublico = 1180.0 / 0.6;
+  static const escalaMaximaPublica = 3.0;
+
+  /// Contenido de la pantalla pública (barra, hero y novedades comparten los
+  /// mismos bordes): ocupa [proporcionContenidoPublico] de la ventana, sin
+  /// bajar de [anchoMinimoContenidoPublico] (salvo que la ventana sea más
+  /// angosta) ni pasar de [anchoMaximoContenidoPublico].
+  static const proporcionContenidoPublico = 0.82;
+  static const anchoMinimoContenidoPublico = 1000.0;
+  static const anchoMaximoContenidoPublico = 1600.0;
+
+  /// Ancho del contenido de la pantalla pública para una ventana de [ancho].
+  static double anchoContenidoPublico(double ancho) {
+    final proporcional = ancho * proporcionContenidoPublico;
+    final deseado = proporcional < anchoMinimoContenidoPublico
+        ? anchoMinimoContenidoPublico
+        : proporcional;
+    final limitado = deseado > anchoMaximoContenidoPublico
+        ? anchoMaximoContenidoPublico
+        : deseado;
+    return limitado > ancho ? ancho : limitado;
+  }
+
+  /// Desde este ancho el hero muestra texto y login en dos columnas.
+  static const anchoHeroDosColumnas = 1000.0;
+
+  /// Ancho de la tarjeta de login embebida en el hero (dos columnas).
+  static const anchoTarjetaLoginHero = 420.0;
+
+  /// Ancho máximo del bloque de texto del hero (el título queda en dos
+  /// líneas, como en el mockup) y separación mínima con la tarjeta de login
+  /// (deja aire entre el texto y el bloque azul).
+  static const anchoMaximoPresentacionHero = 640.0;
+  static const separacionMinimaHeroLogin = 120.0;
+
+  /// Bloque decorativo del hero (detrás de la tarjeta de login): color,
+  /// dónde empieza (proporción del ancho de la ventana), cuánto asoma como
+  /// mínimo a la izquierda de la tarjeta y radio de su esquina inferior
+  /// izquierda.
+  static const fondoDecorativoHero = publicoAzulMarino;
+  static const inicioDecorativoHero = 0.6;
+  static const asomaDecorativoHero = 72.0;
+  static const radioDecorativoHero = 240.0;
+
+  /// Radio de las píldoras (chips descriptivos y botón de la barra pública).
+  static const radioPildora = 999.0;
+
+  /// Barra pública: logo a la izquierda y enlaces + píldora «Contacto»
+  /// agrupados a la derecha, dentro de [anchoContenido] (proporciones del
+  /// mockup: misma letra en enlaces y píldora y separaciones parejas).
+  static const altoBarraPublica = 72.0;
+  static const anchoLogoBarraPublica = 96.0;
+
+  /// Padding horizontal de cada enlace: entre dos textos queda el doble.
+  static const paddingEnlaceBarraPublica = 12.0;
+  static const paddingPildoraBarraPublica = 20.0;
+  static const altoPildoraBarraPublica = 40.0;
+
+  static const textoNavegacionPublica = TextStyle(
+    fontSize: 15,
+    fontWeight: FontWeight.w500,
+    color: texto,
+  );
+
+  static const textoNavegacionPublicaActiva = TextStyle(
+    fontSize: 15,
+    fontWeight: FontWeight.w600,
+    color: primario,
+  );
+
+  static const textoPildoraBarraPublica = TextStyle(
+    fontSize: 15,
+    fontWeight: FontWeight.w600,
+  );
+
+  /// Sombra de la tarjeta de login flotante sobre el hero.
+  static const sombraTarjetaElevada = [
+    BoxShadow(color: Color(0x24000000), blurRadius: 32, offset: Offset(0, 12)),
+  ];
+
+  static const tituloHero = TextStyle(
+    fontSize: 46,
+    fontWeight: FontWeight.w800,
+    color: texto,
+    height: 1.15,
+    letterSpacing: -1,
+  );
+
+  static const tituloHeroCompacto = TextStyle(
+    fontSize: 28,
+    fontWeight: FontWeight.w800,
+    color: texto,
+    height: 1.2,
+    letterSpacing: -0.6,
+  );
+
+  /// Chips descriptivos del hero (no interactivos).
+  static const textoChipHero = TextStyle(
+    fontSize: 13,
+    fontWeight: FontWeight.w600,
+    color: texto,
+  );
+  static const iconoTamanoChipHero = 16.0;
+
+  /// Antetítulo de una sección de la pantalla pública.
+  static const antetituloSeccion = TextStyle(
+    fontSize: 14,
+    color: textoSecundario,
+  );
+
+  /// Grilla de novedades: anchos desde los que pasa a 2 y 3 columnas.
+  static const anchoGrillaDosColumnas = 520.0;
+  static const anchoGrillaTresColumnas = 760.0;
+  static const anchoGrillaCuatroColumnas = 1100.0;
+
+  static const textoFechaNovedad = TextStyle(
+    fontSize: 12,
+    color: textoSecundario,
+  );
+
+  static const tituloTarjetaNovedad = TextStyle(
+    fontSize: 18,
+    fontWeight: FontWeight.w700,
+    color: texto,
+    height: 1.3,
+  );
+
+  static const duracionDesplazamientoSeccion = Duration(milliseconds: 400);
+
+  // ─── Tokens de la pantalla pública «Contacto» (rama mejoraInterfaz) ─────
+  // Agregados SOLO al final de la clase: no renombran ni duplican nada.
+
+  /// Desde este ancho los datos de contacto se muestran en tres columnas;
+  /// por debajo se apilan.
+  static const anchoInfoContactoTresColumnas = 640.0;
+
+  /// Ancho máximo del formulario de contacto (centrado bajo los datos).
+  static const anchoFormularioContacto = 720.0;
+
+  /// Líneas visibles del campo «Comentario o mensaje».
+  static const lineasMensajeContacto = 5;
+
+  static const iconoTamanoInfoContacto = 32.0;
+
+  /// Rótulo de cada dato de contacto («DIRECCIÓN», «TELÉFONOS», «MAIL»).
+  static const rotuloInfoContacto = TextStyle(
+    fontSize: 14,
+    fontWeight: FontWeight.w700,
+    color: texto,
+    letterSpacing: 0.4,
+  );
+
+  static const valorInfoContacto = TextStyle(
+    fontSize: 14,
+    color: textoSecundario,
+    height: 1.4,
+  );
+
+  static const tituloContacto = TextStyle(
+    fontSize: 32,
+    fontWeight: FontWeight.w800,
+    color: texto,
+    height: 1.2,
+    letterSpacing: -0.6,
+  );
+
+  static const tituloContactoCompacto = TextStyle(
+    fontSize: 24,
+    fontWeight: FontWeight.w800,
+    color: texto,
+    height: 1.2,
+    letterSpacing: -0.4,
+  );
+
+  // ─── Tokens del panel del administrador (rama mejoraInterfaz) ───────────
+  // Agregados SOLO al final de la clase: no renombran ni duplican nada.
+
+  /// Barra del administrador: rótulo superior centrado + fila con logo,
+  /// navegación y cuenta.
+  /// Ampliación de los paneles del administrador y del funcionario: era
+  /// 1,25 y se alejó al 90% (a pedido del equipo). En pantallas angostas no
+  /// se amplía, para no achicar el espacio útil por debajo de [anchoMovil].
+  static const escalaAdmin = 1.25 * 0.9;
+
+  static const altoBarraAdmin = 96.0;
+  static const altoRotuloBarraAdmin = 28.0;
+  static const anchoLogoBarraAdmin = 120.0;
+  static const anchoLogoBarraAdminCompacta = 72.0;
+
+  /// Ondas decorativas de la barra (celeste institucional muy tenue).
+  static const ondaBarraAdmin = Color(0xFFE3EEF9);
+  static const ondaBarraAdminSuave = Color(0xFFF0F6FC);
+
+  static const rotuloBarraAdmin = TextStyle(
+    fontSize: 13,
+    fontWeight: FontWeight.w600,
+    color: texto,
+    letterSpacing: 0.6,
+  );
+
+  static const textoNavegacionAdmin = TextStyle(
+    fontSize: 15,
+    fontWeight: FontWeight.w500,
+    color: texto,
+  );
+
+  /// Fondo del panel: grilla de puntos y logo de marca de agua.
+  static const puntoFondoAdmin = Color(0xFFD5DFEA);
+  static const separacionPuntosFondoAdmin = 22.0;
+  static const radioPuntoFondoAdmin = 1.4;
+  static const opacidadMarcaAguaAdmin = 0.06;
+  static const ladoMarcaAguaAdmin = 420.0;
+
+  /// Indicadores del inicio del administrador.
+  static const ladoIconoIndicadorAdmin = 40.0;
+  static const radioIndicadorAdmin = 12.0;
+  static const anchoIndicadoresCuatroColumnas = 760.0;
+
+  static const etiquetaIndicadorAdmin = TextStyle(fontSize: 13, color: texto);
+
+  static const valorIndicadorAdmin = TextStyle(
+    fontSize: 24,
+    fontWeight: FontWeight.w700,
+    color: texto,
+    height: 1.1,
+  );
+
+  /// Tarjetas de módulos del inicio del administrador.
+  static const ladoIconoModuloAdmin = 64.0;
+  static const iconoTamanoModuloAdmin = 30.0;
+  static const altoTarjetaModuloAdmin = 176.0;
+  static const anchoModulosDosColumnas = 560.0;
+  static const anchoModulosTresColumnas = 860.0;
+
+  /// Colores de los círculos de los módulos (azul, verde azulado y azul
+  /// marino, como en el mockup).
+  static const azulModuloAdmin = Color(0xFF3B82D6);
+  static const verdeAzuladoModuloAdmin = Color(0xFF2A9D9F);
+  static const azulMarinoModuloAdmin = Color(0xFF0F3B66);
+  static const verdeAzuladoSuave = Color(0xFFE3F4F4);
+
+  static const tituloModuloAdmin = TextStyle(
+    fontSize: 18,
+    fontWeight: FontWeight.w700,
+    color: texto,
+    height: 1.25,
+  );
+
+  static const descripcionModuloAdmin = TextStyle(
+    fontSize: 14,
+    color: textoSecundario,
+    height: 1.4,
+  );
+
+  static const accesoModuloAdmin = TextStyle(
+    fontSize: 14,
+    fontWeight: FontWeight.w600,
+    color: texto,
+  );
+
+  /// Ancho máximo del contenido del inicio del administrador.
+  static const anchoInicioAdmin = 1040.0;
+
+  static const tituloInicioAdmin = TextStyle(
+    fontSize: 30,
+    fontWeight: FontWeight.w700,
+    color: texto,
+    letterSpacing: -0.4,
+  );
+
+  // ─── Panel «Últimos registrados» de las altas del administrador ─────────
+  // Agregados SOLO al final de la clase: no renombran ni duplican nada.
+
+  /// Ancho del panel lateral; si no entra al lado del formulario, va debajo.
+  static const anchoPanelUltimosRegistros = 300.0;
+
+  /// Cantidad de registros que muestra el panel.
+  static const cantidadUltimosRegistros = 3;
+
+  static const tituloPanelUltimosRegistros = TextStyle(
+    fontSize: 18,
+    fontWeight: FontWeight.w600,
+    color: texto,
+    height: 1.25,
+  );
+
+  static const textoItemUltimoRegistro = TextStyle(
+    fontSize: 14,
+    fontWeight: FontWeight.w600,
+    color: texto,
+  );
+
+  static const etiquetaUltimoRegistro = TextStyle(
+    fontSize: 12,
+    fontWeight: FontWeight.w600,
+    color: verdeAzuladoModuloAdmin,
+  );
+
+  static const enlacePanelUltimosRegistros = TextStyle(
+    fontSize: 14,
+    fontWeight: FontWeight.w600,
+    color: texto,
+  );
+
   // ─── Tokens de la foto de perfil (Mi perfil, todos los roles) ─────────
   // Agregados SOLO al final de la clase: no renombran ni duplican nada.
 
@@ -763,5 +1156,56 @@ abstract final class AppTheme {
   static const textoInicialesBarra = TextStyle(
     fontWeight: FontWeight.w700,
     color: primario,
+  );
+
+  // ─── Campana de notificaciones de la barra de los paneles ───────────────
+  // Agregados SOLO al final de la clase: no renombran ni duplican nada.
+
+  /// Ícono de la campana y bolita azul de «hay notificaciones sin leer»
+  /// (con un anillo blanco para separarla del ícono).
+  static const iconoTamanoCampana = 26.0;
+
+  /// Lado del botón de la campana (compacto: la barra tiene poco lugar).
+  static const ladoBotonCampana = 40.0;
+  static const ladoIndicadorNoLeidas = 10.0;
+  static const grosorAnilloIndicadorNoLeidas = 2.0;
+
+  /// Panel desplegable de la campana.
+  static const anchoPanelNotificaciones = 360.0;
+  static const altoMaximoPanelNotificaciones = 420.0;
+
+  /// Fondo de las notificaciones que todavía no se habían visto al abrir.
+  static const fondoNotificacionNoLeida = primarioSuave;
+
+  static const tituloPanelNotificaciones = TextStyle(
+    fontSize: 16,
+    fontWeight: FontWeight.w700,
+    color: texto,
+  );
+
+  static const tituloNotificacion = TextStyle(
+    fontSize: 14,
+    fontWeight: FontWeight.w600,
+    color: texto,
+  );
+
+  static const mensajeNotificacion = TextStyle(
+    fontSize: 13,
+    color: textoSecundario,
+    height: 1.35,
+  );
+
+  static const fechaNotificacion = TextStyle(
+    fontSize: 12,
+    color: textoAtenuado,
+  );
+
+  /// Botón ✕ para borrar una notificación de la bandeja.
+  static const iconoTamanoBorrarNotificacion = 18.0;
+
+  /// Aviso de que no se pudo borrar una notificación.
+  static const textoErrorNotificacion = TextStyle(
+    fontSize: 13,
+    color: peligro,
   );
 }

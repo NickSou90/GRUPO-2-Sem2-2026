@@ -170,8 +170,15 @@ public class AuthService {
             throw new DatosInvalidosException("Ingrese un correo electrónico válido.");
         }
         String correo = email.trim();
-        supabaseAuthIntegration.generarTokenRecuperacion(correo)
-                .ifPresent(token -> notificacionService.enviarCorreoRecuperacion(correo, enlacesFront.recuperacion(token)));
+        supabaseAuthIntegration.generarTokenRecuperacion(correo).ifPresent(token -> {
+            notificacionService.enviarCorreoRecuperacion(correo, enlacesFront.recuperacion(token));
+            // aviso en la interfaz (sin el enlace); si falla, el correo ya salió igual
+            try {
+                notificacionService.avisarRecuperacionEnviada(correo);
+            } catch (RuntimeException falla) {
+                log.warn("No se pudo guardar el aviso de recuperación en la interfaz: {}", falla.getMessage());
+            }
+        });
     }
 
     /**
