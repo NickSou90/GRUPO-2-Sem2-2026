@@ -841,9 +841,11 @@ abstract final class AppTheme {
   static const separacionMinimaHeroLogin = 120.0;
 
   /// Bloque decorativo del hero (detrás de la tarjeta de login): color,
-  /// cuánto asoma a la izquierda de la tarjeta y radio de su esquina
-  /// inferior izquierda.
+  /// dónde empieza (proporción del ancho de la ventana), cuánto asoma como
+  /// mínimo a la izquierda de la tarjeta y radio de su esquina inferior
+  /// izquierda.
   static const fondoDecorativoHero = publicoAzulMarino;
+  static const inicioDecorativoHero = 0.6;
   static const asomaDecorativoHero = 72.0;
   static const radioDecorativoHero = 240.0;
 
@@ -982,10 +984,10 @@ abstract final class AppTheme {
 
   /// Barra del administrador: rótulo superior centrado + fila con logo,
   /// navegación y cuenta.
-  /// Todo el panel del administrador se ve un 25% más grande (a pedido del
-  /// equipo). En pantallas angostas no se amplía, para no achicar el espacio
-  /// útil por debajo de [anchoMovil].
-  static const escalaAdmin = 1.25;
+  /// Ampliación de los paneles del administrador y del funcionario: era
+  /// 1,25 y se alejó al 90% (a pedido del equipo). En pantallas angostas no
+  /// se amplía, para no achicar el espacio útil por debajo de [anchoMovil].
+  static const escalaAdmin = 1.25 * 0.9;
 
   static const altoBarraAdmin = 96.0;
   static const altoRotuloBarraAdmin = 28.0;

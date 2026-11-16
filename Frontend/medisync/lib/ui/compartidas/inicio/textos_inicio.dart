@@ -14,8 +14,7 @@ abstract final class TextosInicio {
   /// botones.
   static const descriptores = <(IconData, String)>[
     (Icons.assignment_outlined, 'Historias Clínicas'),
-    (Icons.calendar_today_outlined, 'Citas Online'),
+    (Icons.calendar_today_outlined, 'Reservar Consultas'),
     (Icons.forum_outlined, 'Telemedicina'),
-    (Icons.receipt_long_outlined, 'Facturación'),
   ];
 }

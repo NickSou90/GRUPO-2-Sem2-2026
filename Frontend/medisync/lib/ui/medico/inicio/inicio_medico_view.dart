@@ -1,120 +1,104 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../componentes/pagina_contenido.dart';
+import '../../../data/repositories/resumen_medico_repo.dart';
+import '../../../data/services/sesion_actual.dart';
+import '../../componentes/panel/inicio_panel.dart';
 import '../../estilos/app_theme.dart';
 import '../componentes/navbar_medico.dart';
 
-class InicioMedicoView extends StatelessWidget {
-  const InicioMedicoView({super.key});
+/// Inicio del médico: mismo diseño que los del administrador y el
+/// funcionario, con los totales de sus turnos y reservas, y una tarjeta por
+/// módulo («Acceder →»).
+class InicioMedicoView extends StatefulWidget {
+  const InicioMedicoView({super.key, this.repositorio, this.sesion});
+
+  /// Inyección para tests; por defecto lee los totales del backend.
+  final ResumenMedicoRepository? repositorio;
+  final SesionActual? sesion;
+
+  static const titulo = 'Inicio de médico';
+  static const subtitulo = 'Módulos y funciones disponibles';
 
   @override
-  Widget build(BuildContext context) => PaginaContenido(
-    titulo: 'Inicio de médico',
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      spacing: AppTheme.espacioMd,
-      children: [
-        const Text(
-          'MÓDULOS Y FUNCIONES DISPONIBLES',
-          style: AppTheme.migaCategoria,
-        ),
-        for (final seccion in SeccionMedico.values.where(
-          (s) => s != SeccionMedico.inicio,
-        ))
-          _AccesoMedico(seccion: seccion),
-      ],
-    ),
-  );
+  State<InicioMedicoView> createState() => _InicioMedicoViewState();
 }
 
-class _AccesoMedico extends StatelessWidget {
-  const _AccesoMedico({required this.seccion});
+/// Módulos del inicio con su color.
+const _modulos = <(SeccionMedico, Color)>[
+  (SeccionMedico.turnos, AppTheme.azulModuloAdmin),
+  (SeccionMedico.otorgarPase, AppTheme.verdeAzuladoModuloAdmin),
+  (SeccionMedico.novedades, AppTheme.azulMarinoModuloAdmin),
+];
 
-  final SeccionMedico seccion;
+class _InicioMedicoViewState extends State<InicioMedicoView> {
+  ResumenMedico? _resumen;
 
   @override
-  Widget build(BuildContext context) => LayoutBuilder(
-    builder: (context, constraints) {
-      final destacada = seccion == SeccionMedico.turnos;
-      final padding = EdgeInsets.all(
-        constraints.maxWidth < AppTheme.anchoFormulario
-            ? AppTheme.espacioMd
-            : AppTheme.espacioLg,
-      );
-      final contenido = Row(
-        children: [
-          Container(
-            width: AppTheme.ladoIconoModulo,
-            height: AppTheme.ladoIconoModulo,
-            decoration: BoxDecoration(
-              color: destacada ? AppTheme.superficie : AppTheme.primarioSuave,
-              borderRadius: BorderRadius.circular(AppTheme.radioTarjeta),
-            ),
-            child: Icon(seccion.icono, color: AppTheme.primario),
-          ),
-          const SizedBox(width: AppTheme.espacioMd),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              spacing: AppTheme.espacioXs,
-              children: [
-                Text(
-                  seccion.texto,
-                  style: destacada
-                      ? AppTheme.tituloModuloDestacado
-                      : AppTheme.tituloSeccion,
-                ),
-                Text(
-                  seccion.descripcion,
-                  style: destacada
-                      ? AppTheme.descripcionModuloDestacado
-                      : AppTheme.descripcionPagina,
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(width: AppTheme.espacioSm),
-          Icon(
-            Icons.chevron_right,
-            color: destacada ? AppTheme.superficie : AppTheme.textoSecundario,
-          ),
-        ],
-      );
-      final clave = ValueKey('acceso-medico-${seccion.name}');
-      void abrir() => context.goNamed(seccion.ruta.name);
-      if (destacada) {
-        return FilledButton(
-          key: clave,
-          style: FilledButton.styleFrom(
-            backgroundColor: AppTheme.primario,
-            foregroundColor: AppTheme.superficie,
-            padding: padding,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(AppTheme.radioTarjeta),
-            ),
-          ),
-          onPressed: abrir,
-          child: contenido,
-        );
-      }
-      return Semantics(
-        button: true,
-        child: Card(
-          margin: EdgeInsets.zero,
-          clipBehavior: Clip.antiAlias,
-          color: AppTheme.superficie,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(AppTheme.radioTarjeta),
-            side: const BorderSide(color: AppTheme.borde),
-          ),
-          child: InkWell(
-            key: clave,
-            onTap: abrir,
-            child: Padding(padding: padding, child: contenido),
-          ),
+  void initState() {
+    super.initState();
+    _cargar();
+  }
+
+  Future<void> _cargar() async {
+    final repositorio =
+        widget.repositorio ??
+        crearResumenMedicoRepository(sesion: widget.sesion);
+    try {
+      final resumen = await repositorio.obtener();
+      if (mounted) setState(() => _resumen = resumen);
+    } catch (_) {
+      // Sin totales: los indicadores quedan con «—».
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final resumen = _resumen;
+    return InicioPanel(
+      titulo: InicioMedicoView.titulo,
+      subtitulo: InicioMedicoView.subtitulo,
+      indicadores: [
+        IndicadorPanel(
+          icono: Icons.calendar_month_outlined,
+          etiqueta: 'Turnos Asignados:',
+          valor: InicioPanel.formatear(resumen?.turnosAsignados),
+          fondoIcono: AppTheme.verdeAzuladoSuave,
+          colorIcono: AppTheme.verdeAzuladoModuloAdmin,
         ),
-      );
-    },
-  );
+        IndicadorPanel(
+          icono: Icons.event_available_outlined,
+          etiqueta: 'Turnos Habilitados:',
+          valor: InicioPanel.formatear(resumen?.turnosHabilitados),
+          fondoIcono: AppTheme.verdeAzuladoSuave,
+          colorIcono: AppTheme.verdeAzuladoModuloAdmin,
+        ),
+        IndicadorPanel(
+          icono: Icons.today_outlined,
+          etiqueta: 'Turnos de Hoy:',
+          valor: InicioPanel.formatear(resumen?.turnosHoy),
+          fondoIcono: AppTheme.fondoControl,
+          colorIcono: AppTheme.azulMarinoModuloAdmin,
+        ),
+        IndicadorPanel(
+          icono: Icons.groups_outlined,
+          etiqueta: 'Reservas Activas:',
+          valor: InicioPanel.formatear(resumen?.reservasActivas),
+          fondoIcono: AppTheme.fondoControl,
+          colorIcono: AppTheme.azulMarinoModuloAdmin,
+        ),
+      ],
+      modulos: [
+        for (final (seccion, color) in _modulos)
+          TarjetaModuloPanel(
+            key: ValueKey('acceso-medico-${seccion.name}'),
+            titulo: seccion.texto,
+            descripcion: seccion.descripcion,
+            icono: seccion.icono,
+            color: color,
+            onAcceder: () => context.goNamed(seccion.ruta.name),
+          ),
+      ],
+    );
+  }
 }

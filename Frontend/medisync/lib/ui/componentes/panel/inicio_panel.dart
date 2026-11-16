@@ -4,6 +4,7 @@ import '../../estilos/app_theme.dart';
 
 /// Inicio de un panel por rol: título, subtítulo, fila de [indicadores] y
 /// grilla de [modulos] («Acceder →»). Las columnas se adaptan al ancho.
+/// Opcionalmente, [pie] se muestra debajo de los módulos.
 class InicioPanel extends StatelessWidget {
   const InicioPanel({
     super.key,
@@ -11,12 +12,14 @@ class InicioPanel extends StatelessWidget {
     required this.subtitulo,
     required this.indicadores,
     required this.modulos,
+    this.pie,
   });
 
   final String titulo;
   final String subtitulo;
   final List<Widget> indicadores;
   final List<Widget> modulos;
+  final Widget? pie;
 
   /// Valor que se muestra mientras carga o si un total no está disponible.
   static const sinValor = '—';
@@ -89,6 +92,10 @@ class InicioPanel extends StatelessWidget {
                       separacion: AppTheme.espacioLg,
                       children: modulos,
                     ),
+                    if (pie case final pie?) ...[
+                      const SizedBox(height: AppTheme.espacioXl),
+                      pie,
+                    ],
                   ],
                 ),
               );

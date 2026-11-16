@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../componentes/escala_proporcional.dart';
+import '../../componentes/panel/fondo_panel.dart';
 import '../../estilos/app_theme.dart';
 import '../componentes/navbar_publica.dart';
 import 'lista_novedades.dart';
@@ -42,21 +43,23 @@ class NovedadesPublicasView extends StatelessWidget {
             onSeleccionar: onSeleccionar,
             onContacto: onContacto,
           ),
-          body: SafeArea(
-            child: Center(
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(
-                  maxWidth: AppTheme.anchoContenido,
-                ),
-                child: ListView(
-                  padding: const EdgeInsets.all(AppTheme.espacioLg),
-                  children: [
-                    Text(titulo, style: tema.textTheme.headlineLarge),
-                    const SizedBox(height: AppTheme.espacioSm),
-                    Text(subtitulo, style: tema.textTheme.bodyLarge),
-                    const SizedBox(height: AppTheme.espacioLg),
-                    ListaNovedades(modelo: modelo),
-                  ],
+          body: FondoPunteado(
+            child: SafeArea(
+              child: Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(
+                    maxWidth: AppTheme.anchoContenido,
+                  ),
+                  child: ListView(
+                    padding: const EdgeInsets.all(AppTheme.espacioLg),
+                    children: [
+                      Text(titulo, style: tema.textTheme.headlineLarge),
+                      const SizedBox(height: AppTheme.espacioSm),
+                      Text(subtitulo, style: tema.textTheme.bodyLarge),
+                      const SizedBox(height: AppTheme.espacioLg),
+                      ListaNovedades(modelo: modelo),
+                    ],
+                  ),
                 ),
               ),
             ),

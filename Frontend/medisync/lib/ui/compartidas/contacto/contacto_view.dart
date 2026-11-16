@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../componentes/escala_proporcional.dart';
+import '../../componentes/panel/fondo_panel.dart';
 import '../../estilos/app_theme.dart';
 import '../componentes/navbar_publica.dart';
 import 'textos_contacto.dart';
@@ -106,46 +107,48 @@ class _ContactoViewState extends State<ContactoView> {
             // Ya se está en «Contacto»: la píldora no hace nada.
             onContacto: () {},
           ),
-          body: SafeArea(
-            child: SingleChildScrollView(
-              child: LayoutBuilder(
-                builder: (context, constraints) {
-                  final ancho = constraints.maxWidth;
-                  final compacta = ancho < AppTheme.anchoTarjetaCompacta;
-                  final margen = compacta
-                      ? AppTheme.espacioMd
-                      : AppTheme.espacioLg;
-                  return Center(
-                    child: SizedBox(
-                      width: AppTheme.anchoContenidoPublico(ancho),
-                      child: Padding(
-                        padding: EdgeInsets.fromLTRB(
-                          margen,
-                          AppTheme.espacioXl,
-                          margen,
-                          AppTheme.espacioXl,
-                        ),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            const _DatosContacto(),
-                            const SizedBox(
-                              height: AppTheme.espacioXl + AppTheme.espacioLg,
-                            ),
-                            Center(
-                              child: ConstrainedBox(
-                                constraints: const BoxConstraints(
-                                  maxWidth: AppTheme.anchoFormularioContacto,
-                                ),
-                                child: _formularioContacto(compacta),
+          body: FondoPunteado(
+            child: SafeArea(
+              child: SingleChildScrollView(
+                child: LayoutBuilder(
+                  builder: (context, constraints) {
+                    final ancho = constraints.maxWidth;
+                    final compacta = ancho < AppTheme.anchoTarjetaCompacta;
+                    final margen = compacta
+                        ? AppTheme.espacioMd
+                        : AppTheme.espacioLg;
+                    return Center(
+                      child: SizedBox(
+                        width: AppTheme.anchoContenidoPublico(ancho),
+                        child: Padding(
+                          padding: EdgeInsets.fromLTRB(
+                            margen,
+                            AppTheme.espacioXl,
+                            margen,
+                            AppTheme.espacioXl,
+                          ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              const _DatosContacto(),
+                              const SizedBox(
+                                height: AppTheme.espacioXl + AppTheme.espacioLg,
                               ),
-                            ),
-                          ],
+                              Center(
+                                child: ConstrainedBox(
+                                  constraints: const BoxConstraints(
+                                    maxWidth: AppTheme.anchoFormularioContacto,
+                                  ),
+                                  child: _formularioContacto(compacta),
+                                ),
+                              ),
+                            ],
+                          ),
                         ),
                       ),
-                    ),
-                  );
-                },
+                    );
+                  },
+                ),
               ),
             ),
           ),

@@ -28,6 +28,33 @@ class EscalaPanel extends StatelessWidget {
   }
 }
 
+/// Marco común de los paneles por rol: escala del panel, fondo de la página
+/// y [FondoPanel] detrás del contenido, con la barra [appBar].
+class MarcoPanel extends StatelessWidget {
+  const MarcoPanel({super.key, required this.appBar, required this.child});
+
+  final PreferredSizeWidget appBar;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    return EscalaPanel(
+      child: Scaffold(
+        backgroundColor: AppTheme.fondo,
+        appBar: appBar,
+        body: FondoPanel(child: SafeArea(child: child)),
+      ),
+    );
+  }
+}
+
+/// Nombre a mostrar en la barra: el de la sesión iniciada o, sin sesión
+/// (tests y demos), [porDefecto].
+String nombreCuentaPanel(String? nombreSesion, String porDefecto) {
+  final nombre = nombreSesion?.trim() ?? '';
+  return nombre.isEmpty ? porDefecto : nombre;
+}
+
 /// Fondo de los paneles por rol: grilla de puntos tenue y el símbolo
 /// de MediSync como marca de agua abajo a la derecha.
 class FondoPanel extends StatelessWidget {
@@ -40,9 +67,7 @@ class FondoPanel extends StatelessWidget {
     return Stack(
       fit: StackFit.expand,
       children: [
-        const ExcludeSemantics(
-          child: CustomPaint(painter: _PuntosFondoPanel()),
-        ),
+        const ExcludeSemantics(child: CustomPaint(painter: PuntosFondo())),
         Positioned(
           right: -AppTheme.ladoMarcaAguaAdmin * 0.18,
           bottom: -AppTheme.ladoMarcaAguaAdmin * 0.12,
@@ -71,8 +96,28 @@ class FondoPanel extends StatelessWidget {
   }
 }
 
-class _PuntosFondoPanel extends CustomPainter {
-  const _PuntosFondoPanel();
+/// Fondo con la grilla de puntos fija detrás de [child] (sin marca de
+/// agua): páginas públicas de novedades y contacto.
+class FondoPunteado extends StatelessWidget {
+  const FondoPunteado({super.key, required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        const ExcludeSemantics(child: CustomPaint(painter: PuntosFondo())),
+        child,
+      ],
+    );
+  }
+}
+
+/// Grilla de puntos tenue de los fondos (paneles y novedades del inicio).
+class PuntosFondo extends CustomPainter {
+  const PuntosFondo();
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -86,5 +131,5 @@ class _PuntosFondoPanel extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(covariant _PuntosFondoPanel oldDelegate) => false;
+  bool shouldRepaint(covariant PuntosFondo oldDelegate) => false;
 }

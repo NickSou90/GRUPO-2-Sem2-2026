@@ -1,8 +1,11 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
 import '../../../data/repositories/sesion_repo.dart';
 import '../../../data/services/sesion_actual.dart';
 import '../../componentes/escala_proporcional.dart';
+import '../../componentes/panel/fondo_panel.dart';
 import '../../estilos/app_theme.dart';
 import '../componentes/navbar_publica.dart';
 import '../iniciar_sesion/iniciar_sesion_view.dart';
@@ -136,14 +139,19 @@ class _Hero extends StatelessWidget {
             : AppTheme.espacioLg;
         final presentacion = _Presentacion(compacta: !dosColumnas);
 
-        // El bloque azul arranca un poco a la izquierda de la tarjeta de
-        // login (como en el mockup) y llega hasta el borde derecho.
+        // El bloque azul arranca al 60% de la ventana y llega hasta el borde
+        // derecho; en ventanas angostas, donde la tarjeta de login queda más
+        // a la izquierda, arranca un poco antes que ella para seguir detrás.
         final contenido = AppTheme.anchoContenidoPublico(ancho);
         final bordeTarjeta =
             (ancho - contenido) / 2 +
             contenido -
             margen -
             AppTheme.anchoTarjetaLoginHero;
+        final inicioBloque = math.min(
+          ancho * AppTheme.inicioDecorativoHero,
+          bordeTarjeta - AppTheme.asomaDecorativoHero,
+        );
 
         return ColoredBox(
           color: AppTheme.fondo,
@@ -154,7 +162,7 @@ class _Hero extends StatelessWidget {
                   top: 0,
                   right: 0,
                   bottom: 0,
-                  left: bordeTarjeta - AppTheme.asomaDecorativoHero,
+                  left: inicioBloque,
                   child: const DecoratedBox(
                     decoration: BoxDecoration(
                       color: AppTheme.fondoDecorativoHero,
@@ -319,34 +327,38 @@ class _SeccionNovedades extends StatelessWidget {
         final margen = constraints.maxWidth < AppTheme.anchoTarjetaCompacta
             ? AppTheme.espacioMd
             : AppTheme.espacioLg;
-        return Center(
-          child: SizedBox(
-            width: AppTheme.anchoContenidoPublico(constraints.maxWidth),
-            child: Padding(
-              padding: EdgeInsets.fromLTRB(
-                margen,
-                AppTheme.espacioXl,
-                margen,
-                AppTheme.espacioLg,
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  const Text(
-                    TextosInicio.antetituloNovedades,
-                    style: AppTheme.antetituloSeccion,
-                  ),
-                  const SizedBox(height: AppTheme.espacioXs),
-                  const Text(
-                    TextosInicio.tituloNovedades,
-                    style: AppTheme.tituloPagina,
-                  ),
-                  const SizedBox(height: AppTheme.espacioLg),
-                  GrillaNovedades(
-                    modelo: modelo,
-                    limite: cantidadNovedadesInicio,
-                  ),
-                ],
+        // Fondo punteado de borde a borde, como el de los paneles.
+        return CustomPaint(
+          painter: const PuntosFondo(),
+          child: Center(
+            child: SizedBox(
+              width: AppTheme.anchoContenidoPublico(constraints.maxWidth),
+              child: Padding(
+                padding: EdgeInsets.fromLTRB(
+                  margen,
+                  AppTheme.espacioXl,
+                  margen,
+                  AppTheme.espacioLg,
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    const Text(
+                      TextosInicio.antetituloNovedades,
+                      style: AppTheme.antetituloSeccion,
+                    ),
+                    const SizedBox(height: AppTheme.espacioXs),
+                    const Text(
+                      TextosInicio.tituloNovedades,
+                      style: AppTheme.tituloPagina,
+                    ),
+                    const SizedBox(height: AppTheme.espacioLg),
+                    GrillaNovedades(
+                      modelo: modelo,
+                      limite: cantidadNovedadesInicio,
+                    ),
+                  ],
+                ),
               ),
             ),
           ),
