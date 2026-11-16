@@ -31,7 +31,7 @@ abstract final class TextosContacto {
 
   static const botonEnviar = 'Enviar';
   static const envioExitoso =
-      '¡Gracias! Recibimos tu mensaje y te enviamos una copia a tu correo.';
+      '¡Gracias! Recibimos tu mensaje y te enviamos una confirmación a tu correo.';
   static const envioFallido =
       'No pudimos enviar tu mensaje. Intentá nuevamente.';
 }

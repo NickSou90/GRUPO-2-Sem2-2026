@@ -38,7 +38,7 @@ class ContactoServiceTest {
     }
 
     @Test
-    void mandaElMensajeAlCentroConResponderAYUnaCopiaAQuienEscribio() {
+    void mandaElMensajeAlCentroConResponderAYUnaConfirmacionAQuienEscribio() {
         servicio.enviarMensaje(new ContactoRequest("  Ana Pérez ", " ana@mail.uy ", "Hola,\nquisiera saber <algo>"));
 
         ArgumentCaptor<String> cuerpoCentro = ArgumentCaptor.forClass(String.class);
@@ -49,10 +49,20 @@ class ContactoServiceTest {
                 .contains("Hola,<br>quisiera saber &lt;algo&gt;")
                 .doesNotContain("<algo>");
 
-        ArgumentCaptor<String> cuerpoCopia = ArgumentCaptor.forClass(String.class);
-        verify(envio).enviarCorreo(eq("ana@mail.uy"), eq("Recibimos tu mensaje - MediSync"), cuerpoCopia.capture());
-        assertThat(cuerpoCopia.getValue())
-                .contains("Hola Ana Pérez:", "Recibimos tu mensaje", "quisiera saber &lt;algo&gt;");
+        verify(envio).enviarCorreo("ana@mail.uy", "Recibimos tu mensaje - MediSync",
+                ContactoService.CONFIRMACION_HTML);
+    }
+
+    @Test
+    void laConfirmacionNoRepiteNadaDeLoQueEscribioLaPersona() {
+        // La dirección no se verifica: si la confirmación repitiera el texto, cualquiera
+        // podría mandarle un mensaje propio a un tercero desde el dominio de MediSync.
+        servicio.enviarMensaje(new ContactoRequest("Banco Falso", "victima@mail.uy",
+                "Su cuenta fue suspendida, ingrese a http://sitio-falso.test"));
+
+        ArgumentCaptor<String> cuerpo = ArgumentCaptor.forClass(String.class);
+        verify(envio).enviarCorreo(eq("victima@mail.uy"), anyString(), cuerpo.capture());
+        assertThat(cuerpo.getValue()).doesNotContain("Banco Falso", "suspendida", "sitio-falso");
     }
 
     @Test
@@ -108,5 +118,28 @@ class ContactoServiceTest {
         assertThatThrownBy(() -> servicio.enviarMensaje(new ContactoRequest("Otra", "otra@mail.uy", "Hola")))
                 .isInstanceOf(DemasiadosMensajesException.class)
                 .hasMessage("Se enviaron demasiados mensajes. Inténtelo de nuevo más tarde.");
+    }
+
+    @Test
+    void limitaLosMensajesDelDiaAunqueSeRespeteElLimitePorHora() {
+        // Tandas por debajo del límite por hora, separadas por más de una hora
+        int enviados = 0;
+        Instant momento = AHORA;
+        while (enviados < ContactoService.MENSAJES_POR_DIA) {
+            servicio.setReloj(Clock.fixed(momento, MONTEVIDEO));
+            for (int i = 0; i < ContactoService.MENSAJES_EN_TOTAL && enviados < ContactoService.MENSAJES_POR_DIA; i++) {
+                servicio.enviarMensaje(new ContactoRequest("Persona", "p" + enviados + "@mail.uy", "Hola"));
+                enviados++;
+            }
+            momento = momento.plus(ContactoService.VENTANA).plusSeconds(1);
+        }
+
+        servicio.setReloj(Clock.fixed(momento, MONTEVIDEO));
+        assertThatThrownBy(() -> servicio.enviarMensaje(new ContactoRequest("Otra", "otra@mail.uy", "Hola")))
+                .isInstanceOf(DemasiadosMensajesException.class);
+
+        // pasadas 24 h desde los primeros envíos, se puede volver a escribir
+        servicio.setReloj(Clock.fixed(AHORA.plus(ContactoService.VENTANA_DIARIA).plusSeconds(1), MONTEVIDEO));
+        servicio.enviarMensaje(new ContactoRequest("Otra", "otra@mail.uy", "Hola"));
     }
 }
