@@ -12,9 +12,9 @@ import java.util.Optional;
  */
 public interface TokenFcmRepository extends JpaRepository<TokenFcm, Long> {
 
-    /** Busca si un token ya está registrado (idempotencia del alta y reasignación, D2). */
+    /** Busca si un token ya está registrado */
     Optional<TokenFcm> findByToken(String token);
 
-    /** Tokens de los dispositivos registrados de un paciente (un push por token, D9). */
+    /** Tokens de los dispositivos registrados de un paciente */
     List<TokenFcm> findByPacienteId(Long pacienteId);
 }

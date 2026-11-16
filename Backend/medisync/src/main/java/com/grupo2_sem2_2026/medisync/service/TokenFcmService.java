@@ -19,7 +19,7 @@ import java.util.Optional;
  * autenticado (RNF-10 · canal push). El paciente sale siempre de la sesión
  * (RN-08, patrón {@link PacienteDeSesion}), nunca del body.
  *
- * <p>El alta es idempotente (D2): un token ya registrado por el mismo
+ * <p>El alta es idempotente: un token ya registrado por el mismo
  * paciente es un no-op y uno registrado a nombre de otro (reinstalación de la
  * app con otra cuenta) se reasigna al paciente autenticado. La baja es
  * best-effort: si el token no existe o es ajeno, termina en silencio sin
@@ -76,7 +76,7 @@ public class TokenFcmService {
                 .ifPresent(tokenFcmRepository::delete);
     }
 
-    /** Tokens de los dispositivos registrados de un paciente (un push por token, D9). */
+    /** Tokens de los dispositivos registrados de un paciente (un push por token). */
     @Transactional(readOnly = true)
     public List<String> tokensDe(Long pacienteId) {
         return tokenFcmRepository.findByPacienteId(pacienteId).stream()
@@ -86,7 +86,7 @@ public class TokenFcmService {
 
     /**
      * Da de baja un token SIN sesión: lo llama {@code EnvioNotificacionesExternas}
-     * desde el hilo async cuando FCM reporta el token muerto (UNREGISTERED, D4);
+     * desde el hilo async cuando FCM reporta el token muerto (UNREGISTERED);
      * no hay request HTTP de por medio. Si no existe, no-op.
      *
      * <p>{@code @ActorSistema}: el hilo async no hereda el contexto de seguridad,
