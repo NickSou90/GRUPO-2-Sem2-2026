@@ -422,6 +422,27 @@ es la documentación viva. Si el grupo alinea una divergencia, se hace en UN PR 
 - **Criterio de cierre**: integración real con Resend (y FCM para RF-16/RF-35) con sus claves en
   Render, y prueba del correo de recuperación y de activación de punta a punta.
 
+## D-027 — Formulario de contacto público sin límite por IP ni captcha (abierta — Daniel, 2026-11-16)
+
+- **Fecha**: 2026-11-16. **Origen**: revisión de `POST /api/contacto` (PR #87).
+- **Estado**: abierta, mitigada.
+- **Contexto**: la ruta es pública y cada mensaje manda 2 correos por la misma cuenta de Resend que
+  la activación de cuentas, la recuperación de contraseña y los recordatorios. Tal como entró:
+  - Con 3 mensajes por correo y 30 en total por hora, cambiando el correo en cada envío se podían
+    mandar 60 correos por hora y agotar en menos de 2 horas la cuota diaria del plan gratuito
+    (100), dejando sin activación ni recuperación de contraseña al resto del sistema.
+  - La copia a quien escribió repetía su nombre y su mensaje a una dirección que no se verifica:
+    servía para mandarle un texto propio a un tercero desde el dominio de MediSync (spam o
+    phishing con nuestro nombre, riesgo de que Resend suspenda la cuenta).
+- **Mitigación aplicada (2026-11-16)**: la confirmación es un texto fijo, sin nada de lo que
+  escribió la persona; el total baja a 10 mensajes por hora y se agrega un tope de 20 por día
+  (como mucho 40 correos, quedan al menos 60 para el resto). Ver `docs/api/contacto.md`.
+- **Lo que falta**: los límites viven en memoria y se reinician con el servidor, y un script puede
+  seguir ocupando el cupo del formulario (no el del resto del sistema) y dejar sin contacto a los
+  usuarios reales durante el día.
+- **Criterio de cierre**: límite por IP (leyendo bien `X-Forwarded-For` detrás del proxy de Render)
+  o un captcha (por ejemplo Cloudflare Turnstile) validado en el backend.
+
 ---
 
 Ninguna deuda bloquea la redacción de los briefs: los 4 están escritos con el código
