@@ -23,6 +23,8 @@ import java.util.Optional;
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -103,6 +105,18 @@ class AuthServicePasswordTest {
 
         verify(notificacionService).enviarCorreoRecuperacion("ana@example.uy",
                 "https://front.medisync.uy/restablecer-password?token=abc%2B%2F%3D");
+        // en la interfaz queda solo el aviso de que se envió (sin el enlace)
+        verify(notificacionService).avisarRecuperacionEnviada("ana@example.uy");
+    }
+
+    @Test
+    void solicitarRecuperacion_siFallaElAvisoDeLaInterfazElCorreoSaleIgualYNoInformaError() {
+        when(supabaseAuthIntegration.generarTokenRecuperacion("ana@example.uy")).thenReturn(Optional.of("abc"));
+        doThrow(new RuntimeException("base caída")).when(notificacionService)
+                .avisarRecuperacionEnviada("ana@example.uy");
+
+        assertDoesNotThrow(() -> authService.solicitarRecuperacionPassword("ana@example.uy"));
+        verify(notificacionService).enviarCorreoRecuperacion(eq("ana@example.uy"), anyString());
     }
 
     @Test

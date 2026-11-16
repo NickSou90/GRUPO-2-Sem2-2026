@@ -47,6 +47,12 @@ class _PerfilRepoFake implements PerfilRepo {
 /// → móvil), así la decisión se extrae a helpers con parámetro bool para
 /// poder probar el lado web también: `seleccionarShellPaciente` y
 /// `vistaInicioPaciente`. En producción se les pasa la constante.
+/// Escritorio con la navegación del paciente completa en la barra. La fuente
+/// de los tests dibuja cada letra tan ancha como su tamaño, así que los
+/// textos ocupan bastante más que en la app: a 1280 px la barra (con la
+/// campana de notificaciones) ya pasa al menú hamburguesa.
+const _tamanoEscritorio = Size(1440, 800);
+
 void main() {
   Widget appPrueba(
     Widget Function(BuildContext context) armar,
@@ -298,7 +304,7 @@ GoRouter routerPacienteEscritorio() => GoRouter(
   testWidgets(
     'Navegación completa del paciente con NavbarPaciente (escritorio)',
     (tester) async {
-      await tester.binding.setSurfaceSize(const Size(1280, 800));
+      await tester.binding.setSurfaceSize(_tamanoEscritorio);
       addTearDown(() => tester.binding.setSurfaceSize(null));
       final router = routerPacienteEscritorio();
       addTearDown(router.dispose);
@@ -360,7 +366,7 @@ GoRouter routerPacienteEscritorio() => GoRouter(
   testWidgets(
     'Deep-link /paciente con marcador del portal de escritorio montado',
     (tester) async {
-      await tester.binding.setSurfaceSize(const Size(1280, 800));
+      await tester.binding.setSurfaceSize(_tamanoEscritorio);
       addTearDown(() => tester.binding.setSurfaceSize(null));
       final router = routerPacienteEscritorio();
       addTearDown(router.dispose);

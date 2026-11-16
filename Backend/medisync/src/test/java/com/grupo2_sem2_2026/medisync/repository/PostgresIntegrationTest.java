@@ -320,14 +320,61 @@ class PostgresIntegrationTest {
     }
 
     @Test
-    void notificacionesDelPacienteSalenDeLaMasRecienteALaMasAnteriorYSinLasAjenas() {
+    void notificacionesDelUsuarioSalenDeLaMasRecienteALaMasAnteriorYSinLasAjenas() {
+        // fila como las anteriores a V7 (solo id_paciente) y otra con id_usuario
         jdbc.update("insert into notificacion (mensaje, id_paciente, id_reserva, fecha_envio) values ('Vieja', ?, ?, now() - interval '1 day')", pacienteA, r02);
-        jdbc.update("insert into notificacion (mensaje, id_paciente, id_reserva, fecha_envio) values ('Nueva', ?, ?, now())", pacienteA, r04);
+        jdbc.update("insert into notificacion (mensaje, id_usuario, id_paciente, id_reserva, fecha_envio) values ('Nueva', ?, ?, ?, now())", pacienteA, pacienteA, r04);
         jdbc.update("insert into notificacion (mensaje, id_paciente, id_reserva) values ('Ajena', ?, ?)", pacienteB, reservaDeB);
 
         assertEquals(List.of("Nueva", "Vieja"), notificacionRepository
-                .findByPacienteIdOrderByFechaEnvioDescIdDesc(pacienteA, PageRequest.of(0, 10))
+                .listarDelUsuario(pacienteA, PageRequest.of(0, 10))
                 .map(Notificacion::getMensaje).getContent());
+    }
+
+    @Test
+    void avisoDeCuentaSinOrigenYMarcaDeLeidasPorUsuario() {
+        // aviso de cuenta (V7): sin reserva ni consulta y sin paciente
+        long medico = jdbc.queryForObject("select id from medico limit 1", Long.class);
+        jdbc.update("insert into notificacion (mensaje, titulo, id_usuario) values ('Aviso', 'Recuperación de contraseña', ?)", medico);
+        jdbc.update("insert into notificacion (mensaje, id_paciente, id_reserva) values ('Recordatorio', ?, ?)", pacienteA, r02);
+
+        assertEquals(1, notificacionRepository.contarNoLeidas(medico));
+        assertEquals(1, notificacionRepository.contarNoLeidas(pacienteA));
+
+        assertEquals(1, notificacionRepository.marcarLeidas(medico));
+        assertEquals(0, notificacionRepository.contarNoLeidas(medico));
+        assertEquals(1, notificacionRepository.contarNoLeidas(pacienteA)); // la del otro no cambia
+
+        // toda notificación tiene destinatario
+        assertThrows(DataIntegrityViolationException.class,
+                () -> jdbc.update("insert into notificacion (mensaje) values ('Sin destinatario')"));
+    }
+
+    @Test
+    void borrarDeLaBandejaOcultaSinPerderElRecordatorioYSoloLasPropias() {
+        jdbc.update("insert into notificacion (mensaje, id_paciente, id_reserva) values ('Recordatorio', ?, ?)", pacienteA, r04);
+        jdbc.update("insert into notificacion (mensaje, id_paciente, id_reserva) values ('Otro', ?, ?)", pacienteA, r02);
+        jdbc.update("insert into notificacion (mensaje, id_paciente, id_reserva) values ('Ajena', ?, ?)", pacienteB, reservaDeB);
+        long recordatorio = jdbc.queryForObject(
+                "select id from notificacion where id_reserva = ?", Long.class, r04);
+        long ajena = jdbc.queryForObject(
+                "select id from notificacion where id_reserva = ?", Long.class, reservaDeB);
+
+        // una ajena no se puede borrar
+        assertEquals(0, notificacionRepository.ocultar(ajena, pacienteA));
+
+        assertEquals(1, notificacionRepository.ocultar(recordatorio, pacienteA));
+        assertEquals(List.of("Otro"), notificacionRepository.listarDelUsuario(pacienteA, PageRequest.of(0, 10))
+                .map(Notificacion::getMensaje).getContent());
+        assertEquals(1, notificacionRepository.contarNoLeidas(pacienteA));
+        // ya borrada: no cuenta de nuevo
+        assertEquals(0, notificacionRepository.ocultar(recordatorio, pacienteA));
+        // el recordatorio sigue registrado: la tarea no lo vuelve a enviar
+        assertTrue(notificacionRepository.existsByReservaId(r04));
+
+        assertEquals(1, notificacionRepository.ocultarTodas(pacienteA));
+        assertEquals(0, notificacionRepository.listarDelUsuario(pacienteA, PageRequest.of(0, 10)).getTotalElements());
+        assertEquals(1, notificacionRepository.listarDelUsuario(pacienteB, PageRequest.of(0, 10)).getTotalElements());
     }
 
     // ------------------------------------------------- número de orden (V4)
