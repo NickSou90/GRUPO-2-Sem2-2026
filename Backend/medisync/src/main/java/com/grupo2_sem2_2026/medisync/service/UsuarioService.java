@@ -413,6 +413,40 @@ public class UsuarioService {
     }
 
     /**
+     * RF-27 (D-024) — Reenvía el enlace de activación de una cuenta interna pendiente. El enlace
+     * dura 1 hora; sin esto, una cuenta que no se activó a tiempo quedaba trabada (volver a darla
+     * de alta da 409). El código nuevo invalida el anterior. No modifica la base.
+     *
+     * @throws UsuarioInexistenteException el usuario no existe
+     * @throws DatosInvalidosException     es un paciente (no se activa por enlace: completa su
+     *                                     registro, CU 2.1) o la cuenta no tiene usuario en Auth
+     * @throws CuentaYaRegistradaException la cuenta ya está activa, o ya se activó en Auth y
+     *                                     después se dio de baja
+     */
+    @Transactional(readOnly = true)
+    public void reenviarActivacion(Long usuarioId) {
+        if (usuarioId == null) {
+            throw new DatosInvalidosException("El ID de usuario es obligatorio.");
+        }
+        Usuario usuario = usuarioRepository.findById(usuarioId)
+                .orElseThrow(() -> new UsuarioInexistenteException("El usuario no existe."));
+        if (usuario.getTipo() == Perfil.PACIENTE || usuario instanceof Paciente) {
+            throw new DatosInvalidosException(
+                    "Los pacientes no se activan por enlace: completan su registro desde el sitio.");
+        }
+        if (usuario.isActivo()) {
+            throw new CuentaYaRegistradaException("La cuenta ya está activa.");
+        }
+        if (usuario.getAuthId() == null) {
+            throw new DatosInvalidosException(
+                    "La cuenta no tiene usuario en el servicio de autenticación: debe darse de baja y volver a darse de alta.");
+        }
+
+        String token = supabaseAuthIntegration.regenerarTokenActivacion(usuario.getCorreo());
+        notificacionService.enviarCorreoActivacion(usuario.getCorreo(), enlacesFront.activacion(token));
+    }
+
+    /**
      * RF-27 — CU 3.6 alta masiva de usuarios por CSV
      */
     public ReporteImportacionDTO importarUsuariosCsv(MultipartFile archivoCsv) {

@@ -117,6 +117,12 @@ class MatrizRolesRequerimientosTest {
     }
 
     @Test
+    void rf27ReenvioDeActivacionSoloAdministrador() throws Exception {
+        verificar("POST /usuarios/{id}/reenviar-activacion", Perfil.ADMINISTRADOR,
+                a -> post("/api/usuarios/7/reenviar-activacion").with(a));
+    }
+
+    @Test
     void rf24TurnosPorConsultorioAbiertoATodaSesion() throws Exception {
         when(turnoService.listarTurnosPorConsultorio(any(), any(), any(), any())).thenReturn(Page.empty());
         verificarAbiertoATodos("GET /turnos", a -> get("/api/turnos").param("consultorioId", "1").with(a));
