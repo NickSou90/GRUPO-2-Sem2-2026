@@ -41,6 +41,7 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.mock.web.MockMultipartFile;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 import java.util.Optional;
@@ -518,6 +519,14 @@ class UsuarioServiceTest {
 
         verify(notificacionService).enviarCorreoActivacion("func@medisync.uy", "https://front/activar-cuenta?token=tok-nuevo");
         verify(usuarioRepository, never()).save(any());
+    }
+
+    @Test
+    void reenviarActivacion_correSinTransaccionParaQueElCorreoSalga() throws NoSuchMethodException {
+        // Dentro de una transacción (y más si es de solo lectura) el aviso que guarda
+        // enviarCorreoActivacion falla y el correo no sale: dio 500 en Render.
+        assertNull(UsuarioService.class.getMethod("reenviarActivacion", Long.class)
+                .getAnnotation(Transactional.class));
     }
 
     @Test

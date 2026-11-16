@@ -417,13 +417,16 @@ public class UsuarioService {
      * dura 1 hora; sin esto, una cuenta que no se activó a tiempo quedaba trabada (volver a darla
      * de alta da 409). El código nuevo invalida el anterior. No modifica la base.
      *
+     * <p>Va sin transacción a propósito: dentro de una, {@code enviarCorreoActivacion} guarda
+     * además el aviso de bienvenida (ya guardado en el alta) y deja el envío para el commit;
+     * con una de solo lectura ese INSERT falla y el correo no sale.</p>
+     *
      * @throws UsuarioInexistenteException el usuario no existe
      * @throws DatosInvalidosException     es un paciente (no se activa por enlace: completa su
      *                                     registro, CU 2.1) o la cuenta no tiene usuario en Auth
      * @throws CuentaYaRegistradaException la cuenta ya está activa, o ya se activó en Auth y
      *                                     después se dio de baja
      */
-    @Transactional(readOnly = true)
     public void reenviarActivacion(Long usuarioId) {
         if (usuarioId == null) {
             throw new DatosInvalidosException("El ID de usuario es obligatorio.");
