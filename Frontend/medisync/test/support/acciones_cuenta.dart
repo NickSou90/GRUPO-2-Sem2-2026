@@ -26,6 +26,15 @@ Future<void> tocarCerrarSesion(WidgetTester tester) async {
   }
 }
 
+/// Abre el menú de la cuenta, verifica que ofrece «Cambiar contraseña»
+/// (RF-03) y lo vuelve a cerrar.
+Future<void> verificarCambiarPasswordEnMenu(WidgetTester tester) async {
+  expect(await _abrirMenuCuenta(tester), isTrue);
+  expect(find.byKey(BarraPanel.claveCambiarPassword), findsOneWidget);
+  await tester.tap(find.byKey(BarraPanel.claveCuenta));
+  await tester.pumpAndSettle();
+}
+
 /// Toca «Ver mi perfil» / «Mi perfil» en la barra de cualquier rol.
 Future<void> tocarVerPerfil(WidgetTester tester) async {
   if (await _abrirMenuCuenta(tester)) {

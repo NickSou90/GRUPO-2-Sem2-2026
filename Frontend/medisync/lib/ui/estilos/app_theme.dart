@@ -1157,4 +1157,55 @@ abstract final class AppTheme {
     fontWeight: FontWeight.w700,
     color: primario,
   );
+
+  // ─── Campana de notificaciones de la barra de los paneles ───────────────
+  // Agregados SOLO al final de la clase: no renombran ni duplican nada.
+
+  /// Ícono de la campana y bolita azul de «hay notificaciones sin leer»
+  /// (con un anillo blanco para separarla del ícono).
+  static const iconoTamanoCampana = 26.0;
+
+  /// Lado del botón de la campana (compacto: la barra tiene poco lugar).
+  static const ladoBotonCampana = 40.0;
+  static const ladoIndicadorNoLeidas = 10.0;
+  static const grosorAnilloIndicadorNoLeidas = 2.0;
+
+  /// Panel desplegable de la campana.
+  static const anchoPanelNotificaciones = 360.0;
+  static const altoMaximoPanelNotificaciones = 420.0;
+
+  /// Fondo de las notificaciones que todavía no se habían visto al abrir.
+  static const fondoNotificacionNoLeida = primarioSuave;
+
+  static const tituloPanelNotificaciones = TextStyle(
+    fontSize: 16,
+    fontWeight: FontWeight.w700,
+    color: texto,
+  );
+
+  static const tituloNotificacion = TextStyle(
+    fontSize: 14,
+    fontWeight: FontWeight.w600,
+    color: texto,
+  );
+
+  static const mensajeNotificacion = TextStyle(
+    fontSize: 13,
+    color: textoSecundario,
+    height: 1.35,
+  );
+
+  static const fechaNotificacion = TextStyle(
+    fontSize: 12,
+    color: textoAtenuado,
+  );
+
+  /// Botón ✕ para borrar una notificación de la bandeja.
+  static const iconoTamanoBorrarNotificacion = 18.0;
+
+  /// Aviso de que no se pudo borrar una notificación.
+  static const textoErrorNotificacion = TextStyle(
+    fontSize: 13,
+    color: peligro,
+  );
 }

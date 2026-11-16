@@ -5,6 +5,7 @@ import 'package:medisync/data/repositories/reserva_repo_mock.dart';
 import 'package:medisync/routing/app_router.dart';
 import 'package:medisync/routing/ruta_app.dart';
 import 'package:medisync/routing/rutas_roles.dart';
+import 'package:medisync/ui/compartidas/perfil/perfil_view.dart';
 import 'package:medisync/ui/componentes/pagina_contenido.dart';
 import 'package:medisync/ui/estilos/app_theme.dart';
 import 'package:medisync/ui/funcionario/componentes/navbar_funcionario.dart';
@@ -105,7 +106,8 @@ void main() {
         await tocarVerPerfil(tester);
         await tester.pumpAndSettle();
         expect(router.routeInformationProvider.value.uri.path, rol.perfil.path);
-        expect(find.byKey(const Key('boton-cambiar-password')), findsOneWidget);
+        expect(find.byType(PerfilView), findsOneWidget);
+        await verificarCambiarPasswordEnMenu(tester);
         expect(find.byType(TextField), findsNothing);
         await tocarCerrarSesion(tester);
         await tester.pumpAndSettle();
@@ -202,7 +204,8 @@ void main() {
         router.routeInformationProvider.value.uri.path,
         RutaApp.adminPerfil.path,
       );
-      expect(find.byKey(const Key('boton-cambiar-password')), findsOneWidget);
+      expect(find.byType(PerfilView), findsOneWidget);
+      await verificarCambiarPasswordEnMenu(tester);
       expect(tester.takeException(), isNull);
     });
   }

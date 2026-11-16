@@ -19,6 +19,7 @@ import com.grupo2_sem2_2026.medisync.exception.EspecialidadDuplicadaException;
 import com.grupo2_sem2_2026.medisync.exception.EspecialidadInexistenteException;
 import com.grupo2_sem2_2026.medisync.exception.FallaServicioAuthException;
 import com.grupo2_sem2_2026.medisync.exception.FallaServicioStorageException;
+import com.grupo2_sem2_2026.medisync.exception.NotificacionInexistenteException;
 import com.grupo2_sem2_2026.medisync.exception.OrdenFechaInvalidaException;
 import com.grupo2_sem2_2026.medisync.exception.OrdenInexistenteException;
 import com.grupo2_sem2_2026.medisync.exception.PacienteDuplicadoException;
@@ -114,6 +115,7 @@ public class GlobalExceptionHandler {
         ConsultaInexistenteException.class,
         EspecialidadInexistenteException.class,
         NoResourceFoundException.class,
+        NotificacionInexistenteException.class,
         OrdenInexistenteException.class,
         PacienteInexistenteException.class,
         ReservaInexistenteException.class,
