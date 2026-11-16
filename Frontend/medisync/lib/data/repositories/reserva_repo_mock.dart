@@ -167,6 +167,17 @@ class ReservaRepoMock implements ReservaRepo {
   // Horarios reservables — port de `obtenerHorariosReservables` (turnos.js)
   // ---------------------------------------------------------------------------
 
+  /// Demo: la agenda del lote es la de [horariosDeTurno] de cada turno
+  /// (ventana fija de 28 días; `desde`/`hasta` no aplican al mock).
+  @override
+  Future<Map<int, List<DiaDisponible>>> agendasDeTurnos(
+    List<TurnoReservable> turnos, {
+    DateTime? desde,
+    DateTime? hasta,
+  }) async => {
+    for (final turno in turnos) turno.id: await horariosDeTurno(turno),
+  };
+
   @override
   Future<List<DiaDisponible>> horariosDeTurno(TurnoReservable turno) async {
     final ahora = _ahora();

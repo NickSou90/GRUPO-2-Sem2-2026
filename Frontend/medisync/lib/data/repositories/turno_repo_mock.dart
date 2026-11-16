@@ -278,6 +278,12 @@ class TurnoRepoMock implements TurnoRepo {
       listarTurnos(consultorioId: consultorioId);
 
   @override
+  Future<List<Turno>> listarTodosLosTurnos({EstadoTurno? estado}) async =>
+      _turnos
+          .where((turno) => estado == null || turno.estado == estado)
+          .toList(growable: false);
+
+  @override
   Future<Turno> crearTurno({
     required DiaSemana diaSemana,
     required String horaInicio,
