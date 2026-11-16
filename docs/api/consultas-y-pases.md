@@ -35,6 +35,9 @@ Obligatorios: todos menos `otrosDatos`. Cada texto admite hasta 5000 caracteres.
 
 Al guardar, el paciente recibe una notificación (interfaz, correo y push).
 
+Registrar la consulta también la deja marcada como realizada (RF-15): no hay un endpoint aparte
+para marcarla, y `realizada` siempre vale `true`.
+
 | Código | `type` (sufijo de `https://medisync.com/errors/`) | Cuándo | UI sugerida |
 |---|---|---|---|
 | 400 | `datos-invalidos` | Faltan campos, texto demasiado largo o la reserva es de otro paciente | Mostrar los campos a corregir |

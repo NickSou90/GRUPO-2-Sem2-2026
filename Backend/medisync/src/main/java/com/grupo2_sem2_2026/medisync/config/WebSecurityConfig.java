@@ -130,7 +130,6 @@ public class WebSecurityConfig {
                 // consultas — acceso por pertenencia (service) para GET /{id}
                 .requestMatchers(HttpMethod.POST, API_PREFIX + "/consultas").hasRole("MEDICO")
                 .requestMatchers(HttpMethod.GET, API_PREFIX + "/consultas/*").hasAnyRole("MEDICO", "PACIENTE")
-                .requestMatchers(HttpMethod.PATCH, API_PREFIX + "/consultas/*/realizada").hasRole("MEDICO")
                 // historia clínica
                 .requestMatchers(HttpMethod.GET, API_PREFIX + "/historia-clinica/mia").hasRole("PACIENTE")
                 .requestMatchers(HttpMethod.GET, API_PREFIX + "/historia-clinica/pacientes/*").hasRole("MEDICO")

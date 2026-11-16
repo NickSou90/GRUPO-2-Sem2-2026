@@ -8,10 +8,14 @@ indica contexto, motivo del diferimiento y criterio de cierre. Formato tomado de
 es la documentación viva. Si el grupo alinea una divergencia, se hace en UN PR de contratos
 (código + firmas.md + briefs juntos), nunca patch aislado.
 
-## D-001 — Enum `EstadoReserva` desalineado con firmas.md (abierta)
+## D-001 — Enum `EstadoReserva` desalineado con firmas.md (cerrada — Daniel, 2026-11-16)
 
 - **Fecha**: 2026-10-16. **Origen**: reconciliación Informe 011/firmas.md v2 vs código (`dia0/integracion`).
-- **Estado**: abierta.
+- **Estado**: cerrada. El enum ya es `{RESERVADO, CANCELADO, EMITIDO}` (commit "Correccion de
+  enums"), igual que firmas.md y el check de `reserva.estado` en `V1__init.sql`. `ATENDIDA` no se
+  agrega: el grupo decidió que la consulta queda realizada al registrarla (RF-15 cubierto por
+  RF-16) y se ajustó el Documento de Requerimientos. Se quitaron el método vacío
+  `marcarConsultaRealizada` y la regla `PATCH /api/consultas/*/realizada`.
 - **Contexto**: firmas.md v2 (tras Informe 012) registra
   `EstadoReserva {RESERVADO, EMITIDO, CANCELADO}`; el código
   `model/EstadoReserva.java` implementa `{RESERVADA, CANCELADA, EMITIDA, ATENDIDA}`, donde
