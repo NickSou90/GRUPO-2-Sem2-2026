@@ -11,6 +11,7 @@ import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientException;
 import org.springframework.web.client.RestClientResponseException;
 
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -57,6 +58,18 @@ public class ResendIntegration {
      * @throws FallaServicioCorreoException Resend no responde o rechaza el envío
      */
     public void enviarCorreo(String email, String asunto, String contenidoHtml, String claveIdempotencia) {
+        enviarCorreo(email, asunto, contenidoHtml, claveIdempotencia, null);
+    }
+
+    /**
+     * Igual que {@link #enviarCorreo(String, String, String, String)}, con la
+     * dirección a la que va la respuesta si el destinatario contesta el correo
+     * (formulario de contacto: el centro le responde directo a quien escribió).
+     *
+     * @param responderA dirección de respuesta; {@code null} para usar el remitente
+     */
+    public void enviarCorreo(String email, String asunto, String contenidoHtml, String claveIdempotencia,
+                             String responderA) {
         if (apiKey == null || apiKey.isBlank()) {
             log.info("[MOCK Resend] Enviando correo a: '{}' con asunto: '{}'", email, asunto);
             // El cuerpo puede traer enlaces de un solo uso (recuperación, activación): solo en DEBUG,
@@ -66,6 +79,15 @@ public class ResendIntegration {
             return;
         }
 
+        Map<String, Object> cuerpo = new LinkedHashMap<>();
+        cuerpo.put("from", remitente);
+        cuerpo.put("to", List.of(email));
+        cuerpo.put("subject", asunto);
+        cuerpo.put("html", contenidoHtml);
+        if (responderA != null && !responderA.isBlank()) {
+            cuerpo.put("reply_to", responderA);
+        }
+
         Map<String, Object> respuesta;
         try {
             respuesta = restClient.post()
@@ -73,12 +95,7 @@ public class ResendIntegration {
                     .header("Authorization", "Bearer " + apiKey)
                     .header("Idempotency-Key", claveIdempotencia)
                     .contentType(MediaType.APPLICATION_JSON)
-                    .body(Map.of(
-                            "from", remitente,
-                            "to", List.of(email),
-                            "subject", asunto,
-                            "html", contenidoHtml
-                    ))
+                    .body(cuerpo)
                     .retrieve()
                     .body(new ParameterizedTypeReference<>() {});
         } catch (RestClientResponseException rechazo) {

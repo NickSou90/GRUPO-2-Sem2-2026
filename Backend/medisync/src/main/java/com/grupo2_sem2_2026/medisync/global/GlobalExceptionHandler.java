@@ -15,6 +15,7 @@ import com.grupo2_sem2_2026.medisync.exception.CuentaDadaDeBajaException;
 import com.grupo2_sem2_2026.medisync.exception.CuentaNoActivadaException;
 import com.grupo2_sem2_2026.medisync.exception.CuentaYaRegistradaException;
 import com.grupo2_sem2_2026.medisync.exception.DatosInvalidosException;
+import com.grupo2_sem2_2026.medisync.exception.DemasiadosMensajesException;
 import com.grupo2_sem2_2026.medisync.exception.EspecialidadDuplicadaException;
 import com.grupo2_sem2_2026.medisync.exception.EspecialidadInexistenteException;
 import com.grupo2_sem2_2026.medisync.exception.FallaServicioAuthException;
@@ -257,6 +258,13 @@ public class GlobalExceptionHandler {
         log.warn("{}: {}", e.getClass().getSimpleName(), e.getMessage());
         return problema(HttpStatus.CONTENT_TOO_LARGE, "Archivo demasiado grande", slug(e.getClass()),
             "Cada archivo puede pesar hasta 50 MB y el envío completo hasta 100 MB.", request);
+    }
+
+    /** 429 Demasiadas solicitudes: límite de mensajes del formulario de contacto. */
+    @ExceptionHandler(DemasiadosMensajesException.class)
+    public ProblemDetail demasiadasSolicitudes(DemasiadosMensajesException e, HttpServletRequest request) {
+        log.warn("{}: {}", e.getClass().getSimpleName(), e.getMessage());
+        return problema(HttpStatus.TOO_MANY_REQUESTS, "Demasiadas solicitudes", e, request);
     }
 
     /**

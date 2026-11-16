@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
+import 'package:medisync/data/repositories/contacto_repo.dart';
+import 'package:medisync/data/services/api_error.dart';
 import 'package:medisync/routing/app_router.dart';
 import 'package:medisync/routing/ruta_app.dart';
 import 'package:medisync/ui/compartidas/contacto/contacto_view.dart';
@@ -8,6 +10,17 @@ import 'package:medisync/ui/compartidas/contacto/textos_contacto.dart';
 import 'package:medisync/ui/compartidas/inicio/inicio_view.dart';
 import 'package:medisync/ui/compartidas/novedades/novedades_publicas_view.dart';
 import 'package:medisync/ui/estilos/app_theme.dart';
+
+class _ContactoRepoFalso implements ContactoRepo {
+  final enviados = <(String, String, String)>[];
+
+  @override
+  Future<void> enviar({
+    required String nombre,
+    required String correo,
+    required String mensaje,
+  }) async => enviados.add((nombre, correo, mensaje));
+}
 
 void main() {
   Future<void> abrir(
@@ -115,6 +128,69 @@ void main() {
 
     expect(find.text(TextosContacto.envioFallido), findsOneWidget);
     expect(find.text('Ana'), findsOneWidget);
+  });
+
+  testWidgets('Si el backend rechaza el mensaje muestra su motivo', (
+    tester,
+  ) async {
+    const motivo =
+        'Se enviaron demasiados mensajes. Inténtelo de nuevo más tarde.';
+    await abrir(
+      tester,
+      onEnviar: (_) async => throw const ErrorDatosInvalidos(motivo, 429),
+    );
+
+    await tester.enterText(
+      find.byKey(const ValueKey('contacto-nombre')),
+      'Ana',
+    );
+    await tester.enterText(
+      find.byKey(const ValueKey('contacto-correo')),
+      'ana@correo.com',
+    );
+    await tester.enterText(
+      find.byKey(const ValueKey('contacto-mensaje')),
+      'Hola',
+    );
+    await enviar(tester);
+
+    expect(find.text(motivo), findsOneWidget);
+    expect(find.text(TextosContacto.envioFallido), findsNothing);
+    expect(find.text('Ana'), findsOneWidget);
+  });
+
+  testWidgets('Desde el router, el formulario envía por el repositorio', (
+    tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(1280, 900));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    final repo = _ContactoRepoFalso();
+    final router = crearAppRouter(
+      ubicacionInicial: RutaApp.contacto.path,
+      repositorioContacto: repo,
+    );
+    addTearDown(router.dispose);
+    await tester.pumpWidget(
+      MaterialApp.router(theme: AppTheme.claro, routerConfig: router),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.enterText(
+      find.byKey(const ValueKey('contacto-nombre')),
+      'Ana',
+    );
+    await tester.enterText(
+      find.byKey(const ValueKey('contacto-correo')),
+      'ana@correo.com',
+    );
+    await tester.enterText(
+      find.byKey(const ValueKey('contacto-mensaje')),
+      'Hola',
+    );
+    await enviar(tester);
+
+    expect(repo.enviados, [('Ana', 'ana@correo.com', 'Hola')]);
+    expect(find.text(TextosContacto.envioExitoso), findsOneWidget);
   });
 
   testWidgets('La píldora «Contacto» del inicio abre la pantalla y '
