@@ -5,6 +5,7 @@ import 'package:medisync/data/services/sesion_actual.dart';
 import 'package:medisync/domain/models/sesion.dart';
 import 'package:medisync/routing/app_router.dart';
 import 'package:medisync/routing/ruta_app.dart';
+import 'package:medisync/ui/componentes/acciones_usuario.dart';
 import 'package:medisync/ui/componentes/panel/barra_panel.dart';
 import 'package:medisync/ui/componentes/panel/fondo_panel.dart';
 import 'package:medisync/ui/componentes/panel/inicio_panel.dart';
@@ -50,10 +51,7 @@ Future<void> _abrir(
       theme: AppTheme.claro,
       home: MarcoPanel(
         appBar: NavbarMedico(
-          nombreUsuario: nombreCuentaPanel(
-            sesion?.sesion?.nombreCompleto,
-            NavbarMedico.nombrePorDefecto,
-          ),
+          nombreUsuario: nombreParaBarra(sesion, NavbarMedico.nombrePorDefecto),
           onVerPerfil: () {},
         ),
         child: const InicioMedicoView(repositorio: _ResumenFijo(_resumen)),

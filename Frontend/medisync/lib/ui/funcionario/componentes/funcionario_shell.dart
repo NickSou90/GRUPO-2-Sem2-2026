@@ -44,6 +44,7 @@ class FuncionarioShell extends StatelessWidget {
           onSeleccionar: (seccion) => context.goNamed(seccion.ruta.name),
           onVerPerfil: () => context.goNamed(RutaApp.funcionarioPerfil.name),
           onCerrarSesion: onCerrarSesion,
+          sesion: sesion,
         ),
         body: FondoPanel(child: SafeArea(child: child)),
       ),

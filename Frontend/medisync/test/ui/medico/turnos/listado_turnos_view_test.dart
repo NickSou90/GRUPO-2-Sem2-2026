@@ -72,6 +72,10 @@ class _TurnoRepoFake implements TurnoRepo {
       const [];
 
   @override
+  Future<List<Turno>> listarTodosLosTurnos({EstadoTurno? estado}) async =>
+      const [];
+
+  @override
   Future<List<Turno>> listarTurnos({
     int? consultorioId,
     int? especialidadId,

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../../componentes/avatar_usuario.dart';
 import '../../../../estilos/app_theme.dart';
 import '../reservar_orden_movil_view_model.dart';
 import 'fechas_es.dart';
@@ -52,6 +53,13 @@ class TarjetaMedicoMovil extends StatelessWidget {
               children: [
                 Row(
                   children: [
+                    AvatarPersona(
+                      key: ValueKey('avatar-medico-${medico.id}'),
+                      url: medico.urlFoto,
+                      nombre: medico.nombre,
+                      radio: AppTheme.radioAvatarLista,
+                    ),
+                    const SizedBox(width: AppTheme.espacioSm),
                     Expanded(
                       child: Text(
                         medico.nombre,

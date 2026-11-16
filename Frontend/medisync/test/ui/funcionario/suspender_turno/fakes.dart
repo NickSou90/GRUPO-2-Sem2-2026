@@ -133,8 +133,6 @@ const List<ReservaDeTurno> reservasDemo = [
 ];
 
 class FakeTurnoRepo implements TurnoRepo {
-  static const cantidadConsultorios = 6;
-
   FakeTurnoRepo({List<Turno>? turnos})
     : _turnos = [...turnos ?? semillaTurnosFake()];
 
@@ -263,6 +261,15 @@ class FakeTurnoRepo implements TurnoRepo {
     llamadasListarTurnos++;
     return _turnos
         .where((turno) => turno.consultorioId == consultorioId)
+        .toList();
+  }
+
+  /// Listado general: el que usa la pantalla (un pedido por carga).
+  @override
+  Future<List<Turno>> listarTodosLosTurnos({EstadoTurno? estado}) async {
+    llamadasListarTurnos++;
+    return _turnos
+        .where((turno) => estado == null || turno.estado == estado)
         .toList();
   }
 

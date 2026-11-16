@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../data/services/sesion_actual.dart';
 import '../../../routing/ruta_app.dart';
+import '../../componentes/acciones_usuario.dart';
 import '../../componentes/panel/fondo_panel.dart';
 import '../../estilos/app_theme.dart';
 import '../componentes_admin/navbar_admin.dart';
@@ -17,19 +18,14 @@ class AdminShell extends StatelessWidget {
   });
 
   /// Nombre de la cuenta cuando no hay sesión iniciada (tests y demos).
-  static const nombrePorDefecto = 'admin';
+  static const nombrePorDefecto = 'Administrador';
 
   final SeccionAdmin seccionActual;
   final Widget child;
   final VoidCallback? onCerrarSesion;
 
-  /// Sesión iniciada: de ella sale el nombre que muestra la barra.
+  /// Sesión iniciada: de ella salen el nombre y la foto que muestra la barra.
   final SesionActual? sesion;
-
-  String get _nombreUsuario {
-    final nombre = sesion?.sesion?.nombreCompleto.trim() ?? '';
-    return nombre.isEmpty ? nombrePorDefecto : nombre;
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -37,9 +33,10 @@ class AdminShell extends StatelessWidget {
       backgroundColor: AppTheme.fondo,
       appBar: NavbarAdmin(
         seccionActual: seccionActual,
-        nombreUsuario: _nombreUsuario,
+        nombreUsuario: nombreParaBarra(sesion, nombrePorDefecto),
         onVerPerfil: () => context.goNamed(RutaApp.adminPerfil.name),
         onCerrarSesion: onCerrarSesion,
+        sesion: sesion,
         onSeleccionar: (seccion) {
           if (seccion != seccionActual) {
             context.goNamed(seccion.ruta.name);

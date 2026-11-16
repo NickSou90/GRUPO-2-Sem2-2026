@@ -5,6 +5,7 @@ import '../../../data/repositories/consultas_repo.dart';
 import '../../../data/repositories/datos_demo_paciente.dart';
 import '../../../domain/models/reserva.dart';
 import '../../../routing/ruta_app.dart';
+import '../../componentes/avatar_usuario.dart';
 import '../../componentes/panel/inicio_panel.dart';
 import '../../componentes/tarjeta.dart';
 import '../../compartidas/novedades/lista_novedades.dart';
@@ -161,7 +162,18 @@ class _InicioPacienteViewState extends State<InicioPacienteView> {
                 // ApiError — el portal no se bloquea).
                 const Text('No hay próximas consultas disponibles.')
               else ...[
-                Text('Médico: ${consulta.medico}'),
+                Row(
+                  children: [
+                    AvatarPersona(
+                      key: const Key('avatar-medico-proxima-consulta'),
+                      url: consulta.urlFotoMedico,
+                      nombre: consulta.medico,
+                      radio: AppTheme.radioAvatarListaChico,
+                    ),
+                    const SizedBox(width: AppTheme.espacioSm),
+                    Expanded(child: Text('Médico: ${consulta.medico}')),
+                  ],
+                ),
                 Text('Especialidad: ${consulta.especialidad}'),
                 Text('Fecha: ${_fechaLargaConHora(consulta.reserva.fecha)}'),
                 Text('Consultorio: ${consulta.consultorio}'),

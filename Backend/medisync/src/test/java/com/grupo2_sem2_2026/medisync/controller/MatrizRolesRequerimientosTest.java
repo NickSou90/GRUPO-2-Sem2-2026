@@ -129,6 +129,20 @@ class MatrizRolesRequerimientosTest {
     }
 
     @Test
+    void listadoGeneralDeTurnosSoloFuncionario() throws Exception {
+        when(turnoService.listarTodosLosTurnos(any(), any(), any(), any())).thenReturn(Page.empty());
+        verificar("GET /turnos/todos", Perfil.FUNCIONARIO, a -> get("/api/turnos/todos").with(a));
+    }
+
+    @Test
+    void cu22TurnosHabilitadosYAgendaAbiertosATodaSesion() throws Exception {
+        when(turnoService.listarTurnosHabilitados(any(), any())).thenReturn(Page.empty());
+        when(turnoService.agendaDeLote(any(), any(), any(), any())).thenReturn(java.util.List.of());
+        verificarAbiertoATodos("GET /turnos/habilitados", a -> get("/api/turnos/habilitados").with(a));
+        verificarAbiertoATodos("GET /turnos/agenda", a -> get("/api/turnos/agenda").param("turnoIds", "1").with(a));
+    }
+
+    @Test
     void rf22HabilitarTurnoSoloFuncionario() throws Exception {
         verificar("POST /turnos/{id}/habilitacion", Perfil.FUNCIONARIO,
                 a -> post("/api/turnos/5/habilitacion").contentType(MediaType.APPLICATION_JSON).content("{}").with(a));

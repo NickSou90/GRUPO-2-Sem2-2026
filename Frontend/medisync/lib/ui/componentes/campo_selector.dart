@@ -1,11 +1,16 @@
 import 'package:flutter/material.dart';
 
+import '../estilos/app_theme.dart';
+
 /// Par valor/texto de una opción de [CampoSelector].
 class OpcionSelector<T> {
-  const OpcionSelector(this.valor, this.texto);
+  const OpcionSelector(this.valor, this.texto, {this.icono});
 
   final T valor;
   final String texto;
+
+  /// Widget opcional a la izquierda del texto (p. ej. la foto del médico).
+  final Widget? icono;
 }
 
 /// Select con el estilo del proyecto — wrapper fino de
@@ -63,7 +68,20 @@ class CampoSelector<T> extends StatelessWidget {
         for (final opcion in items)
           DropdownMenuItem<T>(
             value: opcion.valor,
-            child: Text(opcion.texto, overflow: TextOverflow.ellipsis),
+            child: opcion.icono == null
+                ? Text(opcion.texto, overflow: TextOverflow.ellipsis)
+                : Row(
+                    children: [
+                      opcion.icono!,
+                      const SizedBox(width: AppTheme.espacioSm),
+                      Expanded(
+                        child: Text(
+                          opcion.texto,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                    ],
+                  ),
           ),
       ],
       onChanged: onChanged,

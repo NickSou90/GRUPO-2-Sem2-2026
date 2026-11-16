@@ -81,12 +81,18 @@ class VistaReserva {
       _nombreConsultorioDeCatalogo() ??
       _consultorioFallback();
 
-  /// Médico: nombre del turno; sin contexto con nombre (nada lo brinda el
-  /// catálogo ni el `TurnoDTO` sin resolver) cae a «Médico `#<id>`» como doc
-  /// la web (§7.2.3).
+  /// Médico: el nombre que trae la propia reserva (detalle del backend);
+  /// si no, el del turno de contexto; sin ninguno cae a «Médico `#<id>`»
+  /// como doc la web (§7.2.3).
   String get medico =>
+      reserva.nombreMedico ??
       turnoReservado?.nombreMedico ??
       'Médico #${reserva.medicoId ?? turnoReservado?.medicoId ?? '?'}';
+
+  /// Foto del médico: la de la reserva o la del turno de contexto; `null`
+  /// muestra sus iniciales.
+  String? get urlFotoMedico =>
+      reserva.urlFotoMedico ?? turnoReservado?.urlFotoMedico;
 
   /// Línea de lugar del mockup: «Consultorio 3 · Orden MS-74921 · Número 7».
   String get lugar =>

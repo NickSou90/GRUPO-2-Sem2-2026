@@ -103,6 +103,23 @@ void main() {
   });
 
   group('ReservaRepoMock · horarios de turno (turnos.js port)', () {
+    test('agendasDeTurnos (lote, CU 2.2) = horariosDeTurno de cada turno, '
+        'agrupado por turno.id', () async {
+      final mock = repo();
+      final turnos = [_turnoDe(1), _turnoDe(8)];
+
+      final agendas = await mock.agendasDeTurnos(turnos);
+
+      expect(agendas.keys, [1, 8]);
+      for (final turno in turnos) {
+        final esperado = await mock.horariosDeTurno(turno);
+        expect(
+          agendas[turno.id]!.map((d) => (d.fecha, d.total)),
+          esperado.map((d) => (d.fecha, d.total)),
+        );
+      }
+    });
+
     test(
         'turno-1 (Miércoles 09:00–12:00, capacidad 12): 4 fechas dentro de las 4 semanas',
         () async {

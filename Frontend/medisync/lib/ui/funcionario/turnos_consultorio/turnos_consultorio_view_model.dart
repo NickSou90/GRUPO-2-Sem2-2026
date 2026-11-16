@@ -82,6 +82,14 @@ class TurnosConsultorioViewModel extends ChangeNotifier {
     return 'Médico #$id';
   }
 
+  /// Foto de perfil del médico; `null` sin foto (se muestran sus iniciales).
+  String? urlFotoMedico(int id) {
+    for (final medico in _medicos) {
+      if (medico.id == id) return medico.urlFoto;
+    }
+    return null;
+  }
+
   String nombreEspecialidad(int? id) {
     if (id == null) return 'Sin especialidad';
     for (final especialidad in _especialidades) {

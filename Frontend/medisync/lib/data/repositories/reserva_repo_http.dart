@@ -18,6 +18,7 @@ import '../../domain/models/disponibilidad.dart';
 import '../../domain/models/filtro_historial.dart';
 import '../../domain/models/reserva.dart';
 import '../../domain/models/turno.dart'; // DiaSemana — enums del contrato
+import '../../domain/models/url_foto.dart';
 import '../services/api_client.dart';
 import 'reserva_repo.dart';
 
@@ -35,6 +36,9 @@ class ReservaRepoHttp implements ReservaRepo {
   static const _tamano = 100;
 
   static const _horizonteDias = 28; // plan §6.2: 4 semanas
+
+  /// Tope de turnos por llamada a `GET /api/turnos/agenda` (contrato E2).
+  static const _maxTurnosAgenda = 50;
 
   @override
   Future<CatalogoReserva> cargarCatalogo() async {
@@ -72,90 +76,102 @@ class ReservaRepoHttp implements ReservaRepo {
 
   @override
   Future<List<TurnoReservable>> listarTurnosHabilitados() async {
-    // 7.2 — método AUTOCONTENIDO: consulta los consultorios por su cuenta
-    // (sin encadenarse a cargarCatalogo, sin cache entre métodos). Los
-    // métodos de este repo siguen sin compartir estado; el costo FIJO del
-    // catálogo (especialidades+consultorios) lo absorbe ahora el decorator
-    // `ReservaRepoConCacheCatalogo` que la fábrica `crearReservaRepo` pone
-    // sobre este repo (plan-movil-7 D1); turnos/ocupación siguen SIN
-    // cachearse: dato vivo del CU (tabla §1.3 del plan-movil-7).
-    final consultorios = await _todasLasPaginas(
-      '/api/consultorios',
-      clavePagina: 'page',
-      claveTamano: 'size',
-      queryExtra: const {'sort': 'id'},
+    // CU 2.2 (E1): `GET /api/turnos/habilitados` — todos los consultorios en
+    // un solo listado y ya filtrado por el server (estado HABILITADO). El
+    // orden es el de la base (`orden=id,asc`) y se respeta tal cual llega:
+    // la cascada ordena médicos/días/horas por contenido. El costo FIJO del
+    // catálogo lo absorbe el decorator `ReservaRepoConCacheCatalogo` de la
+    // fábrica `crearReservaRepo` (plan-movil-7 D1); los turnos no se
+    // cachean: dato vivo del CU.
+    final jsons = await _todasLasPaginas(
+      '/api/turnos/habilitados',
+      clavePagina: 'pagina',
+      claveTamano: 'tamano',
+      queryExtra: const {'orden': 'id,asc'},
     );
-    final habilitados = <TurnoReservable>[];
-    for (final json in consultorios) {
-      final consultorioId = _intDe(json['id']);
-      if (consultorioId == null) continue;
-      // Query EXACTA por consultorio (§7.2.2): `consultorioId` es OBLIGATORIO
-      // (400 `DatosInvalidosException` si falta) y la paginación va con
-      // `pagina/tamano/orden`. Si `totalElementos > 100`, se itera
-      // `pagina=1, 2, …` hasta agotar (no se asume que 100 alcanza).
-      final turnos = await _todasLasPaginas(
-        '/api/turnos',
-        clavePagina: 'pagina',
-        claveTamano: 'tamano',
-        queryExtra: {'consultorioId': '$consultorioId', 'orden': 'id,asc'},
-      );
-      // Filtro SOLO de presentación (§7.2.3): solo los HABILITADO, mapeados
-      // a `TurnoReservable` con los IDs del DTO, SIN inventar nombres (la UI
-      // muestra «Médico #<id>» y/o el nombre del catálogo cuando exista).
-      // Un consultorio fallando (500/404/401...) PROPAGA el `ApiError`
-      // completo: no se consume el resto silenciando (§7.2.4).
-      for (final turno in turnos) {
-        if (turno['estado'] == 'HABILITADO') {
-          habilitados.add(_turnoReservableDe(turno));
-        }
-      }
-    }
-    return List.unmodifiable(habilitados);
+    return List.unmodifiable([
+      for (final json in jsons) _turnoReservableDe(json),
+    ]);
   }
 
   @override
   Future<List<DiaDisponible>> horariosDeTurno(TurnoReservable turno) async {
-    // 7.3 — el backend ya calcula la agenda fina (cupos por estado ≠
-    // CANCELADO, corte RN-06, suspensiones) vía `horasDisponibles` del
-    // `TurnoDTO` consultado con `?fecha=` (D-3): el repo USA `horasDisponibles`
-    // tal cual llega y aplica SOLO la regla de presentación de hoy.
+    final agendas = await agendasDeTurnos([turno]);
+    return agendas[turno.id] ?? const [];
+  }
+
+  @override
+  Future<Map<int, List<DiaDisponible>>> agendasDeTurnos(
+    List<TurnoReservable> turnos, {
+    DateTime? desde,
+    DateTime? hasta,
+  }) async {
+    if (turnos.isEmpty) return const {};
+    // CU 2.2 (E2): `GET /api/turnos/agenda` — la agenda de TODO el lote en
+    // una sola lectura (antes: un GET por fecha y por turno, en serie). La
+    // ventana es inclusiva en ambos extremos: [hoy, hoy+27] = 28 días.
+    // El server tope a 50 turnos por llamada: se reparte en lotes.
     final ahora = _ahora();
     final hoy = DateTime(ahora.year, ahora.month, ahora.day);
+    final inicio = desde ?? hoy;
+    final fin = hasta ?? hoy.add(const Duration(days: _horizonteDias - 1));
+    final porId = {for (final turno in turnos) turno.id: turno};
+    final ids = porId.keys.toList(growable: false);
 
+    final agendas = <int, List<DiaDisponible>>{};
+    for (var i = 0; i < ids.length; i += _maxTurnosAgenda) {
+      final lote = ids.sublist(i, (i + _maxTurnosAgenda).clamp(0, ids.length));
+      final respuesta = await _api.getList(
+        '/api/turnos/agenda',
+        query: {
+          'turnoIds': lote.join(','),
+          'desde': _fechaTransporte(inicio),
+          'hasta': _fechaTransporte(fin),
+        },
+      );
+      for (final elemento in respuesta) {
+        if (elemento is! Map) continue;
+        final turno = porId[_intDe(elemento['turnoId'])];
+        final dias = elemento['dias'];
+        if (turno == null || dias is! List) continue;
+        agendas[turno.id] = _diasDisponiblesDe(turno, dias, hoy, ahora);
+      }
+    }
+    // Turnos que el server omitió (suspendidos/inexistentes) → sin agenda.
+    for (final id in ids) {
+      agendas.putIfAbsent(id, () => const []);
+    }
+    return agendas;
+  }
+
+  /// Decodifica los `dias` de E2 de un turno con las reglas de presentación
+  /// de siempre: fecha sin horas no se lista y, si es hoy, se ocultan las
+  /// horas ya pasadas. Ese corte es SOLO de presentación: el backend manda
+  /// todas las horas libres (RN-06 se valida al reservar, en el POST).
+  List<DiaDisponible> _diasDisponiblesDe(
+    TurnoReservable turno,
+    List<Object?> diasJson,
+    DateTime hoy,
+    DateTime ahora,
+  ) {
     final dias = <DiaDisponible>[];
-    for (var i = 0; i < _horizonteDias; i++) {
-      final fecha = hoy.add(Duration(days: i));
-      if (fecha.weekday != _diaDe(turno.diaSemana)) continue;
-
-      final respuesta = await _api.get('/api/turnos', query: {
-        'consultorioId': '${turno.consultorioId}',
-        'fecha': _fechaTransporte(fecha),
-        'pagina': '0',
-        'tamano': '$_tamano',
-        'orden': 'id,asc',
-      });
-      final turnoDelDia = _turnoDelDia(respuesta, turno.id);
-      // No aparece (suspensión/agotado/shape parcial) o `horasDisponibles`
-      // NULL/vacía → fecha sin horarios (D-4): muere sin erigir tarjeta.
-      final horas = turnoDelDia?['horasDisponibles'];
-      if (horas is! List || horas.isEmpty) continue;
+    for (final diaJson in diasJson) {
+      if (diaJson is! Map) continue;
+      final fecha = DateTime.tryParse('${diaJson['fecha']}');
+      final horas = diaJson['horasDisponibles'];
+      if (fecha == null || horas is! List || horas.isEmpty) continue;
 
       final enFechaDeHoy = fecha.isAtSameMomentAs(hoy);
-      // Presentación: si f == hoy, quitar las horas ≤ 'ahora' (el corte fino
-      // de 15 min ya lo aplicó el backend — §7.3 paso 4).
       final horasPresentables = <String>[];
       for (final horaJson in horas) {
-        final horaCompleta = '$horaJson'; // 'HH:mm:ss' — SI el backend
-        // devolviese slots con segundos ≠ 00, se congela con P4 (§6.3).
+        final horaCompleta = '$horaJson'; // 'HH:mm:ss'
         if (enFechaDeHoy && !_esFutura(horaCompleta, ahora)) continue;
         horasPresentables.add(horaCompleta);
       }
       // Orden estable por hora antes de numerar (solo presentacional).
       horasPresentables.sort((a, b) => _horaCorta(a).compareTo(_horaCorta(b)));
-      // Mapeo a `HorarioDisponible`: hora 'HH:mm' (sin segundos) y `numero`
-      // = índice+1 dentro de la fecha — ⚠ el `numero` del HTTP NO es el
-      // numeroEnTurno final del POST: es solo la posición del chip en la
-      // presentación (§7.3 paso 5).
+      // `numero` = posición del chip en la fecha (índice+1) — ⚠ NO es el
+      // numeroEnTurno final del POST (§7.3 paso 5).
       final horarios = <HorarioDisponible>[
         for (var indice = 0; indice < horasPresentables.length; indice++)
           HorarioDisponible(
@@ -166,12 +182,8 @@ class ReservaRepoHttp implements ReservaRepo {
           ),
       ];
       if (horarios.isEmpty) continue; // Sin chips: la fecha no se lista.
-      // Grupo de consultorio ÚNICO por llamada (§7.3 paso 6). El nombre
-      // queda null: cada llamada es independiente y ACÁ no se cachea nada
-      // por método (el catálogo de reserva lo cachea el decorator de la
-      // fábrica — plan-movil-7; turnos/ocupación siguen sin cachear: dato
-      // vivo, tabla §1.3 del plan). La UI resuelve el nombre con el
-      // catálogo que ya cargó, o cae a «Consultorio <id>».
+      // Grupo de consultorio ÚNICO por turno; el nombre queda null y la UI
+      // lo resuelve con el catálogo que ya cargó (o «Consultorio <id>»).
       dias.add(
         DiaDisponible(
           fecha: fecha,
@@ -186,8 +198,7 @@ class ReservaRepoHttp implements ReservaRepo {
         ),
       );
     }
-    // Ya viene ordenada por fecha (el horizonte avanza día a día). Vacía
-    // (todas ausentes) == [] — la vista muestra el texto del mock.
+    dias.sort((a, b) => a.fecha.compareTo(b.fecha));
     return List.unmodifiable(dias);
   }
 
@@ -305,11 +316,12 @@ class ReservaRepoHttp implements ReservaRepo {
   }
 
   /// `ReservaDetalleDTO` (RF-10) decodificado al shape `Reserva` (D-5).
-  /// El detalle trae `medico{id, nombre, apellido}` y
-  /// `especialidad/consultorio` — los NOMBRES no viajan al dominio: la
-  /// presentación los resuelve por contexto (turnos/catálogo, «Médico
-  /// #`<id>`»), igual que en la cascada de creación. Los ids faltantes
-  /// quedan null (sin inventar).
+  /// El detalle trae `medico{id, nombre, apellido, urlFoto}` y
+  /// `especialidad/consultorio`. Del médico viajan al dominio su nombre y
+  /// su foto (para mostrarlos con la reserva); especialidad y consultorio
+  /// los resuelve la presentación por contexto (turnos/catálogo), igual que
+  /// en la cascada de creación. Los ids faltantes quedan null (sin
+  /// inventar).
   ///
   /// FECHA+HORA (M1.2, igual que el mock `reserva_repo_mock.dart
   /// `obtenerReservasPaciente`): el `ReservaDetalleDTO` viaja con `fecha`
@@ -325,6 +337,12 @@ class ReservaRepoHttp implements ReservaRepo {
     final idEspecialidad = especialidad is Map<String, Object?>
         ? _intDe(especialidad['id'])
         : null;
+    final nombreMedico = medico is Map<String, Object?>
+        ? [medico['nombre'], medico['apellido']]
+              .whereType<String>()
+              .where((parte) => parte.trim().isNotEmpty)
+              .join(' ')
+        : '';
     return Reserva(
       id: _intDe(json['id'])!,
       turnoId: _intDe(json['turnoId'])!,
@@ -333,6 +351,10 @@ class ReservaRepoHttp implements ReservaRepo {
       estado: EstadoReserva.desdeJson(json['estado']! as String),
       medicoId: idMedico,
       especialidadId: idEspecialidad,
+      nombreMedico: nombreMedico.isEmpty ? null : nombreMedico,
+      urlFotoMedico: medico is Map<String, Object?>
+          ? urlFotoDe(medico['urlFoto'])
+          : null,
     );
   }
 
@@ -396,17 +418,6 @@ class ReservaRepoHttp implements ReservaRepo {
     return contenido.whereType<Map<String, Object?>>().toList(growable: false);
   }
 
-  /// El `TurnoDTO` con id pedido dentro de la página (puede no venir).
-  static Map<String, Object?>? _turnoDelDia(
-    Map<String, Object?> respuesta,
-    int turnoId,
-  ) {
-    for (final turno in _contenidoDe(respuesta)) {
-      if (_intDe(turno['id']) == turnoId) return turno;
-    }
-    return null;
-  }
-
   // ---------------------------------------------------------------------------
   // Mapeadores JSON → modelos de dominio (TurnoDTO → TurnoReservable con los
   // IDs del DTO; SIN extender el `turno.dart` de CU 4.1 que no parsea
@@ -443,7 +454,13 @@ class ReservaRepoHttp implements ReservaRepo {
         horaFin: json['horaFin']! as String,
         estado: EstadoTurno.HABILITADO, // ya filtrado por el llamador
         capacidadMaxima: _intDe(json['capacidadMaxima']),
-        // Sin nombres: el `TurnoDTO` viaja solo con IDs (plan §7.2.3).
+        // El listado por consultorio trae nombre y foto del médico; los
+        // demás nombres siguen resolviéndose por ID (plan §7.2.3).
+        nombreMedico: switch (json['nombreMedico']) {
+          final String nombre when nombre.trim().isNotEmpty => nombre,
+          _ => null,
+        },
+        urlFotoMedico: urlFotoDe(json['urlFotoMedico']),
       );
 
   // ---------------------------------------------------------------------------
@@ -476,7 +493,4 @@ class ReservaRepoHttp implements ReservaRepo {
 
   static int? _intDe(Object? valor) =>
       valor == null ? null : (valor as num).toInt();
-
-  /// Dart weekday: LUNES=1 … DOMINGO=7 — coincide con DiaSemana.index + 1.
-  static int _diaDe(DiaSemana dia) => dia.index + 1;
 }

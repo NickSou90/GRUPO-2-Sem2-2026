@@ -7,6 +7,7 @@ import '../../../data/repositories/orden_emision_repo.dart';
 import '../../../data/services/api_error.dart';
 import '../../../data/services/sesion_actual.dart';
 import '../../../domain/models/orden_emision.dart';
+import '../../componentes/avatar_usuario.dart';
 import '../../componentes/tarjeta.dart';
 import '../../estilos/app_theme.dart';
 import 'descargador_pdf.dart';
@@ -421,7 +422,16 @@ class _TarjetaReserva extends StatelessWidget {
             builder: (context, constraints) {
               final compacto = constraints.maxWidth < 480;
               final datos = [
-                _DatoReserva(etiqueta: 'Paciente', valor: reserva.paciente),
+                _DatoReserva(
+                  etiqueta: 'Paciente',
+                  valor: reserva.paciente,
+                  avatar: AvatarPersona(
+                    key: const Key('avatar-paciente-orden'),
+                    url: reserva.urlFotoPaciente,
+                    nombre: reserva.paciente,
+                    radio: AppTheme.radioAvatarListaChico,
+                  ),
+                ),
                 _DatoReserva(
                   etiqueta: 'Cédula',
                   valor: _formatearCedula(reserva.cedula),
@@ -430,7 +440,16 @@ class _TarjetaReserva extends StatelessWidget {
                   etiqueta: 'Especialidad',
                   valor: reserva.especialidad,
                 ),
-                _DatoReserva(etiqueta: 'Médico', valor: reserva.medico),
+                _DatoReserva(
+                  etiqueta: 'Médico',
+                  valor: reserva.medico,
+                  avatar: AvatarPersona(
+                    key: const Key('avatar-medico-orden'),
+                    url: reserva.urlFotoMedico,
+                    nombre: reserva.medico,
+                    radio: AppTheme.radioAvatarListaChico,
+                  ),
+                ),
                 _DatoReserva(
                   etiqueta: 'Fecha y hora',
                   valor: _fechaYHora(reserva.fecha, reserva.hora),
@@ -488,10 +507,17 @@ class _TarjetaReserva extends StatelessWidget {
 }
 
 class _DatoReserva extends StatelessWidget {
-  const _DatoReserva({required this.etiqueta, required this.valor});
+  const _DatoReserva({
+    required this.etiqueta,
+    required this.valor,
+    this.avatar,
+  });
 
   final String etiqueta;
   final String valor;
+
+  /// Foto de la persona (paciente o médico) a la izquierda del valor.
+  final Widget? avatar;
 
   @override
   Widget build(BuildContext context) => Column(
@@ -499,7 +525,16 @@ class _DatoReserva extends StatelessWidget {
     children: [
       Text(etiqueta, style: AppTheme.textoAyudaCampo),
       const SizedBox(height: AppTheme.espacioXs),
-      Text(valor, style: AppTheme.etiquetaCampo),
+      if (avatar == null)
+        Text(valor, style: AppTheme.etiquetaCampo)
+      else
+        Row(
+          children: [
+            avatar!,
+            const SizedBox(width: AppTheme.espacioSm),
+            Expanded(child: Text(valor, style: AppTheme.etiquetaCampo)),
+          ],
+        ),
     ],
   );
 }

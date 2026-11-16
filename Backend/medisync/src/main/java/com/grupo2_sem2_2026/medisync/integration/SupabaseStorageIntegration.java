@@ -13,6 +13,7 @@ import org.springframework.web.client.RestClientException;
 import org.springframework.web.client.RestClientResponseException;
 
 import java.net.URI;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -190,10 +191,7 @@ public class SupabaseStorageIntegration {
             if (!(firmada instanceof String relativa) || relativa.isBlank()) {
                 throw new FallaServicioStorageException("Supabase Storage no devolvió la URL firmada.");
             }
-            // signedURL viene relativa a /storage/v1 (p. ej. /object/sign/perfiles/..?token=..)
-            return relativa.startsWith("/storage/v1")
-                    ? supabaseUrl + relativa
-                    : supabaseUrl + "/storage/v1" + (relativa.startsWith("/") ? "" : "/") + relativa;
+            return urlAbsolutaFirmada(relativa);
         } catch (RestClientResponseException exception) {
             log.warn("Supabase Storage no firmó la foto {}: HTTP {}", ruta, exception.getStatusCode().value());
             throw new FallaServicioStorageException(
@@ -202,6 +200,64 @@ public class SupabaseStorageIntegration {
         } catch (RestClientException exception) {
             throw new FallaServicioStorageException("No fue posible comunicarse con Supabase Storage.");
         }
+    }
+
+    /**
+     * Firma en lote, con una sola llamada HTTP, las URLs de lectura de varias fotos del bucket
+     * privado. Es el camino de los listados: nunca firma de a una ruta.
+     *
+     * <p>Degrada con elegancia: si falta configuración, Storage no responde o rechaza la
+     * firma, registra una advertencia (sin la clave) y devuelve un mapa vacío o parcial; jamás
+     * lanza, para que un problema de firmas no haga fallar un listado.</p>
+     *
+     * @param rutas             rutas dentro del bucket de perfiles; nula o vacía devuelve un mapa vacío
+     * @param segundosDeVigencia vigencia de cada URL firmada
+     * @return mapa ruta → URL firmada absoluta, solo con las rutas que se pudieron firmar
+     */
+    public Map<String, String> urlsFirmadasFotoPerfil(List<String> rutas, int segundosDeVigencia) {
+        if (rutas == null || rutas.isEmpty()) {
+            return Map.of();
+        }
+        try {
+            verificarConfiguracion();
+            List<?> respuesta = restClient.post()
+                    .uri(storageUri("/storage/v1/object/sign/" + BUCKET_PERFILES))
+                    .header("apikey", supabaseSecretKey)
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .body(Map.of("expiresIn", segundosDeVigencia, "paths", rutas))
+                    .retrieve()
+                    .body(List.class);
+            Map<String, String> firmadas = new HashMap<>();
+            if (respuesta != null) {
+                for (Object elemento : respuesta) {
+                    if (elemento instanceof Map<?, ?> entrada
+                            && entrada.get("path") instanceof String ruta
+                            && entrada.get("signedURL") instanceof String relativa
+                            && !relativa.isBlank()) {
+                        firmadas.put(ruta, urlAbsolutaFirmada(relativa));
+                    }
+                }
+            }
+            if (firmadas.size() < rutas.size()) {
+                log.warn("Supabase Storage firmó {} de {} fotos de perfil del lote.",
+                        firmadas.size(), rutas.size());
+            }
+            return firmadas;
+        } catch (RestClientResponseException exception) {
+            log.warn("Supabase Storage no firmó el lote de {} fotos: HTTP {}",
+                    rutas.size(), exception.getStatusCode().value());
+        } catch (RuntimeException exception) {
+            log.warn("No se pudo firmar el lote de {} fotos de perfil: {}",
+                    rutas.size(), exception.getMessage());
+        }
+        return Map.of();
+    }
+
+    /** signedURL viene relativa a /storage/v1 (p. ej. /object/sign/perfiles/..?token=..). */
+    private String urlAbsolutaFirmada(String relativa) {
+        return relativa.startsWith("/storage/v1")
+                ? supabaseUrl + relativa
+                : supabaseUrl + "/storage/v1" + (relativa.startsWith("/") ? "" : "/") + relativa;
     }
 
     private void verificarConfiguracion() {

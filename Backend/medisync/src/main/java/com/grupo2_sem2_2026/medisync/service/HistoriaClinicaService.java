@@ -15,6 +15,7 @@ import com.grupo2_sem2_2026.medisync.exception.DatosInvalidosException;
 import com.grupo2_sem2_2026.medisync.exception.PacienteInexistenteException;
 import com.grupo2_sem2_2026.medisync.exception.ReservaInexistenteException;
 import com.grupo2_sem2_2026.medisync.exception.ReservaNoPermitidaException;
+import com.grupo2_sem2_2026.medisync.integration.SupabaseStorageIntegration;
 import com.grupo2_sem2_2026.medisync.model.Consulta;
 import com.grupo2_sem2_2026.medisync.model.DireccionOrden;
 import com.grupo2_sem2_2026.medisync.model.Especialidad;
@@ -38,6 +39,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.time.ZoneId;
+import java.util.List;
 import java.util.Optional;
 
 /**
@@ -57,6 +59,7 @@ public class HistoriaClinicaService {
     private final ReservaRepository reservaRepository;
     private final ConsultaRepository consultaRepository;
     private final NotificacionService notificacionService;
+    private final SupabaseStorageIntegration storage;
 
     /** Reloj de "ahora" en Montevideo; reemplazable solo desde los tests. */
     private Clock reloj = Clock.system(ZONA_MONTEVIDEO);
@@ -65,12 +68,14 @@ public class HistoriaClinicaService {
             UsuarioRepository usuarioRepository,
             ReservaRepository reservaRepository,
             ConsultaRepository consultaRepository,
-            NotificacionService notificacionService
+            NotificacionService notificacionService,
+            SupabaseStorageIntegration storage
     ) {
         this.usuarioRepository = usuarioRepository;
         this.reservaRepository = reservaRepository;
         this.consultaRepository = consultaRepository;
         this.notificacionService = notificacionService;
+        this.storage = storage;
     }
 
     void setReloj(Clock reloj) {
@@ -270,12 +275,15 @@ public class HistoriaClinicaService {
                 base.getPageNumber(), base.getPageSize(),
                 Sort.by(direccion, "reserva.fecha", "reserva.hora", "id")
         );
-        return consultaRepository.buscarHistoriaDelPaciente(
+        Page<Consulta> pagina = consultaRepository.buscarHistoriaDelPaciente(
                 pacienteId, criterios.especialidadId(), criterios.desde(), criterios.hasta(), ordenado
-        ).map(this::convertirResumen);
+        );
+        FotosDePerfil fotos = FotosDePerfil.firmar(
+                storage, pagina.getContent().stream().map(c -> c.getReserva().getTurno().getMedico()).toList());
+        return pagina.map(consulta -> convertirResumen(consulta, fotos));
     }
 
-    private ConsultaResumenDTO convertirResumen(Consulta consulta) {
+    private ConsultaResumenDTO convertirResumen(Consulta consulta, FotosDePerfil fotos) {
         ReservaOrden reserva = consulta.getReserva();
         Medico medico = reserva.getTurno().getMedico();
         return new ConsultaResumenDTO(
@@ -283,7 +291,8 @@ public class HistoriaClinicaService {
                 reserva.getFecha(),
                 medico.getNombre() + " " + medico.getApellido(),
                 reserva.getTurno().getEspecialidad().getNombre(),
-                consulta.getDiagnostico()
+                consulta.getDiagnostico(),
+                fotos.urlDe(medico)
         );
     }
 
@@ -318,7 +327,8 @@ public class HistoriaClinicaService {
                 consulta.getId(),
                 reserva.getId(),
                 reserva.getFecha(),
-                new ReservaDetalleDTO.MedicoResumen(atendio.getId(), atendio.getNombre(), atendio.getApellido()),
+                new ReservaDetalleDTO.MedicoResumen(atendio.getId(), atendio.getNombre(), atendio.getApellido(),
+                        FotosDePerfil.firmar(storage, List.of(atendio)).urlDe(atendio)),
                 new EspecialidadDTO(especialidad.getId(), especialidad.getNombre(),
                         especialidad.getDescripcion(), especialidad.isRequierePase()),
                 consulta.getMotivo(),

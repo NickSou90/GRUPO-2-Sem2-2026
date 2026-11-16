@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../routing/ruta_app.dart';
+import '../../../data/services/sesion_actual.dart';
 import '../../componentes/panel/barra_panel.dart';
 import '../../estilos/app_theme.dart';
 
@@ -61,6 +62,7 @@ class NavbarMedico extends StatelessWidget implements PreferredSizeWidget {
     this.nombreUsuario = nombrePorDefecto,
     this.onVerPerfil,
     this.onCerrarSesion,
+    this.sesion,
   });
 
   static const rotulo = 'Médico - MediSync';
@@ -79,6 +81,10 @@ class NavbarMedico extends StatelessWidget implements PreferredSizeWidget {
     for (final seccion in SeccionMedico.values)
       if (seccion != SeccionMedico.perfil) seccion,
   ];
+
+  /// Sesión del usuario: con ella la barra muestra su foto de perfil
+  /// (o sus iniciales); sin sesión (tests), el ícono de persona.
+  final SesionActual? sesion;
 
   @override
   Size get preferredSize => const Size.fromHeight(AppTheme.altoBarraAdmin);
@@ -118,6 +124,7 @@ class NavbarMedico extends StatelessWidget implements PreferredSizeWidget {
       nombreUsuario: nombreUsuario,
       onVerPerfil: onVerPerfil,
       onCerrarSesion: onCerrarSesion,
+      sesion: sesion,
       anchoOpcionesExtendidas: BarraPanel.anchoOpciones(context, [
         for (final seccion in _secciones) seccion.texto,
       ]),

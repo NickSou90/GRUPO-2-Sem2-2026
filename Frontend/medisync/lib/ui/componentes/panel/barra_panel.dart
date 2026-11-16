@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 
+import '../../../data/services/sesion_actual.dart';
 import '../../estilos/app_theme.dart';
+import '../acciones_usuario.dart';
+import '../avatar_usuario.dart';
 import '../barra_navegacion.dart';
 
 /// Barra superior de los paneles por rol (administrador, funcionario).
@@ -23,6 +26,7 @@ class BarraPanel extends StatelessWidget implements PreferredSizeWidget {
     required this.opcionesCompactas,
     this.onVerPerfil,
     this.onCerrarSesion,
+    this.sesion,
   });
 
   static const textoMiPerfil = 'Mi perfil';
@@ -67,12 +71,23 @@ class BarraPanel extends StatelessWidget implements PreferredSizeWidget {
   }
 
   final String rotulo;
+
+  /// Nombre de la cuenta cuando no hay sesión (con sesión se muestra el de
+  /// la sesión, ver [_nombre]).
   final String nombreUsuario;
   final Widget opcionesExtendidas;
   final double anchoOpcionesExtendidas;
   final Widget opcionesCompactas;
   final VoidCallback? onVerPerfil;
   final VoidCallback? onCerrarSesion;
+
+  /// Sesión del usuario: con ella el avatar de la cuenta muestra su foto de
+  /// perfil (o sus iniciales); sin sesión (tests), el ícono de persona.
+  final SesionActual? sesion;
+
+  /// Nombre que muestra la cuenta: el de la sesión iniciada o, sin ella,
+  /// [nombreUsuario].
+  String get _nombre => nombreParaBarra(sesion, nombreUsuario);
 
   /// Avatar, separaciones y flecha de la cuenta (sin el nombre).
   static const _anchoCuentaSinNombre =
@@ -111,25 +126,23 @@ class BarraPanel extends StatelessWidget implements PreferredSizeWidget {
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Container(
-                  width: AppTheme.ladoIconoIndicadorAdmin,
-                  height: AppTheme.ladoIconoIndicadorAdmin,
+                // Foto de perfil de la sesión (o sus iniciales; sin
+                // sesión, el ícono de persona), con el borde de la barra.
+                DecoratedBox(
                   decoration: BoxDecoration(
-                    color: AppTheme.fondoControl,
                     shape: BoxShape.circle,
                     border: Border.all(color: AppTheme.bordeBotonSecundario),
                   ),
-                  child: const Icon(
-                    Icons.person_outline,
-                    size: 22,
-                    color: AppTheme.textoSecundario,
+                  child: AvatarUsuario(
+                    sesion: sesion,
+                    radio: AppTheme.ladoIconoIndicadorAdmin / 2,
                   ),
                 ),
                 const SizedBox(width: AppTheme.espacioSm),
                 ConstrainedBox(
                   constraints: BoxConstraints(maxWidth: anchoMaximoNombre),
                   child: Text(
-                    nombreUsuario,
+                    _nombre,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: AppTheme.textoNavegacionAdmin,
@@ -173,7 +186,7 @@ class BarraPanel extends StatelessWidget implements PreferredSizeWidget {
                 final anchoMaximoNombre = angosta ? 72.0 : 180.0;
                 final anchoNombre = BarraNavegacion.anchoTexto(
                   context,
-                  nombreUsuario,
+                  _nombre,
                 );
                 final anchoCuenta =
                     _anchoCuentaSinNombre +

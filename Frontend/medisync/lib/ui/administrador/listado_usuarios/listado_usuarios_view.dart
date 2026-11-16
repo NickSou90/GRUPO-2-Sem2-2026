@@ -4,6 +4,7 @@ import '../../../data/repositories/usuario_repo.dart';
 import '../../../data/services/api_error.dart';
 import '../../../data/services/sesion_actual.dart';
 import '../../../domain/models/catalogos.dart';
+import '../../componentes/avatar_usuario.dart';
 import '../../componentes/tarjeta.dart';
 import '../../estilos/app_theme.dart';
 import '../componentes_admin/seccion_admin_view.dart';
@@ -426,6 +427,13 @@ class _ListadoUsuariosViewState extends State<ListadoUsuariosView> {
                   child: Row(
                     crossAxisAlignment: CrossAxisAlignment.center,
                     children: [
+                      AvatarPersona(
+                        key: ValueKey('avatar-usuario-${usuario.id}'),
+                        url: usuario.urlFotoPerfil,
+                        nombre: _nombreCompleto(usuario),
+                        radio: AppTheme.radioAvatarLista,
+                      ),
+                      const SizedBox(width: AppTheme.espacioMd),
                       Expanded(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,

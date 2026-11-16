@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../../../domain/models/consulta_clinica.dart';
+import '../../../../../ui/componentes/avatar_usuario.dart';
 import '../../../../../ui/estilos/app_theme.dart';
 import '../../componentes/tarjeta_consulta.dart';
 import 'item_detalle_clinico.dart';
@@ -234,11 +235,26 @@ class _TarjetaConsultaHistoriaState extends State<TarjetaConsultaHistoria> {
                             'Médico',
                             style: AppTheme.textoEtiquetaInformacion,
                           ),
-                          Text(
-                            consulta.medico,
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                            style: AppTheme.textoValorInformacion,
+                          Row(
+                            children: [
+                              AvatarPersona(
+                                key: ValueKey(
+                                  'avatar-medico-consulta-${consulta.id}',
+                                ),
+                                url: consulta.urlFotoMedico,
+                                nombre: consulta.medico,
+                                radio: AppTheme.radioAvatarListaChico,
+                              ),
+                              const SizedBox(width: AppTheme.espacioSm),
+                              Expanded(
+                                child: Text(
+                                  consulta.medico,
+                                  maxLines: 2,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: AppTheme.textoValorInformacion,
+                                ),
+                              ),
+                            ],
                           ),
                         ],
                       ),

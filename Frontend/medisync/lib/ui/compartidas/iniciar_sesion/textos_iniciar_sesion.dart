@@ -25,4 +25,10 @@ abstract final class TextosIniciarSesion {
   static const bannerValidacion =
       'Ingresa tu correo y contraseña para continuar.';
   static const errorServidor = 'No es posible iniciar sesión en este momento.';
+
+  /// Login con un perfil que la pantalla no admite (hoy: el login móvil,
+  /// exclusivo de pacientes).
+  static const bannerPerfilNoPermitido =
+      'El uso de la aplicación móvil es exclusivo de los pacientes. '
+      'Para ingresar con este usuario, usá la versión web.';
 }

@@ -12,6 +12,7 @@ import 'package:medisync/routing/ruta_app.dart';
 import 'package:medisync/ui/compartidas/iniciar_sesion/componentes/banner_error_sesion.dart';
 import 'package:medisync/ui/estilos/app_theme.dart';
 import 'package:medisync/ui/paciente/movil/iniciar_sesion/iniciar_sesion_movil_view.dart';
+import 'package:medisync/ui/paciente/movil/iniciar_sesion/textos_iniciar_sesion_movil.dart';
 
 /// Mensaje EXACTO del repo demo para `error@…` (401), según SesionRepoDemo
 /// (§8.3).
@@ -377,14 +378,13 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
-    for (final (perfil, destino, marcador) in [
-      (Perfil.MEDICO, RutaApp.medico, 'destino-medico'),
-      (Perfil.FUNCIONARIO, RutaApp.funcionario, 'destino-funcionario'),
-      (Perfil.ADMINISTRADOR, RutaApp.administrador, 'destino-administrador'),
+    for (final (perfil, marcador) in [
+      (Perfil.MEDICO, 'destino-medico'),
+      (Perfil.FUNCIONARIO, 'destino-funcionario'),
+      (Perfil.ADMINISTRADOR, 'destino-administrador'),
     ]) {
-      testWidgets('éxito ${perfil.name} → redirección por perfil (§8.2)', (
-        tester,
-      ) async {
+      testWidgets('${perfil.name} en móvil → rechazado: banner, sin guardar ni '
+          'navegar', (tester) async {
         final sesionApp = _SesionActualEspia();
         addTearDown(sesionApp.dispose);
         final router = _router(
@@ -401,14 +401,18 @@ void main() {
         await _tocarIniciarSesion(tester);
         await tester.pumpAndSettle();
 
+        // La app móvil es exclusiva de pacientes: queda en el login.
         expect(
           router.routeInformationProvider.value.uri.path,
-          destino.path,
+          RutaApp.iniciarSesion.path,
         );
-        expect(find.text(marcador), findsOneWidget);
-        // El guard es cosa del ROUTER real: acá el router de prueba no
-        // rebota (la decisión por perfil §8.2 se prueba aislada; el guard
-        // del portal tiene su archivo en test/routing/).
+        expect(find.text(marcador), findsNothing);
+        expect(find.byType(BannerErrorSesion), findsOneWidget);
+        expect(
+          find.text(TextosIniciarSesionMovil.bannerSoloPacientes),
+          findsOneWidget,
+        );
+        expect(sesionApp.guardadas, isEmpty);
         expect(tester.takeException(), isNull);
       });
     }

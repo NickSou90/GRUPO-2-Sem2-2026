@@ -116,6 +116,11 @@ public class WebSecurityConfig {
                 // turnos — /turnos/mios antes de los patrones de /turnos*
                 .requestMatchers(HttpMethod.POST, API_PREFIX + "/turnos").hasRole("FUNCIONARIO")
                 .requestMatchers(HttpMethod.GET, API_PREFIX + "/turnos/mios").hasRole("MEDICO")
+                // listado general de gestión (Suspender/Habilitar turno)
+                .requestMatchers(HttpMethod.GET, API_PREFIX + "/turnos/todos").hasRole("FUNCIONARIO")
+                // CU 2.2: turnos reservables y su agenda, para cualquier sesión (como GET /turnos)
+                .requestMatchers(HttpMethod.GET, API_PREFIX + "/turnos/habilitados").authenticated()
+                .requestMatchers(HttpMethod.GET, API_PREFIX + "/turnos/agenda").authenticated()
                 .requestMatchers(HttpMethod.GET, API_PREFIX + "/turnos/{id}/pacientes").hasAnyRole("MEDICO", "FUNCIONARIO")
                 .requestMatchers(HttpMethod.POST, API_PREFIX + "/turnos/*/suspension/*").hasRole("FUNCIONARIO")
                 .requestMatchers(HttpMethod.POST, API_PREFIX + "/turnos/*/habilitacion").hasRole("FUNCIONARIO")

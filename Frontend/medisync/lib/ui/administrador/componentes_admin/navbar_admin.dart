@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../data/services/sesion_actual.dart';
 import '../../componentes/panel/barra_panel.dart';
 import '../../estilos/app_theme.dart';
 import '../navegacion/seccion_admin.dart';
@@ -20,6 +21,7 @@ class NavbarAdmin extends StatelessWidget implements PreferredSizeWidget {
     this.nombreUsuario = 'Administrador',
     this.onCerrarSesion,
     this.onVerPerfil,
+    this.sesion,
   });
 
   static const rotulo = 'Administrador - MediSync';
@@ -32,6 +34,10 @@ class NavbarAdmin extends StatelessWidget implements PreferredSizeWidget {
   final String nombreUsuario;
   final VoidCallback? onCerrarSesion;
   final VoidCallback? onVerPerfil;
+
+  /// Sesión del usuario: con ella el avatar muestra su foto de perfil
+  /// (o sus iniciales); sin sesión, el ícono genérico de persona.
+  final SesionActual? sesion;
 
   static const _altas = [
     (seccion: SeccionAdmin.altaPacientes, texto: 'Pacientes'),
@@ -111,6 +117,7 @@ class NavbarAdmin extends StatelessWidget implements PreferredSizeWidget {
       nombreUsuario: nombreUsuario,
       onVerPerfil: onVerPerfil,
       onCerrarSesion: onCerrarSesion,
+      sesion: sesion,
       anchoOpcionesExtendidas: BarraPanel.anchoOpciones(
         context,
         _textosExtendidos,

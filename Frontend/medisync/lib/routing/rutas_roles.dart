@@ -27,6 +27,7 @@ import '../ui/administrador/navegacion/seccion_admin.dart';
 import '../ui/administrador/novedades/novedades_admin_view.dart';
 import '../ui/compartidas/novedades/novedades_view_model.dart';
 import '../ui/compartidas/perfil/perfil_view.dart';
+import '../ui/componentes/acciones_usuario.dart';
 import '../ui/componentes/pagina_contenido.dart';
 import '../ui/componentes/panel/fondo_panel.dart';
 import '../ui/funcionario/alta_turno/alta_turno_view.dart';
@@ -80,8 +81,8 @@ ShellRoute crearRutasAdmin(
         (seccion) => seccion.ruta.name == state.topRoute?.name,
       ),
       sesion: sesion,
-      child: child,
       onCerrarSesion: () => _cerrarSesion(context, sesion, repositorioSesion),
+      child: child,
     ),
   ),
   routes: [
@@ -226,6 +227,8 @@ Widget seleccionarShellPaciente(
           : esPerfil
           ? 'Consultá y actualizá tus datos personales.'
           : null,
+      sesion: sesion,
+      onVerPerfil: () => context.goNamed(RutaApp.pacientePerfil.name),
       child: child,
     );
   }
@@ -233,13 +236,11 @@ Widget seleccionarShellPaciente(
   return MarcoPanel(
     appBar: NavbarPaciente(
       seccionActual: seccionActual ?? SeccionPaciente.inicio,
-      nombreUsuario: nombreCuentaPanel(
-        sesion?.sesion?.nombreCompleto,
-        NavbarPaciente.nombrePorDefecto,
-      ),
+      nombreUsuario: nombreParaBarra(sesion, NavbarPaciente.nombrePorDefecto),
       onSeleccionar: (seccion) => context.goNamed(seccion.ruta.name),
       onVerPerfil: () => context.goNamed(RutaApp.pacientePerfil.name),
       onCerrarSesion: () => _cerrarSesion(context, sesion, repositorioSesion),
+      sesion: sesion,
     ),
     child: child,
   );
@@ -664,10 +665,7 @@ ShellRoute crearRutasMedico(
     // Mismo marco que los paneles de administrador y funcionario.
     builder: (context, state, child) => MarcoPanel(
       appBar: NavbarMedico(
-        nombreUsuario: nombreCuentaPanel(
-          sesion?.sesion?.nombreCompleto,
-          NavbarMedico.nombrePorDefecto,
-        ),
+        nombreUsuario: nombreParaBarra(sesion, NavbarMedico.nombrePorDefecto),
         seccionActual: state.topRoute?.name == RutaApp.medicoPaseConsulta.name
             ? SeccionMedico.otorgarPase
             : state.uri.path.startsWith(RutaApp.medicoTurnos.path)
@@ -682,6 +680,7 @@ ShellRoute crearRutasMedico(
           agenda.limpiar();
           await _cerrarSesion(context, sesion, repositorioSesion);
         },
+        sesion: sesion,
       ),
       child: child,
     ),

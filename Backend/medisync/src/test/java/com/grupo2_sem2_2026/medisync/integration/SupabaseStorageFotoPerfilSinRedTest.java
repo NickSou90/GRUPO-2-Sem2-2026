@@ -13,6 +13,9 @@ import org.springframework.http.MediaType;
 import org.springframework.test.web.client.MockRestServiceServer;
 import org.springframework.web.client.RestClient;
 
+import java.util.List;
+import java.util.Map;
+
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -139,6 +142,68 @@ class SupabaseStorageFotoPerfilSinRedTest {
 
         assertThat(borrada).isFalse();
         assertThat(salida.getAll()).contains("OBJETO HUÉRFANO").contains("usuarios/42/a.png").doesNotContain(CLAVE);
+    }
+
+    @Test
+    void firmaEnLoteConUnaSolaLlamadaYMapeaRutaAUrlAbsoluta() {
+        supabase.expect(requestTo(BASE_URL + "/storage/v1/object/sign/perfiles"))
+                .andExpect(method(HttpMethod.POST))
+                .andExpect(header("apikey", CLAVE))
+                .andExpect(jsonPath("$.expiresIn").value(300))
+                .andExpect(jsonPath("$.paths.length()").value(2))
+                .andExpect(jsonPath("$.paths[0]").value("usuarios/1/a.png"))
+                .andRespond(withSuccess("[{\"path\":\"usuarios/1/a.png\",\"signedURL\":\"/object/sign/perfiles/usuarios/1/a.png?token=a\"},"
+                        + "{\"path\":\"usuarios/2/b.png\",\"signedURL\":\"/storage/v1/object/sign/perfiles/usuarios/2/b.png?token=b\"}]",
+                        MediaType.APPLICATION_JSON));
+
+        Map<String, String> firmadas = storage.urlsFirmadasFotoPerfil(List.of("usuarios/1/a.png", "usuarios/2/b.png"), 300);
+
+        assertThat(firmadas)
+                .containsEntry("usuarios/1/a.png", BASE_URL + "/storage/v1/object/sign/perfiles/usuarios/1/a.png?token=a")
+                .containsEntry("usuarios/2/b.png", BASE_URL + "/storage/v1/object/sign/perfiles/usuarios/2/b.png?token=b");
+        supabase.verify();
+    }
+
+    @Test
+    void firmaEnLoteConListaNulaOVaciaNoContactaASupabase() {
+        assertThat(storage.urlsFirmadasFotoPerfil(List.of(), 300)).isEmpty();
+        assertThat(storage.urlsFirmadasFotoPerfil(null, 300)).isEmpty();
+        supabase.verify();
+    }
+
+    @Test
+    void firmaEnLoteIgnoraEntradasInvalidasYDevuelveLoParcial(CapturedOutput salida) {
+        supabase.expect(requestTo(BASE_URL + "/storage/v1/object/sign/perfiles"))
+                .andRespond(withSuccess("[{\"path\":\"a.png\",\"signedURL\":\"/object/sign/perfiles/a.png?token=a\"},"
+                        + "{\"path\":\"b.png\",\"signedURL\":null,\"error\":\"Not found\"},{\"x\":1}]",
+                        MediaType.APPLICATION_JSON));
+
+        Map<String, String> firmadas = storage.urlsFirmadasFotoPerfil(List.of("a.png", "b.png"), 300);
+
+        assertThat(firmadas).containsOnlyKeys("a.png");
+        assertThat(salida.getAll()).contains("1 de 2");
+    }
+
+    @Test
+    void firmaEnLoteConRespuestaInvalidaORechazadaNoLanzaYRegistraAdvertenciaSinLaClave(CapturedOutput salida) {
+        supabase.expect(requestTo(BASE_URL + "/storage/v1/object/sign/perfiles"))
+                .andRespond(withSuccess("{}", MediaType.APPLICATION_JSON));
+        supabase.expect(requestTo(BASE_URL + "/storage/v1/object/sign/perfiles"))
+                .andRespond(withStatus(HttpStatus.UNAUTHORIZED).contentType(MediaType.APPLICATION_JSON)
+                        .body("{\"echo\":\"" + CLAVE + "\"}"));
+        supabase.expect(requestTo(BASE_URL + "/storage/v1/object/sign/perfiles")).andRespond(withServerError());
+
+        assertThat(assertDoesNotThrow(() -> storage.urlsFirmadasFotoPerfil(List.of("a.png"), 300))).isEmpty();
+        assertThat(assertDoesNotThrow(() -> storage.urlsFirmadasFotoPerfil(List.of("a.png"), 300))).isEmpty();
+        assertThat(assertDoesNotThrow(() -> storage.urlsFirmadasFotoPerfil(List.of("a.png"), 300))).isEmpty();
+
+        assertThat(salida.getAll()).contains("no firmó el lote").doesNotContain(CLAVE);
+    }
+
+    @Test
+    void firmaEnLoteSinConfiguracionDevuelveMapaVacioSinLanzar() {
+        SupabaseStorageIntegration sinClave = new SupabaseStorageIntegration(RestClient.builder(), BASE_URL, "");
+        assertThat(assertDoesNotThrow(() -> sinClave.urlsFirmadasFotoPerfil(List.of("a.png"), 300))).isEmpty();
     }
 
     @Test

@@ -1,5 +1,6 @@
 import '../services/api_client.dart';
 import '../../domain/models/agenda.dart';
+import '../../domain/models/url_foto.dart';
 
 /// Lectura de pacientes del médico asignado (RF-14).
 abstract interface class AgendaMedicaRepository {
@@ -42,6 +43,7 @@ class AgendaMedicaRepositoryHttp implements AgendaMedicaRepository {
       hora: item['hora'] as String?,
       especialidad: turno.especialidad,
       consultorio: turno.consultorio,
+      urlFotoPaciente: urlFotoDe(item['urlFotoPaciente']),
     );
   }
 }

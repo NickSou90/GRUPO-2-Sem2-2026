@@ -48,13 +48,6 @@ class MarcoPanel extends StatelessWidget {
   }
 }
 
-/// Nombre a mostrar en la barra: el de la sesión iniciada o, sin sesión
-/// (tests y demos), [porDefecto].
-String nombreCuentaPanel(String? nombreSesion, String porDefecto) {
-  final nombre = nombreSesion?.trim() ?? '';
-  return nombre.isEmpty ? porDefecto : nombre;
-}
-
 /// Fondo de los paneles por rol: grilla de puntos tenue y el símbolo
 /// de MediSync como marca de agua abajo a la derecha.
 class FondoPanel extends StatelessWidget {

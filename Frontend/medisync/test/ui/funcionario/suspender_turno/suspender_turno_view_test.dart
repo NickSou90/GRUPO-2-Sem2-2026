@@ -369,7 +369,7 @@ void main() {
     expect(find.byType(Dialog), findsNothing);
     expect(fake.llamadasConfirmar, 0);
     // sin refresco del listado ni banner de éxito
-    expect(fake.llamadasListarTurnos, FakeTurnoRepo.cantidadConsultorios);
+    expect(fake.llamadasListarTurnos, 1);
     expect(
       find.text(
         'Suspensión confirmada desde el 29 de octubre de 2026. Las reservas '
@@ -381,7 +381,7 @@ void main() {
   });
 
   testWidgets(
-    '«Confirmar suspensión» envía la fecha y la huella del preview y refresca',
+    '«Confirmar suspensión» envía fecha y huella y actualiza sin recargar',
     (tester) async {
       final fake = await montarPantalla(tester);
       final dialogo = await abrirDialogoSuspensionDeOrtega(tester);
@@ -416,9 +416,10 @@ void main() {
         findsOneWidget,
       );
 
-      // el listado refresca: la tarjeta de Ortega queda suspendida temporal
-      // con la acción «Habilitar» (el fake aplicó el cambio en memoria)
-      expect(fake.llamadasListarTurnos, FakeTurnoRepo.cantidadConsultorios * 2);
+      // la tarjeta de Ortega se actualiza con el turno que devolvió el
+      // backend (suspendida temporal, acción «Habilitar») SIN volver a
+      // pedir los consultorios: solo la carga inicial.
+      expect(fake.llamadasListarTurnos, 1);
       expect(find.text('Suspendido temporalmente'), findsOneWidget);
       expect(find.widgetWithText(OutlinedButton, 'Habilitar'), findsOneWidget);
       expect(
@@ -506,8 +507,9 @@ void main() {
     expect(find.byType(Dialog), findsNothing);
     expect(find.text('Turno habilitado correctamente.'), findsOneWidget);
 
-    // el listado refresca: la tarjeta de Méndez muestra «Disponible»
-    expect(fake.llamadasListarTurnos, FakeTurnoRepo.cantidadConsultorios * 2);
+    // la tarjeta de Méndez muestra «Disponible» con el turno devuelto por el
+    // backend, sin recargar los consultorios (solo la carga inicial).
+    expect(fake.llamadasListarTurnos, 1);
     expect(find.text('Disponible'), findsOneWidget);
     expect(
       find.widgetWithText(OutlinedButton, 'Suspender turno'),
@@ -583,10 +585,7 @@ void main() {
       ..erroresHabilitar.add(const ErrorNoEncontrado(mensaje));
     await montarPantalla(tester, repo: fake);
     final dialogo = await abrirDialogoHabilitacionDeMendez(tester);
-    expect(
-      fake.llamadasListarTurnos,
-      FakeTurnoRepo.cantidadConsultorios,
-    ); // solo la carga inicial
+    expect(fake.llamadasListarTurnos, 1); // solo la carga inicial
 
     await tocar(
       tester,
@@ -599,7 +598,7 @@ void main() {
 
     expect(fake.llamadasHabilitar, 1);
     // el 404 recargó el listado (carga inicial + refresco)
-    expect(fake.llamadasListarTurnos, FakeTurnoRepo.cantidadConsultorios * 2);
+    expect(fake.llamadasListarTurnos, 2);
 
     // el diálogo se cierra y el aviso queda en el banner global
     expect(find.byType(Dialog), findsNothing);
@@ -618,16 +617,13 @@ void main() {
         ..erroresPrevisualizar.add(const ErrorNoEncontrado(mensaje));
       await montarPantalla(tester, repo: fake);
       final dialogo = await abrirDialogoSuspensionDeOrtega(tester);
-      expect(
-        fake.llamadasListarTurnos,
-        FakeTurnoRepo.cantidadConsultorios,
-      ); // solo la carga inicial
+      expect(fake.llamadasListarTurnos, 1); // solo la carga inicial
 
       await revisarSuspension(tester, dialogo);
 
       expect(fake.llamadasPrevisualizar, 1);
       // el 404 recargó el listado (carga inicial + refresco)
-      expect(fake.llamadasListarTurnos, FakeTurnoRepo.cantidadConsultorios * 2);
+      expect(fake.llamadasListarTurnos, 2);
 
       // el diálogo se cierra y el aviso queda en el banner global
       expect(find.byType(Dialog), findsNothing);
