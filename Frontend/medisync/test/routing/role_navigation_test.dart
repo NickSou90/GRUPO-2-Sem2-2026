@@ -13,6 +13,8 @@ import 'package:medisync/ui/medico/turnos/listado_turnos_view.dart';
 import 'package:medisync/ui/paciente/movil/historia_clinica/historia_clinica_movil_view.dart';
 import 'package:medisync/ui/paciente/movil/shell_paciente_movil.dart';
 
+import '../support/acciones_cuenta.dart';
+
 void main() {
   testWidgets('Historia clínica del paciente funciona en la vista web', (
     tester,
@@ -100,12 +102,12 @@ void main() {
           expect(find.text('Página no encontrada'), findsNothing);
           expect(tester.takeException(), isNull);
         }
-        await tester.tap(find.byTooltip('Ver mi perfil'));
+        await tocarVerPerfil(tester);
         await tester.pumpAndSettle();
         expect(router.routeInformationProvider.value.uri.path, rol.perfil.path);
         expect(find.byKey(const Key('boton-cambiar-password')), findsOneWidget);
         expect(find.byType(TextField), findsNothing);
-        await tester.tap(find.byTooltip('Cerrar sesión'));
+        await tocarCerrarSesion(tester);
         await tester.pumpAndSettle();
         expect(router.routeInformationProvider.value.uri.path, '/');
         expect(tester.takeException(), isNull);
@@ -194,7 +196,7 @@ void main() {
         MaterialApp.router(theme: AppTheme.claro, routerConfig: router),
       );
       await tester.pumpAndSettle();
-      await tester.tap(find.byTooltip('Ver mi perfil'));
+      await tocarVerPerfil(tester);
       await tester.pumpAndSettle();
       expect(
         router.routeInformationProvider.value.uri.path,

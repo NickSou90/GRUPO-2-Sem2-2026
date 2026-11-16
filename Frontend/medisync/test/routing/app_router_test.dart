@@ -17,6 +17,8 @@ import 'package:medisync/ui/medico/componentes/navbar_medico.dart';
 import 'package:medisync/ui/funcionario/componentes/navbar_funcionario.dart';
 import 'package:medisync/ui/paciente/movil/shell_paciente_movil.dart';
 
+import '../support/acciones_cuenta.dart';
+
 /// Repositorio de anuncios falso para la landing de los tests: en el mundo
 /// post-merge el modelo de novedades es HTTP por defecto — con el mock del
 /// test la lista queda vacía SIN error, que es el estado que la landing
@@ -134,7 +136,7 @@ void main() {
           destino.ruta.path,
         );
 
-        await tester.tap(find.byTooltip('Cerrar sesión'));
+        await tocarCerrarSesion(tester);
         await tester.pumpAndSettle();
         expect(router.routeInformationProvider.value.uri.path, '/');
       }
@@ -168,7 +170,7 @@ void main() {
       await tester.pumpWidget(MaterialApp.router(routerConfig: router));
       await tester.pumpAndSettle();
 
-      await tester.tap(find.byTooltip('Cerrar sesión'));
+      await tocarCerrarSesion(tester);
       await tester.pumpAndSettle();
 
       expect(repo.cierres, 1);

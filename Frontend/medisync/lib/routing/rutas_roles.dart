@@ -27,9 +27,12 @@ import '../ui/administrador/navegacion/seccion_admin.dart';
 import '../ui/administrador/novedades/novedades_admin_view.dart';
 import '../ui/compartidas/novedades/novedades_view_model.dart';
 import '../ui/compartidas/perfil/perfil_view.dart';
+import '../ui/componentes/acciones_usuario.dart';
 import '../ui/componentes/pagina_contenido.dart';
+import '../ui/componentes/panel/fondo_panel.dart';
 import '../ui/funcionario/alta_turno/alta_turno_view.dart';
 import '../ui/funcionario/emitir_orden/emitir_orden_view.dart';
+import '../ui/funcionario/componentes/funcionario_shell.dart';
 import '../ui/funcionario/componentes/navbar_funcionario.dart';
 import '../ui/funcionario/habilitar_turno/habilitar_turno_view.dart';
 import '../ui/funcionario/inicio/inicio_funcionario_view.dart';
@@ -77,9 +80,9 @@ ShellRoute crearRutasAdmin(
       seccionActual: SeccionAdmin.values.firstWhere(
         (seccion) => seccion.ruta.name == state.topRoute?.name,
       ),
-      child: child,
-      onCerrarSesion: () => _cerrarSesion(context, sesion, repositorioSesion),
       sesion: sesion,
+      onCerrarSesion: () => _cerrarSesion(context, sesion, repositorioSesion),
+      child: child,
     ),
   ),
   routes: [
@@ -100,7 +103,7 @@ Widget _vistaAdmin(
   NovedadesViewModel novedades,
   SesionActual? sesion,
 ) => switch (seccion) {
-  SeccionAdmin.inicio => const InicioAdminView(),
+  SeccionAdmin.inicio => InicioAdminView(sesion: sesion),
   SeccionAdmin.altaConsultorios => AltaConsultoriosView(sesion: sesion),
   SeccionAdmin.altaEspecialidades => AltaEspecialidadesView(sesion: sesion),
   SeccionAdmin.altaPacientes => AltaPacientesView(sesion: sesion),
@@ -229,15 +232,17 @@ Widget seleccionarShellPaciente(
       child: child,
     );
   }
-  return Scaffold(
+  // Escritorio: mismo marco que los paneles de administrador y funcionario.
+  return MarcoPanel(
     appBar: NavbarPaciente(
       seccionActual: seccionActual ?? SeccionPaciente.inicio,
+      nombreUsuario: nombreParaBarra(sesion, NavbarPaciente.nombrePorDefecto),
       onSeleccionar: (seccion) => context.goNamed(seccion.ruta.name),
       onVerPerfil: () => context.goNamed(RutaApp.pacientePerfil.name),
       onCerrarSesion: () => _cerrarSesion(context, sesion, repositorioSesion),
       sesion: sesion,
     ),
-    body: SafeArea(child: child),
+    child: child,
   );
 }
 
@@ -258,6 +263,7 @@ Widget vistaInicioPaciente({
   ReservaRepo? repositorioReservas,
   String? pacienteId,
   InicioPacienteMovilViewModel? modeloPortal,
+  ConsultasRepo? repositorioConsultas,
 }) => movil
     ? InicioPacienteMovilView(
         novedades: novedades,
@@ -273,6 +279,8 @@ Widget vistaInicioPaciente({
     : InicioPacienteView(
         modelo: modeloPortal!,
         novedades: novedades,
+        repositorioConsultas: repositorioConsultas,
+        pacienteId: pacienteId,
       );
 
 /// Vista del paciente por sección y plataforma (RF-10 web, plan M4):
@@ -311,6 +319,7 @@ Widget vistaDeSeccionPaciente(
     repositorioReservas: reservas,
     pacienteId: pacienteId,
     modeloPortal: modeloPortal,
+    repositorioConsultas: consultasHistoria,
   ),
   // Wizard «Reservar orden» (plan móvil 2 M4 + CU 2.2 web fase HTTP): el
   // switch por [movil] es el ÚNICO selector por ruta — móvil usa el repo
@@ -357,8 +366,9 @@ Widget vistaDeSeccionPaciente(
   // D10: el VM de la pestaña llega COMPARTIDO del shell (vida del
   // router): el regreso a «Reservas» remonta la vista con el MISMO VM y
   // NO reconsultan el historial (0 llamadas — `montar()` ya servido).
-  SeccionPaciente.reservasVigentes when !movil =>
-      ReservasView(modelo: modeloReservas),
+  SeccionPaciente.reservasVigentes when !movil => ReservasView(
+    modelo: modeloReservas,
+  ),
   // Igual que todos los routers: áreas sin pantalla quedan provisionales
   // (novedades-web, reservas-vigentes en móvil).
   _ => PaginaProvisional(titulo: seccion.texto),
@@ -588,17 +598,13 @@ ShellRoute crearRutasFuncionario(
   SesionRepo? repositorioSesion,
   TurnoRepo? repositorioTurnos,
 ) => ShellRoute(
-  builder: (context, state, child) => Scaffold(
-    appBar: NavbarFuncionario(
-      seccionActual: SeccionFuncionario.values.firstWhere(
-        (item) => item.ruta.name == state.topRoute?.name,
-      ),
-      onSeleccionar: (seccion) => context.goNamed(seccion.ruta.name),
-      onVerPerfil: () => context.goNamed(RutaApp.funcionarioPerfil.name),
-      onCerrarSesion: () => _cerrarSesion(context, sesion, repositorioSesion),
-      sesion: sesion,
+  builder: (context, state, child) => FuncionarioShell(
+    seccionActual: SeccionFuncionario.values.firstWhere(
+      (item) => item.ruta.name == state.topRoute?.name,
     ),
-    body: SafeArea(child: child),
+    sesion: sesion,
+    onCerrarSesion: () => _cerrarSesion(context, sesion, repositorioSesion),
+    child: child,
   ),
   routes: [
     for (final seccion in SeccionFuncionario.values)
@@ -606,7 +612,10 @@ ShellRoute crearRutasFuncionario(
         path: seccion.ruta.path,
         name: seccion.ruta.name,
         builder: (context, state) => switch (seccion) {
-          SeccionFuncionario.inicio => const InicioFuncionarioView(),
+          SeccionFuncionario.inicio => InicioFuncionarioView(
+            repositorioTurnos: repositorioTurnos,
+            sesion: sesion,
+          ),
           SeccionFuncionario.suspenderTurno => SuspenderTurnoView(
             repo: repositorioTurnos,
             sesion: sesion,
@@ -653,8 +662,10 @@ ShellRoute crearRutasMedico(
         ),
       );
   return ShellRoute(
-    builder: (context, state, child) => Scaffold(
+    // Mismo marco que los paneles de administrador y funcionario.
+    builder: (context, state, child) => MarcoPanel(
       appBar: NavbarMedico(
+        nombreUsuario: nombreParaBarra(sesion, NavbarMedico.nombrePorDefecto),
         seccionActual: state.topRoute?.name == RutaApp.medicoPaseConsulta.name
             ? SeccionMedico.otorgarPase
             : state.uri.path.startsWith(RutaApp.medicoTurnos.path)
@@ -671,7 +682,7 @@ ShellRoute crearRutasMedico(
         },
         sesion: sesion,
       ),
-      body: SafeArea(child: child),
+      child: child,
     ),
     routes: [
       for (final rutaAnterior in [RutaApp.medicoRegistrarConsulta])
@@ -685,7 +696,7 @@ ShellRoute crearRutasMedico(
           path: seccion.ruta.path,
           name: seccion.ruta.name,
           builder: (context, state) => switch (seccion) {
-            SeccionMedico.inicio => const InicioMedicoView(),
+            SeccionMedico.inicio => InicioMedicoView(sesion: sesion),
             SeccionMedico.turnos => _vistaAgendaMedica(context, agenda, sesion),
             SeccionMedico.otorgarPase => OtorgarPaseView(
               key: const ValueKey('pase-independiente'),

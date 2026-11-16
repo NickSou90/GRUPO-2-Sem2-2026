@@ -186,7 +186,8 @@ class AltaTurnoViewModel extends ChangeNotifier {
     required TimeOfDay? horaInicio,
     required TimeOfDay? horaFin,
   }) async {
-    final datosValidos = dia != null &&
+    final datosValidos =
+        dia != null &&
         especialidadId != null &&
         medicoId != null &&
         consultorioId != null &&

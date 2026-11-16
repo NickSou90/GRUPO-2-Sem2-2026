@@ -24,12 +24,12 @@ class _RegistroRepoFalso implements RegistroPacienteRepository {
 }
 
 void main() {
-  // CU 1.1 M3 (web): «Iniciar sesión» del navbar público ABRE UN POP-UP sobre
-  // la landing. El envío valida el Form localmente y no cruza a la red.
+  // CU 1.1 (web): el inicio de sesión va EMBEBIDO en el hero de la pantalla
+  // pública. El envío valida el Form localmente y no cruza a la red.
   // Flujo WEB con ubicación explícita: el default móvil sigue otro recorrido
   // (ver widget_test / app_router_test).
   for (final ancho in [320.0, 1280.0]) {
-    testWidgets('Iniciar sesión: abre el pop-up y valida en $ancho', (
+    testWidgets('Iniciar sesión: tarjeta embebida que valida en $ancho', (
       tester,
     ) async {
       await tester.binding.setSurfaceSize(Size(ancho, 800));
@@ -39,21 +39,18 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      await tester.tap(find.text('Iniciar sesión'));
-      await tester.pumpAndSettle();
-
-      // Pop-up (no una página) con la cabecera del mock-up.
-      expect(find.byType(Dialog), findsOneWidget);
-      expect(find.text('Bienvenido'), findsOneWidget);
+      // Tarjeta fija de la página (no un pop-up).
+      expect(find.byType(Dialog), findsNothing);
+      expect(find.text('Iniciar Sesión'), findsOneWidget);
       final campos = find.byType(TextFormField);
       expect(campos, findsNWidgets(2));
 
       Future<void> enviar() async {
-        // M2: los chips agrandan la tarjeta; a 320px el botón puede quedar
-        // fuera del viewport y requiere scroll (mismo patrón del test de
-        // Registrarse de este archivo).
-        await tester.ensureVisible(find.text('Iniciar Sesión'));
-        await tester.tap(find.text('Iniciar Sesión'));
+        // A 320px el botón puede quedar fuera del viewport y requiere
+        // scroll (mismo patrón del test de Registrarse de este archivo).
+        await tester.ensureVisible(find.text('Ingresar'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Ingresar'));
         await tester.pumpAndSettle();
       }
 
@@ -75,7 +72,7 @@ void main() {
       await enviar();
       expect(find.text('Ingresá un correo válido.'), findsNothing);
       expect(find.text('Ingresá una contraseña.'), findsOneWidget);
-      expect(find.byType(Dialog), findsOneWidget);
+      expect(find.byType(Dialog), findsNothing);
       expect(tester.takeException(), isNull);
     });
   }

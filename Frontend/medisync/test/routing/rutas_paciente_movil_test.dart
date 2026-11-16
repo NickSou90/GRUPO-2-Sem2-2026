@@ -8,6 +8,7 @@ import 'package:medisync/routing/app_router.dart';
 import 'package:medisync/routing/rutas_roles.dart';
 import 'package:medisync/routing/ruta_app.dart';
 import 'package:medisync/ui/componentes/pagina_contenido.dart';
+import 'package:medisync/ui/componentes/panel/barra_panel.dart';
 import 'package:medisync/ui/compartidas/novedades/novedades_view_model.dart';
 import 'package:medisync/ui/compartidas/perfil/perfil_view.dart';
 import 'package:medisync/domain/models/datos_perfil.dart';
@@ -338,10 +339,11 @@ GoRouter routerPacienteEscritorio() => GoRouter(
         }
       }
 
-      // "Ver mi perfil" (tooltip de AccionesUsuario) llega a pacientePerfil.
-      final miPerfil = find.byTooltip('Ver mi perfil');
-      await tester.ensureVisible(miPerfil);
-      await tester.tap(miPerfil);
+      // «Mi perfil» (menú de la cuenta de la barra del panel) llega a
+      // pacientePerfil.
+      await tester.tap(find.byKey(BarraPanel.claveCuenta));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(BarraPanel.textoMiPerfil));
       await tester.pumpAndSettle();
       expect(
         router.routeInformationProvider.value.uri.path,

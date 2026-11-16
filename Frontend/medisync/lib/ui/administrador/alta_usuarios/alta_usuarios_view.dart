@@ -11,6 +11,7 @@ import '../../../routing/ruta_app.dart';
 import '../../componentes/banner_mensaje.dart';
 import '../../estilos/app_theme.dart';
 import '../componentes_admin/formulario_carga_masiva.dart';
+import '../componentes_admin/panel_ultimos_registros.dart';
 import '../componentes_admin/seccion_admin_view.dart';
 import '../navegacion/seccion_admin.dart';
 
@@ -55,6 +56,9 @@ class _AltaUsuariosViewState extends State<AltaUsuariosView> {
   int? _especialidadSeleccionada;
   bool _cargandoEspecialidades = false;
   bool _guardando = false;
+
+  /// Sube tras cada alta para que el panel de últimos registros recargue.
+  int _versionUltimos = 0;
   (TipoBanner, String)? _banner;
 
   @override
@@ -137,6 +141,7 @@ class _AltaUsuariosViewState extends State<AltaUsuariosView> {
 
         if (!mounted) return;
         setState(() {
+          _versionUltimos++;
           _banner = (
             TipoBanner.exito,
             'Usuario "${nuevoUsuario.nombre} ${nuevoUsuario.apellido}" '
@@ -189,6 +194,7 @@ class _AltaUsuariosViewState extends State<AltaUsuariosView> {
       }
     } else {
       await _csvFormKey.currentState?.importar();
+      if (mounted) setState(() => _versionUltimos++);
     }
   }
 
@@ -703,8 +709,8 @@ class _AltaUsuariosViewState extends State<AltaUsuariosView> {
     return SeccionAdminView(
       seccion: SeccionAdmin.altaUsuarios,
       mostrarEncabezado: false,
-      contenido: Center(
-        child: LayoutBuilder(
+      contenido: DisposicionAlta(
+        formulario: LayoutBuilder(
           builder: (context, constraints) {
             final esCompacto = constraints.maxWidth < 420;
             final paddingH = esCompacto
@@ -780,6 +786,27 @@ class _AltaUsuariosViewState extends State<AltaUsuariosView> {
                 ),
               ),
             );
+          },
+        ),
+        panel: PanelUltimosRegistros(
+          titulo: 'Últimos usuarios registrados',
+          textoVacio: 'Todavía no hay usuarios registrados.',
+          version: _versionUltimos,
+          onVerListado: () =>
+              context.goNamed(RutaApp.adminListadoUsuarios.name),
+          cargar: () async {
+            final usuarios = [
+              for (final u in await _repositorio.listar())
+                if (u.perfil != Perfil.paciente) u,
+            ]..sort((a, b) => b.id.compareTo(a.id));
+            return [
+              for (final u in usuarios)
+                (
+                  titulo: '${u.nombre} ${u.apellido}',
+                  detalle: u.perfil.texto,
+                  etiqueta: estadoLegible(u.estado),
+                ),
+            ];
           },
         ),
       ),

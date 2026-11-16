@@ -9,6 +9,7 @@ import '../../../routing/ruta_app.dart';
 import '../../componentes/banner_mensaje.dart';
 import '../../estilos/app_theme.dart';
 import '../componentes_admin/formulario_carga_masiva.dart';
+import '../componentes_admin/panel_ultimos_registros.dart';
 import '../componentes_admin/seccion_admin_view.dart';
 import '../navegacion/seccion_admin.dart';
 
@@ -43,6 +44,9 @@ class _AltaEspecialidadesViewState extends State<AltaEspecialidadesView> {
   _MetodoRegistro _metodo = _MetodoRegistro.individual;
   bool _requierePase = false;
   bool _guardando = false;
+
+  /// Sube tras cada alta para que el panel de últimos registros recargue.
+  int _versionUltimos = 0;
   (TipoBanner, String)? _banner;
 
   @override
@@ -84,6 +88,7 @@ class _AltaEspecialidadesViewState extends State<AltaEspecialidadesView> {
         );
         if (!mounted) return;
         setState(() {
+          _versionUltimos++;
           _banner = (
             TipoBanner.exito,
             'Especialidad "${creada.nombre}" registrada con éxito.',
@@ -134,6 +139,7 @@ class _AltaEspecialidadesViewState extends State<AltaEspecialidadesView> {
       }
     } else {
       await _csvFormKey.currentState?.importar();
+      if (mounted) setState(() => _versionUltimos++);
     }
   }
 
@@ -432,8 +438,8 @@ class _AltaEspecialidadesViewState extends State<AltaEspecialidadesView> {
     return SeccionAdminView(
       seccion: SeccionAdmin.altaEspecialidades,
       mostrarEncabezado: false,
-      contenido: Center(
-        child: LayoutBuilder(
+      contenido: DisposicionAlta(
+        formulario: LayoutBuilder(
           builder: (context, constraints) {
             final esCompacto = constraints.maxWidth < 420;
             final paddingH = esCompacto
@@ -511,6 +517,25 @@ class _AltaEspecialidadesViewState extends State<AltaEspecialidadesView> {
                 ),
               ),
             );
+          },
+        ),
+        panel: PanelUltimosRegistros(
+          titulo: 'Últimas especialidades registradas',
+          textoVacio: 'Todavía no hay especialidades registradas.',
+          version: _versionUltimos,
+          onVerListado: () =>
+              context.goNamed(RutaApp.adminListadoEspecialidades.name),
+          cargar: () async {
+            final especialidades = [...await _repositorio.listar()]
+              ..sort((a, b) => b.id.compareTo(a.id));
+            return [
+              for (final e in especialidades)
+                (
+                  titulo: e.nombre,
+                  detalle: e.descripcion,
+                  etiqueta: e.requierePase ? 'Requiere pase previo' : null,
+                ),
+            ];
           },
         ),
       ),
