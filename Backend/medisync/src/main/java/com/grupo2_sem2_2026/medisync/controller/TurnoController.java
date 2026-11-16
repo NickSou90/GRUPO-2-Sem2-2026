@@ -1,5 +1,6 @@
 package com.grupo2_sem2_2026.medisync.controller;
 
+import com.grupo2_sem2_2026.medisync.dto.AgendaTurnoDTO;
 import com.grupo2_sem2_2026.medisync.dto.AltaTurnoRequest;
 import com.grupo2_sem2_2026.medisync.dto.DatosFormularioAltaDTO;
 import com.grupo2_sem2_2026.medisync.dto.FiltroTurnosMedico;
@@ -15,6 +16,7 @@ import com.grupo2_sem2_2026.medisync.exception.DatosInvalidosException;
 import com.grupo2_sem2_2026.medisync.exception.SolapamientoTurnoException;
 import com.grupo2_sem2_2026.medisync.exception.TurnoInexistenteException;
 import com.grupo2_sem2_2026.medisync.exception.TurnoNoSuspendidoException;
+import com.grupo2_sem2_2026.medisync.model.EstadoTurno;
 import com.grupo2_sem2_2026.medisync.model.TipoSuspension;
 import com.grupo2_sem2_2026.medisync.service.TurnoService;
 import org.springframework.data.domain.Page;
@@ -89,6 +91,43 @@ public class TurnoController {
                 sesion, consultorioId, fecha, pageable(pagina, tamano, orden)
         );
         return pagina(resultado);
+    }
+
+    /** Listado general del funcionario (Suspender/Habilitar turno), opcionalmente de un estado. */
+    @GetMapping("/todos")
+    public PagedResponse<TurnoDTO> listarTodosLosTurnos(
+            @AuthenticationPrincipal SesionDTO sesion,
+            @RequestParam(required = false) EstadoTurno estado,
+            @RequestParam(defaultValue = "0") int pagina,
+            @RequestParam(defaultValue = "20") int tamano,
+            @RequestParam(defaultValue = "id,asc") String orden
+    ) {
+        return pagina(turnoService.listarTodosLosTurnos(sesion, estado, null, pageable(pagina, tamano, orden)));
+    }
+
+    /** CU 2.2 (E1) — turnos HABILITADO de todos los consultorios, para elegir dónde reservar. */
+    @GetMapping("/habilitados")
+    public PagedResponse<TurnoDTO> listarTurnosHabilitados(
+            @AuthenticationPrincipal SesionDTO sesion,
+            @RequestParam(defaultValue = "0") int pagina,
+            @RequestParam(defaultValue = "20") int tamano,
+            @RequestParam(defaultValue = "id,asc") String orden
+    ) {
+        return pagina(turnoService.listarTurnosHabilitados(sesion, pageable(pagina, tamano, orden)));
+    }
+
+    /**
+     * CU 2.2 (E2) — agenda de un lote de turnos: por cada fecha de su día de semana dentro de
+     * [desde, hasta] (inclusive; por defecto hoy y los 27 días siguientes), sus horas libres.
+     */
+    @GetMapping("/agenda")
+    public List<AgendaTurnoDTO> agendaDeLote(
+            @AuthenticationPrincipal SesionDTO sesion,
+            @RequestParam(required = false) List<Long> turnoIds,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate desde,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate hasta
+    ) {
+        return turnoService.agendaDeLote(sesion, turnoIds, desde, hasta);
     }
 
     @GetMapping("/mios")

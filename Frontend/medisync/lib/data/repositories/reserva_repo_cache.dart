@@ -163,6 +163,13 @@ class ReservaRepoConCacheCatalogo implements ReservaRepo {
       _origen.listarTurnosHabilitados();
 
   @override
+  Future<Map<int, List<DiaDisponible>>> agendasDeTurnos(
+    List<TurnoReservable> turnos, {
+    DateTime? desde,
+    DateTime? hasta,
+  }) => _origen.agendasDeTurnos(turnos, desde: desde, hasta: hasta);
+
+  @override
   Future<List<DiaDisponible>> horariosDeTurno(TurnoReservable turno) =>
       _origen.horariosDeTurno(turno);
 

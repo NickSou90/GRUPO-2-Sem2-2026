@@ -116,63 +116,16 @@ class TurnoRepoHttp implements TurnoRepo {
   }
 
   @override
-  Future<List<Turno>> listarTurnosSuspendidosTemporales() async {
-    final formulario = await obtenerDatosFormularioAlta();
-    final suspendidos = <Turno>[];
+  Future<List<Turno>> listarTurnosSuspendidosTemporales() =>
+      // El backend filtra por estado: un solo listado en lugar de recorrer
+      // todos los consultorios (eso tardaba varios segundos).
+      listarTodosLosTurnos(estado: EstadoTurno.SUSPENDIDO_TEMPORAL);
 
-    for (final consultorio in formulario.consultorios) {
-      var pagina = 0;
-      var totalElementos = 0;
-      var elementosLeidos = 0;
-
-      do {
-        final respuesta = await _api.get(
-          '/api/turnos',
-          query: {
-            'consultorioId': '${consultorio.id}',
-            'pagina': '$pagina',
-            'tamano': '100',
-            'orden': 'id,asc',
-          },
-        );
-        final contenido = respuesta['contenido'];
-        final paginaRespuesta = respuesta['pagina'];
-        final total = respuesta['totalElementos'];
-        if (contenido is! List ||
-            paginaRespuesta is! num ||
-            paginaRespuesta.toInt() != pagina ||
-            total is! num ||
-            total < 0) {
-          throw const FormatException(
-            'El servidor devolvió un listado de turnos inválido.',
-          );
-        }
-
-        totalElementos = total.toInt();
-        if (contenido.isEmpty && elementosLeidos < totalElementos) {
-          throw const FormatException(
-            'El servidor no pudo completar el listado de turnos.',
-          );
-        }
-        for (final elemento in contenido) {
-          if (elemento is! Map) {
-            throw const FormatException(
-              'El servidor devolvió un turno inválido.',
-            );
-          }
-          final turno = Turno.fromJson(Map<String, Object?>.from(elemento));
-          if (turno.estado == EstadoTurno.SUSPENDIDO_TEMPORAL) {
-            suspendidos.add(turno);
-          }
-        }
-        elementosLeidos += contenido.length;
-        pagina++;
-      } while (elementosLeidos < totalElementos);
-    }
-
-    suspendidos.sort((a, b) => a.id.compareTo(b.id));
-    return List.unmodifiable(suspendidos);
-  }
+  @override
+  Future<List<Turno>> listarTodosLosTurnos({EstadoTurno? estado}) =>
+      _listarPaginado('/api/turnos/todos', {
+        if (estado != null) 'estado': estado.name,
+      });
 
   @override
   Future<List<Turno>> listarTurnosDeConsultorio(int consultorioId) async {
@@ -183,7 +136,15 @@ class TurnoRepoHttp implements TurnoRepo {
         'Debe ser un identificador positivo.',
       );
     }
+    return _listarPaginado('/api/turnos', {'consultorioId': '$consultorioId'});
+  }
 
+  /// Listado paginado de turnos en [ruta] con [filtros], recorriendo todas
+  /// las páginas (de a 100, por id ascendente).
+  Future<List<Turno>> _listarPaginado(
+    String ruta,
+    Map<String, String> filtros,
+  ) async {
     const tamanoPagina = 100;
     final turnos = <Turno>[];
     var pagina = 0;
@@ -191,9 +152,9 @@ class TurnoRepoHttp implements TurnoRepo {
 
     do {
       final respuesta = await _api.get(
-        '/api/turnos',
+        ruta,
         query: {
-          'consultorioId': '$consultorioId',
+          ...filtros,
           'pagina': '$pagina',
           'tamano': '$tamanoPagina',
           'orden': 'id,asc',

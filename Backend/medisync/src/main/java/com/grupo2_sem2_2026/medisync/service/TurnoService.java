@@ -1,9 +1,11 @@
 package com.grupo2_sem2_2026.medisync.service;
 
+import com.grupo2_sem2_2026.medisync.dto.AgendaTurnoDTO;
 import com.grupo2_sem2_2026.medisync.dto.AltaTurnoRequest;
 import com.grupo2_sem2_2026.medisync.dto.ConsultorioDTO;
 import com.grupo2_sem2_2026.medisync.dto.ConsultorioFiltro;
 import com.grupo2_sem2_2026.medisync.dto.DatosFormularioAltaDTO;
+import com.grupo2_sem2_2026.medisync.dto.DiaAgendaDTO;
 import com.grupo2_sem2_2026.medisync.dto.EspecialidadDTO;
 import com.grupo2_sem2_2026.medisync.dto.EspecialidadFiltro;
 import com.grupo2_sem2_2026.medisync.dto.FiltroTurnosMedico;
@@ -49,14 +51,17 @@ import java.time.LocalDate;
 import java.time.LocalTime;
 import java.time.ZoneId;
 import java.time.temporal.ChronoUnit;
+import java.time.temporal.TemporalAdjusters;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
+import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HexFormat;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.stream.Collectors;
 
 /**
  * Turnos y agenda médica: alta, suspensión, habilitación y listados.
@@ -65,6 +70,10 @@ import java.util.Objects;
 public class TurnoService {
 
     private static final ZoneId ZONA_OPERACIONES = ZoneId.of("America/Montevideo");
+    /** CU 2.2 (E2): topes de la agenda por lote y ventana por defecto (= horizonte del frontend). */
+    static final int MAX_TURNOS_AGENDA = 50;
+    static final int MAX_DIAS_AGENDA = 31;
+    static final int DIAS_AGENDA_POR_DEFECTO = 28;
 
     private final CatalogoService catalogoService;
     private final UsuarioRepository usuarioRepository;
@@ -273,12 +282,139 @@ public class TurnoService {
         if (consultorioId == null) {
             throw new DatosInvalidosException("El identificador del consultorio es obligatorio.");
         }
-        Page<TurnoSemanal> pagina = turnoRepository.buscarPorConsultorio(consultorioId, pageable);
+        return aPaginaDTO(turnoRepository.buscarPorConsultorio(consultorioId, pageable), fecha);
+    }
+
+    /**
+     * Listado general del funcionario (pantallas «Suspender turno» y «Habilitar turno»): todos
+     * los turnos, o solo los de un {@code estado}, en un único pedido en lugar de uno por
+     * consultorio.
+     */
+    @Transactional(readOnly = true)
+    public Page<TurnoDTO> listarTodosLosTurnos(SesionDTO sesion, EstadoTurno estado,
+                                               LocalDate fecha, Pageable pageable) {
+        validarPerfil(sesion, Perfil.FUNCIONARIO);
+        Page<TurnoSemanal> pagina = estado == null
+                ? turnoRepository.buscarTodos(pageable)
+                : turnoRepository.buscarPorEstado(estado, pageable);
+        return aPaginaDTO(pagina, fecha);
+    }
+
+    /**
+     * CU 2.2 (E1) — turnos HABILITADO de todos los consultorios, para cualquier sesión: el
+     * paciente elige dónde reservar con un solo listado en lugar de uno por consultorio.
+     */
+    @Transactional(readOnly = true)
+    public Page<TurnoDTO> listarTurnosHabilitados(SesionDTO sesion, Pageable pageable) {
+        validarPerfil(sesion, null);
+        return aPaginaDTO(turnoRepository.buscarPorEstado(EstadoTurno.HABILITADO, pageable), null);
+    }
+
+    /**
+     * CU 2.2 (E2) — agenda de un lote de turnos. Por cada turno HABILITADO pedido (los demás no
+     * aparecen), las fechas de su día de semana dentro de [desde, hasta] con sus horas libres,
+     * con las reservas de todo el lote en UNA consulta. Sin el corte de «ahora» (RN-06 vive en la
+     * reserva): las horas ya pasadas de hoy viajan y el cliente las oculta.
+     *
+     * @throws DatosInvalidosException sin turnos, más de {@value #MAX_TURNOS_AGENDA} turnos,
+     *                                 {@code hasta} anterior a {@code desde} o ventana de más de
+     *                                 {@value #MAX_DIAS_AGENDA} días
+     */
+    @Transactional(readOnly = true)
+    public List<AgendaTurnoDTO> agendaDeLote(SesionDTO sesion, List<Long> turnoIds,
+                                             LocalDate desde, LocalDate hasta) {
+        validarPerfil(sesion, null);
+        List<Long> ids = turnoIds == null ? List.of()
+                : turnoIds.stream().filter(Objects::nonNull).distinct().toList();
+        if (ids.isEmpty()) {
+            throw new DatosInvalidosException("Indicá al menos un turno.");
+        }
+        if (ids.size() > MAX_TURNOS_AGENDA) {
+            throw new DatosInvalidosException(
+                    "Se pueden consultar hasta " + MAX_TURNOS_AGENDA + " turnos por vez.");
+        }
+        LocalDate inicio = desde == null ? LocalDate.now(ZONA_OPERACIONES) : desde;
+        LocalDate fin = hasta == null ? inicio.plusDays(DIAS_AGENDA_POR_DEFECTO - 1) : hasta;
+        if (fin.isBefore(inicio)) {
+            throw new DatosInvalidosException("La fecha 'hasta' no puede ser anterior a 'desde'.");
+        }
+        if (ChronoUnit.DAYS.between(inicio, fin) + 1 > MAX_DIAS_AGENDA) {
+            throw new DatosInvalidosException(
+                    "La agenda abarca como máximo " + MAX_DIAS_AGENDA + " días.");
+        }
+
+        Map<Long, TurnoSemanal> habilitados = turnoRepository.findAllById(ids).stream()
+                .filter(turno -> turno.getEstadoTurno() == EstadoTurno.HABILITADO)
+                .collect(Collectors.toMap(TurnoSemanal::getId, turno -> turno));
+        if (habilitados.isEmpty()) {
+            return List.of();
+        }
+        // agrupadas por (turno, fecha): getHorasDisponibles solo mira la hora de cada reserva
+        Map<Long, Map<LocalDate, List<ReservaOrden>>> reservas = reservaRepository
+                .buscarActivasPorTurnosEntreFechas(List.copyOf(habilitados.keySet()), inicio, fin)
+                .stream()
+                .collect(Collectors.groupingBy(
+                        reserva -> reserva.getTurno().getId(),
+                        Collectors.groupingBy(ReservaOrden::getFecha)));
+
+        return ids.stream()
+                .filter(habilitados::containsKey)
+                .map(id -> {
+                    TurnoSemanal turno = habilitados.get(id);
+                    Map<LocalDate, List<ReservaOrden>> delTurno = reservas.getOrDefault(id, Map.of());
+                    List<DiaAgendaDTO> dias = fechasDelDia(turno.getDia(), inicio, fin).stream()
+                            .map(fecha -> new DiaAgendaDTO(fecha,
+                                    turno.getHorasDisponibles(delTurno.getOrDefault(fecha, List.of()))))
+                            .toList();
+                    return new AgendaTurnoDTO(id, dias);
+                })
+                .toList();
+    }
+
+    /** Fechas que caen en [dia] dentro de [desde, hasta], ambos inclusive. */
+    private List<LocalDate> fechasDelDia(DiaSemana dia, LocalDate desde, LocalDate hasta) {
+        List<LocalDate> fechas = new ArrayList<>();
+        LocalDate fecha = desde.with(TemporalAdjusters.nextOrSame(diaSemanaJava(dia)));
+        while (!fecha.isAfter(hasta)) {
+            fechas.add(fecha);
+            fecha = fecha.plusWeeks(1);
+        }
+        return fechas;
+    }
+
+    /**
+     * Página de turnos con nombre y foto del médico. Las reservas de toda la página salen en UNA
+     * consulta (rango de 7 días o la {@code fecha} pedida) y las fotos en UNA llamada a Storage.
+     */
+    private Page<TurnoDTO> aPaginaDTO(Page<TurnoSemanal> pagina, LocalDate fecha) {
+        List<TurnoSemanal> turnos = pagina.getContent();
         FotosDePerfil fotos = FotosDePerfil.firmar(
-                storage, pagina.getContent().stream().map(TurnoSemanal::getMedico).toList());
-        return pagina.map(turno -> aTurnoDTO(
-                turno, fecha == null ? fechaDeReferencia(turno) : fecha, null,
-                nombreCompleto(turno.getMedico()), fotos.urlDe(turno.getMedico())));
+                storage, turnos.stream().map(TurnoSemanal::getMedico).toList());
+        Map<Long, Map<LocalDate, List<ReservaOrden>>> reservas = reservasActivasPorTurnoYFecha(turnos, fecha);
+        return pagina.map(turno -> {
+            LocalDate fechaTurno = fecha == null ? fechaDeReferencia(turno) : fecha;
+            List<ReservaOrden> delDia = reservas
+                    .getOrDefault(turno.getId(), Map.of())
+                    .getOrDefault(fechaTurno, List.of());
+            return aTurnoDTO(turno, delDia, null,
+                    nombreCompleto(turno.getMedico()), fotos.urlDe(turno.getMedico()));
+        });
+    }
+
+    private Map<Long, Map<LocalDate, List<ReservaOrden>>> reservasActivasPorTurnoYFecha(
+            List<TurnoSemanal> turnos, LocalDate fecha) {
+        if (turnos.isEmpty()) {
+            return Map.of();
+        }
+        // sin fecha, cada turno mira su próxima ocurrencia: siempre cae en los próximos 7 días
+        LocalDate desde = fecha == null ? LocalDate.now(ZONA_OPERACIONES) : fecha;
+        LocalDate hasta = fecha == null ? desde.plusDays(6) : fecha;
+        return reservaRepository.buscarActivasPorTurnosEntreFechas(
+                        turnos.stream().map(TurnoSemanal::getId).toList(), desde, hasta)
+                .stream()
+                .collect(Collectors.groupingBy(
+                        reserva -> reserva.getTurno().getId(),
+                        Collectors.groupingBy(ReservaOrden::getFecha)));
     }
 
     /**
@@ -291,19 +427,33 @@ public class TurnoService {
         validarPerfil(sesion, Perfil.MEDICO);
         validarRangoReservas(filtro);
         Long medicoId = idUsuario(sesion);
-        return turnoRepository.buscarPorMedico(
+        Page<TurnoSemanal> pagina = turnoRepository.buscarPorMedico(
                 medicoId,
                 filtro == null ? null : filtro.minimoReservas(),
                 filtro == null ? null : filtro.maximoReservas(),
                 fecha,
                 EstadoReserva.CANCELADO,
                 pageable
-        ).map(turno -> aTurnoDTO(
-                turno, fecha == null ? fechaDeReferencia(turno) : fecha,
-                fecha == null
-                        ? reservaRepository.contarReservasActivasDelTurno(turno.getId())
-                        : reservaRepository.contarReservasActivas(turno.getId(), fecha)
-        ));
+        );
+        // Una consulta de reservas (y, sin fecha, una de conteos) para toda la página, en lugar
+        // de dos consultas por turno.
+        List<TurnoSemanal> turnos = pagina.getContent();
+        Map<Long, Map<LocalDate, List<ReservaOrden>>> reservas = reservasActivasPorTurnoYFecha(turnos, fecha);
+        Map<Long, Long> totales = fecha != null || turnos.isEmpty()
+                ? Map.of()
+                : reservaRepository.contarReservasActivasPorTurno(
+                                turnos.stream().map(TurnoSemanal::getId).toList())
+                        .stream()
+                        .collect(Collectors.toMap(fila -> (Long) fila[0], fila -> (Long) fila[1]));
+        return pagina.map(turno -> {
+            LocalDate fechaTurno = fecha == null ? fechaDeReferencia(turno) : fecha;
+            List<ReservaOrden> delDia = reservas
+                    .getOrDefault(turno.getId(), Map.of())
+                    .getOrDefault(fechaTurno, List.of());
+            // con fecha, la cantidad es la de ese día; sin fecha, la de todas las fechas
+            long cantidad = fecha != null ? delDia.size() : totales.getOrDefault(turno.getId(), 0L);
+            return aTurnoDTO(turno, delDia, cantidad, null, null);
+        });
     }
 
     /** RF-14 — reservas no canceladas de la fecha, por hora y número; solo para el médico asignado. */
@@ -479,7 +629,13 @@ public class TurnoService {
 
     private TurnoDTO aTurnoDTO(TurnoSemanal turno, LocalDate fecha, Long cantidadReservas,
                                String nombreMedico, String urlFotoMedico) {
-        List<ReservaOrden> reservas = reservaRepository.buscarActivasPorTurnoYFecha(turno.getId(), fecha);
+        return aTurnoDTO(turno, reservaRepository.buscarActivasPorTurnoYFecha(turno.getId(), fecha),
+                cantidadReservas, nombreMedico, urlFotoMedico);
+    }
+
+    /** Variante con las reservas activas del día ya resueltas (listados por lote). */
+    private TurnoDTO aTurnoDTO(TurnoSemanal turno, List<ReservaOrden> reservas, Long cantidadReservas,
+                               String nombreMedico, String urlFotoMedico) {
         return new TurnoDTO(
                 turno.getId(), turno.getDia(), turno.getHoraInicio(), turno.getHoraFin(),
                 turno.getMedico().getId(), turno.getEspecialidad().getId(),

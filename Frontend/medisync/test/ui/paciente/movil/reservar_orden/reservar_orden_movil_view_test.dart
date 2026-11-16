@@ -80,6 +80,15 @@ class _RepoCreacion implements ReservaRepo {
       _interior.listarTurnosHabilitados();
 
   @override
+  Future<Map<int, List<DiaDisponible>>> agendasDeTurnos(
+    List<TurnoReservable> turnos, {
+    DateTime? desde,
+    DateTime? hasta,
+  }) async => {
+    for (final turno in turnos) turno.id: await horariosDeTurno(turno),
+  };
+
+  @override
   Future<List<DiaDisponible>> horariosDeTurno(TurnoReservable turno) =>
       _interior.horariosDeTurno(turno);
 
@@ -154,6 +163,15 @@ class _RepoExitoLuegoConflicto implements ReservaRepo {
   @override
   Future<List<TurnoReservable>> listarTurnosHabilitados() =>
       _interior.listarTurnosHabilitados();
+
+  @override
+  Future<Map<int, List<DiaDisponible>>> agendasDeTurnos(
+    List<TurnoReservable> turnos, {
+    DateTime? desde,
+    DateTime? hasta,
+  }) async => {
+    for (final turno in turnos) turno.id: await horariosDeTurno(turno),
+  };
 
   @override
   Future<List<DiaDisponible>> horariosDeTurno(TurnoReservable turno) =>

@@ -71,6 +71,15 @@ class _RepoContado implements ReservaRepo {
       _contexto.listarTurnosHabilitados();
 
   @override
+  Future<Map<int, List<DiaDisponible>>> agendasDeTurnos(
+    List<TurnoReservable> turnos, {
+    DateTime? desde,
+    DateTime? hasta,
+  }) async => {
+    for (final turno in turnos) turno.id: await horariosDeTurno(turno),
+  };
+
+  @override
   Future<List<DiaDisponible>> horariosDeTurno(TurnoReservable turno) =>
       _contexto.horariosDeTurno(turno);
 
