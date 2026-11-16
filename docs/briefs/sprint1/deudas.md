@@ -323,10 +323,19 @@ es la documentación viva. Si el grupo alinea una divergencia, se hace en UN PR 
 - **Criterio de cierre**: agregar `ubicacion` al Modelo de Datos §3.2 o, si el grupo la descarta,
   quitarla de la entidad y los DTOs con una migración que elimine la columna.
 
-## D-024 — Sin reenvío del enlace de activación (abierta — revisión del grupo)
+## D-024 — Sin reenvío del enlace de activación (cerrada — Daniel, 2026-11-16)
 
 - **Fecha**: 2026-10-30. **Origen**: RF-27 (alta de usuarios internos).
-- **Estado**: abierta.
+- **Estado**: cerrada el 2026-11-16. `POST /api/usuarios/{id}/reenviar-activacion` (solo
+  ADMINISTRADOR, 204) genera un código nuevo con `generate_link` de tipo `invite` y manda el mismo
+  correo de activación (`/activar-cuenta?token=`); el canje no cambia. Sobre una cuenta existente
+  **sin confirmar**, Supabase reutiliza la cuenta y reemplaza el código (el anterior deja de
+  servir); solo responde `email_exists` si la cuenta ya está confirmada (código de
+  `adminGenerateLink` en `supabase/auth`). Respuestas: 404 si el usuario no existe; 409 si la
+  cuenta ya está activa o ya se activó en Supabase (por ejemplo, dada de baja después); 400 si es
+  un paciente (completa su registro, CU 2.1) o no tiene `auth_id`. No modifica la base. El
+  vencimiento sigue en 1 hora. Falta el botón en el listado de usuarios del front (cuentas con
+  estado `PENDIENTE_ACTIVACION`).
 - **Contexto**: los enlaces de activación duran 1 hora, porque Supabase usa un único vencimiento
   para todos los códigos por correo (Authentication → Email OTP Expiration = 3600 s, el mismo de
   la recuperación de contraseña del RF-04). Si vence, la cuenta queda pendiente para siempre: no

@@ -82,6 +82,8 @@ public class WebSecurityConfig {
                 .requestMatchers(HttpMethod.POST, RUTAS_PUBLICAS_POST.toArray(String[]::new)).permitAll()
                 // usuarios — POST internos declarado antes de los patrones de /usuarios/*
                 .requestMatchers(HttpMethod.POST, API_PREFIX + "/usuarios/internos").hasRole("ADMINISTRADOR")
+                // reenvío del enlace de activación (D-024)
+                .requestMatchers(HttpMethod.POST, API_PREFIX + "/usuarios/*/reenviar-activacion").hasRole("ADMINISTRADOR")
                 // perfil propio (RF-05): declarado antes de GET /usuarios/*, que es solo de gestión
                 .requestMatchers(HttpMethod.GET, API_PREFIX + "/usuarios/perfil").authenticated()
                 // foto de perfil propia: cualquier rol autenticado, siempre sobre su propio usuario
