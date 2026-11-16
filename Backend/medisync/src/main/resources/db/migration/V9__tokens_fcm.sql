@@ -1,5 +1,5 @@
 -- =============================================================================
--- MediSync · V7 · Tokens FCM (canal push real, RNF-10)
+-- MediSync · V9 · Tokens FCM (canal push real, RNF-10)
 --
 -- Tabla token_fcm: 1 paciente → N tokens de dispositivo (D1 del brief FCM);
 -- un paciente puede tener la app instalada en más de un dispositivo. La FK

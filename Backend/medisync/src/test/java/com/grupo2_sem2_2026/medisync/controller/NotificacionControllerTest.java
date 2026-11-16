@@ -208,7 +208,7 @@ class NotificacionControllerTest {
     @Test
     void unaCarreraDeConcurrenciaSeReintentaUnaVezYSigueRespondiendo204() throws Exception {
         // dos registros concurrentes del mismo token nuevo: el segundo insert choca con el
-        // unique de V7; el controller reintenta una vez y el alta cae en no-op o reasignación
+        // unique de V9; el controller reintenta una vez y el alta cae en no-op o reasignación
         doThrow(new DataIntegrityViolationException("duplicate key value violates unique constraint"))
                 .doNothing()
                 .when(tokenFcmService).registrar(any(), any());

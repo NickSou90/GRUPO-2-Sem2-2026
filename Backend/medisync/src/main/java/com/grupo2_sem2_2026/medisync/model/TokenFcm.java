@@ -17,7 +17,7 @@ import java.time.OffsetDateTime;
 
 /**
  * Token de registro de Firebase Cloud Messaging de un dispositivo del paciente
- * (V7 · tabla token_fcm): es lo que permite que el push salga de verdad por FCM
+ * (V9 · tabla token_fcm): es lo que permite que el push salga de verdad por FCM
  * (RNF-10) cuando notificarConsultaDisponible (RF-16), notificarRecordatorio
  * (RF-35) o notificarPaseOtorgado (RF-17) disparan el envío post-commit.
  *

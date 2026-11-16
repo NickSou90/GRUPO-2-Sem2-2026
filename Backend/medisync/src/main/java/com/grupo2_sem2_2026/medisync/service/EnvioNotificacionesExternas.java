@@ -61,7 +61,7 @@ public class EnvioNotificacionesExternas {
     public void enviarCorreo(String email, String asunto, String contenidoHtml, String responderA) {
         String claveIdempotencia = UUID.randomUUID().toString();
         enviarConReintento(CanalNotificacion.CORREO, asunto,
-                () -> resendIntegration.enviarCorreo(email, asunto, contenidoHtml, claveIdempotencia, responderA));
+                () -> resendIntegration.enviarCorreo(email, asunto, contenidoHtml, claveIdempotencia, responderA), null);
     }
 
     /** Push por Firebase Cloud Messaging al dispositivo del paciente. */

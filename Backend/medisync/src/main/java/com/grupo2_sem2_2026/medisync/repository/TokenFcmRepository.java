@@ -8,7 +8,7 @@ import java.util.Optional;
 
 /**
  * Acceso a datos de los tokens FCM de los dispositivos de los pacientes
- * (V7 · tabla token_fcm, RNF-10 · canal push).
+ * (V9 · tabla token_fcm, RNF-10 · canal push).
  */
 public interface TokenFcmRepository extends JpaRepository<TokenFcm, Long> {
 

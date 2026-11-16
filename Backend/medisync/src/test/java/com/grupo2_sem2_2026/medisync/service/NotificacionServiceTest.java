@@ -340,10 +340,6 @@ class NotificacionServiceTest {
     }
 
     @Test
-    void listarNotificaciones_usaElPacienteDeLaSesion() {
-        Paciente paciente = paciente();
-        paciente.setRegistrado(true);
-        when(usuarioRepository.findById(42L)).thenReturn(Optional.of(paciente));
     void notificar_guardaElDestinatarioYElTituloDelCorreo() {
         ReservaOrden reserva = reserva(7L, LocalDate.of(2026, 11, 4), LocalTime.of(9, 30), EstadoReserva.RESERVADO);
         when(reservaRepository.bloquearReservaParaRecordatorio(7L)).thenReturn(Optional.of(reserva));

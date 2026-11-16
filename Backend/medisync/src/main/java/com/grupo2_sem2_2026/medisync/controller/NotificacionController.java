@@ -59,7 +59,7 @@ public class NotificacionController {
      * sesión para que los avisos de RF-16, RF-17 y RF-35 lleguen como push.
      *
      * <p>Si dos registros concurrentes del mismo token nuevo pasan ambos el
-     * findByToken (retry de la app al arrancar), el índice único de V7 rechaza
+     * findByToken (retry de la app al arrancar), el índice único de V9 rechaza
      * el segundo insert y su transacción se rollbackea al salir del service:
      * acá se reintenta una vez, para entonces la fila existe y el alta cae en
      * no-op o reasignación — el POST sigue respondiendo 204 (idempotente).</p>
@@ -88,6 +88,9 @@ public class NotificacionController {
             @Valid @RequestBody TokenFcmRequest request
     ) {
         tokenFcmService.eliminar(sesion, request.token());
+        return ResponseEntity.noContent().build();
+    }
+
     /** Cuántas notificaciones del usuario autenticado están sin leer (marca de la campana). */
     @GetMapping("/api/notificaciones/no-leidas")
     public CantidadDTO contarNoLeidas(@AuthenticationPrincipal SesionDTO sesion) {
