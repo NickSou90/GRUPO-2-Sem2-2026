@@ -132,6 +132,10 @@ class _TurnoRepoDePrueba implements TurnoRepo {
       const [];
 
   @override
+  Future<List<Turno>> listarTodosLosTurnos({EstadoTurno? estado}) async =>
+      const [];
+
+  @override
   Future<PreviewSuspension> previsualizarSuspension({
     required int turnoId,
     required TipoSuspension tipo,

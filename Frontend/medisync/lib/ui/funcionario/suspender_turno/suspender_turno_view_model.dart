@@ -184,20 +184,21 @@ class SuspenderTurnoViewModel extends ChangeNotifier {
   final Map<int, String?> _fotosMedicos = {};
   final Map<int, String> _textosEspecialidades = {};
   final Map<int, String> _textosConsultorios = {};
-  List<int> _consultorioIds = const [];
   bool _catalogosCargados = false;
 
-  /// Carga los turnos de cada consultorio (la búsqueda filtra en memoria) y
-  /// resuelve los catálogos una única vez.
+  /// Carga todos los turnos en UN pedido (la búsqueda filtra en memoria) y,
+  /// en paralelo, los catálogos (una única vez).
   Future<void> cargarListado() async {
     _cargando = true;
     notifyListeners();
-    await _cargarCatalogos();
     try {
-      final turnosPorConsultorio = await Future.wait(
-        _consultorioIds.map(_repo.listarTurnosDeConsultorio),
-      );
-      _turnos = turnosPorConsultorio.expand((turnos) => turnos).toList();
+      // Future.wait engancha ambos futuros ya: un error del listado no
+      // queda sin manejar mientras se esperan los catálogos.
+      final resultados = await Future.wait<Object?>([
+        _cargarCatalogos(),
+        _repo.listarTodosLosTurnos(),
+      ]);
+      _turnos = List.of(resultados[1]! as List<Turno>);
     } on ApiError catch (error) {
       _banner = AvisoPantalla(
         tipo: TipoAviso.error,
@@ -225,9 +226,6 @@ class SuspenderTurnoViewModel extends ChangeNotifier {
       for (final consultorio in datos.consultorios) {
         _textosConsultorios[consultorio.id] = consultorio.texto;
       }
-      _consultorioIds = datos.consultorios
-          .map((consultorio) => consultorio.id)
-          .toList(growable: false);
       _catalogosCargados = true;
     } on ApiError catch (error) {
       _banner = AvisoPantalla(
@@ -360,8 +358,9 @@ class SuspenderTurnoViewModel extends ChangeNotifier {
     _confirmandoSuspension = true;
     _errorSuspension = null;
     notifyListeners();
+    final Turno actualizado;
     try {
-      await _repo.confirmarSuspension(
+      actualizado = await _repo.confirmarSuspension(
         turnoId: turnoId,
         tipo: tipo,
         fechaEnVigorConfirmada: fechaEntradaEnVigor,
@@ -384,7 +383,7 @@ class SuspenderTurnoViewModel extends ChangeNotifier {
           '${formatearFechaTurno(fechaEntradaEnVigor)}. '
           'Las reservas confirmadas se mantienen.',
     );
-    await cargarListado();
+    _reemplazarTurno(actualizado);
     return ResultadoAccion.exito;
   }
 
@@ -401,8 +400,9 @@ class SuspenderTurnoViewModel extends ChangeNotifier {
     _habilitandoTurno = true;
     _errorHabilitacion = null;
     notifyListeners();
+    final Turno actualizado;
     try {
-      await _repo.habilitarTurno(
+      actualizado = await _repo.habilitarTurno(
         turnoId: turnoId,
         diaSemana: diaSemana,
         horaInicio: horaInicio,
@@ -422,8 +422,19 @@ class SuspenderTurnoViewModel extends ChangeNotifier {
       tipo: TipoAviso.exito,
       texto: 'Turno habilitado correctamente.',
     );
-    await cargarListado();
+    _reemplazarTurno(actualizado);
     return ResultadoAccion.exito;
+  }
+
+  /// Tras suspender/habilitar solo cambia ESE turno: se reemplaza con el que
+  /// devolvió el backend en lugar de recargar todos los consultorios (la
+  /// recarga completa demoraba ~2 s el cierre del diálogo).
+  void _reemplazarTurno(Turno actualizado) {
+    _turnos = [
+      for (final turno in _turnos)
+        turno.id == actualizado.id ? actualizado : turno,
+    ];
+    notifyListeners();
   }
 
   /// 404 en una acción de diálogo: el turno pudo dejar de existir — banner

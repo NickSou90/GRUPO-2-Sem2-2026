@@ -114,6 +114,15 @@ class _RepoFalso implements ReservaRepo {
       throw UnimplementedError('la hoja nunca lista turnos (contexto por params)');
 
   @override
+  Future<Map<int, List<DiaDisponible>>> agendasDeTurnos(
+    List<TurnoReservable> turnos, {
+    DateTime? desde,
+    DateTime? hasta,
+  }) async => {
+    for (final turno in turnos) turno.id: await horariosDeTurno(turno),
+  };
+
+  @override
   Future<List<DiaDisponible>> horariosDeTurno(TurnoReservable turno) =>
       throw UnimplementedError('la hoja no toca la agenda');
 

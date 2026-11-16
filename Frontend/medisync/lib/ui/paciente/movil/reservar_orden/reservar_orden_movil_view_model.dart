@@ -16,8 +16,8 @@ import '../../reservar_orden/reservar_orden_view_model.dart';
 /// ```
 /// cargar: cargarCatalogo → listarTurnosHabilitados → especialidades
 /// elegir especialidad → médicos derivados (próximo disponible)
-/// elegir médico → horariosDeTurno unidos por fecha/consultorio
-/// confirmar: horariosDeTurno(corridos de nuevo) → confirmarReserva({turnoId, fecha, hora})
+/// elegir médico → agendasDeTurnos (una lectura del lote) unidos por fecha/consultorio
+/// confirmar: agendasDeTurnos(corrida de nuevo) → confirmarReserva({turnoId, fecha, hora})
 /// ```
 ///
 /// - La agenda sale del `ReservaRepo` por constructor — sin inyección el
@@ -207,8 +207,9 @@ class ReservarOrdenMovilViewModel extends ChangeNotifier {
 
   /// Deriva los médicos de la especialidad activa con su próximo disponible
   /// y el total de horarios libres (tarjetas del mockup `renderMedicos`):
-  /// consulta `horariosDeTurno` del repo por turno SIN memoizar (ocupación
-  /// viva) y ordena «con próximo first; sin disponibilidad al final».
+  /// consulta la agenda de TODOS los turnos de la especialidad en una sola
+  /// lectura (`agendasDeTurnos`), SIN memoizar (ocupación viva), y ordena
+  /// «con próximo first; sin disponibilidad al final».
   Future<void> _recalcularMedicos() async {
     final especialidadElegida = _especialidad; // capturada ANTES del await
     if (especialidadElegida == null) return;
@@ -227,10 +228,15 @@ class ReservarOrdenMovilViewModel extends ChangeNotifier {
           turno.nombreConsultorio ?? _nombreDeConsultorio(turno.consultorioId),
         );
       }
+      final agendas = turnosPorMedico.isEmpty
+          ? const <int, List<DiaDisponible>>{}
+          : await _repositorio.agendasDeTurnos([
+              for (final turnos in turnosPorMedico.values) ...turnos,
+            ]);
       final medicosCalculados = <MedicoAgenda>[];
       for (final MapEntry(key: medicoId, value: turnos)
           in turnosPorMedico.entries) {
-        final agenda = await _diasDeTurnos(turnos);
+        final agenda = _diasDeTurnos(turnos, agendas);
         final proximo = _proximoDe(agenda);
         medicosCalculados.add(
           MedicoAgenda(
@@ -283,7 +289,8 @@ class ReservarOrdenMovilViewModel extends ChangeNotifier {
     List<DiaDisponible>? dias;
     String? mensajeError;
     try {
-      dias = await _diasDeTurnos(medico.turnos);
+      final agendas = await _repositorio.agendasDeTurnos(medico.turnos);
+      dias = _diasDeTurnos(medico.turnos, agendas);
     } on ApiError catch (error) {
       mensajeError = error.mensajeDeBackend;
     }
@@ -305,12 +312,16 @@ class ReservarOrdenMovilViewModel extends ChangeNotifier {
 
   /// Fechas del médico unidas de todos sus turnos — grupos por consultorio
   /// (ids asc, orden estable), horas asc dentro de cada grupo: la misma
-  /// estructura del mockup `fechasMedico`, alimentada por el repo.
-  Future<List<DiaDisponible>> _diasDeTurnos(List<TurnoReservable> turnos) async {
+  /// estructura del mockup `fechasMedico`, a partir de las [agendas] del
+  /// lote ya leídas del repo.
+  List<DiaDisponible> _diasDeTurnos(
+    List<TurnoReservable> turnos,
+    Map<int, List<DiaDisponible>> agendas,
+  ) {
     final porFecha = <DateTime, Map<int, List<HorarioDisponible>>>{};
     final nombreConsultorio = <int, String?>{};
     for (final turno in turnos) {
-      for (final dia in await _repositorio.horariosDeTurno(turno)) {
+      for (final dia in agendas[turno.id] ?? const <DiaDisponible>[]) {
         final gruposDelDia = porFecha.putIfAbsent(dia.fecha, () => {});
         for (final grupo in dia.grupos) {
           gruposDelDia

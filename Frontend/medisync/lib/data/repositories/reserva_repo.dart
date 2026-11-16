@@ -24,9 +24,20 @@ abstract interface class ReservaRepo {
   Future<CatalogoReserva> cargarCatalogo();
 
   /// Turnos de la agenda visibles para el paciente (solo HABILITADO).
-  /// HTTP: iteración de consultorios `GET /api/turnos?consultorioId=` con
-  /// `pagina/tamano/orden` (ver brief); mock: seed demo.
+  /// HTTP: `GET /api/turnos/habilitados` (un solo listado, filtrado por el
+  /// server); mock: seed demo.
   Future<List<TurnoReservable>> listarTurnosHabilitados();
+
+  /// Agenda fina de un LOTE de turnos en una sola lectura: `turno.id` →
+  /// días con horarios (HTTP: `GET /api/turnos/agenda`, ventana inclusiva
+  /// [desde, hasta], por defecto hoy y los 27 días siguientes). Día sin cupo
+  /// NO genera `DiaDisponible` (misma presentación que [horariosDeTurno]).
+  /// Un turno suspendido/inexistente no es error: queda con lista vacía.
+  Future<Map<int, List<DiaDisponible>>> agendasDeTurnos(
+    List<TurnoReservable> turnos, {
+    DateTime? desde,
+    DateTime? hasta,
+  });
 
   /// Horarios de un turno: fechas (horizonte de 28 días), franjas divididas
   /// por `capacidadMaxima` entre horaInicio y horaFin (excluye fin), horas

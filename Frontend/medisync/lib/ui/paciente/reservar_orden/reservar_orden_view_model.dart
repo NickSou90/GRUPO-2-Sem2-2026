@@ -246,6 +246,11 @@ class ReservarOrdenViewModel extends ChangeNotifier {
           turnosPorMedico.putIfAbsent(turno.medicoId, () => []).add(turno);
         }
       }
+      // La agenda de TODOS los turnos de la especialidad en una sola
+      // lectura (antes: un pedido por turno y por fecha, en serie).
+      await _cargarAgendas([
+        for (final turnos in turnosPorMedico.values) ...turnos,
+      ]);
       final medicos = <MedicoDisponibilidad>[];
       final momentos = <int, DateTime?>{};
       for (final entrada in turnosPorMedico.entries) {
@@ -253,7 +258,7 @@ class ReservarOrdenViewModel extends ChangeNotifier {
         DateTime? momento;
         var total = 0;
         for (final turno in entrada.value) {
-          final dias = await _horariosDeTurno(turno);
+          final dias = _cacheHorarios[turno.id] ?? const <DiaDisponible>[];
           for (final dia in dias) {
             for (final grupo in dia.grupos) {
               for (final horario in grupo.horarios) {
@@ -412,9 +417,18 @@ class ReservarOrdenViewModel extends ChangeNotifier {
     return 'Consultorio $consultorioId';
   }
 
-  /// Horarios del turno desde el caché; la primera vez consulta el repo.
-  Future<List<DiaDisponible>> _horariosDeTurno(TurnoReservable turno) async {
-    return _cacheHorarios[turno.id] ??= await _repo.horariosDeTurno(turno);
+  /// Llena el caché con la agenda de los [turnos] que todavía no la tienen,
+  /// en UNA lectura del lote. Los `ApiError` propagan (RNF-09).
+  Future<void> _cargarAgendas(List<TurnoReservable> turnos) async {
+    final faltantes = [
+      for (final turno in turnos)
+        if (!_cacheHorarios.containsKey(turno.id)) turno,
+    ];
+    if (faltantes.isEmpty) return;
+    final agendas = await _repo.agendasDeTurnos(faltantes);
+    for (final turno in faltantes) {
+      _cacheHorarios[turno.id] = agendas[turno.id] ?? const [];
+    }
   }
 
   /// Une los días de varios turnos del médico: por fecha, con los horarios
@@ -462,10 +476,11 @@ class ReservarOrdenViewModel extends ChangeNotifier {
     final medico = _medicoPorId(_medicoId!);
     if (medico == null) return;
     try {
+      // Una sola lectura del lote del médico (antes: en serie por turno).
       for (final turno in medico.turnos) {
         _cacheHorarios.remove(turno.id);
-        _cacheHorarios[turno.id] = await _repo.horariosDeTurno(turno);
       }
+      await _cargarAgendas(medico.turnos);
       _diasDelMedico = _diasUnidosDe(medico.turnos);
     } on ApiError catch (error) {
       _banner = (TipoBanner.error, error.mensajeDeBackend);
