@@ -55,7 +55,8 @@ public class WebSecurityConfig {
         API_PREFIX + "/auth/login",
         API_PREFIX + "/auth/recuperar-password",
         API_PREFIX + "/auth/restablecer-password",
-        API_PREFIX + "/auth/activar-cuenta"
+        API_PREFIX + "/auth/activar-cuenta",
+        API_PREFIX + "/contacto"
     );
 
     /**
@@ -78,7 +79,7 @@ public class WebSecurityConfig {
                 .authenticationEntryPoint(WebSecurityConfig::responderNoAutenticado)
                 .accessDeniedHandler(WebSecurityConfig::responderRolInsuficiente))
             .authorizeHttpRequests(auth -> auth
-                // 🌐 públicas: registro (CU 2.1) y autenticación
+                // 🌐 públicas: registro (CU 2.1), autenticación y formulario de contacto
                 .requestMatchers(HttpMethod.POST, RUTAS_PUBLICAS_POST.toArray(String[]::new)).permitAll()
                 // usuarios — POST internos declarado antes de los patrones de /usuarios/*
                 .requestMatchers(HttpMethod.POST, API_PREFIX + "/usuarios/internos").hasRole("ADMINISTRADOR")

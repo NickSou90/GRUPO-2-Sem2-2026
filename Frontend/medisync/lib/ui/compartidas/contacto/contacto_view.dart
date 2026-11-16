@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../data/services/api_error.dart';
 import '../../componentes/escala_proporcional.dart';
 import '../../componentes/panel/fondo_panel.dart';
 import '../../estilos/app_theme.dart';
@@ -9,14 +10,17 @@ import 'textos_contacto.dart';
 /// Mensaje que arma el formulario de contacto.
 typedef MensajeContacto = ({String nombre, String correo, String mensaje});
 
-/// Envío del mensaje de contacto. Debe lanzar si el envío falla.
+/// Envío del mensaje de contacto. Debe lanzar si el envío falla; un
+/// [ErrorDatosInvalidos] (datos rechazados o límite de mensajes) muestra el
+/// mensaje del backend, cualquier otro error el aviso genérico.
 typedef EnviarContacto = Future<void> Function(MensajeContacto mensaje);
 
 /// Pantalla pública «Contacto» (antes de iniciar sesión): datos del centro
 /// arriba y, debajo, el formulario para dejar una consulta.
 ///
-/// [onEnviar] es el punto de conexión con el backend. Mientras no exista el
-/// endpoint, sin valor se confirma el mensaje sin enviarlo a ningún lado.
+/// [onEnviar] es el punto de conexión con el backend (`ContactoRepo`, que
+/// manda el mensaje al centro y una copia a quien escribió). Sin valor se
+/// confirma el mensaje sin enviarlo a ningún lado.
 class ContactoView extends StatefulWidget {
   const ContactoView({super.key, this.onSeleccionar, this.onEnviar});
 
@@ -65,14 +69,19 @@ class _ContactoViewState extends State<ContactoView> {
     setState(() => _enviando = true);
     final mensajero = ScaffoldMessenger.maybeOf(context);
     var exito = true;
+    var aviso = TextosContacto.envioExitoso;
     try {
       await widget.onEnviar?.call((
         nombre: _nombre.text.trim(),
         correo: _correo.text.trim(),
         mensaje: _mensaje.text.trim(),
       ));
+    } on ErrorDatosInvalidos catch (error) {
+      exito = false;
+      aviso = error.mensajeDeBackend;
     } catch (_) {
       exito = false;
+      aviso = TextosContacto.envioFallido;
     }
     if (!mounted) return;
     setState(() => _enviando = false);
@@ -84,13 +93,7 @@ class _ContactoViewState extends State<ContactoView> {
     }
     mensajero
       ?..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(
-          content: Text(
-            exito ? TextosContacto.envioExitoso : TextosContacto.envioFallido,
-          ),
-        ),
-      );
+      ..showSnackBar(SnackBar(content: Text(aviso)));
   }
 
   @override

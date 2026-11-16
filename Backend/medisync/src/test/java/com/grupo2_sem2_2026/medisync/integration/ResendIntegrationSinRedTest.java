@@ -59,6 +59,22 @@ class ResendIntegrationSinRedTest {
     }
 
     @Test
+    void conResponderAAgregaReplyToYSinEllaNoLoManda() {
+        ResendIntegration integracion = new ResendIntegration(builder, API, "re_prueba", REMITENTE);
+        resend.expect(requestTo(API + "/emails"))
+                .andExpect(jsonPath("$.reply_to").value("ana@mail.uy"))
+                .andRespond(withSuccess("{\"id\":\"1\"}", MediaType.APPLICATION_JSON));
+        resend.expect(requestTo(API + "/emails"))
+                .andExpect(jsonPath("$.reply_to").doesNotExist())
+                .andRespond(withSuccess("{\"id\":\"2\"}", MediaType.APPLICATION_JSON));
+
+        integracion.enviarCorreo("centro@mail.uy", "Asunto", "<p>Hola</p>", "clave-1", "ana@mail.uy");
+        integracion.enviarCorreo("centro@mail.uy", "Asunto", "<p>Hola</p>", "clave-2");
+
+        resend.verify();
+    }
+
+    @Test
     void sinClaveNoLlamaAResend() {
         ResendIntegration integracion = new ResendIntegration(builder, API, "", REMITENTE);
         resend.expect(never(), requestTo(API + "/emails"));

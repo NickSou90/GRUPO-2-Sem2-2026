@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 
 import '../data/repositories/reserva_repo.dart';
 import '../data/repositories/consultas_repo.dart';
+import '../data/repositories/contacto_repo.dart';
 import '../data/repositories/cuenta_repo.dart';
 import '../data/repositories/cuenta_repo_http.dart';
 import '../data/repositories/sesion_repo.dart';
@@ -10,6 +11,7 @@ import '../data/repositories/sesion_repo_http.dart';
 import '../data/repositories/turno_repo.dart';
 import '../data/services/api_client.dart';
 import '../data/services/sesion_actual.dart';
+import '../data/services/token_provider.dart';
 import '../ui/compartidas/componentes/navbar_publica.dart';
 import '../ui/compartidas/contacto/contacto_view.dart';
 import '../ui/compartidas/inicio/inicio_view.dart';
@@ -92,6 +94,8 @@ GoRouter crearAppRouter({
   // patrón de [repositorioReservas] — el app real NO lo pasa; los tests
   // de routing inyectan su repo explícito (demo nunca implícito).
   ConsultasRepo? repositorioConsultas,
+  // Formulario público «Contacto»; los tests lo inyectan.
+  ContactoRepo? repositorioContacto,
 }) {
   final modeloNovedades = novedades ?? NovedadesViewModel();
   // RF-04: repo de credenciales de las rutas públicas (restablecer en web y
@@ -147,9 +151,21 @@ GoRouter crearAppRouter({
       GoRoute(
         path: RutaApp.contacto.path,
         name: RutaApp.contacto.name,
-        builder: (context, state) => ContactoView(
-          onSeleccionar: (seccion) => irASeccionPublica(context, seccion),
-        ),
+        builder: (context, state) {
+          final repo =
+              repositorioContacto ??
+              ContactoRepoHttp(
+                api: ApiClient(tokenProvider: const TokenProviderAnonimo()),
+              );
+          return ContactoView(
+            onSeleccionar: (seccion) => irASeccionPublica(context, seccion),
+            onEnviar: (mensaje) => repo.enviar(
+              nombre: mensaje.nombre,
+              correo: mensaje.correo,
+              mensaje: mensaje.mensaje,
+            ),
+          );
+        },
       ),
       // RF-04 paso 2 (pública): destino del enlace del correo de
       // recuperación (`EnlacesFront.recuperacion` del backend).
