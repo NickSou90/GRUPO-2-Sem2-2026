@@ -38,7 +38,7 @@ import org.springframework.web.util.UriComponentsBuilder;
 import java.net.URI;
 
 /**
- * API REST de gestión de usuarios, autorregistro de pacientes y perfil.
+ * API REST de gestión de usuarios y perfil.
  */
 @RestController
 @RequestMapping("/api/usuarios")
@@ -61,6 +61,16 @@ public class UsuarioController {
         UsuarioDTO creado = usuarioService.darAltaUsuario(request);
         URI location = uriBuilder.path("/api/usuarios/{id}").buildAndExpand(creado.id()).toUri();
         return ResponseEntity.created(location).body(creado);
+    }
+
+    /**
+     * POST /api/usuarios/{id}/reenviar-activacion — RF-27 (D-024): manda un enlace de activación
+     * nuevo a una cuenta interna pendiente. 204; 404 si no existe; 409 si ya está activa.
+     */
+    @PostMapping("/{id}/reenviar-activacion")
+    public ResponseEntity<Void> reenviarActivacion(@PathVariable Long id) {
+        usuarioService.reenviarActivacion(id);
+        return ResponseEntity.noContent().build();
     }
 
     /**

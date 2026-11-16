@@ -1,0 +1,135 @@
+import 'package:flutter/material.dart';
+
+import '../../../data/services/sesion_actual.dart';
+import '../../componentes/avatar_usuario.dart';
+import '../../estilos/app_theme.dart';
+import '../../../routing/ruta_app.dart';
+import '../componentes/navbar_paciente.dart';
+import 'componentes/barra_navegacion_inferior.dart';
+import 'componentes/cabecera_movil.dart';
+
+/// Shell del rol Paciente en móvil (`.msmov-frame`, F2): Scaffold con la
+/// cabecera compacta arriba, el contenido de la ruta en el medio y la
+/// barra de navegación inferior pegada abajo.
+///
+/// - Frame de teléfono: ancho máximo `AppTheme.anchoFrameMovil` centrado
+///   sobre `AppTheme.fondo`; en pantallas ≥ `AppTheme.anchoUmbralFrameMovil`
+///   insinúa el marco con borde lateral de 1px.
+/// - `resizeToAvoidBottomInset` activo para no recortar contenido con el
+///   teclado; respeta MediaQuery (notch y navegación gestual con SafeArea).
+/// - [destinosTab] es la lista de pestañas de la barra (data-driven): las
+///   rutas de paciente todavía no incluyen "Novedades" en `RutaApp`, así que
+///   cada plan/ruteo la provee explícitamente.
+/// - [destinoActual] permite marcar la pestaña activa por ruta directa
+///   (útil cuando la ruta no mapea a `SeccionPaciente`); si no se pasa,
+///   se usa `seccionActual.ruta`.
+class ShellPacienteMovil extends StatelessWidget {
+  const ShellPacienteMovil({
+    super.key,
+    required this.child,
+    required this.destinosTab,
+    this.seccionActual = SeccionPaciente.inicio,
+    this.destinoActual,
+    this.eyebrow,
+    this.titulo,
+    this.saludo,
+    this.subtitulo,
+    this.sesion,
+    this.onVerPerfil,
+  });
+
+  /// Contenido de la ruta activa (el `child` del ShellRoute).
+  final Widget child;
+
+  /// Pestañas de la barra inferior (Inicio / Reservar / Historia / ...).
+  final List<DestinoTabMovil> destinosTab;
+
+  /// Sección actual del paciente (se reparte el mapeo a `RutaApp` de F7).
+  final SeccionPaciente seccionActual;
+
+  /// Ruta activa para la barra; prevalece sobre [seccionActual].
+  final RutaApp? destinoActual;
+
+  // Slots de la cabecera compacta.
+  final String? eyebrow;
+  final String? titulo;
+  final String? saludo;
+  final String? subtitulo;
+
+  /// Con sesión, la cabecera muestra el avatar del usuario (foto o
+  /// iniciales); tocarlo llama a [onVerPerfil].
+  final SesionActual? sesion;
+  final VoidCallback? onVerPerfil;
+
+  @override
+  Widget build(BuildContext context) {
+    final anchoPantalla = MediaQuery.sizeOf(context).width;
+    final conBordes = anchoPantalla >= AppTheme.anchoUmbralFrameMovil;
+    return Container(
+      color: AppTheme.fondo,
+      child: Center(
+        child: ConstrainedBox(
+          constraints: BoxConstraints(maxWidth: AppTheme.anchoFrameMovil),
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              border: conBordes
+                  ? const Border(
+                      left: BorderSide(
+                        color: AppTheme.borde,
+                        width: AppTheme.grosorBordeFrame,
+                      ),
+                      right: BorderSide(
+                        color: AppTheme.borde,
+                        width: AppTheme.grosorBordeFrame,
+                      ),
+                    )
+                  : null,
+            ),
+            // El borde lateral consume el espacio (como en CSS), el
+            // Scaffold queda dentro de los 1px de cada lado.
+            child: Padding(
+              padding: conBordes
+                  ? const EdgeInsets.symmetric(
+                      horizontal: AppTheme.grosorBordeFrame,
+                    )
+                  : EdgeInsets.zero,
+              child: Scaffold(
+                backgroundColor: AppTheme.fondo,
+                resizeToAvoidBottomInset: true,
+                body: Column(
+                  children: [
+                    SafeArea(
+                      bottom: false,
+                      child: CabeceraMovil(
+                        eyebrow: eyebrow,
+                        titulo: titulo,
+                        saludo: saludo,
+                        subtitulo: subtitulo,
+                        accion: sesion == null
+                            ? null
+                            : Tooltip(
+                                message: 'Ver mi perfil',
+                                child: InkWell(
+                                  key: const Key('avatar-cabecera-movil'),
+                                  customBorder: const CircleBorder(),
+                                  onTap: onVerPerfil,
+                                  child: AvatarUsuario(sesion: sesion),
+                                ),
+                              ),
+                      ),
+                    ),
+                    Expanded(child: SafeArea(top: false, child: child)),
+                  ],
+                ),
+                bottomNavigationBar: BarraNavegacionInferior(
+                  destinos: destinosTab,
+                  destinoActual: destinoActual ?? seccionActual.ruta,
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}

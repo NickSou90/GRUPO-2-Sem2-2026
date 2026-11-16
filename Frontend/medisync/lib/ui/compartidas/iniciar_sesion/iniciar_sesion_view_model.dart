@@ -1,6 +1,6 @@
 import 'package:flutter/foundation.dart';
+
 import '../../../data/repositories/sesion_repo.dart';
-import '../../../data/repositories/sesion_repo_demo.dart';
 import '../../../data/services/api_error.dart';
 import '../../../domain/models/sesion.dart';
 import 'textos_iniciar_sesion.dart';
@@ -11,10 +11,25 @@ enum EstadoIniciarSesion { inactivo, ingresando, error, exito }
 /// validación preventiva → estado `ingresando` → delegar en el repo →
 /// banner con el `detail` en español del backend. Nada más cruza a la UI.
 class IniciarSesionViewModel extends ChangeNotifier {
-  IniciarSesionViewModel({this.repositorio = const SesionRepoDemo()});
+  IniciarSesionViewModel({
+    required this.repositorio,
+    this.perfilesPermitidos,
+    this.mensajePerfilNoPermitido =
+        TextosIniciarSesion.bannerPerfilNoPermitido,
+    this.revocarSesionRechazada,
+  });
 
-  /// M2: demo por defecto (cero red). M3: la vista inyecta `SesionRepoHttp`.
   final SesionRepo repositorio;
+
+  /// Perfiles que pueden ingresar por esta pantalla; `null` = todos (web).
+  /// El login móvil lo restringe a PACIENTE: otro perfil queda en error con
+  /// [mensajePerfilNoPermitido] y su sesión NO se expone a la vista.
+  final Set<Perfil>? perfilesPermitidos;
+  final String mensajePerfilNoPermitido;
+
+  /// Cierre best-effort de la sesión que el backend ya abrió para un perfil
+  /// rechazado (sus errores se ignoran: el rechazo en la UI ya ocurrió).
+  final Future<void> Function(Sesion sesion)? revocarSesionRechazada;
 
   EstadoIniciarSesion _estado = EstadoIniciarSesion.inactivo;
   String? _banner; // mensaje EN ESPAÑOL (`detail` del backend o texto §5.1)
@@ -28,9 +43,13 @@ class IniciarSesionViewModel extends ChangeNotifier {
   /// El mock-up esconde la alerta en la interacción siguiente (chips o
   /// reescritura): los campos la invocan en `onChanged` y los chips al llenar.
   void descartarBanner() {
-    if (_banner == null) return;
+    if (_banner == null) {
+      return;
+    }
     _banner = null;
-    if (_estado == EstadoIniciarSesion.error) _estado = EstadoIniciarSesion.inactivo;
+    if (_estado == EstadoIniciarSesion.error) {
+      _estado = EstadoIniciarSesion.inactivo;
+    }
     notifyListeners();
   }
 
@@ -48,7 +67,18 @@ class IniciarSesionViewModel extends ChangeNotifier {
     notifyListeners();
     // ---- 3. Llamada al repositorio --------------------------------------
     try {
-      _sesion = await repositorio.iniciarSesion(correo: correo, clave: clave);
+      final sesion =
+          await repositorio.iniciarSesion(correo: correo, clave: clave);
+      final permitidos = perfilesPermitidos;
+      if (permitidos != null && !permitidos.contains(sesion.perfil)) {
+        // ---- 4b. Perfil no habilitado en esta pantalla (login móvil)
+        _sesion = null;
+        _banner = mensajePerfilNoPermitido;
+        _estado = EstadoIniciarSesion.error;
+        _revocar(sesion);
+        return;
+      }
+      _sesion = sesion;
       // ---- 4. Éxito (§8.2): la vista redirige según el perfil
       _estado = EstadoIniciarSesion.exito;
     } on ApiError catch (error) {
@@ -58,5 +88,11 @@ class IniciarSesionViewModel extends ChangeNotifier {
     } finally {
       notifyListeners();
     }
+  }
+
+  void _revocar(Sesion sesion) {
+    final revocar = revocarSesionRechazada;
+    if (revocar == null) return;
+    revocar(sesion).catchError((Object _) {});
   }
 }

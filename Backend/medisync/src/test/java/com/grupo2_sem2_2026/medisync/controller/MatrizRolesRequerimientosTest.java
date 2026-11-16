@@ -117,6 +117,12 @@ class MatrizRolesRequerimientosTest {
     }
 
     @Test
+    void rf27ReenvioDeActivacionSoloAdministrador() throws Exception {
+        verificar("POST /usuarios/{id}/reenviar-activacion", Perfil.ADMINISTRADOR,
+                a -> post("/api/usuarios/7/reenviar-activacion").with(a));
+    }
+
+    @Test
     void rf24TurnosPorConsultorioAbiertoATodaSesion() throws Exception {
         when(turnoService.listarTurnosPorConsultorio(any(), any(), any(), any())).thenReturn(Page.empty());
         verificarAbiertoATodos("GET /turnos", a -> get("/api/turnos").param("consultorioId", "1").with(a));
@@ -126,6 +132,20 @@ class MatrizRolesRequerimientosTest {
     void rf24SinConsultorioIdResponde400() throws Exception {
         int status = mockMvc.perform(get("/api/turnos").with(como(Perfil.FUNCIONARIO))).andReturn().getResponse().getStatus();
         assertEquals(400, status);
+    }
+
+    @Test
+    void listadoGeneralDeTurnosSoloFuncionario() throws Exception {
+        when(turnoService.listarTodosLosTurnos(any(), any(), any(), any())).thenReturn(Page.empty());
+        verificar("GET /turnos/todos", Perfil.FUNCIONARIO, a -> get("/api/turnos/todos").with(a));
+    }
+
+    @Test
+    void cu22TurnosHabilitadosYAgendaAbiertosATodaSesion() throws Exception {
+        when(turnoService.listarTurnosHabilitados(any(), any())).thenReturn(Page.empty());
+        when(turnoService.agendaDeLote(any(), any(), any(), any())).thenReturn(java.util.List.of());
+        verificarAbiertoATodos("GET /turnos/habilitados", a -> get("/api/turnos/habilitados").with(a));
+        verificarAbiertoATodos("GET /turnos/agenda", a -> get("/api/turnos/agenda").param("turnoIds", "1").with(a));
     }
 
     @Test

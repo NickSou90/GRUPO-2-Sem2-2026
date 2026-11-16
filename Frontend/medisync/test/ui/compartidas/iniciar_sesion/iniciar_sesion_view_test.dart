@@ -282,40 +282,51 @@ void main() {
     );
 
     for (final ancho in [320.0, 1280.0]) {
-      testWidgets('éxito demo redirige por perfil a /medico en $ancho', (
-        tester,
-      ) async {
-        await tester.binding.setSurfaceSize(Size(ancho, 800));
-        addTearDown(() => tester.binding.setSurfaceSize(null));
-        final router = _routerConDialogo();
-        addTearDown(router.dispose);
-        await tester.pumpWidget(
-          MaterialApp.router(theme: AppTheme.claro, routerConfig: router),
-        );
-        await tester.pumpAndSettle();
-        expect(find.byType(Dialog), findsOneWidget);
-        expect(find.text('Bienvenido'), findsOneWidget);
+      testWidgets(
+        'éxito del repositorio redirige por perfil a /medico en $ancho',
+        (tester) async {
+          await tester.binding.setSurfaceSize(Size(ancho, 800));
+          addTearDown(() => tester.binding.setSurfaceSize(null));
+          final router = _routerConDialogo(
+            repositorio: _SesionRepoFijo(
+              const Sesion(
+                tokenAcceso: 'jwt-de-prueba',
+                tokenRefresco: null,
+                usuarioId: 'usr-medico',
+                correo: 'medico@prueba.com',
+                nombreCompleto: 'Médico de prueba',
+                perfil: Perfil.MEDICO,
+              ),
+            ),
+          );
+          addTearDown(router.dispose);
+          await tester.pumpWidget(
+            MaterialApp.router(theme: AppTheme.claro, routerConfig: router),
+          );
+          await tester.pumpAndSettle();
+          expect(find.byType(Dialog), findsOneWidget);
+          expect(find.text('Bienvenido'), findsOneWidget);
 
-        // El repo demo deriva el perfil del prefijo del correo (`medico@…`).
-        await tester.enterText(
-          find.byType(TextFormField).first,
-          'medico@prueba.com',
-        );
-        await tester.enterText(find.byType(TextFormField).at(1), 'clave');
+          await tester.enterText(
+            find.byType(TextFormField).first,
+            'medico@prueba.com',
+          );
+          await tester.enterText(find.byType(TextFormField).at(1), 'clave');
 
-        await tester.ensureVisible(find.text('Iniciar Sesión'));
-        await tester.tap(find.text('Iniciar Sesión'));
-        await tester.pumpAndSettle();
+          await tester.ensureVisible(find.text('Iniciar Sesión'));
+          await tester.tap(find.text('Iniciar Sesión'));
+          await tester.pumpAndSettle();
 
-        expect(
-          router.routeInformationProvider.value.uri.path,
-          RutaApp.medico.path,
-        );
-        expect(find.text('destino-medico'), findsOneWidget);
-        expect(find.text('Bienvenido'), findsNothing);
-        expect(find.byType(Dialog), findsNothing);
-        expect(tester.takeException(), isNull);
-      });
+          expect(
+            router.routeInformationProvider.value.uri.path,
+            RutaApp.medico.path,
+          );
+          expect(find.text('destino-medico'), findsOneWidget);
+          expect(find.text('Bienvenido'), findsNothing);
+          expect(find.byType(Dialog), findsNothing);
+          expect(tester.takeException(), isNull);
+        },
+      );
     }
   });
 

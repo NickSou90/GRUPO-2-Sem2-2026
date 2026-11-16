@@ -236,4 +236,71 @@ void main() {
       expect(llamado, isFalse);
     });
   });
+
+  // Los ProblemDetail del backend llegan como `application/problem+json`
+  // SIN charset: `http` los decodificaría como Latin-1 («mÃ©dico»).
+  group('ApiClient · acentos (UTF-8 sin charset)', () {
+    http.Response bytesUtf8(int status, Map<String, Object?> cuerpo,
+            String tipo) =>
+        http.Response.bytes(
+          utf8.encode(jsonEncode(cuerpo)),
+          status,
+          headers: {'content-type': tipo},
+        );
+
+    test('el detail de un 409 conserva tildes y eñes', () async {
+      final cliente = clienteCon(MockClient(
+        (p) async => bytesUtf8(
+          409,
+          {
+            'title': 'Conflicto',
+            'detail': 'El médico ya tiene un turno asignado en ese día y horario.',
+          },
+          'application/problem+json',
+        ),
+      ));
+
+      final error = await falloEsperado(
+        () => cliente.post('/api/turnos', cuerpo: const {}),
+        ErrorConflicto,
+      );
+
+      expect(
+        error.mensajeDeBackend,
+        'El médico ya tiene un turno asignado en ese día y horario.',
+      );
+    });
+
+    test('el detail de un 401 sin token conserva la eñe', () async {
+      final cliente = clienteCon(MockClient(
+        (p) async => bytesUtf8(
+          401,
+          {'detail': 'El correo o la contraseña son incorrectos.'},
+          'application/problem+json',
+        ),
+      ));
+
+      final error = await falloEsperado(
+        () => cliente.post('/api/auth/login', cuerpo: const {}, sinToken: true),
+        ErrorSesion,
+      );
+
+      expect(error.mensajeDeBackend, 'El correo o la contraseña son incorrectos.');
+    });
+
+    test('un 200 sin charset también se lee en UTF-8', () async {
+      final cliente = clienteCon(MockClient(
+        (p) async => bytesUtf8(
+          200,
+          {'nombre': 'Cardiología', 'padron': 'Padrón'},
+          'application/json',
+        ),
+      ));
+
+      final resultado = await cliente.get('/api/especialidades/1');
+
+      expect(resultado['nombre'], 'Cardiología');
+      expect(resultado['padron'], 'Padrón');
+    });
+  });
 }

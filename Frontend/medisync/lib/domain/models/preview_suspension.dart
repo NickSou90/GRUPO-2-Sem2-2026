@@ -7,6 +7,7 @@
 // `EstadoReserva` del backend (día 0) y `BRIEF_F2_Frontend_CU4.1_CU4.2.md`.
 
 import 'turno.dart';
+import 'url_foto.dart';
 
 /// `EstadoReserva` backend: {RESERVADO, CANCELADO, EMITIDO}.
 enum EstadoReserva {
@@ -40,6 +41,7 @@ class ReservaDeTurno {
     required this.cedulaPaciente,
     required this.estado,
     required this.pacienteId,
+    this.urlFotoPaciente,
   });
 
   final int reservaId;
@@ -49,6 +51,9 @@ class ReservaDeTurno {
   final EstadoReserva estado;
   final int pacienteId;
 
+  /// URL firmada (dura pocos minutos) de la foto del paciente; `null` sin foto.
+  final String? urlFotoPaciente;
+
   factory ReservaDeTurno.fromJson(Map<String, Object?> json) {
     return ReservaDeTurno(
       reservaId: (json['reservaId'] as num).toInt(),
@@ -57,6 +62,7 @@ class ReservaDeTurno {
       cedulaPaciente: json['cedulaPaciente']! as String,
       estado: EstadoReserva.desdeJson(json['estado']! as String),
       pacienteId: (json['pacienteId'] as num).toInt(),
+      urlFotoPaciente: urlFotoDe(json['urlFotoPaciente']),
     );
   }
 }
@@ -83,7 +89,7 @@ class PreviewSuspension {
   /// Huella de las reservas pendientes que el backend marca en el preview y
   /// EXIGE reenviar en la confirmación (`SuspenderTurnoRequest`); si las
   /// reservas cambiaron, la confirmación se rechazó con 400. El mock puede
-  /// omitirla (quad nulo): el backend real siempre la envía.
+  /// omitirla (null): el backend real siempre la envía.
   final String? huellaReservasConfirmadas;
 
   factory PreviewSuspension.fromJson(Map<String, Object?> json) {
@@ -92,11 +98,10 @@ class PreviewSuspension {
       tipo: TipoSuspension.desdeJson(json['tipo']! as String),
       fechaEntradaEnVigor: json['fechaEntradaEnVigor']! as String,
       reservasAfectadas: (json['reservasAfectadas'] as List<Object?>)
-              .whereType<Map<String, Object?>>()
-              .map(ReservaDeTurno.fromJson)
-              .toList(),
-      huellaReservasConfirmadas:
-          json['huellaReservasConfirmadas'] as String?,
+          .whereType<Map<String, Object?>>()
+          .map(ReservaDeTurno.fromJson)
+          .toList(),
+      huellaReservasConfirmadas: json['huellaReservasConfirmadas'] as String?,
     );
   }
 }

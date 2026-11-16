@@ -1,6 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
+// Fase HTTP / repos y fábrica del shell del paciente (flujos web + móvil).
+import '../data/repositories/consultas_repo.dart';
+import '../data/repositories/crear_consultas_repo.dart';
+import '../data/repositories/crear_reserva_repo.dart';
+import '../data/repositories/datos_demo_paciente.dart';
+import '../data/repositories/reserva_repo.dart';
+import '../data/repositories/turno_repo.dart';
 import '../data/repositories/sesion_repo.dart';
 import '../data/repositories/sesion_repo_http.dart';
 import '../data/services/api_client.dart';
@@ -20,13 +27,17 @@ import '../ui/administrador/navegacion/seccion_admin.dart';
 import '../ui/administrador/novedades/novedades_admin_view.dart';
 import '../ui/compartidas/novedades/novedades_view_model.dart';
 import '../ui/compartidas/perfil/perfil_view.dart';
+import '../ui/componentes/acciones_usuario.dart';
 import '../ui/componentes/pagina_contenido.dart';
+import '../ui/componentes/panel/fondo_panel.dart';
 import '../ui/funcionario/alta_turno/alta_turno_view.dart';
 import '../ui/funcionario/emitir_orden/emitir_orden_view.dart';
+import '../ui/funcionario/componentes/funcionario_shell.dart';
 import '../ui/funcionario/componentes/navbar_funcionario.dart';
 import '../ui/funcionario/habilitar_turno/habilitar_turno_view.dart';
 import '../ui/funcionario/inicio/inicio_funcionario_view.dart';
 import '../ui/funcionario/novedades/novedades_funcionario_view.dart';
+import '../ui/funcionario/suspender_turno/suspender_turno_view.dart';
 import '../ui/funcionario/turnos_consultorio/turnos_consultorio_view.dart';
 import '../ui/medico/componentes/navbar_medico.dart';
 import '../ui/medico/inicio/inicio_medico_view.dart';
@@ -34,11 +45,26 @@ import '../ui/medico/novedades/novedades_medico_view.dart';
 import '../ui/medico/otorgar_pase/otorgar_pase_view.dart';
 import '../ui/medico/registrar_consulta_medica/registrar_consulta_medica_view.dart';
 import '../ui/medico/turnos/listado_turnos_view.dart';
+import '../ui/medico/turnos/agenda_medica.dart';
+import '../data/repositories/agenda_medica_repo.dart';
 import '../ui/paciente/componentes/navbar_paciente.dart';
 import '../ui/paciente/confirmacion_reserva/confirmacion_reserva_view.dart';
 import '../ui/paciente/inicio/inicio_paciente_view.dart';
+import '../ui/paciente/movil/componentes/barra_navegacion_inferior.dart';
+import '../ui/paciente/movil/confirmacion_reserva/confirmacion_reserva_movil_view.dart';
+import '../ui/paciente/movil/historia_clinica/historia_clinica_movil_view.dart';
+import '../ui/paciente/movil/inicio/inicio_paciente_movil_view.dart';
+import '../ui/paciente/movil/inicio/inicio_paciente_movil_view_model.dart';
+import '../ui/paciente/movil/perfil/perfil_movil_view.dart';
+import '../ui/paciente/movil/plataforma_cliente.dart';
+import '../ui/paciente/movil/reservar_orden/reservar_orden_movil_view.dart';
+import '../ui/paciente/movil/shell_paciente_movil.dart';
 import '../ui/paciente/reservar_orden/reservar_orden_view.dart';
 import '../ui/paciente/reservar_orden/reservar_orden_view_model.dart';
+import '../ui/paciente/reservas/reservas_view.dart';
+import '../ui/paciente/reservas/reservas_view_model.dart';
+import '../domain/models/sesion.dart';
+import 'navegacion_movil.dart';
 import 'ruta_app.dart';
 
 /// [sesion] es la sesión iniciada del app (CU 1.1): las pantallas que llaman
@@ -54,8 +80,9 @@ ShellRoute crearRutasAdmin(
       seccionActual: SeccionAdmin.values.firstWhere(
         (seccion) => seccion.ruta.name == state.topRoute?.name,
       ),
-      child: child,
+      sesion: sesion,
       onCerrarSesion: () => _cerrarSesion(context, sesion, repositorioSesion),
+      child: child,
     ),
   ),
   routes: [
@@ -76,7 +103,7 @@ Widget _vistaAdmin(
   NovedadesViewModel novedades,
   SesionActual? sesion,
 ) => switch (seccion) {
-  SeccionAdmin.inicio => const InicioAdminView(),
+  SeccionAdmin.inicio => InicioAdminView(sesion: sesion),
   SeccionAdmin.altaConsultorios => AltaConsultoriosView(sesion: sesion),
   SeccionAdmin.altaEspecialidades => AltaEspecialidadesView(sesion: sesion),
   SeccionAdmin.altaPacientes => AltaPacientesView(sesion: sesion),
@@ -91,55 +118,476 @@ Widget _vistaAdmin(
   SeccionAdmin.novedades => NovedadesAdminView(modelo: novedades),
 };
 
-ShellRoute crearRutasPaciente(
-  NovedadesViewModel novedades, {
+/// Pestañas del tab bar inferior del shell móvil del paciente (F2):
+/// Inicio / Reservar / Historia / Novedades. La ruta de novedades no existe
+/// en `SeccionPaciente` (barra de escritorio) y apunta a la pantalla de
+/// novedades; mientras no hay una pantalla propia del paciente queda en
+/// `PaginaProvisional` (los planes 1–3 la completan).
+const _destinosTabPaciente = [
+  DestinoTabMovil(
+    etiqueta: 'Inicio',
+    icono: Icons.home,
+    ruta: RutaApp.paciente,
+  ),
+  DestinoTabMovil(
+    etiqueta: 'Reservar',
+    icono: Icons.edit_calendar,
+    ruta: RutaApp.pacienteReservarOrden,
+  ),
+  DestinoTabMovil(
+    etiqueta: 'Historia',
+    icono: Icons.assignment,
+    ruta: RutaApp.pacienteHistoriaClinica,
+  ),
+  DestinoTabMovil(
+    etiqueta: 'Novedades',
+    icono: Icons.campaign,
+    ruta: RutaApp.pacienteNovedades,
+  ),
+  // RF-05/RF-03 móvil: «Mi perfil» (datos personales y cambio de contraseña).
+  DestinoTabMovil(
+    etiqueta: 'Perfil',
+    icono: Icons.person,
+    ruta: RutaApp.pacientePerfil,
+  ),
+];
+
+/// Ruta activa de la navegación del paciente según el estado del router.
+RutaApp? _destinoPaciente(GoRouterState state) {
+  final nombre = state.topRoute?.name;
+  for (final ruta in RutaApp.values) {
+    if (ruta.name == nombre) return ruta;
+  }
+  return null;
+}
+
+/// Sección de escritorio correspondiente, o null si la ruta no mapea a una
+/// (p. ej. la nueva pantalla de novedades del paciente).
+SeccionPaciente? _seccionPacienteDe(RutaApp? destino) => switch (destino) {
+  RutaApp.paciente => SeccionPaciente.inicio,
+  RutaApp.pacienteReservarOrden => SeccionPaciente.reservarOrden,
+  // La confirmación comparte la sección/pestaña «Reservar» (plan §4.2):
+  // el mockup nav-inferior la marca como reservar en AMBAS pantallas.
+  RutaApp.pacienteReservaConfirmada => SeccionPaciente.reservarOrden,
+  RutaApp.pacienteHistoriaClinica => SeccionPaciente.historiaClinica,
+  RutaApp.pacienteReservasVigentes => SeccionPaciente.reservasVigentes,
+  RutaApp.pacientePerfil => SeccionPaciente.perfil,
+  _ => null,
+};
+
+/// Selector de shell del paciente (plan móvil 0 §5.2): EN RUNTIME se llama
+/// con la constante `esClienteMovil` (único punto de decisión de
+/// plataforma); los tests pueden pasar `movil` fijo para cubrir ambos
+/// caminos (en el host de pruebas la constante da móvil).
+///
+/// - móvil → `ShellPacienteMovil` con la tab bar inferior; en la ruta del
+///   portal (`/paciente`) repite el encabezado del mockup (eyebrow + saludo).
+///   El saludo usa el `nombreCompleto` de la sesión (CU 1.1, misma semántica
+///   que pedirá la CU: primera palabra del nombre) cuando hay sesión; sin
+///   sesión (demo/tests) cae al paciente demo — [sesion] es opcional como
+///   el `sesion` de las vistas que piden sesión (patrón web hermana).
+/// - escritorio → el Scaffold con `NavbarPaciente`; el cierre de sesión
+///   (fase HTTP) usa [repositorioSesion] como seam (igual que `_cerrarSesion`
+///   de los demás shells).
+Widget seleccionarShellPaciente(
+  BuildContext context, {
+  required bool movil,
+  required Widget child,
+  SeccionPaciente? seccionActual,
+  RutaApp? destinoActual,
   SesionActual? sesion,
   SesionRepo? repositorioSesion,
-}) => ShellRoute(
-  builder: (context, state, child) => Scaffold(
+}) {
+  if (movil) {
+    final seccion = seccionActual;
+    final destinoFinal = destinoActual ?? seccion?.ruta ?? RutaApp.paciente;
+    final esPortal = destinoFinal == RutaApp.paciente;
+    // Encabezado de la Historia Clínica (mockup de la pantalla, plan
+    // móvil 3): título + subtítulo propios, sin eyebrow ni saludo.
+    final esHistoria = destinoFinal == RutaApp.pacienteHistoriaClinica;
+    // Encabezado de «Mi perfil» (RF-05 móvil): mismo título y subtítulo
+    // que la página web; la vista no repite encabezado.
+    final esPerfil = destinoFinal == RutaApp.pacientePerfil;
+    return ShellPacienteMovil(
+      destinosTab: _destinosTabPaciente,
+      seccionActual: seccion ?? SeccionPaciente.inicio,
+      // destinoFinal prevalece sobre la sección (rutas sin sección,
+      // como novedades, también marcan su pestaña).
+      destinoActual: destinoFinal,
+      // Encabezado del portal: solo en la ruta de inicio (M5.4).
+      eyebrow: esPortal ? 'Portal del paciente' : null,
+      saludo: esPortal ? saludoPacienteDe(sesion) : null,
+      titulo: esHistoria
+          ? 'Historia Clínica'
+          : esPerfil
+          ? 'Mi perfil'
+          : null,
+      subtitulo: esHistoria
+          ? 'Consultá la información de tus consultas realizadas.'
+          : esPerfil
+          ? 'Consultá y actualizá tus datos personales.'
+          : null,
+      sesion: sesion,
+      onVerPerfil: () => context.goNamed(RutaApp.pacientePerfil.name),
+      child: child,
+    );
+  }
+  // Escritorio: mismo marco que los paneles de administrador y funcionario.
+  return MarcoPanel(
     appBar: NavbarPaciente(
-      // Las rutas que no son secciones del navbar (puntual: la
-      // confirmación de reserva del CU 2.2) caen en `orElse`: la barra
-      // resalta «Reservar orden», su flujo padre.
-      seccionActual: SeccionPaciente.values.firstWhere(
-        (item) => item.ruta.name == state.topRoute?.name,
-        orElse: () => SeccionPaciente.reservarOrden,
-      ),
+      seccionActual: seccionActual ?? SeccionPaciente.inicio,
+      nombreUsuario: nombreParaBarra(sesion, NavbarPaciente.nombrePorDefecto),
       onSeleccionar: (seccion) => context.goNamed(seccion.ruta.name),
       onVerPerfil: () => context.goNamed(RutaApp.pacientePerfil.name),
       onCerrarSesion: () => _cerrarSesion(context, sesion, repositorioSesion),
+      sesion: sesion,
     ),
-    body: SafeArea(child: child),
+    child: child,
+  );
+}
+
+/// Vista de INICIO del paciente por plataforma (plan móvil 0 §5.2). Se
+/// extrae a helper para poder probar ambos caminos en host (`esClienteMovil`
+/// es constante); el runtime la llama con la constante. [repositorioReservas]
+/// es el repo de reservas COMPARTIDO con el wizard (fase de conexión: el
+/// shell lo crea con `crearReservaRepo`, §2.1), para que lo reservado
+/// aparezca en el portal. [pacienteId] (RN-08) es el usuario de la sesión
+/// real; null → identidad demo (`pacienteDemoId`) como siempre.
+/// [modeloPortal] es el VM COMPARTIDO del shell (D10-portal): en la rama de
+/// ESCRITORIO la tarjeta «Próxima consulta» lo recibe inyectado (vida del
+/// router, `montar()` = primera-carga-única); la rama MÓVIL lo ignora (el
+/// portal móvil mantiene su PROPIO VM con `cargar()` como siempre).
+Widget vistaInicioPaciente({
+  required bool movil,
+  required NovedadesViewModel novedades,
+  ReservaRepo? repositorioReservas,
+  String? pacienteId,
+  InicioPacienteMovilViewModel? modeloPortal,
+  ConsultasRepo? repositorioConsultas,
+}) => movil
+    ? InicioPacienteMovilView(
+        novedades: novedades,
+        repositorio: repositorioReservas,
+        pacienteId: pacienteId,
+      )
+    // RF-10 web (M5): el portal de escritorio se hidrata con el MISMO VM
+    // del portal (semántica D8 del plan web: resumen con la segmentación
+    // del móvil, ApiError degrada a estado vacío). D10-portal: el VM llega
+    // COMPARTIDO del shell (vida del router) — el regreso a /paciente NO
+    // reconsulta la tarjeta. Sin TODO: el listado completo vive en la
+    // pestaña «Reservas» (CTA de la tarjeta).
+    : InicioPacienteView(
+        modelo: modeloPortal!,
+        novedades: novedades,
+        repositorioConsultas: repositorioConsultas,
+        pacienteId: pacienteId,
+      );
+
+/// Vista del paciente por sección y plataforma (RF-10 web, plan M4):
+/// switch de las pestañas del shell EXTRAÍDO del builder de
+/// `crearRutasPaciente` a helper público por la MISMA razón que
+/// [vistaInicioPaciente] — `esClienteMovil` es `const` (en el host de
+/// pruebas da móvil), así que los tests de escritorio llaman esta función
+/// con `movil: false` fijo para cubrir el camino web.
+///
+/// Recibe los repos COMPARTIDOS del shell (`reservas` como única instancia
+/// del shell, `consultasHistoria` igual), los VMs COMPARTIDOS del shell
+/// (`modeloReservas` para la pestaña «Reservas» y `modeloPortal` para la
+/// tarjeta «Próxima consulta» del inicio de escritorio — ambos D10/D10-por-
+/// tal: única instancia con vida del router) y el paciente de la sesión
+/// (RN-08). [context] lo necesitan las ramas que navegan (el wizard móvil
+/// al confirmar).
+Widget vistaDeSeccionPaciente(
+  BuildContext context, {
+  required SeccionPaciente seccion,
+  required bool movil,
+  required NovedadesViewModel novedades,
+  required ReservaRepo reservas,
+  required ReservasViewModel modeloReservas,
+  required InicioPacienteMovilViewModel modeloPortal,
+  required ConsultasRepo consultasHistoria,
+  SesionActual? sesion,
+  required String? pacienteId,
+}) => switch (seccion) {
+  // El portal móvil toma /paciente (M5); la web se hidrata con el mismo
+  // VM del portal (M5, plan web). D10-portal: el VM de la tarjeta llega
+  // COMPARTIDO del shell (en móvil el portal monta el SUYO, este queda
+  // sin montar — construcción gratuita, 0 consultas).
+  SeccionPaciente.inicio => vistaInicioPaciente(
+    movil: movil,
+    novedades: novedades,
+    repositorioReservas: reservas,
+    pacienteId: pacienteId,
+    modeloPortal: modeloPortal,
+    repositorioConsultas: consultasHistoria,
   ),
-  routes: [
-    for (final seccion in SeccionPaciente.values)
-      GoRoute(
-        path: seccion.ruta.path,
-        name: seccion.ruta.name,
-        builder: (context, state) => switch (seccion) {
-          SeccionPaciente.inicio => InicioPacienteView(novedades: novedades),
-          // CU 2.2: pantalla en fase HTTP — la [sesion] del app alimenta el
-          // `TokenProviderSesion` de la fábrica (swap del plan §2); `null`
-          // (tests/dashboard aislados) → HTTP sin token → `ErrorSesion`.
-          SeccionPaciente.reservarOrden => ReservarOrdenView(sesion: sesion),
-          SeccionPaciente.perfil => PerfilView(sesion: sesion),
-          _ => PaginaProvisional(titulo: seccion.texto),
-        },
-      ),
-    // Confirmación de reserva (CU 2.2): llega desde la V2 con el paquete
-    // `DatosConfirmacionReserva` como `extra`; sin datos (deep-link)
-    // la vista misma muestra el aviso y el botón de volver.
-    GoRoute(
-      path: RutaApp.pacienteReservaConfirmada.path,
-      name: RutaApp.pacienteReservaConfirmada.name,
-      builder: (context, state) => ConfirmacionReservaView(
-        datos: state.extra is DatosConfirmacionReserva
-            ? state.extra! as DatosConfirmacionReserva
-            : null,
-      ),
+  // Wizard «Reservar orden» (plan móvil 2 M4 + CU 2.2 web fase HTTP): el
+  // switch por [movil] es el ÚNICO selector por ruta — móvil usa el repo
+  // compartido del shell (fase de conexión: fábrica `crearReservaRepo`);
+  // la web queda la pantalla en fase HTTP con SU fábrica ([sesion]
+  // alimenta el `TokenProviderSesion` de la suya; `null` en tests →
+  // `ErrorSesion` con banner).
+  SeccionPaciente.reservarOrden when movil => ReservarOrdenMovilView(
+    repositorio: reservas,
+    pacienteId: pacienteId,
+    // wizard→confirmación apila FUERA de la cota a propósito (apilar:true):
+    // el back de la confirmación devuelve al wizard CON SU ESTADO; los dos
+    // botones de la confirmación son resets (goNamed) que normalizan el
+    // stack. (traído de Frontend: fachada del botón atrás móvil)
+    alConfirmar: (datos) => abrirPantallaMovil(
+      context,
+      RutaApp.pacienteReservaConfirmada,
+      extra: datos,
+      apilar: true,
     ),
-  ],
+  ),
+  SeccionPaciente.reservarOrden => ReservarOrdenView(sesion: sesion),
+  // Historia Clínica en web y móvil comparte el repo HTTP del shell y la
+  // misma funcionalidad; web agrega encabezado propio (unificación traída
+  // de Frontend: `vistaHistoriaClinicaPaciente` — resuelve la deuda
+  // TODO(plan móvil 7 §8.1) de la historia clínica en WEB). El builder pasa
+  // la ÚNICA instancia del shell (`consultasHistoria` — Consultas
+  // RF-12/13/35 — y `reservas`) + el paciente de la sesión (RN-08).
+  SeccionPaciente.historiaClinica => vistaHistoriaClinicaPaciente(
+    movil: movil,
+    repositorio: consultasHistoria,
+    repositorioReservas: reservas,
+    pacienteId: pacienteId,
+  ),
+  // RF-05/RF-03: móvil usa su vista de una columna (misma lógica que la
+  // web: `PerfilViewModel` + `CambiarPasswordView`).
+  SeccionPaciente.perfil when movil => PerfilMovilView(sesion: sesion),
+  SeccionPaciente.perfil => PerfilView(sesion: sesion),
+  // RF-10 web (M4, plan web): `/paciente/reservas-vigentes` deja de caer
+  // en `PaginaProvisional` en ESCRITORIO y monta la vista real con la
+  // única instancia compartida del repo del shell y el paciente de la
+  // sesión (RN-08). En MÓVIL cae al default (la cara móvil vive en la
+  // hoja «Mis reservas» del portal; esta pestaña es del navbar web).
+  // D10: el VM de la pestaña llega COMPARTIDO del shell (vida del
+  // router): el regreso a «Reservas» remonta la vista con el MISMO VM y
+  // NO reconsultan el historial (0 llamadas — `montar()` ya servido).
+  SeccionPaciente.reservasVigentes when !movil => ReservasView(
+    modelo: modeloReservas,
+  ),
+  // Igual que todos los routers: áreas sin pantalla quedan provisionales
+  // (novedades-web, reservas-vigentes en móvil).
+  _ => PaginaProvisional(titulo: seccion.texto),
+};
+
+Widget vistaHistoriaClinicaPaciente({
+  required bool movil,
+  ConsultasRepo? repositorio,
+  ReservaRepo? repositorioReservas,
+  String? pacienteId,
+}) => HistoriaClinicaMovilView(
+  repositorio: repositorio,
+  repositorioReservas: repositorioReservas,
+  pacienteId: pacienteId,
+  mostrarEncabezadoPagina: !movil,
 );
+
+/// §2.5 del plan móvil 1 (M3): guard del portal del paciente.
+///
+/// Función PURA y testeable (los tests pueden fijar `clienteMovil` contra
+/// la constante `esClienteMovil`, igual que `seleccionarShellPaciente`).
+/// Cómo queda el behavior:
+///   * sin [sesion] (modo/demo, tests y las rutas sin sesión real) →
+///     SIN guard: el shell queda abierto (fijado por
+///     `rutas_paciente_movil_test`; el guard exige sesión REAL).
+///   * cliente MÓVIL con `SesionActual` vacía → redirige a `/iniciar-sesion`
+///     (permite iniciar sesión-demo de nuevo después de un logout; el login
+///     está FUERA del shell y el guard no lo alcanza).
+///   * cliente MÓVIL con sesión de otro perfil → `/` (portal público del
+///     upstream; el guard móvil no bota shells que no son del paciente y la
+///     WEB guarda 0 cambios: no llega sesión al shell y entonces nunca activa).
+String? guardPortalPaciente({
+  required SesionActual? sesion,
+  bool clienteMovil = esClienteMovil,
+}) {
+  if (!clienteMovil || sesion == null) return null; // modo demo/test
+  final sesionIniciada = sesion.sesion;
+  if (sesionIniciada == null) return RutaApp.iniciarSesion.path;
+  if (sesionIniciada.perfil != Perfil.PACIENTE) return RutaApp.inicio.path;
+  return null;
+}
+
+ShellRoute crearRutasPaciente(
+  NovedadesViewModel novedades, {
+  ReservaRepo? repositorioReservas,
+  // Seam de inyección de la UNICA instancia de consultas del shell (mismo
+  // patrón de [repositorioReservas]): el app real NO lo pasa (la fábrica
+  // de abajo compone); los tests de routing inyectan su repo explícito
+  // (el demo nunca es implícito — plan Móvil 7 §4.2/§6 M3).
+  ConsultasRepo? repositorioConsultas,
+  // §2.5 (M3): sesión del app; si viene (app real móvil) activa el guard
+  // del portal: sin sesión → login móvil, otro perfil → portal público.
+  // `null` (tests/demo) → nunca redirige, modo demo como siempre. La WEB
+  // (CU 1.1 merged) la recibe igual para el wizard de escritorio (D-FE2).
+  SesionActual? sesion,
+  // Fase HTTP: seam del pop-up de login/cierre de sesión del shell
+  // escritorio (el router compone el ÚNICO `SesionRepoHttp` del app).
+  SesionRepo? repositorioSesion,
+}) {
+  // ÚNICA instancia del repo de reservas del paciente en el shell (plan
+  // móvil 2 §2.7): el wizard confirma en ella y el portal lee de la MISMA
+  // instancia — la reserva nueva aparece en «Mis reservas»/«próxima
+  // consulta» sin repos de por medio (persistencia en memoria del mock).
+  // FASE DE CONEXIÓN — SWAP EJECUTADO (plan §2.1, 04/11): el default es la
+  // fábrica `crearReservaRepo` («HTTP por defecto, MEDISYNC_DEMO=true
+  // mantiene el mock» — patrón web `reservar_orden_view.dart:67`, commit
+  // 071a83b); `reservas` sigue siendo la ÚNICA instancia compartida
+  // portal+wizard. Los `?? …()` de los VMs/vistas móviles también caen a la
+  // MISMA fábrica (única composición del `ReservaRepo` en todo el app: el
+  // mock solo se instancia con `MEDISYNC_DEMO=true` o en tests, que inyectan
+  // su repo por constructor).
+  final ReservaRepo reservas =
+      repositorioReservas ?? crearReservaRepo(sesion: sesion);
+  // ÚNICA instancia del repo de CONSULTAS (Historia Clínica) del shell
+  // (plan Móvil 7 §2.4/B1): la fábrica `crearConsultasRepo` con la MISMA
+  // semántica de reservas — HTTP por default, `MEDISYNC_DEMO=true` el
+  // mock demo — y la sesión alimenta al `TokenProviderSesion` del
+  // `ApiClient`. La tab «Historia» la recibe por builder (la vista jamás
+  // compone su fuente); comparto instancia aunque hoy solo consuma una
+  // pantalla, por simetría de la casa con `reservas`. El seam
+  // [repositorioConsultas] (tests) gana a la fábrica, como `reservas`.
+  final ConsultasRepo consultasHistoria =
+      repositorioConsultas ?? crearConsultasRepo(sesion: sesion);
+  // RN-08 (plan §4, tarea 9): el paciente de la sesión real alimenta los
+  // VMs móviles; sin sesión (demo/tests) cae al `pacienteDemoId` de cada
+  // VM. En modo HTTP el backend IGNORA `pacienteId` (el GET /api/reservas
+  // resuelve al paciente autenticado por token): el parámetro solo alimenta
+  // al demo/mock (alias del `ReservaRepoMock`) — en HTTP solo sobrevive por
+  // consistencia de inyección.
+  // LECTURA LAZY: el router se construye UNA vez pre-login (app.dart), así
+  // que el `usuarioId` NO se captura acá (quedaría congelado en `null` tras
+  // el login); cada builder lo lee al MONTAR su vista (portal y wizard).
+  String? pacienteIdDelShell() => sesion?.sesion?.usuarioId;
+  // D10 — VM de la pestaña «Reservas» COMPARTIDO del shell: única
+  // instancia con vida del router (exactamente como el repo `reservas` y
+  // el `NovedadesViewModel` que este shell ya comparte), armado con el
+  // MISMO repo y el paciente del shell (RN-08). La CONSTRUCCIÓN es
+  // gratuita (el VM no consulta en el constructor): solo la vista web
+  // `ReservasView` lo monta (`montar()` en su `initState`) — en MÓVIL la
+  // pestaña cae en `PaginaProvisional` y NADIE lo monta, cero consultas
+  // extra del portal. Con el VM compartido, regresar a «Reservas»
+  // remonta la vista SIN reconsultar el historial (0 llamadas; el
+  // refresco queda en manos de solapa/filtros/limpiar/reintentar).
+  // Matiz RN-08 (LECTURA ÚNICA): el router se construye UNA vez
+  // pre-login, así que el `usuarioId` queda capturado AL CONSTRUIR — en
+  // demo/tests es `null` → identidad demo; en HTTP el backend IGNORA
+  // `pacienteId` (resuelve al paciente por token) y el congelamiento no
+  // cambia la semántica de la consulta.
+  final ReservasViewModel modeloReservas = ReservasViewModel(
+    repositorio: reservas,
+    pacienteId: pacienteIdDelShell() ?? pacienteDemoId,
+  );
+  // D10-portal — VM de la tarjeta «Próxima consulta» del portal de
+  // ESCRITORIO compartido del shell: única instancia de
+  // `InicioPacienteMovilViewModel` con vida del router, armado con el
+  // MISMO repo `reservas`, el modelo de novedades y el paciente del shell
+  // (mismo criterio que `modeloReservas`). La CONSTRUCCIÓN es gratuita (el
+  // VM no consulta en el constructor): en MÓVIL nadie lo monta (el portal
+  // móvil usa el SUYO; esta instancia queda sin montar) y en ESCRITORIO la
+  // vista lo monta en `initState` vía `montar()` — primera-carga-única:
+  // volver al portal remonta la tarjeta con SUS datos y CERO llamadas
+  // nuevas del repo. Los datos de la tarjeta y de la pestaña «Reservas» NO
+  // comparten almacenamiento: la tarjeta usa ESTE VM
+  // (`obtenerReservasPaciente`, corte D8) y la pestaña usa
+  // `modeloReservas` (`historialReservasPaciente`, composición D2/D3) —
+  // comparten SOLO la instancia del repo (una única puerta HTTP). La
+  // extracción del VM fuera de `movil/` sigue siendo la deuda §9.3.
+  final InicioPacienteMovilViewModel modeloPortal =
+      InicioPacienteMovilViewModel(
+        repositorio: reservas,
+        novedades: novedades,
+        pacienteId: pacienteIdDelShell() ?? pacienteDemoId,
+      );
+  // M1.4 (plan Móvil 4 §2.1): la agenda del wizard es la CASCADA del repo
+  // — `listarTurnosHabilitados`/`horariosDeTurno` del mock recalculan la
+  // ocupación VIVA en cada selección (revisión F1), así que el adapter
+  // `DisponibilidadDemo(ocupadasViva: …)` quedó absorbido y retirado.
+  return ShellRoute(
+    redirect: (context, state) => guardPortalPaciente(sesion: sesion),
+    builder: (context, state, nav) {
+      final destino = _destinoPaciente(state);
+      // La tab «Reservar» queda activa también en la confirmación (§4.2):
+      // la ruta nueva no está en la tab bar, así que mapea a la del wizard.
+      final destinoTab = destino == RutaApp.pacienteReservaConfirmada
+          ? RutaApp.pacienteReservarOrden
+          : destino;
+      return seleccionarShellPaciente(
+        context,
+        movil: esClienteMovil,
+        seccionActual: _seccionPacienteDe(destinoTab),
+        destinoActual: destinoTab,
+        sesion: sesion,
+        repositorioSesion: repositorioSesion,
+        child: nav,
+      );
+    },
+    routes: [
+      for (final seccion in SeccionPaciente.values)
+        GoRoute(
+          path: seccion.ruta.path,
+          name: seccion.ruta.name,
+          // El switch de vistas vive en el helper público
+          // `vistaDeSeccionPaciente` (RF-10 web M4): los tests de escritorio
+          // lo llaman con `movil: false` porque en el host `esClienteMovil`
+          // es const móvil.
+          builder: (context, state) => vistaDeSeccionPaciente(
+            context,
+            seccion: seccion,
+            movil: esClienteMovil,
+            novedades: novedades,
+            reservas: reservas,
+            modeloReservas: modeloReservas,
+            modeloPortal: modeloPortal,
+            consultasHistoria: consultasHistoria,
+            sesion: sesion,
+            pacienteId: pacienteIdDelShell(),
+          ),
+        ),
+      // Pantalla de novedades del paciente (tab móvil); no existía en
+      // `SeccionPaciente` así que no había ruta en web. Mientras no haya
+      // pantalla propia sigue `PaginaProvisional` (plan 3 la completa).
+      GoRoute(
+        path: RutaApp.pacienteNovedades.path,
+        name: RutaApp.pacienteNovedades.name,
+        builder: (context, state) =>
+            const PaginaProvisional(titulo: 'Novedades'),
+      ),
+      // ¡Reserva Confirmada! (plan móvil 2 §2.5/M4 + CU 2.2 web): navega
+      // CON datos (`state.extra`). El switch por `esClienteMovil` decide
+      // la pantalla: móvil espera el paquete `DatosConfirmacionReserva`
+      // del wizard (y redirige a la agenda si llega SIN datos, deep link
+      // pegado como el mockup `location.replace`); la web recibe el MISMO
+      // paquete y, sin datos, la vista misma muestra el aviso y el botón
+      // de volver. La tab activa es «Reservar» vía el mapeo del shell de
+      // arriba.
+      GoRoute(
+        path: RutaApp.pacienteReservaConfirmada.path,
+        name: RutaApp.pacienteReservaConfirmada.name,
+        redirect: (context, state) {
+          if (!esClienteMovil) return null; // web: la vista maneja el deep-link
+          final extra = state.extra;
+          if (extra is! DatosConfirmacionReserva) {
+            return RutaApp.pacienteReservarOrden.path;
+          }
+          return null; // Con datos, sigue a la confirmación.
+        },
+        builder: (context, state) => esClienteMovil
+            ? ConfirmacionReservaMovilView(
+                datos: state.extra! as DatosConfirmacionReserva,
+              )
+            : ConfirmacionReservaView(
+                datos: state.extra is DatosConfirmacionReserva
+                    ? state.extra! as DatosConfirmacionReserva
+                    : null,
+              ),
+      ),
+    ],
+  );
+}
 
 /// [sesion] es la sesión iniciada del app (CU 1.1, single instancia en
 /// memoria): alta de turno y emitir orden la usan como fuente del JWT. Puede
@@ -148,17 +596,15 @@ ShellRoute crearRutasFuncionario(
   NovedadesViewModel novedades,
   SesionActual? sesion,
   SesionRepo? repositorioSesion,
+  TurnoRepo? repositorioTurnos,
 ) => ShellRoute(
-  builder: (context, state, child) => Scaffold(
-    appBar: NavbarFuncionario(
-      seccionActual: SeccionFuncionario.values.firstWhere(
-        (item) => item.ruta.name == state.topRoute?.name,
-      ),
-      onSeleccionar: (seccion) => context.goNamed(seccion.ruta.name),
-      onVerPerfil: () => context.goNamed(RutaApp.funcionarioPerfil.name),
-      onCerrarSesion: () => _cerrarSesion(context, sesion, repositorioSesion),
+  builder: (context, state, child) => FuncionarioShell(
+    seccionActual: SeccionFuncionario.values.firstWhere(
+      (item) => item.ruta.name == state.topRoute?.name,
     ),
-    body: SafeArea(child: child),
+    sesion: sesion,
+    onCerrarSesion: () => _cerrarSesion(context, sesion, repositorioSesion),
+    child: child,
   ),
   routes: [
     for (final seccion in SeccionFuncionario.values)
@@ -166,9 +612,19 @@ ShellRoute crearRutasFuncionario(
         path: seccion.ruta.path,
         name: seccion.ruta.name,
         builder: (context, state) => switch (seccion) {
-          SeccionFuncionario.inicio => const InicioFuncionarioView(),
+          SeccionFuncionario.inicio => InicioFuncionarioView(
+            repositorioTurnos: repositorioTurnos,
+            sesion: sesion,
+          ),
+          SeccionFuncionario.suspenderTurno => SuspenderTurnoView(
+            repo: repositorioTurnos,
+            sesion: sesion,
+          ),
 
-          SeccionFuncionario.altaTurno => AltaTurnoView(sesion: sesion),
+          SeccionFuncionario.altaTurno => AltaTurnoView(
+            repositorio: repositorioTurnos,
+            sesion: sesion,
+          ),
 
           SeccionFuncionario.habilitarTurno => HabilitarTurnoView(
             sesion: sesion,
@@ -185,7 +641,6 @@ ShellRoute crearRutasFuncionario(
             sesion: sesion,
           ),
           SeccionFuncionario.perfil => PerfilView(sesion: sesion),
-          _ => PaginaProvisional(titulo: seccion.texto),
         },
       ),
   ],
@@ -194,35 +649,193 @@ ShellRoute crearRutasFuncionario(
 ShellRoute crearRutasMedico(
   NovedadesViewModel novedades,
   SesionActual? sesion,
-  SesionRepo? repositorioSesion,
-) => ShellRoute(
-  builder: (context, state, child) => Scaffold(
-    appBar: NavbarMedico(
-      seccionActual: SeccionMedico.values.firstWhere(
-        (item) => item.ruta.name == state.topRoute?.name,
-      ),
-      onSeleccionar: (seccion) => context.goNamed(seccion.ruta.name),
-      onVerPerfil: () => context.goNamed(RutaApp.medicoPerfil.name),
-      onCerrarSesion: () => _cerrarSesion(context, sesion, repositorioSesion),
-    ),
-    body: SafeArea(child: child),
-  ),
-  routes: [
-    for (final seccion in SeccionMedico.values)
-      GoRoute(
-        path: seccion.ruta.path,
-        name: seccion.ruta.name,
-        builder: (context, state) => switch (seccion) {
-          SeccionMedico.inicio => const InicioMedicoView(),
-          SeccionMedico.registrarConsulta =>
-            const RegistrarConsultaMedicaView(),
-          SeccionMedico.otorgarPase => const OtorgarPaseView(),
-          SeccionMedico.turnos => ListadoTurnosView(sesion: sesion),
-          SeccionMedico.novedades => NovedadesMedicoView(modelo: novedades),
-          SeccionMedico.perfil => PerfilView(sesion: sesion),
+  SesionRepo? repositorioSesion, {
+  AgendaMedica? agendaMedica,
+}) {
+  final agenda =
+      agendaMedica ??
+      AgendaMedica(
+        repositorio: AgendaMedicaRepositoryHttp(
+          ApiClient(
+            tokenProvider: TokenProviderSesion(sesion ?? SesionActual()),
+          ),
+        ),
+      );
+  return ShellRoute(
+    // Mismo marco que los paneles de administrador y funcionario.
+    builder: (context, state, child) => MarcoPanel(
+      appBar: NavbarMedico(
+        nombreUsuario: nombreParaBarra(sesion, NavbarMedico.nombrePorDefecto),
+        seccionActual: state.topRoute?.name == RutaApp.medicoPaseConsulta.name
+            ? SeccionMedico.otorgarPase
+            : state.uri.path.startsWith(RutaApp.medicoTurnos.path)
+            ? SeccionMedico.turnos
+            : SeccionMedico.values.firstWhere(
+                (item) => item.ruta.name == state.topRoute?.name,
+                orElse: () => SeccionMedico.inicio,
+              ),
+        onSeleccionar: (seccion) => context.goNamed(seccion.ruta.name),
+        onVerPerfil: () => context.goNamed(RutaApp.medicoPerfil.name),
+        onCerrarSesion: () async {
+          agenda.limpiar();
+          await _cerrarSesion(context, sesion, repositorioSesion);
         },
+        sesion: sesion,
       ),
-  ],
+      child: child,
+    ),
+    routes: [
+      for (final rutaAnterior in [RutaApp.medicoRegistrarConsulta])
+        GoRoute(
+          path: rutaAnterior.path,
+          name: rutaAnterior.name,
+          redirect: (context, state) => RutaApp.medicoTurnos.path,
+        ),
+      for (final seccion in SeccionMedico.values)
+        GoRoute(
+          path: seccion.ruta.path,
+          name: seccion.ruta.name,
+          builder: (context, state) => switch (seccion) {
+            SeccionMedico.inicio => InicioMedicoView(sesion: sesion),
+            SeccionMedico.turnos => _vistaAgendaMedica(context, agenda, sesion),
+            SeccionMedico.otorgarPase => OtorgarPaseView(
+              key: const ValueKey('pase-independiente'),
+              sesion: sesion,
+              repositorio: agenda.repositorioPases,
+              especialidades: agenda.especialidades.isNotEmpty
+                  ? agenda.especialidades
+                  : null,
+              onVolver: () => context.goNamed(RutaApp.medicoTurnos.name),
+            ),
+            SeccionMedico.novedades => NovedadesMedicoView(modelo: novedades),
+            SeccionMedico.perfil => PerfilView(sesion: sesion),
+          },
+          routes: seccion != SeccionMedico.turnos
+              ? []
+              : [
+                  GoRoute(
+                    path: ':turnoId/consultas',
+                    name: RutaApp.medicoConsultasTurno.name,
+                    redirect: (context, state) =>
+                        agenda.buscarTurno(
+                              int.tryParse(
+                                state.pathParameters['turnoId'] ?? '',
+                              ),
+                            ) ==
+                            null
+                        ? RutaApp.medicoTurnos.path
+                        : null,
+                    builder: (context, state) =>
+                        _vistaAgendaMedica(context, agenda, sesion),
+                    routes: [
+                      GoRoute(
+                        path: ':reservaId',
+                        name: RutaApp.medicoConsulta.name,
+                        redirect: (context, state) =>
+                            agenda.buscarReserva(
+                                  int.tryParse(
+                                    state.pathParameters['turnoId'] ?? '',
+                                  ),
+                                  int.tryParse(
+                                    state.pathParameters['reservaId'] ?? '',
+                                  ),
+                                ) ==
+                                null
+                            ? RutaApp.medicoTurnos.path
+                            : null,
+                        builder: (context, state) {
+                          final parametros = state.pathParameters;
+                          final reserva = agenda.buscarReserva(
+                            int.parse(parametros['turnoId']!),
+                            int.parse(parametros['reservaId']!),
+                          )!;
+                          return RegistrarConsultaMedicaView.agenda(
+                            key: ValueKey(reserva.id),
+                            sesion: sesion,
+                            repositorio: agenda.repositorioConsultas,
+                            reserva: reserva,
+                            borrador: agenda.borrador(reserva.id!),
+                            onVolver: () {
+                              agenda.seleccion.mostrarReserva(reserva);
+                              context.goNamed(RutaApp.medicoTurnos.name);
+                            },
+                            onOtorgarPase: () => context.goNamed(
+                              RutaApp.medicoPaseConsulta.name,
+                              pathParameters: parametros,
+                            ),
+                          );
+                        },
+                        routes: [
+                          GoRoute(
+                            path: 'pase',
+                            name: RutaApp.medicoPaseConsulta.name,
+                            redirect: (context, state) {
+                              final id = int.tryParse(
+                                state.pathParameters['reservaId'] ?? '',
+                              );
+                              if (id == null ||
+                                  agenda.borrador(id).consultaRegistrada ==
+                                      null) {
+                                return state.namedLocation(
+                                  RutaApp.medicoConsulta.name,
+                                  pathParameters: state.pathParameters,
+                                );
+                              }
+                              return null;
+                            },
+                            builder: (context, state) {
+                              final parametros = state.pathParameters;
+                              final reserva = agenda.buscarReserva(
+                                int.parse(parametros['turnoId']!),
+                                int.parse(parametros['reservaId']!),
+                              )!;
+                              return OtorgarPaseView(
+                                key: ValueKey(reserva.id),
+                                sesion: sesion,
+                                repositorio: agenda.repositorioPases,
+                                reserva: reserva,
+                                borrador: agenda.borrador(reserva.id!),
+                                especialidades: agenda.especialidades.isNotEmpty
+                                    ? agenda.especialidades
+                                    : null,
+                                onVolver: () => context.goNamed(
+                                  RutaApp.medicoConsulta.name,
+                                  pathParameters: parametros,
+                                ),
+                              );
+                            },
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ],
+        ),
+    ],
+  );
+}
+
+Widget _vistaAgendaMedica(
+  BuildContext context,
+  AgendaMedica agenda,
+  SesionActual? sesion,
+) => ListadoTurnosView(
+  sesion: sesion,
+  agenda: agenda,
+  medicoId: agenda.medicoId,
+  turnos: agenda.turnos,
+  reservas: agenda.reservas,
+  seleccion: agenda.seleccion,
+  onSeleccionarReserva: (reserva) {
+    agenda.seleccion.mostrarReserva(reserva);
+    context.goNamed(
+      RutaApp.medicoConsulta.name,
+      pathParameters: {
+        'turnoId': '${reserva.turnoId}',
+        'reservaId': '${reserva.id}',
+      },
+    );
+  },
 );
 
 Future<void> _cerrarSesion(

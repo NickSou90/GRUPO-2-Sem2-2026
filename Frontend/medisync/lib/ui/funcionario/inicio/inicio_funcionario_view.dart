@@ -1,84 +1,143 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../data/repositories/resumen_funcionario_repo.dart';
+import '../../../data/repositories/turno_repo.dart';
+import '../../../data/services/sesion_actual.dart';
+import '../../componentes/panel/inicio_panel.dart';
 import '../../estilos/app_theme.dart';
 import '../componentes/navbar_funcionario.dart';
 
-class InicioFuncionarioView extends StatelessWidget {
-  const InicioFuncionarioView({super.key});
+/// Inicio del funcionario: mismo diseño que el del administrador, con los
+/// totales de consultorios, turnos y órdenes por emitir, y una tarjeta por
+/// módulo («Acceder →»).
+class InicioFuncionarioView extends StatefulWidget {
+  const InicioFuncionarioView({
+    super.key,
+    this.repositorio,
+    this.repositorioTurnos,
+    this.sesion,
+  });
+
+  /// Inyección para tests; por defecto lee los totales del backend.
+  final ResumenFuncionarioRepository? repositorio;
+
+  /// Repo de turnos del shell (el mismo que usan los demás módulos).
+  final TurnoRepo? repositorioTurnos;
+  final SesionActual? sesion;
+
+  static const titulo = 'Inicio de funcionario';
+  static const subtitulo = 'Módulos y funciones disponibles';
+
+  @override
+  State<InicioFuncionarioView> createState() => _InicioFuncionarioViewState();
+}
+
+/// Módulos del inicio con su icono y color.
+const _modulos = <(SeccionFuncionario, IconData, Color)>[
+  (
+    SeccionFuncionario.altaTurno,
+    Icons.edit_calendar_outlined,
+    AppTheme.azulModuloAdmin,
+  ),
+  (
+    SeccionFuncionario.suspenderTurno,
+    Icons.event_busy_outlined,
+    AppTheme.verdeAzuladoModuloAdmin,
+  ),
+  (
+    SeccionFuncionario.habilitarTurno,
+    Icons.event_available_outlined,
+    AppTheme.verdeAzuladoModuloAdmin,
+  ),
+  (
+    SeccionFuncionario.turnosConsultorio,
+    Icons.meeting_room_outlined,
+    AppTheme.azulModuloAdmin,
+  ),
+  (
+    SeccionFuncionario.emitirOrden,
+    Icons.receipt_long_outlined,
+    AppTheme.azulMarinoModuloAdmin,
+  ),
+  (
+    SeccionFuncionario.novedades,
+    Icons.campaign_outlined,
+    AppTheme.azulMarinoModuloAdmin,
+  ),
+];
+
+class _InicioFuncionarioViewState extends State<InicioFuncionarioView> {
+  ResumenFuncionario? _resumen;
+
+  @override
+  void initState() {
+    super.initState();
+    _cargar();
+  }
+
+  Future<void> _cargar() async {
+    final repositorio =
+        widget.repositorio ??
+        crearResumenFuncionarioRepository(
+          turnos: widget.repositorioTurnos,
+          sesion: widget.sesion,
+        );
+    try {
+      final resumen = await repositorio.obtener();
+      if (mounted) setState(() => _resumen = resumen);
+    } catch (_) {
+      // Sin totales: los indicadores quedan con «—».
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
-    final tema = Theme.of(context);
-    return Align(
-      alignment: Alignment.topCenter,
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: AppTheme.anchoContenido),
-        child: SingleChildScrollView(
-          primary: false,
-          child: Padding(
-            padding: const EdgeInsets.all(AppTheme.espacioLg),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Text(
-                  'Inicio de funcionario',
-                  style: tema.textTheme.headlineLarge,
-                ),
-                const SizedBox(height: AppTheme.espacioLg),
-                const Text('MÓDULOS Y FUNCIONES DISPONIBLES'),
-                const SizedBox(height: AppTheme.espacioMd),
-                for (final seccion
-                    in SeccionFuncionario.values
-                        .skip(1)
-                        .where((item) => item != SeccionFuncionario.perfil))
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: AppTheme.espacioMd),
-                    child: Card(
-                      clipBehavior: Clip.antiAlias,
-                      child: InkWell(
-                        onTap: () => context.goNamed(seccion.ruta.name),
-                        child: Padding(
-                          padding: const EdgeInsets.all(AppTheme.espacioLg),
-                          child: Row(
-                            children: [
-                              Container(
-                                width: 52,
-                                height: 52,
-                                decoration: BoxDecoration(
-                                  color: tema.colorScheme.secondaryContainer,
-                                  borderRadius: BorderRadius.circular(12),
-                                ),
-                                child: Icon(
-                                  seccion.icono,
-                                  color: tema.colorScheme.primary,
-                                ),
-                              ),
-                              const SizedBox(width: AppTheme.espacioMd),
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text(
-                                      seccion.texto,
-                                      style: tema.textTheme.titleMedium,
-                                    ),
-                                    const SizedBox(height: AppTheme.espacioXs),
-                                    Text(seccion.descripcion),
-                                  ],
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-              ],
-            ),
-          ),
+    final resumen = _resumen;
+    return InicioPanel(
+      titulo: InicioFuncionarioView.titulo,
+      subtitulo: InicioFuncionarioView.subtitulo,
+      indicadores: [
+        IndicadorPanel(
+          icono: Icons.domain_outlined,
+          etiqueta: 'Consultorios:',
+          valor: InicioPanel.formatear(resumen?.consultorios),
+          fondoIcono: AppTheme.verdeAzuladoSuave,
+          colorIcono: AppTheme.verdeAzuladoModuloAdmin,
         ),
-      ),
+        IndicadorPanel(
+          icono: Icons.event_available_outlined,
+          etiqueta: 'Turnos Habilitados:',
+          valor: InicioPanel.formatear(resumen?.turnosHabilitados),
+          fondoIcono: AppTheme.verdeAzuladoSuave,
+          colorIcono: AppTheme.verdeAzuladoModuloAdmin,
+        ),
+        IndicadorPanel(
+          icono: Icons.event_busy_outlined,
+          etiqueta: 'Turnos Suspendidos:',
+          valor: InicioPanel.formatear(resumen?.turnosSuspendidos),
+          fondoIcono: AppTheme.fondoControl,
+          colorIcono: AppTheme.azulMarinoModuloAdmin,
+        ),
+        IndicadorPanel(
+          icono: Icons.receipt_long_outlined,
+          etiqueta: 'Órdenes por Emitir:',
+          valor: InicioPanel.formatear(resumen?.ordenesPorEmitir),
+          fondoIcono: AppTheme.fondoControl,
+          colorIcono: AppTheme.azulMarinoModuloAdmin,
+        ),
+      ],
+      modulos: [
+        for (final (seccion, icono, color) in _modulos)
+          TarjetaModuloPanel(
+            key: ValueKey('funcionario-modulo-${seccion.name}'),
+            titulo: seccion.texto,
+            descripcion: seccion.descripcion,
+            icono: icono,
+            color: color,
+            onAcceder: () => context.goNamed(seccion.ruta.name),
+          ),
+      ],
     );
   }
 }

@@ -1,6 +1,29 @@
 enum RutaApp {
   inicio('/'),
 
+  /// Ruta SOLO del cliente móvil (plan móvil 1, M3): la pantalla de login
+  /// móvil completa. La WEB hace el inicio de sesión como pop-up de
+  /// `InicioView` (upstream CU 1.1 M3) y NO registra GoRoute para esta
+  /// pantalla: el router solo la crea si `esClienteMovil`.
+  iniciarSesion('/iniciar-sesion'),
+
+  /// Ruta SOLO del cliente móvil (plan móvil 1, M3): la pantalla móvil
+  /// completa de "Registrarse". En la WEB el registro es un diálogo
+  /// (`mostrarRegistro` bajo el pop-up de login) y no existe como ruta:
+  /// el router solo la crea si `esClienteMovil`.
+  registrarse('/registrarse'),
+
+  /// RF-04 paso 1, ruta SOLO del cliente móvil: pantalla «Recuperar
+  /// contraseña» abierta desde el login móvil. En la WEB es un pop-up del
+  /// login y no existe como ruta.
+  recuperarPassword('/recuperar-password'),
+
+  /// Pública: pantalla «Contacto» (píldora de la barra pública).
+  contacto('/contacto'),
+
+  /// Pública: página «Novedades» (enlace de la barra pública).
+  novedades('/novedades'),
+
   // RF-04 paso 2 (pública): abre el enlace del correo de recuperación
   restablecerPassword('/restablecer-password'),
 
@@ -11,6 +34,7 @@ enum RutaApp {
   pacienteHistoriaClinica('/paciente/historia-clinica'),
   pacienteReservasVigentes('/paciente/reservas-vigentes'),
   pacientePerfil('/paciente/perfil'),
+  pacienteNovedades('/paciente/novedades'),
 
   //funcionario
   funcionario('/funcionario'),
@@ -27,6 +51,9 @@ enum RutaApp {
   medicoRegistrarConsulta('/medico/registrar-consulta'),
   medicoOtorgarPase('/medico/otorgar-pase'),
   medicoTurnos('/medico/turnos'),
+  medicoConsultasTurno('/medico/turnos/:turnoId/consultas'),
+  medicoConsulta('/medico/turnos/:turnoId/consultas/:reservaId'),
+  medicoPaseConsulta('/medico/turnos/:turnoId/consultas/:reservaId/pase'),
   medicoNovedades('/medico/novedades'),
   medicoPerfil('/medico/perfil'),
 

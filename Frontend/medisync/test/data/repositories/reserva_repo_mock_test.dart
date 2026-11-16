@@ -3,17 +3,28 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:medisync/data/repositories/datos_demo_reserva.dart';
 import 'package:medisync/data/repositories/reserva_repo_mock.dart';
 import 'package:medisync/domain/models/disponibilidad.dart';
+import 'package:medisync/domain/models/filtro_historial.dart';
 import 'package:medisync/domain/models/reserva.dart';
 import 'package:medisync/domain/models/turno.dart';
 import 'package:medisync/data/services/api_error.dart';
 
 /// Tests del `ReservaRepoMock` (fase visual — sin red, reloj fijo).
 ///
+/// Interfaz UNIFICADA (plan Móvil 4 §2.1): firmas congeladas D-5 de la web +
+/// la lectura `obtenerReservasPaciente`. El seed default lleva además la
+/// re-siembra del móvil: pases demo (Cardiología/Oftalmología) y reservas
+/// pasadas (MS-74170/73152/72980 → ids 74170/73152/72980); el código
+/// MS-74921 queda como id numérico 74921 con formato de presentación
+/// `MS-<id>`.
+///
 /// Reloj fijo: lunes 26/10/2026 08:00 local. Fechas derivadas:
 ///  · Reserva demo MS-74921 (turno-1, Terapia/Miércoles): 28/10 10:30 n.º 7.
 ///  · Reserva demo MS-74922: 04/11 09:00 n.º 1.
-///  · Reserva demo cupo (turno-2, Oftalmología, otro paciente): 27/10 15:30
+///  · Reserva demo cupo (turno-2, Oftalmología, otro paciente): 29/10 15:30
 ///    n.º 2 (ve la franja 14:00 «libre» y el POST reprueba por cupo).
+///  · Reservas pasadas demo del paciente: MS-74170 19/10 10:30 n.º 6 (hace
+///    7 días), MS-73152 26/09 09:00 n.º 2 (hace 30) y MS-72980 27/08 16:30
+///    n.º 3 (hace 60).
 const fija = 'lunes 26 de octubre de 2026 08:00';
 final ahoraFija = DateTime(2026, 10, 26, 8, 0);
 
@@ -92,6 +103,23 @@ void main() {
   });
 
   group('ReservaRepoMock · horarios de turno (turnos.js port)', () {
+    test('agendasDeTurnos (lote, CU 2.2) = horariosDeTurno de cada turno, '
+        'agrupado por turno.id', () async {
+      final mock = repo();
+      final turnos = [_turnoDe(1), _turnoDe(8)];
+
+      final agendas = await mock.agendasDeTurnos(turnos);
+
+      expect(agendas.keys, [1, 8]);
+      for (final turno in turnos) {
+        final esperado = await mock.horariosDeTurno(turno);
+        expect(
+          agendas[turno.id]!.map((d) => (d.fecha, d.total)),
+          esperado.map((d) => (d.fecha, d.total)),
+        );
+      }
+    });
+
     test(
         'turno-1 (Miércoles 09:00–12:00, capacidad 12): 4 fechas dentro de las 4 semanas',
         () async {
@@ -407,6 +435,300 @@ void main() {
 
       expect(reserva.estado, EstadoReserva.RESERVADO);
       expect(reserva.numeroEnTurno, 1);
+    });
+  });
+
+  // ===========================================================================
+  // Lectura — `obtenerReservasPaciente` (interfaz unificada §2.1 · RF-10)
+  // ===========================================================================
+  group('ReservaRepoMock · obtenerReservasPaciente (lectura del paciente)', () {
+    test('historial completo del paciente demo: próximas y pasadas, recientes primero',
+        () async {
+      final reservas = await repo()
+          .obtenerReservasPaciente('pac-01');
+
+      // Próximas demo (MS-74922 / MS-74921) y pasadas (hace 7/30/60 días),
+      // del más reciente al más antiguo.
+      expect(reservas.map((reserva) => reserva.id),
+          [74922, 74921, 74170, 73152, 72980]);
+
+      // MS-74921: núm. 7 del turno-1 (Terapia), 28/10 — ítem del checklist.
+      expect(reservas[1].turnoId, 1);
+      expect(reservas[1].numeroEnTurno, 7);
+      expect(reservas[1].fecha, DateTime(2026, 10, 28, 10, 30));
+      expect(reservas[1].estado, EstadoReserva.RESERVADO);
+      expect(reservas[1].medicoId, 1);
+      expect(reservas[1].especialidadId, 1);
+
+      // Pasadas demo relativas al mismo reloj fijo (hace 7/30/60 días).
+      expect(reservas[2].id, 74170);
+      expect(reservas[2].fecha, DateTime(2026, 10, 19, 10, 30));
+      expect(reservas[2].numeroEnTurno, 6);
+      expect(reservas[3].id, 73152);
+      expect(reservas[3].fecha, DateTime(2026, 9, 26, 9, 0));
+      expect(reservas[4].id, 72980);
+      expect(reservas[4].fecha, DateTime(2026, 8, 27, 16, 30));
+    });
+
+    test('acepta el id numérico del formato web como identidad del paciente',
+        () async {
+      final porTexto = await repo().obtenerReservasPaciente('pac-01');
+      final porNumero = await repo().obtenerReservasPaciente('1');
+
+      expect(porNumero.map((reserva) => reserva.id), porTexto.map((r) => r.id));
+    });
+
+    test(
+        'acepta el usuarioId de la sesión demo del login (alias CU 1.1, RN-08)',
+        () async {
+      // `SesionRepoDemo` devuelve `usuarioId: 'demo-0000-0000'`: en modo
+      // demo, tras el login, el shell pasa ESE id al VM del portal (el id
+      // se lee LAZY al montar cada vista, no en la construcción del
+      // router: app.dart arma el router pre-login) — el recorrido demo
+      // post-login debe seguir mostrando MS-74921 (mismo seed). En modo
+      // HTTP el id es irrelevante por RN-08: el backend resuelve al
+      // paciente autenticado por token.
+      final porTexto = await repo().obtenerReservasPaciente('pac-01');
+      final porSesion =
+          await repo().obtenerReservasPaciente('demo-0000-0000');
+
+      expect(porSesion.map((reserva) => reserva.id), porTexto.map((r) => r.id));
+      expect(porSesion.map((reserva) => reserva.id),
+          [74922, 74921, 74170, 73152, 72980]);
+    });
+
+    test('solo devuelve las reservas del paciente pedido', () async {
+      final reservas = await repo().obtenerReservasPaciente('otro-paciente');
+
+      expect(reservas, isEmpty);
+    });
+
+    test('la reserva confirmada en vivo entra en la lectura (estado del mock)',
+        () async {
+      final repoM = repo();
+      final nueva = await repoM.confirmarReserva(
+        turnoId: 1,
+        fecha: DateTime(2026, 11, 11),
+        hora: '09:00',
+      );
+
+      final reservas = await repoM.obtenerReservasPaciente('pac-01');
+
+      expect(reservas.first.id, nueva.id); // recientes primero
+      expect(reservas.first.fecha, DateTime(2026, 11, 11, 9, 0));
+      expect(reservas.map((reserva) => reserva.id),
+          [74924, 74922, 74921, 74170, 73152, 72980]);
+    });
+
+    test('la lectura es una lista inmutable (estado del mock no manipulable)',
+        () async {
+      final reservas = await repo().obtenerReservasPaciente('pac-01');
+
+      expect(() => reservas.clear(), throwsA(isA<UnsupportedError>()));
+    });
+  });
+
+  // ===========================================================================
+  // Lectura con búsqueda — `historialReservasPaciente` (RF-10 §5.2, filters)
+  // ===========================================================================
+  //
+  // Historial demo con el reloj fijo (recientes primero):
+  //  · 74922 — turno-1 (Terapia, especialidad 1), 04/11 09:00 n.º 1
+  //  · 74921 — turno-1 (Terapia, especialidad 1), 28/10 10:30 n.º 7
+  //  · 74170 — turno-1 (Terapia), hace 7 días: 19/10 10:30 n.º 6
+  //  · 73152 — turno-2 (Oftalmología, especialidad 2), 26/09 09:00 n.º 2
+  //  · 72980 — turno-7 (Psicología, especialidad 5), 27/08 16:30 n.º 3
+  group('ReservaRepoMock · historialReservasPaciente (RF-10 con filtros)', () {
+    test('sin filtros ⇒ historial COMPLETO, idéntico a '
+        'obtenerReservasPaciente (recientes primero)', () async {
+      final sinFiltros = await repo().historialReservasPaciente('pac-01');
+      final lecturaBase = await repo().obtenerReservasPaciente('pac-01');
+
+      expect(sinFiltros.map((r) => r.id), [74922, 74921, 74170, 73152, 72980]);
+      expect(sinFiltros.map((r) => r.id), lecturaBase.map((r) => r.id));
+    });
+
+    test('Terapia = 1: próximas y pasada del turno-1, recientes primero',
+        () async {
+      final reservas = await repo().historialReservasPaciente(
+        'pac-01',
+        filtros: (especialidadId: 1, desde: null, hasta: null, orden: null),
+      );
+
+      // 74923 es de OTRO paciente (se descarta por identidad, como siempre).
+      expect(reservas.map((r) => r.id), [74922, 74921, 74170]);
+      expect(reservas.every((r) => r.especialidadId == 1), isTrue);
+    });
+
+    test('Oftalmología = 2 y Psicología = 5: una pasada cada una', () async {
+      final oftalmologia = await repo().historialReservasPaciente(
+        'pac-01',
+        filtros: (especialidadId: 2, desde: null, hasta: null, orden: null),
+      );
+      final psicologia = await repo().historialReservasPaciente(
+        'pac-01',
+        filtros: (especialidadId: 5, desde: null, hasta: null, orden: null),
+      );
+
+      expect(oftalmologia.map((r) => r.id), [73152]);
+      expect(psicologia.map((r) => r.id), [72980]);
+    });
+
+    test('especialidad sin reservas del paciente (Cardiología = 7) ⇒ vacío '
+        '(igual que el backend: filtra y responde vacío)', () async {
+      final reservas = await repo().historialReservasPaciente(
+        'pac-01',
+        filtros: (especialidadId: 7, desde: null, hasta: null, orden: null),
+      );
+
+      expect(reservas, isEmpty);
+    });
+
+    test('rango INCLUSIVO en AMBOS bordes: desde=hasta=19/10 trae solo la '
+        'reserva del borde (74170)', () async {
+      final reservas = await repo().historialReservasPaciente(
+        'pac-01',
+        filtros: (
+          especialidadId: null,
+          desde: DateTime(2026, 10, 19),
+          hasta: DateTime(2026, 10, 19),
+          orden: null,
+        ),
+      );
+
+      expect(reservas.map((r) => r.id), [74170]);
+    });
+
+    test('el rango IGNORA la hora de la franja (parte-date): con '
+        'hasta=28/10 entra 74921 aunque su franja es 10:30', () async {
+      final reservas = await repo().historialReservasPaciente(
+        'pac-01',
+        filtros: (
+          especialidadId: null,
+          desde: null,
+          hasta: DateTime(2026, 10, 28), // medianoche del día del borde
+          orden: null,
+        ),
+      );
+
+      // 10:30 > medianoche y aun así entra: la comparación es por
+      // parte-date (§5.2). Recientes primero (orden default).
+      expect(reservas.map((r) => r.id), [74921, 74170, 73152, 72980]);
+    });
+
+    test('rango 27/08..19/10: solo pasadas (bordes inclusivos), sin próximas',
+        () async {
+      final reservas = await repo().historialReservasPaciente(
+        'pac-01',
+        filtros: (
+          especialidadId: null,
+          desde: DateTime(2026, 8, 27), // borde: 72980 entra
+          hasta: DateTime(2026, 10, 19), // borde: 74170 entra
+          orden: null,
+        ),
+      );
+
+      expect(reservas.map((r) => r.id), [74170, 73152, 72980]);
+    });
+
+    test('desde=19/10 sin hasta: últimas próximas + pasada reciente', () async {
+      final reservas = await repo().historialReservasPaciente(
+        'pac-01',
+        filtros: (
+          especialidadId: null,
+          desde: DateTime(2026, 10, 19),
+          hasta: null,
+          orden: null,
+        ),
+      );
+
+      expect(reservas.map((r) => r.id), [74922, 74921, 74170]);
+    });
+
+    test('orden ascendente ⇒ antiguas primero (inverso del default)', () async {
+      final ascendente = await repo().historialReservasPaciente(
+        'pac-01',
+        filtros: (
+          especialidadId: null,
+          desde: null,
+          hasta: null,
+          orden: OrdenHistorial.ascendente,
+        ),
+      );
+      final descendente = await repo().historialReservasPaciente(
+        'pac-01',
+        filtros: (
+          especialidadId: null,
+          desde: null,
+          hasta: null,
+          orden: OrdenHistorial.descendente,
+        ),
+      );
+
+      expect(ascendente.map((r) => r.id),
+          [72980, 73152, 74170, 74921, 74922]);
+      expect(descendente.map((r) => r.id), [74922, 74921, 74170, 73152, 72980]);
+      // El default (sin orden) equivale al DESC explícito.
+      final sinOrden = await repo().historialReservasPaciente('pac-01');
+      expect(sinOrden.map((r) => r.id), descendente.map((r) => r.id));
+    });
+
+    test('filtros COMBINADOS: especialidad 1 + desde 26/10 + ASC', () async {
+      final reservas = await repo().historialReservasPaciente(
+        'pac-01',
+        filtros: (
+          especialidadId: 1,
+          desde: DateTime(2026, 10, 26), // 74170 (19/10) queda fuera
+          hasta: null,
+          orden: OrdenHistorial.ascendente,
+        ),
+      );
+
+      expect(reservas.map((r) => r.id), [74921, 74922]); // antiguas primero
+    });
+
+    test('la reserva confirmada EN VIVO entra en el historial filtrado',
+        () async {
+      final repoM = repo();
+      final nueva = await repoM.confirmarReserva(
+        turnoId: 1,
+        fecha: DateTime(2026, 11, 11),
+        hora: '09:00',
+      );
+
+      final reservas = await repoM.historialReservasPaciente(
+        'pac-01',
+        filtros: (
+          especialidadId: 1,
+          desde: DateTime(2026, 11, 11),
+          hasta: DateTime(2026, 11, 11),
+          orden: null,
+        ),
+      );
+
+      expect(reservas.map((r) => r.id), [nueva.id]); // borde inclusivo
+    });
+
+    test('paciente no-demo ⇒ vacío (con filtros o sin ellos)', () async {
+      final repoM = repo();
+
+      expect(await repoM.historialReservasPaciente('otro-paciente'), isEmpty);
+      expect(
+        await repoM.historialReservasPaciente(
+          'otro-paciente',
+          filtros: (especialidadId: 1, desde: null, hasta: null, orden: null),
+        ),
+        isEmpty,
+      );
+    });
+
+    test('la lectura filtrada es una lista inmutable', () async {
+      final reservas = await repo().historialReservasPaciente(
+        'pac-01',
+        filtros: (especialidadId: 1, desde: null, hasta: null, orden: null),
+      );
+
+      expect(() => reservas.clear(), throwsA(isA<UnsupportedError>()));
     });
   });
 }

@@ -121,6 +121,81 @@ class TurnoControllerTest {
     }
 
     @Test
+    void listadoGeneralDelegaConElEstado() throws Exception {
+        when(turnoService.listarTodosLosTurnos(any(), eq(EstadoTurno.SUSPENDIDO_TEMPORAL), isNull(), any()))
+                .thenReturn(new PageImpl<>(List.of(turno(51L, EstadoTurno.SUSPENDIDO_TEMPORAL))));
+
+        mockMvc.perform(get("/api/turnos/todos")
+                        .param("estado", "SUSPENDIDO_TEMPORAL")
+                        .with(authentication(AUTENTICACION)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.contenido[0].estado").value("SUSPENDIDO_TEMPORAL"));
+
+        verify(turnoService).listarTodosLosTurnos(any(), eq(EstadoTurno.SUSPENDIDO_TEMPORAL), isNull(), any());
+    }
+
+    @Test
+    void listadoGeneralConEstadoInvalidoResponde400() throws Exception {
+        mockMvc.perform(get("/api/turnos/todos")
+                        .param("estado", "CUALQUIERA")
+                        .with(authentication(AUTENTICACION)))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void habilitadosDevuelveLaPaginaDelServicio() throws Exception {
+        when(turnoService.listarTurnosHabilitados(any(), any()))
+                .thenReturn(new PageImpl<>(List.of(turno(51L, EstadoTurno.HABILITADO))));
+
+        mockMvc.perform(get("/api/turnos/habilitados")
+                        .param("pagina", "0").param("tamano", "100").param("orden", "id,asc")
+                        .with(authentication(AUTENTICACION_MEDICO)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.contenido[0].id").value(51))
+                .andExpect(jsonPath("$.contenido[0].estado").value("HABILITADO"));
+    }
+
+    @Test
+    void agendaRecibeLosIdsEnCsvYLaVentana() throws Exception {
+        when(turnoService.agendaDeLote(any(), eq(List.of(51L, 52L)),
+                eq(LocalDate.of(2026, 11, 9)), eq(LocalDate.of(2026, 11, 16))))
+                .thenReturn(List.of(new com.grupo2_sem2_2026.medisync.dto.AgendaTurnoDTO(51L, List.of(
+                        new com.grupo2_sem2_2026.medisync.dto.DiaAgendaDTO(
+                                LocalDate.of(2026, 11, 9), List.of(LocalTime.of(9, 0))),
+                        new com.grupo2_sem2_2026.medisync.dto.DiaAgendaDTO(
+                                LocalDate.of(2026, 11, 16), List.of())))));
+
+        mockMvc.perform(get("/api/turnos/agenda")
+                        .param("turnoIds", "51,52")
+                        .param("desde", "2026-11-09")
+                        .param("hasta", "2026-11-16")
+                        .with(authentication(AUTENTICACION_MEDICO)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].turnoId").value(51))
+                .andExpect(jsonPath("$[0].dias[0].fecha").value("2026-11-09"))
+                .andExpect(jsonPath("$[0].dias[0].horasDisponibles[0]").value("09:00:00"))
+                .andExpect(jsonPath("$[0].dias[1].horasDisponibles").isEmpty());
+    }
+
+    @Test
+    void agendaConIdMalformadoResponde400() throws Exception {
+        mockMvc.perform(get("/api/turnos/agenda")
+                        .param("turnoIds", "51,abc")
+                        .with(authentication(AUTENTICACION)))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void agendaConDatosInvalidosDelServicioResponde400() throws Exception {
+        when(turnoService.agendaDeLote(any(), any(), any(), any()))
+                .thenThrow(new com.grupo2_sem2_2026.medisync.exception.DatosInvalidosException("Indicá al menos un turno."));
+
+        mockMvc.perform(get("/api/turnos/agenda").with(authentication(AUTENTICACION)))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.detail").value("Indicá al menos un turno."));
+    }
+
+    @Test
     void listadoConFechaMalformadaResponde400() throws Exception {
         mockMvc.perform(get("/api/turnos")
                         .param("consultorioId", "2")

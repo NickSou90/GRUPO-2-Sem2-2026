@@ -1,11 +1,18 @@
 import 'package:flutter/material.dart';
 
-import '../../componentes/barra_navegacion.dart';
+import '../../../data/services/sesion_actual.dart';
+import '../../componentes/panel/barra_panel.dart';
 import '../../estilos/app_theme.dart';
 import '../navegacion/seccion_admin.dart';
 
 export '../navegacion/seccion_admin.dart';
 
+/// Barra superior del administrador.
+///
+/// Arriba, centrado, el rótulo «Administrador - MediSync». Debajo, el logo
+/// a la izquierda, la navegación centrada y la cuenta («nombre ▾», con
+/// «Mi perfil» y «Cerrar sesión») a la derecha. Unas ondas celestes tenues
+/// decoran el fondo. Si la navegación no entra, pasa al menú hamburguesa.
 class NavbarAdmin extends StatelessWidget implements PreferredSizeWidget {
   const NavbarAdmin({
     super.key,
@@ -14,13 +21,23 @@ class NavbarAdmin extends StatelessWidget implements PreferredSizeWidget {
     this.nombreUsuario = 'Administrador',
     this.onCerrarSesion,
     this.onVerPerfil,
+    this.sesion,
   });
+
+  static const rotulo = 'Administrador - MediSync';
+  static const textoMiPerfil = BarraPanel.textoMiPerfil;
+  static const textoCerrarSesion = BarraPanel.textoCerrarSesion;
+  static const claveCuenta = BarraPanel.claveCuenta;
 
   final SeccionAdmin seccionActual;
   final ValueChanged<SeccionAdmin>? onSeleccionar;
   final String nombreUsuario;
   final VoidCallback? onCerrarSesion;
   final VoidCallback? onVerPerfil;
+
+  /// Sesión del usuario: con ella el avatar muestra su foto de perfil
+  /// (o sus iniciales); sin sesión, el ícono genérico de persona.
+  final SesionActual? sesion;
 
   static const _altas = [
     (seccion: SeccionAdmin.altaPacientes, texto: 'Pacientes'),
@@ -29,181 +46,99 @@ class NavbarAdmin extends StatelessWidget implements PreferredSizeWidget {
     (seccion: SeccionAdmin.altaConsultorios, texto: 'Consultorios'),
   ];
 
-  ButtonStyle _estilo(BuildContext context, bool seleccionada) {
-    return TextButton.styleFrom(
-      minimumSize: const Size(48, 44),
-      foregroundColor: AppTheme.primario,
-      backgroundColor: seleccionada
-          ? AppTheme.primarioSuave
-          : null,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(AppTheme.radio),
-      ),
-      textStyle: AppTheme.textoNavegacion,
-    );
-  }
+  /// Textos de la barra extendida, en el mismo orden que [_opciones].
+  static const _textosExtendidos = [
+    'Inicio',
+    'Altas',
+    'Especialidades',
+    'Usuarios',
+    'Consultorios',
+    'Estadísticas',
+    'Novedades',
+  ];
 
-  Widget _opcion(
-    BuildContext context,
-    SeccionAdmin seccion,
-    String texto, {
-    bool conIcono = true,
-  }) {
+  @override
+  Size get preferredSize => const Size.fromHeight(AppTheme.altoBarraAdmin);
+
+  Widget _opcion(SeccionAdmin seccion, String texto, {bool conIcono = true}) {
     final seleccionada = seccion == seccionActual;
     return Semantics(
       key: ValueKey('admin-nav-${seccion.name}'),
       selected: seleccionada,
       child: MenuItemButton(
         onPressed: onSeleccionar == null ? null : () => onSeleccionar!(seccion),
-        style: _estilo(context, seleccionada),
+        style: BarraPanel.estiloOpcion(seleccionada),
         leadingIcon: conIcono ? Icon(seccion.icono, size: 20) : null,
         child: Text(texto),
       ),
     );
   }
 
-  List<Widget> _opciones(BuildContext context, {bool extendida = false}) {
+  List<Widget> _opciones({bool extendida = false}) {
     final altaSeleccionada = _altas.any(
       (alta) => alta.seccion == seccionActual,
     );
     return [
-      _opcion(context, SeccionAdmin.inicio, 'Inicio', conIcono: !extendida),
+      _opcion(SeccionAdmin.inicio, 'Inicio', conIcono: !extendida),
       Semantics(
         key: const ValueKey('admin-nav-altas'),
         selected: altaSeleccionada,
         child: SubmenuButton(
-          style: _estilo(context, altaSeleccionada),
+          style: BarraPanel.estiloOpcion(altaSeleccionada),
           leadingIcon: extendida
               ? null
               : const Icon(Icons.add_circle_outline, size: 20),
           menuChildren: [
-            for (final alta in _altas)
-              _opcion(context, alta.seccion, alta.texto),
+            for (final alta in _altas) _opcion(alta.seccion, alta.texto),
           ],
           child: const Text('Altas'),
         ),
       ),
       _opcion(
-        context,
         SeccionAdmin.listadoEspecialidades,
         'Especialidades',
         conIcono: !extendida,
       ),
+      _opcion(SeccionAdmin.listadoUsuarios, 'Usuarios', conIcono: !extendida),
       _opcion(
-        context,
-        SeccionAdmin.listadoUsuarios,
-        'Usuarios',
-        conIcono: !extendida,
-      ),
-      _opcion(
-        context,
         SeccionAdmin.listadoConsultorios,
         'Consultorios',
         conIcono: !extendida,
       ),
-      _opcion(
-        context,
-        SeccionAdmin.estadisticas,
-        'Estadísticas',
-        conIcono: !extendida,
-      ),
-      _opcion(
-        context,
-        SeccionAdmin.novedades,
-        'Novedades',
-        conIcono: !extendida,
-      ),
+      _opcion(SeccionAdmin.estadisticas, 'Estadísticas', conIcono: !extendida),
+      _opcion(SeccionAdmin.novedades, 'Novedades', conIcono: !extendida),
     ];
   }
 
   @override
-  Size get preferredSize => const Size.fromHeight(kToolbarHeight);
-
-  @override
   Widget build(BuildContext context) {
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final extendida =
-            constraints.maxWidth >= 1440 &&
-            MediaQuery.textScalerOf(context).scale(14) <= 20;
-        final tema = Theme.of(context);
-
-        return BarraNavegacion(
-          opcionesExtendidas: extendida
-              ? MenuBar(
-                  style: const MenuStyle(
-                    elevation: WidgetStatePropertyAll(0),
-                    backgroundColor: WidgetStatePropertyAll(
-                      Colors.transparent,
-                    ),
-                    padding: WidgetStatePropertyAll(EdgeInsets.zero),
-                  ),
-                  children: _opciones(context, extendida: true),
-                )
-              : null,
-          opcionesCompactas: extendida
-              ? null
-              : MenuAnchor(
-                  menuChildren: _opciones(context),
-                  builder: (context, controller, child) => IconButton(
-                    tooltip: 'Abrir navegación',
-                    onPressed: () => controller.isOpen
-                        ? controller.close()
-                        : controller.open(),
-                    icon: const Icon(Icons.menu),
-                  ),
-                ),
-          acciones: [
-            Container(
-              padding: const EdgeInsets.only(left: AppTheme.espacioSm),
-              margin: const EdgeInsets.only(right: AppTheme.espacioSm),
-              decoration: BoxDecoration(
-                border: Border(left: BorderSide(color: tema.dividerColor)),
-              ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  CircleAvatar(
-                    radius: constraints.maxWidth < 600 ? 16 : 18,
-                    backgroundColor: AppTheme.primarioSuave,
-                    child: const Icon(
-                      Icons.person_outline,
-                      size: 20,
-                      color: AppTheme.primario,
-                    ),
-                  ),
-                  const SizedBox(width: AppTheme.espacioSm),
-                  Tooltip(
-                    message: 'Ver mi perfil',
-                    child: ConstrainedBox(
-                      constraints: BoxConstraints(
-                        maxWidth: constraints.maxWidth < 600 ? 82 : 180,
-                      ),
-                      child: TextButton(
-                        onPressed: onVerPerfil,
-                        style: TextButton.styleFrom(
-                          foregroundColor: AppTheme.primario,
-                          textStyle: AppTheme.textoNavegacion,
-                        ),
-                        child: Text(
-                          nombreUsuario,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      ),
-                    ),
-                  ),
-                  IconButton(
-                    tooltip: 'Cerrar sesión',
-                    onPressed: onCerrarSesion,
-                    icon: const Icon(Icons.logout),
-                  ),
-                ],
-              ),
-            ),
-          ],
-        );
-      },
+    return BarraPanel(
+      rotulo: rotulo,
+      nombreUsuario: nombreUsuario,
+      onVerPerfil: onVerPerfil,
+      onCerrarSesion: onCerrarSesion,
+      sesion: sesion,
+      anchoOpcionesExtendidas: BarraPanel.anchoOpciones(
+        context,
+        _textosExtendidos,
+      ),
+      opcionesExtendidas: MenuBar(
+        style: const MenuStyle(
+          elevation: WidgetStatePropertyAll(0),
+          backgroundColor: WidgetStatePropertyAll(AppTheme.transparente),
+          padding: WidgetStatePropertyAll(EdgeInsets.zero),
+        ),
+        children: _opciones(extendida: true),
+      ),
+      opcionesCompactas: MenuAnchor(
+        menuChildren: _opciones(),
+        builder: (context, controlador, child) => IconButton(
+          tooltip: 'Abrir navegación',
+          onPressed: () =>
+              controlador.isOpen ? controlador.close() : controlador.open(),
+          icon: const Icon(Icons.menu),
+        ),
+      ),
     );
   }
 }

@@ -19,10 +19,15 @@ número. Si no hay ninguna, o la fecha no corresponde al día del turno, devuelv
 [
   {
     "reservaId": 73, "numeroEnTurno": 2, "nombrePaciente": "Ana Pérez", "cedulaPaciente": "45678901",
-    "estado": "EMITIDO", "pacienteId": 42, "hora": "09:30:00"
+    "estado": "EMITIDO", "pacienteId": 42, "hora": "09:30:00",
+    "urlFotoPaciente": "https://<proyecto>.supabase.co/storage/v1/object/sign/perfiles/...?token=..."
   }
 ]
 ```
+
+`urlFotoPaciente` es una URL firmada de la foto de perfil que vence a los pocos minutos (300 s). Es
+`null` si el paciente no tiene foto o si Storage no la pudo firmar; en ese caso se muestran sus
+iniciales.
 
 | Código | Cuándo |
 |---|---|

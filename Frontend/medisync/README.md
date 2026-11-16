@@ -90,6 +90,42 @@ Las futuras subsecciones pueden registrarse como rutas hijas del rol.
 Cuando exista autenticación, agregar las redirecciones por sesión/rol en el
 router y retirar el bloque temporal de `InicioView`.
 
+### Recorrido de atención médica
+
+El acceso a la consulta y al pase comienza en **Mis turnos**:
+
+1. `/medico/turnos`: agenda semanal, de domingo a sábado. A la izquierda se
+   muestran únicamente los días con turnos habilitados del médico. Al elegir
+   un día, todas sus consultas se muestran juntas a la derecha, ordenadas por
+   horario y sin separar las franjas. Elegir un día no cambia de página.
+2. `/medico/turnos/:turnoId/consultas`: ruta compatible con el acceso anterior;
+   muestra la agenda de dos paneles.
+3. `/medico/turnos/:turnoId/consultas/:reservaId`: formulario de la consulta seleccionada.
+4. `/medico/turnos/:turnoId/consultas/:reservaId/pase`: pase opcional, disponible
+   después de registrar esa consulta en el backend.
+
+La URL anterior `/medico/registrar-consulta` redirige a Mis turnos.
+`/medico/otorgar-pase` permite otorgar un pase independiente desde la barra.
+Las rutas de consulta verifican que la reserva corresponda al
+turno y que este pertenezca al médico de la sesión. Estas comprobaciones de
+navegación no sustituyen la autorización del servidor.
+
+`crearAppRouter` recibe opcionalmente una `AgendaMedica` con `medicoId`,
+`turnos`, `reservas` y `especialidades`. Los datos deben provenir de la sesión
+y de los repositorios; por defecto las listas están vacías. Cada reserva
+necesita su `id` real para poder abrirse. La interfaz identifica la consulta
+agendada por esa reserva y conserva el paciente sin pedir una nueva cédula.
+
+Los formularios conservan borradores independientes por reserva durante la
+vida del router, incluso al navegar al pase y regresar. Las consultas se
+registran mediante `POST /api/consultas` y los pases mediante `POST /api/pases`,
+con el token de la sesión activa. El pase requiere especialidad, cédula y
+vencimiento. Los indicadores de éxito se muestran después de la respuesta del
+servidor. Recargar la aplicación elimina los borradores locales.
+
+La agenda médica utiliza los repositorios HTTP; no incluye datos ficticios
+ni un modo de demostración. Las pruebas inyectan sus propios datos.
+
 ### Barras de navegación
 
 El inicio compartido muestra una lista de novedades de ejemplo y usa
@@ -106,19 +142,44 @@ Los formularios tienen vistas y ViewModels independientes:
 - `ui/paciente/registrarse/registro_view.dart` y `registro_view_model.dart`.
 
 Cada vista es una `Tarjeta` con su propio `Form`, validación y ViewModel.
-Inicio de sesión pide correo y contraseña; registro pide nombre, correo,
-contraseña y confirmación. Los botones muestran un resultado simulado:
-no se envían datos ni se crean cuentas o sesiones reales.
-Las funciones `mostrarIniciarSesion` y `mostrarRegistro` presentan cada card;
-también se pueden usar las vistas fuera de un diálogo. Cada vista crea su
+Inicio de sesión pide correo y contraseña y se abre como página completa.
+Registro pide C.I., correo, contraseña de al menos 8 caracteres y confirmación.
+`mostrarRegistro` presenta la tarjeta en un diálogo; también se puede usar la
+vista fuera de un diálogo. Cada vista crea su
 ViewModel y lo libera en `dispose`, cuando se desmonta. Al volver a abrir,
 el formulario empieza vacío.
+
+El registro usa `RegistroViewModel` → `RegistroPacienteRepositoryHttp` → `ApiClient` y envía
+`POST /api/pacientes/registro` sin token, con las claves `ci`, `email`
+y `password` del controlador actual. La confirmación de contraseña no se envía.
+La pantalla bloquea envíos repetidos, conserva los campos ante un error y
+muestra «Cuenta creada» solo si la respuesta contiene un `usuarioId` válido.
+El registro no inicia sesión, no guarda tokens y no navega al área del paciente;
+el botón «Listo» cierra el aviso de éxito y mantiene la pantalla de origen.
+No hay modo de demostración ni datos precargados en el registro.
+
+Para usarlo con el servidor, configurar `API_BASE_URL` (por defecto
+`http://localhost:8080`), iniciar el backend con su conexión a la base de datos
+y las variables `SUPABASE_URL` y `SUPABASE_ANON_KEY`, y usar la C.I. de un paciente
+del padrón que todavía no esté registrado. En web, el origen del frontend debe
+estar permitido por CORS (`MEDISYNC_CORS_ORIGINS`; por defecto,
+`http://localhost:3000`). Por ejemplo:
+
+```sh
+flutter run -d chrome --web-port=3000 --dart-define=API_BASE_URL=http://localhost:8080
+```
+
+`WebSecurityConfig` permite el registro público y `PacienteController` atiende
+la solicitud. Las pruebas del frontend usan respuestas HTTP controladas y no
+crean cuentas en Supabase. El detalle del flujo y las pruebas de persistencia
+está en [Registro de paciente](../../docs/api/registro-paciente.md).
 
 Las pantallas autenticadas, incluido el inicio propio de cada rol, deben usar
 su variante:
 
 - `NavbarAdmin`: Inicio, Usuarios, Pacientes, Especialidades y Consultorios.
-- `NavbarMedico`: Inicio, Registrar consulta y Otorgar pase.
+- `NavbarMedico`: Inicio, Mis turnos y Novedades. Registrar consulta y otorgar
+  pase se abren desde una consulta seleccionada dentro de Mis turnos.
 - `NavbarFuncionario`: Inicio, Alta de turno, Suspender turno y Emitir orden.
 - `NavbarPaciente`: Inicio, Reservar orden e Historia clínica.
 

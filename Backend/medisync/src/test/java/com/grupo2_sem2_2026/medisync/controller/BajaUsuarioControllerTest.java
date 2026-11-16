@@ -2,6 +2,7 @@ package com.grupo2_sem2_2026.medisync.controller;
 
 import com.grupo2_sem2_2026.medisync.config.WebSecurityConfig;
 import com.grupo2_sem2_2026.medisync.dto.SesionDTO;
+import com.grupo2_sem2_2026.medisync.exception.CuentaYaRegistradaException;
 import com.grupo2_sem2_2026.medisync.exception.UsuarioInexistenteException;
 import com.grupo2_sem2_2026.medisync.model.Perfil;
 import com.grupo2_sem2_2026.medisync.model.TipoBaja;
@@ -22,11 +23,13 @@ import java.util.List;
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.authentication;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /** RF-34: la baja de usuarios es solo del administrador y la cadena de seguridad lo exige. */
@@ -80,5 +83,32 @@ class BajaUsuarioControllerTest {
     @Test
     void sinTokenRecibe401() throws Exception {
         mockMvc.perform(delete("/api/usuarios/10")).andExpect(status().isUnauthorized());
+    }
+
+    // --- reenvío de la activación (RF-27, D-024) -----------------------------
+
+    @Test
+    void administradorReenviaLaActivacionYRecibe204() throws Exception {
+        mockMvc.perform(post("/api/usuarios/10/reenviar-activacion").with(authentication(sesion(Perfil.ADMINISTRADOR))))
+                .andExpect(status().isNoContent());
+
+        verify(usuarioService).reenviarActivacion(10L);
+    }
+
+    @Test
+    void reenvioDeCuentaActivaDevuelve409() throws Exception {
+        doThrow(new CuentaYaRegistradaException("La cuenta ya está activa."))
+                .when(usuarioService).reenviarActivacion(10L);
+
+        mockMvc.perform(post("/api/usuarios/10/reenviar-activacion").with(authentication(sesion(Perfil.ADMINISTRADOR))))
+                .andExpect(status().isConflict());
+    }
+
+    @Test
+    void reenvioDeUsuarioInexistenteDevuelve404() throws Exception {
+        doThrow(new UsuarioInexistenteException("no existe")).when(usuarioService).reenviarActivacion(99L);
+
+        mockMvc.perform(post("/api/usuarios/99/reenviar-activacion").with(authentication(sesion(Perfil.ADMINISTRADOR))))
+                .andExpect(status().isNotFound());
     }
 }

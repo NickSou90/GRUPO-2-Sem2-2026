@@ -9,11 +9,13 @@ import com.grupo2_sem2_2026.medisync.dto.UsuarioFiltro;
 import com.grupo2_sem2_2026.medisync.dto.SesionDTO;
 import com.grupo2_sem2_2026.medisync.exception.AccesoNoAutorizadoException;
 import com.grupo2_sem2_2026.medisync.exception.CorreoFueraDeDominioException;
+import com.grupo2_sem2_2026.medisync.exception.CuentaYaRegistradaException;
 import com.grupo2_sem2_2026.medisync.exception.DatosInvalidosException;
 import com.grupo2_sem2_2026.medisync.exception.FallaServicioAuthException;
 import com.grupo2_sem2_2026.medisync.exception.UsuarioDuplicadoException;
 import com.grupo2_sem2_2026.medisync.exception.UsuarioInexistenteException;
 import com.grupo2_sem2_2026.medisync.integration.SupabaseAuthIntegration;
+import com.grupo2_sem2_2026.medisync.integration.SupabaseStorageIntegration;
 import com.grupo2_sem2_2026.medisync.model.DireccionOrden;
 import com.grupo2_sem2_2026.medisync.model.Especialidad;
 import com.grupo2_sem2_2026.medisync.model.EstadoCuenta;
@@ -39,6 +41,7 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.mock.web.MockMultipartFile;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 import java.util.Optional;
@@ -47,10 +50,14 @@ import java.util.UUID;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
@@ -66,6 +73,9 @@ class UsuarioServiceTest {
 
     @Mock
     private SupabaseAuthIntegration supabaseAuthIntegration;
+
+    @Mock
+    private SupabaseStorageIntegration storage;
 
     @Mock
     private NotificacionService notificacionService;
@@ -141,7 +151,7 @@ class UsuarioServiceTest {
     @Test
     void darAltaUsuario_conDominioConfiguradoAceptaSoloEseDominio() {
         UsuarioService conOtroDominio = new UsuarioService(usuarioRepository, especialidadRepository,
-                supabaseAuthIntegration, notificacionService, csvImportService, procesadorUsuariosCsv,
+                supabaseAuthIntegration, storage, notificacionService, csvImportService, procesadorUsuariosCsv,
                 enlacesFront, "Hospital.UY");
 
         assertThrows(CorreoFueraDeDominioException.class, () -> conOtroDominio.darAltaUsuario(new AltaUsuarioRequest(
@@ -397,6 +407,59 @@ class UsuarioServiceTest {
         assertEquals(EstadoCuenta.ACTIVA, resultado.getContent().get(0).estado());
     }
 
+    private Medico medicoConFoto(long id, String ruta) {
+        Medico m = new Medico();
+        m.setId(id);
+        m.setDni("4567890" + id);
+        m.setNombre("Med" + id);
+        m.setApellido("Ico");
+        m.setCorreo("m" + id + "@medisync.uy");
+        m.setTipo(Perfil.MEDICO);
+        m.setActivo(true);
+        m.setRutaFotoPerfil(ruta);
+        return m;
+    }
+
+    @Test
+    void listarUsuarios_firmaEnLoteUnaSolaVezConLasRutasNoNulas() {
+        Pageable pageable = PageRequest.of(0, 10);
+        Page<Usuario> pagina = new PageImpl<>(List.of(
+                medicoConFoto(1, "usuarios/1/a.png"), medicoConFoto(2, null),
+                medicoConFoto(3, "usuarios/3/c.png")), pageable, 3);
+        when(usuarioRepository.findAll(any(Specification.class), any(Pageable.class))).thenReturn(pagina);
+        when(storage.urlsFirmadasFotoPerfil(List.of("usuarios/1/a.png", "usuarios/3/c.png"), 300))
+                .thenReturn(java.util.Map.of("usuarios/1/a.png", "https://s/a?t=1", "usuarios/3/c.png", "https://s/c?t=3"));
+
+        List<UsuarioDTO> contenido = usuarioService.listarUsuarios(null, pageable).getContent();
+
+        verify(storage, times(1)).urlsFirmadasFotoPerfil(anyList(), anyInt());
+        assertEquals("https://s/a?t=1", contenido.get(0).urlFotoPerfil());
+        assertNull(contenido.get(1).urlFotoPerfil());
+        assertEquals("https://s/c?t=3", contenido.get(2).urlFotoPerfil());
+    }
+
+    @Test
+    void listarUsuarios_conStorageCaidoResuelveConNulls() {
+        Pageable pageable = PageRequest.of(0, 10);
+        Page<Usuario> pagina = new PageImpl<>(List.of(medicoConFoto(1, "usuarios/1/a.png")), pageable, 1);
+        when(usuarioRepository.findAll(any(Specification.class), any(Pageable.class))).thenReturn(pagina);
+        when(storage.urlsFirmadasFotoPerfil(anyList(), anyInt())).thenReturn(java.util.Map.of());
+
+        List<UsuarioDTO> contenido = usuarioService.listarUsuarios(null, pageable).getContent();
+
+        assertEquals(1, contenido.size());
+        assertNull(contenido.get(0).urlFotoPerfil());
+    }
+
+    @Test
+    void listarUsuarios_sinFotosDevuelveNullEnElCampoNuevo() {
+        Pageable pageable = PageRequest.of(0, 10);
+        Page<Usuario> pagina = new PageImpl<>(List.of(medicoConFoto(1, null)), pageable, 1);
+        when(usuarioRepository.findAll(any(Specification.class), any(Pageable.class))).thenReturn(pagina);
+
+        assertNull(usuarioService.listarUsuarios(null, pageable).getContent().get(0).urlFotoPerfil());
+    }
+
     @Test
     void editarPerfil_actualizaLosDatosDelUsuarioDeLaSesion() {
         Funcionario f = funcionarioDeLaSesion();
@@ -441,6 +504,83 @@ class UsuarioServiceTest {
 
         assertEquals("Lucía", perfil.nombre());
         assertEquals("lucia.perez@medisync.uy", perfil.email());
+    }
+
+    // --- reenvío de la activación (RF-27, D-024) -----------------------------
+
+    @Test
+    void reenviarActivacion_cuentaPendienteGeneraCodigoNuevoYMandaElCorreo() {
+        Funcionario pendiente = funcionarioPendiente();
+        when(usuarioRepository.findById(7L)).thenReturn(Optional.of(pendiente));
+        when(supabaseAuthIntegration.regenerarTokenActivacion("func@medisync.uy")).thenReturn("tok-nuevo");
+        when(enlacesFront.activacion("tok-nuevo")).thenReturn("https://front/activar-cuenta?token=tok-nuevo");
+
+        usuarioService.reenviarActivacion(7L);
+
+        verify(notificacionService).enviarCorreoActivacion("func@medisync.uy", "https://front/activar-cuenta?token=tok-nuevo");
+        verify(usuarioRepository, never()).save(any());
+    }
+
+    @Test
+    void reenviarActivacion_correSinTransaccionParaQueElCorreoSalga() throws NoSuchMethodException {
+        // Dentro de una transacción (y más si es de solo lectura) el aviso que guarda
+        // enviarCorreoActivacion falla y el correo no sale: dio 500 en Render.
+        assertNull(UsuarioService.class.getMethod("reenviarActivacion", Long.class)
+                .getAnnotation(Transactional.class));
+    }
+
+    @Test
+    void reenviarActivacion_usuarioInexistenteLanza404() {
+        when(usuarioRepository.findById(7L)).thenReturn(Optional.empty());
+
+        assertThrows(UsuarioInexistenteException.class, () -> usuarioService.reenviarActivacion(7L));
+        verifyNoInteractions(supabaseAuthIntegration, notificacionService);
+    }
+
+    @Test
+    void reenviarActivacion_cuentaActivaLanzaConflictoSinLlamarASupabase() {
+        Funcionario activo = funcionarioPendiente();
+        activo.setActivo(true);
+        when(usuarioRepository.findById(7L)).thenReturn(Optional.of(activo));
+
+        assertThrows(CuentaYaRegistradaException.class, () -> usuarioService.reenviarActivacion(7L));
+        verifyNoInteractions(supabaseAuthIntegration, notificacionService);
+    }
+
+    @Test
+    void reenviarActivacion_pacienteOSinCuentaAuthLanzaDatosInvalidos() {
+        Paciente paciente = new Paciente();
+        paciente.setId(8L);
+        paciente.setTipo(Perfil.PACIENTE);
+        Funcionario sinAuth = funcionarioPendiente();
+        sinAuth.setAuthId(null);
+        when(usuarioRepository.findById(8L)).thenReturn(Optional.of(paciente));
+        when(usuarioRepository.findById(7L)).thenReturn(Optional.of(sinAuth));
+
+        assertThrows(DatosInvalidosException.class, () -> usuarioService.reenviarActivacion(8L));
+        assertThrows(DatosInvalidosException.class, () -> usuarioService.reenviarActivacion(7L));
+        assertThrows(DatosInvalidosException.class, () -> usuarioService.reenviarActivacion(null));
+        verifyNoInteractions(supabaseAuthIntegration, notificacionService);
+    }
+
+    @Test
+    void reenviarActivacion_cuentaYaConfirmadaEnAuthNoMandaCorreo() {
+        when(usuarioRepository.findById(7L)).thenReturn(Optional.of(funcionarioPendiente()));
+        when(supabaseAuthIntegration.regenerarTokenActivacion("func@medisync.uy"))
+                .thenThrow(new CuentaYaRegistradaException("La cuenta ya fue activada."));
+
+        assertThrows(CuentaYaRegistradaException.class, () -> usuarioService.reenviarActivacion(7L));
+        verifyNoInteractions(notificacionService);
+    }
+
+    private Funcionario funcionarioPendiente() {
+        Funcionario f = new Funcionario();
+        f.setId(7L);
+        f.setTipo(Perfil.FUNCIONARIO);
+        f.setCorreo("func@medisync.uy");
+        f.setActivo(false);
+        f.setAuthId(AUTH_ID);
+        return f;
     }
 
     private SesionDTO sesionFuncionario() {

@@ -270,6 +270,28 @@ class SupabaseAuthIntegrationSinRedTest {
     }
 
     @Test
+    void registrarCuentaNoAceptaElUsuarioOfuscadoDeUnCorreoDuplicado() {
+        supabase.expect(requestTo(EMISOR + "/signup"))
+                .andRespond(withSuccess("""
+                        {"id":"%s","email":"ana@example.uy","identities":[]}
+                        """.formatted(SUB), MediaType.APPLICATION_JSON));
+        assertThrows(CuentaYaRegistradaException.class,
+                () -> integracion.registrarCuenta("ana@example.uy", "Clave-2026"));
+        supabase.verify();
+    }
+
+    @Test
+    void registrarCuentaNoAceptaUnaIdentidadVaciaEnLaSesion() {
+        supabase.expect(requestTo(EMISOR + "/signup"))
+                .andRespond(withSuccess("""
+                        {"user":{"id":"%s","email":"ana@example.uy","identities":[]}}
+                        """.formatted(SUB), MediaType.APPLICATION_JSON));
+        assertThrows(CuentaYaRegistradaException.class,
+                () -> integracion.registrarCuenta("ana@example.uy", "Clave-2026"));
+        supabase.verify();
+    }
+
+    @Test
     void registrarCuentaConContrasenaRechazadaLanzaFallaDelServicio() {
         supabase.expect(requestTo(EMISOR + "/signup"))
                 .andRespond(withStatus(HttpStatus.UNPROCESSABLE_CONTENT)

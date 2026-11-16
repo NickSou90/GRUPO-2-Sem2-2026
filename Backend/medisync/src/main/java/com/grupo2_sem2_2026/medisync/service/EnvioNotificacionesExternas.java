@@ -56,6 +56,14 @@ public class EnvioNotificacionesExternas {
                 () -> resendIntegration.enviarCorreo(email, asunto, contenidoHtml, claveIdempotencia), null);
     }
 
+    /** Correo por Resend que, si el destinatario responde, le contesta a {@code responderA}. */
+    @Async(NotificacionesAsyncConfig.EJECUTOR_NOTIFICACIONES)
+    public void enviarCorreo(String email, String asunto, String contenidoHtml, String responderA) {
+        String claveIdempotencia = UUID.randomUUID().toString();
+        enviarConReintento(CanalNotificacion.CORREO, asunto,
+                () -> resendIntegration.enviarCorreo(email, asunto, contenidoHtml, claveIdempotencia, responderA));
+    }
+
     /** Push por Firebase Cloud Messaging al dispositivo del paciente. */
     @Async(NotificacionesAsyncConfig.EJECUTOR_NOTIFICACIONES)
     public void enviarPush(DestinatarioDTO destino, String titulo, String mensaje) {

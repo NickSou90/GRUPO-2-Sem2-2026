@@ -18,6 +18,7 @@ import 'package:medisync/data/repositories/reserva_repo_mock.dart';
 import 'package:medisync/data/services/api_error.dart';
 import 'package:medisync/domain/models/catalogo_reserva.dart';
 import 'package:medisync/domain/models/disponibilidad.dart';
+import 'package:medisync/domain/models/filtro_historial.dart';
 import 'package:medisync/domain/models/reserva.dart';
 import 'package:medisync/routing/ruta_app.dart';
 import 'package:medisync/ui/paciente/reservar_orden/componentes/especialidad_selector.dart';
@@ -47,6 +48,15 @@ class ReservaRepoFalso implements ReservaRepo {
       _interior.listarTurnosHabilitados();
 
   @override
+  Future<Map<int, List<DiaDisponible>>> agendasDeTurnos(
+    List<TurnoReservable> turnos, {
+    DateTime? desde,
+    DateTime? hasta,
+  }) async => {
+    for (final turno in turnos) turno.id: await horariosDeTurno(turno),
+  };
+
+  @override
   Future<List<DiaDisponible>> horariosDeTurno(TurnoReservable turno) async {
     llamadasHorarios += 1;
     return _interior.horariosDeTurno(turno);
@@ -67,6 +77,27 @@ class ReservaRepoFalso implements ReservaRepo {
   @override
   Future<DatosPacienteReserva?> datosDelPaciente() =>
       _interior.datosDelPaciente();
+
+  @override
+  Future<List<Reserva>> obtenerReservasPaciente(String pacienteId) =>
+      _interior.obtenerReservasPaciente(pacienteId);
+
+  /// RF-09 (contrato actualizado): estos fakes NO ejercitan la
+  /// cancelación; una llamada real rompe el test a propósito.
+  @override
+  Future<void> cancelarReserva(
+    String pacienteId, {
+    required int reservaId,
+  }) async {
+    throw UnimplementedError('RF-09 no se ejercita en estos tests');
+  }
+
+  @override
+  Future<List<Reserva>> historialReservasPaciente(
+    String pacienteId, {
+    FiltroHistorialReservas? filtros,
+  }) =>
+      _interior.historialReservasPaciente(pacienteId, filtros: filtros);
 }
 
 /// Router mínimo que hospeda la vista con el repo falso y captura la

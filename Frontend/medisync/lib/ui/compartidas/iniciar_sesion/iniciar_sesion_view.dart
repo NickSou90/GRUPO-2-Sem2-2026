@@ -1,15 +1,17 @@
+import 'dart:ui' show ImageFilter;
+
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../data/repositories/cuenta_repo.dart';
 import '../../../data/repositories/cuenta_repo_http.dart';
 import '../../../data/repositories/sesion_repo.dart';
-import '../../../data/repositories/sesion_repo_demo.dart';
 import '../../../data/repositories/sesion_repo_http.dart';
 import '../../../data/services/api_client.dart';
 import '../../../data/services/sesion_actual.dart';
 import '../../../domain/models/sesion.dart';
 import '../../../routing/ruta_app.dart';
+import '../../componentes/boton_degradado.dart';
 import '../../componentes/boton_principal.dart';
 import '../../componentes/campo_formulario.dart';
 import '../../componentes/tarjeta.dart';
@@ -25,15 +27,14 @@ import 'textos_iniciar_sesion.dart';
 /// §8.2 del plan: tras el éxito la vista redirige según el perfil devuelto
 /// (domain no importa routing: el switch vive ACÁ, en la vista).
 RutaApp rutaInicioDePerfil(Perfil perfil) => switch (perfil) {
-      Perfil.PACIENTE => RutaApp.paciente,
-      Perfil.MEDICO => RutaApp.medico,
-      Perfil.FUNCIONARIO => RutaApp.funcionario,
-      Perfil.ADMINISTRADOR => RutaApp.administrador,
-    };
+  Perfil.PACIENTE => RutaApp.paciente,
+  Perfil.MEDICO => RutaApp.medico,
+  Perfil.FUNCIONARIO => RutaApp.funcionario,
+  Perfil.ADMINISTRADOR => RutaApp.administrador,
+};
 
-/// CU 1.1: abre el inicio de sesión como pop-up (§2.1 del plan, visual del
-/// mock) con el wiring real: [sesion] le da a la vista el repo real HTTP o
-/// demo (§7.5) y [repositorio] queda para tests/fakes.
+/// CU 1.1: abre el inicio de sesión como pop-up con autenticación real HTTP.
+/// [repositorio] queda como punto de inyección para tests.
 ///
 /// Dialog transparente (`elevation: 0`): la sombra la aporta la `Tarjeta`;
 /// el scroll y los márgenes son responsabilidad del dialog para que la
@@ -68,9 +69,8 @@ Future<void> mostrarIniciarSesion(
 /// M2: conectada al [IniciarSesionViewModel] (`ListenableBuilder`): envío con
 /// estado `ingresando`, banner de error, chips que rellenan el formulario y
 /// redirección por perfil tras el éxito (§8.2).
-/// M3: al recibir [sesion] (§7.5) usa el repo real [SesionRepoHttp] (token
-/// vía [TokenProviderSesion]) y guarda la sesión en `SesionActual` antes de
-/// redirigir; sin [sesion] sigue demo (`SesionRepoDemo`).
+/// Usa el repo real [SesionRepoHttp] y guarda la sesión en `SesionActual`
+/// antes de redirigir.
 class IniciarSesionView extends StatefulWidget {
   const IniciarSesionView({
     super.key,
@@ -78,14 +78,18 @@ class IniciarSesionView extends StatefulWidget {
     this.repositorio,
     this.repositorioCuenta,
     this.onCerrar,
+    this.embebida = false,
   });
 
-  /// M3: sesión del app (§7.5) guardada tras el login; `null` en tests/demos
-  /// aislados (la vista usa entonces SOLO el repo inyectado/demo).
+  /// `true` en la pantalla pública: la tarjeta va fija en el hero (sin ✕ ni
+  /// logo, título centrado, botón «Ingresar» con fundido y enlaces debajo).
+  /// `false`: variante pop-up de [mostrarIniciarSesion].
+  final bool embebida;
+
+  /// Sesión del app (§7.5) guardada tras el login.
   final SesionActual? sesion;
 
-  /// Inyección para tests (fake) y futuras variantes; default = demo (M2),
-  /// real a partir de M3 según `sesion`.
+  /// Inyección para tests (fake); default = backend HTTP.
   final SesionRepo? repositorio;
 
   /// RF-04: repo de «¿Olvidaste tu contraseña?» (fake en tests). Por defecto,
@@ -110,18 +114,24 @@ class _IniciarSesionViewState extends State<IniciarSesionView> {
   /// §8.2: refleja la sesión ya redirigida para no navegar dos veces.
   Sesion? _sesionReflejada;
 
+  /// Solo en la tarjeta embebida: la contraseña se puede mostrar u ocultar.
+  bool _claveOculta = true;
+
   static final RegExp _patronCorreo = RegExp(r'^[^\s@]+@[^\s@]+\.[^\s@]+$');
 
   @override
   void initState() {
     super.initState();
     _modelo = IniciarSesionViewModel(
-      repositorio: widget.repositorio ??
-          (widget.sesion != null
-              ? SesionRepoHttp(
-                  api: ApiClient(tokenProvider: TokenProviderSesion(widget.sesion!)),
-                )
-              : const SesionRepoDemo()),
+      repositorio:
+          widget.repositorio ??
+          SesionRepoHttp(
+            api: ApiClient(
+              tokenProvider: TokenProviderSesion(
+                widget.sesion ?? SesionActual(),
+              ),
+            ),
+          ),
     );
     _modelo.addListener(_alCambiarModelo);
   }
@@ -172,10 +182,12 @@ class _IniciarSesionViewState extends State<IniciarSesionView> {
   void _enviar() {
     FocusScope.of(context).unfocus();
     if (_formKey.currentState!.validate()) {
-      _modelo.ingresar(correo: _correoController.text, clave: _claveController.text);
+      _modelo.ingresar(
+        correo: _correoController.text,
+        clave: _claveController.text,
+      );
     }
   }
-
 
   String? _validarCorreo(String? valor) {
     final correo = valor?.trim() ?? '';
@@ -212,11 +224,120 @@ class _IniciarSesionViewState extends State<IniciarSesionView> {
     mostrarRegistro(context);
   }
 
+  Widget _campoCorreo() => CampoFormulario(
+    etiqueta: widget.embebida
+        ? TextosIniciarSesion.etiquetaCorreoTarjeta
+        : TextosIniciarSesion.etiquetaCorreo,
+    icono: widget.embebida ? Icons.person_outline : Icons.email_outlined,
+    keyboardType: TextInputType.emailAddress,
+    textInputAction: TextInputAction.next,
+    controller: _correoController,
+    onChanged: (_) => _modelo.descartarBanner(),
+    validator: _validarCorreo,
+  );
+
+  Widget _campoClave() => CampoFormulario(
+    etiqueta: TextosIniciarSesion.etiquetaClave,
+    icono: Icons.lock_outline,
+    ocultarTexto: !widget.embebida || _claveOculta,
+    textInputAction: TextInputAction.done,
+    controller: _claveController,
+    onChanged: (_) => _modelo.descartarBanner(),
+    onFieldSubmitted: (_) => _enviar(),
+    validator: _validarClave,
+    sufijo: widget.embebida
+        ? IconButton(
+            tooltip: _claveOculta
+                ? TextosIniciarSesion.mostrarClave
+                : TextosIniciarSesion.ocultarClave,
+            icon: Icon(
+              _claveOculta
+                  ? Icons.visibility_outlined
+                  : Icons.visibility_off_outlined,
+            ),
+            onPressed: () => setState(() => _claveOculta = !_claveOculta),
+          )
+        : null,
+  );
+
+  /// Tarjeta fija del hero de la pantalla pública: «de vidrio» (blanco
+  /// translúcido con el fondo desenfocado detrás), como en el mockup.
+  Widget _tarjetaEmbebida() => DecoratedBox(
+    decoration: BoxDecoration(
+      borderRadius: BorderRadius.circular(AppTheme.radioTarjeta),
+      boxShadow: AppTheme.sombraTarjetaElevada,
+    ),
+    child: ClipRRect(
+      borderRadius: BorderRadius.circular(AppTheme.radioTarjeta),
+      child: BackdropFilter(
+        filter: ImageFilter.blur(
+          sigmaX: AppTheme.desenfoqueTarjetaVidrio,
+          sigmaY: AppTheme.desenfoqueTarjetaVidrio,
+        ),
+        child: Container(
+          key: const ValueKey('tarjeta-login-vidrio'),
+          decoration: BoxDecoration(
+            gradient: AppTheme.degradadoTarjetaVidrio,
+            borderRadius: BorderRadius.circular(AppTheme.radioTarjeta),
+            border: Border.all(color: AppTheme.bordeTarjetaVidrio),
+          ),
+          padding: const EdgeInsets.all(AppTheme.espacioLg),
+          child: _formularioEmbebido(),
+        ),
+      ),
+    ),
+  );
+
+  /// Sobre el vidrio, textos e íconos más contrastados (ver
+  /// [AppTheme.camposVidrio]).
+  Widget _formularioEmbebido() => Theme(
+    data: AppTheme.camposVidrio(Theme.of(context)),
+    child: _formularioEmbebidoContenido(),
+  );
+
+  Widget _formularioEmbebidoContenido() => Form(
+    key: _formKey,
+    child: Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const Text(
+          TextosIniciarSesion.tituloTarjeta,
+          style: AppTheme.tituloTarjetaModal,
+          textAlign: TextAlign.center,
+        ),
+        if (_modelo.banner != null) ...[
+          const SizedBox(height: AppTheme.espacioMd),
+          BannerErrorSesion(mensaje: _modelo.banner!),
+        ],
+        const SizedBox(height: AppTheme.espacioLg),
+        _campoCorreo(),
+        const SizedBox(height: AppTheme.espacioMd),
+        _campoClave(),
+        const SizedBox(height: AppTheme.espacioLg),
+        BotonDegradado(
+          texto: TextosIniciarSesion.accionIngresar,
+          cargando: _modelo.ingresando,
+          onPressed: _enviar,
+        ),
+        const SizedBox(height: AppTheme.espacioXs),
+        EnlacesAyudaLogin(
+          centrado: true,
+          colorEnlaces: AppTheme.publicoTealVivo,
+          colorTexto: AppTheme.texto,
+          onOlvidePassword: _olvidePassword,
+          onRegistrarse: _registrarse,
+        ),
+      ],
+    ),
+  );
+
   @override
   Widget build(BuildContext context) {
     return ListenableBuilder(
       listenable: _modelo,
       builder: (context, _) {
+        if (widget.embebida) return _tarjetaEmbebida();
         // Contenido de tarjeta sin Scaffold: el `SingleChildScrollView` y el
         // padding exterior son responsabilidad del `Dialog` de
         // [mostrarIniciarSesion] (§3.1 del plan).
@@ -252,26 +373,9 @@ class _IniciarSesionViewState extends State<IniciarSesionView> {
                   BannerErrorSesion(mensaje: _modelo.banner!),
                 ],
                 const SizedBox(height: AppTheme.espacioLg),
-                CampoFormulario(
-                  etiqueta: TextosIniciarSesion.etiquetaCorreo,
-                  icono: Icons.email_outlined,
-                  keyboardType: TextInputType.emailAddress,
-                  textInputAction: TextInputAction.next,
-                  controller: _correoController,
-                  onChanged: (_) => _modelo.descartarBanner(),
-                  validator: _validarCorreo,
-                ),
+                _campoCorreo(),
                 const SizedBox(height: AppTheme.espacioMd),
-                CampoFormulario(
-                  etiqueta: TextosIniciarSesion.etiquetaClave,
-                  icono: Icons.lock_outline,
-                  ocultarTexto: true,
-                  textInputAction: TextInputAction.done,
-                  controller: _claveController,
-                  onChanged: (_) => _modelo.descartarBanner(),
-                  onFieldSubmitted: (_) => _enviar(),
-                  validator: _validarClave,
-                ),
+                _campoClave(),
                 const SizedBox(height: AppTheme.espacioXs),
                 EnlacesAyudaLogin(
                   onOlvidePassword: _olvidePassword,

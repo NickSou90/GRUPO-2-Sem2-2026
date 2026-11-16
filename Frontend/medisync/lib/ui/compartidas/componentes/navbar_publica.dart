@@ -4,73 +4,218 @@ import '../../componentes/barra_navegacion.dart';
 import '../../estilos/app_theme.dart';
 
 enum SeccionPublica {
-  iniciarSesion('Iniciar sesión'),
-  registrarse('Registrarse');
+  inicio('Inicio'),
+  novedades('Novedades');
 
   const SeccionPublica(this.texto);
 
   final String texto;
 }
 
+/// Barra de la pantalla pública (antes de iniciar sesión).
+///
+/// Sigue las proporciones del mockup: logo a la izquierda y, a la derecha y
+/// juntos, los enlaces «Inicio» / «Novedades» y la píldora «Contacto», todo
+/// dentro del ancho del contenido. Si los enlaces no entran (pantallas
+/// angostas), pasan al menú hamburguesa y la píldora queda visible.
+///
+/// La píldora «Contacto» ejecuta [onContacto] (el router abre la pantalla
+/// `/contacto`); sin acción, avisa «Próximamente».
 class NavbarPublica extends StatelessWidget implements PreferredSizeWidget {
-  const NavbarPublica({super.key, this.onSeleccionar});
+  const NavbarPublica({
+    super.key,
+    this.onSeleccionar,
+    this.seccionActual = SeccionPublica.inicio,
+    this.onContacto,
+  });
+
+  static const textoContacto = 'Contacto';
+  static const avisoPendiente = 'Próximamente';
+
+  /// Margen de seguridad ante diferencias de métricas entre plataformas.
+  static const _holgura = AppTheme.espacioMd;
 
   final ValueChanged<SeccionPublica>? onSeleccionar;
+  final SeccionPublica seccionActual;
+
+  /// Acción de «Contacto». Sin valor, muestra el aviso «Próximamente».
+  final VoidCallback? onContacto;
 
   @override
-  Size get preferredSize => const Size.fromHeight(kToolbarHeight);
+  Size get preferredSize => const Size.fromHeight(AppTheme.altoBarraPublica);
+
+  static double _anchoTexto(
+    BuildContext context,
+    String texto,
+    TextStyle estilo,
+  ) {
+    final pintor = TextPainter(
+      text: TextSpan(text: texto, style: estilo),
+      textDirection: Directionality.of(context),
+      textScaler: MediaQuery.textScalerOf(context),
+      maxLines: 1,
+    )..layout();
+    final ancho = pintor.width;
+    pintor.dispose();
+    return ancho;
+  }
+
+  double _anchoEnlaces(BuildContext context) {
+    var ancho = 0.0;
+    for (final seccion in SeccionPublica.values) {
+      ancho +=
+          _anchoTexto(
+            context,
+            seccion.texto,
+            AppTheme.textoNavegacionPublicaActiva,
+          ) +
+          AppTheme.paddingEnlaceBarraPublica * 2;
+    }
+    return ancho;
+  }
+
+  double _anchoPildora(BuildContext context) =>
+      _anchoTexto(context, textoContacto, AppTheme.textoPildoraBarraPublica) +
+      AppTheme.paddingPildoraBarraPublica * 2;
+
+  void _contacto(BuildContext context) {
+    final accion = onContacto;
+    if (accion != null) {
+      accion();
+      return;
+    }
+    ScaffoldMessenger.maybeOf(context)
+      ?..hideCurrentSnackBar()
+      ..showSnackBar(const SnackBar(content: Text(avisoPendiente)));
+  }
+
+  Widget _enlace(SeccionPublica seccion) {
+    final seleccionar = onSeleccionar;
+    final activa = seccion == seccionActual;
+    return TextButton(
+      onPressed: seleccionar == null ? null : () => seleccionar(seccion),
+      style: TextButton.styleFrom(
+        foregroundColor: activa ? AppTheme.publicoTealOscuro : AppTheme.texto,
+        minimumSize: const Size(0, AppTheme.altoPildoraBarraPublica),
+        padding: const EdgeInsets.symmetric(
+          horizontal: AppTheme.paddingEnlaceBarraPublica,
+        ),
+        textStyle: activa
+            ? AppTheme.textoNavegacionPublicaActiva
+            : AppTheme.textoNavegacionPublica,
+      ),
+      child: Semantics(
+        selected: activa,
+        child: Text(seccion.texto, maxLines: 1),
+      ),
+    );
+  }
+
+  Widget _menuCompacto() => PopupMenuButton<int>(
+    tooltip: 'Abrir navegación',
+    icon: const Icon(Icons.menu, color: AppTheme.texto),
+    onSelected: (indice) => onSeleccionar?.call(SeccionPublica.values[indice]),
+    itemBuilder: (context) => [
+      for (var i = 0; i < SeccionPublica.values.length; i++)
+        CheckedPopupMenuItem<int>(
+          value: i,
+          enabled: onSeleccionar != null,
+          checked: SeccionPublica.values[i] == seccionActual,
+          child: Text(
+            SeccionPublica.values[i].texto,
+            style: AppTheme.textoNavegacionPublica,
+          ),
+        ),
+    ],
+  );
+
+  Widget _pildora(BuildContext context) => FilledButton(
+    onPressed: () => _contacto(context),
+    style: FilledButton.styleFrom(
+      backgroundColor: AppTheme.publicoAzulMarino,
+      foregroundColor: AppTheme.superficie,
+      minimumSize: const Size(0, AppTheme.altoPildoraBarraPublica),
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppTheme.paddingPildoraBarraPublica,
+      ),
+      shape: const StadiumBorder(),
+      textStyle: AppTheme.textoPildoraBarraPublica,
+    ),
+    child: const Text(textoContacto, maxLines: 1),
+  );
 
   @override
   Widget build(BuildContext context) {
-    final compacta = MediaQuery.sizeOf(context).width < 480;
-    final seleccionar = onSeleccionar;
-    final padding = EdgeInsets.symmetric(
-      horizontal: compacta ? AppTheme.espacioSm : AppTheme.espacioMd,
-      vertical: AppTheme.espacioSm,
-    );
-    final texto = TextStyle(fontSize: compacta ? 12 : 14);
-
-    return LayoutBuilder(
-      builder: (context, constraints) => BarraNavegacion(
-        acciones: [
-          ConstrainedBox(
-            constraints: BoxConstraints(maxWidth: constraints.maxWidth * 0.68),
-            child: FittedBox(
-              fit: BoxFit.scaleDown,
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  TextButton(
-                    style: TextButton.styleFrom(
-                      padding: padding,
-                      textStyle: texto,
-                    ),
-                    onPressed: seleccionar == null
-                        ? null
-                        : () => seleccionar(SeccionPublica.iniciarSesion),
-                    autofocus: false,
-                    child: const Text('Iniciar sesión'),
-                  ),
-                  Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: AppTheme.espacioSm,
-                    ),
-                    child: FilledButton(
-                      style: FilledButton.styleFrom(
-                        padding: padding,
-                        textStyle: texto,
-                      ),
-                      onPressed: seleccionar == null
-                          ? null
-                          : () => seleccionar(SeccionPublica.registrarse),
-                      child: const Text('Registrarse'),
-                    ),
-                  ),
-                ],
-              ),
-            ),
+    return Material(
+      color: AppTheme.superficie,
+      child: SafeArea(
+        bottom: false,
+        child: Container(
+          height: AppTheme.altoBarraPublica,
+          decoration: const BoxDecoration(
+            border: Border(bottom: BorderSide(color: AppTheme.borde)),
           ),
-        ],
+          child: LayoutBuilder(
+            builder: (context, exterior) {
+              final margen = exterior.maxWidth < AppTheme.anchoTarjetaCompacta
+                  ? AppTheme.espacioMd
+                  : AppTheme.espacioLg;
+              return Center(
+                child: SizedBox(
+                  width: AppTheme.anchoContenidoPublico(exterior.maxWidth),
+                  child: Padding(
+                    padding: EdgeInsets.symmetric(horizontal: margen),
+                    child: LayoutBuilder(
+                      builder: (context, constraints) {
+                        final requerido =
+                            AppTheme.anchoLogoBarraPublica +
+                            _anchoEnlaces(context) +
+                            AppTheme.paddingEnlaceBarraPublica +
+                            _anchoPildora(context) +
+                            _holgura;
+                        final extendida = requerido <= constraints.maxWidth;
+
+                        return Row(
+                          children: [
+                            // El logo toma el espacio libre completo: así los
+                            // botones quedan siempre pegados a la derecha.
+                            Expanded(
+                              child: Align(
+                                alignment: Alignment.centerLeft,
+                                child: SizedBox(
+                                  width: AppTheme.anchoLogoBarraPublica,
+                                  height:
+                                      AppTheme.altoBarraPublica -
+                                      AppTheme.espacioSm * 2,
+                                  child: Image.asset(
+                                    BarraNavegacion.rutaLogo,
+                                    key: const ValueKey('medisync-logo'),
+                                    fit: BoxFit.contain,
+                                    alignment: Alignment.centerLeft,
+                                    semanticLabel: 'MediSync',
+                                  ),
+                                ),
+                              ),
+                            ),
+                            if (extendida)
+                              for (final seccion in SeccionPublica.values)
+                                _enlace(seccion)
+                            else
+                              _menuCompacto(),
+                            const SizedBox(
+                              width: AppTheme.paddingEnlaceBarraPublica,
+                            ),
+                            _pildora(context),
+                          ],
+                        );
+                      },
+                    ),
+                  ),
+                ),
+              );
+            },
+          ),
+        ),
       ),
     );
   }

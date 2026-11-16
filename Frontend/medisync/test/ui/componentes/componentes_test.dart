@@ -33,7 +33,7 @@ void main() {
         ),
       );
 
-      if (ancho < AppTheme.anchoNavegacionExtendida) {
+      if (find.byTooltip('Abrir navegación').evaluate().isNotEmpty) {
         await tester.tap(find.byTooltip('Abrir navegación'));
         await tester.pumpAndSettle();
         await tester.tap(

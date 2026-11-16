@@ -1,25 +1,52 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:medisync/data/repositories/consultas_repo_mock.dart';
+import 'package:medisync/data/repositories/reserva_repo_mock.dart';
 import 'package:medisync/routing/app_router.dart';
 import 'package:medisync/routing/ruta_app.dart';
+import 'package:medisync/routing/rutas_roles.dart';
+import 'package:medisync/ui/compartidas/perfil/perfil_view.dart';
+import 'package:medisync/ui/componentes/pagina_contenido.dart';
 import 'package:medisync/ui/estilos/app_theme.dart';
 import 'package:medisync/ui/funcionario/componentes/navbar_funcionario.dart';
 import 'package:medisync/ui/medico/componentes/navbar_medico.dart';
-import 'package:medisync/ui/medico/registrar_consulta_medica/registrar_consulta_medica_view.dart';
-import 'package:medisync/ui/paciente/componentes/navbar_paciente.dart';
+import 'package:medisync/ui/medico/turnos/listado_turnos_view.dart';
+import 'package:medisync/ui/paciente/movil/historia_clinica/historia_clinica_movil_view.dart';
+import 'package:medisync/ui/paciente/movil/shell_paciente_movil.dart';
+
+import '../support/acciones_cuenta.dart';
 
 void main() {
+  testWidgets('Historia clínica del paciente funciona en la vista web', (
+    tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(1280, 900));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.claro,
+        home: Scaffold(
+          body: vistaHistoriaClinicaPaciente(
+            movil: false,
+            repositorio: ConsultasRepoMock(),
+            repositorioReservas: ReservaRepoMock(),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Historia clínica'), findsOneWidget);
+    expect(find.text('Buscar consultas'), findsOneWidget);
+    expect(find.text('Especialidad del médico'), findsOneWidget);
+    expect(
+      find.text('Esta funcionalidad está pendiente de implementación.'),
+      findsNothing,
+    );
+    expect(tester.takeException(), isNull);
+  });
+
   final roles = [
-    (
-      inicio: RutaApp.paciente,
-      perfil: RutaApp.pacientePerfil,
-      secciones: [
-        for (final seccion in SeccionPaciente.values.where(
-          (item) => item != SeccionPaciente.perfil,
-        ))
-          (texto: seccion.texto, ruta: seccion.ruta),
-      ],
-    ),
     (
       inicio: RutaApp.funcionario,
       perfil: RutaApp.funcionarioPerfil,
@@ -56,7 +83,7 @@ void main() {
         );
         await tester.pumpAndSettle();
         for (final seccion in rol.secciones) {
-          if (ancho < 1120) {
+          if (find.byTooltip('Abrir navegación').evaluate().isNotEmpty) {
             await tester.tap(find.byTooltip('Abrir navegación'));
             await tester.pumpAndSettle();
             await tester.tap(
@@ -76,17 +103,89 @@ void main() {
           expect(find.text('Página no encontrada'), findsNothing);
           expect(tester.takeException(), isNull);
         }
-        await tester.tap(find.byTooltip('Ver mi perfil'));
+        await tocarVerPerfil(tester);
         await tester.pumpAndSettle();
         expect(router.routeInformationProvider.value.uri.path, rol.perfil.path);
-        expect(find.byKey(const Key('boton-cambiar-password')), findsOneWidget);
+        expect(find.byType(PerfilView), findsOneWidget);
+        await verificarCambiarPasswordEnMenu(tester);
         expect(find.byType(TextField), findsNothing);
-        await tester.tap(find.byTooltip('Cerrar sesión'));
+        await tocarCerrarSesion(tester);
         await tester.pumpAndSettle();
         expect(router.routeInformationProvider.value.uri.path, '/');
         expect(tester.takeException(), isNull);
       });
     }
+
+    // Paciente (M3/M5): en host corre el shell MÓVIL; su navegación es por
+    // la tab bar inferior (el shell de escritorio del paciente quedó
+    // cubierto por las pruebas del selector con `movil: false`).
+    testWidgets('Navegación del paciente por tab bar móvil en $ancho', (
+      tester,
+    ) async {
+      await tester.binding.setSurfaceSize(Size(ancho, 800));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      // Mock demo explícito: desde el swap de la fase de conexión (plan
+      // §2.1) el default del shell es `crearReservaRepo` (HTTP) — el portal
+      // y el wizard de este recorrido demo leen del mock inyectado.
+      final router = crearAppRouter(
+        ubicacionInicial: RutaApp.paciente.path,
+        repositorioReservas: ReservaRepoMock(),
+      );
+      addTearDown(router.dispose);
+      await tester.pumpWidget(
+        MaterialApp.router(theme: AppTheme.claro, routerConfig: router),
+      );
+      await tester.pumpAndSettle();
+      expect(find.byType(ShellPacienteMovil), findsOneWidget);
+      expect(find.byType(NavbarFuncionario), findsNothing);
+
+      for (final (etiqueta, destino) in [
+        ('Reservar', RutaApp.pacienteReservarOrden),
+        ('Historia', RutaApp.pacienteHistoriaClinica),
+        ('Novedades', RutaApp.pacienteNovedades),
+      ]) {
+        await tester.tap(find.text(etiqueta));
+        await tester.pumpAndSettle();
+        // Modelo M5.4 de la fachada (irATabMovil): tab NO-raíz ⇒ «reset +
+        // apilar» (`goNamed(paciente)` + `pushNamed(destino)`). El URI del
+        // provider queda en /paciente (el goNamed lo deja ahí y el
+        // pushNamed NO lo actualiza); el destino REAL se lee del
+        // currentConfiguration (la ruta del último match) y la aserción
+        // de CONTENIDO estricta queda abajo (el widget real del destino).
+        expect(
+          router.routeInformationProvider.value.uri.path,
+          RutaApp.paciente.path,
+        );
+        expect(
+          router.routerDelegate.currentConfiguration.last.route.name,
+          destino.name,
+        );
+        switch (destino) {
+          case RutaApp.pacienteReservarOrden:
+            // Plan móvil 2 M4: la sección «Reservar orden» ya monta el wizard
+            // real (provisional solo en desktop/web, sin regresión).
+            expect(find.text('Seleccionar especialidad'), findsOneWidget);
+            expect(find.byType(PaginaProvisional), findsNothing);
+          case RutaApp.pacienteHistoriaClinica:
+            // RF-12/13: la ruta monta la pantalla real de Historia Clínica.
+            expect(find.byType(HistoriaClinicaMovilView), findsOneWidget);
+            expect(find.byType(PaginaProvisional), findsNothing);
+          default:
+            // Las restantes siguen provisionales (plan 1–3).
+            expect(find.byType(PaginaProvisional), findsOneWidget);
+        }
+        expect(find.text('Página no encontrada'), findsNothing);
+        expect(tester.takeException(), isNull);
+      }
+
+      await tester.tap(find.text('Inicio'));
+      await tester.pumpAndSettle();
+      expect(
+        router.routeInformationProvider.value.uri.path,
+        RutaApp.paciente.path,
+      );
+      expect(tester.takeException(), isNull);
+    });
 
     testWidgets('El administrador accede al perfil en $ancho', (tester) async {
       await tester.binding.setSurfaceSize(Size(ancho, 800));
@@ -99,50 +198,78 @@ void main() {
         MaterialApp.router(theme: AppTheme.claro, routerConfig: router),
       );
       await tester.pumpAndSettle();
-      await tester.tap(find.byTooltip('Ver mi perfil'));
+      await tocarVerPerfil(tester);
       await tester.pumpAndSettle();
       expect(
         router.routeInformationProvider.value.uri.path,
         RutaApp.adminPerfil.path,
       );
-      expect(find.byKey(const Key('boton-cambiar-password')), findsOneWidget);
+      expect(find.byType(PerfilView), findsOneWidget);
+      await verificarCambiarPasswordEnMenu(tester);
       expect(tester.takeException(), isNull);
     });
   }
+
+  // Rutas que, abiertas directamente (sin contexto), redirigen a propósito:
+  // - registrar-consulta: ruta vieja, ahora vive dentro de «Mis turnos».
+  // - consultas del turno / consulta / pase: el path literal trae
+  //   `:turnoId`/`:reservaId` (no son ids válidos) → vuelven a «Mis turnos».
+  // - reserva-confirmada: sin los datos de la reserva recién hecha (el
+  //   `extra`), el cliente móvil vuelve al wizard (los tests corren como móvil).
+  final redireccionesEsperadas = <RutaApp, String>{
+    RutaApp.medicoRegistrarConsulta: RutaApp.medicoTurnos.path,
+    RutaApp.medicoConsultasTurno: RutaApp.medicoTurnos.path,
+    RutaApp.medicoConsulta: RutaApp.medicoTurnos.path,
+    RutaApp.medicoPaseConsulta: RutaApp.medicoTurnos.path,
+    RutaApp.pacienteReservaConfirmada: RutaApp.pacienteReservarOrden.path,
+  };
 
   for (final ruta in RutaApp.values) {
     testWidgets('Todas las URLs admiten acceso directo: ${ruta.path}', (
       tester,
     ) async {
-      final router = crearAppRouter(ubicacionInicial: ruta.path);
+      // Mock demo explícito: el loop incluye las rutas del paciente (portal
+      // y wizard consumen el repo del shell — default HTTP tras el swap).
+      final router = crearAppRouter(
+        ubicacionInicial: ruta.path,
+        repositorioReservas: ReservaRepoMock(),
+      );
       addTearDown(router.dispose);
       await tester.pumpWidget(
         MaterialApp.router(theme: AppTheme.claro, routerConfig: router),
       );
       await tester.pumpAndSettle();
       expect(find.text('Página no encontrada'), findsNothing);
-      expect(router.routeInformationProvider.value.uri.path, ruta.path);
+      expect(
+        router.routeInformationProvider.value.uri.path,
+        redireccionesEsperadas[ruta] ?? ruta.path,
+      );
       expect(tester.takeException(), isNull);
     });
   }
 
-  testWidgets(
-    'Registrar consulta muestra su vista dentro de la navegación médica',
-    (tester) async {
-      final router = crearAppRouter(
-        ubicacionInicial: RutaApp.medicoRegistrarConsulta.path,
-      );
-      addTearDown(router.dispose);
-      await tester.pumpWidget(
-        MaterialApp.router(theme: AppTheme.claro, routerConfig: router),
-      );
-      await tester.pumpAndSettle();
+  testWidgets('El acceso anterior a Registrar consulta redirige a Mis turnos', (
+    tester,
+  ) async {
+    final router = crearAppRouter(
+      ubicacionInicial: RutaApp.medicoRegistrarConsulta.path,
+    );
+    addTearDown(router.dispose);
+    await tester.pumpWidget(
+      MaterialApp.router(theme: AppTheme.claro, routerConfig: router),
+    );
+    await tester.pumpAndSettle();
 
-      expect(find.byType(RegistrarConsultaMedicaView), findsOneWidget);
-      expect(find.byType(NavbarMedico), findsOneWidget);
-      expect(find.text('Registrar datos de consulta médica'), findsOneWidget);
-      expect(find.byType(Scaffold), findsOneWidget);
-      expect(tester.takeException(), isNull);
-    },
-  );
+    expect(
+      find.byWidgetPredicate(
+        (widget) => widget is ListadoTurnosView && widget.agenda != null,
+      ),
+      findsOneWidget,
+    );
+    expect(find.text('Consultas del día'), findsOneWidget);
+    expect(find.byType(NavbarMedico), findsOneWidget);
+    expect(find.text('Mis turnos'), findsWidgets);
+    expect(find.byType(Scaffold), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
 }

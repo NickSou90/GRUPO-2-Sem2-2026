@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:http/http.dart' as http;
+import 'package:http_parser/http_parser.dart';
 
 import 'api_error.dart';
 import 'token_provider.dart';
@@ -12,11 +13,17 @@ class MultipartFormFile {
     required this.nombreCampo,
     required this.nombreArchivo,
     required this.bytes,
+    this.tipoContenido,
   });
 
   final String nombreCampo;
   final String nombreArchivo;
   final Uint8List bytes;
+
+  /// Content-Type de la parte (p. ej. `image/png`). `null` deja el valor por
+  /// defecto de `http` (`application/octet-stream`), que es lo que usaban
+  /// los envíos existentes (CSV, novedades).
+  final String? tipoContenido;
 }
 
 /// Único punto de contacto HTTP con el backend de MediSync.
@@ -43,13 +50,16 @@ class ApiClient {
   final http.Client _cliente;
   final String _baseUrl;
   final Duration _timeout;
+  final Duration _timeoutArchivos;
 
   ApiClient({
     required this.tokenProvider,
     http.Client? cliente,
     String? baseUrl,
     Duration? timeout,
-  }) : _cliente = cliente ?? http.Client(),
+    Duration? timeoutArchivos,
+  }) : _timeoutArchivos = timeoutArchivos ?? const Duration(minutes: 2),
+       _cliente = cliente ?? http.Client(),
        _baseUrl =
            baseUrl ??
            const String.fromEnvironment(
@@ -85,9 +95,9 @@ class ApiClient {
     if (respuesta.statusCode < 200 || respuesta.statusCode >= 300) {
       _decodificado(respuesta);
     }
-    if (respuesta.body.isEmpty) return const [];
+    if (respuesta.bodyBytes.isEmpty) return const [];
     try {
-      final json = jsonDecode(respuesta.body);
+      final json = jsonDecode(_textoUtf8(respuesta));
       if (json is List) return List<Object?>.from(json);
     } on FormatException {
       throw ErrorServidor(
@@ -135,24 +145,15 @@ class ApiClient {
     String ruta, {
     required Map<String, String> campos,
     required List<MultipartFormFile> archivos,
-  }) async {
-    final respuesta = await _ejecutar(() async {
-      final peticion = http.MultipartRequest('POST', _uri(ruta));
-      peticion.headers.addAll(await _headers());
-      peticion.fields.addAll(campos);
-      peticion.files.addAll(
-        archivos.map(
-          (archivo) => http.MultipartFile.fromBytes(
-            archivo.nombreCampo,
-            archivo.bytes,
-            filename: archivo.nombreArchivo,
-          ),
-        ),
-      );
-      return http.Response.fromStream(await _cliente.send(peticion));
-    });
-    return _decodificado(respuesta);
-  }
+  }) => _enviarMultipart('POST', ruta, campos, archivos);
+
+  /// PUT multipart/form-data, mismo contrato que [postMultipartForm]
+  /// (p. ej. RF-19 `PUT /api/anuncios/{id}`).
+  Future<Map<String, Object?>> putMultipartForm(
+    String ruta, {
+    required Map<String, String> campos,
+    required List<MultipartFormFile> archivos,
+  }) => _enviarMultipart('PUT', ruta, campos, archivos);
 
   /// PATCH, mismo contrato que [post].
   Future<Map<String, Object?>> patch(String ruta, {Object? cuerpo}) =>
@@ -162,13 +163,47 @@ class ApiClient {
   Future<Map<String, Object?>> put(String ruta, {Object? cuerpo}) =>
       _enviar('PUT', ruta, cuerpo);
 
-  /// DELETE; la respuesta esperable es vacía.
+  /// DELETE; la respuesta esperable es vacía. Un estado de error se lanza
+  /// como [ApiError], igual que en el resto de los métodos.
   Future<void> delete(String ruta) async {
     final encabezados = await _headers();
-    await _ejecutar(() => _cliente.delete(_uri(ruta), headers: encabezados));
+    final respuesta = await _ejecutar(
+      () => _cliente.delete(_uri(ruta), headers: encabezados),
+    );
+    _decodificado(respuesta);
   }
 
   // ----------------------------------------------------------------------
+
+  /// Los envíos con archivos usan [_timeoutArchivos]: subir imágenes o videos
+  /// tarda bastante más que una llamada JSON.
+  Future<Map<String, Object?>> _enviarMultipart(
+    String metodo,
+    String ruta,
+    Map<String, String> campos,
+    List<MultipartFormFile> archivos,
+  ) async {
+    final respuesta = await _ejecutar(() async {
+      final peticion = http.MultipartRequest(metodo, _uri(ruta));
+      peticion.headers.addAll(await _headers());
+      peticion.fields.addAll(campos);
+      peticion.files.addAll(
+        archivos.map(
+          (archivo) => http.MultipartFile.fromBytes(
+            archivo.nombreCampo,
+            archivo.bytes,
+            filename: archivo.nombreArchivo,
+            contentType: switch (archivo.tipoContenido) {
+              final tipo? => MediaType.parse(tipo),
+              null => null,
+            },
+          ),
+        ),
+      );
+      return http.Response.fromStream(await _cliente.send(peticion));
+    }, timeout: _timeoutArchivos);
+    return _decodificado(respuesta);
+  }
 
   Future<Map<String, Object?>> _enviar(
     String metodo,
@@ -186,10 +221,11 @@ class ApiClient {
   }
 
   Future<http.Response> _ejecutar(
-    Future<http.Response> Function() operacion,
-  ) async {
+    Future<http.Response> Function() operacion, {
+    Duration? timeout,
+  }) async {
     try {
-      return await operacion().timeout(_timeout);
+      return await operacion().timeout(timeout ?? _timeout);
     } on TimeoutException {
       throw const ErrorConexion();
     } on ApiError {
@@ -246,7 +282,7 @@ class ApiClient {
   Map<String, Object?> _decodificado(http.Response respuesta) {
     final status = respuesta.statusCode;
     if (status >= 200 && status < 300) {
-      if (respuesta.body.isEmpty) return const {};
+      if (respuesta.bodyBytes.isEmpty) return const {};
       final json = _intentarJson(respuesta);
       if (json == null) {
         throw ErrorServidor(
@@ -280,13 +316,23 @@ class ApiClient {
   }
 
   Map<String, Object?>? _intentarJson(http.Response respuesta) {
-    if (respuesta.body.isEmpty) return null;
+    if (respuesta.bodyBytes.isEmpty) return null;
     try {
-      final decodificado = jsonDecode(respuesta.body);
+      final decodificado = jsonDecode(_textoUtf8(respuesta));
       if (decodificado is Map) return Map<String, Object?>.from(decodificado);
       return null;
     } on FormatException {
       return null;
     }
   }
+
+  /// Cuerpo de la respuesta decodificado SIEMPRE como UTF-8.
+  ///
+  /// `respuesta.body` usa el `charset` del `Content-Type` y, si falta,
+  /// cae a Latin-1: los `ProblemDetail` del backend llegan como
+  /// `application/problem+json` sin `charset`, y los acentos se veían como
+  /// «mÃ©dico» o «contraseÃ±a». El backend (Spring) siempre responde en
+  /// UTF-8, así que se decodifican los bytes directamente.
+  static String _textoUtf8(http.Response respuesta) =>
+      utf8.decode(respuesta.bodyBytes, allowMalformed: true);
 }

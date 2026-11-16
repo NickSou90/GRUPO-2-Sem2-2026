@@ -6,7 +6,13 @@ import 'ui/estilos/app_theme.dart';
 import 'ui/compartidas/novedades/novedades_view_model.dart';
 
 class MediSyncApp extends StatefulWidget {
-  const MediSyncApp({super.key});
+  /// Ubicación inicial del router; `null` → decide por plataforma
+  /// (`ubicacionInicialPorPlataforma`): móvil abre en /iniciar-sesion y
+  /// web en el portal público. Los tests de flujos web pasan
+  /// `RutaApp.inicio.path` explícito.
+  const MediSyncApp({super.key, this.ubicacionInicial});
+
+  final String? ubicacionInicial;
 
   @override
   State<MediSyncApp> createState() => _MediSyncAppState();
@@ -14,9 +20,16 @@ class MediSyncApp extends StatefulWidget {
 
 class _MediSyncAppState extends State<MediSyncApp> {
   final _sesion = SesionActual();
+
+  /// La sesión alimenta las novedades (CU 1.1 merged): el repo HTTP usa su
+  /// token mientras exista; sin sesión el `ApiClient` clasifica el `ErrorSesion`.
   late final _novedades = NovedadesViewModel(sesion: _sesion);
   late final _router = crearAppRouter(
-    ubicacionInicial: ubicacionDesdeEnlace(Uri.base),
+    // El parámetro explícito (tests móviles/web) tiene prioridad; si es
+    // `null`, RF-04 (web) decide desde el enlace profundo en `Uri.base`
+    // (`/restablecer-password?...`), y si tampoco hay enlace, el router
+    // resuelve por plataforma (`ubicacionInicialPorPlataforma`).
+    ubicacionInicial: widget.ubicacionInicial ?? ubicacionDesdeEnlace(Uri.base),
     novedades: _novedades,
     sesion: _sesion,
   );

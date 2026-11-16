@@ -55,7 +55,8 @@ public class WebSecurityConfig {
         API_PREFIX + "/auth/login",
         API_PREFIX + "/auth/recuperar-password",
         API_PREFIX + "/auth/restablecer-password",
-        API_PREFIX + "/auth/activar-cuenta"
+        API_PREFIX + "/auth/activar-cuenta",
+        API_PREFIX + "/contacto"
     );
 
     /**
@@ -78,10 +79,12 @@ public class WebSecurityConfig {
                 .authenticationEntryPoint(WebSecurityConfig::responderNoAutenticado)
                 .accessDeniedHandler(WebSecurityConfig::responderRolInsuficiente))
             .authorizeHttpRequests(auth -> auth
-                // 🌐 públicas (informe 006) — las 5 exactas: registro (CU 2.1) + auth
+                // 🌐 públicas: registro (CU 2.1), autenticación y formulario de contacto
                 .requestMatchers(HttpMethod.POST, RUTAS_PUBLICAS_POST.toArray(String[]::new)).permitAll()
                 // usuarios — POST internos declarado antes de los patrones de /usuarios/*
                 .requestMatchers(HttpMethod.POST, API_PREFIX + "/usuarios/internos").hasRole("ADMINISTRADOR")
+                // reenvío del enlace de activación (D-024)
+                .requestMatchers(HttpMethod.POST, API_PREFIX + "/usuarios/*/reenviar-activacion").hasRole("ADMINISTRADOR")
                 // perfil propio (RF-05): declarado antes de GET /usuarios/*, que es solo de gestión
                 .requestMatchers(HttpMethod.GET, API_PREFIX + "/usuarios/perfil").authenticated()
                 // foto de perfil propia: cualquier rol autenticado, siempre sobre su propio usuario
@@ -116,6 +119,11 @@ public class WebSecurityConfig {
                 // turnos — /turnos/mios antes de los patrones de /turnos*
                 .requestMatchers(HttpMethod.POST, API_PREFIX + "/turnos").hasRole("FUNCIONARIO")
                 .requestMatchers(HttpMethod.GET, API_PREFIX + "/turnos/mios").hasRole("MEDICO")
+                // listado general de gestión (Suspender/Habilitar turno)
+                .requestMatchers(HttpMethod.GET, API_PREFIX + "/turnos/todos").hasRole("FUNCIONARIO")
+                // CU 2.2: turnos reservables y su agenda, para cualquier sesión (como GET /turnos)
+                .requestMatchers(HttpMethod.GET, API_PREFIX + "/turnos/habilitados").authenticated()
+                .requestMatchers(HttpMethod.GET, API_PREFIX + "/turnos/agenda").authenticated()
                 .requestMatchers(HttpMethod.GET, API_PREFIX + "/turnos/{id}/pacientes").hasAnyRole("MEDICO", "FUNCIONARIO")
                 .requestMatchers(HttpMethod.POST, API_PREFIX + "/turnos/*/suspension/*").hasRole("FUNCIONARIO")
                 .requestMatchers(HttpMethod.POST, API_PREFIX + "/turnos/*/habilitacion").hasRole("FUNCIONARIO")
@@ -123,7 +131,6 @@ public class WebSecurityConfig {
                 // consultas — acceso por pertenencia (service) para GET /{id}
                 .requestMatchers(HttpMethod.POST, API_PREFIX + "/consultas").hasRole("MEDICO")
                 .requestMatchers(HttpMethod.GET, API_PREFIX + "/consultas/*").hasAnyRole("MEDICO", "PACIENTE")
-                .requestMatchers(HttpMethod.PATCH, API_PREFIX + "/consultas/*/realizada").hasRole("MEDICO")
                 // historia clínica
                 .requestMatchers(HttpMethod.GET, API_PREFIX + "/historia-clinica/mia").hasRole("PACIENTE")
                 .requestMatchers(HttpMethod.GET, API_PREFIX + "/historia-clinica/pacientes/*").hasRole("MEDICO")
@@ -144,6 +151,12 @@ public class WebSecurityConfig {
                 // registro/baja del token FCM del dispositivo (RNF-10 · canal push, app móvil)
                 .requestMatchers(HttpMethod.POST, API_PREFIX + "/notificaciones/dispositivos").hasRole("PACIENTE")
                 .requestMatchers(HttpMethod.DELETE, API_PREFIX + "/notificaciones/dispositivos").hasRole("PACIENTE")
+                // notificaciones de la interfaz (campana): cada usuario ve solo las suyas
+                .requestMatchers(HttpMethod.GET, API_PREFIX + "/notificaciones").authenticated()
+                .requestMatchers(HttpMethod.GET, API_PREFIX + "/notificaciones/no-leidas").authenticated()
+                .requestMatchers(HttpMethod.POST, API_PREFIX + "/notificaciones/leidas").authenticated()
+                .requestMatchers(HttpMethod.DELETE, API_PREFIX + "/notificaciones").authenticated()
+                .requestMatchers(HttpMethod.DELETE, API_PREFIX + "/notificaciones/*").authenticated()
                 .requestMatchers(HttpMethod.GET, API_PREFIX + "/backups").hasRole("ADMINISTRADOR")
                 .requestMatchers(HttpMethod.POST, API_PREFIX + "/backups").hasRole("ADMINISTRADOR")
                 // auth restantes — session es el bootstrap del frontend

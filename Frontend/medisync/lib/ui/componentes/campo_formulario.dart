@@ -8,6 +8,7 @@ class CampoFormulario extends StatelessWidget {
     this.valorInicial,
     this.ayuda,
     this.icono,
+    this.sufijo,
     this.validator,
     this.onChanged,
     this.onSaved,
@@ -24,6 +25,9 @@ class CampoFormulario extends StatelessWidget {
   final String? valorInicial;
   final String? ayuda;
   final IconData? icono;
+
+  /// Control al final del campo (p. ej. mostrar u ocultar la contraseña).
+  final Widget? sufijo;
   final FormFieldValidator<String>? validator;
   final ValueChanged<String>? onChanged;
   final FormFieldSetter<String>? onSaved;
@@ -43,6 +47,7 @@ class CampoFormulario extends StatelessWidget {
         labelText: etiqueta,
         helperText: ayuda,
         prefixIcon: icono == null ? null : Icon(icono),
+        suffixIcon: sufijo,
       ),
       validator: validator,
       onChanged: onChanged,

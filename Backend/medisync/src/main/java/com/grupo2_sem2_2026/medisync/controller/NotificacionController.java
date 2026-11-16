@@ -1,5 +1,6 @@
 package com.grupo2_sem2_2026.medisync.controller;
 
+import com.grupo2_sem2_2026.medisync.dto.CantidadDTO;
 import com.grupo2_sem2_2026.medisync.dto.NotificacionDTO;
 import com.grupo2_sem2_2026.medisync.dto.PagedResponse;
 import com.grupo2_sem2_2026.medisync.dto.SesionDTO;
@@ -15,6 +16,8 @@ import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -35,7 +38,7 @@ public class NotificacionController {
         this.tokenFcmService = tokenFcmService;
     }
 
-    /** RF-35: notificaciones del paciente autenticado, primero las más recientes. */
+    /** RF-35: notificaciones del usuario autenticado, primero las más recientes. */
     @GetMapping("/api/notificaciones")
     public PagedResponse<NotificacionDTO> listarNotificaciones(
             @AuthenticationPrincipal SesionDTO sesion,
@@ -85,6 +88,30 @@ public class NotificacionController {
             @Valid @RequestBody TokenFcmRequest request
     ) {
         tokenFcmService.eliminar(sesion, request.token());
+    /** Cuántas notificaciones del usuario autenticado están sin leer (marca de la campana). */
+    @GetMapping("/api/notificaciones/no-leidas")
+    public CantidadDTO contarNoLeidas(@AuthenticationPrincipal SesionDTO sesion) {
+        return new CantidadDTO(notificacionService.contarNoLeidas(sesion));
+    }
+
+    /** Marca como leídas todas las notificaciones del usuario autenticado (al abrir la campana). */
+    @PostMapping("/api/notificaciones/leidas")
+    public ResponseEntity<Void> marcarLeidas(@AuthenticationPrincipal SesionDTO sesion) {
+        notificacionService.marcarLeidas(sesion);
+        return ResponseEntity.noContent().build();
+    }
+
+    /** Borra una notificación de la bandeja del usuario autenticado (solo de la interfaz). */
+    @DeleteMapping("/api/notificaciones/{id}")
+    public ResponseEntity<Void> ocultar(@AuthenticationPrincipal SesionDTO sesion, @PathVariable Long id) {
+        notificacionService.ocultar(sesion, id);
+        return ResponseEntity.noContent().build();
+    }
+
+    /** Borra de la bandeja todas las notificaciones del usuario autenticado. */
+    @DeleteMapping("/api/notificaciones")
+    public ResponseEntity<Void> ocultarTodas(@AuthenticationPrincipal SesionDTO sesion) {
+        notificacionService.ocultarTodas(sesion);
         return ResponseEntity.noContent().build();
     }
 }

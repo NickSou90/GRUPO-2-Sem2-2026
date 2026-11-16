@@ -1,6 +1,8 @@
 import 'dart:convert';
 import 'dart:typed_data';
 
+import 'url_foto.dart';
+
 class ReservaParaEmision {
   const ReservaParaEmision({
     required this.identificador,
@@ -13,6 +15,8 @@ class ReservaParaEmision {
     required this.medico,
     required this.consultorio,
     required this.estado,
+    this.urlFotoPaciente,
+    this.urlFotoMedico,
   });
 
   final int identificador;
@@ -25,6 +29,24 @@ class ReservaParaEmision {
   final String medico;
   final String consultorio;
   final String estado;
+
+  /// URLs firmadas (duran pocos minutos) de las fotos; `null` sin foto.
+  final String? urlFotoPaciente;
+  final String? urlFotoMedico;
+
+  DateTime get fechaHoraReserva {
+    final fechaHora = DateTime.tryParse('${fecha}T$hora');
+    if (fechaHora == null) {
+      throw const FormatException(
+        'El servidor devolvió una fecha u hora de reserva inválida.',
+      );
+    }
+    return fechaHora;
+  }
+
+  bool puedeEmitirseEn(DateTime ahora) =>
+      estado == 'RESERVADO' &&
+      !ahora.isAfter(fechaHoraReserva.subtract(const Duration(minutes: 15)));
 
   factory ReservaParaEmision.fromJson(Map<String, Object?> json) {
     final identificador = json['identificador'];
@@ -47,17 +69,27 @@ class ReservaParaEmision {
       );
     }
 
+    final fecha = json['fecha']! as String;
+    final hora = json['hora']! as String;
+    if (DateTime.tryParse('${fecha}T$hora') == null) {
+      throw const FormatException(
+        'El servidor devolvió una fecha u hora de reserva inválida.',
+      );
+    }
+
     return ReservaParaEmision(
       identificador: identificador.toInt(),
       numero: numero.toInt(),
-      fecha: json['fecha']! as String,
-      hora: json['hora']! as String,
+      fecha: fecha,
+      hora: hora,
       paciente: json['paciente']! as String,
       cedula: json['cedula']! as String,
       especialidad: json['especialidad']! as String,
       medico: json['medico']! as String,
       consultorio: json['consultorio']! as String,
       estado: json['estado']! as String,
+      urlFotoPaciente: urlFotoDe(json['urlFotoPaciente']),
+      urlFotoMedico: urlFotoDe(json['urlFotoMedico']),
     );
   }
 }

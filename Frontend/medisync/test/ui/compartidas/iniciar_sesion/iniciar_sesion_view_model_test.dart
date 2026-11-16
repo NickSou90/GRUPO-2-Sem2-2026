@@ -141,6 +141,75 @@ void main() {
     );
   });
 
+  group('IniciarSesionViewModel — perfilesPermitidos', () {
+    Sesion sesionDe(Perfil perfil) => Sesion(
+      tokenAcceso: 'jwt-${perfil.name}',
+      tokenRefresco: null,
+      usuarioId: 'u-1',
+      correo: 'alguien@dominio.com',
+      nombreCompleto: 'Alguien',
+      perfil: perfil,
+    );
+
+    test('perfil permitido → éxito y no revoca', () async {
+      final revocadas = <Sesion>[];
+      final vm = IniciarSesionViewModel(
+        repositorio: _SesionRepoFake(sesion: sesionDe(Perfil.PACIENTE)),
+        perfilesPermitidos: const {Perfil.PACIENTE},
+        revocarSesionRechazada: (s) async => revocadas.add(s),
+      );
+      addTearDown(vm.dispose);
+
+      await vm.ingresar(correo: 'alguien@dominio.com', clave: 'clave');
+
+      expect(vm.estado, EstadoIniciarSesion.exito);
+      expect(vm.sesion!.perfil, Perfil.PACIENTE);
+      expect(vm.banner, isNull);
+      expect(revocadas, isEmpty);
+    });
+
+    for (final perfil in [
+      Perfil.MEDICO,
+      Perfil.FUNCIONARIO,
+      Perfil.ADMINISTRADOR,
+    ]) {
+      test('${perfil.name} no permitido → banner, sin sesión y la revoca',
+          () async {
+        final revocadas = <Sesion>[];
+        final vm = IniciarSesionViewModel(
+          repositorio: _SesionRepoFake(sesion: sesionDe(perfil)),
+          perfilesPermitidos: const {Perfil.PACIENTE},
+          revocarSesionRechazada: (s) async => revocadas.add(s),
+        );
+        addTearDown(vm.dispose);
+
+        await vm.ingresar(correo: 'alguien@dominio.com', clave: 'clave');
+
+        expect(vm.estado, EstadoIniciarSesion.error);
+        expect(vm.sesion, isNull);
+        expect(vm.banner, TextosIniciarSesion.bannerPerfilNoPermitido);
+        expect(revocadas.single.tokenAcceso, 'jwt-${perfil.name}');
+      });
+    }
+
+    test('si la revocación falla, el rechazo se mantiene sin excepción',
+        () async {
+      final vm = IniciarSesionViewModel(
+        repositorio: _SesionRepoFake(sesion: sesionDe(Perfil.MEDICO)),
+        perfilesPermitidos: const {Perfil.PACIENTE},
+        revocarSesionRechazada: (_) async =>
+            throw const ErrorServidor('caído'),
+      );
+      addTearDown(vm.dispose);
+
+      await vm.ingresar(correo: 'alguien@dominio.com', clave: 'clave');
+      await Future<void>.delayed(Duration.zero);
+
+      expect(vm.estado, EstadoIniciarSesion.error);
+      expect(vm.banner, TextosIniciarSesion.bannerPerfilNoPermitido);
+    });
+  });
+
   group('IniciarSesionViewModel — descartarBanner', () {
     test('limpia el banner y pasa a inactivo', () async {
       final vm = IniciarSesionViewModel(

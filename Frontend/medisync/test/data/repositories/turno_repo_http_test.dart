@@ -174,72 +174,88 @@ void main() {
     });
 
     group('TurnoRepoHttp · listarTurnosSuspendidosTemporales', () {
-      test('recorre los consultorios y páginas, excluyendo suspensiones permanentes', () async {
+      test(
+        'pide el listado general filtrado por estado y recorre las páginas',
+        () async {
+          final solicitudes = <Uri>[];
+          final repo = TurnoRepoHttp(
+            clienteCon(
+              MockClient((request) async {
+                solicitudes.add(request.url);
+                final paginaActual = int.parse(
+                  request.url.queryParameters['pagina']!,
+                );
+                final contenido = paginaActual == 0
+                    ? [
+                        for (var id = 1; id <= 100; id++)
+                          {
+                            ...turnoJson,
+                            'id': id,
+                            'estado': 'SUSPENDIDO_TEMPORAL',
+                          },
+                      ]
+                    : [
+                        {
+                          ...turnoJson,
+                          'id': 101,
+                          'estado': 'SUSPENDIDO_TEMPORAL',
+                        },
+                      ];
+                return respuesta(200, {
+                  'contenido': contenido,
+                  'pagina': paginaActual,
+                  'tamano': 100,
+                  'totalElementos': 101,
+                });
+              }),
+            ),
+          );
+
+          final turnos = await repo.listarTurnosSuspendidosTemporales();
+
+          // ni catálogo ni un pedido por consultorio: solo las 2 páginas
+          expect(solicitudes, hasLength(2));
+          expect(solicitudes.first.path, '/api/turnos/todos');
+          expect(solicitudes.first.queryParameters, {
+            'estado': 'SUSPENDIDO_TEMPORAL',
+            'pagina': '0',
+            'tamano': '100',
+            'orden': 'id,asc',
+          });
+          expect(solicitudes[1].queryParameters['pagina'], '1');
+          expect(turnos, hasLength(101));
+          expect(turnos.first.id, 1);
+          expect(turnos.last.id, 101);
+        },
+      );
+    });
+
+    group('TurnoRepoHttp · listarTodosLosTurnos', () {
+      test('sin estado no manda filtros: todos los consultorios', () async {
         final solicitudes = <Uri>[];
         final repo = TurnoRepoHttp(
           clienteCon(
             MockClient((request) async {
               solicitudes.add(request.url);
-              if (request.url.path.endsWith('/formulario-alta')) {
-                return respuesta(200, {
-                  'especialidades': <Map<String, Object?>>[],
-                  'consultorios': [
-                    {'id': 2, 'numero': 3, 'piso': 1},
-                  ],
-                  'medicos': <Map<String, Object?>>[],
-                });
-              }
-
-              final paginaActual = int.parse(
-                request.url.queryParameters['pagina']!,
-              );
-              final contenido = paginaActual == 0
-                  ? [
-                      for (var id = 1; id <= 100; id++)
-                        {
-                          ...turnoJson,
-                          'id': id,
-                          'estado': id == 1
-                              ? 'SUSPENDIDO_PERMANENTE'
-                              : 'SUSPENDIDO_TEMPORAL',
-                        },
-                    ]
-                  : [
-                      {
-                        ...turnoJson,
-                        'id': 101,
-                        'estado': 'SUSPENDIDO_TEMPORAL',
-                      },
-                    ];
               return respuesta(200, {
-                'contenido': contenido,
-                'pagina': paginaActual,
+                'contenido': [turnoJson],
+                'pagina': 0,
                 'tamano': 100,
-                'totalElementos': 101,
+                'totalElementos': 1,
               });
             }),
           ),
         );
 
-        final turnos = await repo.listarTurnosSuspendidosTemporales();
+        final turnos = await repo.listarTodosLosTurnos();
 
-        expect(solicitudes, hasLength(3));
-        expect(solicitudes[1].queryParameters, {
-          'consultorioId': '2',
+        expect(solicitudes.single.path, '/api/turnos/todos');
+        expect(solicitudes.single.queryParameters, {
           'pagina': '0',
           'tamano': '100',
           'orden': 'id,asc',
         });
-        expect(solicitudes[2].queryParameters['pagina'], '1');
-        expect(turnos, hasLength(100));
-        expect(
-          turnos.every(
-            (turno) => turno.estado == EstadoTurno.SUSPENDIDO_TEMPORAL,
-          ),
-          isTrue,
-        );
-        expect(turnos.first.id, 2);
-        expect(turnos.last.id, 101);
+        expect(turnos, hasLength(1));
       });
     });
 

@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
-import '../../../data/repositories/cuenta_repo.dart';
-import '../../../data/repositories/cuenta_repo_http.dart';
+import '../../../data/repositories/foto_perfil_repo.dart';
+import '../../../data/repositories/foto_perfil_repo_http.dart';
 import '../../../data/repositories/perfil_repo.dart';
 import '../../../data/repositories/perfil_repo_http.dart';
 import '../../../data/services/api_client.dart';
@@ -15,7 +15,8 @@ import '../../componentes/pagina_contenido.dart';
 import '../../componentes/tarjeta.dart';
 import '../../estilos/app_theme.dart';
 import '../iniciar_sesion/componentes/banner_error_sesion.dart';
-import 'cambiar_password_view.dart';
+import 'componentes/foto_perfil_editable.dart';
+import 'foto_perfil_view_model.dart';
 import 'perfil_view_model.dart';
 
 /// Valor que se muestra para un dato de contacto vacío.
@@ -32,7 +33,8 @@ String textoPerfil(Perfil perfil) => switch (perfil) {
 ///
 /// RF-05: muestra los datos personales (GET /api/usuarios/perfil) y permite
 /// editar teléfono, domicilio y género (PUT /api/usuarios/{id}).
-/// RF-03: ofrece «Cambiar contraseña».
+/// RF-03 («Cambiar contraseña») está en el menú de la cuenta de la barra
+/// ([BarraPanel]), no en esta pantalla.
 /// Los repos inyectados son para tests; si no, se usan los HTTP reales con el
 /// JWT de [sesion].
 class PerfilView extends StatefulWidget {
@@ -40,12 +42,14 @@ class PerfilView extends StatefulWidget {
     super.key,
     this.sesion,
     this.repositorioPerfil,
-    this.repositorioCuenta,
+    this.repositorioFoto,
+    this.seleccionarFoto = seleccionarFotoConFilePicker,
   });
 
   final SesionActual? sesion;
   final PerfilRepo? repositorioPerfil;
-  final CuentaRepo? repositorioCuenta;
+  final FotoPerfilRepo? repositorioFoto;
+  final SeleccionarFotoPerfil seleccionarFoto;
 
   @override
   State<PerfilView> createState() => _PerfilViewState();
@@ -58,6 +62,12 @@ class _PerfilViewState extends State<PerfilView> {
   late final PerfilViewModel _modelo = PerfilViewModel(
     repositorio: widget.repositorioPerfil ?? PerfilRepoHttp(api: _api),
     usuarioId: widget.sesion?.sesion?.usuarioId,
+  );
+  late final FotoPerfilViewModel _foto = FotoPerfilViewModel(
+    repositorio: widget.repositorioFoto ?? FotoPerfilRepoHttp(api: _api),
+    // comparte la foto con las barras de navegación
+    alCargar: widget.sesion?.sincronizarFotoPerfil,
+    alCambiar: widget.sesion?.asignarFotoPerfil,
   );
 
   final _telefono = TextEditingController();
@@ -72,11 +82,13 @@ class _PerfilViewState extends State<PerfilView> {
   void initState() {
     super.initState();
     _modelo.cargar().then((_) => _sincronizarCampos());
+    _foto.cargar();
   }
 
   @override
   void dispose() {
     _modelo.dispose();
+    _foto.dispose();
     _telefono.dispose();
     _domicilio.dispose();
     super.dispose();
@@ -122,16 +134,6 @@ class _PerfilViewState extends State<PerfilView> {
     if (mounted) setState(() => _editando = false);
   }
 
-  Future<void> _cambiarPassword() async {
-    final cambiada = await mostrarCambiarPassword(
-      context,
-      repositorio: widget.repositorioCuenta ?? CuentaRepoHttp(api: _api),
-    );
-    if (!cambiada || !mounted) return;
-    ScaffoldMessenger.maybeOf(context)
-        ?.showSnackBar(const SnackBar(content: Text(textoPasswordActualizada)));
-  }
-
   @override
   Widget build(BuildContext context) {
     return PaginaContenido(
@@ -141,11 +143,7 @@ class _PerfilViewState extends State<PerfilView> {
         listenable: _modelo,
         builder: (context, _) => Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Tarjeta(child: _datosPersonales()),
-            const SizedBox(height: AppTheme.espacioMd),
-            Tarjeta(child: _seguridad()),
-          ],
+          children: [Tarjeta(child: _datosPersonales())],
         ),
       ),
     );
@@ -348,38 +346,29 @@ class _PerfilViewState extends State<PerfilView> {
         .where((parte) => parte.trim().isNotEmpty)
         .map((parte) => parte.trim()[0].toUpperCase())
         .join();
-    return Row(
-      children: [
-        CircleAvatar(
-          radius: AppTheme.espacioLg,
-          backgroundColor: AppTheme.primarioSuave,
-          foregroundColor: AppTheme.primario,
-          child: Text(
-            iniciales,
-            style: AppTheme.tituloSeccion.copyWith(color: AppTheme.primario),
+    return FotoPerfilEditable(
+      modelo: _foto,
+      iniciales: iniciales,
+      seleccionar: widget.seleccionarFoto,
+      datos: (alineacion) => Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            '${perfil.nombre} ${perfil.apellido}',
+            style: AppTheme.tituloTarjetaModal,
+            textAlign: alineacion,
+            overflow: TextOverflow.ellipsis,
           ),
-        ),
-        const SizedBox(width: AppTheme.espacioMd),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                '${perfil.nombre} ${perfil.apellido}',
-                style: AppTheme.tituloTarjetaModal,
-                overflow: TextOverflow.ellipsis,
-              ),
-              Text(
-                perfilSesion == null
-                    ? perfil.email
-                    : '${textoPerfil(perfilSesion)} · ${perfil.email}',
-                style: AppTheme.subtituloTarjetaModal,
-                overflow: TextOverflow.ellipsis,
-              ),
-            ],
+          Text(
+            perfilSesion == null
+                ? perfil.email
+                : '${textoPerfil(perfilSesion)} · ${perfil.email}',
+            style: AppTheme.subtituloTarjetaModal,
+            textAlign: alineacion,
+            overflow: TextOverflow.ellipsis,
           ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 
@@ -418,25 +407,6 @@ class _PerfilViewState extends State<PerfilView> {
         ],
       );
     },
-  );
-
-  Widget _seguridad() => Column(
-    crossAxisAlignment: CrossAxisAlignment.start,
-    children: [
-      const Text('Seguridad', style: AppTheme.tituloSeccion),
-      const SizedBox(height: AppTheme.espacioXs),
-      const Text(
-        'Actualice la contraseña con la que inicia sesión.',
-        style: AppTheme.textoAyudaCampo,
-      ),
-      const SizedBox(height: AppTheme.espacioMd),
-      OutlinedButton.icon(
-        key: const Key('boton-cambiar-password'),
-        onPressed: _cambiarPassword,
-        icon: const Icon(Icons.lock_reset),
-        label: const Text('Cambiar contraseña'),
-      ),
-    ],
   );
 }
 

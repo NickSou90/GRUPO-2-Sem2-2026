@@ -10,7 +10,11 @@ void main() {
   // registro de la ruta y su render base, no los datos del formulario.
   testWidgets('La ruta /funcionario/alta-turno abre «Alta de turno»',
       (tester) async {
-    await tester.binding.setSurfaceSize(const Size(1280, 900));
+    await tester.binding.setSurfaceSize(const Size(1920, 900));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    // Ancho suficiente para que la navegación del funcionario se vea
+    // extendida (sin menú hamburguesa) con la fuente de prueba.
+    await tester.binding.setSurfaceSize(const Size(2600, 900));
     addTearDown(() => tester.binding.setSurfaceSize(null));
     final router = crearAppRouter(
       ubicacionInicial: RutaApp.funcionarioAltaTurno.path,

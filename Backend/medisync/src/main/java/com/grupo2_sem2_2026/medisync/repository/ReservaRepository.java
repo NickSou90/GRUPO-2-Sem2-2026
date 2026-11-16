@@ -203,6 +203,24 @@ public interface ReservaRepository
             @Param("fecha") LocalDate fecha
     );
 
+    /**
+     * Reservas activas de varios turnos entre dos fechas (inclusive), en UNA consulta: los
+     * listados de turnos las agrupan en memoria por turno y fecha en lugar de consultar una
+     * vez por turno.
+     */
+    @Query("""
+            select r
+            from ReservaOrden r
+            where r.turno.id in :turnoIds
+              and r.fecha between :desde and :hasta
+              and r.estado <> com.grupo2_sem2_2026.medisync.model.EstadoReserva.CANCELADO
+            """)
+    List<ReservaOrden> buscarActivasPorTurnosEntreFechas(
+            @Param("turnoIds") List<Long> turnoIds,
+            @Param("desde") LocalDate desde,
+            @Param("hasta") LocalDate hasta
+    );
+
     /** RF-18: reservas activas del turno en todas las fechas. */
     @Query("""
             select count(r)
@@ -211,6 +229,19 @@ public interface ReservaRepository
               and r.estado <> com.grupo2_sem2_2026.medisync.model.EstadoReserva.CANCELADO
             """)
     long contarReservasActivasDelTurno(@Param("turnoId") Long turnoId);
+
+    /**
+     * RF-18: reservas activas de VARIOS turnos en todas las fechas, en una sola consulta
+     * (filas {@code [turnoId, cantidad]}; los turnos sin reservas no aparecen).
+     */
+    @Query("""
+            select r.turno.id, count(r)
+            from ReservaOrden r
+            where r.turno.id in :turnoIds
+              and r.estado <> com.grupo2_sem2_2026.medisync.model.EstadoReserva.CANCELADO
+            group by r.turno.id
+            """)
+    List<Object[]> contarReservasActivasPorTurno(@Param("turnoIds") List<Long> turnoIds);
 
     /**
      * RF-14: el paciente es de este médico si lo atendió (orden emitida en uno de sus turnos)

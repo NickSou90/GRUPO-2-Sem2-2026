@@ -5,11 +5,21 @@ import 'package:flutter/services.dart';
 import '../../../data/repositories/anuncio_repo.dart';
 import '../../../data/services/api_error.dart';
 import '../../../data/services/sesion_actual.dart';
+import '../../../domain/models/anuncio.dart';
 import '../../../domain/models/sesion.dart';
 import '../../componentes/pagina_contenido.dart';
 import '../../compartidas/novedades/lista_novedades.dart';
 import '../../compartidas/novedades/novedades_view_model.dart';
 import '../../estilos/app_theme.dart';
+import 'reglas_archivos_novedad.dart';
+
+/// Lo que devuelve el formulario: en alta [rutasAEliminar] siempre está vacía.
+typedef DatosFormularioNovedad = ({
+  String titulo,
+  String? texto,
+  List<ImagenAnuncioAdjunta> imagenes,
+  List<String> rutasAEliminar,
+});
 
 class NovedadesFuncionarioView extends StatelessWidget {
   const NovedadesFuncionarioView({
@@ -21,83 +31,225 @@ class NovedadesFuncionarioView extends StatelessWidget {
   final NovedadesViewModel modelo;
   final SesionActual? sesion;
 
-  Future<void> _abrirFormulario(BuildContext context) async {
-    final resultado =
-        await showDialog<
-          ({String titulo, String? texto, List<ImagenAnuncioAdjunta> imagenes})
-        >(context: context, builder: (context) => const _FormularioNovedad());
-    if (resultado == null) return;
+  bool get _esFuncionario => sesion?.sesion?.perfil == Perfil.FUNCIONARIO;
 
-    try {
-      await modelo.publicar(
+  Future<void> _abrirFormulario(BuildContext context) async {
+    final resultado = await showDialog<DatosFormularioNovedad>(
+      context: context,
+      builder: (context) => const _FormularioNovedad(),
+    );
+    if (resultado == null || !context.mounted) return;
+
+    await _ejecutar(
+      context,
+      () => modelo.publicar(
         titulo: resultado.titulo,
         texto: resultado.texto,
         imagenes: resultado.imagenes,
-      );
-      if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('La novedad se publicó correctamente.')),
-        );
-      }
+      ),
+      'La novedad se publicó correctamente.',
+    );
+  }
+
+  Future<void> _editar(BuildContext context, Anuncio novedad) async {
+    final resultado = await showDialog<DatosFormularioNovedad>(
+      context: context,
+      builder: (context) => _FormularioNovedad(novedad: novedad),
+    );
+    if (resultado == null || !context.mounted) return;
+
+    await _ejecutar(
+      context,
+      () => modelo.editar(
+        id: novedad.id,
+        titulo: resultado.titulo,
+        texto: resultado.texto,
+        rutasAEliminar: resultado.rutasAEliminar,
+        imagenesNuevas: resultado.imagenes,
+      ),
+      'La novedad se actualizó correctamente.',
+    );
+  }
+
+  Future<void> _eliminar(BuildContext context, Anuncio novedad) async {
+    final confirmado = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Eliminar novedad'),
+        content: Text(
+          '¿Querés eliminar «${novedad.titulo}»? Se borrarán también sus '
+          'imágenes y videos. Esta acción no se puede deshacer.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Cancelar'),
+          ),
+          FilledButton.icon(
+            key: const ValueKey('confirmar-eliminar-novedad'),
+            style: FilledButton.styleFrom(backgroundColor: AppTheme.peligro),
+            onPressed: () => Navigator.pop(context, true),
+            icon: const Icon(Icons.delete_outline),
+            label: const Text('Eliminar'),
+          ),
+        ],
+      ),
+    );
+    if (confirmado != true || !context.mounted) return;
+
+    await _ejecutar(
+      context,
+      () => modelo.eliminar(novedad.id),
+      'La novedad se eliminó correctamente.',
+    );
+  }
+
+  Future<void> _ejecutar(
+    BuildContext context,
+    Future<void> Function() operacion,
+    String mensajeExito,
+  ) async {
+    try {
+      await operacion();
+      if (context.mounted) _mostrarMensaje(context, mensajeExito);
     } on ApiError catch (error) {
-      if (context.mounted) _mostrarError(context, error.mensajeDeBackend);
+      if (context.mounted) _mostrarMensaje(context, error.mensajeDeBackend);
     } on FormatException catch (error) {
-      if (context.mounted) _mostrarError(context, error.message);
+      if (context.mounted) _mostrarMensaje(context, error.message);
     }
   }
 
-  void _mostrarError(BuildContext context, String mensaje) {
+  void _mostrarMensaje(BuildContext context, String mensaje) {
     ScaffoldMessenger.of(context)
         .showSnackBar(SnackBar(content: Text(mensaje)));
   }
+
+  Widget _acciones(BuildContext context, Anuncio novedad) => ListenableBuilder(
+    listenable: modelo,
+    builder: (context, _) {
+      final ocupado = modelo.estaProcesando(novedad.id);
+      return Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          _BotonAccion(
+            key: ValueKey('eliminar-novedad-${novedad.id}'),
+            tooltip: 'Eliminar novedad',
+            icono: Icons.delete_outline,
+            color: AppTheme.peligro,
+            ocupado: ocupado,
+            onPressed: () => _eliminar(context, novedad),
+          ),
+          const SizedBox(width: AppTheme.espacioXs),
+          _BotonAccion(
+            key: ValueKey('editar-novedad-${novedad.id}'),
+            tooltip: 'Editar novedad',
+            icono: Icons.edit_outlined,
+            color: AppTheme.primario,
+            ocupado: ocupado,
+            onPressed: () => _editar(context, novedad),
+          ),
+        ],
+      );
+    },
+  );
+
+  Widget _contenido(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      if (_esFuncionario)
+        ListenableBuilder(
+          listenable: modelo,
+          builder: (context, _) => Align(
+            alignment: Alignment.centerLeft,
+            child: FilledButton.icon(
+              onPressed: modelo.publicando
+                  ? null
+                  : () => _abrirFormulario(context),
+              icon: modelo.publicando
+                  ? const SizedBox(
+                      width: 18,
+                      height: 18,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
+                  : const Icon(Icons.add),
+              label: Text(modelo.publicando ? 'Publicando…' : 'Crear novedad'),
+            ),
+          ),
+        ),
+      const SizedBox(height: AppTheme.espacioMd),
+      ListaNovedades(
+        modelo: modelo,
+        acciones: _esFuncionario
+            ? (novedad) => _acciones(context, novedad)
+            : null,
+      ),
+    ],
+  );
 
   @override
   Widget build(BuildContext context) => PaginaContenido(
     titulo: 'Gestión de novedades institucionales',
     descripcion:
-        'Publicá anuncios de texto e imágenes en la cartelera institucional.',
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        if (sesion != null)
-          ListenableBuilder(
+        'Publicá, editá o eliminá anuncios de la cartelera institucional.',
+    child: sesion == null
+        ? _contenido(context)
+        : ListenableBuilder(
             listenable: sesion!,
-            builder: (context, _) {
-              if (sesion!.sesion?.perfil != Perfil.FUNCIONARIO) {
-                return const SizedBox.shrink();
-              }
-              return ListenableBuilder(
-                listenable: modelo,
-                builder: (context, _) => Align(
-                  alignment: Alignment.centerLeft,
-                  child: FilledButton.icon(
-                    onPressed: modelo.publicando
-                        ? null
-                        : () => _abrirFormulario(context),
-                    icon: modelo.publicando
-                        ? const SizedBox(
-                            width: 18,
-                            height: 18,
-                            child: CircularProgressIndicator(strokeWidth: 2),
-                          )
-                        : const Icon(Icons.add),
-                    label: Text(
-                      modelo.publicando ? 'Publicando…' : 'Crear novedad',
-                    ),
-                  ),
-                ),
-              );
-            },
+            builder: (context, _) => _contenido(context),
           ),
-        const SizedBox(height: AppTheme.espacioMd),
-        ListaNovedades(modelo: modelo),
-      ],
-    ),
   );
 }
 
+/// Botón cuadrado de color con un ícono (editar o eliminar una novedad).
+class _BotonAccion extends StatelessWidget {
+  const _BotonAccion({
+    super.key,
+    required this.tooltip,
+    required this.icono,
+    required this.color,
+    required this.ocupado,
+    required this.onPressed,
+  });
+
+  final String tooltip;
+  final IconData icono;
+  final Color color;
+  final bool ocupado;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) => IconButton.filled(
+    tooltip: tooltip,
+    onPressed: ocupado ? null : onPressed,
+    style: IconButton.styleFrom(
+      backgroundColor: color,
+      foregroundColor: AppTheme.superficie,
+      disabledBackgroundColor: color.withValues(alpha: 0.5),
+      fixedSize: const Size.square(AppTheme.ladoBotonAccionNovedad),
+      minimumSize: const Size.square(AppTheme.ladoBotonAccionNovedad),
+      padding: EdgeInsets.zero,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(AppTheme.radioCampo),
+      ),
+    ),
+    icon: ocupado
+        ? const SizedBox(
+            width: 16,
+            height: 16,
+            child: CircularProgressIndicator(
+              strokeWidth: 2,
+              color: AppTheme.superficie,
+            ),
+          )
+        : Icon(icono, size: 20),
+  );
+}
+
+/// Formulario de alta o, si recibe [novedad], de edición.
 class _FormularioNovedad extends StatefulWidget {
-  const _FormularioNovedad();
+  const _FormularioNovedad({this.novedad});
+
+  final Anuncio? novedad;
 
   @override
   State<_FormularioNovedad> createState() => _FormularioNovedadState();
@@ -105,15 +257,22 @@ class _FormularioNovedad extends StatefulWidget {
 
 class _FormularioNovedadState extends State<_FormularioNovedad> {
   final _formulario = GlobalKey<FormState>();
-  final _titulo = TextEditingController();
-  final _texto = TextEditingController();
+  late final _titulo = TextEditingController(text: widget.novedad?.titulo);
+  late final _texto = TextEditingController(text: widget.novedad?.texto);
   final _imagenes = <ImagenAnuncioAdjunta>[];
+
+  /// Archivos que ya tiene la novedad y siguen en ella (solo en edición).
+  late final _mediosActuales = List<MedioAnuncio>.of(
+    widget.novedad?.medios ?? const [],
+  );
+  final _rutasAEliminar = <String>[];
   bool _seleccionandoImagenes = false;
   String? _errorImagenes;
 
-  static const _cantidadMaximaImagenes = 5;
-  static const _tamanoMaximoImagen = 5 * 1024 * 1024;
-  static const _extensionesPermitidas = {'jpg', 'jpeg', 'png', 'webp'};
+  bool get _editando => widget.novedad != null;
+  int get _cantidadArchivos => _mediosActuales.length + _imagenes.length;
+  int get _bytesNuevos =>
+      _imagenes.fold(0, (total, archivo) => total + archivo.bytes.length);
 
   @override
   void dispose() {
@@ -126,10 +285,19 @@ class _FormularioNovedadState extends State<_FormularioNovedad> {
       valor == null || valor.trim().isEmpty ? 'Completá este campo.' : null;
 
   String? _validarTexto(String? valor) {
-    if ((valor == null || valor.trim().isEmpty) && _imagenes.isEmpty) {
-      return 'Escribí un texto o adjuntá al menos una imagen.';
+    if ((valor == null || valor.trim().isEmpty) && _cantidadArchivos == 0) {
+      return 'Escribí un texto o adjuntá al menos una imagen o video.';
     }
     return null;
+  }
+
+  void _quitarMedioActual(MedioAnuncio medio) {
+    setState(() {
+      _mediosActuales.remove(medio);
+      _rutasAEliminar.add(medio.ruta!);
+      _errorImagenes = null;
+    });
+    _formulario.currentState?.validate();
   }
 
   Future<void> _seleccionarImagenes() async {
@@ -140,49 +308,43 @@ class _FormularioNovedadState extends State<_FormularioNovedad> {
     try {
       final resultado = await FilePicker.pickFiles(
         type: FileType.custom,
-        allowedExtensions: _extensionesPermitidas.toList(),
+        allowedExtensions: ReglasArchivosNovedad.extensionesPermitidas.toList(),
       );
       if (!mounted || resultado.isEmpty) return;
-      if (_imagenes.length + resultado.length > _cantidadMaximaImagenes) {
-        setState(
-          () => _errorImagenes =
-              'Podés adjuntar hasta $_cantidadMaximaImagenes imágenes.',
-        );
+
+      // primero se miden y validan todos; recién después se leen los bytes,
+      // para no cargar en memoria un video que igual se va a rechazar
+      final tamanos = <({String nombreArchivo, int tamano})>[];
+      for (final archivo in resultado) {
+        final tamano = await archivo.length();
+        if (tamano == null) {
+          setState(() => _errorImagenes = 'No se pudo leer «${archivo.name}».');
+          return;
+        }
+        tamanos.add((nombreArchivo: archivo.name, tamano: tamano));
+      }
+      final error = ReglasArchivosNovedad.validarTanda(
+        archivos: tamanos,
+        cantidadActual: _cantidadArchivos,
+        bytesNuevosActuales: _bytesNuevos,
+      );
+      if (error != null) {
+        setState(() => _errorImagenes = error);
         return;
       }
 
-      final seleccionadas = <ImagenAnuncioAdjunta>[];
-      for (final archivo in resultado) {
-        final extension = archivo.extension?.toLowerCase();
-        if (extension == null || !_extensionesPermitidas.contains(extension)) {
-          setState(
-            () => _errorImagenes = 'Seleccioná imágenes JPG, PNG o WEBP.',
-          );
-          return;
-        }
-        final tamano = await archivo.length();
-        if (tamano == null) {
-          setState(
-            () => _errorImagenes = 'No se pudo leer una de las imágenes.',
-          );
-          return;
-        }
-        if (tamano > _tamanoMaximoImagen) {
-          setState(
-            () => _errorImagenes = 'Cada imagen puede pesar hasta 5 MB.',
-          );
-          return;
-        }
-        final bytes = await archivo.readAsBytes();
-        seleccionadas.add((nombreArchivo: archivo.name, bytes: bytes));
-      }
-      setState(() => _imagenes.addAll(seleccionadas));
+      final seleccionados = <ImagenAnuncioAdjunta>[
+        for (final archivo in resultado)
+          (nombreArchivo: archivo.name, bytes: await archivo.readAsBytes()),
+      ];
+      if (!mounted) return;
+      setState(() => _imagenes.addAll(seleccionados));
       _formulario.currentState?.validate();
     } on PlatformException catch (error) {
       if (mounted) {
         setState(
           () => _errorImagenes =
-              'No se pudieron seleccionar las imágenes: ${error.message}',
+              'No se pudieron seleccionar los archivos: ${error.message}',
         );
       }
     } finally {
@@ -190,9 +352,20 @@ class _FormularioNovedadState extends State<_FormularioNovedad> {
     }
   }
 
+  Widget _miniaturaActual(MedioAnuncio medio) => medio.esVideo
+      ? const Icon(Icons.play_circle_outline)
+      : Image.network(
+          medio.url,
+          width: AppTheme.ladoMiniaturaNovedad,
+          height: AppTheme.ladoMiniaturaNovedad,
+          fit: BoxFit.cover,
+          errorBuilder: (context, error, stackTrace) =>
+              const Icon(Icons.broken_image_outlined),
+        );
+
   @override
   Widget build(BuildContext context) => AlertDialog(
-    title: const Text('Crear novedad'),
+    title: Text(_editando ? 'Editar novedad' : 'Crear novedad'),
     scrollable: true,
     content: SizedBox(
       width: AppTheme.anchoFormulario,
@@ -216,6 +389,31 @@ class _FormularioNovedadState extends State<_FormularioNovedad> {
               validator: _validarTexto,
             ),
             const SizedBox(height: AppTheme.espacioMd),
+            for (final medio in _mediosActuales)
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                leading: SizedBox.square(
+                  dimension: AppTheme.ladoMiniaturaNovedad,
+                  child: _miniaturaActual(medio),
+                ),
+                title: Text(
+                  medio.esVideo ? 'Video publicado' : 'Imagen publicada',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+                // sin ruta (backend anterior a RF-19) no se puede quitar
+                trailing: medio.ruta == null
+                    ? null
+                    : _BotonAccion(
+                        tooltip: medio.esVideo
+                            ? 'Quitar video'
+                            : 'Quitar imagen',
+                        icono: Icons.delete_outline,
+                        color: AppTheme.peligro,
+                        ocupado: false,
+                        onPressed: () => _quitarMedioActual(medio),
+                      ),
+              ),
             Align(
               alignment: Alignment.centerLeft,
               child: OutlinedButton.icon(
@@ -226,36 +424,48 @@ class _FormularioNovedadState extends State<_FormularioNovedad> {
                         height: 18,
                         child: CircularProgressIndicator(strokeWidth: 2),
                       )
-                    : const Icon(Icons.image_outlined),
-                label: const Text('Agregar imágenes'),
+                    : const Icon(Icons.perm_media_outlined),
+                label: const Text('Agregar imágenes o videos'),
               ),
             ),
-            if (_imagenes.isNotEmpty)
-              for (var indice = 0; indice < _imagenes.length; indice++)
-                ListTile(
-                  contentPadding: EdgeInsets.zero,
-                  leading: Image.memory(
-                    _imagenes[indice].bytes,
-                    width: 48,
-                    height: 48,
-                    fit: BoxFit.cover,
-                    errorBuilder: (context, error, stackTrace) =>
-                        const Icon(Icons.broken_image_outlined),
-                  ),
-                  title: Text(
-                    _imagenes[indice].nombreArchivo,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                  trailing: IconButton(
-                    tooltip: 'Quitar imagen',
-                    onPressed: () {
-                      setState(() => _imagenes.removeAt(indice));
-                      _formulario.currentState?.validate();
-                    },
-                    icon: const Icon(Icons.close),
-                  ),
+            for (var indice = 0; indice < _imagenes.length; indice++)
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                leading: SizedBox.square(
+                  dimension: AppTheme.ladoMiniaturaNovedad,
+                  child:
+                      ReglasArchivosNovedad.esVideo(
+                        _imagenes[indice].nombreArchivo,
+                      )
+                      ? const Icon(Icons.play_circle_outline)
+                      : Image.memory(
+                          _imagenes[indice].bytes,
+                          fit: BoxFit.cover,
+                          errorBuilder: (context, error, stackTrace) =>
+                              const Icon(Icons.broken_image_outlined),
+                        ),
                 ),
+                title: Text(
+                  _imagenes[indice].nombreArchivo,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+                trailing: _BotonAccion(
+                  tooltip:
+                      ReglasArchivosNovedad.esVideo(
+                        _imagenes[indice].nombreArchivo,
+                      )
+                      ? 'Quitar video'
+                      : 'Quitar imagen',
+                  icono: Icons.delete_outline,
+                  color: AppTheme.peligro,
+                  ocupado: false,
+                  onPressed: () {
+                    setState(() => _imagenes.removeAt(indice));
+                    _formulario.currentState?.validate();
+                  },
+                ),
+              ),
             if (_errorImagenes != null)
               Align(
                 alignment: Alignment.centerLeft,
@@ -266,9 +476,7 @@ class _FormularioNovedadState extends State<_FormularioNovedad> {
               ),
             const Align(
               alignment: Alignment.centerLeft,
-              child: Text(
-                'Hasta 5 imágenes JPG, PNG o WEBP (máximo 5 MB cada una).',
-              ),
+              child: Text(ReglasArchivosNovedad.ayuda),
             ),
           ],
         ),
@@ -282,14 +490,15 @@ class _FormularioNovedadState extends State<_FormularioNovedad> {
       FilledButton(
         onPressed: () {
           if (_formulario.currentState!.validate()) {
-            Navigator.pop(context, (
+            Navigator.pop<DatosFormularioNovedad>(context, (
               titulo: _titulo.text.trim(),
               texto: _texto.text.trim().isEmpty ? null : _texto.text.trim(),
               imagenes: List<ImagenAnuncioAdjunta>.unmodifiable(_imagenes),
+              rutasAEliminar: List<String>.unmodifiable(_rutasAEliminar),
             ));
           }
         },
-        child: const Text('Publicar'),
+        child: Text(_editando ? 'Guardar cambios' : 'Publicar'),
       ),
     ],
   );

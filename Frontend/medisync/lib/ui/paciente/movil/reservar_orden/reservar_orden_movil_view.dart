@@ -1,0 +1,265 @@
+import 'package:flutter/material.dart';
+
+import '../../../../data/repositories/datos_demo_paciente.dart';
+import '../../../../data/repositories/reserva_repo.dart';
+import '../../../componentes/banner_mensaje.dart';
+import '../../../estilos/app_theme.dart';
+import '../../reservar_orden/reservar_orden_view_model.dart';
+import '../presentacion_reserva.dart';
+import 'componentes/acordeon_horarios_movil.dart';
+import 'componentes/selector_especialidad_movil.dart';
+import 'componentes/tarjeta_medico_movil.dart';
+import 'componentes/resumen_seleccion_movil.dart';
+import 'componentes/fechas_es.dart';
+import 'reservar_orden_movil_view_model.dart';
+import 'textos_reserva_orden.dart';
+
+/// Wizard «Reservar Orden» móvil (plan móvil 2 §2, M2/M3 — mockup
+/// `Paciente/movil/Reservar_Orden`): dropdown de especialidad, tarjetas de
+/// médico ordenadas por su próximo disponible (check en la seleccionada),
+/// acordeones por fecha con chips de hora agrupados por consultorio, resumen
+/// de la elección y botón «Confirmar Reserva» protegido contra doble envío.
+///
+/// - Estado: `ReservarOrdenMovilViewModel` (ChangeNotifier) cargado en
+///   initState con el repo que inyecta el shell (fase de conexión §2.1:
+///   `crearReservaRepo`, compartido con el portal); el mock queda como
+///   fallback demo/tests. [pacienteId] (RN-08) viaja del shell con el
+///   usuario de la sesión; en HTTP el backend lo ignora (resuelve por
+///   token) y el parámetro solo alimenta al demo/mock.
+/// - Encabezado del mock («Reservar Orden» + «Seleccioná tu consulta
+///   médica»): lo pinta el `ShellPacienteMovil` cuando la ruta del M4 lo
+///   muestre (pestaña «Reservar» activa); la vista tiene solo el flujo.
+/// - Confirmación: mientras no exista la pantalla del M4, [alConfirmar] es
+///   el gancho del anfitrión y en navegación real llevará la reserva creada
+///   a la confirmación. Con `alConfirmar` null, la vista muestra por ahora
+///   el banner de éxito (recorrida del M5: ya lo reemplaza la pantalla M4).
+class ReservarOrdenMovilView extends StatefulWidget {
+  const ReservarOrdenMovilView({
+    super.key,
+    this.repositorio,
+    this.pacienteId,
+    this.alConfirmar,
+  });
+
+  /// Repo de la cascada (M1.4); null → mock demo (fallback).
+  final ReservaRepo? repositorio;
+
+  /// Paciente en sesión (RN-08); null → identidad demo (`pacienteDemoId`).
+  final String? pacienteId;
+
+  /// Llegante del paquete de confirmación (M4 navega con él); null →
+  /// banner de éxito temporal de la vista.
+  final void Function(DatosConfirmacionReserva datos)? alConfirmar;
+
+  @override
+  State<ReservarOrdenMovilView> createState() =>
+      _ReservarOrdenMovilViewState();
+}
+
+class _ReservarOrdenMovilViewState extends State<ReservarOrdenMovilView> {
+  late final ReservarOrdenMovilViewModel _modelo;
+  DatosConfirmacionReserva? _reservaExitosa;
+
+  @override
+  void initState() {
+    super.initState();
+    _modelo = ReservarOrdenMovilViewModel(
+      repositorio: widget.repositorio,
+      pacienteId: widget.pacienteId ?? pacienteDemoId,
+    );
+    _modelo.addListener(_refrescar);
+    _modelo.cargar();
+  }
+
+  @override
+  void dispose() {
+    _modelo.removeListener(_refrescar);
+    _modelo.dispose();
+    super.dispose();
+  }
+
+  void _refrescar() => setState(() {});
+
+  Future<void> _confirmar() async {
+    // Fix review F5: el banner de éxito del fallback no puede convivir con
+    // el banner de error de un envío posterior — se limpia al (re)enviar.
+    setState(() => _reservaExitosa = null);
+    final datos = await _modelo.confirmarReserva();
+    if (datos == null || !mounted) return;
+    if (widget.alConfirmar != null) {
+      widget.alConfirmar!(datos);
+      return;
+    }
+    // Sin pantalla de destino todavía (M4): banner de éxito temporal.
+    setState(() => _reservaExitosa = datos);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final modelo = _modelo;
+    final especialidad = modelo.especialidad;
+    final medico = modelo.medico;
+    final horario = modelo.horario;
+    return SafeArea(
+      top: false,
+      child: SingleChildScrollView(
+        primary: false,
+        // .msmov-content del frame: padding 1rem con base extendida abajo.
+        padding: const EdgeInsets.fromLTRB(
+          AppTheme.espacioMd,
+          AppTheme.espacioMd,
+          AppTheme.espacioMd,
+          AppTheme.espacioLg,
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            // Banner de éxito temporal (recorrida sin la pantalla del M4).
+            if (_reservaExitosa case final exitosa?) ...[
+              Padding(
+                padding: const EdgeInsets.only(bottom: AppTheme.espacioMd),
+                child: BannerMensaje(
+                  tipo: TipoBanner.exito,
+                  texto: TextosReservaOrden.bannerExitoFallback(
+                    VistaReserva(exitosa.reserva).codigo,
+                  ),
+                ),
+              ),
+            ],
+            // Banner del mock (#errorReserva) arriba del formulario.
+            if (modelo.mensajeError case final mensaje?)
+              Padding(
+                padding: const EdgeInsets.only(bottom: AppTheme.espacioMd),
+                child: BannerMensaje(tipo: TipoBanner.error, texto: mensaje),
+              ),
+            SelectorEspecialidadMovil(
+              opciones: modelo.especialidades,
+              valor: especialidad,
+              seleccionar: modelo.elegirEspecialidad,
+            ),
+            if (especialidad != null) _seccionMedicos(modelo),
+            if (medico != null) _seccionHorarios(modelo),
+            if (horario != null)
+              Padding(
+                padding: const EdgeInsets.only(top: AppTheme.espacioMd),
+                child: ResumenSeleccionMovil(fecha: horario.fechaHora),
+              ),
+            Padding(
+              padding: const EdgeInsets.only(
+                top: AppTheme.espacioEntreSeccionesMovil,
+              ),
+              child: FilledButton(
+                // Protección de doble envío del mockup: deshabilitado
+                // mientras viaja el alta (`enviando`, §5).
+                onPressed: modelo.enviando ? null : _confirmar,
+                child: const Text(TextosReservaOrden.botonConfirmar),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  /// Sección Médicos (paso 2 del mockup): tarjetas ya ordenadas por próximo
+  /// disponible, con el check en la seleccionada.
+  Widget _seccionMedicos(ReservarOrdenMovilViewModel modelo) {
+    return Padding(
+      padding: const EdgeInsets.only(top: AppTheme.espacioEntreSeccionesMovil),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const Text(TextosReservaOrden.etiquetaMedico, style: AppTheme.etiquetaCampo),
+          const SizedBox(height: AppTheme.espacioSm),
+          for (final (indice, medico) in modelo.medicos.indexed)
+            Padding(
+              padding: EdgeInsets.only(
+                bottom: indice < modelo.medicos.length - 1 ? 8 : 0,
+              ),
+              child: TarjetaMedicoMovil(
+                key: ValueKey(medico.id),
+                medico: medico,
+                seleccionado: modelo.medico?.id == medico.id,
+                seleccionar: modelo.elegirMedico,
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
+  /// Sección Horarios (paso 3 del mockup): badge de selección junto al
+  /// título, acordeones por fecha (asc) y el aviso del médico sin
+  /// disponibilidad en las próximas cuatro semanas.
+  Widget _seccionHorarios(ReservarOrdenMovilViewModel modelo) {
+    final horario = modelo.horario;
+    return Padding(
+      padding: const EdgeInsets.only(top: AppTheme.espacioEntreSeccionesMovil),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              const Expanded(
+                child: Text(
+                  'Horarios disponibles',
+                  style: AppTheme.etiquetaCampo,
+                ),
+              ),
+              if (horario case final elegido?)
+                Flexible(
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: AppTheme.espacioSm + 2,
+                      vertical: AppTheme.espacioXs,
+                    ),
+                    decoration: BoxDecoration(
+                      color: AppTheme.primarioSuave,
+                      borderRadius:
+                          BorderRadius.circular(AppTheme.radioInsignia),
+                    ),
+                    child: Text(
+                      // `formatearReservaTurno` del mockup: «5 de noviembre
+                      // de 2026, 10:30».
+                      '${fechaLarga(elegido.fecha)}, ${horaCorta(elegido.fechaHora)}',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppTheme.textoInsignia,
+                    ),
+                  ),
+                ),
+            ],
+          ),
+          const SizedBox(height: AppTheme.espacioSm),
+          if (modelo.cargandoDisponibilidad)
+            const Padding(
+              padding: EdgeInsets.all(AppTheme.espacioMd),
+              child: Center(
+                child: CircularProgressIndicator(
+                  key: ValueKey('cargando-horarios'),
+                ),
+              ),
+            )
+          else if (modelo.dias.isEmpty)
+            Text(
+              TextosReservaOrden.sinHorariosDelMedico,
+              style: AppTheme.subtituloCabeceraMovil,
+            )
+          else
+            for (final (indice, dia) in modelo.dias.indexed)
+              Padding(
+                padding: EdgeInsets.only(
+                  bottom: indice < modelo.dias.length - 1 ? 8 : 0,
+                ),
+                child: AcordeonHorariosMovil(
+                  key: ValueKey('acordeon-${dia.fecha.millisecondsSinceEpoch}'),
+                  dia: dia,
+                  horarioElegido: modelo.horario,
+                  seleccionar: modelo.elegirHorario,
+                ),
+              ),
+        ],
+      ),
+    );
+  }
+}
