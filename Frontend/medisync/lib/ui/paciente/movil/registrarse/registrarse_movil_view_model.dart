@@ -26,8 +26,8 @@ enum EstadoRegistrarse { inactivo, enviando, exito, error }
 class RegistrarseMovilViewModel extends ChangeNotifier {
   RegistrarseMovilViewModel({this.repositorio = const RegistroRepoMock()});
 
-  /// M2: mock por defecto (cero red). Fase de conexión: la vista inyecta
-  /// `RegistroRepoHttp` — una línea, las vistas no cambian (§7).
+  /// Mock por defecto (cero red); la vista inyecta `RegistroRepoHttp` cuando
+  /// tiene la sesión del app.
   final RegistroRepo repositorio;
 
   EstadoRegistrarse _estado = EstadoRegistrarse.inactivo;

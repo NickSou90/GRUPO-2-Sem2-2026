@@ -1,20 +1,18 @@
 import '../../domain/models/sesion.dart';
 import '../services/api_client.dart';
+import '../services/api_error.dart';
 import '../services/token_provider.dart';
 import 'registro_paciente_repo.dart';
+import 'sesion_repo.dart';
 
-/// CU 2.1 (plan móvil 1, §5) — interfaz de registro de paciente.
-///
-/// CONGELADA: la única implementación hoy es `RegistroRepoMock` (mock-only);
-/// en la fase de conexión entra `RegistroRepoHttp` (anotado en-plane:
-/// `POST /api/auth/registro`) reemplazando el mock en UNA línea — las vistas
-/// y los ViewModels no cambian.
+/// CU 2.1 (plan móvil 1, §5) — interfaz de registro de paciente de la app
+/// móvil. Implementaciones: [RegistroRepoHttp] (backend real) y
+/// `RegistroRepoMock` (demo sin backend).
 ///
 /// El registro LOGUEA DIRECTO (como el mockup `usuarios.js.registrarPaciente`):
 /// el éxito devuelve la sesión creada, lista para guardar en `SesionActual`
 /// y redirigir al portal; los errores saltan como `ApiError` con el mensaje
 /// en español listo para el banner (`ApiError.mensajeDeBackend`).
-///
 abstract interface class RegistroRepo {
   /// Devuelve la sesión creada (loguea directo, como el mockup).
   Future<Sesion> registrarPaciente({
@@ -24,26 +22,53 @@ abstract interface class RegistroRepo {
   });
 }
 
-/// RF-04/flujo web — envoltorio HTTP del alta de pacientes para la web.
+/// Registro real de la app móvil. El backend crea la cuenta con
+/// `POST /api/pacientes/registro` (público) pero no abre sesión, así que,
+/// creada la cuenta, se inicia sesión con el mismo correo y contraseña
+/// (`POST /api/auth/login`) para mantener el «registrarse y entrar directo».
 ///
-/// Distinto del contrato móvil [`RegistroRepo`]: no loguea directo ni devuelve
-/// `Sesion`; delega en `RegistroPacienteRepositoryHttp` (`POST
-/// /api/pacientes/registro`) y solo confirma que la respuesta es válida.
-/// La web usa las vistas `RegistroView` / `RegistroViewModel`, que dependen de
-/// `RegistroPacienteRepository` directamente.
-class RegistroRepoHttp {
-  RegistroRepoHttp({ApiClient? api})
-    : _repositorio = RegistroPacienteRepositoryHttp(
-        api ?? ApiClient(tokenProvider: const TokenProviderAnonimo()),
-      );
+/// La web usa el mismo endpoint por `RegistroPacienteRepositoryHttp` desde
+/// `RegistroView` (allí el usuario inicia sesión después).
+class RegistroRepoHttp implements RegistroRepo {
+  RegistroRepoHttp({
+    required SesionRepo sesion,
+    ApiClient? api,
+    RegistroPacienteRepository? registro,
+  }) : _login = sesion,
+       _registro =
+           registro ??
+           RegistroPacienteRepositoryHttp(
+             api ?? ApiClient(tokenProvider: const TokenProviderAnonimo()),
+           );
 
-  final RegistroPacienteRepository _repositorio;
+  /// La cuenta quedó creada pero el inicio de sesión automático falló: el
+  /// usuario ya puede entrar desde «Iniciar sesión».
+  static const mensajeCuentaCreadaSinSesion =
+      'Tu cuenta se creó, pero no se pudo iniciar sesión. '
+      'Inicia sesión con tu correo y contraseña.';
 
-  Future<void> registrar({
-    required String ci,
-    required String correo,
-    required String clave,
+  /// Inicio de sesión que sigue al alta (CU 1.1).
+  final SesionRepo _login;
+  final RegistroPacienteRepository _registro;
+
+  @override
+  Future<Sesion> registrarPaciente({
+    required String cedula,
+    required String email,
+    required String password,
   }) async {
-    await _repositorio.registrar(cedula: ci, email: correo, password: clave);
+    // La pantalla acepta la cédula con puntos/guion («1.234.567-8»); el
+    // backend la espera solo con dígitos. Los errores del alta (padrón,
+    // cuenta ya registrada, datos inválidos) salen tal cual del backend.
+    await _registro.registrar(
+      cedula: cedula.replaceAll(RegExp(r'[.\-\s]'), ''),
+      email: email,
+      password: password,
+    );
+    try {
+      return await _login.iniciarSesion(correo: email.trim(), clave: password);
+    } on ApiError {
+      throw const ErrorServidor(mensajeCuentaCreadaSinSesion);
+    }
   }
 }
