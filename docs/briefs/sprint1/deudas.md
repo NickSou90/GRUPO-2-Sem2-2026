@@ -352,6 +352,16 @@ es la documentación viva. Si el grupo alinea una divergencia, se hace en UN PR 
   - El bucket de Storage `anuncios`, **público**, con límite de 5 MB y tipos `image/jpeg`,
     `image/png` e `image/webp`. Se crea a mano en el panel: no va en Flyway porque el esquema
     `storage` es de Supabase.
+  - **Confirm email desactivado** (Authentication → Sign In / Providers → Email), con **Enable
+    Email provider activado**: si se apaga el proveedor, el login con contraseña falla para todos
+    con HTTP 422 (`email_provider_disabled`). Se comprueba en `GET {SUPABASE_URL}/auth/v1/settings`
+    con la anon key: `external.email = true` y `mailer_autoconfirm = true`. El CU 2.1 no
+    tiene paso de confirmación por correo: la verificación de RF-07 es la del padrón (RN-10), el
+    Sistema de Correo no participa en RF-07 y el CU 1.1 admite al "paciente que completó su
+    registro". Con la opción activada, Supabase manda su propio correo (SMTP por defecto: solo a
+    miembros del equipo y pocos por hora) y el login responde "cuenta no activada" hasta que se
+    confirme. No afecta RF-04 ni RF-27, que usan `generate_link`. Las cuentas creadas con la
+    opción activada quedan sin confirmar: hay que confirmarlas a mano en `auth.users`.
 - **Avance 2026-11-04**: `Backend/medisync/Dockerfile` listo (Arquitectura §4.2). En Render: Web
   Service con runtime *Docker* y *Root Directory* `Backend/medisync`; el puerto lo toma de `PORT`.
   Probado en local con 512 MB y 0,1 CPU (como el plan gratis): usa ~320 MB y tarda ~2 min en
