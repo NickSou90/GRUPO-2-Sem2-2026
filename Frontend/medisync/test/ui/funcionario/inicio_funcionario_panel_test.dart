@@ -3,6 +3,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:medisync/data/repositories/resumen_funcionario_repo.dart';
 import 'package:medisync/data/services/sesion_actual.dart';
 import 'package:medisync/domain/models/sesion.dart';
+import 'package:medisync/routing/app_router.dart';
+import 'package:medisync/routing/ruta_app.dart';
 import 'package:medisync/ui/componentes/panel/barra_panel.dart';
 import 'package:medisync/ui/componentes/panel/inicio_panel.dart';
 import 'package:medisync/ui/estilos/app_theme.dart';
@@ -113,5 +115,49 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text(BarraPanel.textoMiPerfil), findsOneWidget);
     expect(find.text(BarraPanel.textoCerrarSesion), findsOneWidget);
+
+    // El menú queda alineado con el bloque «foto + nombre ▾»: mismo borde
+    // izquierdo y mismo ancho.
+    final bloque = tester.getRect(find.byKey(BarraPanel.claveCuenta));
+    final opcion = tester.getRect(
+      find.widgetWithText(MenuItemButton, BarraPanel.textoMiPerfil),
+    );
+    // Tolerancia de 1px por el redondeo de la escala del panel.
+    expect(opcion.left, closeTo(bloque.left, 1));
+    expect(opcion.width, closeTo(bloque.width, 1));
   });
+
+  // Con el router real el menú se dibuja en el overlay del navegador raíz,
+  // fuera de la escala del panel: el ancho se mide en ese overlay.
+  for (final ancho in [420.0, 1280.0, 1920.0]) {
+    testWidgets('Con el router, el menú de la cuenta queda alineado con el '
+        'bloque en $ancho', (tester) async {
+      await tester.binding.setSurfaceSize(Size(ancho, 900));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      final router = crearAppRouter(ubicacionInicial: RutaApp.funcionario.path);
+      addTearDown(router.dispose);
+      await tester.pumpWidget(
+        MaterialApp.router(theme: AppTheme.claro, routerConfig: router),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byKey(BarraPanel.claveCuenta));
+      await tester.pumpAndSettle();
+      final bloque = tester.getRect(find.byKey(BarraPanel.claveCuenta));
+      final opcion = tester.getRect(
+        find.widgetWithText(MenuItemButton, BarraPanel.textoMiPerfil),
+      );
+      // Siempre comparten el borde derecho.
+      expect(opcion.right, closeTo(bloque.right, 1));
+      if (ancho >= 1280) {
+        // Bloque ancho: mismo borde izquierdo y mismo ancho.
+        expect(opcion.left, closeTo(bloque.left, 1));
+        expect(opcion.width, closeTo(bloque.width, 1));
+      } else {
+        // Bloque más angosto que las opciones: el menú crece a la izquierda.
+        expect(opcion.width, greaterThan(bloque.width));
+      }
+      expect(tester.takeException(), isNull);
+    });
+  }
 }

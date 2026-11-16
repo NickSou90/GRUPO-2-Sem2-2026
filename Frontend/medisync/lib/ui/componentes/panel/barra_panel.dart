@@ -96,70 +96,48 @@ class BarraPanel extends StatelessWidget implements PreferredSizeWidget {
   @override
   Size get preferredSize => const Size.fromHeight(AppTheme.altoBarraAdmin);
 
-  Widget _cuenta(double anchoMaximoNombre) {
-    return MenuAnchor(
-      alignmentOffset: const Offset(0, AppTheme.espacioXs),
-      menuChildren: [
-        MenuItemButton(
-          onPressed: onVerPerfil,
-          leadingIcon: const Icon(Icons.account_circle_outlined, size: 20),
-          child: const Text(textoMiPerfil),
-        ),
-        MenuItemButton(
-          onPressed: onCerrarSesion,
-          leadingIcon: const Icon(Icons.logout, size: 20),
-          child: const Text(textoCerrarSesion),
-        ),
-      ],
-      builder: (context, controlador, _) => Tooltip(
-        message: 'Abrir menú de la cuenta',
-        child: InkWell(
-          key: claveCuenta,
-          borderRadius: BorderRadius.circular(AppTheme.radioPildora),
-          onTap: () =>
-              controlador.isOpen ? controlador.close() : controlador.open(),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(
-              horizontal: AppTheme.espacioXs,
-              vertical: AppTheme.espacioXs,
+  Widget _cuenta(double anchoMaximoNombre) => _CuentaPanel(
+    onVerPerfil: onVerPerfil,
+    onCerrarSesion: onCerrarSesion,
+    bloque: Padding(
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppTheme.espacioXs,
+        vertical: AppTheme.espacioXs,
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          // Foto de perfil de la sesión (o sus iniciales; sin
+          // sesión, el ícono de persona), con el borde de la barra.
+          DecoratedBox(
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              border: Border.all(color: AppTheme.bordeBotonSecundario),
             ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                // Foto de perfil de la sesión (o sus iniciales; sin
-                // sesión, el ícono de persona), con el borde de la barra.
-                DecoratedBox(
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    border: Border.all(color: AppTheme.bordeBotonSecundario),
-                  ),
-                  child: AvatarUsuario(
-                    sesion: sesion,
-                    radio: AppTheme.ladoIconoIndicadorAdmin / 2,
-                  ),
-                ),
-                const SizedBox(width: AppTheme.espacioSm),
-                ConstrainedBox(
-                  constraints: BoxConstraints(maxWidth: anchoMaximoNombre),
-                  child: Text(
-                    _nombre,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: AppTheme.textoNavegacionAdmin,
-                  ),
-                ),
-                const Icon(
-                  Icons.keyboard_arrow_down,
-                  size: 20,
-                  color: AppTheme.texto,
-                ),
-              ],
+            child: AvatarUsuario(
+              sesion: sesion,
+              radio: AppTheme.ladoIconoIndicadorAdmin / 2,
             ),
           ),
-        ),
+          const SizedBox(width: AppTheme.espacioSm),
+          ConstrainedBox(
+            constraints: BoxConstraints(maxWidth: anchoMaximoNombre),
+            child: Text(
+              _nombre,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: AppTheme.textoNavegacionAdmin,
+            ),
+          ),
+          const Icon(
+            Icons.keyboard_arrow_down,
+            size: 20,
+            color: AppTheme.texto,
+          ),
+        ],
       ),
-    );
-  }
+    ),
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -286,6 +264,109 @@ class BarraPanel extends StatelessWidget implements PreferredSizeWidget {
               },
             ),
           ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Cuenta de la barra: [bloque] (foto + nombre ▾) que abre el menú con
+/// «Mi perfil» y «Cerrar sesión». El menú queda alineado con el bloque:
+/// mismos bordes y mismo ancho. Si el bloque es más angosto que las
+/// opciones (pantallas chicas), el menú crece hacia la izquierda y
+/// conserva el borde derecho del bloque.
+class _CuentaPanel extends StatefulWidget {
+  const _CuentaPanel({
+    required this.bloque,
+    required this.onVerPerfil,
+    required this.onCerrarSesion,
+  });
+
+  final Widget bloque;
+  final VoidCallback? onVerPerfil;
+  final VoidCallback? onCerrarSesion;
+
+  @override
+  State<_CuentaPanel> createState() => _CuentaPanelState();
+}
+
+class _CuentaPanelState extends State<_CuentaPanel> {
+  final _claveBloque = GlobalKey();
+  final _claveOpcion = GlobalKey();
+  double _anchoBloque = 0;
+
+  /// Corrimiento a la izquierda del menú cuando es más ancho que el bloque:
+  /// así su borde derecho coincide con el del bloque.
+  double _corrimiento = 0;
+
+  void _alternar(MenuController controlador) {
+    if (controlador.isOpen) {
+      controlador.close();
+      return;
+    }
+    final ancho = _anchoEnOverlay(_claveBloque);
+    if (ancho != _anchoBloque) setState(() => _anchoBloque = ancho);
+    controlador.open();
+    // El ancho natural del menú se conoce recién dibujado: si supera al
+    // bloque, se corre para alinear los bordes derechos.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final anchoMenu = _anchoEnOverlay(_claveOpcion);
+      final sobrante = anchoMenu - _anchoBloque;
+      final corrimiento = sobrante > 0.5 ? -sobrante : 0.0;
+      if (corrimiento != _corrimiento) {
+        setState(() => _corrimiento = corrimiento);
+      }
+    });
+  }
+
+  /// Ancho de lo que identifica [clave], medido en el overlay donde se
+  /// dibuja el menú. El panel está ampliado ([EscalaPanel]) pero ese overlay
+  /// puede no estarlo (con go_router es el del navegador raíz): el ancho
+  /// local no alcanza, hay que llevarlo a las coordenadas del overlay.
+  double _anchoEnOverlay(GlobalKey clave) {
+    final caja = clave.currentContext?.findRenderObject();
+    final overlay = Overlay.maybeOf(context)?.context.findRenderObject();
+    if (caja is! RenderBox || !caja.hasSize) return 0;
+    if (overlay is! RenderBox) return caja.size.width;
+    final izquierda = caja.localToGlobal(Offset.zero, ancestor: overlay);
+    final derecha = caja.localToGlobal(
+      Offset(caja.size.width, 0),
+      ancestor: overlay,
+    );
+    return derecha.dx - izquierda.dx;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return MenuAnchor(
+      alignmentOffset: Offset(_corrimiento, AppTheme.espacioXs),
+      // Sin esto el panel queda en un UnconstrainedBox y conserva su ancho
+      // natural: el ancho mínimo de abajo no tendría efecto visible.
+      crossAxisUnconstrained: false,
+      style: MenuStyle(
+        minimumSize: WidgetStatePropertyAll(Size(_anchoBloque, 0)),
+      ),
+      menuChildren: [
+        MenuItemButton(
+          key: _claveOpcion,
+          onPressed: widget.onVerPerfil,
+          leadingIcon: const Icon(Icons.account_circle_outlined, size: 20),
+          child: const Text(BarraPanel.textoMiPerfil),
+        ),
+        MenuItemButton(
+          onPressed: widget.onCerrarSesion,
+          leadingIcon: const Icon(Icons.logout, size: 20),
+          child: const Text(BarraPanel.textoCerrarSesion),
+        ),
+      ],
+      builder: (context, controlador, _) => Tooltip(
+        message: 'Abrir menú de la cuenta',
+        child: InkWell(
+          key: BarraPanel.claveCuenta,
+          borderRadius: BorderRadius.circular(AppTheme.radioPildora),
+          onTap: () => _alternar(controlador),
+          child: KeyedSubtree(key: _claveBloque, child: widget.bloque),
         ),
       ),
     );
