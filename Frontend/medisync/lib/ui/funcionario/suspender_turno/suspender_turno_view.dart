@@ -122,8 +122,8 @@ class _SuspenderTurnoViewState extends State<SuspenderTurnoView> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        // Encabezado de la tarjeta: en ancho angosto (<420px,
-                        // regla 5 de AGENTS.md) el botón se apila bajo el
+                        // Encabezado de la tarjeta: en ancho angosto (<420px)
+                        // el botón se apila bajo el
                         // título para no desbordar el RenderFlex.
                         LayoutBuilder(
                           builder: (context, constraints) {

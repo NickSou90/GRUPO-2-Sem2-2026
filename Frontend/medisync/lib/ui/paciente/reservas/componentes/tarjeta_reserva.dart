@@ -14,7 +14,7 @@ import 'insignia_estado_reserva.dart';
 /// es-UY (+ hora cuando el transporte la trae) y badge del estado, y grid
 /// de detalles con items de fondo de página: **Médico, Especialidad,
 /// Consultorio, Código `MS-<id>` y Número en turno**. SOLO estilos de
-/// `AppTheme` (regla 2 de AGENTS.md); los nombres salen del contexto de
+/// `AppTheme`; los nombres salen del contexto de
 /// `VistaReserva` (turnos/catálogo — nada hardcodeado, regla 1).
 ///
 /// RF-09 (web): cuando la fila trae [ahora], al pie va el botón
@@ -89,8 +89,7 @@ class _TarjetaReservaState extends State<TarjetaReserva> {
             // Encabezado (`.consulta-heading`): fecha + hora a la izquierda,
             // badge del estado a la derecha; con Expanded (fecha) y
             // Flexible+FittedBox (badge) NINGUNO desborda a 320px — bajo el
-            // ancho del item del grid, el badge ESCALA y no corta (AGENTS
-            // regla 5).
+            // ancho del item del grid, el badge ESCALA y no corta.
             Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [

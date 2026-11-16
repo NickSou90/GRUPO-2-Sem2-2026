@@ -72,7 +72,7 @@ class MisReservasMovilViewModel extends ChangeNotifier {
   final List<TurnoReservable> _contextoTurnos;
 
   /// Catálogo del MISMO repo (null ⇒ todo cae a los fallbacks «`#<id>`»
-  /// de `VistaReserva`, sin inventar datos — regla 1 de AGENTS.md).
+  /// de `VistaReserva`, sin inventar datos).
   final CatalogoReserva? _contextoCatalogo;
 
   FiltroHistorialReservas? _filtros;

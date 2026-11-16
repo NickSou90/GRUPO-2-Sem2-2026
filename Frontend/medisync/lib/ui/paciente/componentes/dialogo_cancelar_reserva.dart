@@ -106,7 +106,7 @@ class _DialogoCancelarReservaState extends State<DialogoCancelarReserva> {
           const Divider(),
           const SizedBox(height: AppTheme.espacioSm),
           // Pie de acciones (molde F9): en <420px apilan solas con `Wrap`
-          // (AGENTS regla 5) — nunca desbordan a 320px.
+          // — nunca desbordan a 320px.
           Wrap(
             alignment: WrapAlignment.end,
             spacing: AppTheme.espacioMd,

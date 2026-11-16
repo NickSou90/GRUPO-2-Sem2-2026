@@ -22,7 +22,7 @@ import 'package:medisync/ui/paciente/movil/inicio/inicio_paciente_movil_view_mod
 /// Repo falso CONTADO del portal: la lectura del historial (`obtenerReser-
 /// vasPaciente`) es la métrica del test (D10-portal) y el CONTEXTO de
 /// nombres (catálogo + turnos) delega al mock demo (la presentación
-/// resuelve por contexto — nada hardcodeado, regla 1 de AGENTS.md).
+/// resuelve por contexto — nada hardcodeado).
 class _RepoContado implements ReservaRepo {
   _RepoContado(this.reservas, {this.rechazo});
 

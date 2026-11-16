@@ -5,7 +5,7 @@
 // La vista nunca toca HTTP (patrón de la casa): cada control compone el
 // record `FiltroHistorialReservas` a partir de los filtros VIGENTES del
 // `MisReservasMovilViewModel` (§5.3) y llama `aplicarFiltros` — ÚNICO
-// camino al repo. Tokens SOLO de `AppTheme` (regla 2 de AGENTS.md).
+// camino al repo. Tokens SOLO de `AppTheme`.
 
 import 'package:flutter/material.dart';
 
@@ -27,7 +27,7 @@ import 'mis_reservas_movil_view_model.dart';
 /// Ergonomía §6/notas de M3: targets ≥48px (el tema de la casa ya impone
 /// `minimumSize 48×48` en los botones y las pills usan
 /// `AppTheme.altoTapMinimo`); cuando `maxWidth < 360` el bloque orden +
-/// limpiar se APILA en columna (AGENTS regla 5: cero overflow en 320px).
+/// limpiar se APILA en columna (cero overflow en 320px).
 class FiltrosPasadas extends StatelessWidget {
   const FiltrosPasadas({super.key, required this.model});
 
@@ -117,8 +117,7 @@ class FiltrosPasadas extends StatelessWidget {
     final valor = model.filtros?.especialidadId;
     // Defensa: una especialidad filtrada sin par en el catálogo muestra
     // su fallback «Especialidad #<id>» y NO crashea el assert del
-    // dropdown — misma lógica de fallbacks que `VistaReserva` (regla 1
-    // de AGENTS.md).
+    // dropdown — misma lógica de fallbacks que `VistaReserva`.
     final sinParEnCatalogo =
         valor != null && !opciones.any((opcion) => opcion.id == valor);
     return CampoSelector<int?>(

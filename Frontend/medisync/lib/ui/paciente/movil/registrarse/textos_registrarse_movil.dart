@@ -1,6 +1,6 @@
 /// CU 2.1 (plan móvil 1, §2.1) — textos de la pantalla "Registrarse" móvil.
 /// Port de F1 (`Mock-Ups-mediSync/src/Paciente/movil/Registrarse/index.html`
-/// + `script.js`): TODOS los textos viven acá (regla AGENTS.md: nada
+/// + `script.js`): TODOS los textos viven acá (nada
 /// hardcodeado en las vistas).
 abstract final class TextosRegistrarseMovil {
   // ─── Tarjeta (logo + títulos) ────────────────────────────────────────────

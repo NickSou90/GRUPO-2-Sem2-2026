@@ -184,7 +184,7 @@ class ConfirmacionReservaView extends StatelessWidget {
         // Nota informativa (RN-06: 15 minutos, gana el backend).
         ContenedorNota(texto: 'Guarda este identificador y preséntalo en ventanilla al menos 15 minutos antes de la consulta.'),
         const SizedBox(height: AppTheme.espacioLg),
-        // Acciones: apiladas en pantallas angostas (regla 5 AGENTS).
+        // Acciones: apiladas en pantallas angostas.
         if (pantallasAngostas) ...[
           OutlinedButton.icon(
             onPressed: () => _nuevaReserva(context),

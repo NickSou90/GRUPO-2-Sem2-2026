@@ -26,7 +26,7 @@ import 'reservas_view_model.dart';
 /// mismo estado (lista/banner, solapa activa y filtros) con CERO
 /// llamadas. La vista NO hace `dispose` del VM: su vida es la del shell.
 ///
-/// Regla AGENTS 3/5/6: estilos 100% `AppTheme`, cero overflow de 320px a
+/// Estilos 100% `AppTheme`, cero overflow de 320px a
 /// 1280px+ (Expanded/FittedBox/Wrap), título propio dentro de la tarjeta
 /// (no se usa `PaginaContenido.encabezado`).
 class ReservasView extends StatefulWidget {

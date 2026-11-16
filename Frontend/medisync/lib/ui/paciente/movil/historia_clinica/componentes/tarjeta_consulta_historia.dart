@@ -84,7 +84,7 @@ List<Widget> itemsDetallesClinicos(ConsultaClinica consulta) {
 /// `true` (demo/mock: hora real) queda «Fecha y Hora» con la fecha larga
 /// COMPLETA de siempre; con `false` (HTTP RF-12/13: LocalDate part-date)
 /// etiqueta «Fecha» y muestra LO MISMO SIN la parte de la hora — **jamás
-/// "00:00 h"** (inventar la sentinel sería violación AGENTS). El DETALLE
+/// "00:00 h"** (sería inventar un dato). El DETALLE
 /// es lazy: [onExpandir] avisa al VM la primera vez que el tile se abre
 /// (el VM es idempotente y cache por id — puede sonar n veces de riesgo
 /// cero); mientras [cargandoDetalle] el tile muestra el indicador chico;

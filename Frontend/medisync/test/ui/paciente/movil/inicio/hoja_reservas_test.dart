@@ -56,7 +56,7 @@ final contextoTerapia = [
   ),
 ];
 
-/// Catálogo de contexto (dropdown de la barra + nombres, regla 1 AGENTS.md).
+/// Catálogo de contexto (dropdown de la barra + nombres).
 const catalogoPrueba = CatalogoReserva(
   especialidades: [
     ReferenciaEspecialidad(id: 1, nombre: 'Terapia', requierePase: false),

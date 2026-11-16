@@ -30,7 +30,7 @@ enum _SolapaReservas { proximas, pasadas }
 /// `historialReservasPaciente`. [contextoTurnos]/[contextoCatalogo] son el
 /// contexto de nombres ya cargado por el portal (sin segunda carga del
 /// catálogo); sin ellos los nombres caen a los fallbacks «`#<id>`» de
-/// `VistaReserva` (regla 1 de AGENTS.md).
+/// `VistaReserva`.
 void mostrarHojaReservas(
   BuildContext context, {
   required List<VistaReserva> reservas,
@@ -240,8 +240,8 @@ class _HojaReservasState extends State<HojaReservas> {
               ),
             // La lista vive en un Flexible INTERNO: le queda el alto que
             // sobra tras la barra/banner y el `shrinkWrap` la acota al
-            // máximo disponible (cero overflow del RenderFlex — AGENTS
-            // regla 5, también a 320px de alto chico).
+            // máximo disponible (cero overflow del RenderFlex,
+            // también a 320px de alto chico).
             Flexible(
               fit: FlexFit.loose,
               child: vm.pasadas.isEmpty

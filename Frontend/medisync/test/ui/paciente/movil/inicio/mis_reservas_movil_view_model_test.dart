@@ -139,7 +139,7 @@ final historialCompleto = [
 List<int> ids(List<VistaReserva> lista) =>
     lista.map((vista) => vista.reserva.id).toList();
 
-/// Catálogo de contexto (dropdown + nombres, regla 1 AGENTS.md).
+/// Catálogo de contexto (dropdown + nombres).
 const catalogoDemo = CatalogoReserva(
   especialidades: [
     ReferenciaEspecialidad(id: especialidadDemo, nombre: 'Cardiología', requierePase: false),
@@ -559,7 +559,7 @@ void main() {
       expect(ids(sut.pasadas), isNot(contains(11)));
     });
 
-    test('nombres POR CONTEXTO y fallback «#<id>» (regla 1 AGENTS.md)',
+    test('nombres POR CONTEXTO y fallback «#<id>»',
         () async {
       final repo = _RepoFalso(
         resultado: [reserva(8, pasadaLejana, EstadoReserva.EMITIDO)],

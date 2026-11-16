@@ -19,7 +19,7 @@
 // sección — la hoja vive gratis; la sección SÍ hidrata (se declara, no
 // es regresión §3).
 //
-// Tokens SOLO `AppTheme` (regla 2 AGENTS.md); keys de test prefijadas
+// Tokens SOLO `AppTheme`; keys de test prefijadas
 // `historial-seccion-` (estilo de `FiltrosPasadas`).
 import 'package:flutter/material.dart';
 
