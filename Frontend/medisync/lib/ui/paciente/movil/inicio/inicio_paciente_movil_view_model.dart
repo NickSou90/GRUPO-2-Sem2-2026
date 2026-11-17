@@ -71,6 +71,7 @@ class InicioPacienteMovilViewModel extends ChangeNotifier {
   bool _cargando = true;
   bool _cargadoUnaVez = false;
   List<VistaReserva> _proximas = const [];
+  List<VistaReserva> _pasadas = const [];
   List<TurnoReservable> _turnos = const [];
   CatalogoReserva? _catalogo;
   bool _disposed = false;
@@ -78,14 +79,29 @@ class InicioPacienteMovilViewModel extends ChangeNotifier {
   /// true mientras no respondió el repo (mock: casi instantáneo).
   bool get cargando => _cargando;
 
+  /// Reservas confirmadas a futuro del paciente, asc por fecha
+  /// (presentación con nombres por contexto del catálogo/turnos).
+  ///
+  ///Consumidor: el panel de escritorio (`InicioPacienteView`) muestra el
+  /// total en el indicador «Reservas Próximas». La pestaña «Reservas»
+  /// NO depende de acá: sigue con su VM autónomo (`MisReservasMovilViewModel`).
+  List<VistaReserva> get reservasProximas => List.unmodifiable(_proximas);
+
+  /// Historial (fecha vencida u otro estado), desc por fecha.
+  ///
+  /// Consumidor: el panel de escritorio suma próximas + pasadas para el
+  /// indicador «Órdenes Emitidas» (estado EMITIDO, siempre en este lado).
+  List<VistaReserva> get reservasPasadas => List.unmodifiable(_pasadas);
+
   /// La consulta más próxima (nada si no hay reservas a futuro).
   ///
-  /// ÚNICO consumidor del corte próximas del portal (decisión ETA 4 del
-  /// plan móvil 10): «Tu próxima consulta» lee POR ACÁ — los getters
-  /// públicos `reservasProximas`/`reservasPasadas` de la segmentación
-  /// completa (los que alimentaban la hoja modal «Mis reservas») se BAJAN
-  /// con la hoja: nada fuera del VM usa las listas completas y el historial
-  /// con filtros vive en la pestaña «Reservas» con su VM autónomo.
+  /// ÚNICO consumidor del corte próximas de la TARJETA «Tu próxima
+  /// consulta» (decisión ETA 4 del plan móvil 10): la hoja modal «Mis
+  /// reservas» murió y el historial con filtros vive en la pestaña
+  /// «Reservas» con SU VM autónomo (`MisReservasMovilViewModel.autonomo`).
+  /// Los getters `reservasProximas`/`reservasPasadas` VUELVEN a ser
+  /// públicos porque ahora tienen un consumidor real fuera de la hoja:
+  /// los indicadores del panel de escritorio (rama Frontend).
   VistaReserva? get proximaConsulta => _proximas.isEmpty ? null : _proximas.first;
 
   /// Turnos de la agenda ya cargados por la carga del portal (LECTURA
@@ -195,16 +211,20 @@ class InicioPacienteMovilViewModel extends ChangeNotifier {
     _notificar();
   }
 
-  /// Extrae las PRÓXIMAS del portal (corte F4: RESERVADO ∧ fecha ≥ hoy,
-  /// asc por fecha) para «Tu próxima consulta».
+  /// Separa próximas/pasadas por FECHA+ESTADO (RF-10/11) y las ordena
+  /// (próximas asc; pasadas desc).
   ///
-  /// DECISIÓN ETA 4 (plan móvil 10, §6.3): acá vivía la segmentación
-  /// COMPLETA próximas/pasadas que pre-computaba las semillas de la hoja
-  /// «Mis reservas» — con la hoja eliminada el portal ya no pre-calcula
-  /// NADA para el historial (decisión 4 de §5): el lado «pasadas» (que
-  /// delegaba en `pasadasDelHistorial` y alimentaba el getter bajado) se
-  /// retiró; la pestaña «Reservas» corre SU corte F4 completo con el VM
-  /// autónomo (`MisReservasMovilViewModel.autonomo`) sobre el MISMO repo.
+  /// El lado «próximas» es el complemento exacto del helper público
+  /// `pasadasDelHistorial` (plan Móvil 6 §5.2): RESERVADO ∧ fecha ≥ hoy,
+  /// asc por fecha (el más cercano primero es la «próxima consulta»).
+  ///
+  /// El lado «pasadas» DELEGA en `pasadasDelHistorial` (mismo predicado,
+  /// misma comparación de fecha) con re-orden desc de presentación.
+  ///
+  /// Con la ETA 4 del plan móvil 10 el portal ya NO pre-calcula semillas
+  /// para la pestaña «Reservas» (VM autónomo); la segmentación completa
+  /// existe para la TARJETA «próxima consulta» y para los indicadores del
+  /// panel de escritorio (rama Frontend: próximas/órdenes emitidas).
   void _segmentar(List<Reserva> historial) {
     final hoy = _ahora();
     final hoySolo = DateTime(hoy.year, hoy.month, hoy.day);
@@ -221,6 +241,13 @@ class InicioPacienteMovilViewModel extends ChangeNotifier {
     _proximas = List.unmodifiable(
       proximas.map(vistaDe).toList()
         ..sort((a, b) => a.reserva.fecha.compareTo(b.reserva.fecha)),
+    );
+    _pasadas = List.unmodifiable(
+      pasadasDelHistorial(
+        historial: historial,
+        turnos: _turnos,
+        catalogo: _catalogo,
+      )..sort((a, b) => b.reserva.fecha.compareTo(a.reserva.fecha)),
     );
   }
 

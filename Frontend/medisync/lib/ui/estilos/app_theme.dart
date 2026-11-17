@@ -776,6 +776,8 @@ abstract final class AppTheme {
   static const textoAccionFlotante = TextStyle(
     fontSize: 14.4, // 0.9rem
     fontWeight: FontWeight.w600,
+  );
+
   // ─── Tokens de la pantalla pública (rama mejoraInterfaz) ────────────────
   // Agregados SOLO al final de la clase: no renombran ni duplican nada.
 
