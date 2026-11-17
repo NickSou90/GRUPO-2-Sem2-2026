@@ -236,7 +236,7 @@ class ReservaRepoHttp implements ReservaRepo {
     // sesión real del CU 1.1 ya habita (Sesion trae nombreCompleto/correo),
     // PERO `DatosPacienteReserva` exige `cedula` (obligatoria, no-nullable) y
     // la sesión NO la trae: alimentar nombre/correo parcial impondría
-    // INVENTAR la cédula (regla 1 de AGENTS.md — jamás). El día que el
+    // INVENTAR la cédula (jamás). El día que el
     // backend la sume a `SesionDTO` (etapa de sesión real D-FE4), acá se
     // compone el `DatosPacienteReserva` desde la sesión.
     return Future.value(null);

@@ -1,5 +1,6 @@
 package com.grupo2_sem2_2026.medisync.integration;
 
+import com.grupo2_sem2_2026.medisync.exception.CuentaYaRegistradaException;
 import com.grupo2_sem2_2026.medisync.exception.DatosInvalidosException;
 import com.grupo2_sem2_2026.medisync.exception.FallaServicioAuthException;
 import com.grupo2_sem2_2026.medisync.exception.FallaServicioStorageException;
@@ -199,6 +200,36 @@ class SupabasePasswordYStorageSinRedTest {
         assertThrows(UsuarioDuplicadoException.class, () -> auth.crearCuentaSinPassword("func@medisync.uy"));
         assertThrows(FallaServicioAuthException.class, () -> auth.crearCuentaSinPassword("func@medisync.uy"));
         assertThrows(FallaServicioAuthException.class, () -> auth.crearCuentaSinPassword("func@medisync.uy"));
+    }
+
+    @Test
+    void regenerarTokenActivacionReinvitaLaCuentaPendienteYDevuelveElCodigoNuevo() {
+        supabase.expect(requestTo(AUTH + "/admin/generate_link"))
+                .andExpect(method(HttpMethod.POST))
+                .andExpect(header("apikey", "sb_secret_prueba"))
+                .andExpect(jsonPath("$.type").value("invite"))
+                .andExpect(jsonPath("$.email").value("func@medisync.uy"))
+                .andRespond(withSuccess("{\"id\":\"" + AUTH_ID + "\",\"hashed_token\":\"hash-nuevo\"}",
+                        MediaType.APPLICATION_JSON));
+
+        assertThat(auth.regenerarTokenActivacion("func@medisync.uy")).isEqualTo("hash-nuevo");
+        supabase.verify();
+    }
+
+    @Test
+    void regenerarTokenActivacionDeCuentaConfirmadaOFallaTraduceElError() {
+        supabase.expect(requestTo(AUTH + "/admin/generate_link")).andRespond(withStatus(HttpStatus.UNPROCESSABLE_CONTENT)
+                .contentType(MediaType.APPLICATION_JSON).body("{\"error_code\":\"email_exists\"}"));
+        supabase.expect(requestTo(AUTH + "/admin/generate_link"))
+                .andRespond(withSuccess("{\"id\":\"" + AUTH_ID + "\"}", MediaType.APPLICATION_JSON));
+        supabase.expect(requestTo(AUTH + "/admin/generate_link")).andRespond(withServerError());
+
+        assertThrows(CuentaYaRegistradaException.class, () -> auth.regenerarTokenActivacion("func@medisync.uy"));
+        assertThrows(FallaServicioAuthException.class, () -> auth.regenerarTokenActivacion("func@medisync.uy"));
+        assertThrows(FallaServicioAuthException.class, () -> auth.regenerarTokenActivacion("func@medisync.uy"));
+
+        SupabaseAuthIntegration sinSecretKey = new SupabaseAuthIntegration(RestClient.builder(), BASE_URL, "anon-key", "");
+        assertThrows(FallaServicioAuthException.class, () -> sinSecretKey.regenerarTokenActivacion("func@medisync.uy"));
     }
 
     @Test

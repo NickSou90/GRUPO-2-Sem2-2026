@@ -1,7 +1,7 @@
 import '../services/api_client.dart';
 
 /// Formulario público «Contacto»: manda el mensaje a la casilla del centro y
-/// una copia al correo de quien escribió.
+/// una confirmación (texto fijo, sin el mensaje) al correo de quien escribió.
 abstract interface class ContactoRepo {
   Future<void> enviar({
     required String nombre,

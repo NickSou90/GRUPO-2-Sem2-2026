@@ -54,7 +54,7 @@ abstract final class AppTheme {
   static const fondoFlechaCarrusel = Color(0xE6FFFFFF);
   static const ladoPuntoCarrusel = 8.0;
 
-  /// Debajo de este ancho, las filas de una tarjeta se apilan (AGENTS.md §5).
+  /// Debajo de este ancho, las filas de una tarjeta se apilan.
   static const anchoTarjetaCompacta = 420.0;
   static const ladoBotonAccionNovedad = 36.0;
   static const ladoMiniaturaNovedad = 48.0;

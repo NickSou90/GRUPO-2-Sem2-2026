@@ -57,7 +57,7 @@ class ConsultaClinica {
   /// El backend de RF-12/RF-13 envía `LocalDate` («yyyy-MM-dd», part-date
   /// con la SENTINEL 00:00:00): con `false` la tarjeta etiqueta «Fecha» y
   /// muestra SOLO la fecha — **jamás «00:00 h»** (mostrar la sentinel como
-  /// hora sería INVENTAR un dato, violación AGENTS regla 1). El mock/demo
+  /// hora sería INVENTAR un dato). El mock/demo
   /// trae hora real → default `true` («Fecha y Hora» + hora completa, el
   /// mockup intacto); los seeds del demo NO cambian nada.
   final bool traeHora;

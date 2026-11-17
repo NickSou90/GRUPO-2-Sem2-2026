@@ -9,6 +9,7 @@ import com.grupo2_sem2_2026.medisync.dto.UsuarioFiltro;
 import com.grupo2_sem2_2026.medisync.dto.SesionDTO;
 import com.grupo2_sem2_2026.medisync.exception.AccesoNoAutorizadoException;
 import com.grupo2_sem2_2026.medisync.exception.CorreoFueraDeDominioException;
+import com.grupo2_sem2_2026.medisync.exception.CuentaYaRegistradaException;
 import com.grupo2_sem2_2026.medisync.exception.DatosInvalidosException;
 import com.grupo2_sem2_2026.medisync.exception.FallaServicioAuthException;
 import com.grupo2_sem2_2026.medisync.exception.UsuarioDuplicadoException;
@@ -40,6 +41,7 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.mock.web.MockMultipartFile;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 import java.util.Optional;
@@ -502,6 +504,83 @@ class UsuarioServiceTest {
 
         assertEquals("Lucía", perfil.nombre());
         assertEquals("lucia.perez@medisync.uy", perfil.email());
+    }
+
+    // --- reenvío de la activación (RF-27, D-024) -----------------------------
+
+    @Test
+    void reenviarActivacion_cuentaPendienteGeneraCodigoNuevoYMandaElCorreo() {
+        Funcionario pendiente = funcionarioPendiente();
+        when(usuarioRepository.findById(7L)).thenReturn(Optional.of(pendiente));
+        when(supabaseAuthIntegration.regenerarTokenActivacion("func@medisync.uy")).thenReturn("tok-nuevo");
+        when(enlacesFront.activacion("tok-nuevo")).thenReturn("https://front/activar-cuenta?token=tok-nuevo");
+
+        usuarioService.reenviarActivacion(7L);
+
+        verify(notificacionService).enviarCorreoActivacion("func@medisync.uy", "https://front/activar-cuenta?token=tok-nuevo");
+        verify(usuarioRepository, never()).save(any());
+    }
+
+    @Test
+    void reenviarActivacion_correSinTransaccionParaQueElCorreoSalga() throws NoSuchMethodException {
+        // Dentro de una transacción (y más si es de solo lectura) el aviso que guarda
+        // enviarCorreoActivacion falla y el correo no sale: dio 500 en Render.
+        assertNull(UsuarioService.class.getMethod("reenviarActivacion", Long.class)
+                .getAnnotation(Transactional.class));
+    }
+
+    @Test
+    void reenviarActivacion_usuarioInexistenteLanza404() {
+        when(usuarioRepository.findById(7L)).thenReturn(Optional.empty());
+
+        assertThrows(UsuarioInexistenteException.class, () -> usuarioService.reenviarActivacion(7L));
+        verifyNoInteractions(supabaseAuthIntegration, notificacionService);
+    }
+
+    @Test
+    void reenviarActivacion_cuentaActivaLanzaConflictoSinLlamarASupabase() {
+        Funcionario activo = funcionarioPendiente();
+        activo.setActivo(true);
+        when(usuarioRepository.findById(7L)).thenReturn(Optional.of(activo));
+
+        assertThrows(CuentaYaRegistradaException.class, () -> usuarioService.reenviarActivacion(7L));
+        verifyNoInteractions(supabaseAuthIntegration, notificacionService);
+    }
+
+    @Test
+    void reenviarActivacion_pacienteOSinCuentaAuthLanzaDatosInvalidos() {
+        Paciente paciente = new Paciente();
+        paciente.setId(8L);
+        paciente.setTipo(Perfil.PACIENTE);
+        Funcionario sinAuth = funcionarioPendiente();
+        sinAuth.setAuthId(null);
+        when(usuarioRepository.findById(8L)).thenReturn(Optional.of(paciente));
+        when(usuarioRepository.findById(7L)).thenReturn(Optional.of(sinAuth));
+
+        assertThrows(DatosInvalidosException.class, () -> usuarioService.reenviarActivacion(8L));
+        assertThrows(DatosInvalidosException.class, () -> usuarioService.reenviarActivacion(7L));
+        assertThrows(DatosInvalidosException.class, () -> usuarioService.reenviarActivacion(null));
+        verifyNoInteractions(supabaseAuthIntegration, notificacionService);
+    }
+
+    @Test
+    void reenviarActivacion_cuentaYaConfirmadaEnAuthNoMandaCorreo() {
+        when(usuarioRepository.findById(7L)).thenReturn(Optional.of(funcionarioPendiente()));
+        when(supabaseAuthIntegration.regenerarTokenActivacion("func@medisync.uy"))
+                .thenThrow(new CuentaYaRegistradaException("La cuenta ya fue activada."));
+
+        assertThrows(CuentaYaRegistradaException.class, () -> usuarioService.reenviarActivacion(7L));
+        verifyNoInteractions(notificacionService);
+    }
+
+    private Funcionario funcionarioPendiente() {
+        Funcionario f = new Funcionario();
+        f.setId(7L);
+        f.setTipo(Perfil.FUNCIONARIO);
+        f.setCorreo("func@medisync.uy");
+        f.setActivo(false);
+        f.setAuthId(AUTH_ID);
+        return f;
     }
 
     private SesionDTO sesionFuncionario() {

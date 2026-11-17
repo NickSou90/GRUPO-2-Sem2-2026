@@ -72,7 +72,7 @@ class HistorialSeccionMovilViewModel extends ChangeNotifier {
 
   /// Catálogo del MISMO repo (dropdown de especialidad). null ⇒ se
   /// deshabilita el dropdown y los nombres caen a los fallbacks
-  /// «`#<id>`» de `VistaReserva` (regla 1 de AGENTS.md). Queda del último
+  /// «`#<id>`» de `VistaReserva`. Queda del último
   /// intento que lo trajo (lo hecho no se deshace al fallar un paso
   /// posterior).
   CatalogoReserva? get catalogo => _catalogo;

@@ -26,7 +26,7 @@ import '../reservas/componentes/insignia_estado_reserva.dart';
 /// legacy `ReservaOrden` quedó retirado. CTA «Ver todas mis reservas»
 /// → la pestaña «Reservas» (RF-10 web, misma ruta `/paciente/
 /// reservas-vigentes` con su etiqueta nueva — D1). SOLO estilos de
-/// `AppTheme` (regla 2 de AGENTS.md).
+/// `AppTheme`.
 ///
 /// D10-portal (mismo espíritu que D10 de la pestaña): el VM de la tarjeta
 /// llega INYECTADO y COMPARTIDO del shell (`crearRutasPaciente` lo arma
@@ -133,7 +133,7 @@ class _InicioPacienteViewState extends State<InicioPacienteView> {
               // 1) `cargando` de la lectura del historial → indicador de
               //    carga inline (spinner chico + copy de contexto) en vez
               //    del falso «vacío» de arranque; sin estilo hardcodeado
-              //    (regla 2 de AGENTS.md: solo `Theme`/`AppTheme`).
+              //    (solo `Theme`/`AppTheme`).
               // 2) carga terminada sin consulta (también cuando la lectura
               //    degrada por ApiError — D8) → vacío de siempre.
               // 3) hay consulta → filas de datos + badge (heading) + CTA.

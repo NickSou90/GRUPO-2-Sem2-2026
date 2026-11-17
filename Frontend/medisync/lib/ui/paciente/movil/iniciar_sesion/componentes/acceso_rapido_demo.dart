@@ -10,7 +10,7 @@ import '../textos_iniciar_sesion_movil.dart';
 /// ① ES MÓVIL-ONLY — la web no debe registrar ninguna modificación (su
 /// componente queda intacto en carpeta compartida, sin usarse en web desde
 /// el pop-up upstream), y ② el rótulo `Acceso rápido de prueba:` pasa por la
-/// clase de textos móvil (AGENTS.md: nada hardcodeado en vistas).
+/// clase de textos móvil (nada hardcodeado en vistas).
 /// Cuando la web vuelva a necesitar chips, resta su componente sin drama.
 
 /// Un acceso rápido del mock-up (chip por credencial DE PRUEBA).

@@ -3,8 +3,8 @@ import '../../../compartidas/iniciar_sesion/textos_iniciar_sesion.dart';
 /// CU 1.1 móvil (plan móvil 1, M3) — textos de la pantalla de inicio de
 /// sesión EN móvil. La auth card es LA MISMA de los mockups
 /// `Iniciar_Sesion` (F2) y de Registrarse móvil (F1), así que los literales
-/// `TextosIniciarSesion` (única fuente; nada hardcodeado en la vista —
-/// regla AGENTS.md). Solo los textos propios del bloque de pie de la
+/// `TextosIniciarSesion` (única fuente; nada hardcodeado en la
+/// vista). Solo los textos propios del bloque de pie de la
 /// tarjeta móvil viven acá.
 abstract final class TextosIniciarSesionMovil {
   // ─── Reuso de la fuente web (mismos literales de la auth card) ──────────

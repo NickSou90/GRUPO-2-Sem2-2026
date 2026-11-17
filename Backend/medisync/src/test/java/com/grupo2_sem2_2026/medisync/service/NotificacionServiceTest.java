@@ -1,6 +1,9 @@
 package com.grupo2_sem2_2026.medisync.service;
 
+import com.grupo2_sem2_2026.medisync.dto.DestinatarioDTO;
 import com.grupo2_sem2_2026.medisync.dto.SesionDTO;
+import com.grupo2_sem2_2026.medisync.exception.FallaServicioPushException;
+import com.grupo2_sem2_2026.medisync.exception.TokenFcmInvalidoException;
 import com.grupo2_sem2_2026.medisync.exception.NotificacionInexistenteException;
 import com.grupo2_sem2_2026.medisync.integration.FirebaseMessagingIntegration;
 import com.grupo2_sem2_2026.medisync.integration.ResendIntegration;
@@ -75,16 +78,18 @@ class NotificacionServiceTest {
     private PaseRepository paseRepository;
     @Mock
     private ReservaRepository reservaRepository;
+    @Mock
+    private TokenFcmService tokenFcmService;
 
     private NotificacionService notificacionService;
 
     /** Envío externo real sin hilos ni pausa: en un test sin Spring, @Async no aplica. */
     @BeforeEach
     void crearServicio() {
-        EnvioNotificacionesExternas envioExterno = new EnvioNotificacionesExternas(resendIntegration, firebaseIntegration);
+        EnvioNotificacionesExternas envioExterno = new EnvioNotificacionesExternas(resendIntegration, firebaseIntegration, tokenFcmService);
         envioExterno.setPausaEntreIntentos(Duration.ZERO);
         notificacionService = new NotificacionService(envioExterno, notificacionRepository, usuarioRepository,
-                consultaRepository, paseRepository, reservaRepository);
+                consultaRepository, paseRepository, reservaRepository, tokenFcmService);
     }
 
     @Test
@@ -113,6 +118,7 @@ class NotificacionServiceTest {
         consulta.setId(500L);
         when(usuarioRepository.findById(42L)).thenReturn(Optional.of(paciente));
         when(consultaRepository.findById(500L)).thenReturn(Optional.of(consulta));
+        when(tokenFcmService.tokensDe(42L)).thenReturn(List.of("tok-1"));
 
         notificacionService.notificarConsultaDisponible(42L, 500L);
 
@@ -121,7 +127,7 @@ class NotificacionServiceTest {
         assertEquals(paciente, captor.getValue().getPaciente());
         assertEquals(consulta, captor.getValue().getConsulta());
         verify(resendIntegration).enviarCorreo(eq("ana@mail.uy"), anyString(), anyString(), anyString());
-        verify(firebaseIntegration).enviarPush(any(), anyString(), anyString());
+        verify(firebaseIntegration).enviarPush(eq(new DestinatarioDTO("ana@mail.uy", "tok-1", 42L)), anyString(), anyString());
     }
 
     @Test
@@ -130,6 +136,7 @@ class NotificacionServiceTest {
         consulta.setId(500L);
         when(usuarioRepository.findById(42L)).thenReturn(Optional.of(paciente()));
         when(consultaRepository.findById(500L)).thenReturn(Optional.of(consulta));
+        when(tokenFcmService.tokensDe(42L)).thenReturn(List.of("tok-1"));
         doThrow(new RuntimeException("caído")).when(resendIntegration).enviarCorreo(anyString(), anyString(), anyString(), anyString());
 
         notificacionService.notificarConsultaDisponible(42L, 500L);
@@ -145,12 +152,13 @@ class NotificacionServiceTest {
         consulta.setId(500L);
         when(usuarioRepository.findById(42L)).thenReturn(Optional.of(paciente()));
         when(consultaRepository.findById(500L)).thenReturn(Optional.of(consulta));
+        when(tokenFcmService.tokensDe(42L)).thenReturn(List.of("tok-1"));
         TransactionSynchronizationManager.initSynchronization();
         try {
             notificacionService.notificarConsultaDisponible(42L, 500L);
 
             verify(notificacionRepository).save(any(Notificacion.class));
-            verifyNoInteractions(resendIntegration, firebaseIntegration);
+            verifyNoInteractions(resendIntegration, firebaseIntegration, tokenFcmService);
 
             TransactionSynchronizationManager.getSynchronizations().forEach(TransactionSynchronization::afterCommit);
         } finally {
@@ -212,6 +220,7 @@ class NotificacionServiceTest {
     void notificarRecordatorio_persisteConLaReservaYEnviaCorreoYPush() {
         ReservaOrden reserva = reserva(7L, LocalDate.of(2026, 11, 4), LocalTime.of(9, 30), EstadoReserva.RESERVADO);
         when(reservaRepository.bloquearReservaParaRecordatorio(7L)).thenReturn(Optional.of(reserva));
+        when(tokenFcmService.tokensDe(42L)).thenReturn(List.of("tok-1"));
 
         notificacionService.notificarRecordatorio(7L);
 
@@ -247,6 +256,7 @@ class NotificacionServiceTest {
     void notificarRecordatorio_siFallaElCorreoReintentaYSigueConElPush() {
         when(reservaRepository.bloquearReservaParaRecordatorio(7L)).thenReturn(Optional.of(
                 reserva(7L, LocalDate.of(2026, 11, 4), LocalTime.of(9, 30), EstadoReserva.RESERVADO)));
+        when(tokenFcmService.tokensDe(42L)).thenReturn(List.of("tok-1"));
         doThrow(new RuntimeException("caído")).when(resendIntegration).enviarCorreo(anyString(), anyString(), anyString(), anyString());
 
         notificacionService.notificarRecordatorio(7L);
@@ -254,6 +264,79 @@ class NotificacionServiceTest {
         verify(notificacionRepository).save(any());
         verify(resendIntegration, times(2)).enviarCorreo(anyString(), anyString(), anyString(), anyString());
         verify(firebaseIntegration).enviarPush(any(), anyString(), anyString());
+    }
+
+    @Test
+    void notificarConsultaDisponible_enviaUnPushPorCadaTokenDelPaciente() {
+        Consulta consulta = new Consulta();
+        consulta.setId(500L);
+        when(usuarioRepository.findById(42L)).thenReturn(Optional.of(paciente()));
+        when(consultaRepository.findById(500L)).thenReturn(Optional.of(consulta));
+        when(tokenFcmService.tokensDe(42L)).thenReturn(List.of("tok-telefono", "tok-tablet"));
+
+        notificacionService.notificarConsultaDisponible(42L, 500L);
+
+        ArgumentCaptor<DestinatarioDTO> destinos = ArgumentCaptor.forClass(DestinatarioDTO.class);
+        ArgumentCaptor<String> titulos = ArgumentCaptor.forClass(String.class);
+        ArgumentCaptor<String> mensajes = ArgumentCaptor.forClass(String.class);
+        verify(firebaseIntegration, times(2)).enviarPush(destinos.capture(), titulos.capture(), mensajes.capture());
+
+        assertEquals(List.of("tok-telefono", "tok-tablet"),
+                destinos.getAllValues().stream().map(DestinatarioDTO::fcmToken).toList());
+        assertEquals("ana@mail.uy", destinos.getAllValues().get(0).email());
+        assertEquals(42L, destinos.getAllValues().get(1).usuarioId());
+        titulos.getAllValues().forEach(titulo -> assertEquals("Nueva consulta en su historia clínica", titulo));
+        mensajes.getAllValues().forEach(mensaje ->
+                assertEquals("Los datos de su consulta ya están disponibles en su historia clínica.", mensaje));
+    }
+
+    @Test
+    void notificarConsultaDisponible_sinTokensEnviaSoloElCorreo() {
+        Consulta consulta = new Consulta();
+        consulta.setId(500L);
+        when(usuarioRepository.findById(42L)).thenReturn(Optional.of(paciente()));
+        when(consultaRepository.findById(500L)).thenReturn(Optional.of(consulta));
+        // Mockito devuelve lista vacía por defecto: el paciente no tiene dispositivos registrados
+
+        notificacionService.notificarConsultaDisponible(42L, 500L);
+
+        verifyNoInteractions(firebaseIntegration);
+        verify(resendIntegration).enviarCorreo(eq("ana@mail.uy"), anyString(), anyString(), anyString());
+        verify(notificacionRepository).save(any(Notificacion.class));
+    }
+
+    @Test
+    void enviarConReintento_conTokenInvalidoDaDeBajaElTokenYNoReintenta() {
+        Consulta consulta = new Consulta();
+        consulta.setId(500L);
+        when(usuarioRepository.findById(42L)).thenReturn(Optional.of(paciente()));
+        when(consultaRepository.findById(500L)).thenReturn(Optional.of(consulta));
+        when(tokenFcmService.tokensDe(42L)).thenReturn(List.of("tok-muerto"));
+        doThrow(new TokenFcmInvalidoException("UNREGISTERED")).when(firebaseIntegration).enviarPush(any(), anyString(), anyString());
+
+        notificacionService.notificarConsultaDisponible(42L, 500L);
+
+        // un token muerto es determinista: baja en BD y SIN segundo intento (D4)
+        verify(firebaseIntegration, times(1)).enviarPush(any(), anyString(), anyString());
+        verify(tokenFcmService).eliminarToken("tok-muerto");
+        // el correo del mismo evento sigue saliendo igual
+        verify(resendIntegration).enviarCorreo(eq("ana@mail.uy"), anyString(), anyString(), anyString());
+    }
+
+    @Test
+    void enviarConReintento_conFallaServicioPushReintentaYRegistraElFallo() {
+        Consulta consulta = new Consulta();
+        consulta.setId(500L);
+        when(usuarioRepository.findById(42L)).thenReturn(Optional.of(paciente()));
+        when(consultaRepository.findById(500L)).thenReturn(Optional.of(consulta));
+        when(tokenFcmService.tokensDe(42L)).thenReturn(List.of("tok-vivo"));
+        doThrow(new FallaServicioPushException("FCM caído")).when(firebaseIntegration).enviarPush(any(), anyString(), anyString());
+
+        notificacionService.notificarConsultaDisponible(42L, 500L);
+
+        // RNF-10: falla transitoria → 2 intentos y registro del fallo final; sin baja de token
+        verify(firebaseIntegration, times(2)).enviarPush(any(), anyString(), anyString());
+        verify(tokenFcmService, never()).eliminarToken(anyString());
     }
 
     @Test

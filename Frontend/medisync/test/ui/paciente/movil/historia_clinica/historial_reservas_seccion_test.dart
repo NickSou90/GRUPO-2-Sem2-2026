@@ -34,7 +34,7 @@ final pasadaLejana = DateTime(2020, 5, 10, 9, 0);
 final pasadaCercana = DateTime(2021, 3, 2, 14, 30);
 final fechaFutura = DateTime(2030, 2, 20, 8, 0);
 
-/// Contexto de NOMBRES por turnoId (regla 1 AGENTS.md): turno 1 →
+/// Contexto de NOMBRES por turnoId: turno 1 →
 /// Terapia/Consultorio 3; turno 99 → Cardiología/Consultorio 5.
 const turnoTerapia = TurnoReservable(
   id: 1,

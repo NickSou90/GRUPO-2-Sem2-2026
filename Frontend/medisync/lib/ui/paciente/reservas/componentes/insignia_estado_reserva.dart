@@ -6,7 +6,7 @@ import '../../../estilos/app_theme.dart';
 /// Badge del estado de una reserva («Confirmada»/«Cancelada»/«Emitida»,
 /// `EstadoReserva.etiqueta`), 1:1 con el mockup (`bg-*-subtle`):
 /// Confirmada = verde (Realizada), Cancelada = rojo, Emitida = azul de
-/// marca. SOLO tokens de `AppTheme` (regla 2 de AGENTS.md); el pill
+/// marca. SOLO tokens de `AppTheme`; el pill
 /// reusa `paddingInsigniaContador`, `radioInsignia` y `textoEtiquetaEstado`.
 class InsigniaEstadoReserva extends StatelessWidget {
   const InsigniaEstadoReserva({super.key, required this.estado});
