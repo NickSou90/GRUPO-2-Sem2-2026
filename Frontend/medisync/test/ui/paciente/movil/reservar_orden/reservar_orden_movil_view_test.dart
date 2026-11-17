@@ -14,7 +14,8 @@ import 'package:medisync/domain/models/reserva.dart';
 import 'package:medisync/domain/models/turno.dart' show DiaSemana, EstadoTurno;
 import 'package:medisync/routing/ruta_app.dart';
 import 'package:medisync/ui/estilos/app_theme.dart';
-import 'package:medisync/ui/paciente/movil/reservar_orden/componentes/acordeon_horarios_movil.dart';
+import 'package:medisync/ui/paciente/movil/reservar_orden/componentes/panel_horarios_dia_movil.dart';
+import 'package:medisync/ui/paciente/reservar_orden/componentes/calendario_disponibilidad.dart';
 import 'package:medisync/ui/paciente/movil/reservar_orden/componentes/tarjeta_medico_movil.dart';
 import 'package:medisync/ui/paciente/movil/reservar_orden/reservar_orden_movil_view.dart';
 import 'package:medisync/ui/paciente/reservar_orden/reservar_orden_view_model.dart';
@@ -69,6 +70,9 @@ class _RepoCreacion implements ReservaRepo {
 
   int llamadas = 0;
   int? turnoIdRecibido;
+
+  /// Fechas que el fake devuelve COMPLETAS (todo reservado).
+  Set<DateTime> fechasCompletas = {};
   DateTime? fechaRecibida;
   String? horaRecibida;
 
@@ -89,8 +93,15 @@ class _RepoCreacion implements ReservaRepo {
   };
 
   @override
-  Future<List<DiaDisponible>> horariosDeTurno(TurnoReservable turno) =>
-      _interior.horariosDeTurno(turno);
+  Future<List<DiaDisponible>> horariosDeTurno(TurnoReservable turno) async {
+    final dias = await _interior.horariosDeTurno(turno);
+    return [
+      for (final dia in dias)
+        fechasCompletas.contains(dia.fecha)
+            ? DiaDisponible(fecha: dia.fecha, grupos: const [], total: 0)
+            : dia,
+    ];
+  }
 
   @override
   Future<Reserva> confirmarReserva({
@@ -245,7 +256,7 @@ GoRouter _routerWizard({
     );
 
 /// Rellena la cascada demo hasta el chip [hora]: Terapia → Dr. Orlando
-/// Fernández → acordeón del primer día → chip.
+/// Fernández → día del calendario (4/11) → chip.
 Future<void> elegirDemo(
   WidgetTester tester, {
   String hora = '09:00',
@@ -257,13 +268,25 @@ Future<void> elegirDemo(
   await tester.ensureVisible(find.text('Dr. Orlando Fernández'));
   await tester.tap(find.text('Dr. Orlando Fernández'));
   await tester.pumpAndSettle();
-  await tester.ensureVisible(
-    find.text('Miércoles 4 de noviembre · 11 horarios'),
-  );
-  await tester.tap(find.text('Miércoles 4 de noviembre · 11 horarios'));
-  await tester.pumpAndSettle();
+  await tocarDiaCalendario(tester, DateTime(2026, 11, 4));
   await tester.ensureVisible(find.text(hora));
   await tester.tap(find.text(hora));
+  await tester.pumpAndSettle();
+}
+
+/// Toca el día [fecha] del calendario de disponibilidad, avanzando de mes
+/// si hace falta.
+Future<void> tocarDiaCalendario(WidgetTester tester, DateTime fecha) async {
+  final celda = find.byKey(CalendarioDisponibilidad.claveDia(fecha));
+  for (var i = 0; i < 12 && celda.evaluate().isEmpty; i++) {
+    final siguiente = find.byKey(CalendarioDisponibilidad.claveMesSiguiente);
+    await tester.ensureVisible(siguiente);
+    await tester.tap(siguiente);
+    await tester.pumpAndSettle();
+  }
+  await tester.ensureVisible(celda);
+  await tester.pumpAndSettle();
+  await tester.tap(celda);
   await tester.pumpAndSettle();
 }
 
@@ -418,21 +441,28 @@ void main() {
             .where((tarjeta) => tarjeta.seleccionado)
             .single;
     expect(tarjetaElegida.medico.nombre, 'Dr. Orlando Fernández');
-    // Acordeón del primer día: 12 números del turno menos la franja del
-    // seed MS-74921 (número 7, 10:30).
+    // Calendario sin día elegido: todavía no hay horarios a la vista.
+    expect(find.byType(CalendarioDisponibilidad), findsOneWidget);
+    expect(
+      find.text('Elegí un día en verde para ver sus horarios.'),
+      findsOneWidget,
+    );
+    // Primer día: 12 números del turno menos la franja del seed MS-74921
+    // (número 7, 10:30).
+    await tocarDiaCalendario(tester, DateTime(2026, 11, 4));
     expect(
       find.text('Miércoles 4 de noviembre · 11 horarios'),
       findsOneWidget,
     );
-    await tester.ensureVisible(
-      find.text('Miércoles 11 de noviembre · 11 horarios'),
-    );
+    await tocarDiaCalendario(tester, DateTime(2026, 11, 11));
     expect(
       find.text('Miércoles 11 de noviembre · 11 horarios'),
       findsOneWidget,
     );
-    await tester.ensureVisible(
+    await tocarDiaCalendario(tester, DateTime(2026, 11, 25));
+    expect(
       find.text('Miércoles 25 de noviembre · 12 horarios'),
+      findsOneWidget,
     );
     expect(tester.takeException(), isNull);
   });
@@ -488,13 +518,10 @@ void main() {
       find.text('Miércoles 4 de noviembre de 2026, 09:00'),
       findsOneWidget,
     );
-    final acordeones =
-        find
-            .byType(AcordeonHorariosMovil)
-            .evaluate()
-            .map((elemento) => elemento.widget as AcordeonHorariosMovil)
-            .where((acordeon) => acordeon.horarioElegido != null);
-    expect(acordeones, isNotEmpty);
+    final panel = tester.widget<PanelHorariosDiaMovil>(
+      find.byType(PanelHorariosDiaMovil),
+    );
+    expect(panel.horarioElegido, isNotNull);
 
     // Cambiar de hora pisa la selección anterior (aria-pressed del mock).
     await tester.ensureVisible(find.text('09:15'));
@@ -563,9 +590,8 @@ void main() {
     await tester.pumpAndSettle();
 
     // Los turnos del lunes en dos consultorios se unen en UNA fecha.
+    await tocarDiaCalendario(tester, DateTime(2026, 11, 2));
     expect(find.text('Lunes 2 de noviembre · 8 horarios'), findsOneWidget);
-    await tester.tap(find.text('Lunes 2 de noviembre · 8 horarios'));
-    await tester.pumpAndSettle();
     expect(find.text('Consultorio 2'), findsOneWidget);
     expect(find.text('Consultorio 5'), findsOneWidget);
     // Horas asc dentro de cada grupo (el 09:00 aparece en los dos).
@@ -779,5 +805,77 @@ void main() {
       // Cascada completa desplegada con chips: sin overflows.
       expect(tester.takeException(), isNull);
     }
+  });
+
+  testWidgets('Calendario: día con todo reservado en rojo y no seleccionable',
+      (tester) async {
+    final repo = _RepoCreacion()..fechasCompletas = {DateTime(2026, 11, 11)};
+    final router = _routerWizard(repo: repo);
+    addTearDown(router.dispose);
+    await tester.pumpWidget(
+      MaterialApp.router(theme: AppTheme.claro, routerConfig: router),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('selector-especialidad')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Terapia').last);
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Dr. Orlando Fernández'));
+    await tester.tap(find.text('Dr. Orlando Fernández'));
+    await tester.pumpAndSettle();
+
+    final completo = find.byKey(
+      CalendarioDisponibilidad.claveDia(DateTime(2026, 11, 11)),
+    );
+    expect(tester.widget<Material>(completo).color, AppTheme.fondoDiaCompleto);
+    final libre = find.byKey(
+      CalendarioDisponibilidad.claveDia(DateTime(2026, 11, 4)),
+    );
+    expect(tester.widget<Material>(libre).color, AppTheme.fondoDiaDisponible);
+
+    await tester.ensureVisible(completo);
+    await tester.tap(completo);
+    await tester.pumpAndSettle();
+    expect(find.byType(PanelHorariosDiaMovil), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Calendario: al elegir un día la pantalla baja a sus horarios',
+      (tester) async {
+    await tester.binding.setSurfaceSize(const Size(360, 640));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    final router = _routerWizard(repo: _RepoCreacion());
+    addTearDown(router.dispose);
+    await tester.pumpWidget(
+      MaterialApp.router(theme: AppTheme.claro, routerConfig: router),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('selector-especialidad')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Terapia').last);
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Dr. Orlando Fernández'));
+    await tester.tap(find.text('Dr. Orlando Fernández'));
+    await tester.pumpAndSettle();
+
+    // Se lleva la celda a la vista SIN tocarla y se mide el desplazamiento.
+    final celda = find.byKey(
+      CalendarioDisponibilidad.claveDia(DateTime(2026, 11, 4)),
+    );
+    await tester.ensureVisible(celda);
+    await tester.pumpAndSettle();
+    final scroll = tester.state<ScrollableState>(
+      find.byType(Scrollable).first,
+    );
+    final antes = scroll.position.pixels;
+
+    await tester.tap(celda);
+    await tester.pumpAndSettle();
+
+    expect(scroll.position.pixels, greaterThan(antes));
+    final panel = tester.getRect(find.byType(PanelHorariosDiaMovil));
+    expect(panel.top, greaterThanOrEqualTo(0));
+    expect(panel.top, lessThan(640));
+    expect(tester.takeException(), isNull);
   });
 }

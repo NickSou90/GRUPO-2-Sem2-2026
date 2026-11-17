@@ -63,20 +63,20 @@ class _CalendarioDisponibilidadState extends State<CalendarioDisponibilidad> {
   static DateTime _inicioDeMes(DateTime fecha) =>
       DateTime(fecha.year, fecha.month);
 
-  DateTime get _primerMes => widget.dias.isEmpty
+  /// Fechas con atención (libres o completas): definen el rango de meses.
+  Iterable<DateTime> get _fechasConAtencion =>
+      widget.dias.map((dia) => dia.fecha).followedBy(widget.diasCompletos);
+
+  DateTime get _primerMes => _fechasConAtencion.isEmpty
       ? _inicioDeMes(DateTime.now())
       : _inicioDeMes(
-          widget.dias
-              .map((dia) => dia.fecha)
-              .reduce((a, b) => a.isBefore(b) ? a : b),
+          _fechasConAtencion.reduce((a, b) => a.isBefore(b) ? a : b),
         );
 
-  DateTime get _ultimoMes => widget.dias.isEmpty
+  DateTime get _ultimoMes => _fechasConAtencion.isEmpty
       ? _inicioDeMes(DateTime.now())
       : _inicioDeMes(
-          widget.dias
-              .map((dia) => dia.fecha)
-              .reduce((a, b) => a.isAfter(b) ? a : b),
+          _fechasConAtencion.reduce((a, b) => a.isAfter(b) ? a : b),
         );
 
   DateTime _mesInicial() {

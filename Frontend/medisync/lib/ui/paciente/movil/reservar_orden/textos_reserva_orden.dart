@@ -21,6 +21,10 @@ abstract final class TextosReservaOrden {
   static const etiquetaHorariosDisponibles = 'Horarios disponibles';
   static const sufijoDiaPlural = ' horarios';
   static const sufijoDiaSingular = ' horario';
+  /// Indicación bajo el calendario mientras no hay día elegido.
+  static const elegirDiaCalendario =
+      'Elegí un día en verde para ver sus horarios.';
+
   static const sinHorariosDelMedico =
       'No hay horarios disponibles para este médico '
       'en las próximas cuatro semanas.';

@@ -339,7 +339,8 @@ class _ReservarOrdenViewState extends State<ReservarOrdenView> {
         ),
       );
     }
-    if (_modelo.diasDelMedico.isEmpty) {
+    if (_modelo.diasDelMedico.isEmpty &&
+        _modelo.diasCompletosDelMedico.isEmpty) {
       return Text(
         TextosReservarOrden.textoSinHorarios,
         style: AppTheme.textoDetalleMeta,
