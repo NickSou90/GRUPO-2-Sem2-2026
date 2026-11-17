@@ -266,7 +266,8 @@ void main() {
         expect(datos.especialidades.single.id, 4);
         expect(datos.especialidades.single.texto, 'Terapia');
         expect(datos.especialidades.single.especialidadId, isNull);
-        expect(datos.consultorios.single.texto, 'Planta baja');
+        expect(datos.consultorios.single.texto, 'Consultorio 3');
+        expect(datos.consultorios.single.ubicacion, 'Planta baja');
         expect(datos.consultorios.single.numero, 3);
         expect(datos.consultorios.single.piso, 1);
         expect(datos.medicos.single.texto, 'Ana Pérez');

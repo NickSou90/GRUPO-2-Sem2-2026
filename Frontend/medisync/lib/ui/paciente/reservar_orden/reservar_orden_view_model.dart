@@ -107,8 +107,10 @@ class ReservarOrdenViewModel extends ChangeNotifier {
   List<MedicoDisponibilidad> _medicos = const [];
   int? _medicoId;
   List<DiaDisponible> _diasDelMedico = const [];
+  Set<DateTime> _diasCompletosDelMedico = const {};
   bool _calculandoAgenda = false; // agenda (médicos/horarios) en cálculo
   HorarioDisponible? _horarioElegido;
+  DateTime? _diaElegido; // día marcado en el calendario (medianoche local)
   DatosConfirmacionReserva? _confirmacion;
 
   /// Horarios por `turnoId` calculados al elegir la especialidad (el mock los
@@ -123,9 +125,29 @@ class ReservarOrdenViewModel extends ChangeNotifier {
   List<MedicoDisponibilidad> get medicos => _medicos;
   int? get medicoId => _medicoId;
   List<DiaDisponible> get diasDelMedico => _diasDelMedico;
+
+  /// Fechas de atención del médico con todos los horarios reservados
+  /// (medianoche local). Excluye fechas con lugar en otro de sus turnos.
+  Set<DateTime> get diasCompletosDelMedico => _diasCompletosDelMedico;
   bool get calculandoAgenda => _calculandoAgenda;
   HorarioDisponible? get horarioElegido => _horarioElegido;
+  DateTime? get diaElegido => _diaElegido;
   DatosConfirmacionReserva? get confirmacion => _confirmacion;
+
+  /// Día del calendario elegido con sus horarios; `null` sin elección o si
+  /// el día dejó de tener disponibilidad (p. ej. tras refrescar por un 409).
+  DiaDisponible? get diaSeleccionado {
+    final elegido = _diaElegido;
+    if (elegido == null) return null;
+    for (final dia in _diasDelMedico) {
+      if (mismoDia(dia.fecha, elegido)) return dia;
+    }
+    return null;
+  }
+
+  /// Igualdad de calendario (año, mes y día), sin importar la hora.
+  static bool mismoDia(DateTime a, DateTime b) =>
+      a.year == b.year && a.month == b.month && a.day == b.day;
 
   /// Especialidades del catálogo que tienen al menos un turno habilitado
   /// (misma regla del mock `cargarOpcionesEspecialidad()`).
@@ -143,6 +165,12 @@ class ReservarOrdenViewModel extends ChangeNotifier {
   // -- Formateo es-UY (el proyecto NO depende de `intl`) -------------------
   static String nombreDia(DateTime fecha) =>
       DiaSemana.values[fecha.weekday - 1].etiqueta;
+
+  /// Encabezado del calendario: «Noviembre 2026».
+  static String tituloMes(DateTime mes) {
+    final nombre = _nombreMes(mes.month);
+    return '${nombre[0].toUpperCase()}${nombre.substring(1)} ${mes.year}';
+  }
 
   static String _nombreMes(int mes) => switch (mes) {
         1 => 'enero',
@@ -230,7 +258,9 @@ class ReservarOrdenViewModel extends ChangeNotifier {
     _medicos = const [];
     _medicoId = null;
     _diasDelMedico = const [];
+    _diasCompletosDelMedico = const {};
     _horarioElegido = null;
+    _diaElegido = null;
     _banner = null;
     _confirmacion = null;
     if (id == null) {
@@ -310,10 +340,12 @@ class ReservarOrdenViewModel extends ChangeNotifier {
     if (id == _medicoId) return;
     _medicoId = id;
     _horarioElegido = null;
+    _diaElegido = null;
     _banner = null;
     _confirmacion = null;
     if (id == null) {
       _diasDelMedico = const [];
+      _diasCompletosDelMedico = const {};
       _aviso();
       return;
     }
@@ -323,6 +355,7 @@ class ReservarOrdenViewModel extends ChangeNotifier {
     _aviso();
     try {
       _diasDelMedico = _diasUnidosDe(medico.turnos);
+      _diasCompletosDelMedico = _diasCompletosDe(medico.turnos);
     } on ApiError catch (error) {
       _banner = (TipoBanner.error, error.mensajeDeBackend);
     }
@@ -330,7 +363,14 @@ class ReservarOrdenViewModel extends ChangeNotifier {
     _aviso();
   }
 
-  /// Paso 3: selección única del chip de hora.
+  /// Paso 3a: marca un día del calendario para listar sus horarios.
+  void seleccionarDia(DateTime fecha) {
+    _diaElegido = DateTime(fecha.year, fecha.month, fecha.day);
+    _banner = null;
+    _aviso();
+  }
+
+  /// Paso 3b: selección única del chip de hora.
   void seleccionarHorario(HorarioDisponible horario) {
     _horarioElegido = horario;
     _banner = null;
@@ -431,6 +471,21 @@ class ReservarOrdenViewModel extends ChangeNotifier {
     }
   }
 
+  /// Fechas completas de los turnos del médico que NO tienen lugar en
+  /// ningún otro de sus turnos (requiere `_diasDelMedico` ya calculado).
+  Set<DateTime> _diasCompletosDe(List<TurnoReservable> turnos) {
+    final completos = <DateTime>{};
+    for (final turno in turnos) {
+      for (final dia in _cacheHorarios[turno.id] ?? const <DiaDisponible>[]) {
+        if (!dia.completo) continue;
+        final fecha = DateTime(dia.fecha.year, dia.fecha.month, dia.fecha.day);
+        final conLugar = _diasDelMedico.any((d) => mismoDia(d.fecha, fecha));
+        if (!conLugar) completos.add(fecha);
+      }
+    }
+    return Set.unmodifiable(completos);
+  }
+
   /// Une los días de varios turnos del médico: por fecha, con los horarios
   /// agrupados por consultorio (mismo orden estructura del mock
   /// `fechasMedico`).
@@ -439,6 +494,7 @@ class ReservarOrdenViewModel extends ChangeNotifier {
     final nombreConsultorio = <int, String?>{};
     for (final turno in turnos) {
       for (final dia in _cacheHorarios[turno.id] ?? const <DiaDisponible>[]) {
+        if (dia.completo) continue; // va al conjunto de días completos
         final grupos = porFecha.putIfAbsent(dia.fecha, () => {});
         for (final grupo in dia.grupos) {
           final horarios = grupos.putIfAbsent(grupo.consultorioId, () => []);
@@ -482,6 +538,7 @@ class ReservarOrdenViewModel extends ChangeNotifier {
       }
       await _cargarAgendas(medico.turnos);
       _diasDelMedico = _diasUnidosDe(medico.turnos);
+      _diasCompletosDelMedico = _diasCompletosDe(medico.turnos);
     } on ApiError catch (error) {
       _banner = (TipoBanner.error, error.mensajeDeBackend);
     }

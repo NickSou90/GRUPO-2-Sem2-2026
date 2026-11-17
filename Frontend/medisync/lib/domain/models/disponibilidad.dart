@@ -85,6 +85,10 @@ class DiaDisponible {
   final DateTime fecha;
   final List<GrupoHorarios> grupos;
   final int total;
+
+  /// Fecha de atención con TODOS sus horarios ya reservados: llega sin
+  /// grupos y con `total == 0` (el calendario la pinta en rojo).
+  bool get completo => total == 0;
 }
 
 class GrupoHorarios {

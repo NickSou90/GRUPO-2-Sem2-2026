@@ -191,9 +191,9 @@ class _TurnosConsultorioViewState extends State<TurnosConsultorioView> {
   String _etiquetaConsultorio(Referencia consultorio) {
     final numero = consultorio.numero;
     final nombre = numero == null ? consultorio.texto : 'Consultorio $numero';
-    final ubicacion = numero == null || consultorio.texto == nombre
+    final ubicacion = consultorio.ubicacion == null
         ? ''
-        : ' · ${consultorio.texto}';
+        : ' · ${consultorio.ubicacion}';
     final piso = consultorio.piso == null ? '' : ' · Piso ${consultorio.piso}';
     return '$nombre$ubicacion$piso';
   }

@@ -191,6 +191,7 @@ class Referencia {
     this.especialidadId,
     this.numero,
     this.piso,
+    this.ubicacion,
     this.urlFoto,
   });
 
@@ -205,6 +206,10 @@ class Referencia {
   final int? especialidadId;
   final int? numero;
   final int? piso;
+
+  /// Solo en referencias de consultorios: descripción opcional (p. ej. «Ala
+  /// norte»). Es un detalle secundario; NUNCA reemplaza al nombre.
+  final String? ubicacion;
 }
 
 /// `DatosFormularioAltaDTO` del backend: especialidades, consultorios y médicos
@@ -229,18 +234,16 @@ class DatosFormularioAlta {
     });
 
     // `ConsultorioDTO(id, numero, piso, ubicacion)`: el texto de presentación
-    // es la ubicación si viene, si no «Consultorio N» (texto del mock-up).
+    // es siempre «Consultorio N»; la ubicación (descripción) viaja aparte.
     final consultorios = _listaDe(json, 'consultorios', (c) {
-      final ubicacion = c['ubicacion'] as String?;
+      final ubicacion = (c['ubicacion'] as String?)?.trim();
       final numero = (c['numero'] as num).toInt();
-      final texto = ubicacion == null || ubicacion.isEmpty
-          ? 'Consultorio $numero'
-          : ubicacion;
       return Referencia(
         id: (c['id'] as num).toInt(),
-        texto: texto,
+        texto: 'Consultorio $numero',
         numero: numero,
         piso: (c['piso'] as num?)?.toInt(),
+        ubicacion: ubicacion == null || ubicacion.isEmpty ? null : ubicacion,
       );
     });
 

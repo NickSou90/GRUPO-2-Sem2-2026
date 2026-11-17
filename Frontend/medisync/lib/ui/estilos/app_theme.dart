@@ -208,6 +208,39 @@ abstract final class AppTheme {
     color: textoSecundario,
   );
 
+  // Calendario de disponibilidad de «Reservar Orden» (paciente web).
+  /// Alto de cada celda de día del calendario.
+  static const altoCeldaCalendario = 40.0;
+
+  /// Fondo del día CON disponibilidad (verde tenue) y su texto.
+  static const fondoDiaDisponible = Color(0xFFD1E7DD);
+  static const textoDiaDisponible = exito;
+
+  /// Día elegido: verde sólido con texto claro.
+  static const fondoDiaElegido = exito;
+
+  /// Día SIN disponibilidad (gris, no seleccionable).
+  static const fondoDiaSinDisponibilidad = fondoControl;
+  static const textoDiaSinDisponibilidad = textoAtenuado;
+
+  /// Día de atención con TODOS los turnos ya reservados (rojo, no
+  /// seleccionable).
+  static const fondoDiaCompleto = peligroSuave;
+  static const textoDiaCompleto = peligro;
+
+  /// Número de día del calendario (el color lo define el estado del día).
+  static const textoDiaCalendario = TextStyle(
+    fontSize: 14,
+    fontWeight: FontWeight.w600,
+  );
+
+  /// Iniciales de los días de la semana sobre la grilla.
+  static const textoSemanaCalendario = TextStyle(
+    fontSize: 12,
+    fontWeight: FontWeight.w600,
+    color: textoSecundario,
+  );
+
   static ThemeData get claro {
     final colores = ColorScheme.fromSeed(seedColor: primario).copyWith(
       primary: primario,

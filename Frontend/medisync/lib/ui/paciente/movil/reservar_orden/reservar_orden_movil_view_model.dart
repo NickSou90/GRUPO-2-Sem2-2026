@@ -322,6 +322,7 @@ class ReservarOrdenMovilViewModel extends ChangeNotifier {
     final nombreConsultorio = <int, String?>{};
     for (final turno in turnos) {
       for (final dia in agendas[turno.id] ?? const <DiaDisponible>[]) {
+        if (dia.completo) continue; // sin horarios que listar
         final gruposDelDia = porFecha.putIfAbsent(dia.fecha, () => {});
         for (final grupo in dia.grupos) {
           gruposDelDia
