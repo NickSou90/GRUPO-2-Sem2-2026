@@ -7,6 +7,8 @@ on:
     # 05:30 UTC = 02:30 en Uruguay. GitHub puede demorar unos minutos el arranque.
     - cron: "30 5 * * *"
   workflow_dispatch:
+  push:
+    branches: [backup/rf36-backup-diario]
 
 permissions:
   contents: read
