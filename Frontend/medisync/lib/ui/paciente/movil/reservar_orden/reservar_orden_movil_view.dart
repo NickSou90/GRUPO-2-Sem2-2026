@@ -1,12 +1,16 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../../../../data/repositories/datos_demo_paciente.dart';
 import '../../../../data/repositories/reserva_repo.dart';
+import '../../../../domain/models/disponibilidad.dart';
 import '../../../componentes/banner_mensaje.dart';
 import '../../../estilos/app_theme.dart';
+import '../../reservar_orden/componentes/calendario_disponibilidad.dart';
 import '../../reservar_orden/reservar_orden_view_model.dart';
 import '../presentacion_reserva.dart';
-import 'componentes/acordeon_horarios_movil.dart';
+import 'componentes/panel_horarios_dia_movil.dart';
 import 'componentes/selector_especialidad_movil.dart';
 import 'componentes/tarjeta_medico_movil.dart';
 import 'componentes/resumen_seleccion_movil.dart';
@@ -17,7 +21,8 @@ import 'textos_reserva_orden.dart';
 /// Wizard «Reservar Orden» móvil (plan móvil 2 §2, M2/M3 — mockup
 /// `Paciente/movil/Reservar_Orden`): dropdown de especialidad, tarjetas de
 /// médico ordenadas por su próximo disponible (check en la seleccionada),
-/// acordeones por fecha con chips de hora agrupados por consultorio, resumen
+/// calendario de disponibilidad (verde / rojo completo / gris) y, al elegir
+/// un día, sus chips de hora agrupados por consultorio, resumen
 /// de la elección y botón «Confirmar Reserva» protegido contra doble envío.
 ///
 /// - Estado: `ReservarOrdenMovilViewModel` (ChangeNotifier) cargado en
@@ -60,6 +65,9 @@ class _ReservarOrdenMovilViewState extends State<ReservarOrdenMovilView> {
   late final ReservarOrdenMovilViewModel _modelo;
   DatosConfirmacionReserva? _reservaExitosa;
 
+  /// Ancla de los horarios del día: al tocar un día la pantalla baja hasta acá.
+  final _claveHorariosDia = GlobalKey();
+
   @override
   void initState() {
     super.initState();
@@ -79,6 +87,23 @@ class _ReservarOrdenMovilViewState extends State<ReservarOrdenMovilView> {
   }
 
   void _refrescar() => setState(() {});
+
+  void _elegirDia(DiaDisponible dia) {
+    _modelo.elegirDia(dia.fecha);
+    // Tras el rebuild el panel ya existe: la pantalla baja hasta dejarlo
+    // arriba (o hasta el final si no hay más contenido debajo).
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final contexto = _claveHorariosDia.currentContext;
+      if (contexto == null || !contexto.mounted) return;
+      unawaited(
+        Scrollable.ensureVisible(
+          contexto,
+          duration: const Duration(milliseconds: 400),
+          curve: Curves.easeInOut,
+        ),
+      );
+    });
+  }
 
   Future<void> _confirmar() async {
     // Fix review F5: el banner de éxito del fallback no puede convivir con
@@ -189,8 +214,8 @@ class _ReservarOrdenMovilViewState extends State<ReservarOrdenMovilView> {
   }
 
   /// Sección Horarios (paso 3 del mockup): badge de selección junto al
-  /// título, acordeones por fecha (asc) y el aviso del médico sin
-  /// disponibilidad en las próximas cuatro semanas.
+  /// título, calendario de disponibilidad con los horarios del día elegido
+  /// y el aviso del médico sin disponibilidad en las próximas semanas.
   Widget _seccionHorarios(ReservarOrdenMovilViewModel modelo) {
     final horario = modelo.horario;
     return Padding(
@@ -240,24 +265,32 @@ class _ReservarOrdenMovilViewState extends State<ReservarOrdenMovilView> {
                 ),
               ),
             )
-          else if (modelo.dias.isEmpty)
+          else if (modelo.dias.isEmpty && modelo.diasCompletos.isEmpty)
             Text(
               TextosReservaOrden.sinHorariosDelMedico,
               style: AppTheme.subtituloCabeceraMovil,
             )
-          else
-            for (final (indice, dia) in modelo.dias.indexed)
-              Padding(
-                padding: EdgeInsets.only(
-                  bottom: indice < modelo.dias.length - 1 ? 8 : 0,
-                ),
-                child: AcordeonHorariosMovil(
-                  key: ValueKey('acordeon-${dia.fecha.millisecondsSinceEpoch}'),
-                  dia: dia,
-                  horarioElegido: modelo.horario,
-                  seleccionar: modelo.elegirHorario,
-                ),
+          else ...[
+            CalendarioDisponibilidad(
+              dias: modelo.dias,
+              diasCompletos: modelo.diasCompletos,
+              diaElegido: modelo.diaElegido,
+              onElegirDia: _elegirDia,
+            ),
+            const SizedBox(height: AppTheme.espacioMd),
+            if (modelo.diaSeleccionado case final dia?)
+              PanelHorariosDiaMovil(
+                key: _claveHorariosDia,
+                dia: dia,
+                horarioElegido: modelo.horario,
+                seleccionar: modelo.elegirHorario,
+              )
+            else
+              const Text(
+                TextosReservaOrden.elegirDiaCalendario,
+                style: AppTheme.subtituloCabeceraMovil,
               ),
+          ],
         ],
       ),
     );
