@@ -40,6 +40,10 @@ abstract interface class TurnoRepo {
   /// Lista todos los turnos de un consultorio (incluidos estados suspendidos).
   Future<List<Turno>> listarTurnosDeConsultorio(int consultorioId);
 
+  /// `GET /api/turnos/todos` — listado general del funcionario (todos los
+  /// consultorios en un solo pedido), opcionalmente de un [estado].
+  Future<List<Turno>> listarTodosLosTurnos({EstadoTurno? estado});
+
   /// `obtenerDatosFormularioAlta()` — paso 1–2 de CU 4.1 (una sola llamada).
   /// ⚠ Ruta REST a congelar con P3; mientras tanto la impl HTTP usa el plan B
   /// (catálogos de P2) y la impl mock devuelve datos demo (patrón `turnos.js`).

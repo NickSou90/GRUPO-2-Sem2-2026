@@ -16,6 +16,7 @@ import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.jdbc.datasource.DataSourceTransactionManager;
 import org.springframework.jdbc.datasource.init.ResourceDatabasePopulator;
 import org.springframework.test.annotation.DirtiesContext;
 import org.springframework.test.context.DynamicPropertyRegistry;
@@ -25,6 +26,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
 
+import javax.sql.DataSource;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
@@ -34,6 +36,7 @@ import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
+import java.util.function.Consumer;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -62,7 +65,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 class RegistroPacientePersistenciaTest {
     private static final EmbeddedPostgres POSTGRES = crearBase();
     private static final JdbcTemplate AUTH = new JdbcTemplate(POSTGRES.getPostgresDatabase());
-    private static final String CORREO = "registro.aislado@example.com";
+    private static final String CORREO = "registro.aislado@pruebas.medisync.uy";
     private static final String CI = "39990001";
 
     @DynamicPropertySource
@@ -74,7 +77,13 @@ class RegistroPacientePersistenciaTest {
 
     private static EmbeddedPostgres crearBase() {
         try {
-            EmbeddedPostgres base = EmbeddedPostgres.builder().setPort(0).start();
+            // mensajes del servidor en inglés, como Supabase: Hibernate identifica la restricción
+            // violada (p. ej. usuario_email_uk) leyendo ese texto; con la configuración regional en
+            // español del equipo no la reconoce y la colisión de correo sale como 500 en vez de 409
+            EmbeddedPostgres base = EmbeddedPostgres.builder()
+                    .setPort(0)
+                    .setServerConfig("lc_messages", "C")
+                    .start();
             new ResourceDatabasePopulator(new ClassPathResource("db/supabase-stub.sql"))
                     .execute(base.getPostgresDatabase());
             return base;
@@ -120,14 +129,30 @@ class RegistroPacientePersistenciaTest {
 
     @AfterEach
     void limpiarEscenario() {
-        for (Long id : pacientes) jdbc.update("delete from public.usuario where id = ?", id);
+        comoSistema(jdbc, db -> {
+            for (Long id : pacientes) db.update("delete from public.usuario where id = ?", id);
+        });
         for (UUID id : cuentas) AUTH.update("delete from auth.users where id = ?", id);
+    }
+
+    /**
+     * La auditoría (V5) rechaza escrituras sin actor. Este test no corre dentro de una transacción
+     * (el registro tiene que confirmarse de verdad), así que sus datos de prueba se escriben en una
+     * transacción propia con el actor de sistema declarado, igual que el resto de los tests de
+     * integración ({@code FIXTURE_TEST}).
+     */
+    private static void comoSistema(JdbcTemplate db, Consumer<JdbcTemplate> escrituras) {
+        DataSource origen = db.getDataSource();
+        new TransactionTemplate(new DataSourceTransactionManager(origen)).executeWithoutResult(estado -> {
+            db.queryForObject("select set_config('app.actor_sistema', 'FIXTURE_TEST', true)", String.class);
+            escrituras.accept(db);
+        });
     }
 
     @ParameterizedTest
     @ValueSource(strings = {"39990001", "3999001"})
     void postPersisteLaCuentaEnLaFilaDelPadronYDevuelve201(String ci) throws Exception {
-        long id = paciente(ci, "padron.aislado@example.com");
+        long id = paciente(ci, "padron.aislado@pruebas.medisync.uy");
         mvc.perform(post("/api/pacientes/registro").contentType(MediaType.APPLICATION_JSON)
                         .content(json(ci, CORREO)))
                 .andExpect(status().isCreated())
@@ -153,7 +178,7 @@ class RegistroPacientePersistenciaTest {
 
     @Test
     void rechazaCiAusenteYCorreoDuplicadoSinCrearCuentasAuth() throws Exception {
-        paciente(CI, "padron.aislado@example.com");
+        paciente(CI, "padron.aislado@pruebas.medisync.uy");
         paciente("39990002", CORREO);
         mvc.perform(post("/api/pacientes/registro").contentType(MediaType.APPLICATION_JSON)
                         .content(json("39990009", CORREO)))
@@ -167,11 +192,11 @@ class RegistroPacientePersistenciaTest {
 
     @Test
     void colisionDeCorreoEnPostgresRevierteElPacienteYCompensaAuth() throws Exception {
-        long id = paciente(CI, "padron.aislado@example.com");
-        long competidor = paciente("39990002", "otro.aislado@example.com");
+        long id = paciente(CI, "padron.aislado@pruebas.medisync.uy");
+        long competidor = paciente("39990002", "otro.aislado@pruebas.medisync.uy");
         doAnswer(invocacion -> {
             UUID authId = nuevaCuentaAuth();
-            AUTH.update("update public.usuario set email = ? where id = ?", CORREO, competidor);
+            comoSistema(AUTH, db -> db.update("update public.usuario set email = ? where id = ?", CORREO, competidor));
             return authId;
         }).when(auth).registrarCuenta(anyString(), anyString());
         mvc.perform(post("/api/pacientes/registro").contentType(MediaType.APPLICATION_JSON)
@@ -183,7 +208,7 @@ class RegistroPacientePersistenciaTest {
 
     @Test
     void rollbackDespuesDelFlushNoDejaCuentaAuthNiCambiosParciales() {
-        long id = paciente(CI, "padron.aislado@example.com");
+        long id = paciente(CI, "padron.aislado@pruebas.medisync.uy");
         assertThrows(IllegalStateException.class, () -> new TransactionTemplate(transacciones)
                 .executeWithoutResult(estado -> {
                     usuarios.registrarPaciente(solicitud());
@@ -195,7 +220,7 @@ class RegistroPacientePersistenciaTest {
 
     @Test
     void dosRegistrosSimultaneosDeLaMismaCiCreanUnaSolaCuenta() throws Exception {
-        long id = paciente(CI, "padron.aislado@example.com");
+        long id = paciente(CI, "padron.aislado@pruebas.medisync.uy");
         var inicio = new CountDownLatch(2);
         try (var ejecutor = Executors.newFixedThreadPool(2)) {
             java.util.concurrent.Callable<Integer> registrar = () -> {
@@ -223,7 +248,7 @@ class RegistroPacientePersistenciaTest {
         assertNull(fila.get("auth_id"));
         assertFalse((Boolean) fila.get("registrado"));
         assertFalse((Boolean) fila.get("activo"));
-        assertEquals("padron.aislado@example.com", fila.get("email"));
+        assertEquals("padron.aislado@pruebas.medisync.uy", fila.get("email"));
     }
 
     private void comprobarCompensacion() {
@@ -233,13 +258,16 @@ class RegistroPacientePersistenciaTest {
     }
 
     private long paciente(String ci, String correo) {
-        long id = jdbc.queryForObject("""
-                insert into public.usuario(ci, nombre, apellido, email, activo, tipo)
-                values (?, 'Paciente del padrón', 'Prueba', ?, false, 'PACIENTE') returning id
-                """, Long.class, ci, correo);
-        jdbc.update("insert into public.paciente(id, registrado) values (?, false)", id);
-        pacientes.add(id);
-        return id;
+        long[] id = new long[1];
+        comoSistema(jdbc, db -> {
+            id[0] = db.queryForObject("""
+                    insert into public.usuario(ci, nombre, apellido, email, activo, tipo)
+                    values (?, 'Paciente del padrón', 'Prueba', ?, false, 'PACIENTE') returning id
+                    """, Long.class, ci, correo);
+            db.update("insert into public.paciente(id, registrado) values (?, false)", id[0]);
+        });
+        pacientes.add(id[0]);
+        return id[0];
     }
 
     private Map<String, Object> fila(long id) {

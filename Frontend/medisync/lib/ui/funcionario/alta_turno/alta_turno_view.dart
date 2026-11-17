@@ -7,6 +7,7 @@ import '../../../data/repositories/turno_repo_http.dart';
 import '../../../data/services/api_client.dart';
 import '../../../data/services/sesion_actual.dart';
 import '../../../domain/models/turno.dart';
+import '../../componentes/avatar_usuario.dart';
 import '../../componentes/banner_mensaje.dart';
 import '../../componentes/boton_principal.dart';
 import '../../componentes/campo_selector.dart';
@@ -332,7 +333,17 @@ class _AltaTurnoViewState extends State<AltaTurnoView> {
       claveCampo: _claveMedico,
       etiqueta: _etiquetaMedico,
       items: [
-        for (final medico in medicos) OpcionSelector(medico.id, medico.texto),
+        for (final medico in medicos)
+          OpcionSelector(
+            medico.id,
+            medico.texto,
+            icono: AvatarPersona(
+              key: ValueKey('avatar-medico-${medico.id}'),
+              url: medico.urlFoto,
+              nombre: medico.texto,
+              radio: AppTheme.radioAvatarListaChico,
+            ),
+          ),
       ],
       onChanged: _modelo.puedeElegirMedico &&
               _modelo.estado != EstadoAlta.enviando

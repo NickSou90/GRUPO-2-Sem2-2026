@@ -121,14 +121,6 @@ List<String> lineasLugar(WidgetTester tester) => tester
 /// rechazar POR PASO y dejar el historial PENDIENTE (Completer para el
 /// placeholder del loader).
 class _RepoFalso implements ReservaRepo {
-  /// RF-09: los fakes de esta albergan lecturas/creación; cancelar es TODO
-  /// de la integración — stub no-op solo para conformar la interface.
-  @override
-  Future<void> cancelarReserva(
-    String pacienteId, {
-    required int reservaId,
-  }) => Future.value();
-
   _RepoFalso({
     this.historial = const [],
     this.filtrado = const [],
@@ -156,6 +148,16 @@ class _RepoFalso implements ReservaRepo {
   /// el fallo es del VM de pasadas, no del loader — va por este flag para
   /// no pisar el rechazo de SEMILLA del loader).
   bool rechazarFiltros = false;
+
+  /// RF-09 (contrato actualizado): estos fakes NO ejercitan la
+  /// cancelación; una llamada real rompe el test a propósito.
+  @override
+  Future<void> cancelarReserva(
+    String pacienteId, {
+    required int reservaId,
+  }) async {
+    throw UnimplementedError('RF-09 no se ejercita en estos tests');
+  }
 
   @override
   Future<List<Reserva>> historialReservasPaciente(
@@ -190,6 +192,15 @@ class _RepoFalso implements ReservaRepo {
     llamadasTurnos++;
     return Future.value(contextoTurnos);
   }
+
+  @override
+  Future<Map<int, List<DiaDisponible>>> agendasDeTurnos(
+    List<TurnoReservable> turnos, {
+    DateTime? desde,
+    DateTime? hasta,
+  }) async => {
+    for (final turno in turnos) turno.id: await horariosDeTurno(turno),
+  };
 
   @override
   Future<List<DiaDisponible>> horariosDeTurno(TurnoReservable turno) =>

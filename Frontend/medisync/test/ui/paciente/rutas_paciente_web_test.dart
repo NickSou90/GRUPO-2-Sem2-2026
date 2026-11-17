@@ -68,14 +68,6 @@ class _ConsultasFalso implements ConsultasRepo {
 /// consulta» del portal (`obtenerReservasPaciente`) — la ida y vuelta por
 /// «Inicio» reataca la tarjeta servida con CERO llamadas nuevas.
 class _ReservasFalso implements ReservaRepo {
-  /// RF-09: los fakes de esta albergan lecturas/creación; cancelar es TODO
-  /// de la integración — stub no-op solo para conformar la interface.
-  @override
-  Future<void> cancelarReserva(
-    String pacienteId, {
-    required int reservaId,
-  }) => Future.value();
-
   final ReservaRepo _contexto = ReservaRepoMock();
 
   /// Consultas al historial vivas en el VM compartido del shell (D10:
@@ -86,6 +78,16 @@ class _ReservasFalso implements ReservaRepo {
   /// del shell (D10-portal: 1 en la primera visita al inicio del
   /// ESCRITORIO, 0 en los remontajes).
   int llamadasPortal = 0;
+
+  /// RF-09 (contrato actualizado): estos fakes NO ejercitan la
+  /// cancelación; una llamada real rompe el test a propósito.
+  @override
+  Future<void> cancelarReserva(
+    String pacienteId, {
+    required int reservaId,
+  }) async {
+    throw UnimplementedError('RF-09 no se ejercita en estos tests');
+  }
 
   @override
   Future<List<Reserva>> historialReservasPaciente(
@@ -108,6 +110,15 @@ class _ReservasFalso implements ReservaRepo {
   @override
   Future<List<TurnoReservable>> listarTurnosHabilitados() =>
       _contexto.listarTurnosHabilitados();
+
+  @override
+  Future<Map<int, List<DiaDisponible>>> agendasDeTurnos(
+    List<TurnoReservable> turnos, {
+    DateTime? desde,
+    DateTime? hasta,
+  }) async => {
+    for (final turno in turnos) turno.id: await horariosDeTurno(turno),
+  };
 
   @override
   Future<List<DiaDisponible>> horariosDeTurno(TurnoReservable turno) =>

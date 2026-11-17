@@ -57,14 +57,6 @@ final ahoraFija = DateTime(2026, 11, 1, 8);
 /// `confirmarReserva`, pudiendo forzar error tipado o futuro pendiente.
 /// CERO llamadas esperadas = la validación va por delante del repo.
 class _RepoCreacion implements ReservaRepo {
-  /// RF-09: los fakes de esta albergan lecturas/creación; cancelar es TODO
-  /// de la integración — stub no-op solo para conformar la interface.
-  @override
-  Future<void> cancelarReserva(
-    String pacienteId, {
-    required int reservaId,
-  }) => Future.value();
-
   _RepoCreacion({
     this.rechazo,
     this.pendiente,
@@ -86,6 +78,15 @@ class _RepoCreacion implements ReservaRepo {
   @override
   Future<List<TurnoReservable>> listarTurnosHabilitados() =>
       _interior.listarTurnosHabilitados();
+
+  @override
+  Future<Map<int, List<DiaDisponible>>> agendasDeTurnos(
+    List<TurnoReservable> turnos, {
+    DateTime? desde,
+    DateTime? hasta,
+  }) async => {
+    for (final turno in turnos) turno.id: await horariosDeTurno(turno),
+  };
 
   @override
   Future<List<DiaDisponible>> horariosDeTurno(TurnoReservable turno) =>
@@ -117,6 +118,16 @@ class _RepoCreacion implements ReservaRepo {
   Future<List<Reserva>> obtenerReservasPaciente(String pacienteId) =>
       _interior.obtenerReservasPaciente(pacienteId);
 
+  /// RF-09 (contrato actualizado): estos fakes NO ejercitan la
+  /// cancelación; una llamada real rompe el test a propósito.
+  @override
+  Future<void> cancelarReserva(
+    String pacienteId, {
+    required int reservaId,
+  }) async {
+    throw UnimplementedError('RF-09 no se ejercita en estos tests');
+  }
+
   @override
   Future<List<Reserva>> historialReservasPaciente(
     String pacienteId, {
@@ -139,14 +150,6 @@ Reserva _reserva() => Reserva(
 /// Repo del Fix review F5: primer envío feliz; los siguientes lanzan el
 /// 409 del contrato para verificar que el banner de éxito no conviva.
 class _RepoExitoLuegoConflicto implements ReservaRepo {
-  /// RF-09: los fakes de esta albergan lecturas/creación; cancelar es TODO
-  /// de la integración — stub no-op solo para conformar la interface.
-  @override
-  Future<void> cancelarReserva(
-    String pacienteId, {
-    required int reservaId,
-  }) => Future.value();
-
   _RepoExitoLuegoConflicto() : _interior = ReservaRepoMock(
     ahora: () => ahoraFija,
   );
@@ -160,6 +163,15 @@ class _RepoExitoLuegoConflicto implements ReservaRepo {
   @override
   Future<List<TurnoReservable>> listarTurnosHabilitados() =>
       _interior.listarTurnosHabilitados();
+
+  @override
+  Future<Map<int, List<DiaDisponible>>> agendasDeTurnos(
+    List<TurnoReservable> turnos, {
+    DateTime? desde,
+    DateTime? hasta,
+  }) async => {
+    for (final turno in turnos) turno.id: await horariosDeTurno(turno),
+  };
 
   @override
   Future<List<DiaDisponible>> horariosDeTurno(TurnoReservable turno) =>
@@ -188,6 +200,16 @@ class _RepoExitoLuegoConflicto implements ReservaRepo {
   @override
   Future<List<Reserva>> obtenerReservasPaciente(String pacienteId) =>
       _interior.obtenerReservasPaciente(pacienteId);
+
+  /// RF-09 (contrato actualizado): estos fakes NO ejercitan la
+  /// cancelación; una llamada real rompe el test a propósito.
+  @override
+  Future<void> cancelarReserva(
+    String pacienteId, {
+    required int reservaId,
+  }) async {
+    throw UnimplementedError('RF-09 no se ejercita en estos tests');
+  }
 
   @override
   Future<List<Reserva>> historialReservasPaciente(

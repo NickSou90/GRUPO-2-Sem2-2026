@@ -2,6 +2,7 @@ package com.grupo2_sem2_2026.medisync.repository;
 
 import com.grupo2_sem2_2026.medisync.model.DiaSemana;
 import com.grupo2_sem2_2026.medisync.model.EstadoReserva;
+import com.grupo2_sem2_2026.medisync.model.EstadoTurno;
 import com.grupo2_sem2_2026.medisync.model.TurnoSemanal;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -23,12 +24,23 @@ import org.springframework.data.domain.Pageable;
 public interface TurnoRepository
         extends JpaRepository<TurnoSemanal, Long>, JpaSpecificationExecutor<TurnoSemanal> {
 
-    /** Turnos de un consultorio, paginados. */
-    @Query("select t from TurnoSemanal t where t.consultorio.id = :consultorioId")
+    /** Turnos de un consultorio, paginados (con el médico, que el listado muestra). */
+    @Query(value = "select t from TurnoSemanal t join fetch t.medico where t.consultorio.id = :consultorioId",
+            countQuery = "select count(t) from TurnoSemanal t where t.consultorio.id = :consultorioId")
     Page<TurnoSemanal> buscarPorConsultorio(
             @Param("consultorioId") Long consultorioId,
             Pageable pageable
     );
+
+    /** Todos los turnos, paginados (con el médico): el listado general del funcionario. */
+    @Query(value = "select t from TurnoSemanal t join fetch t.medico",
+            countQuery = "select count(t) from TurnoSemanal t")
+    Page<TurnoSemanal> buscarTodos(Pageable pageable);
+
+    /** Todos los turnos en un estado, paginados (con el médico). */
+    @Query(value = "select t from TurnoSemanal t join fetch t.medico where t.estadoTurno = :estado",
+            countQuery = "select count(t) from TurnoSemanal t where t.estadoTurno = :estado")
+    Page<TurnoSemanal> buscarPorEstado(@Param("estado") EstadoTurno estado, Pageable pageable);
 
     /** Busca turnos que se solapan dentro del mismo consultorio y día. */
     @Query("""

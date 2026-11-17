@@ -33,14 +33,6 @@ const especialidadDemo = 3;
 /// modo AUTÓNOMO (ETA 2) SÍ usa las tres de lectura, con contadores y
 /// fijaciones propias (resultado/catálogo/turnos).
 class _RepoFalso implements ReservaRepo {
-  /// RF-09: los fakes de esta albergan lecturas/creación; cancelar es TODO
-  /// de la integración — stub no-op solo para conformar la interface.
-  @override
-  Future<void> cancelarReserva(
-    String pacienteId, {
-    required int reservaId,
-  }) => Future.value();
-
   _RepoFalso({
     this.resultado = const <Reserva>[],
     this.pendiente,
@@ -84,6 +76,16 @@ class _RepoFalso implements ReservaRepo {
   String? ultimoPacienteId;
   FiltroHistorialReservas? ultimosFiltros;
 
+  /// RF-09 (contrato actualizado): estos fakes NO ejercitan la
+  /// cancelación; una llamada real rompe el test a propósito.
+  @override
+  Future<void> cancelarReserva(
+    String pacienteId, {
+    required int reservaId,
+  }) async {
+    throw UnimplementedError('RF-09 no se ejercita en estos tests');
+  }
+
   @override
   Future<List<Reserva>> historialReservasPaciente(
     String pacienteId, {
@@ -123,6 +125,15 @@ class _RepoFalso implements ReservaRepo {
     if (futuro != null) return futuro.future;
     return Future.value(resultadoObtener);
   }
+
+  @override
+  Future<Map<int, List<DiaDisponible>>> agendasDeTurnos(
+    List<TurnoReservable> turnos, {
+    DateTime? desde,
+    DateTime? hasta,
+  }) async => {
+    for (final turno in turnos) turno.id: await horariosDeTurno(turno),
+  };
 
   @override
   Future<List<DiaDisponible>> horariosDeTurno(TurnoReservable turno) =>

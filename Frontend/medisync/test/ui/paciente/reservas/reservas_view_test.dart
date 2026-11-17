@@ -45,14 +45,6 @@ final pasada2 = DateTime(2020, 5, 10, 14, 30); // con hora
 /// pedido (D3), anota llamadas y puede forzar un «ApiError» tipado. El
 /// contexto D5 (catálogo + turnos con nombres) siempre responde.
 class RepoFalso implements ReservaRepo {
-  /// RF-09: los fakes de esta albergan lecturas/creación; cancelar es TODO
-  /// de la integración — stub no-op solo para conformar la interface.
-  @override
-  Future<void> cancelarReserva(
-    String pacienteId, {
-    required int reservaId,
-  }) => Future.value();
-
   RepoFalso({this.reservas = const []});
 
   List<Reserva> reservas;
@@ -125,6 +117,16 @@ class RepoFalso implements ReservaRepo {
         ),
       ];
 
+  /// RF-09 (contrato actualizado): estos fakes NO ejercitan la
+  /// cancelación; una llamada real rompe el test a propósito.
+  @override
+  Future<void> cancelarReserva(
+    String pacienteId, {
+    required int reservaId,
+  }) async {
+    throw UnimplementedError('RF-09 no se ejercita en estos tests');
+  }
+
   @override
   Future<List<Reserva>> historialReservasPaciente(
     String pacienteId, {
@@ -174,6 +176,15 @@ class RepoFalso implements ReservaRepo {
                 : a.fecha.compareTo(b.fecha),
       );
   }
+
+  @override
+  Future<Map<int, List<DiaDisponible>>> agendasDeTurnos(
+    List<TurnoReservable> turnos, {
+    DateTime? desde,
+    DateTime? hasta,
+  }) async => {
+    for (final turno in turnos) turno.id: await horariosDeTurno(turno),
+  };
 
   @override
   Future<List<DiaDisponible>> horariosDeTurno(TurnoReservable turno) =>

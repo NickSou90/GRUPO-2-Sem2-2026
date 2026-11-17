@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../../domain/models/turno.dart';
+import '../../../componentes/avatar_usuario.dart';
 import '../../../componentes/tarjeta.dart';
 import '../../../estilos/app_theme.dart';
 import 'badge_estado_turno.dart';
@@ -22,6 +23,7 @@ class TarjetaTurno extends StatelessWidget {
     required this.nombreMedico,
     required this.textoEspecialidad,
     required this.textoConsultorio,
+    this.urlFotoMedico,
     this.onSuspender,
     this.onHabilitar,
   });
@@ -36,6 +38,9 @@ class TarjetaTurno extends StatelessWidget {
 
   /// Texto del consultorio del turno (resuelto por ID).
   final String textoConsultorio;
+
+  /// Foto de perfil del médico; `null` muestra sus iniciales.
+  final String? urlFotoMedico;
 
   /// Abre el diálogo de suspensión (acción de los turnos `HABILITADO`).
   final ValueChanged<Turno>? onSuspender;
@@ -57,6 +62,13 @@ class TarjetaTurno extends StatelessWidget {
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
+              AvatarPersona(
+                key: ValueKey('avatar-medico-turno-${turno.id}'),
+                url: urlFotoMedico,
+                nombre: nombreMedico,
+                radio: AppTheme.radioAvatarLista,
+              ),
+              const SizedBox(width: AppTheme.espacioMd),
               Expanded(child: Text(titulo, style: temas.titleLarge)),
               const SizedBox(width: AppTheme.espacioMd),
               BadgeEstadoTurno(estado: turno.estado),

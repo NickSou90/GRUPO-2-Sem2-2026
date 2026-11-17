@@ -28,14 +28,6 @@ import 'package:medisync/ui/paciente/reservar_orden/reservar_orden_view_model.da
 /// Envoltorio del mock que registra llamadas y puede forzar un error
 /// tipado en la confirmación — patrón de fake inyectado como `AltaTurnoView`.
 class ReservaRepoFalso implements ReservaRepo {
-  /// RF-09: los fakes de esta albergan lecturas/creación; cancelar es TODO
-  /// de la integración — stub no-op solo para conformar la interface.
-  @override
-  Future<void> cancelarReserva(
-    String pacienteId, {
-    required int reservaId,
-  }) => Future.value();
-
   ReservaRepoFalso({DateTime? instante})
       : _interior = ReservaRepoMock(
           ahora: () => instante ?? DateTime(2026, 10, 26, 8),
@@ -54,6 +46,15 @@ class ReservaRepoFalso implements ReservaRepo {
   @override
   Future<List<TurnoReservable>> listarTurnosHabilitados() =>
       _interior.listarTurnosHabilitados();
+
+  @override
+  Future<Map<int, List<DiaDisponible>>> agendasDeTurnos(
+    List<TurnoReservable> turnos, {
+    DateTime? desde,
+    DateTime? hasta,
+  }) async => {
+    for (final turno in turnos) turno.id: await horariosDeTurno(turno),
+  };
 
   @override
   Future<List<DiaDisponible>> horariosDeTurno(TurnoReservable turno) async {
@@ -80,6 +81,16 @@ class ReservaRepoFalso implements ReservaRepo {
   @override
   Future<List<Reserva>> obtenerReservasPaciente(String pacienteId) =>
       _interior.obtenerReservasPaciente(pacienteId);
+
+  /// RF-09 (contrato actualizado): estos fakes NO ejercitan la
+  /// cancelación; una llamada real rompe el test a propósito.
+  @override
+  Future<void> cancelarReserva(
+    String pacienteId, {
+    required int reservaId,
+  }) async {
+    throw UnimplementedError('RF-09 no se ejercita en estos tests');
+  }
 
   @override
   Future<List<Reserva>> historialReservasPaciente(

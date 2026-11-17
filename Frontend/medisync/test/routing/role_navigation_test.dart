@@ -210,6 +210,20 @@ void main() {
     });
   }
 
+  // Rutas que, abiertas directamente (sin contexto), redirigen a propósito:
+  // - registrar-consulta: ruta vieja, ahora vive dentro de «Mis turnos».
+  // - consultas del turno / consulta / pase: el path literal trae
+  //   `:turnoId`/`:reservaId` (no son ids válidos) → vuelven a «Mis turnos».
+  // - reserva-confirmada: sin los datos de la reserva recién hecha (el
+  //   `extra`), el cliente móvil vuelve al wizard (los tests corren como móvil).
+  final redireccionesEsperadas = <RutaApp, String>{
+    RutaApp.medicoRegistrarConsulta: RutaApp.medicoTurnos.path,
+    RutaApp.medicoConsultasTurno: RutaApp.medicoTurnos.path,
+    RutaApp.medicoConsulta: RutaApp.medicoTurnos.path,
+    RutaApp.medicoPaseConsulta: RutaApp.medicoTurnos.path,
+    RutaApp.pacienteReservaConfirmada: RutaApp.pacienteReservarOrden.path,
+  };
+
   for (final ruta in RutaApp.values) {
     testWidgets('Todas las URLs admiten acceso directo: ${ruta.path}', (
       tester,
@@ -226,7 +240,10 @@ void main() {
       );
       await tester.pumpAndSettle();
       expect(find.text('Página no encontrada'), findsNothing);
-      expect(router.routeInformationProvider.value.uri.path, ruta.path);
+      expect(
+        router.routeInformationProvider.value.uri.path,
+        redireccionesEsperadas[ruta] ?? ruta.path,
+      );
       expect(tester.takeException(), isNull);
     });
   }

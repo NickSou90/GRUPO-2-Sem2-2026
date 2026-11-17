@@ -41,14 +41,6 @@ import 'package:medisync/ui/paciente/movil/reservar_orden/componentes/fechas_es.
 /// D10-portal: anota el contador de llamadas AL HISTORIAL — la métrica del
 /// test de ida y vuelta del remontaje.
 class _LectorFalso implements ReservaRepo {
-  /// RF-09: los fakes de esta albergan lecturas/creación; cancelar es TODO
-  /// de la integración — stub no-op solo para conformar la interface.
-  @override
-  Future<void> cancelarReserva(
-    String pacienteId, {
-    required int reservaId,
-  }) => Future.value();
-
   _LectorFalso(this.reservas, {this.rechazo, this.lecturaPendiente});
 
   final List<Reserva> reservas;
@@ -86,6 +78,16 @@ class _LectorFalso implements ReservaRepo {
   Future<List<Reserva>> obtenerReservasPaciente(String pacienteId) async =>
       _lecturaO();
 
+  /// RF-09 (contrato actualizado): estos fakes NO ejercitan la
+  /// cancelación; una llamada real rompe el test a propósito.
+  @override
+  Future<void> cancelarReserva(
+    String pacienteId, {
+    required int reservaId,
+  }) async {
+    throw UnimplementedError('RF-09 no se ejercita en estos tests');
+  }
+
   @override
   Future<List<Reserva>> historialReservasPaciente(
     String pacienteId, {
@@ -99,6 +101,15 @@ class _LectorFalso implements ReservaRepo {
   @override
   Future<List<TurnoReservable>> listarTurnosHabilitados() =>
       _contexto.listarTurnosHabilitados();
+
+  @override
+  Future<Map<int, List<DiaDisponible>>> agendasDeTurnos(
+    List<TurnoReservable> turnos, {
+    DateTime? desde,
+    DateTime? hasta,
+  }) async => {
+    for (final turno in turnos) turno.id: await horariosDeTurno(turno),
+  };
 
   @override
   Future<List<DiaDisponible>> horariosDeTurno(TurnoReservable turno) =>

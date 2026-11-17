@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:http/http.dart' as http;
+import 'package:http_parser/http_parser.dart';
 
 import 'api_error.dart';
 import 'token_provider.dart';
@@ -12,11 +13,17 @@ class MultipartFormFile {
     required this.nombreCampo,
     required this.nombreArchivo,
     required this.bytes,
+    this.tipoContenido,
   });
 
   final String nombreCampo;
   final String nombreArchivo;
   final Uint8List bytes;
+
+  /// Content-Type de la parte (p. ej. `image/png`). `null` deja el valor por
+  /// defecto de `http` (`application/octet-stream`), que es lo que usaban
+  /// los envíos existentes (CSV, novedades).
+  final String? tipoContenido;
 }
 
 /// Único punto de contacto HTTP con el backend de MediSync.
@@ -186,6 +193,10 @@ class ApiClient {
             archivo.nombreCampo,
             archivo.bytes,
             filename: archivo.nombreArchivo,
+            contentType: switch (archivo.tipoContenido) {
+              final tipo? => MediaType.parse(tipo),
+              null => null,
+            },
           ),
         ),
       );

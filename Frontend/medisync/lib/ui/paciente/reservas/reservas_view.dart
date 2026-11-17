@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
 
 import '../../componentes/banner_mensaje.dart';
+import '../componentes/dialogo_cancelar_reserva.dart';
 import '../../estilos/app_theme.dart';
+import '../movil/presentacion_reserva.dart';
+import '../movil/reservar_orden/componentes/fechas_es.dart';
 import 'componentes/barra_filtros_reservas.dart';
 import 'componentes/estado_vacio_reservas.dart';
 import 'componentes/tarjeta_reserva.dart';
@@ -151,6 +154,36 @@ class _ReservasViewState extends State<ReservasView> {
     );
   }
 
+  /// Banner de ÉXITO de la cancelación (RF-09): «La reserva fue
+  /// cancelada.» — el VM lo limpia en la próxima consulta.
+  Widget _bannerExito() =>
+      BannerMensaje(tipo: TipoBanner.exito, texto: _modelo.avisoExito!);
+
+  /// RF-09 — HOST de la confirmación de la fila: abre
+  /// `DialogoCancelarReserva` con el detalle es-UY de la reserva (misma
+  /// composición que el heading de `TarjetaReserva`). El `onConfirmar`
+  /// delega en el VM (propaga `ApiError` → el diálogo muestra el
+  /// `mensajeDeBackend` y queda abierto); con 204 el diálogo cierra y el
+  /// VM pinta el aviso de éxito + refresca la solapa activa.
+  Future<void> _confirmarCancelacion(VistaReserva vista) {
+    return DialogoCancelarReserva.mostrar(
+      context,
+      tituloDetalle: _detalleDe(vista),
+      onConfirmar: () => _modelo.cancelarReserva(reservaId: vista.reserva.id),
+    );
+  }
+
+  /// Detalle es-UY de la fila para el diálogo (misma composición del
+  /// heading de `TarjetaReserva`: fecha larga + hora cuando el transporte
+  /// la trae — minuto ≠ 0 o franja de la tarde).
+  String _detalleDe(VistaReserva vista) {
+    final fecha = vista.reserva.fecha;
+    final conHora = fecha.hour != 0 || fecha.minute != 0;
+    return conHora
+        ? diaYHora(fecha)
+        : '${nombreDiaSemana(fecha)} ${fechaLarga(fecha)}';
+  }
+
   /// Estado vacío según pestaña y filtros (plan M2).
   Widget _estadoVacio() {
     final (titulo, hint) = switch (_modelo.solapa) {
@@ -248,6 +281,10 @@ class _ReservasViewState extends State<ReservasView> {
                       const SizedBox(height: AppTheme.espacioLg),
                       _headingSeccion(reservas.length),
                       const SizedBox(height: AppTheme.espacioMd),
+                      if (_modelo.avisoExito != null) ...[
+                        _bannerExito(),
+                        const SizedBox(height: AppTheme.espacioMd),
+                      ],
                       if (_modelo.error != null) ...[
                         _bannerError(),
                         const SizedBox(height: AppTheme.espacioMd),
@@ -288,7 +325,16 @@ class _ReservasViewState extends State<ReservasView> {
                                         ? 0
                                         : AppTheme.espacioListaConsultas,
                                   ),
-                                  child: TarjetaReserva(vista: vista),
+                                  child: TarjetaReserva(
+                                    vista: vista,
+                                    // RF-09 web: reloj del VM para el
+                                    // precheck del botón + HOST de la
+                                    // confirmación (propia de la pestaña,
+                                    // en AMBAS solapas).
+                                    ahora: _modelo.ahora,
+                                    onCancelar: () =>
+                                        _confirmarCancelacion(vista),
+                                  ),
                                 ),
                             ],
                           ),

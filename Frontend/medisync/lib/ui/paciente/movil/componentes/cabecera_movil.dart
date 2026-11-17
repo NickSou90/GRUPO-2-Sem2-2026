@@ -15,6 +15,7 @@ class CabeceraMovil extends StatelessWidget {
     this.titulo,
     this.saludo,
     this.subtitulo,
+    this.accion,
   });
 
   /// Etiqueta pequeña en mayúsculas (p. ej. "Portal del paciente").
@@ -28,6 +29,9 @@ class CabeceraMovil extends StatelessWidget {
 
   /// Línea explicativa bajo el título o saludo.
   final String? subtitulo;
+
+  /// Widget a la derecha de la marca (p. ej. el avatar del usuario).
+  final Widget? accion;
 
   @override
   Widget build(BuildContext context) {
@@ -53,7 +57,6 @@ class CabeceraMovil extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Row(
-                mainAxisSize: MainAxisSize.min,
                 children: [
                   Image.asset(
                     'assets/images/medisync_logo.png',
@@ -65,6 +68,7 @@ class CabeceraMovil extends StatelessWidget {
                   ),
                   const SizedBox(width: AppTheme.espacioSm),
                   const Text('mediSync', style: AppTheme.textoMarcaMovil),
+                  if (accion != null) ...[const Spacer(), accion!],
                 ],
               ),
               if (eyebrow != null)

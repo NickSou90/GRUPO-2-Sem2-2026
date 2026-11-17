@@ -11,14 +11,75 @@ class SesionActual extends ChangeNotifier {
 
   Sesion? get sesion => _sesion;
 
+  // ─── Foto de perfil del usuario de la sesión ──────────────────────────
+  // Vive acá para que las barras de navegación y «Mi perfil» compartan el
+  // mismo valor: al subir o eliminar la foto, todas las barras se
+  // actualizan. Muere con la sesión (otro usuario no la hereda).
+
+  String? _urlFotoPerfil;
+  bool _fotoPerfilConocida = false;
+  Future<void>? _cargaFotoPerfil;
+
+  /// URL firmada de la foto; `null` si no tiene o todavía no se consultó.
+  String? get urlFotoPerfil => _urlFotoPerfil;
+
+  /// `true` cuando ya se sabe si el usuario tiene foto (tenga o no).
+  bool get fotoPerfilConocida => _fotoPerfilConocida;
+
   void guardar(Sesion sesion) {
     _sesion = sesion;
+    _olvidarFotoPerfil();
     notifyListeners();
   }
 
   void limpiar() {
     _sesion = null;
+    _olvidarFotoPerfil();
     notifyListeners();
+  }
+
+  /// La foto cambió (se subió, reemplazó o eliminó): se publica tal cual.
+  void asignarFotoPerfil(String? url) {
+    _urlFotoPerfil = url;
+    _fotoPerfilConocida = true;
+    notifyListeners();
+  }
+
+  /// Se volvió a consultar la foto (p. ej. al abrir «Mi perfil»). Cada
+  /// consulta trae una URL firmada distinta de la MISMA imagen: si no
+  /// cambió si hay o no foto, se conserva la URL actual para que las barras
+  /// no recarguen la imagen.
+  void sincronizarFotoPerfil(String? url) {
+    if (_fotoPerfilConocida && (url == null) == (_urlFotoPerfil == null)) {
+      return;
+    }
+    asignarFotoPerfil(url);
+  }
+
+  /// Consulta la foto con [obtener] si todavía no se conoce. Varias barras
+  /// pueden pedirla a la vez: se hace una sola consulta. Si falla, la foto
+  /// queda desconocida (se muestran las iniciales) y se reintenta la
+  /// próxima vez que alguien la pida.
+  Future<void> cargarFotoPerfilSiFalta(Future<String?> Function() obtener) {
+    if (_fotoPerfilConocida || _sesion == null) return Future.value();
+    return _cargaFotoPerfil ??= () async {
+      final sesionPedida = _sesion;
+      try {
+        final url = await obtener();
+        // si mientras tanto se cerró o cambió la sesión, la respuesta es vieja
+        if (identical(sesionPedida, _sesion)) asignarFotoPerfil(url);
+      } catch (_) {
+        // sin foto visible no se bloquea nada: quedan las iniciales
+      } finally {
+        _cargaFotoPerfil = null;
+      }
+    }();
+  }
+
+  void _olvidarFotoPerfil() {
+    _urlFotoPerfil = null;
+    _fotoPerfilConocida = false;
+    _cargaFotoPerfil = null;
   }
 }
 

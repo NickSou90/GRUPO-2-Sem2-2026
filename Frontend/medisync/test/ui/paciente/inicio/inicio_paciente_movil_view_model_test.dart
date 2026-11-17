@@ -24,14 +24,6 @@ import 'package:medisync/ui/paciente/movil/inicio/inicio_paciente_movil_view_mod
 /// nombres (catálogo + turnos) delega al mock demo (la presentación
 /// resuelve por contexto — nada hardcodeado, regla 1 de AGENTS.md).
 class _RepoContado implements ReservaRepo {
-  /// RF-09: los fakes de esta albergan lecturas/creación; cancelar es TODO
-  /// de la integración — stub no-op solo para conformar la interface.
-  @override
-  Future<void> cancelarReserva(
-    String pacienteId, {
-    required int reservaId,
-  }) => Future.value();
-
   _RepoContado(this.reservas, {this.rechazo});
 
   final List<Reserva> reservas;
@@ -54,6 +46,16 @@ class _RepoContado implements ReservaRepo {
     return List.unmodifiable(reservas);
   }
 
+  /// RF-09 (contrato actualizado): estos fakes NO ejercitan la
+  /// cancelación; una llamada real rompe el test a propósito.
+  @override
+  Future<void> cancelarReserva(
+    String pacienteId, {
+    required int reservaId,
+  }) async {
+    throw UnimplementedError('RF-09 no se ejercita en estos tests');
+  }
+
   @override
   Future<List<Reserva>> historialReservasPaciente(
     String pacienteId, {
@@ -67,6 +69,15 @@ class _RepoContado implements ReservaRepo {
   @override
   Future<List<TurnoReservable>> listarTurnosHabilitados() =>
       _contexto.listarTurnosHabilitados();
+
+  @override
+  Future<Map<int, List<DiaDisponible>>> agendasDeTurnos(
+    List<TurnoReservable> turnos, {
+    DateTime? desde,
+    DateTime? hasta,
+  }) async => {
+    for (final turno in turnos) turno.id: await horariosDeTurno(turno),
+  };
 
   @override
   Future<List<DiaDisponible>> horariosDeTurno(TurnoReservable turno) =>

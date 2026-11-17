@@ -122,6 +122,13 @@ class _RepoFalso implements ReservaRepo {
       throw UnimplementedError('la pestaña no toca la agenda');
 
   @override
+  Future<Map<int, List<DiaDisponible>>> agendasDeTurnos(
+    List<TurnoReservable> turnos, {
+    DateTime? desde,
+    DateTime? hasta,
+  }) => throw UnimplementedError('la pestaña no toca la agenda');
+
+  @override
   Future<Reserva> confirmarReserva({
     required int turnoId,
     required DateTime fecha,

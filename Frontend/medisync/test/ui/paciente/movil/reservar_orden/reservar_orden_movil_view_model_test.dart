@@ -56,14 +56,6 @@ DatosDemoReserva seedCon({
 /// mock real (agenda viva/estados) y captura cada `confirmarReserva`,
 /// pudiendo forzar un error tipado o un futuro pendiente (doble envío).
 class _RepoCreacion implements ReservaRepo {
-  /// RF-09: los fakes de esta albergan lecturas/creación; cancelar es TODO
-  /// de la integración — stub no-op solo para conformar la interface.
-  @override
-  Future<void> cancelarReserva(
-    String pacienteId, {
-    required int reservaId,
-  }) => Future.value();
-
   _RepoCreacion({this.reserva, this.rechazo, this.pendiente})
       : _interior = repoMock();
 
@@ -74,6 +66,8 @@ class _RepoCreacion implements ReservaRepo {
 
   int llamadas = 0;
   int llamadasHorarios = 0;
+  /// Lecturas del lote de agenda y los turnos de cada una (CU 2.2, E2).
+  final lotesAgenda = <List<int>>[];
   int? turnoIdRecibido;
   DateTime? fechaRecibida;
   String? horaRecibida;
@@ -84,6 +78,18 @@ class _RepoCreacion implements ReservaRepo {
   @override
   Future<List<TurnoReservable>> listarTurnosHabilitados() =>
       _interior.listarTurnosHabilitados();
+
+  @override
+  Future<Map<int, List<DiaDisponible>>> agendasDeTurnos(
+    List<TurnoReservable> turnos, {
+    DateTime? desde,
+    DateTime? hasta,
+  }) async {
+    lotesAgenda.add([for (final turno in turnos) turno.id]);
+    return {
+      for (final turno in turnos) turno.id: await horariosDeTurno(turno),
+    };
+  }
 
   @override
   Future<List<DiaDisponible>> horariosDeTurno(TurnoReservable turno) async {
@@ -114,6 +120,16 @@ class _RepoCreacion implements ReservaRepo {
   @override
   Future<List<Reserva>> obtenerReservasPaciente(String pacienteId) =>
       _interior.obtenerReservasPaciente(pacienteId);
+
+  /// RF-09 (contrato actualizado): estos fakes NO ejercitan la
+  /// cancelación; una llamada real rompe el test a propósito.
+  @override
+  Future<void> cancelarReserva(
+    String pacienteId, {
+    required int reservaId,
+  }) async {
+    throw UnimplementedError('RF-09 no se ejercita en estos tests');
+  }
 
   @override
   Future<List<Reserva>> historialReservasPaciente(
@@ -402,6 +418,32 @@ void main() {
     final datos = await primerEnvio;
     expect(datos!.reserva.id, 74990);
     expect(vm.enviando, isFalse);
+  });
+
+  test('CU 2.2 · elegir especialidad lee la agenda de TODOS sus turnos en UNA '
+      'llamada; elegir médico, en otra', () async {
+    final repo = _RepoCreacion();
+    final vm = modelo(repositorio: repo);
+    await vm.cargar();
+    final turnosTerapia = [
+      for (final turno in await repo.listarTurnosHabilitados())
+        if (turno.especialidadId == 1) turno.id,
+    ];
+
+    await vm.elegirEspecialidad('Terapia');
+
+    expect(repo.lotesAgenda, hasLength(1));
+    expect(repo.lotesAgenda.single, unorderedEquals(turnosTerapia));
+    expect(vm.medicos, hasLength(2));
+
+    await vm.elegirMedico(vm.medicos.first);
+
+    expect(repo.lotesAgenda, hasLength(2));
+    expect(
+      repo.lotesAgenda.last,
+      unorderedEquals(vm.medicos.first.turnos.map((t) => t.id)),
+    );
+    expect(vm.dias, isNotEmpty);
   });
 
   test('409: banner con mensajeDeBackend, horario limpio y fechas re-render',

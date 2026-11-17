@@ -811,15 +811,10 @@ void main() {
             llamadasConsultorios++;
             return respuesta(200, pagina([consultorioJson(3)]));
           }
-          if (peticion.url.path == '/api/turnos') {
+          if (peticion.url.path == '/api/turnos/habilitados') {
             llamadasTurnos++;
-            return respuesta(
-              200,
-              pagina([
-                turnoJson(11, estado: 'HABILITADO'),
-                turnoJson(12, estado: 'SUSPENDIDO_TEMPORAL'),
-              ]),
-            );
+            // E1: el server ya filtra los HABILITADO.
+            return respuesta(200, pagina([turnoJson(11, estado: 'HABILITADO')]));
           }
           if (peticion.url.path == '/api/reservas') {
             llamadasReservasGet++;
@@ -837,7 +832,7 @@ void main() {
           ahora: () => ahoraFija,
         );
 
-        // 1) listarTurnosHabilitados: consultorios + turnos, filtra HABILITADO.
+        // 1) listarTurnosHabilitados: un solo listado E1 (sin consultorios).
         final turnos = await repo.listarTurnosHabilitados();
         expect(turnos, hasLength(1));
         final turno = turnos.single;
@@ -854,7 +849,7 @@ void main() {
         expect(turno.nombreMedico, isNull);
         expect(turno.nombreEspecialidad, isNull);
         expect(turno.nombreConsultorio, isNull);
-        expect(llamadasConsultorios, 1);
+        expect(llamadasConsultorios, 0);
         expect(llamadasTurnos, 1);
         expect(await almacen.leer(claveCache), isNull);
 
@@ -916,14 +911,30 @@ void main() {
       },
     );
 
-    test('Caso 8b · horariosDeTurno delega 1:1 (una llamada por fecha del '
-        'horizonte) sin tocar persistencia', () async {
+    test('Caso 8b · horariosDeTurno delega 1:1 (una sola lectura de agenda '
+        'E2) sin tocar persistencia', () async {
       final almacen = AlmacenLocalEnMemoria();
       var llamadasTurnos = 0;
       final cliente = MockClient((peticion) async {
-        if (peticion.url.path == '/api/turnos') {
+        if (peticion.url.path == '/api/turnos/agenda') {
           llamadasTurnos++;
-          return respuesta(200, pagina([turnoJson(11)]));
+          return respuesta(200, [
+            {
+              'turnoId': 11,
+              'dias': [
+                for (final fecha in const [
+                  '2026-10-26',
+                  '2026-11-02',
+                  '2026-11-09',
+                  '2026-11-16',
+                ])
+                  {
+                    'fecha': fecha,
+                    'horasDisponibles': ['09:00:00', '10:30:00'],
+                  },
+              ],
+            },
+          ]);
         }
         throw StateError('Ruta inesperada: ${peticion.method} ${peticion.url}');
       });
@@ -935,8 +946,8 @@ void main() {
 
       final dias = await repo.horariosDeTurno(turnoDeAgenda());
 
-      // Lunes 26/10/2026 + horizonte de 28 días → 4 lunes.
-      expect(llamadasTurnos, 4);
+      // Lunes 26/10/2026 + horizonte de 28 días → 4 lunes, en UNA lectura.
+      expect(llamadasTurnos, 1);
       expect(dias, hasLength(4));
       expect(dias.first.fecha, DateTime(2026, 10, 26));
       expect(dias.last.fecha, DateTime(2026, 11, 16));

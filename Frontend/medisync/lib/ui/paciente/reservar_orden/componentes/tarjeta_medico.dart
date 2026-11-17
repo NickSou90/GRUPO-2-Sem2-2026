@@ -4,6 +4,7 @@
 // y estados del mock: borde primario + fondo suave + check al elegirla.
 import 'package:flutter/material.dart';
 
+import '../../../componentes/avatar_usuario.dart';
 import '../../../estilos/app_theme.dart';
 
 class TarjetaMedico extends StatelessWidget {
@@ -15,7 +16,11 @@ class TarjetaMedico extends StatelessWidget {
     required this.totalHorariosTexto,
     required this.seleccionada,
     this.onSeleccionar,
+    this.urlFoto,
   });
+
+  /// Foto de perfil del médico; `null` muestra sus iniciales.
+  final String? urlFoto;
 
   /// «Dr. Orlando Fernández» (o «Médico `#<id>`» sin nombre resuelto).
   final String nombre;
@@ -48,6 +53,12 @@ class TarjetaMedico extends StatelessWidget {
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
+              AvatarPersona(
+                url: urlFoto,
+                nombre: nombre,
+                radio: AppTheme.radioAvatarLista,
+              ),
+              const SizedBox(width: AppTheme.espacioMd),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,

@@ -1,3 +1,5 @@
+import 'url_foto.dart';
+
 // ignore_for_file: constant_identifier_names
 //
 // Los enums de transporte usan MAYÚSCULAS porque envían nombres EXACTOS del
@@ -189,10 +191,15 @@ class Referencia {
     this.especialidadId,
     this.numero,
     this.piso,
+    this.urlFoto,
   });
 
   final int id;
   final String texto;
+
+  /// Solo en referencias de médicos: URL firmada (dura pocos minutos) de su
+  /// foto de perfil; `null` sin foto.
+  final String? urlFoto;
 
   /// Solo en referencias de médicos: habilita la cascada especialidad → médicos.
   final int? especialidadId;
@@ -245,6 +252,7 @@ class DatosFormularioAlta {
         especialidadId: u['especialidadId'] == null
             ? null
             : (u['especialidadId'] as num).toInt(),
+        urlFoto: urlFotoDe(u['urlFotoPerfil']),
       );
     });
 

@@ -163,6 +163,13 @@ class ReservaRepoConCacheCatalogo implements ReservaRepo {
       _origen.listarTurnosHabilitados();
 
   @override
+  Future<Map<int, List<DiaDisponible>>> agendasDeTurnos(
+    List<TurnoReservable> turnos, {
+    DateTime? desde,
+    DateTime? hasta,
+  }) => _origen.agendasDeTurnos(turnos, desde: desde, hasta: hasta);
+
+  @override
   Future<List<DiaDisponible>> horariosDeTurno(TurnoReservable turno) =>
       _origen.horariosDeTurno(turno);
 
@@ -193,6 +200,9 @@ class ReservaRepoConCacheCatalogo implements ReservaRepo {
   }) =>
       _origen.historialReservasPaciente(pacienteId, filtros: filtros);
 
+  /// RF-09: paso transparente (D2/JAMÁS toca persistencia — este decorator
+  /// SOLO cachea el catálogo; la cancelación golpea al origen tal cual y
+  /// el `ApiError` propaga sin atraparse, RNF-09).
   @override
   Future<void> cancelarReserva(
     String pacienteId, {

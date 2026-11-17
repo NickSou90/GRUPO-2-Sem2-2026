@@ -80,14 +80,6 @@ const catalogoPrueba = CatalogoReserva(
 /// la lista armada o lanza el `ApiError` fijado (RNF-09). Las demás firmas
 /// D-5 jamás las toca el VM del panel.
 class _RepoFalso implements ReservaRepo {
-  /// RF-09: los fakes de esta albergan lecturas/creación; cancelar es TODO
-  /// de la integración — stub no-op solo para conformar la interface.
-  @override
-  Future<void> cancelarReserva(
-    String pacienteId, {
-    required int reservaId,
-  }) => Future.value();
-
   _RepoFalso({this.resultado = const <Reserva>[]});
 
   List<Reserva> resultado;
@@ -98,6 +90,16 @@ class _RepoFalso implements ReservaRepo {
   int llamadas = 0;
   String? ultimoPacienteId;
   FiltroHistorialReservas? ultimosFiltros;
+
+  /// RF-09 (contrato actualizado): estos fakes NO ejercitan la
+  /// cancelación; una llamada real rompe el test a propósito.
+  @override
+  Future<void> cancelarReserva(
+    String pacienteId, {
+    required int reservaId,
+  }) async {
+    throw UnimplementedError('RF-09 no se ejercita en estos tests');
+  }
 
   @override
   Future<List<Reserva>> historialReservasPaciente(
@@ -119,6 +121,15 @@ class _RepoFalso implements ReservaRepo {
   @override
   Future<List<TurnoReservable>> listarTurnosHabilitados() =>
       throw UnimplementedError('el panel nunca lista turnos (contexto por params)');
+
+  @override
+  Future<Map<int, List<DiaDisponible>>> agendasDeTurnos(
+    List<TurnoReservable> turnos, {
+    DateTime? desde,
+    DateTime? hasta,
+  }) async => {
+    for (final turno in turnos) turno.id: await horariosDeTurno(turno),
+  };
 
   @override
   Future<List<DiaDisponible>> horariosDeTurno(TurnoReservable turno) =>
@@ -168,6 +179,13 @@ class _RepoCancelador implements ReservaRepo {
     if (pendiente != null) return pendiente.future;
     return Future.value();
   }
+
+  @override
+  Future<Map<int, List<DiaDisponible>>> agendasDeTurnos(
+    List<TurnoReservable> turnos, {
+    DateTime? desde,
+    DateTime? hasta,
+  }) => throw UnimplementedError('el panel no toca la agenda');
 
   @override
   Future<List<Reserva>> historialReservasPaciente(

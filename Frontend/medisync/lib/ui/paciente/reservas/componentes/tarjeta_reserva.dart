@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 
+import '../../../../domain/logica_cancelacion.dart';
+import '../../../componentes/avatar_usuario.dart';
 import '../../../estilos/app_theme.dart';
+import '../../componentes/boton_cancelar_reserva.dart';
 import '../../movil/presentacion_reserva.dart';
 import '../../movil/reservar_orden/componentes/fechas_es.dart';
 import 'insignia_estado_reserva.dart';
@@ -13,11 +16,31 @@ import 'insignia_estado_reserva.dart';
 /// Consultorio, Código `MS-<id>` y Número en turno**. SOLO estilos de
 /// `AppTheme` (regla 2 de AGENTS.md); los nombres salen del contexto de
 /// `VistaReserva` (turnos/catálogo — nada hardcodeado, regla 1).
+///
+/// RF-09 (web): cuando la fila trae [ahora], al pie va el botón
+/// «Cancelar» ([BotonCancelarReserva]) con el precheck de presentación
+/// `evaluarCancelacion` (activo / gris con motivo). `ahora`/`onCancelar`
+/// son OPCIONALES: las filas sin cancelación (p. ej. la hoja móvil, que
+/// no pasa handlers ni reloj) renderizan EXACTAMENTE como antes.
 class TarjetaReserva extends StatefulWidget {
-  const TarjetaReserva({super.key, required this.vista});
+  const TarjetaReserva({
+    super.key,
+    required this.vista,
+    this.ahora,
+    this.onCancelar,
+  });
 
   /// Presentación ya mapeada por el VM con el contexto del repo.
   final VistaReserva vista;
+
+  /// Reloj de presentación para el precheck del botón (el mismo del VM):
+  /// null ⇒ la tarjeta no pinta pie de cancelación (comportamiento previo).
+  final DateTime? ahora;
+
+  /// Acción del HOST (RF-09, fila web): abre el diálogo de confirmación
+  /// de cancelación. Con el botón activo maneja la fila; el gris NO lo
+  /// usa (abre el diálogo de motivo internamente).
+  final VoidCallback? onCancelar;
 
   @override
   State<TarjetaReserva> createState() => _TarjetaReservaState();
@@ -36,6 +59,11 @@ class _TarjetaReservaState extends State<TarjetaReserva> {
         ? diaYHora(fecha)
         : '${nombreDiaSemana(fecha)} ${fechaLarga(fecha)}';
   }
+
+  /// Precheck de presentación del botón «Cancelar» (RF-09 — SOLO filas con
+  /// reloj: el pie no se pinta sin `ahora`, así que nadie evalúa de más).
+  ({bool permitida, String motivo}) get _evaluacion =>
+      evaluarCancelacion(widget.vista.reserva, ahora: widget.ahora!);
 
   @override
   Widget build(BuildContext context) {
@@ -99,7 +127,17 @@ class _TarjetaReservaState extends State<TarjetaReserva> {
                   spacing: AppTheme.espacioDetallesReserva,
                   runSpacing: AppTheme.espacioDetallesReserva,
                   children: [
-                    _itemDetalle('MÉDICO', vista.medico, itemAncho),
+                    _itemDetalle(
+                      'MÉDICO',
+                      vista.medico,
+                      itemAncho,
+                      avatar: AvatarPersona(
+                        key: ValueKey('avatar-medico-reserva-${vista.reserva.id}'),
+                        url: vista.urlFotoMedico,
+                        nombre: vista.medico,
+                        radio: AppTheme.radioAvatarListaChico,
+                      ),
+                    ),
                     _itemDetalle('ESPECIALIDAD', vista.especialidad, itemAncho),
                     _itemDetalle('CONSULTORIO', vista.consultorio, itemAncho),
                     _itemDetalle('CÓDIGO', vista.codigo, itemAncho),
@@ -112,6 +150,19 @@ class _TarjetaReservaState extends State<TarjetaReserva> {
                 );
               },
             ),
+            // Pie de acción (RF-09, solo filas web con reloj): botón
+            // «Cancelar» según el precheck de presentación — key de test
+            // congelada con el código de la fila (`reservas-boton-
+            // cancelar-MS<id>`, formato del código «MS-<id>»).
+            if (widget.ahora != null) ...[
+              const SizedBox(height: AppTheme.espacioMd),
+              BotonCancelarReserva(
+                key: ValueKey('reservas-boton-cancelar-MS${vista.reserva.id}'),
+                permitida: _evaluacion.permitida,
+                motivo: _evaluacion.motivo,
+                onCancelar: widget.onCancelar,
+              ),
+            ],
           ],
         ),
       ),
@@ -120,7 +171,12 @@ class _TarjetaReservaState extends State<TarjetaReserva> {
 
   /// Item del grid (`.consulta-detalle-item`): caja fondo de página, badge
   /// de borde, label uppercase chico en primario y valor en texto normal.
-  Widget _itemDetalle(String etiqueta, String valor, double ancho) {
+  Widget _itemDetalle(
+    String etiqueta,
+    String valor,
+    double ancho, {
+    Widget? avatar,
+  }) {
     return Container(
       width: ancho,
       padding: const EdgeInsets.symmetric(
@@ -143,10 +199,18 @@ class _TarjetaReservaState extends State<TarjetaReserva> {
             style: AppTheme.textoDetalleClinicoEtiqueta,
           ),
           const SizedBox(height: AppTheme.espacioXs),
-          Text(
-            valor,
-            style: AppTheme.textoDetalleClinicoValor,
-          ),
+          if (avatar == null)
+            Text(valor, style: AppTheme.textoDetalleClinicoValor)
+          else
+            Row(
+              children: [
+                avatar,
+                const SizedBox(width: AppTheme.espacioSm),
+                Expanded(
+                  child: Text(valor, style: AppTheme.textoDetalleClinicoValor),
+                ),
+              ],
+            ),
         ],
       ),
     );

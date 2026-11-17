@@ -1,15 +1,19 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:medisync/data/repositories/cuenta_repo.dart';
+import 'package:medisync/data/repositories/foto_perfil_repo.dart';
 import 'package:medisync/data/repositories/perfil_repo.dart';
 import 'package:medisync/data/services/api_error.dart';
 import 'package:medisync/data/services/sesion_actual.dart';
 import 'package:medisync/domain/models/datos_perfil.dart';
 import 'package:medisync/domain/models/sesion.dart';
 import 'package:medisync/ui/compartidas/perfil/cambiar_password_view.dart';
+import 'package:medisync/ui/compartidas/perfil/componentes/foto_perfil_editable.dart';
 import 'package:medisync/ui/compartidas/perfil/perfil_view_model.dart';
 import 'package:medisync/ui/estilos/app_theme.dart';
 import 'package:medisync/ui/paciente/movil/perfil/perfil_movil_view.dart';
+
+import '../../../../support/foto_perfil_repo_fake.dart';
 
 const _perfilInicial = DatosPerfil(
   nombre: 'Ana',
@@ -98,6 +102,8 @@ Future<void> _montar(
   required PerfilRepo perfil,
   CuentaRepo? cuenta,
   double ancho = 390,
+  FotoPerfilRepo? foto,
+  SeleccionarFotoPerfil? seleccionar,
 }) async {
   await tester.binding.setSurfaceSize(Size(ancho, 900));
   addTearDown(() => tester.binding.setSurfaceSize(null));
@@ -109,6 +115,8 @@ Future<void> _montar(
           sesion: _sesion(),
           repositorioPerfil: perfil,
           repositorioCuenta: cuenta ?? _CuentaRepoFake(),
+          repositorioFoto: foto ?? FotoPerfilRepoFake(),
+          seleccionarFoto: seleccionar ?? () async => null,
         ),
       ),
     ),
@@ -301,4 +309,41 @@ void main() {
       expect(tester.takeException(), isNull);
     });
   }
+
+  group('Foto de perfil (móvil)', () {
+    testWidgets('sube y elimina la foto desde el encabezado centrado', (
+      tester,
+    ) async {
+      final foto = FotoPerfilRepoFake();
+      await _montar(
+        tester,
+        perfil: _PerfilRepoFake(),
+        foto: foto,
+        seleccionar: () async => (nombreArchivo: 'yo.png', bytes: pngDePrueba),
+      );
+
+      expect(find.text('AP'), findsOneWidget);
+      await _tocar(tester, find.byKey(const Key('boton-subir-foto-perfil')));
+      expect(foto.cargas, hasLength(1));
+      expect(find.byKey(const Key('imagen-foto-perfil')), findsOneWidget);
+
+      await _tocar(tester, find.byKey(const Key('boton-eliminar-foto-perfil')));
+      await _tocar(
+        tester,
+        find.byKey(const Key('confirmar-eliminar-foto-perfil')),
+      );
+      expect(foto.eliminaciones, 1);
+      expect(find.text('AP'), findsOneWidget);
+    });
+
+    testWidgets('sin overflow a 320px con foto', (tester) async {
+      await _montar(
+        tester,
+        perfil: _PerfilRepoFake(),
+        foto: FotoPerfilRepoFake(url: 'https://storage.test/a.png'),
+        ancho: 320,
+      );
+      expect(tester.takeException(), isNull);
+    });
+  });
 }
