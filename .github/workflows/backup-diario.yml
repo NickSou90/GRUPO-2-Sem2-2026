@@ -29,10 +29,15 @@ jobs:
             exit 1
           fi
 
+      # Versión fija: una actualización de la CLI no puede romper el backup sin aviso.
+      # Si Supabase sube la versión mayor de Postgres del proyecto, actualizarla acá.
       - name: Instalar Supabase CLI
         uses: supabase/setup-cli@v1
         with:
-          version: latest
+          version: 3.2.0
+
+      - name: Versión de la CLI
+        run: supabase --version
 
       - name: Generar el backup (roles, esquema y datos)
         env:
