@@ -140,7 +140,7 @@ public class WebSecurityConfig {
                 .requestMatchers(HttpMethod.POST, API_PREFIX + "/anuncios").hasRole("FUNCIONARIO")
                 .requestMatchers(HttpMethod.PUT, API_PREFIX + "/anuncios/*").hasRole("FUNCIONARIO")
                 .requestMatchers(HttpMethod.DELETE, API_PREFIX + "/anuncios/*").hasRole("FUNCIONARIO")
-                // estadísticas, altas masivas por CSV, notificaciones y backups
+                // estadísticas, altas masivas por CSV y notificaciones
                 .requestMatchers(HttpMethod.GET, API_PREFIX + "/estadisticas/**").hasRole("ADMINISTRADOR")
                 // listado de auditoría (V5): quién cambió qué; solo el administrador
                 .requestMatchers(API_PREFIX + "/auditoria/**").hasRole("ADMINISTRADOR")
@@ -155,8 +155,6 @@ public class WebSecurityConfig {
                 .requestMatchers(HttpMethod.POST, API_PREFIX + "/notificaciones/leidas").authenticated()
                 .requestMatchers(HttpMethod.DELETE, API_PREFIX + "/notificaciones").authenticated()
                 .requestMatchers(HttpMethod.DELETE, API_PREFIX + "/notificaciones/*").authenticated()
-                .requestMatchers(HttpMethod.GET, API_PREFIX + "/backups").hasRole("ADMINISTRADOR")
-                .requestMatchers(HttpMethod.POST, API_PREFIX + "/backups").hasRole("ADMINISTRADOR")
                 // auth restantes — session es el bootstrap del frontend
                 .requestMatchers(HttpMethod.GET, API_PREFIX + "/auth/session").authenticated()
                 .requestMatchers(HttpMethod.POST, API_PREFIX + "/auth/logout").authenticated()
