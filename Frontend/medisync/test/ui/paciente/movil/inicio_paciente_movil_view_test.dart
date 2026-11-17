@@ -258,6 +258,11 @@ GoRouter _portalRouter({
       builder: (_, _) => const Text('Vista Reservar orden (provisional)'),
     ),
     GoRoute(
+      path: RutaApp.pacienteReservas.path,
+      name: RutaApp.pacienteReservas.name,
+      builder: (_, _) => const Text('Vista Reservas (provisional)'),
+    ),
+    GoRoute(
       path: RutaApp.pacienteHistoriaClinica.path,
       name: RutaApp.pacienteHistoriaClinica.name,
       builder: (_, _) => const Text('Vista Historia clínica (provisional)'),
@@ -361,7 +366,8 @@ void main() {
   });
 
   testWidgets(
-    'Sin reservas muestra el estado vacío en el resumen y en la hoja',
+    'Sin reservas muestra el estado vacío en el resumen; «Mis reservas» '
+    'aterriza en la PESTAÑA Reservas (ya no abre ninguna hoja)',
     (tester) async {
       final router = _portalRouter(repo: _LectorFalso(const []));
       addTearDown(router.dispose);
@@ -373,21 +379,40 @@ void main() {
       expect(
         find.text('Todavía no tenés consultas agendadas.'),
         findsOneWidget,
+        reason: 'el estado vacío SOLO en el resumen: no hay hoja modal '
+            'que lo repita (ETA 4: la hoja murió)',
       );
+      expect(find.byType(BottomSheet), findsNothing);
+
       await tester.ensureVisible(find.text('Mis reservas'));
       await tester.tap(find.text('Mis reservas'));
       await tester.pumpAndSettle();
-      // El mismo estado vacío en la hoja inferior + uno en el resumen.
+      // Plan móvil 10 (ETA 4, decisión 5 de §5): el acceso navega por la
+      // fachada con semántica de TAB (`irATabMovil` = goNamed + pushNamed;
+      // NO abrirPantallaMovil): el destino REAL se lee del delegate y el
+      // URI del provider queda en /paciente (matiz go+push documentado).
       expect(
-        find.text('Todavía no tenés consultas agendadas.'),
-        findsNWidgets(2),
+        router.routerDelegate.currentConfiguration.last.route.name,
+        RutaApp.pacienteReservas.name,
       );
+      expect(
+        router.routeInformationProvider.value.uri.path,
+        RutaApp.paciente.path,
+      );
+      // El portal sigue vivo debajo de la pestaña apilada (pila
+      // [Inicio, Reservas]) y no quedó ningún sheet abierto.
+      expect(
+        find.text('¿Qué necesitás hacer?', skipOffstage: false),
+        findsOneWidget,
+      );
+      expect(find.byType(BottomSheet), findsNothing);
       expect(tester.takeException(), isNull);
     },
   );
 
   testWidgets(
-    'Hoja "Mis reservas": lista asc, botón de pie y navegación a reservar',
+    '«Mis reservas» va por la fachada a la pestaña Reservas: pila '
+    '[Inicio, Reservas] y el back aterriza en Inicio',
     (tester) async {
       final router = _portalRouter(
         repo: _LectorFalso([
@@ -405,45 +430,43 @@ void main() {
       await tester.tap(find.text('Mis reservas'));
       await tester.pumpAndSettle();
 
-      // Título del modal + texto de la tarjeta de acceso.
-      expect(find.text('Mis reservas'), findsNWidgets(2));
-      // Ambas consultas presentes: la MS-74921 está una vez en el hoja y
-      // otra en el resumen del fondo; la MS-74922 solo en la hoja. Con la
-      // hoja completa (plan móvil 3) la lista de próximas scrollea dentro
-      // de la hoja: la MS-74922 queda fuera del viewport y hay que traerla.
+      // Tab no-raíz: la fachada deja la pila EXACTAMENTE [Inicio, tab] = 2
+      // matches (el reset goNamed fabricó la base y el push apiló la
+      // pestaña). El URI queda en /paciente; la ruta activa es la pestaña.
       expect(
-        find.text('Consultorio 3 · Orden MS-74921 · Número 7'),
-        findsNWidgets(2),
-      );
-      await tester.scrollUntilVisible(
-        find.text('Consultorio 3 · Orden MS-74922 · Número 1'),
-        56.0,
-        // El ListView de la hoja (rutas de arriba = última Scrollable
-        // registrada en el árbol).
-        scrollable: find.byType(Scrollable).last,
+        router.routerDelegate.currentConfiguration.matches.length,
+        equals(2),
+        reason: 'pila de tab no-raíz: Inicio (leaf del goNamed) + la '
+            'pestaña apilada (match imperativo) — sin hoja en el medio',
       );
       expect(
-        find.text('Consultorio 3 · Orden MS-74922 · Número 1'),
+        router.routerDelegate.currentConfiguration.last.route.name,
+        RutaApp.pacienteReservas.name,
+      );
+      expect(find.text('Vista Reservas (provisional)'), findsOneWidget);
+      expect(
+        find.text('Consultorio 3 · Orden MS-74921 · Número 7',
+            skipOffstage: false),
         findsOneWidget,
+        reason: 'la tarjeta de «Tu próxima consulta» sigue en el portal '
+            'VIVO debajo de la pestaña (offstage, pila de tab)',
       );
-      // El pie lleva directo a la reserva de orden.
-      final boton = find.widgetWithText(FilledButton, 'Reservar orden');
-      await tester.ensureVisible(boton);
-        await tester.tap(boton);
-        await tester.pumpAndSettle();
-        // La navegación ya es por la FACHADA (M3.1: abrirPantallaMovil =
-        // pushNamed) y el URI del provider NO refleja push imperativos:
-        // la lectura del destino va por la configuración del delegate
-        // (último match). El destino esperado sigue EXACTO.
-        expect(
-          router.routerDelegate.currentConfiguration.last.route.name,
-          RutaApp.pacienteReservarOrden.name,
-        );
-        expect(find.text('Vista Reservar orden (provisional)'), findsOneWidget);
-        expect(find.text('Mis reservas'), findsNothing);
-        expect(tester.takeException(), isNull);
-      },
-    );
+
+      // Back desde la pestaña: aterriza en Inicio (M5.4: back desde cada
+      // tab → Inicio), el portal reaparece y canPop vuelve a false.
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(
+        router.routeInformationProvider.value.uri.path,
+        RutaApp.paciente.path,
+      );
+      expect(find.text('Vista Reservas (provisional)'), findsNothing);
+      expect(find.text('¿Qué necesitás hacer?'), findsOneWidget);
+      expect(tester.element(find.text('¿Qué necesitás hacer?')).canPop(),
+          isFalse);
+      expect(tester.takeException(), isNull);
+    },
+  );
 
   testWidgets(
     'Los accesos navegan: Historia clínica, Novedades y Cerrar sesión',

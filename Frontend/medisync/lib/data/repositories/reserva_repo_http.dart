@@ -159,7 +159,12 @@ class ReservaRepoHttp implements ReservaRepo {
       if (diaJson is! Map) continue;
       final fecha = DateTime.tryParse('${diaJson['fecha']}');
       final horas = diaJson['horasDisponibles'];
-      if (fecha == null || horas is! List || horas.isEmpty) continue;
+      if (fecha == null || horas is! List) continue;
+      if (horas.isEmpty) {
+        // El backend lista la fecha sin horas libres: todo reservado.
+        dias.add(DiaDisponible(fecha: fecha, grupos: const [], total: 0));
+        continue;
+      }
 
       final enFechaDeHoy = fecha.isAtSameMomentAs(hoy);
       final horasPresentables = <String>[];
@@ -434,13 +439,9 @@ class ReservaRepoHttp implements ReservaRepo {
   ReferenciaConsultorio _consultorioDe(Map<String, Object?> json) {
     final id = _intDe(json['id'])!;
     final numero = _intDe(json['numero']);
-    final ubicacion = json['ubicacion'] as String?;
     // Nombre de presentación (misma convención del formulario-alta CU 4.1):
-    // la ubicación cuando existe; si no, «Consultorio N» con el numero.
-    final nombre = (ubicacion == null || ubicacion.trim().isEmpty)
-        ? 'Consultorio ${numero ?? id}'
-        : ubicacion;
-    return ReferenciaConsultorio(id: id, nombre: nombre);
+    // siempre «Consultorio N»; la ubicación es descripción, no nombre.
+    return ReferenciaConsultorio(id: id, nombre: 'Consultorio ${numero ?? id}');
   }
 
   TurnoReservable _turnoReservableDe(Map<String, Object?> json) =>

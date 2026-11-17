@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import 'data/services/sesion_actual.dart';
 import 'routing/app_router.dart';
+import 'ui/componentes/aviso_conexion_servidor.dart';
 import 'ui/estilos/app_theme.dart';
 import 'ui/compartidas/novedades/novedades_view_model.dart';
 
@@ -49,6 +50,9 @@ class _MediSyncAppState extends State<MediSyncApp> {
       debugShowCheckedModeBanner: false,
       theme: AppTheme.claro,
       routerConfig: _router,
+      // Aviso global mientras el backend se despierta (EstadoServidor).
+      builder: (context, child) =>
+          AvisoConexionServidor(child: child ?? const SizedBox.shrink()),
     );
   }
 }

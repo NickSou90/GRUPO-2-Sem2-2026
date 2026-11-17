@@ -21,10 +21,12 @@ import 'package:go_router/go_router.dart';
 import '../../../../data/repositories/crear_reserva_repo.dart';
 import '../../../../data/repositories/reserva_repo.dart';
 import '../../../../data/services/sesion_actual.dart';
+import '../../../../domain/models/disponibilidad.dart';
 import '../../../../routing/ruta_app.dart';
 import '../../componentes/banner_mensaje.dart';
 import '../../componentes/boton_principal.dart';
 import '../../estilos/app_theme.dart';
+import 'componentes/calendario_disponibilidad.dart';
 import 'componentes/especialidad_selector.dart';
 import 'componentes/tarjeta_horarios.dart';
 import 'componentes/tarjeta_medico.dart';
@@ -59,6 +61,11 @@ class _ReservarOrdenViewState extends State<ReservarOrdenView> {
       'No hay turnos habilitados para reservar en este momento.';
   static const _textoReintentar = 'Reintentar';
   static const _claveEspecialidad = 'claveEspecialidadReserva';
+  static const _textoElegirDia =
+      'Elegí un día en verde para ver sus horarios.';
+
+  /// Ancla de los horarios del día: al tocar un día la pantalla baja hasta acá.
+  final _claveHorariosDia = GlobalKey();
 
   @override
   void initState() {
@@ -78,6 +85,23 @@ class _ReservarOrdenViewState extends State<ReservarOrdenView> {
   }
 
   void _alNotificar() => setState(() {});
+
+  void _elegirDia(DiaDisponible dia) {
+    _modelo.seleccionarDia(dia.fecha);
+    // Tras el rebuild el panel ya existe: la pantalla baja hasta dejar su
+    // borde superior arriba del todo (siempre desplaza, aunque ya asome).
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final contexto = _claveHorariosDia.currentContext;
+      if (contexto == null || !contexto.mounted) return;
+      unawaited(
+        Scrollable.ensureVisible(
+          contexto,
+          duration: const Duration(milliseconds: 400),
+          curve: Curves.easeInOut,
+        ),
+      );
+    });
+  }
 
   Future<void> _confirmar() async {
     await _modelo.confirmar();
@@ -300,7 +324,7 @@ class _ReservarOrdenViewState extends State<ReservarOrdenView> {
     );
   }
 
-  // -- Sección horarios: tarjetas de fecha con desplegable integrado --------
+  // -- Sección horarios: calendario + horarios del día elegido -------------
 
   Widget _seccionHorarios() {
     if (_modelo.calculandoAgenda) {
@@ -321,16 +345,26 @@ class _ReservarOrdenViewState extends State<ReservarOrdenView> {
         style: AppTheme.textoDetalleMeta,
       );
     }
+    final dia = _modelo.diaSeleccionado;
     return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        for (final dia in _modelo.diasDelMedico) ...[
-          TarjetaHorarios(
+        CalendarioDisponibilidad(
+          dias: _modelo.diasDelMedico,
+          diasCompletos: _modelo.diasCompletosDelMedico,
+          diaElegido: _modelo.diaElegido,
+          onElegirDia: _elegirDia,
+        ),
+        const SizedBox(height: AppTheme.espacioMd),
+        if (dia == null)
+          Text(_textoElegirDia, style: AppTheme.textoDetalleMeta)
+        else
+          PanelHorariosDia(
+            key: _claveHorariosDia,
             dia: dia,
             horarioElegido: _modelo.horarioElegido,
             onElegirHorario: _modelo.seleccionarHorario,
           ),
-          const SizedBox(height: AppTheme.espacioSm),
-        ],
       ],
     );
   }

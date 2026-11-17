@@ -24,8 +24,11 @@
 import 'package:flutter/material.dart';
 
 import '../../../../data/repositories/reserva_repo.dart';
+import '../../../../domain/logica_cancelacion.dart';
 import '../../../componentes/banner_mensaje.dart';
 import '../../../estilos/app_theme.dart';
+import '../../componentes/boton_cancelar_reserva.dart';
+import '../../componentes/dialogo_cancelar_reserva.dart';
 import '../componentes/tarjeta_consulta.dart';
 import '../inicio/filtros_pasadas.dart';
 import '../inicio/mis_reservas_movil_view_model.dart';
@@ -227,7 +230,7 @@ class _HistorialReservasSeccionState extends State<HistorialReservasSeccion> {
                 ? (vm.hayFiltrosActivos
                     ? _vacioConFiltros(vm)
                     : _vacioSinFiltros())
-                : _listaDe(vm.pasadas),
+                : _listaDe(vm.pasadas, vm),
           ],
         );
       },
@@ -281,7 +284,17 @@ class _HistorialReservasSeccionState extends State<HistorialReservasSeccion> {
   /// corrección ① del plan: el badge de CADA fila es el ESTADO real de la
   /// reserva (`vista.etiquetaEstado` de `VistaReserva`), resuelto fila a
   /// fila por la presentación (Confirmada/Cancelada/Emitida).
-  Widget _listaDe(List<VistaReserva> vistas) => ListView(
+  ///
+  /// RF-09 (plan móvil 9 §6 M3, segunda superficie): cada fila lleva el
+  /// pie de cancelación REUSADO (`evaluarCancelacion` +
+  /// `BotonCancelarReserva` + `DialogoCancelarReserva` — nada duplicado).
+  /// POR LA SEGMENTACIÓN F4 congelada del plan 6, esta lista JAMÁS incluye
+  /// una reserva cancelable (las futuras `RESERVADO` quedan fuera): el pie
+  /// sale siempre GRIS aquí y su tap explica el motivo — el wiring del
+  /// diálogo confirmativo queda igualmente instrumentado (§7.3 aplica los
+  /// mismos 5 puntos cuando una superficie conserve ese estado de lista).
+  Widget _listaDe(List<VistaReserva> vistas, MisReservasMovilViewModel vm) =>
+      ListView(
         key: HistorialReservasSeccion.claveLista,
         shrinkWrap: true,
         primary: false,
@@ -297,10 +310,84 @@ class _HistorialReservasSeccionState extends State<HistorialReservasSeccion> {
                 especialidad: vista.especialidad,
                 etiquetaEstado: vista.etiquetaEstado,
                 lugar: vista.lugar,
+                pie: _pieCancelarReserva(vista, vm),
               ),
             ),
         ],
       );
+
+  /// Pie de cancelación de UNA fila (RF-09, §6 M3) — MISMA forma que la
+  /// del panel de reservas (`panel_reservas.dart`): precheck de
+  /// presentación + spinner SOLO en la fila en vuelo o el
+  /// `BotonCancelarReserva` con su key congelada. Es el patrón
+  /// privado-a-cada-vista de la casa (igual
+  /// que `_BannerErrorPasadas`), sobre piezas del §5 compartidas.
+  Widget _pieCancelarReserva(
+    VistaReserva vista,
+    MisReservasMovilViewModel vm,
+  ) {
+    final id = vista.reserva.id;
+    final evaluacion = evaluarCancelacion(vista.reserva);
+    final Widget contenido;
+    if (vm.cancelando && vm.reservaCancelandoId == id) {
+      contenido = const SizedBox(
+        height: AppTheme.altoTapMinimo,
+        child: Align(
+          alignment: Alignment.centerLeft,
+          child: SizedBox.square(
+            dimension: 20,
+            child: CircularProgressIndicator(strokeWidth: 2),
+          ),
+        ),
+      );
+    } else {
+      contenido = BotonCancelarReserva(
+        key: ValueKey('reservas-boton-cancelar-MS$id'),
+        permitida: evaluacion.permitida,
+        motivo: evaluacion.motivo,
+        onCancelar: () => _confirmarCancelacion(vista, vm),
+      );
+    }
+    return contenido;
+  }
+
+  /// Confirmación RF-09 (§6 M3, segunda superficie): `DialogoCancelarReserva`
+  /// con el detalle de la fila; su callback PROPAGA `ApiError` (banner
+  /// interno del diálogo, RNF-09) y el VM del RF-10 recarga su listado en
+  /// el éxito. Tras el pop exitoso → `SnackBar` de la casa y la recarga de
+  /// la sección (§7.3): `_loader.cargar()` re-hidrata con la máquina F5 de
+  /// la casa (la lista vigente conserva su estado de filtros y su VM
+  /// montado — guard de reentrada ya instrumentado). El flag solo se sube
+  /// si el VM terminó sin lanzar: «Volver» y los errores no generan
+  /// feedback.
+  Future<void> _confirmarCancelacion(
+    VistaReserva vista,
+    MisReservasMovilViewModel vm,
+  ) async {
+    var cancelada = false;
+    await DialogoCancelarReserva.mostrar(
+      context,
+      tituloDetalle: _detalleFila(vista),
+      onConfirmar: () async {
+        await vm.cancelarReserva(reservaId: vista.reserva.id);
+        cancelada = true;
+      },
+    );
+    if (!cancelada || !mounted) return;
+    ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+      const SnackBar(content: Text('La reserva fue cancelada.')),
+    );
+    // Recarga de la SECCIÓN (§7.3): la misma hidratación del loader
+    // (historial+catálogo+turnos). Un `ApiError` acá es la máquina F5
+    // del loader (banner + Reintentar encima del contenido vigente).
+    await _loader.cargar();
+  }
+
+  /// Detalle es-UY de la fila para el diálogo: lo compone la presentación
+  /// (`VistaReserva`, cero datos hardcodeados — regla 1 AGENTS.md).
+  String _detalleFila(VistaReserva vista) =>
+      '${TarjetaConsulta.formatearFechaLarga(vista.reserva.fecha)} · '
+      '${vista.especialidad} · ${vista.lugar}';
 
   /// Vacío SIN filtros (corrección ②): caja del mockup con el texto de
   /// dominio reserva.

@@ -32,6 +32,9 @@ export '../../domain/models/catalogo_reserva.dart';
 /// Reserva demo del estado del mock (patrón `medisync_reservas` de
 /// `turnos.js`). La hora es la de su franja (`turnos.js` guarda
 /// `fechaISO` con hora); solo se usa para las exclusiones de la agenda.
+/// El [estado] viaja para el histórico del paciente (realimentación del
+/// POST y de RF-09: cancelar una reserva demo la marca CANCELADO en su
+/// fila); default `RESERVADO` (el estado de todo el seed y del POST).
 class ReservaDemo {
   const ReservaDemo({
     required this.id,
@@ -40,6 +43,7 @@ class ReservaDemo {
     required this.fecha,
     required this.hora,
     required this.numero,
+    this.estado = EstadoReserva.RESERVADO,
   });
 
   final int id;
@@ -48,6 +52,7 @@ class ReservaDemo {
   final DateTime fecha; // solo fecha (medianoche local)
   final String hora; // 'HH:mm'
   final int numero;
+  final EstadoReserva estado; // CANCELADO en la fila ya cancelada (RF-09)
 }
 
 /// Pase demo con la forma mínima de `pases.js` (para el flag requierePase).

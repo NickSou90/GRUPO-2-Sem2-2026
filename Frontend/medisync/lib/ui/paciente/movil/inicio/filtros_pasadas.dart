@@ -53,12 +53,12 @@ class FiltrosPasadas extends StatelessWidget {
 
   /// Botón «Limpiar filtros» de la barra (habilitado con
   /// `vm.hayFiltrosActivos`; vuelve a semilla SIN consulta). El botón del
-  /// estado vacío filtrado vive en `hoja_reservas.dart` con SU propia
-  /// clave (`filtros-pasadas-limpiar-vacio`).
+  /// estado vacío filtrado usa la MISMA acción con SU propia clave
+  /// (`filtros-pasadas-limpiar-vacio`).
   static const claveLimpiar = Key('filtros-pasadas-limpiar');
 
   /// Texto de la acción «Limpiar filtros» (compartido con el estado
-  /// vacío filtrado de la hoja para que queden consistentes).
+  /// vacío filtrado del panel para que queden consistentes).
   static const textoLimpiar = 'Limpiar filtros';
 
   @override

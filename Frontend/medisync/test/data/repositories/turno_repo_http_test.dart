@@ -580,7 +580,8 @@ void main() {
 
         expect(paths, ['/api/turnos/formulario-alta']);
         expect(datos.especialidades.single.texto, 'Terapia');
-        expect(datos.consultorios.single.texto, 'Planta baja');
+        expect(datos.consultorios.single.texto, 'Consultorio 3');
+        expect(datos.consultorios.single.ubicacion, 'Planta baja');
         expect(datos.medicos.single.texto, 'Ana Pérez');
         expect(datos.medicos.single.especialidadId, 4);
       },

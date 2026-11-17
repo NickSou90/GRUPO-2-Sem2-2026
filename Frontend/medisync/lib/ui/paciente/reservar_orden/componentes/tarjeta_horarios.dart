@@ -1,16 +1,14 @@
-// Tarjeta de fecha con desplegable de horarios del mock-up V2 (componente
-// `tarjeta-horario`): cabecera con el titular «día fecha · N horarios», los
-// grupos de consultorio solo rotulan cuando hay varios y los chips `btn-hora`
-// implementan la selección única del borrador. El desplegable es nativo y
-// PEREZOSO: los chips no se construyen hasta abrir (sin paneles ocultos).
+// Horarios del día elegido en el calendario de «Reservar Orden»: cabecera
+// «día fecha · N horarios», los grupos de consultorio solo rotulan cuando hay
+// varios y los chips `btn-hora` implementan la selección única del borrador.
 import 'package:flutter/material.dart';
 
 import '../../../../domain/models/disponibilidad.dart';
 import '../../../estilos/app_theme.dart';
 import '../reservar_orden_view_model.dart';
 
-class TarjetaHorarios extends StatefulWidget {
-  const TarjetaHorarios({
+class PanelHorariosDia extends StatelessWidget {
+  const PanelHorariosDia({
     super.key,
     required this.dia,
     required this.horarioElegido,
@@ -19,106 +17,45 @@ class TarjetaHorarios extends StatefulWidget {
 
   final DiaDisponible dia;
 
-  /// Selección única de la pantalla: si pertenece a esta fecha, la tarjeta
-  /// queda resaltada y el chip correspondiente activo.
+  /// Selección única de la pantalla: el chip correspondiente queda activo.
   final HorarioDisponible? horarioElegido;
   final ValueChanged<HorarioDisponible> onElegirHorario;
 
   @override
-  State<TarjetaHorarios> createState() => _TarjetaHorariosState();
-}
-
-class _TarjetaHorariosState extends State<TarjetaHorarios> {
-  bool _expandida = false; // el mock muestra todas las tarjetas cerradas
-
-  bool get _seleccionada {
-    final elegido = widget.horarioElegido;
-    final fecha = widget.dia.fecha;
-    return elegido != null &&
-        elegido.fecha.year == fecha.year &&
-        elegido.fecha.month == fecha.month &&
-        elegido.fecha.day == fecha.day;
-  }
-
-  void _alternar() => setState(() => _expandida = !_expandida);
-
-  @override
   Widget build(BuildContext context) {
-    final resaltada = _seleccionada;
-    final dia = widget.dia;
     return Container(
+      padding: const EdgeInsets.all(AppTheme.espacioMd),
       decoration: BoxDecoration(
-        color: resaltada ? AppTheme.primarioSuave : AppTheme.fondoCaja,
+        color: AppTheme.fondoCaja,
         borderRadius: BorderRadius.circular(AppTheme.radio),
-        border: Border.all(
-          color: resaltada ? AppTheme.primario : AppTheme.borde,
-        ),
+        border: Border.all(color: AppTheme.borde),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Material(
-            color: Colors.transparent,
-            child: InkWell(
-              borderRadius: BorderRadius.circular(AppTheme.radio),
-              onTap: _alternar,
-              child: Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: AppTheme.espacioMd,
-                  vertical: AppTheme.espacioMd,
-                ),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: Text(
-                        ReservarOrdenViewModel.textoFechaTarjeta(dia),
-                        style: AppTheme.etiquetaCampo,
-                      ),
-                    ),
-                    AnimatedRotation(
-                      turns: _expandida ? 0.5 : 0,
-                      duration: const Duration(milliseconds: 150),
-                      child: const Icon(Icons.expand_more),
-                    ),
-                  ],
-                ),
-              ),
-            ),
+          Text(
+            ReservarOrdenViewModel.textoFechaTarjeta(dia),
+            style: AppTheme.etiquetaCampo,
           ),
-          // Desplegable perezoso: los grupos y chips SOLO existen abiertos.
-          if (_expandida)
-            Padding(
-              padding: const EdgeInsets.fromLTRB(
-                AppTheme.espacioMd,
-                0,
-                AppTheme.espacioMd,
-                AppTheme.espacioMd,
+          const SizedBox(height: AppTheme.espacioSm),
+          for (final grupo in dia.grupos) ...[
+            if (dia.grupos.length > 1)
+              Padding(
+                padding: const EdgeInsets.only(
+                  top: AppTheme.espacioXs,
+                  bottom: AppTheme.espacioXs,
+                ),
+                child: Text(
+                  grupo.consultorio ?? 'Consultorio ${grupo.consultorioId}',
+                  style: AppTheme.textoAyudaCampo,
+                ),
               ),
-              child: Column(
-                children: [
-                  for (final grupo in dia.grupos) ...[
-                    if (dia.grupos.length > 1)
-                      Padding(
-                        padding:
-                            const EdgeInsets.only(bottom: AppTheme.espacioXs),
-                        child: Align(
-                          alignment: Alignment.centerLeft,
-                          child: Text(
-                            grupo.consultorio ??
-                                'Consultorio ${grupo.consultorioId}',
-                            style: AppTheme.textoAyudaCampo,
-                          ),
-                        ),
-                      ),
-                    ChipsHorarios(
-                      grupo: grupo,
-                      horarioElegido: widget.horarioElegido,
-                      onElegirHorario: widget.onElegirHorario,
-                    ),
-                  ],
-                ],
-              ),
+            ChipsHorarios(
+              grupo: grupo,
+              horarioElegido: horarioElegido,
+              onElegirHorario: onElegirHorario,
             ),
+          ],
         ],
       ),
     );

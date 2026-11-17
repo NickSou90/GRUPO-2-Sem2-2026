@@ -231,7 +231,7 @@ Future<void> _completarFormulario(
   if (medicoSelector.onChanged != null) {
     await _elegir(tester, 'Médico', medico);
   }
-  await _elegir(tester, 'Consultorio', 'Planta baja');
+  await _elegir(tester, 'Consultorio', 'Consultorio 2');
 }
 
 Future<void> _pulsarAlta(WidgetTester tester) async {
@@ -472,7 +472,7 @@ void main() {
         ); // etiqueta del formulario + par
         expect(find.text('María Ortega'), findsOneWidget);
         expect(find.text('Consultorio'), findsWidgets);
-        expect(find.text('Planta baja'), findsOneWidget);
+        expect(find.text('Consultorio 2'), findsOneWidget);
         // «Números disponibles» toma el cupo del TurnoDTO del fake (la verdad
         // del server), no del formulario.
         expect(find.text('Números disponibles'), findsOneWidget);
@@ -632,7 +632,7 @@ void main() {
           'Domingo',
         ]);
         final consultorio = _selector<int>(tester, 'Consultorio');
-        expect(consultorio.items.single.texto, 'Planta baja');
+        expect(consultorio.items.single.texto, 'Consultorio 2');
         // El campo de capacidad ya no existe: la línea informativa es solo
         // lectura y arranca con el guion del mock («—»).
         expect(find.byKey(const Key('campo-capacidad')), findsNothing);

@@ -6,6 +6,7 @@ import 'package:http/http.dart' as http;
 import 'package:http_parser/http_parser.dart';
 
 import 'api_error.dart';
+import 'estado_servidor.dart';
 import 'token_provider.dart';
 
 class MultipartFormFile {
@@ -51,14 +52,22 @@ class ApiClient {
   final String _baseUrl;
   final Duration _timeout;
   final Duration _timeoutArchivos;
+  final EstadoServidor? _estadoServidor;
 
+  /// [estadoServidor] espera a que el backend despierte antes de cada pedido
+  /// (ver [EstadoServidor]). Si no se indica, se usa la instancia compartida
+  /// solo cuando tampoco se inyecta [cliente]: los tests que inyectan un
+  /// cliente falso no hacen esa espera.
   ApiClient({
     required this.tokenProvider,
     http.Client? cliente,
     String? baseUrl,
     Duration? timeout,
     Duration? timeoutArchivos,
-  }) : _timeoutArchivos = timeoutArchivos ?? const Duration(minutes: 2),
+    EstadoServidor? estadoServidor,
+  }) : _estadoServidor =
+           estadoServidor ?? (cliente == null ? EstadoServidor.instancia : null),
+       _timeoutArchivos = timeoutArchivos ?? const Duration(minutes: 2),
        _cliente = cliente ?? http.Client(),
        _baseUrl =
            baseUrl ??
@@ -224,8 +233,12 @@ class ApiClient {
     Future<http.Response> Function() operacion, {
     Duration? timeout,
   }) async {
+    final estado = _estadoServidor;
+    if (estado != null) await estado.asegurarDespierto(_baseUrl);
     try {
-      return await operacion().timeout(timeout ?? _timeout);
+      final respuesta = await operacion().timeout(timeout ?? _timeout);
+      estado?.registrarContacto();
+      return respuesta;
     } on TimeoutException {
       throw const ErrorConexion();
     } on ApiError {

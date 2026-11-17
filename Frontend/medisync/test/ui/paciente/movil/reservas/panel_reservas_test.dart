@@ -1,26 +1,35 @@
-// Widget tests de la hoja «Mis reservas» con la solapa «Pasadas» FILTRADA
-// (RF-10, plan Móvil 5 §6 M3): apertura gratuita (semilla SIN spinner NI
-// llamadas al repo), consulta con los parámetros de especialidad/orden/
-// fechas, limpiar (desde la barra Y desde el estado vacío filtrado) sin
-// consulta, estado vacío DIFERENCIADO, banner de error F5/F6 con
-// `mensajeDeBackend` + reintentar y cero overflow a 320px.
+// Widget tests del PANEL de reservas (ETA 1, plan móvil 10): port de las
+// 13 coberturas del listado (antes vivían en el test de la hoja modal,
+// eliminada en la ETA 4) montando `PanelReservas` DIRECTAMENTE. MISMAS
+// coberturas: solapas, listados con
+// `TarjetaConsulta` (apertura gratuita/cero HTTP), badge POR FILA, filtros
+// RF-10 (especialidad/orden/rango), limpiar (desde la barra Y desde el
+// estado vacío filtrado), banner de error F5/F6 con `mensajeDeBackend` +
+// reintentar, estados vacíos diferenciados y cero overflow a 320px — más
+// la cobertura RF-09 que aporta el panel como widget del cuerpo: spinner
+// SOLO en la fila en vuelo y éxito (recarga de «Próximas» + snackbar).
+//
+// NO se porta el test del pie «Reservar orden» (era de la CÁSCARA modal
+// eliminada — cabecera, pie y su navegación murieron con ella: crear una
+// reserva hoy es el FAB «Crear nueva reserva» de la pestaña Reservas,
+// congelado en `reservas_movil_view_test.dart` y `navegacion_movil_test`).
+// Keys de test congeladas: viajan al panel TAL CUAL (sin renombrar).
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:go_router/go_router.dart';
 
 import 'package:medisync/data/repositories/reserva_repo.dart';
-import 'package:medisync/data/repositories/reserva_repo_mock.dart';
 import 'package:medisync/data/services/api_error.dart';
 import 'package:medisync/domain/models/catalogo_reserva.dart';
 import 'package:medisync/domain/models/disponibilidad.dart';
 import 'package:medisync/domain/models/filtro_historial.dart';
 import 'package:medisync/domain/models/reserva.dart';
 import 'package:medisync/domain/models/turno.dart';
-import 'package:medisync/routing/ruta_app.dart';
 import 'package:medisync/ui/estilos/app_theme.dart';
 import 'package:medisync/ui/paciente/movil/inicio/filtros_pasadas.dart';
-import 'package:medisync/ui/paciente/movil/inicio/hoja_reservas.dart';
 import 'package:medisync/ui/paciente/movil/presentacion_reserva.dart';
+import 'package:medisync/ui/paciente/movil/reservas/panel_reservas.dart';
 
 /// Reserva de prueba con fecha/hora exactas del plan móvil 0, presentada
 /// con el helper M1.2 (`VistaReserva`): los NOMBRES no son de dominio — se
@@ -69,7 +78,7 @@ const catalogoPrueba = CatalogoReserva(
 /// Repo falso con CONTADOR (§6 M2/M3): anota cada llamada a
 /// `historialReservasPaciente` (paciente + filtros del record) y devuelve
 /// la lista armada o lanza el `ApiError` fijado (RNF-09). Las demás firmas
-/// D-5 jamás las toca el VM de la hoja.
+/// D-5 jamás las toca el VM del panel.
 class _RepoFalso implements ReservaRepo {
   _RepoFalso({this.resultado = const <Reserva>[]});
 
@@ -107,11 +116,11 @@ class _RepoFalso implements ReservaRepo {
 
   @override
   Future<CatalogoReserva> cargarCatalogo() =>
-      throw UnimplementedError('la hoja nunca carga catálogo (contexto por params)');
+      throw UnimplementedError('el panel nunca carga catálogo (contexto por params)');
 
   @override
   Future<List<TurnoReservable>> listarTurnosHabilitados() =>
-      throw UnimplementedError('la hoja nunca lista turnos (contexto por params)');
+      throw UnimplementedError('el panel nunca lista turnos (contexto por params)');
 
   @override
   Future<Map<int, List<DiaDisponible>>> agendasDeTurnos(
@@ -124,7 +133,7 @@ class _RepoFalso implements ReservaRepo {
 
   @override
   Future<List<DiaDisponible>> horariosDeTurno(TurnoReservable turno) =>
-      throw UnimplementedError('la hoja no toca la agenda');
+      throw UnimplementedError('el panel no toca la agenda');
 
   @override
   Future<Reserva> confirmarReserva({
@@ -132,15 +141,88 @@ class _RepoFalso implements ReservaRepo {
     required DateTime fecha,
     required String hora,
   }) =>
-      throw UnimplementedError('la hoja no confirma reservas');
+      throw UnimplementedError('el panel no confirma reservas');
 
   @override
   Future<DatosPacienteReserva?> datosDelPaciente() =>
-      throw UnimplementedError('la hoja no pide datos del paciente');
+      throw UnimplementedError('el panel no pide datos del paciente');
 
   @override
   Future<List<Reserva>> obtenerReservasPaciente(String pacienteId) =>
-      throw UnimplementedError('la hoja solo consulta con filtros');
+      throw UnimplementedError('el panel solo consulta con filtros');
+}
+
+/// Repo falso para los tests RF-09 del panel: el `DELETE` de cancelación
+/// vuela con `Completer` (spinner en pleno vuelo) y la RECARGA de
+/// «Próximas» del éxito entrega `proximoHistorial`.
+class _RepoCancelador implements ReservaRepo {
+  _RepoCancelador({List<Reserva>? proximoHistorial})
+      : proximoHistorial = proximoHistorial ?? const [];
+
+  /// Lista que entrega la recarga de «Próximas» tras cancelar (corte D2).
+  List<Reserva> proximoHistorial;
+
+  /// Si no es null, el `DELETE` queda en vuelo hasta completarlo
+  /// (spinner por fila). Null ⇒ resuelve de una.
+  Completer<void>? cancelacionPendiente;
+
+  int cancelacionesPedidas = 0;
+  int llamadasHistorial = 0;
+
+  @override
+  Future<void> cancelarReserva(
+    String pacienteId, {
+    required int reservaId,
+  }) {
+    cancelacionesPedidas++;
+    final pendiente = cancelacionPendiente;
+    if (pendiente != null) return pendiente.future;
+    return Future.value();
+  }
+
+  @override
+  Future<Map<int, List<DiaDisponible>>> agendasDeTurnos(
+    List<TurnoReservable> turnos, {
+    DateTime? desde,
+    DateTime? hasta,
+  }) => throw UnimplementedError('el panel no toca la agenda');
+
+  @override
+  Future<List<Reserva>> historialReservasPaciente(
+    String pacienteId, {
+    FiltroHistorialReservas? filtros,
+  }) async {
+    llamadasHistorial++;
+    return proximoHistorial;
+  }
+
+  @override
+  Future<CatalogoReserva> cargarCatalogo() =>
+      throw UnimplementedError('el panel nunca carga catálogo (contexto por params)');
+
+  @override
+  Future<List<TurnoReservable>> listarTurnosHabilitados() =>
+      throw UnimplementedError('el panel nunca lista turnos (contexto por params)');
+
+  @override
+  Future<List<DiaDisponible>> horariosDeTurno(TurnoReservable turno) =>
+      throw UnimplementedError('el panel no toca la agenda');
+
+  @override
+  Future<Reserva> confirmarReserva({
+    required int turnoId,
+    required DateTime fecha,
+    required String hora,
+  }) =>
+      throw UnimplementedError('el panel no confirma reservas');
+
+  @override
+  Future<DatosPacienteReserva?> datosDelPaciente() =>
+      throw UnimplementedError('el panel no pide datos del paciente');
+
+  @override
+  Future<List<Reserva>> obtenerReservasPaciente(String pacienteId) =>
+      throw UnimplementedError('el panel solo consulta con filtros');
 }
 
 /// `Reserva` EMITIDA de prueba (siempre «pasada» en la segmentación F4,
@@ -154,6 +236,24 @@ Reserva pasada(int id, DateTime fecha, {int turnoId = 1}) => Reserva(
       estado: EstadoReserva.EMITIDO,
       medicoId: turnoId == 99 ? 9 : 1,
       especialidadId: turnoId == 99 ? 3 : 1,
+      pacienteId: 1,
+    );
+
+/// `Reserva` futura cancelable (RF-09): RESERVADO con 30 días de
+/// antelación real (precheck ≥ 48 h PERMITIDO). Para la recarga del
+/// éxito, [estado] puede fijarse en CANCELADO (la fila futura cancelada
+/// SIGUE en «Próximas» — el estado es SOLO badge).
+Reserva futura(
+  int id, {
+  EstadoReserva estado = EstadoReserva.RESERVADO,
+}) => Reserva(
+      id: id,
+      turnoId: 1,
+      fecha: DateTime.now().add(const Duration(days: 30)),
+      numeroEnTurno: 1,
+      estado: estado,
+      medicoId: 1,
+      especialidadId: 1,
       pacienteId: 1,
     );
 
@@ -177,6 +277,13 @@ VistaReserva vistaSemilla(
         especialidadId: 1,
         pacienteId: 1,
       ),
+      turnos: contextoTerapia,
+    );
+
+/// Vista futura CANCELABLE para los tests RF-09 (contexto del turno 1).
+VistaReserva vistaFutura(int id, {EstadoReserva estado = EstadoReserva.RESERVADO}) =>
+    VistaReserva(
+      futura(id, estado: estado),
       turnos: contextoTerapia,
     );
 
@@ -210,6 +317,8 @@ List<String> ordenEnArbol(WidgetTester tester) => tester
     .map((text) => text.data!)
     .toList();
 
+/// Monta el PANEL directamente (sin la cáscara modal de la hoja): el
+/// `MaterialApp` da el `ScaffoldMessenger` del snackbar RF-09.
 Future<void> montar(
   WidgetTester tester, {
   List<VistaReserva> reservas = const [],
@@ -221,7 +330,7 @@ Future<void> montar(
       MaterialApp(
         theme: AppTheme.claro,
         home: Scaffold(
-          body: HojaReservas(
+          body: PanelReservas(
             reservas: reservas,
             reservasPasadas: reservasPasadas,
             repositorio: repositorio ?? _RepoFalso(),
@@ -233,41 +342,15 @@ Future<void> montar(
       ),
     );
 
-/// Router mínimo: pantalla base que abre la hoja (como llama el portal)
-/// y la vista destino del pie "Reservar orden".
-GoRouter routerPrueba() => GoRouter(
-  initialLocation: '/',
-  routes: [
-    GoRoute(
-      path: '/',
-      name: 'hoja',
-      builder: (context, _) => Scaffold(
-        body: Center(
-          child: FilledButton(
-            onPressed: () => mostrarHojaReservas(
-              context,
-              reservas: [vistaSemilla(74921, 11, 6, 10, numero: 7)],
-              reservasPasadas: const [],
-              repositorio: ReservaRepoMock(),
-              pacienteId: 'pac-01',
-            ),
-            child: const Text('Abrir hoja'),
-          ),
-        ),
-      ),
-    ),
-    GoRoute(
-      path: RutaApp.pacienteReservarOrden.path,
-      name: RutaApp.pacienteReservarOrden.name,
-      builder: (_, _) => const Text('Vista Reservar orden'),
-    ),
-  ],
-);
-
 void main() {
   testWidgets(
-    'Abrir la hoja es GRATUITO: Pasadas muestra la semilla sin spinner ni llamadas al repo',
+    'Abrir el panel es GRATUITO: Pasadas muestra la semilla sin spinner ni llamadas al repo',
     (tester) async {
+      // RF-09 (plan móvil 9 M3): cada fila lleva el pie de cancelación
+      // (más alto); se sube la superficie para VER las dos filas juntas —
+      // sin tocar el contenido del assertion.
+      await tester.binding.setSurfaceSize(const Size(800, 1000));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
       final repo = _RepoFalso();
       await montar(
         tester,
@@ -282,7 +365,7 @@ void main() {
       await tester.tap(find.text('Pasadas'));
       await tester.pumpAndSettle();
 
-      // Cero llamadas al abrir la hoja ni al entrar a la solapa (§7.2).
+      // Cero llamadas al abrir ni al entrar a la solapa (§7.2).
       expect(repo.llamadas, 0);
       expect(find.byType(CircularProgressIndicator), findsNothing);
       expect(find.byType(LinearProgressIndicator), findsNothing);
@@ -450,6 +533,10 @@ void main() {
   testWidgets(
     'Limpiar desde la BARRA: vuelve a la semilla SIN consulta extra',
     (tester) async {
+      // RF-09 (plan móvil 9 M3): los pies de cancelación agrandan las
+      // filas — superficie más alta para ver ambas filas juntas.
+      await tester.binding.setSurfaceSize(const Size(800, 1000));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
       final repo = _RepoFalso(
         resultado: [pasada(300, DateTime(2021, 5, 10, 9), turnoId: 99)],
       );
@@ -658,7 +745,8 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      expect(find.text('Mis reservas'), findsOneWidget);
+      // (El título «Mis reservas» es de la CÁSCARA modal de la hoja — el
+      // panel no trae cabecera; aquí solo el cuerpo con sus solapas).
       expect(find.text('Próximas'), findsOneWidget);
       expect(find.text('Pasadas'), findsOneWidget);
       expect(
@@ -684,7 +772,7 @@ void main() {
         MaterialApp(
           theme: AppTheme.claro,
           home: Scaffold(
-            body: HojaReservas(
+            body: PanelReservas(
               reservas: [vistaSemilla(74921, 11, 6, 10, numero: 7)],
               repositorio: _RepoFalso(),
               pacienteId: 'pac-01',
@@ -703,34 +791,6 @@ void main() {
         find.text('No tenés consultas pasadas todavía.'),
         findsOneWidget,
       );
-      expect(tester.takeException(), isNull);
-    },
-  );
-
-  testWidgets(
-    'El pie "Reservar orden" sigue navegando (regresión del plan 0)',
-    (tester) async {
-      final router = routerPrueba();
-      addTearDown(router.dispose);
-      await tester.pumpWidget(
-        MaterialApp.router(theme: AppTheme.claro, routerConfig: router),
-      );
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Abrir hoja'));
-      await tester.pumpAndSettle();
-      expect(find.text('Próximas'), findsOneWidget);
-      expect(find.text('Pasadas'), findsOneWidget);
-      await tester.tap(find.text('Reservar orden'));
-      await tester.pumpAndSettle();
-      // M3.3 del plan «botón atrás»: el pie navega por la FACHADA
-      // (abrirPantallaMovilEn = pushNamed tras el pop del sheet) y el URI
-      // del provider NO refleja push imperativo — la lectura va por la
-      // configuración del delegate. Destino esperado EXACTO intacto.
-      expect(
-        router.routerDelegate.currentConfiguration.last.route.name,
-        RutaApp.pacienteReservarOrden.name,
-      );
-      expect(find.text('Mis reservas'), findsNothing);
       expect(tester.takeException(), isNull);
     },
   );
@@ -776,29 +836,122 @@ void main() {
     },
   );
 
-  test(
-    'Historial del mock unificado (RF-10): pasadas desc y del paciente demo',
-    () async {
-      // El mismo reloj fijo del resto de la suite del CU 2.2.
-      final repo = ReservaRepoMock(ahora: () => DateTime(2026, 10, 26, 8));
-      final historial =
-          (await repo.obtenerReservasPaciente('pac-01')).toList();
-
-      expect(historial, hasLength(5));
-      // Recientes primero (orden default del backend): próximas arriba…
-      expect(
-        historial.map((reserva) => reserva.id),
-        [74922, 74921, 74170, 73152, 72980],
+  testWidgets(
+    'RF-09 en vuelo: spinner SOLO en la fila que se cancela; las demás filas quedan con su botón',
+    (tester) async {
+      // Superficie alta para ver las dos filas de Próximas juntas.
+      await tester.binding.setSurfaceSize(const Size(800, 1000));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      // Tras el DELETE el VM recarga «Próximas»: el backend devuelve las
+      // MISMAS dos filas (75001 ya cancelada — estado SOLO badge) para
+      // volver a ver los botones de ambas después del vuelo.
+      final repo = _RepoCancelador(
+        proximoHistorial: [
+          futura(75001, estado: EstadoReserva.CANCELADO),
+          futura(75002),
+        ],
+      )..cancelacionPendiente = Completer<void>();
+      await montar(
+        tester,
+        reservas: [vistaFutura(75001), vistaFutura(75002)],
+        repositorio: repo,
       );
-      // …y las PASADAS (hace 7/30/60 días relativas al reloj) en desc:
-      // 74170 (hace 7) → 73152 (hace 30) → 72980 (hace 60).
-      final pasadas = historial.skip(2).toList();
-      expect(pasadas[0].fecha.isBefore(DateTime(2026, 10, 26)), isTrue);
-      expect(pasadas[1].fecha.isBefore(pasadas[0].fecha), isTrue);
-      expect(pasadas.map((reserva) => reserva.estado).every(
-            (estado) => estado == EstadoReserva.RESERVADO,
-          ),
-          isTrue);
+      await tester.pumpAndSettle();
+
+      // Fila 75001: botón ACTIVO (futura con 48 h de antelación permitidas)
+      // → diálogo de confirmación RF-09.
+      await tester.tap(
+        find.byKey(const Key('reservas-boton-cancelar-MS75001')),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Cancelar reserva'), findsOneWidget);
+      expect(find.text('Confirmar cancelación'), findsOneWidget);
+
+      // Confirmar: el DELETE queda EN VUELO (Completer del fake) — un
+      // solo frame: el diálogo muestra SU cargando y la fila 75001 su
+      // spinner de fila (cancelando + reservaCancelandoId); la fila 75002
+      // conserva su botón intacto.
+      await tester.tap(find.byKey(const Key('reservas-dialogo-confirmar')));
+      await tester.pump();
+      expect(
+        find.byKey(const Key('reservas-boton-cancelar-MS75001')),
+        findsNothing, // la fila en vuelo NO dibuja el botón
+      );
+      expect(
+        find.byKey(const Key('reservas-boton-cancelar-MS75002')),
+        findsOneWidget,
+      );
+      expect(
+        find.byType(CircularProgressIndicator),
+        findsWidgets, // cargando del diálogo + spinner de la fila en vuelo
+      );
+      expect(repo.cancelacionesPedidas, 1);
+
+      // Termina el DELETE: diálogo fuera, snackbar de éxito y recarga
+      // de «Próximas» con las dos filas (botones de vuelta, sin spinner).
+      repo.cancelacionPendiente!.complete();
+      await tester.pumpAndSettle();
+      expect(
+        find.text('La reserva fue cancelada.'),
+        findsOneWidget,
+      );
+      expect(
+        find.byKey(const Key('reservas-boton-cancelar-MS75001')),
+        findsOneWidget,
+      );
+      expect(
+        find.byKey(const Key('reservas-boton-cancelar-MS75002')),
+        findsOneWidget,
+      );
+      expect(find.byType(CircularProgressIndicator), findsNothing);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
+    'RF-09 éxito: snackbar, recarga de Próximas y badge POR FILA («Cancelada» junto a «Agendada»)',
+    (tester) async {
+      // Superficie alta para ver las dos filas de Próximas juntas.
+      await tester.binding.setSurfaceSize(const Size(800, 1000));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      // Tras cancelar 75001, la recarga del éxito trae el estado REAL del
+      // backend: 75001 CANCELADA (sigue en Próximas — estado SOLO badge) y
+      // 75002 agendada.
+      final repo = _RepoCancelador(
+        proximoHistorial: [
+          futura(75001, estado: EstadoReserva.CANCELADO),
+          futura(75002),
+        ],
+      );
+      await montar(
+        tester,
+        reservas: [vistaFutura(75001), vistaFutura(75002)],
+        repositorio: repo,
+      );
+      await tester.pumpAndSettle();
+
+      // Cancelación exitosa completa: botón → diálogo → confirmar.
+      await tester.tap(
+        find.byKey(const Key('reservas-boton-cancelar-MS75001')),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('reservas-dialogo-confirmar')));
+      await tester.pumpAndSettle();
+
+      // SnackBar de éxito (§5.7) tras el pop del diálogo.
+      expect(
+        find.text('La reserva fue cancelada.'),
+        findsOneWidget,
+      );
+      // Recarga de «Próximas» del éxito: UNA lectura del repo (corte D2).
+      expect(repo.llamadasHistorial, 1);
+      expect(repo.cancelacionesPedidas, 1);
+      // Badge POR FILA (hallazgo revisión #1): la fila cancelada muestra
+      // «CANCELADA» y la agendada «CONSULTA AGENDADA» — juntas en la
+      // misma solapa (ambas futuras, el estado es SOLO badge).
+      expect(find.text('CANCELADA'), findsOneWidget);
+      expect(find.text('CONSULTA AGENDADA'), findsOneWidget);
+      expect(tester.takeException(), isNull);
     },
   );
 }

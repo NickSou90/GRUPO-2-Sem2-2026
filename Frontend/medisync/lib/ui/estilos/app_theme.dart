@@ -208,6 +208,39 @@ abstract final class AppTheme {
     color: textoSecundario,
   );
 
+  // Calendario de disponibilidad de «Reservar Orden» (paciente web).
+  /// Alto de cada celda de día del calendario.
+  static const altoCeldaCalendario = 40.0;
+
+  /// Fondo del día CON disponibilidad (verde tenue) y su texto.
+  static const fondoDiaDisponible = Color(0xFFD1E7DD);
+  static const textoDiaDisponible = exito;
+
+  /// Día elegido: verde sólido con texto claro.
+  static const fondoDiaElegido = exito;
+
+  /// Día SIN disponibilidad (gris, no seleccionable).
+  static const fondoDiaSinDisponibilidad = fondoControl;
+  static const textoDiaSinDisponibilidad = textoAtenuado;
+
+  /// Día de atención con TODOS los turnos ya reservados (rojo, no
+  /// seleccionable).
+  static const fondoDiaCompleto = peligroSuave;
+  static const textoDiaCompleto = peligro;
+
+  /// Número de día del calendario (el color lo define el estado del día).
+  static const textoDiaCalendario = TextStyle(
+    fontSize: 14,
+    fontWeight: FontWeight.w600,
+  );
+
+  /// Iniciales de los días de la semana sobre la grilla.
+  static const textoSemanaCalendario = TextStyle(
+    fontSize: 12,
+    fontWeight: FontWeight.w600,
+    color: textoSecundario,
+  );
+
   static ThemeData get claro {
     final colores = ColorScheme.fromSeed(seedColor: primario).copyWith(
       primary: primario,
@@ -715,6 +748,35 @@ abstract final class AppTheme {
   /// Borde del botón «Cancelar» en su look deshabilitado (RF-09); mismo
   /// gris institucional del borde del botón secundario.
   static const bordeDeshabilitado = Color(0xFFCBD5E1);
+
+  // ─── Tokens de la acción flotante «Crear nueva reserva» (plan móvil 10,
+  // ─── ETA 3) ──────────────────────────────────────────────────────────────
+  // Agregados SOLO al final de la clase: no renombran ni duplican nada.
+  // Los COLORES del FAB son los tokens existentes de la casa:
+  // `primario` (fondo) y `superficie` (icono + label).
+
+  /// Elevación del FAB extendido (menor que la default de Material 3 para
+  /// no pelear con la sombra institucional `sombraTarjeta` del frame).
+  static const elevacionAccionFlotante = 4.0;
+
+  /// Radio de curvatura del FAB extendido: el mismo language visual de las
+  /// tarjetas del frame móvil (`radioTarjeta`).
+  static const radioAccionFlotante = 16.0;
+
+  /// Padding horizontal/vertical del FAB extendido (ritmo del mockup:
+  /// cómodo sin invadir el contenido de la pestaña en 320px).
+  static const paddingAccionFlotante = EdgeInsets.symmetric(
+    horizontal: espacioLg,
+    vertical: espacioMd,
+  );
+
+  /// Label del FAB extendido («Crear nueva reserva»): 0.9rem w600 sobre el
+  /// primario — el color lo toma de `foregroundColor` (token `superficie`),
+  /// acá solo peso/tamaño como el resto de la tipografía del shell.
+  static const textoAccionFlotante = TextStyle(
+    fontSize: 14.4, // 0.9rem
+    fontWeight: FontWeight.w600,
+  );
 
   // ─── Tokens de la pantalla pública (rama mejoraInterfaz) ────────────────
   // Agregados SOLO al final de la clase: no renombran ni duplican nada.

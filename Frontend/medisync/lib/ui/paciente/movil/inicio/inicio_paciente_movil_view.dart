@@ -12,12 +12,12 @@ import '../../../estilos/app_theme.dart';
 import '../componentes/tarjeta_accion_movil.dart';
 import '../componentes/tarjeta_consulta.dart';
 import '../presentacion_reserva.dart';
-import 'hoja_reservas.dart';
 import 'inicio_paciente_movil_view_model.dart';
 
-/// Tarjeta de consulta lista para las listas del portal (resumen y hoja):
-/// el lugar/especialidad vienen de la presentación (`VistaReserva`) —
-/// «Consultorio 3 · Orden MS-74921 · Número 7» igual que el mock.
+/// Tarjeta de consulta lista para el resumen del portal («Tu próxima
+/// consulta»): el lugar/especialidad vienen de la presentación
+/// (`VistaReserva`) — «Consultorio 3 · Orden MS-74921 · Número 7» igual
+/// que el mock.
 TarjetaConsulta tarjetaConsultaDe({required VistaReserva vista}) =>
     TarjetaConsulta(
       key: ValueKey(vista.codigo),
@@ -83,9 +83,8 @@ class InicioPacienteMovilView extends StatefulWidget {
 }
 
 /// Estado de la vista: `late final ReservaRepo _repositorio` y el VM del
-/// portal. La hoja «Mis reservas» (RF-10, plan Móvil 5 §4.2) y el VM
-/// REUSAN la MISMA instancia de `ReservaRepo`: la del shell en modo real
-/// o el fallback de la fábrica (`crearReservaRepo`, F7). Nunca hay una
+/// portal. El VM REUSA la instancia de `ReservaRepo`: la del shell en modo
+/// real o el fallback de la fábrica (`crearReservaRepo`, F7). Nunca hay una
 /// segunda instancia (una sola fuente de verdad para el repo compartido).
 ///
 /// La vista es `RouteAware` con el [observadorRutasApp] (decisión (a) del
@@ -96,8 +95,8 @@ class InicioPacienteMovilView extends StatefulWidget {
 class _InicioPacienteMovilViewState extends State<InicioPacienteMovilView>
     with RouteAware {
   /// ÚNICA instancia del repo (plan Móvil 5 §4.2): `widget.repositorio` del
-  /// shell; la fábrica como fallback en tests/uso aislado. La usan el VM del
-  /// portal (cargando) y el call site de la hoja «Mis reservas».
+  /// shell; la fábrica como fallback en tests/uso aislado. La usa el VM del
+  /// portal (carga de «Tu próxima consulta»).
   late final ReservaRepo _repositorio =
       widget.repositorio ?? crearReservaRepo();
 
@@ -270,20 +269,14 @@ class _InicioPacienteMovilViewState extends State<InicioPacienteMovilView>
             TarjetaAccionMovil(
               titulo: 'Mis reservas',
               icono: Icons.watch_later,
-              // RF-10 (plan Móvil 5 §4.2): la hoja recibe el MISMO repo
-              // compartido del portal + `pacienteId` (RN-08) + el contexto
-              // de nombres ya cargado (`turnos`/`catalogo` del VM) — así
-              // abrir la hoja sigue siendo GRATUITO (cero HTTP extra) y el
-              // dropdown de la solapa «Pasadas» busca el catálogo vivo.
-              onTap: () => mostrarHojaReservas(
-                context,
-                reservas: _modelo.reservasProximas,
-                reservasPasadas: _modelo.reservasPasadas,
-                repositorio: _repositorio,
-                pacienteId: _modelo.pacienteId,
-                contextoTurnos: _modelo.turnos,
-                contextoCatalogo: _modelo.catalogo,
-              ),
+              // Plan móvil 10 (ETA 4, decisión 5 de §5): el acceso deja de
+              // abrir la hoja modal — navega por la fachada con SEMÁNTICA
+              // DE TAB (`irATabMovil`, NO `abrirPantallaMovil`, que a cota 2
+              // haría pushReplacement y mataría la pestaña de origen): la
+              // pila queda `[Inicio, Reservas]` y el back vuelve a Inicio.
+              // El listado vive en la pestaña «Reservas», que se
+              // autoabastece con su VM autónomo (cero semillas del portal).
+              onTap: () => irATabMovil(context, RutaApp.pacienteReservas),
             ),
             const SizedBox(height: AppTheme.espacioAcceso),
             TarjetaAccionMovil(
