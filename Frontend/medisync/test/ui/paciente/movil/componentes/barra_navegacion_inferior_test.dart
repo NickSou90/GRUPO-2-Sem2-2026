@@ -12,10 +12,12 @@ const _destinos = [
     icono: Icons.home,
     ruta: RutaApp.paciente,
   ),
+  // Plan móvil 10 (ETA 2): la 2ª pestaña es «Reservas» (el listado), no
+  // «Reservar» (el wizard quedó como pantalla apilada).
   DestinoTabMovil(
-    etiqueta: 'Reservar',
-    icono: Icons.edit_calendar,
-    ruta: RutaApp.pacienteReservarOrden,
+    etiqueta: 'Reservas',
+    icono: Icons.calendar_month,
+    ruta: RutaApp.pacienteReservas,
   ),
   DestinoTabMovil(
     etiqueta: 'Historia',
@@ -34,7 +36,7 @@ void main() {
         home: Scaffold(
           bottomNavigationBar: BarraNavegacionInferior(
             destinos: _destinos,
-            destinoActual: RutaApp.pacienteReservarOrden,
+            destinoActual: RutaApp.pacienteReservas,
             // Sin callback: en este test no se navega.
             onSeleccionar: (_) {},
           ),
@@ -43,11 +45,11 @@ void main() {
     );
 
     expect(find.text('Inicio'), findsOneWidget);
-    expect(find.text('Reservar'), findsOneWidget);
+    expect(find.text('Reservas'), findsOneWidget);
     expect(find.text('Historia'), findsOneWidget);
-    expect(find.byIcon(Icons.edit_calendar), findsOneWidget);
+    expect(find.byIcon(Icons.calendar_month), findsOneWidget);
 
-    final estiloActivar = tester.widget<Text>(find.text('Reservar')).style!;
+    final estiloActivar = tester.widget<Text>(find.text('Reservas')).style!;
     expect(estiloActivar.color, AppTheme.primario);
     expect(estiloActivar.fontWeight, FontWeight.w700);
 
@@ -117,7 +119,7 @@ void main() {
       expect(barra.height, closeTo(AppTheme.altoTabBar, 1.0));
 
       // Cada pestaña mide su alto de diseño (no toda la ventana).
-      final pestana = tester.getRect(find.widgetWithText(InkWell, 'Reservar'));
+      final pestana = tester.getRect(find.widgetWithText(InkWell, 'Reservas'));
       expect(pestana.height, closeTo(AppTheme.altoTabBar, 1.0));
       expect(pestana.bottom, 950.0);
 

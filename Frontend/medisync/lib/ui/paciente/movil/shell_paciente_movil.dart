@@ -23,6 +23,11 @@ import 'componentes/cabecera_movil.dart';
 /// - [destinoActual] permite marcar la pestaña activa por ruta directa
 ///   (útil cuando la ruta no mapea a `SeccionPaciente`); si no se pasa,
 ///   se usa `seccionActual.ruta`.
+/// - [floatingActionButton] es el slot de acción flotante del Scaffold
+///   (plan móvil 10, ETA 3): el FAB extendido «Crear nueva reserva» de la
+///   pestaña Reservas llega armado por `seleccionarShellPaciente`
+///   (`rutas_roles.dart`); el shell SOLO lo posiciona (zero lógica). Con
+///   `null` (todas las demás pestañas y la web) no hay FAB.
 class ShellPacienteMovil extends StatelessWidget {
   const ShellPacienteMovil({
     super.key,
@@ -34,6 +39,7 @@ class ShellPacienteMovil extends StatelessWidget {
     this.titulo,
     this.saludo,
     this.subtitulo,
+    this.floatingActionButton,
     this.sesion,
     this.onVerPerfil,
   });
@@ -55,6 +61,10 @@ class ShellPacienteMovil extends StatelessWidget {
   final String? titulo;
   final String? saludo;
   final String? subtitulo;
+
+  /// Acción flotante del `Scaffold` (slot puro: la arma el call site —
+  /// ver doc de la clase); `null` ⇒ sin FAB.
+  final Widget? floatingActionButton;
 
   /// Con sesión, la cabecera muestra el avatar del usuario (foto o
   /// iniciales); tocarlo llama a [onVerPerfil].
@@ -96,6 +106,7 @@ class ShellPacienteMovil extends StatelessWidget {
               child: Scaffold(
                 backgroundColor: AppTheme.fondo,
                 resizeToAvoidBottomInset: true,
+                floatingActionButton: floatingActionButton,
                 body: Column(
                   children: [
                     SafeArea(

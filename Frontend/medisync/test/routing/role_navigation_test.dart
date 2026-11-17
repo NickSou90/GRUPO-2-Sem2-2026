@@ -12,6 +12,7 @@ import 'package:medisync/ui/funcionario/componentes/navbar_funcionario.dart';
 import 'package:medisync/ui/medico/componentes/navbar_medico.dart';
 import 'package:medisync/ui/medico/turnos/listado_turnos_view.dart';
 import 'package:medisync/ui/paciente/movil/historia_clinica/historia_clinica_movil_view.dart';
+import 'package:medisync/ui/paciente/movil/reservas/reservas_movil_view.dart';
 import 'package:medisync/ui/paciente/movil/shell_paciente_movil.dart';
 
 import '../support/acciones_cuenta.dart';
@@ -140,7 +141,11 @@ void main() {
       expect(find.byType(NavbarFuncionario), findsNothing);
 
       for (final (etiqueta, destino) in [
-        ('Reservar', RutaApp.pacienteReservarOrden),
+        // Plan móvil 10 (ETA 2): la 2ª pestaña del tab bar es «Reservas»
+        // (el listado) — el wizard dejó de ser pestaña y su ruta solo es
+        // reachable por deep-link/atajo (cubierto por el loop de URLs de
+        // abajo).
+        ('Reservas', RutaApp.pacienteReservas),
         ('Historia', RutaApp.pacienteHistoriaClinica),
         ('Novedades', RutaApp.pacienteNovedades),
       ]) {
@@ -160,16 +165,16 @@ void main() {
           router.routerDelegate.currentConfiguration.last.route.name,
           destino.name,
         );
-        switch (destino) {
-          case RutaApp.pacienteReservarOrden:
-            // Plan móvil 2 M4: la sección «Reservar orden» ya monta el wizard
-            // real (provisional solo en desktop/web, sin regresión).
-            expect(find.text('Seleccionar especialidad'), findsOneWidget);
-            expect(find.byType(PaginaProvisional), findsNothing);
-          case RutaApp.pacienteHistoriaClinica:
-            // RF-12/13: la ruta monta la pantalla real de Historia Clínica.
-            expect(find.byType(HistoriaClinicaMovilView), findsOneWidget);
-            expect(find.byType(PaginaProvisional), findsNothing);
+          switch (destino) {
+            case RutaApp.pacienteReservas:
+              // Plan móvil 10 (ETA 2): la pestaña nueva monta el listado
+              // real «Reservas» (ReservasMovilView, no provisional).
+              expect(find.byType(ReservasMovilView), findsOneWidget);
+              expect(find.byType(PaginaProvisional), findsNothing);
+            case RutaApp.pacienteHistoriaClinica:
+              // RF-12/13: la ruta monta la pantalla real de Historia Clínica.
+              expect(find.byType(HistoriaClinicaMovilView), findsOneWidget);
+              expect(find.byType(PaginaProvisional), findsNothing);
           default:
             // Las restantes siguen provisionales (plan 1–3).
             expect(find.byType(PaginaProvisional), findsOneWidget);
