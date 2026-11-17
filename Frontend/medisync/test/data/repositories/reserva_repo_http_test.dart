@@ -218,7 +218,7 @@ void main() {
       }
       expect(catalogo.especialidades.single.id, 4);
       expect(catalogo.especialidades.single.requierePase, isTrue);
-      expect(catalogo.consultorios.single.nombre, 'PB');
+      expect(catalogo.consultorios.single.nombre, 'Consultorio 2');
     });
 
     test('decodifica `contenido` y aplica la dedup defensiva por id SIN romper '
@@ -413,8 +413,8 @@ void main() {
       expect(dias.first.total, 3);
     });
 
-    test('fecha sin cupo NO se lista y las horas ya pasadas de hoy se ocultan '
-        '(solo presentación: el server manda todas)', () async {
+    test('fecha sin cupo llega COMPLETA y las horas ya pasadas de hoy se '
+        'ocultan (solo presentación: el server manda todas)', () async {
       final repo = repoCon(
         MockClient((p) async => respuesta(200, [
               agendaJson(11, {
@@ -429,8 +429,13 @@ void main() {
 
       final dias = (await repo.agendasDeTurnos([turno(11)]))[11]!;
 
-      expect(dias.map((d) => d.fecha),
-          [DateTime(2026, 10, 26), DateTime(2026, 11, 9)]);
+      expect(dias.map((d) => d.fecha), [
+        DateTime(2026, 10, 26),
+        DateTime(2026, 11, 2),
+        DateTime(2026, 11, 9),
+      ]);
+      expect(dias.map((d) => d.completo), [false, true, false]);
+      expect(dias[1].grupos, isEmpty);
       expect(dias.first.grupos.single.horarios.single.hora, '09:30');
       expect(dias.first.grupos.single.horarios.single.numero, 1);
     });

@@ -21,7 +21,10 @@ import 'package:medisync/domain/models/disponibilidad.dart';
 import 'package:medisync/domain/models/filtro_historial.dart';
 import 'package:medisync/domain/models/reserva.dart';
 import 'package:medisync/routing/ruta_app.dart';
+import 'package:medisync/ui/paciente/reservar_orden/componentes/calendario_disponibilidad.dart';
 import 'package:medisync/ui/paciente/reservar_orden/componentes/especialidad_selector.dart';
+import 'package:medisync/ui/paciente/reservar_orden/componentes/tarjeta_horarios.dart';
+import 'package:medisync/ui/estilos/app_theme.dart';
 import 'package:medisync/ui/paciente/reservar_orden/reservar_orden_view.dart';
 import 'package:medisync/ui/paciente/reservar_orden/reservar_orden_view_model.dart';
 
@@ -36,6 +39,9 @@ class ReservaRepoFalso implements ReservaRepo {
   final ReservaRepo _interior;
   int llamadasConfirmar = 0;
   int llamadasHorarios = 0;
+
+  /// Fechas que el fake devuelve COMPLETAS (todo reservado).
+  Set<DateTime> fechasCompletas = {};
 
   /// Error tipado a lanzar en el próximo `confirmarReserva` (null → demo).
   ApiError? errorAForzar;
@@ -59,7 +65,13 @@ class ReservaRepoFalso implements ReservaRepo {
   @override
   Future<List<DiaDisponible>> horariosDeTurno(TurnoReservable turno) async {
     llamadasHorarios += 1;
-    return _interior.horariosDeTurno(turno);
+    final dias = await _interior.horariosDeTurno(turno);
+    return [
+      for (final dia in dias)
+        fechasCompletas.contains(dia.fecha)
+            ? DiaDisponible(fecha: dia.fecha, grupos: const [], total: 0)
+            : dia,
+    ];
   }
 
   @override
@@ -150,6 +162,21 @@ Future<void> _pumpFormulario(
   await tester.pumpWidget(
     _Harness(repo: repo, registro: registro ?? <String, Object?>{}),
   );
+  await tester.pumpAndSettle();
+}
+
+/// Toca el día en el calendario, avanzando de mes si hace falta.
+Future<void> _elegirDia(WidgetTester tester, DateTime fecha) async {
+  final celda = find.byKey(CalendarioDisponibilidad.claveDia(fecha));
+  for (var i = 0; i < 12 && celda.evaluate().isEmpty; i++) {
+    final siguiente = find.byKey(CalendarioDisponibilidad.claveMesSiguiente);
+    await tester.ensureVisible(siguiente);
+    await tester.tap(siguiente);
+    await tester.pumpAndSettle();
+  }
+  await tester.ensureVisible(celda);
+  await tester.pumpAndSettle();
+  await tester.tap(celda);
   await tester.pumpAndSettle();
 }
 
@@ -247,7 +274,7 @@ void main() {
     expect(find.text('64 horarios libres'), findsOneWidget); // 16×4
   });
 
-  testWidgets('Horarios: tarjeta de fecha con total del mock y selección única', (
+  testWidgets('Horarios: calendario, día elegido con total y selección única', (
     tester,
   ) async {
     await _pumpFormulario(tester, ReservaRepoFalso());
@@ -256,18 +283,24 @@ void main() {
     await tester.tap(find.text('Dr. Orlando Fernández'));
     await tester.pumpAndSettle();
 
-    // Cabecera de la fecha con el total real del 28/10 (12 franjas menos la
-    // demo 10:30).
+    // Calendario en el mes del primer día disponible; sin día elegido no
+    // hay chips todavía.
     expect(find.text('Horarios disponibles'), findsOneWidget);
+    expect(find.byType(CalendarioDisponibilidad), findsOneWidget);
+    expect(find.text('Octubre 2026'), findsOneWidget);
     expect(
-      find.textContaining('Miércoles 28 de octubre de 2026 · 11 horarios'),
+      find.text('Elegí un día en verde para ver sus horarios.'),
       findsOneWidget,
     );
+    expect(find.text('09:15'), findsNothing);
 
-    // Abrir la tarjeta: los chips aparecen; la franja ocupada demo (10:30)
-    // NO está en la lista.
-    await tester.tap(find.textContaining('Miércoles 28 de octubre de 2026'));
-    await tester.pumpAndSettle();
+    // Elegir el día: cabecera con el total real del 28/10 (12 franjas menos
+    // la demo 10:30); la franja ocupada demo (10:30) NO está en la lista.
+    await _elegirDia(tester, DateTime(2026, 10, 28));
+    expect(
+      find.text('Miércoles 28 de octubre de 2026 · 11 horarios'),
+      findsOneWidget,
+    );
     expect(find.text('09:15'), findsOneWidget);
     expect(find.text('10:30'), findsNothing);
 
@@ -302,8 +335,7 @@ void main() {
     // Fechas 28/10 y 04/11 del turno-1 tienen reservas DEMO DEL PACIENTE
     // (duplicado en vivo del mock): la confirmación de éxito usa una fecha
     // sin reserva propia — 11/11 (12 franjas, ninguna ocupada).
-    await tester.tap(find.textContaining('Miércoles 11 de noviembre de 2026'));
-    await tester.pumpAndSettle();
+    await _elegirDia(tester, DateTime(2026, 11, 11));
     await tester.tap(find.text('10:15'));
     await tester.pumpAndSettle();
     expect(
@@ -343,8 +375,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Dr. Andrés Silva'));
     await tester.pumpAndSettle();
-    await tester.tap(find.textContaining('Viernes 30 de octubre de 2026'));
-    await tester.pumpAndSettle();
+    await _elegirDia(tester, DateTime(2026, 10, 30));
     final llamadasAntes = repo.llamadasHorarios;
     await tester.tap(find.text('09:00'));
     await tester.pumpAndSettle();
@@ -367,6 +398,114 @@ void main() {
     );
   });
 
+  testWidgets('Días sin disponibilidad: grises y no seleccionables', (
+    tester,
+  ) async {
+    await _pumpFormulario(tester, ReservaRepoFalso());
+    await _elegirEspecialidad(tester, 'Terapia');
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Dr. Orlando Fernández'));
+    await tester.pumpAndSettle();
+
+    // El turno del médico es los miércoles: el jueves 29/10 queda en gris.
+    final jueves = find.byKey(
+      CalendarioDisponibilidad.claveDia(DateTime(2026, 10, 29)),
+    );
+    final miercoles = find.byKey(
+      CalendarioDisponibilidad.claveDia(DateTime(2026, 10, 28)),
+    );
+    expect(
+      tester.widget<Material>(jueves).color,
+      AppTheme.fondoDiaSinDisponibilidad,
+    );
+    expect(
+      tester.widget<Material>(miercoles).color,
+      AppTheme.fondoDiaDisponible,
+    );
+
+    await tester.ensureVisible(jueves);
+    await tester.tap(jueves);
+    await tester.pumpAndSettle();
+    expect(
+      find.text('Elegí un día en verde para ver sus horarios.'),
+      findsOneWidget,
+    );
+
+    // El mes siguiente también tiene agenda; el anterior no existe.
+    expect(
+      tester
+          .widget<IconButton>(
+            find.byKey(CalendarioDisponibilidad.claveMesAnterior),
+          )
+          .onPressed,
+      isNull,
+    );
+    await tester.tap(find.byKey(CalendarioDisponibilidad.claveMesSiguiente));
+    await tester.pumpAndSettle();
+    expect(find.text('Noviembre 2026'), findsOneWidget);
+  });
+
+  testWidgets('Día con todos los turnos reservados: rojo y no seleccionable', (
+    tester,
+  ) async {
+    final repo = ReservaRepoFalso()..fechasCompletas = {DateTime(2026, 11, 4)};
+    await _pumpFormulario(tester, repo);
+    await _elegirEspecialidad(tester, 'Terapia');
+    await tester.pumpAndSettle();
+
+    // El total del médico ya no cuenta el 04/11 (11+12+12 en vez de 46).
+    expect(find.text('35 horarios libres'), findsOneWidget);
+    await tester.tap(find.text('Dr. Orlando Fernández'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(CalendarioDisponibilidad.claveMesSiguiente));
+    await tester.pumpAndSettle();
+
+    final completo = find.byKey(
+      CalendarioDisponibilidad.claveDia(DateTime(2026, 11, 4)),
+    );
+    expect(tester.widget<Material>(completo).color, AppTheme.fondoDiaCompleto);
+    expect(find.text('Sin turnos libres'), findsOneWidget);
+
+    await tester.ensureVisible(completo);
+    await tester.tap(completo);
+    await tester.pumpAndSettle();
+    expect(find.byType(PanelHorariosDia), findsNothing);
+  });
+
+  testWidgets('Al elegir un día la pantalla baja hasta sus horarios', (
+    tester,
+  ) async {
+    await _pumpFormulario(
+      tester,
+      ReservaRepoFalso(),
+      tamano: const Size(800, 700),
+    );
+    await _elegirEspecialidad(tester, 'Terapia');
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Dr. Orlando Fernández'));
+    await tester.pumpAndSettle();
+
+    // Se lleva la celda a la vista SIN tocarla y se mide el desplazamiento.
+    final celda = find.byKey(
+      CalendarioDisponibilidad.claveDia(DateTime(2026, 10, 28)),
+    );
+    await tester.ensureVisible(celda);
+    await tester.pumpAndSettle();
+    final scroll = tester.state<ScrollableState>(
+      find.byType(Scrollable).first,
+    );
+    final antes = scroll.position.pixels;
+
+    await tester.tap(celda);
+    await tester.pumpAndSettle();
+
+    // La pantalla bajó y los horarios del día quedan enteros a la vista.
+    expect(scroll.position.pixels, greaterThan(antes));
+    final panel = tester.getRect(find.byType(PanelHorariosDia));
+    expect(panel.top, greaterThanOrEqualTo(0));
+    expect(panel.bottom, lessThanOrEqualTo(700));
+  });
+
   testWidgets('320px: la pantalla renderiza sin overflows en la cascada', (
     tester,
   ) async {
@@ -376,6 +515,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Dr. Orlando Fernández'));
     await tester.pumpAndSettle();
+    await _elegirDia(tester, DateTime(2026, 10, 28));
 
     expect(tester.takeException(), isNull);
   });

@@ -22,7 +22,13 @@ class _TurnoRepoFake implements TurnoRepo {
   final turnos = [_turno(id: 51, dia: 'LUNES'), _turno(id: 52, dia: 'MARTES')];
   final consultorios = const [
     Referencia(id: 2, texto: 'Consultorio 3', numero: 3, piso: 1),
-    Referencia(id: 4, texto: 'Ala Norte', numero: 4, piso: 2),
+    Referencia(
+      id: 4,
+      texto: 'Consultorio 4',
+      numero: 4,
+      piso: 2,
+      ubicacion: 'Ala Norte',
+    ),
   ];
 
   @override
