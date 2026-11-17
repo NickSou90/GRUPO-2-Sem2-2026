@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 
 import '../data/repositories/reserva_repo.dart';
 import '../data/repositories/consultas_repo.dart';
+import '../data/repositories/contacto_repo.dart';
 import '../data/repositories/cuenta_repo.dart';
 import '../data/repositories/cuenta_repo_http.dart';
 import '../data/repositories/sesion_repo.dart';
@@ -10,7 +11,11 @@ import '../data/repositories/sesion_repo_http.dart';
 import '../data/repositories/turno_repo.dart';
 import '../data/services/api_client.dart';
 import '../data/services/sesion_actual.dart';
+import '../data/services/token_provider.dart';
+import '../ui/compartidas/componentes/navbar_publica.dart';
+import '../ui/compartidas/contacto/contacto_view.dart';
 import '../ui/compartidas/inicio/inicio_view.dart';
+import '../ui/compartidas/novedades/novedades_publicas_view.dart';
 import '../ui/compartidas/novedades/novedades_view_model.dart';
 import '../ui/compartidas/recuperar_password/restablecer_password_view.dart';
 import '../ui/paciente/movil/iniciar_sesion/iniciar_sesion_movil_view.dart';
@@ -48,10 +53,18 @@ String? ubicacionDesdeEnlace(Uri url) {
   ).toString();
 }
 
+/// Página de cada enlace de la barra pública («Inicio» → `/`, «Novedades»
+/// → `/novedades`).
+void irASeccionPublica(BuildContext context, SeccionPublica seccion) =>
+    context.goNamed(switch (seccion) {
+      SeccionPublica.inicio => RutaApp.inicio.name,
+      SeccionPublica.novedades => RutaApp.novedades.name,
+    });
+
 /// Construye el router del app.
 ///
 /// [sesion] (§7.5 del plan CU 1.1) es la sesión del app entregada a
-/// `InicioView` (la web abre el login como pop-up vía `mostrarIniciarSesion`,
+/// `InicioView` (la web muestra el login embebido en la pantalla pública,
 /// no es una ruta), a las pantallas de login/registro propias del MÓVIL con
 /// el MISMO wiring (repo HTTP + guardado en `SesionActual`, M3), al wizard
 /// de reserva de escritorio y al guard del portal (`crearRutasPaciente`,
@@ -81,6 +94,8 @@ GoRouter crearAppRouter({
   // patrón de [repositorioReservas] — el app real NO lo pasa; los tests
   // de routing inyectan su repo explícito (demo nunca implícito).
   ConsultasRepo? repositorioConsultas,
+  // Formulario público «Contacto»; los tests lo inyectan.
+  ContactoRepo? repositorioContacto,
 }) {
   final modeloNovedades = novedades ?? NovedadesViewModel();
   // RF-04: repo de credenciales de las rutas públicas (restablecer en web y
@@ -112,8 +127,45 @@ GoRouter crearAppRouter({
       GoRoute(
         path: RutaApp.inicio.path,
         name: RutaApp.inicio.name,
-        builder: (context, state) =>
-            InicioView(novedades: modeloNovedades, sesion: sesion),
+        builder: (context, state) => InicioView(
+          novedades: modeloNovedades,
+          sesion: sesion,
+          repositorioSesion: repositorioSesion,
+          onNovedades: () => context.goNamed(RutaApp.novedades.name),
+          onContacto: () => context.goNamed(RutaApp.contacto.name),
+        ),
+      ),
+      // Pública: página «Novedades» de la barra pública (misma barra que el
+      // inicio; «Inicio» vuelve a la landing).
+      GoRoute(
+        path: RutaApp.novedades.path,
+        name: RutaApp.novedades.name,
+        builder: (context, state) => NovedadesPublicasView(
+          modelo: modeloNovedades,
+          onSeleccionar: (seccion) => irASeccionPublica(context, seccion),
+          onContacto: () => context.goNamed(RutaApp.contacto.name),
+        ),
+      ),
+      // Pública: «Contacto» de la barra pública. «Inicio» / «Novedades»
+      // abren sus páginas.
+      GoRoute(
+        path: RutaApp.contacto.path,
+        name: RutaApp.contacto.name,
+        builder: (context, state) {
+          final repo =
+              repositorioContacto ??
+              ContactoRepoHttp(
+                api: ApiClient(tokenProvider: const TokenProviderAnonimo()),
+              );
+          return ContactoView(
+            onSeleccionar: (seccion) => irASeccionPublica(context, seccion),
+            onEnviar: (mensaje) => repo.enviar(
+              nombre: mensaje.nombre,
+              correo: mensaje.correo,
+              mensaje: mensaje.mensaje,
+            ),
+          );
+        },
       ),
       // RF-04 paso 2 (pública): destino del enlace del correo de
       // recuperación (`EnlacesFront.recuperacion` del backend).

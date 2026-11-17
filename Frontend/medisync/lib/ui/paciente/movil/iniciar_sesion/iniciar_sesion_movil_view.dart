@@ -1,11 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:http/http.dart' as http;
 
 import '../../../../data/repositories/sesion_repo.dart';
 import '../../../../data/repositories/sesion_repo_demo.dart';
 import '../../../../data/repositories/sesion_repo_http.dart';
 import '../../../../data/services/api_client.dart';
 import '../../../../data/services/sesion_actual.dart';
+import '../../../../data/services/token_provider.dart';
 import '../../../../domain/models/sesion.dart';
 import '../../../../routing/navegacion_movil.dart';
 import '../../../../routing/ruta_app.dart';
@@ -61,15 +63,36 @@ class _IniciarSesionMovilViewState extends State<IniciarSesionMovilView> {
   @override
   void initState() {
     super.initState();
+    final usaRepoHttp = widget.repositorio == null && widget.sesion != null;
     _modelo = IniciarSesionViewModel(
       repositorio: widget.repositorio ??
-          (widget.sesion != null
+          (usaRepoHttp
               ? SesionRepoHttp(
                   api: ApiClient(tokenProvider: TokenProviderSesion(widget.sesion!)),
                 )
               : const SesionRepoDemo()),
+      // La app móvil es exclusiva de pacientes: los demás perfiles solo
+      // ingresan por la web.
+      perfilesPermitidos: const {Perfil.PACIENTE},
+      mensajePerfilNoPermitido: TextosIniciarSesionMovil.bannerSoloPacientes,
+      // El backend ya abrió la sesión del perfil rechazado: se revoca con SU
+      // token (no se guarda en `SesionActual`, así que hay que pasarlo fijo).
+      revocarSesionRechazada: usaRepoHttp ? _revocarSesionHttp : null,
     );
     _modelo.addListener(_alCambiarModelo);
+  }
+
+  static Future<void> _revocarSesionHttp(Sesion sesion) async {
+    final cliente = http.Client();
+    final api = ApiClient(
+      tokenProvider: TokenProviderFijo(sesion.tokenAcceso),
+      cliente: cliente,
+    );
+    try {
+      await SesionRepoHttp(api: api).cerrarSesion();
+    } finally {
+      cliente.close();
+    }
   }
 
   @override

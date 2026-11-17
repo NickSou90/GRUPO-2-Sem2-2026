@@ -61,6 +61,10 @@ public interface UsuarioRepository extends JpaRepository<Usuario, Long>, JpaSpec
             """)
     boolean existsByEmailEnOtroUsuario(@Param("email") String email, @Param("usuarioId") Long usuarioId);
 
+    /** Usuario con ese correo, sin distinguir mayúsculas (índice único {@code usuario_email_uk}). */
+    @Query("select u from Usuario u where lower(u.correo) = lower(:email)")
+    Optional<Usuario> buscarPorCorreo(@Param("email") String email);
+
     /** Identifica al usuario por su cuenta de Supabase Auth (claim {@code sub} del JWT, CU 1.1). */
     @Query("select u from Usuario u where u.authId = :authId")
     Optional<Usuario> buscarPorAuthId(@Param("authId") UUID authId);

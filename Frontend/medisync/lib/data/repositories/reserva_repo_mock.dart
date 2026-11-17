@@ -203,6 +203,7 @@ class ReservaRepoMock implements ReservaRepo {
       // Franja n: minuto de inicio = inicio + floor(n*(fin-inicio)/capacidad)
       // (turnos.js); cada franja lleva su número 1..capacidadMaxima.
       final horarios = <HorarioDisponible>[];
+      var franjasVigentes = 0; // franjas no vencidas (libres u ocupadas)
       if (capacidad != null && capacidad > 0 && finMinutos > inicioMinutos) {
         for (var n = 0; n < capacidad; n++) {
           final minuto =
@@ -217,6 +218,7 @@ class ReservaRepoMock implements ReservaRepo {
           );
           // RN-06: franjas pasadas y las de hoy a menos de 15 minutos.
           if (franja.isBefore(limite)) continue;
+          franjasVigentes += 1;
           final numero = n + 1;
           // Ocupadas removidas (turnos.js: por numero o por fecha-hora).
           if (numerosOcupados.contains(numero) ||
@@ -233,7 +235,14 @@ class ReservaRepoMock implements ReservaRepo {
           );
         }
       }
-      if (horarios.isEmpty) continue; // La fecha no se lista sin franjas.
+      if (horarios.isEmpty) {
+        // Franjas vigentes todas reservadas: fecha COMPLETA (calendario en
+        // rojo). Sin franjas vigentes (vencidas) la fecha no se lista.
+        if (franjasVigentes > 0) {
+          dias.add(DiaDisponible(fecha: fecha, grupos: const [], total: 0));
+        }
+        continue;
+      }
       dias.add(
         DiaDisponible(
           fecha: fecha,

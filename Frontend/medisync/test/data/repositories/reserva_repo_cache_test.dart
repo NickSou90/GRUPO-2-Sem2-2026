@@ -119,7 +119,7 @@ final especialidadesBaseEsperadas = <(int, String, bool)>[
 
 final consultoriosBaseEsperados = <(int, String)>[
   (1, 'Consultorio 1'),
-  (2, 'Sede central'),
+  (2, 'Consultorio 2'),
 ];
 
 /// Sobre VIEJO (datos distintos del origen) para los casos 2/3/4: si la
@@ -372,7 +372,7 @@ void main() {
       expect(mapaDe(especialidades[1])['requierePase'], isTrue);
       final consultorios = sobre['consultorios']! as List<Object?>;
       expect(mapaDe(consultorios[0])['nombre'], 'Consultorio 1');
-      expect(mapaDe(consultorios[1])['nombre'], 'Sede central');
+      expect(mapaDe(consultorios[1])['nombre'], 'Consultorio 2');
     });
   });
 
@@ -456,7 +456,7 @@ void main() {
       expect(mapaDe(especialidades[1])['nombre'], 'Especialidad B');
       final consultorios = sobre['consultorios']! as List<Object?>;
       expect(mapaDe(consultorios[0])['nombre'], 'Consultorio 1');
-      expect(mapaDe(consultorios[1])['nombre'], 'Sede central');
+      expect(mapaDe(consultorios[1])['nombre'], 'Consultorio 2');
     });
   });
 

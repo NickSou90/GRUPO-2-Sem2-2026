@@ -38,7 +38,8 @@ class TurnosConsultorioViewModel extends ChangeNotifier {
           final coincideNombre =
               nombre.isEmpty ||
               consultorio.texto.toLowerCase().contains(nombre) ||
-              nombreGenerado.contains(nombre);
+              nombreGenerado.contains(nombre) ||
+              (consultorio.ubicacion?.toLowerCase().contains(nombre) ?? false);
           return coincideNombre &&
               (_pisoConsultorio == null ||
                   consultorio.piso == _pisoConsultorio);
@@ -66,9 +67,9 @@ class TurnosConsultorioViewModel extends ChangeNotifier {
       if (consultorio.id == id) {
         final numero = consultorio.numero;
         if (numero == null) return consultorio.texto;
-        final ubicacion = consultorio.texto == 'Consultorio $numero'
+        final ubicacion = consultorio.ubicacion == null
             ? ''
-            : ' · ${consultorio.texto}';
+            : ' · ${consultorio.ubicacion}';
         return 'Consultorio $numero$ubicacion';
       }
     }

@@ -1,12 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:medisync/data/repositories/cuenta_repo.dart';
-import 'package:medisync/data/repositories/perfil_repo.dart';
-import 'package:medisync/domain/models/datos_perfil.dart';
 import 'package:medisync/data/services/api_error.dart';
 import 'package:medisync/ui/compartidas/perfil/cambiar_password_view.dart';
 import 'package:medisync/ui/compartidas/perfil/cambiar_password_view_model.dart';
-import 'package:medisync/ui/compartidas/perfil/perfil_view.dart';
+import 'package:medisync/ui/componentes/panel/barra_panel.dart';
 import 'package:medisync/ui/estilos/app_theme.dart';
 
 class _CuentaRepoFake implements CuentaRepo {
@@ -35,7 +33,9 @@ class _CuentaRepoFake implements CuentaRepo {
   }) => throw UnimplementedError();
 }
 
-Future<void> _montarPerfil(
+/// Barra del panel con el menú de la cuenta, donde vive «Cambiar
+/// contraseña».
+Future<void> _montarBarra(
   WidgetTester tester,
   CuentaRepo repo, {
   double ancho = 1280,
@@ -46,13 +46,27 @@ Future<void> _montarPerfil(
     MaterialApp(
       theme: AppTheme.claro,
       home: Scaffold(
-        body: PerfilView(
+        appBar: BarraPanel(
+          rotulo: 'Prueba - MediSync',
+          nombreUsuario: 'Ana Prueba',
+          opcionesExtendidas: const SizedBox.shrink(),
+          anchoOpcionesExtendidas: 0,
+          opcionesCompactas: const SizedBox.shrink(),
+          onVerPerfil: () {},
           repositorioCuenta: repo,
-          repositorioPerfil: const _PerfilRepoFijo(),
         ),
+        body: const SizedBox.shrink(),
       ),
     ),
   );
+}
+
+/// Abre el menú de la cuenta y elige «Cambiar contraseña».
+Future<void> _abrirCambiarPassword(WidgetTester tester) async {
+  await tester.tap(find.byKey(BarraPanel.claveCuenta));
+  await tester.pumpAndSettle();
+  await tester.tap(find.byKey(BarraPanel.claveCambiarPassword));
+  await tester.pumpAndSettle();
 }
 
 Future<void> _completar(
@@ -142,16 +156,15 @@ void main() {
     });
   });
 
-  group('Perfil — Cambiar contraseña (RF-03)', () {
+  group('Menú de la cuenta — Cambiar contraseña (RF-03)', () {
     for (final ancho in [320.0, 1280.0]) {
       testWidgets('cambia la contraseña y confirma ($ancho px)', (
         tester,
       ) async {
         final repo = _CuentaRepoFake();
-        await _montarPerfil(tester, repo, ancho: ancho);
+        await _montarBarra(tester, repo, ancho: ancho);
 
-        await tester.tap(find.byKey(const Key('boton-cambiar-password')));
-        await tester.pumpAndSettle();
+        await _abrirCambiarPassword(tester);
         expect(find.text('Cambiar contraseña'), findsWidgets);
 
         await _completar(
@@ -177,10 +190,9 @@ void main() {
 
     testWidgets('la validación preventiva no llama al backend', (tester) async {
       final repo = _CuentaRepoFake();
-      await _montarPerfil(tester, repo);
+      await _montarBarra(tester, repo);
 
-      await tester.tap(find.byKey(const Key('boton-cambiar-password')));
-      await tester.pumpAndSettle();
+      await _abrirCambiarPassword(tester);
       await _completar(
         tester,
         actual: 'vieja1',
@@ -209,10 +221,9 @@ void main() {
           400,
         ),
       );
-      await _montarPerfil(tester, repo);
+      await _montarBarra(tester, repo);
 
-      await tester.tap(find.byKey(const Key('boton-cambiar-password')));
-      await tester.pumpAndSettle();
+      await _abrirCambiarPassword(tester);
       await _completar(
         tester,
         actual: 'mala12',
@@ -230,10 +241,9 @@ void main() {
 
     testWidgets('Cancelar cierra sin llamar al backend', (tester) async {
       final repo = _CuentaRepoFake();
-      await _montarPerfil(tester, repo);
+      await _montarBarra(tester, repo);
 
-      await tester.tap(find.byKey(const Key('boton-cambiar-password')));
-      await tester.pumpAndSettle();
+      await _abrirCambiarPassword(tester);
       await tester.tap(find.text('Cancelar'));
       await tester.pumpAndSettle();
 
@@ -242,25 +252,4 @@ void main() {
       expect(find.text(textoPasswordActualizada), findsNothing);
     });
   });
-}
-
-class _PerfilRepoFijo implements PerfilRepo {
-  const _PerfilRepoFijo();
-
-  static const _perfil = DatosPerfil(
-    nombre: 'Ana',
-    apellido: 'Prueba',
-    email: 'ana@dominio.com',
-  );
-
-  @override
-  Future<DatosPerfil> obtener() async => _perfil;
-
-  @override
-  Future<DatosPerfil> editar({
-    required String usuarioId,
-    required String telefono,
-    required String domicilio,
-    Genero? genero,
-  }) async => _perfil;
 }

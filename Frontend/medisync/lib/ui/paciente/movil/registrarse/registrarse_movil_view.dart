@@ -6,6 +6,8 @@ import 'package:go_router/go_router.dart';
 
 import '../../../../data/repositories/registro_repo.dart';
 import '../../../../data/repositories/registro_repo_mock.dart';
+import '../../../../data/repositories/sesion_repo_http.dart';
+import '../../../../data/services/api_client.dart';
 import '../../../../data/services/sesion_actual.dart';
 import '../../../../routing/ruta_app.dart';
 import '../../../compartidas/iniciar_sesion/componentes/banner_error_sesion.dart';
@@ -49,12 +51,13 @@ class RegistrarseMovilView extends StatefulWidget {
   /// el routing queda fuera de esta vista (callback del caller).
   final VoidCallback alPedirIniciarSesion;
 
-  /// Repositorio de registro; null → mock demo (punto único de swap §7).
+  /// Inyección para tests; si no, según [sesionActual] (backend real o demo).
   final RegistroRepo? repositorio;
 
-  /// Si viene, el éxito guarda ahí la sesión demo antes de redirigir (el
-  /// guard del portal la necesita); si no, el caller decide y solo se
-  /// redirige como el mock.
+  /// Sesión del app: con ella el registro va al backend real
+  /// ([RegistroRepoHttp]) y el éxito guarda ahí la sesión antes de redirigir
+  /// (el guard del portal la necesita). Sin ella (tests/demos aislados) se
+  /// usa el demo y solo se redirige como el mock.
   final SesionActual? sesionActual;
 
   /// Espera del mock entre el cartel y la redirección (~1,2 s); los tests
@@ -75,9 +78,19 @@ class _RegistrarseMovilViewState extends State<RegistrarseMovilView> {
   @override
   void initState() {
     super.initState();
+    final sesion = widget.sesionActual;
     _modelo = RegistrarseMovilViewModel(
-      // ÚNICO punto de swap (§7): RegistroRepoMock → RegistroRepoHttp.
-      repositorio: widget.repositorio ?? const RegistroRepoMock(),
+      // Igual que el login móvil (§7.5): con la sesión del app el registro
+      // va al backend real; sin ella (tests/demos aislados), el demo.
+      repositorio:
+          widget.repositorio ??
+          (sesion != null
+              ? RegistroRepoHttp(
+                  sesion: SesionRepoHttp(
+                    api: ApiClient(tokenProvider: TokenProviderSesion(sesion)),
+                  ),
+                )
+              : const RegistroRepoMock()),
     );
   }
 
@@ -133,7 +146,9 @@ class _RegistrarseMovilViewState extends State<RegistrarseMovilView> {
                   children: [
                     if (_modelo.banner case final banner?)
                       Padding(
-                        padding: const EdgeInsets.only(bottom: AppTheme.espacioMd),
+                        padding: const EdgeInsets.only(
+                          bottom: AppTheme.espacioMd,
+                        ),
                         child: BannerErrorSesion(mensaje: banner),
                       ),
                     if (_modelo.estado == EstadoRegistrarse.exito)
@@ -179,9 +194,7 @@ class _RegistrarseMovilViewState extends State<RegistrarseMovilView> {
     key: const ValueKey('campo-cedula-registrarse'),
     controller: _cedula,
     keyboardType: TextInputType.number,
-    inputFormatters: [
-      FilteringTextInputFormatter.allow(RegExp(r'[\d.\-\s]')),
-    ],
+    inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[\d.\-\s]'))],
     textInputAction: TextInputAction.next,
     onChanged: (_) => _modelo.descartarBanner(),
     decoration: const _DecoracionCampo(
@@ -285,9 +298,7 @@ class _DecoracionCampo extends InputDecoration {
   const _DecoracionCampo({required String placeholder})
     : super(
         hintText: placeholder,
-        constraints: const BoxConstraints(
-          minHeight: AppTheme.altoTapMinimo,
-        ),
+        constraints: const BoxConstraints(minHeight: AppTheme.altoTapMinimo),
       );
 }
 

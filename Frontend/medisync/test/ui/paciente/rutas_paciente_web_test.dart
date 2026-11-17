@@ -204,12 +204,18 @@ Finder _pestaanaActiva(String etiqueta) => find.byWidgetPredicate(
           (widget.child as Text).data == etiqueta,
     );
 
+/// Escritorio con la navegación del paciente completa en la barra. La fuente
+/// de los tests dibuja cada letra tan ancha como su tamaño, así que los
+/// textos ocupan bastante más que en la app: a 1280 px la barra (con la
+/// campana de notificaciones) ya pasa al menú hamburguesa.
+const _tamanoEscritorio = Size(1440, 1000);
+
 void main() {
   testWidgets(
     'Deep-link /paciente/reservas-vigentes en escritorio monta ReservasView '
     'REAL (no PaginaProvisional) y marca «Reservas» activa en el navbar',
     (tester) async {
-      await tester.binding.setSurfaceSize(const Size(1280, 1000));
+      await tester.binding.setSurfaceSize(_tamanoEscritorio);
       addTearDown(() => tester.binding.setSurfaceSize(null));
       final router = _routerPacienteWeb(
         ubicacionInicial: RutaApp.pacienteReservasVigentes.path,
@@ -247,7 +253,7 @@ void main() {
     '/paciente/reservas-vigentes y monta la vista real con la instancia '
     'COMPARTIDA del repo del shell',
     (tester) async {
-      await tester.binding.setSurfaceSize(const Size(1280, 1000));
+      await tester.binding.setSurfaceSize(_tamanoEscritorio);
       addTearDown(() => tester.binding.setSurfaceSize(null));
       final router = _routerPacienteWeb(
         ubicacionInicial: RutaApp.paciente.path,
@@ -288,7 +294,7 @@ void main() {
     'del shell consultó el historial UNA vez (la vuelta reusa el VM '
     'compartido, CERO llamadas en el remontaje)',
     (tester) async {
-      await tester.binding.setSurfaceSize(const Size(1280, 1000));
+      await tester.binding.setSurfaceSize(_tamanoEscritorio);
       addTearDown(() => tester.binding.setSurfaceSize(null));
       final reservas = _ReservasFalso();
       final router = _routerPacienteWeb(

@@ -1,11 +1,9 @@
 import 'package:flutter/material.dart';
 
 import '../../../routing/ruta_app.dart';
-import '../../componentes/barra_navegacion.dart';
-import '../../estilos/app_theme.dart';
 import '../../../data/services/sesion_actual.dart';
-import '../../componentes/acciones_usuario.dart';
-import '../../componentes/avatar_usuario.dart';
+import '../../componentes/panel/barra_panel.dart';
+import '../../estilos/app_theme.dart';
 
 enum SeccionMedico {
   inicio(
@@ -53,58 +51,88 @@ enum SeccionMedico {
   final IconData icono;
 }
 
+/// Barra superior del médico: misma barra que los paneles del
+/// administrador y del funcionario ([BarraPanel]) con el rótulo
+/// «Médico - MediSync».
 class NavbarMedico extends StatelessWidget implements PreferredSizeWidget {
   const NavbarMedico({
     super.key,
     this.seccionActual = SeccionMedico.inicio,
     this.onSeleccionar,
+    this.nombreUsuario = nombrePorDefecto,
     this.onVerPerfil,
     this.onCerrarSesion,
     this.sesion,
   });
 
+  static const rotulo = 'Médico - MediSync';
+
+  /// Nombre de la cuenta cuando no hay sesión iniciada (tests y demos).
+  static const nombrePorDefecto = 'Médico';
+
   final SeccionMedico seccionActual;
   final ValueChanged<SeccionMedico>? onSeleccionar;
+  final String nombreUsuario;
   final VoidCallback? onVerPerfil;
   final VoidCallback? onCerrarSesion;
 
+  /// Secciones de la navegación (el perfil va en el menú de la cuenta).
+  static final _secciones = [
+    for (final seccion in SeccionMedico.values)
+      if (seccion != SeccionMedico.perfil) seccion,
+  ];
+
   /// Sesión del usuario: con ella la barra muestra su foto de perfil
-  /// (o sus iniciales). Sin sesión (tests) no se muestra avatar.
+  /// (o sus iniciales); sin sesión (tests), el ícono de persona.
   final SesionActual? sesion;
 
   @override
-  Size get preferredSize => const Size.fromHeight(kToolbarHeight);
+  Size get preferredSize => const Size.fromHeight(AppTheme.altoBarraAdmin);
+
+  Widget _opcion(SeccionMedico seccion) {
+    final seleccionar = onSeleccionar;
+    final seleccionada = seccion == seccionActual;
+    return TextButton(
+      onPressed: seleccionar == null ? null : () => seleccionar(seccion),
+      style: BarraPanel.estiloOpcion(seleccionada),
+      child: Semantics(selected: seleccionada, child: Text(seccion.texto)),
+    );
+  }
+
+  Widget _menuCompacto() => PopupMenuButton<int>(
+    tooltip: 'Abrir navegación',
+    icon: const Icon(Icons.menu),
+    onSelected: (indice) => onSeleccionar?.call(_secciones[indice]),
+    itemBuilder: (context) => [
+      for (var i = 0; i < _secciones.length; i++)
+        CheckedPopupMenuItem<int>(
+          value: i,
+          enabled: onSeleccionar != null,
+          checked: _secciones[i] == seccionActual,
+          child: Text(
+            _secciones[i].texto,
+            style: AppTheme.textoNavegacionAdmin,
+          ),
+        ),
+    ],
+  );
 
   @override
   Widget build(BuildContext context) {
-    final seleccionar = onSeleccionar;
-
-    // el ancho de la barra decide si el nombre entra junto a la foto
-    return LayoutBuilder(
-      builder: (context, constraints) => BarraNavegacion(
-        acciones: [
-          if (onVerPerfil != null)
-            AccionesUsuario(
-              nombre: nombreParaBarra(sesion, 'Médico'),
-              onVerPerfil: onVerPerfil,
-              onCerrarSesion: onCerrarSesion,
-              avatar: sesion == null ? null : AvatarUsuario(sesion: sesion),
-              compacta: constraints.maxWidth < AppTheme.anchoMovil,
-            ),
-        ],
-        opciones: [
-          for (final seccion in SeccionMedico.values.where(
-            (item) => item != SeccionMedico.perfil,
-          ))
-            OpcionNavegacion(
-              texto: seccion.texto,
-              seleccionada: seccion == seccionActual,
-              onSeleccionar: seleccionar == null
-                  ? null
-                  : () => seleccionar(seccion),
-            ),
-        ],
+    return BarraPanel(
+      rotulo: rotulo,
+      nombreUsuario: nombreUsuario,
+      onVerPerfil: onVerPerfil,
+      onCerrarSesion: onCerrarSesion,
+      sesion: sesion,
+      anchoOpcionesExtendidas: BarraPanel.anchoOpciones(context, [
+        for (final seccion in _secciones) seccion.texto,
+      ]),
+      opcionesExtendidas: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [for (final seccion in _secciones) _opcion(seccion)],
       ),
+      opcionesCompactas: _menuCompacto(),
     );
   }
 }

@@ -9,6 +9,8 @@ import 'package:medisync/ui/administrador/inicio/inicio_admin_view.dart';
 import 'package:medisync/ui/administrador/navegacion/admin_shell.dart';
 import 'package:medisync/ui/estilos/app_theme.dart';
 
+import '../support/acciones_cuenta.dart';
+
 const _modulos = [
   (titulo: 'Alta de Consultorios', ruta: RutaApp.adminAltaConsultorios),
   (
@@ -133,7 +135,7 @@ void main() {
         router.routeInformationProvider.value.uri.path,
         RutaApp.adminListadoUsuarios.path,
       );
-      await tester.tap(find.byTooltip('Cerrar sesión'));
+      await tocarCerrarSesion(tester);
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
     });

@@ -23,6 +23,8 @@ void main() {
       expect(find.text(modulo), findsOneWidget);
     }
 
+    await tester.ensureVisible(find.text('Habilitar turno'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Habilitar turno'));
     await tester.pumpAndSettle();
 

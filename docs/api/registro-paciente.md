@@ -54,8 +54,11 @@ estar configurada para que la API de administración pueda eliminarla. Ante un
 resultado de transacción desconocido se registra la incidencia sin eliminar
 una cuenta cuyo registro pudo haberse confirmado.
 
-La confirmación del correo depende de la configuración de Supabase. El
-registro no inicia sesión automáticamente.
+El registro no pide confirmar el correo: el CU 2.1 termina al crear la cuenta
+y la verificación de RF-07 es la del padrón (RN-10). Por eso *Confirm email*
+debe estar desactivado en Supabase (ver D-025); si estuviera activado, el login
+respondería "cuenta no activada" hasta confirmar. El registro no inicia sesión
+automáticamente.
 
 ## Verificación sin modificar Supabase
 

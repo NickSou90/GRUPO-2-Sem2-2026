@@ -30,8 +30,9 @@ abstract interface class ReservaRepo {
 
   /// Agenda fina de un LOTE de turnos en una sola lectura: `turno.id` →
   /// días con horarios (HTTP: `GET /api/turnos/agenda`, ventana inclusiva
-  /// [desde, hasta], por defecto hoy y los 27 días siguientes). Día sin cupo
-  /// NO genera `DiaDisponible` (misma presentación que [horariosDeTurno]).
+  /// [desde, hasta], por defecto hoy y los 27 días siguientes). Día con
+  /// todos sus horarios reservados llega como `DiaDisponible` COMPLETO (sin
+  /// grupos, `total == 0`; misma presentación que [horariosDeTurno]).
   /// Un turno suspendido/inexistente no es error: queda con lista vacía.
   Future<Map<int, List<DiaDisponible>>> agendasDeTurnos(
     List<TurnoReservable> turnos, {

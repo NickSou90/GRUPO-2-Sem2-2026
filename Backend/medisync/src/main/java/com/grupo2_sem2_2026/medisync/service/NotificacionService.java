@@ -5,6 +5,7 @@ import com.grupo2_sem2_2026.medisync.dto.DestinatarioDTO;
 import com.grupo2_sem2_2026.medisync.dto.NotificacionDTO;
 import com.grupo2_sem2_2026.medisync.dto.SesionDTO;
 import com.grupo2_sem2_2026.medisync.exception.ConsultaInexistenteException;
+import com.grupo2_sem2_2026.medisync.exception.NotificacionInexistenteException;
 import com.grupo2_sem2_2026.medisync.exception.PacienteInexistenteException;
 import com.grupo2_sem2_2026.medisync.model.Consulta;
 import com.grupo2_sem2_2026.medisync.model.EstadoReserva;
@@ -13,6 +14,7 @@ import com.grupo2_sem2_2026.medisync.model.Notificacion;
 import com.grupo2_sem2_2026.medisync.model.Paciente;
 import com.grupo2_sem2_2026.medisync.model.Pase;
 import com.grupo2_sem2_2026.medisync.model.ReservaOrden;
+import com.grupo2_sem2_2026.medisync.model.Usuario;
 import com.grupo2_sem2_2026.medisync.repository.ConsultaRepository;
 import com.grupo2_sem2_2026.medisync.repository.NotificacionRepository;
 import com.grupo2_sem2_2026.medisync.repository.PaseRepository;
@@ -20,6 +22,7 @@ import com.grupo2_sem2_2026.medisync.repository.ReservaRepository;
 import com.grupo2_sem2_2026.medisync.repository.UsuarioRepository;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionSynchronization;
@@ -49,6 +52,12 @@ public class NotificacionService {
     private static final DateTimeFormatter FORMATO_HORA = DateTimeFormatter.ofPattern("HH:mm");
     private static final ZoneId ZONA_MONTEVIDEO = ZoneId.of("America/Montevideo");
     private static final Duration ANTICIPACION_RECORDATORIO = Duration.ofHours(48);
+    static final String TITULO_ACTIVACION = "Activación de cuenta";
+    static final String TITULO_RECUPERACION = "Recuperación de contraseña";
+    static final String TITULO_RECORDATORIO = "Recordatorio de consulta";
+    static final String TITULO_CONSULTA = "Nueva consulta en su historia clínica";
+    static final String TITULO_PASE = "Nuevo pase otorgado";
+    private static final String INICIO_MENSAJE_PASE = "Se le otorgó un pase";
 
     private final EnvioNotificacionesExternas envioExterno;
     private final NotificacionRepository notificacionRepository;
@@ -86,12 +95,23 @@ public class NotificacionService {
         Paciente paciente = buscarPaciente(pacienteId);
         Consulta consulta = consultaRepository.findById(consultaId)
                 .orElseThrow(() -> new ConsultaInexistenteException("La consulta a notificar no existe."));
-        notificar(paciente, consulta, null, "Nueva consulta en su historia clínica",
+        notificar(paciente, consulta, null, TITULO_CONSULTA,
                 "Los datos de su consulta ya están disponibles en su historia clínica.");
     }
 
-    /** RF-27 — Correo con el enlace de activación de un solo uso (cuenta sin contraseña). */
+    /**
+     * RF-27 — Correo con el enlace de activación de un solo uso (cuenta sin contraseña).
+     *
+     * <p>En la interfaz queda solo un aviso de bienvenida, sin el enlace. Se guarda en la
+     * transacción del alta (con su actor de auditoría): fuera de una transacción no se
+     * guarda, porque esa escritura no tendría actor.</p>
+     */
     public void enviarCorreoActivacion(String email, String enlaceActivacion) {
+        if (TransactionSynchronizationManager.isActualTransactionActive()) {
+            usuarioRepository.buscarPorCorreo(email).ifPresent(usuario -> guardarAviso(usuario,
+                    TITULO_ACTIVACION,
+                    "Bienvenido/a a MediSync. Te enviamos a tu correo el enlace para activar tu cuenta."));
+        }
         String asunto = "Activación de cuenta - MediSync";
         String enlaceEscapado = enlaceActivacion != null ? enlaceActivacion.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace("\"", "&quot;") : "";
         // la vigencia de 1 hora es la del código en Supabase (Email OTP Expiration = 3600 s)
@@ -112,6 +132,20 @@ public class NotificacionService {
                 + "<p>El enlace vence en 1 hora y se puede usar una sola vez. "
                 + "Si no pediste el cambio, ignora este correo: tu contraseña sigue siendo la misma.</p>";
         enviarTrasConfirmar(() -> envioExterno.enviarCorreo(email, asunto, contenidoHtml));
+    }
+
+    /**
+     * RF-04 — Aviso en la interfaz de que se envió el enlace de recuperación al correo
+     * (el enlace en sí va solo por correo). La solicitud llega sin sesión: escribe como
+     * proceso del sistema.
+     */
+    @ActorSistema("RECUPERACION_PASSWORD")
+    @Transactional
+    public void avisarRecuperacionEnviada(String email) {
+        usuarioRepository.buscarPorCorreo(email).ifPresent(usuario -> guardarAviso(usuario,
+                TITULO_RECUPERACION,
+                "Te enviamos a tu correo un enlace para restablecer tu contraseña. "
+                        + "Si no lo pediste, ignóralo: tu contraseña sigue siendo la misma."));
     }
 
     /**
@@ -145,21 +179,86 @@ public class NotificacionService {
             return;
         }
         Medico medico = reserva.getTurno().getMedico();
-        notificar(reserva.getPaciente(), null, reserva, "Recordatorio de consulta",
+        notificar(reserva.getPaciente(), null, reserva, TITULO_RECORDATORIO,
                 "Le recordamos su consulta de " + reserva.getTurno().getEspecialidad().getNombre()
                         + " con " + medico.getNombre() + " " + medico.getApellido()
                         + " el " + reserva.getFecha().format(FORMATO_FECHA)
                         + " a las " + reserva.getHora().format(FORMATO_HORA) + ".");
     }
 
-    /** Interfaz — Notificaciones del paciente autenticado, primero las más recientes. */
+    /** Interfaz — Notificaciones del usuario autenticado (cualquier perfil), primero las más recientes. */
     @Transactional(readOnly = true)
     public Page<NotificacionDTO> listarNotificaciones(SesionDTO sesion, Pageable pageable) {
-        Paciente paciente = PacienteDeSesion.resolver(sesion, usuarioRepository, "consultar sus notificaciones");
-        return notificacionRepository.findByPacienteIdOrderByFechaEnvioDescIdDesc(paciente.getId(), pageable)
+        return notificacionRepository.listarDelUsuario(usuarioIdDe(sesion), pageable)
                 .map(notificacion -> new NotificacionDTO(
-                        notificacion.getId(), notificacion.getMensaje(), notificacion.getFechaEnvio()
+                        notificacion.getId(), tituloDe(notificacion), notificacion.getMensaje(),
+                        notificacion.getFechaEnvio(), notificacion.isLeida()
                 ));
+    }
+
+    /** Interfaz — Cuántas notificaciones del usuario autenticado están sin leer (marca de la campana). */
+    @Transactional(readOnly = true)
+    public long contarNoLeidas(SesionDTO sesion) {
+        return notificacionRepository.contarNoLeidas(usuarioIdDe(sesion));
+    }
+
+    /** Interfaz — Marca como leídas todas las notificaciones del usuario autenticado. */
+    @Transactional
+    public void marcarLeidas(SesionDTO sesion) {
+        notificacionRepository.marcarLeidas(usuarioIdDe(sesion));
+    }
+
+    /**
+     * Interfaz — Borra una notificación de la bandeja del usuario autenticado. Solo la
+     * oculta: el correo y el push ya enviados no cambian, y un recordatorio borrado no
+     * se vuelve a enviar.
+     *
+     * @throws NotificacionInexistenteException no existe, es de otro usuario o ya estaba borrada
+     */
+    @Transactional
+    public void ocultar(SesionDTO sesion, Long notificacionId) {
+        if (notificacionId == null
+                || notificacionRepository.ocultar(notificacionId, usuarioIdDe(sesion)) == 0) {
+            throw new NotificacionInexistenteException("La notificación no existe.");
+        }
+    }
+
+    /** Interfaz — Borra de la bandeja todas las notificaciones del usuario autenticado. */
+    @Transactional
+    public void ocultarTodas(SesionDTO sesion) {
+        notificacionRepository.ocultarTodas(usuarioIdDe(sesion));
+    }
+
+    /**
+     * Título a mostrar. Si la fila no lo trae (la crea código anterior a V7, como el
+     * backend de otra rama que corre los recordatorios contra la misma base), se deduce
+     * de su origen con la misma regla de la V7. Solo mira si hay reserva o consulta,
+     * sin cargarlas.
+     */
+    static String tituloDe(Notificacion notificacion) {
+        String titulo = notificacion.getTitulo();
+        if (titulo != null && !titulo.isBlank()) {
+            return titulo;
+        }
+        if (notificacion.getReserva() != null) {
+            return TITULO_RECORDATORIO;
+        }
+        if (notificacion.getConsulta() != null) {
+            String mensaje = notificacion.getMensaje();
+            return mensaje != null && mensaje.startsWith(INICIO_MENSAJE_PASE) ? TITULO_PASE : TITULO_CONSULTA;
+        }
+        return null;
+    }
+
+    /** Id de {@code public.usuario} de la sesión (el mismo que usa la auditoría). */
+    private static Long usuarioIdDe(SesionDTO sesion) {
+        try {
+            long id = Long.parseLong(sesion.usuarioId());
+            if (id > 0) return id;
+        } catch (NullPointerException | NumberFormatException ignorada) {
+            // cae al rechazo de abajo
+        }
+        throw new AccessDeniedException("La sesión no identifica a un usuario.");
     }
 
     /** Soporte RF-17 — Aviso al paciente de que se otorgó un pase a su nombre (3 canales). */
@@ -168,8 +267,8 @@ public class NotificacionService {
         Paciente paciente = buscarPaciente(pacienteId);
         Pase pase = paseRepository.findById(paseId)
                 .orElseThrow(() -> new IllegalArgumentException("El pase a notificar no existe."));
-        notificar(paciente, pase.getConsulta(), null, "Nuevo pase otorgado",
-                "Se le otorgó un pase para la especialidad " + pase.getEspecialidad().getNombre()
+        notificar(paciente, pase.getConsulta(), null, TITULO_PASE,
+                INICIO_MENSAJE_PASE + " para la especialidad " + pase.getEspecialidad().getNombre()
                         + ", válido hasta el " + pase.getFechaValidez().format(FORMATO_FECHA) + ".");
     }
 
@@ -187,7 +286,9 @@ public class NotificacionService {
      */
     private void notificar(Paciente paciente, Consulta consulta, ReservaOrden reserva, String titulo, String mensaje) {
         Notificacion notificacion = new Notificacion();
+        notificacion.setUsuario(paciente);
         notificacion.setPaciente(paciente);
+        notificacion.setTitulo(titulo);
         notificacion.setConsulta(consulta);
         notificacion.setReserva(reserva);
         notificacion.setMensaje(mensaje);
@@ -199,6 +300,21 @@ public class NotificacionService {
             envioExterno.enviarCorreo(destino.email(), titulo, contenidoHtml);
             envioExterno.enviarPush(destino, titulo, mensaje);
         });
+    }
+
+    /**
+     * Aviso de cuenta solo para la interfaz (sin reserva ni consulta de origen): el correo
+     * correspondiente lo envía quien lo llama. A un paciente también se le asigna como tal.
+     */
+    private void guardarAviso(Usuario usuario, String titulo, String mensaje) {
+        Notificacion notificacion = new Notificacion();
+        notificacion.setUsuario(usuario);
+        if (usuario instanceof Paciente paciente) {
+            notificacion.setPaciente(paciente);
+        }
+        notificacion.setTitulo(titulo);
+        notificacion.setMensaje(mensaje);
+        notificacionRepository.save(notificacion);
     }
 
     /**

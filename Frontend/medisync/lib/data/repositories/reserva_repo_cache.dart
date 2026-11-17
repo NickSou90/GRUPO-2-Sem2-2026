@@ -292,8 +292,8 @@ class ReservaRepoConCacheCatalogo implements ReservaRepo {
   }
 
   /// Lista v1 de consultorios del sobre: Mapas con `id` num y `nombre`
-  /// String NO vacío (el nombre viaja YA decodificado: `ubicacion` si no
-  /// vacía, sino «Consultorio N» — decodificación vigente del HTTP); `null`
+  /// String NO vacío (el nombre viaja YA decodificado: «Consultorio N» —
+  /// decodificación vigente del HTTP; la ubicación no es nombre); `null`
   /// si la lista está ausente o mal tipeada.
   List<ReferenciaConsultorio>? _consultoriosDe(Object? valor) {
     if (valor is! List) return null;

@@ -61,6 +61,8 @@ class _TurnosAsignadosViewState extends State<TurnosAsignadosView> {
   int? _minimoAplicado;
   int? _maximoAplicado;
   String _busquedaEspecialidad = '';
+  // La sección «Especialidades» arranca plegada: solo el título.
+  bool _especialidadesExpandidas = false;
   bool _cargandoPacientes = false;
   String? _errorPacientes;
   int _solicitudPacientes = 0;
@@ -410,64 +412,98 @@ class _TurnosAsignadosViewState extends State<TurnosAsignadosView> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text('Especialidades', style: AppTheme.tituloSeccion),
-          const SizedBox(height: AppTheme.espacioXs),
-          const Text(
-            'Buscá por nombre y consultá si se requiere pase previo.',
-            style: AppTheme.descripcionPagina,
-          ),
-          const SizedBox(height: AppTheme.espacioMd),
-          TextField(
-            decoration: const InputDecoration(
-              prefixIcon: Icon(Icons.search),
-              labelText: 'Buscar especialidad por nombre',
+          InkWell(
+            key: const ValueKey('encabezado-especialidades-medico'),
+            borderRadius: BorderRadius.circular(AppTheme.radio),
+            onTap: () => setState(
+              () => _especialidadesExpandidas = !_especialidadesExpandidas,
             ),
-            onChanged: (valor) => setState(() => _busquedaEspecialidad = valor),
-          ),
-          const SizedBox(height: AppTheme.espacioSm),
-          if (_errorEspecialidades != null) ...[
-            _mensajeError(_errorEspecialidades!),
-            Align(
-              alignment: Alignment.centerLeft,
-              child: TextButton.icon(
-                onPressed: _cargandoEspecialidades
-                    ? null
-                    : _cargarEspecialidades,
-                icon: const Icon(Icons.refresh),
-                label: const Text('Reintentar'),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(
+                minHeight: AppTheme.altoTapMinimo,
               ),
-            ),
-          ] else if (_cargandoEspecialidades && _especialidades.isEmpty)
-            const Center(
-              child: Padding(
-                padding: EdgeInsets.all(AppTheme.espacioLg),
-                child: CircularProgressIndicator(),
-              ),
-            )
-          else if (_especialidades.isEmpty)
-            const Text('No hay especialidades disponibles.')
-          else if (especialidadesFiltradas.isEmpty)
-            const Text('No se encontraron especialidades con ese nombre.')
-          else
-            for (final especialidad in especialidadesFiltradas)
-              ListTile(
-                contentPadding: EdgeInsets.zero,
-                leading: const Icon(Icons.medical_services_outlined),
-                title: Text(especialidad.nombre),
-                subtitle: Chip(
-                  label: Text(
-                    especialidad.requierePase
-                        ? 'Requiere pase'
-                        : 'No requiere pase',
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      'Especialidades',
+                      style: AppTheme.tituloSeccion,
+                    ),
                   ),
-                  backgroundColor: especialidad.requierePase
-                      ? AppTheme.primarioSuave
-                      : AppTheme.fondoCaja,
-                ),
+                  Icon(
+                    _especialidadesExpandidas
+                        ? Icons.expand_less
+                        : Icons.expand_more,
+                    color: AppTheme.textoSecundario,
+                  ),
+                ],
               ),
+            ),
+          ),
+          if (_especialidadesExpandidas)
+            ..._contenidoEspecialidades(especialidadesFiltradas),
         ],
       ),
     );
+  }
+
+  List<Widget> _contenidoEspecialidades(
+    List<Especialidad> especialidadesFiltradas,
+  ) {
+    return [
+      const SizedBox(height: AppTheme.espacioXs),
+      const Text(
+        'Buscá por nombre y consultá si se requiere pase previo.',
+        style: AppTheme.descripcionPagina,
+      ),
+      const SizedBox(height: AppTheme.espacioMd),
+      TextField(
+        decoration: const InputDecoration(
+          prefixIcon: Icon(Icons.search),
+          labelText: 'Buscar especialidad por nombre',
+        ),
+        onChanged: (valor) => setState(() => _busquedaEspecialidad = valor),
+      ),
+      const SizedBox(height: AppTheme.espacioSm),
+      if (_errorEspecialidades != null) ...[
+        _mensajeError(_errorEspecialidades!),
+        Align(
+          alignment: Alignment.centerLeft,
+          child: TextButton.icon(
+            onPressed: _cargandoEspecialidades ? null : _cargarEspecialidades,
+            icon: const Icon(Icons.refresh),
+            label: const Text('Reintentar'),
+          ),
+        ),
+      ] else if (_cargandoEspecialidades && _especialidades.isEmpty)
+        const Center(
+          child: Padding(
+            padding: EdgeInsets.all(AppTheme.espacioLg),
+            child: CircularProgressIndicator(),
+          ),
+        )
+      else if (_especialidades.isEmpty)
+        const Text('No hay especialidades disponibles.')
+      else if (especialidadesFiltradas.isEmpty)
+        const Text('No se encontraron especialidades con ese nombre.')
+      else
+        for (final especialidad in especialidadesFiltradas)
+          ListTile(
+            contentPadding: EdgeInsets.zero,
+            leading: const Icon(Icons.medical_services_outlined),
+            title: Text(especialidad.nombre),
+            subtitle: Chip(
+              label: Text(
+                especialidad.requierePase
+                    ? 'Requiere pase'
+                    : 'No requiere pase',
+              ),
+              backgroundColor: especialidad.requierePase
+                  ? AppTheme.primarioSuave
+                  : AppTheme.fondoCaja,
+            ),
+          ),
+    ];
   }
 
   Widget _mensajeError(String mensaje) => Container(

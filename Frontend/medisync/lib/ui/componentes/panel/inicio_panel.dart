@@ -1,0 +1,316 @@
+import 'package:flutter/material.dart';
+
+import '../../estilos/app_theme.dart';
+
+/// Inicio de un panel por rol: título, subtítulo, fila de [indicadores] y
+/// grilla de [modulos] («Acceder →»). Las columnas se adaptan al ancho.
+/// Opcionalmente, [pie] se muestra debajo de los módulos.
+class InicioPanel extends StatelessWidget {
+  const InicioPanel({
+    super.key,
+    required this.titulo,
+    required this.subtitulo,
+    required this.indicadores,
+    required this.modulos,
+    this.pie,
+  });
+
+  final String titulo;
+  final String subtitulo;
+  final List<Widget> indicadores;
+  final List<Widget> modulos;
+  final Widget? pie;
+
+  /// Valor que se muestra mientras carga o si un total no está disponible.
+  static const sinValor = '—';
+
+  /// Formato con separador de miles (1.250); `null` → [sinValor].
+  static String formatear(int? valor) {
+    if (valor == null) return sinValor;
+    final digitos = valor.toString();
+    final partes = <String>[];
+    for (var fin = digitos.length; fin > 0; fin -= 3) {
+      partes.insert(0, digitos.substring(fin - 3 < 0 ? 0 : fin - 3, fin));
+    }
+    return partes.join('.');
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Align(
+      alignment: Alignment.topCenter,
+      child: SingleChildScrollView(
+        primary: false,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(
+            maxWidth: AppTheme.anchoInicioAdmin,
+          ),
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              final ancho = constraints.maxWidth;
+              final compacta = ancho < AppTheme.anchoTarjetaCompacta;
+              final margen = compacta ? AppTheme.espacioMd : AppTheme.espacioLg;
+              final anchoUtil = ancho - margen * 2;
+              final columnasIndicadores =
+                  anchoUtil >= AppTheme.anchoIndicadoresCuatroColumnas
+                  ? 4
+                  : (compacta ? 1 : 2);
+              final columnasModulos =
+                  anchoUtil >= AppTheme.anchoModulosTresColumnas
+                  ? 3
+                  : (anchoUtil >= AppTheme.anchoModulosDosColumnas ? 2 : 1);
+
+              return Padding(
+                padding: EdgeInsets.fromLTRB(
+                  margen,
+                  AppTheme.espacioXl,
+                  margen,
+                  AppTheme.espacioXl,
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Text(
+                      titulo,
+                      style: compacta
+                          ? AppTheme.tituloContactoCompacto
+                          : AppTheme.tituloInicioAdmin,
+                    ),
+                    const SizedBox(height: AppTheme.espacioXs),
+                    Text(subtitulo, style: AppTheme.subtituloTarjetaModal),
+                    if (indicadores.isNotEmpty) ...[
+                      const SizedBox(height: AppTheme.espacioLg),
+                      GrillaPanel(
+                        columnas: columnasIndicadores,
+                        separacion: AppTheme.espacioMd,
+                        children: indicadores,
+                      ),
+                    ],
+                    const SizedBox(height: AppTheme.espacioLg),
+                    GrillaPanel(
+                      columnas: columnasModulos,
+                      separacion: AppTheme.espacioLg,
+                      children: modulos,
+                    ),
+                    if (pie case final pie?) ...[
+                      const SizedBox(height: AppTheme.espacioXl),
+                      pie,
+                    ],
+                  ],
+                ),
+              );
+            },
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Filas de [columnas] elementos del mismo alto (el del más alto de la
+/// fila), sin alturas fijas: el texto nunca desborda.
+class GrillaPanel extends StatelessWidget {
+  const GrillaPanel({
+    super.key,
+    required this.columnas,
+    required this.separacion,
+    required this.children,
+  });
+
+  final int columnas;
+  final double separacion;
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) {
+    final filas = <Widget>[];
+    for (var inicio = 0; inicio < children.length; inicio += columnas) {
+      if (filas.isNotEmpty) filas.add(SizedBox(height: separacion));
+      filas.add(
+        IntrinsicHeight(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              for (var i = inicio; i < inicio + columnas; i++) ...[
+                if (i > inicio) SizedBox(width: separacion),
+                Expanded(
+                  child: i < children.length
+                      ? children[i]
+                      : const SizedBox.shrink(),
+                ),
+              ],
+            ],
+          ),
+        ),
+      );
+    }
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: filas,
+    );
+  }
+}
+
+class IndicadorPanel extends StatelessWidget {
+  const IndicadorPanel({
+    super.key,
+    required this.icono,
+    required this.etiqueta,
+    required this.valor,
+    required this.fondoIcono,
+    required this.colorIcono,
+  });
+
+  final IconData icono;
+  final String etiqueta;
+  final String valor;
+  final Color fondoIcono;
+  final Color colorIcono;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      container: true,
+      label: '$etiqueta $valor',
+      excludeSemantics: true,
+      child: Container(
+        padding: const EdgeInsets.all(AppTheme.espacioSm + AppTheme.espacioXs),
+        decoration: BoxDecoration(
+          color: AppTheme.superficie,
+          borderRadius: BorderRadius.circular(AppTheme.radioIndicadorAdmin),
+          border: Border.all(color: AppTheme.borde),
+          boxShadow: AppTheme.sombraTarjeta,
+        ),
+        child: Row(
+          children: [
+            Container(
+              width: AppTheme.ladoIconoIndicadorAdmin,
+              height: AppTheme.ladoIconoIndicadorAdmin,
+              decoration: BoxDecoration(
+                color: fondoIcono,
+                borderRadius: BorderRadius.circular(AppTheme.radio),
+              ),
+              child: Icon(icono, color: colorIcono, size: 22),
+            ),
+            const SizedBox(width: AppTheme.espacioSm + AppTheme.espacioXs),
+            Expanded(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    etiqueta,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppTheme.etiquetaIndicadorAdmin,
+                  ),
+                  const SizedBox(height: AppTheme.espacioXs / 2),
+                  FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerLeft,
+                    child: Text(valor, style: AppTheme.valorIndicadorAdmin),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class TarjetaModuloPanel extends StatelessWidget {
+  const TarjetaModuloPanel({
+    super.key,
+    required this.titulo,
+    required this.descripcion,
+    required this.icono,
+    required this.color,
+    required this.onAcceder,
+  });
+
+  final String titulo;
+  final String descripcion;
+  final IconData icono;
+  final Color color;
+  final VoidCallback onAcceder;
+
+  @override
+  Widget build(BuildContext context) {
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(AppTheme.radioIndicadorAdmin),
+        boxShadow: AppTheme.sombraTarjeta,
+      ),
+      child: Card(
+        margin: EdgeInsets.zero,
+        elevation: 0,
+        color: AppTheme.superficie,
+        clipBehavior: Clip.antiAlias,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(AppTheme.radioIndicadorAdmin),
+          side: const BorderSide(color: AppTheme.borde),
+        ),
+        child: InkWell(
+          onTap: onAcceder,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(
+              minHeight: AppTheme.altoTarjetaModuloAdmin,
+            ),
+            child: Padding(
+              padding: const EdgeInsets.all(AppTheme.espacioMd + 4),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Container(
+                    width: AppTheme.ladoIconoModuloAdmin,
+                    height: AppTheme.ladoIconoModuloAdmin,
+                    decoration: BoxDecoration(
+                      color: color,
+                      shape: BoxShape.circle,
+                    ),
+                    child: Icon(
+                      icono,
+                      color: AppTheme.superficie,
+                      size: AppTheme.iconoTamanoModuloAdmin,
+                    ),
+                  ),
+                  const SizedBox(width: AppTheme.espacioMd),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(titulo, style: AppTheme.tituloModuloAdmin),
+                        const SizedBox(height: AppTheme.espacioSm),
+                        Text(
+                          descripcion,
+                          style: AppTheme.descripcionModuloAdmin,
+                        ),
+                        const SizedBox(height: AppTheme.espacioMd),
+                        // «Acceder» queda al pie: alineado en toda la fila.
+                        const Spacer(),
+                        const Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text('Acceder', style: AppTheme.accesoModuloAdmin),
+                            SizedBox(width: AppTheme.espacioXs),
+                            Icon(
+                              Icons.arrow_forward,
+                              size: 16,
+                              color: AppTheme.texto,
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}

@@ -8,6 +8,7 @@ import 'package:medisync/routing/app_router.dart';
 import 'package:medisync/routing/rutas_roles.dart';
 import 'package:medisync/routing/ruta_app.dart';
 import 'package:medisync/ui/componentes/pagina_contenido.dart';
+import 'package:medisync/ui/componentes/panel/barra_panel.dart';
 import 'package:medisync/ui/compartidas/novedades/novedades_view_model.dart';
 import 'package:medisync/ui/compartidas/perfil/perfil_view.dart';
 import 'package:medisync/domain/models/datos_perfil.dart';
@@ -48,6 +49,12 @@ class _PerfilRepoFake implements PerfilRepo {
 /// → móvil), así la decisión se extrae a helpers con parámetro bool para
 /// poder probar el lado web también: `seleccionarShellPaciente` y
 /// `vistaInicioPaciente`. En producción se les pasa la constante.
+/// Escritorio con la navegación del paciente completa en la barra. La fuente
+/// de los tests dibuja cada letra tan ancha como su tamaño, así que los
+/// textos ocupan bastante más que en la app: a 1280 px la barra (con la
+/// campana de notificaciones) ya pasa al menú hamburguesa.
+const _tamanoEscritorio = Size(1440, 800);
+
 void main() {
   Widget appPrueba(
     Widget Function(BuildContext context) armar,
@@ -393,7 +400,7 @@ GoRouter routerPacienteEscritorio() => GoRouter(
   testWidgets(
     'Navegación completa del paciente con NavbarPaciente (escritorio)',
     (tester) async {
-      await tester.binding.setSurfaceSize(const Size(1280, 800));
+      await tester.binding.setSurfaceSize(_tamanoEscritorio);
       addTearDown(() => tester.binding.setSurfaceSize(null));
       final router = routerPacienteEscritorio();
       addTearDown(router.dispose);
@@ -434,10 +441,11 @@ GoRouter routerPacienteEscritorio() => GoRouter(
         }
       }
 
-      // "Ver mi perfil" (tooltip de AccionesUsuario) llega a pacientePerfil.
-      final miPerfil = find.byTooltip('Ver mi perfil');
-      await tester.ensureVisible(miPerfil);
-      await tester.tap(miPerfil);
+      // «Mi perfil» (menú de la cuenta de la barra del panel) llega a
+      // pacientePerfil.
+      await tester.tap(find.byKey(BarraPanel.claveCuenta));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(BarraPanel.textoMiPerfil));
       await tester.pumpAndSettle();
       expect(
         router.routeInformationProvider.value.uri.path,
@@ -454,7 +462,7 @@ GoRouter routerPacienteEscritorio() => GoRouter(
   testWidgets(
     'Deep-link /paciente con marcador del portal de escritorio montado',
     (tester) async {
-      await tester.binding.setSurfaceSize(const Size(1280, 800));
+      await tester.binding.setSurfaceSize(_tamanoEscritorio);
       addTearDown(() => tester.binding.setSurfaceSize(null));
       final router = routerPacienteEscritorio();
       addTearDown(router.dispose);

@@ -1,0 +1,12 @@
+-- =============================================================================
+-- MediSync · V8 · Borrar notificaciones de la bandeja
+--
+-- El usuario puede borrar sus notificaciones de la campana (una o todas). Solo
+-- las quita de la bandeja: la fila se conserva con oculta = true, porque el
+-- recordatorio de 48 hs (RF-35) usa la notificación de la reserva para no
+-- repetirse; si se borrara, se volvería a enviar por correo y push.
+--
+-- Solo agrega una columna con valor por defecto: no escribe filas, así que no
+-- necesita actor de auditoría, y el código anterior sigue funcionando.
+-- =============================================================================
+alter table public.notificacion add column oculta boolean not null default false;

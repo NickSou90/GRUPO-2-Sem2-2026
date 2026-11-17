@@ -55,7 +55,8 @@ public class WebSecurityConfig {
         API_PREFIX + "/auth/login",
         API_PREFIX + "/auth/recuperar-password",
         API_PREFIX + "/auth/restablecer-password",
-        API_PREFIX + "/auth/activar-cuenta"
+        API_PREFIX + "/auth/activar-cuenta",
+        API_PREFIX + "/contacto"
     );
 
     /**
@@ -78,7 +79,7 @@ public class WebSecurityConfig {
                 .authenticationEntryPoint(WebSecurityConfig::responderNoAutenticado)
                 .accessDeniedHandler(WebSecurityConfig::responderRolInsuficiente))
             .authorizeHttpRequests(auth -> auth
-                // 🌐 públicas: registro (CU 2.1) y autenticación
+                // 🌐 públicas: registro (CU 2.1), autenticación y formulario de contacto
                 .requestMatchers(HttpMethod.POST, RUTAS_PUBLICAS_POST.toArray(String[]::new)).permitAll()
                 // usuarios — POST internos declarado antes de los patrones de /usuarios/*
                 .requestMatchers(HttpMethod.POST, API_PREFIX + "/usuarios/internos").hasRole("ADMINISTRADOR")
@@ -144,8 +145,12 @@ public class WebSecurityConfig {
                 .requestMatchers(API_PREFIX + "/auditoria/**").hasRole("ADMINISTRADOR")
                 // todo lo que cuelga de /altaMasiva (formatos e importaciones) es solo del administrador
                 .requestMatchers(API_PREFIX + "/altaMasiva/**").hasRole("ADMINISTRADOR")
-                .requestMatchers(HttpMethod.GET, API_PREFIX + "/notificaciones").hasRole("PACIENTE")
-                .requestMatchers(HttpMethod.PATCH, API_PREFIX + "/notificaciones/*/leida").hasRole("PACIENTE")
+                // notificaciones de la interfaz (campana): cada usuario ve solo las suyas
+                .requestMatchers(HttpMethod.GET, API_PREFIX + "/notificaciones").authenticated()
+                .requestMatchers(HttpMethod.GET, API_PREFIX + "/notificaciones/no-leidas").authenticated()
+                .requestMatchers(HttpMethod.POST, API_PREFIX + "/notificaciones/leidas").authenticated()
+                .requestMatchers(HttpMethod.DELETE, API_PREFIX + "/notificaciones").authenticated()
+                .requestMatchers(HttpMethod.DELETE, API_PREFIX + "/notificaciones/*").authenticated()
                 .requestMatchers(HttpMethod.GET, API_PREFIX + "/backups").hasRole("ADMINISTRADOR")
                 .requestMatchers(HttpMethod.POST, API_PREFIX + "/backups").hasRole("ADMINISTRADOR")
                 // auth restantes — session es el bootstrap del frontend
