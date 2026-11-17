@@ -141,20 +141,43 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('«Nueva Reserva» vuelve al wizard y «Ir al Inicio» al portal',
-      (tester) async {
+  testWidgets(
+      '«Nueva Reserva» deja la pila [Inicio, Wizard] fresca (reset+apilar) '
+      'y «Ir al Inicio» resetea al portal', (tester) async {
     final router = await montar(tester, datos: datosFija());
 
+    // ETA 4 (plan móvil 10): el wizard ya NO es pestaña; un goNamed a la
+    // ruta del wizard a secas dejaría la pila `[Wizard]` sin Inicio (el
+    // back cerraría la app). La vista reproduce el patrón reset+apilar de
+    // la fachada: goNamed(paciente) + pushNamed(pacienteReservarOrden).
     await tester.ensureVisible(find.text('Nueva Reserva'));
     await tester.tap(find.text('Nueva Reserva'));
     await tester.pumpAndSettle();
 
+    // GEOMETRÍA congelada: 2 matches — Inicio (leaf del goNamed) debajo y
+    // el match imperativo del wizard encima ⇒ back desde el wizard →
+    // Inicio (nunca cierre del app). El URI del provider queda en
+    // /paciente (el goNamed lo fijó y el pushNamed no lo actualiza); el
+    // destino REAL se lee del delegate.
+    final config = router.routerDelegate.currentConfiguration;
+    expect(config.matches.length, equals(2));
+    // En un router SIN shell, la pila es la lista top-level: base = el
+    // leaf no-imperativo del goNamed; tope = el match imperativo del push.
+    final base = config.matches.first;
+    expect(base, isA<RouteMatch>());
+    expect((base as RouteMatch).route.name, RutaApp.paciente.name);
+    expect(config.last.route.name, RutaApp.pacienteReservarOrden.name);
     expect(
       router.routeInformationProvider.value.uri.path,
-      RutaApp.pacienteReservarOrden.path,
+      RutaApp.paciente.path,
     );
     expect(find.text('Wizard fresco (selección en cero)'), findsOneWidget);
     expect(find.byType(ConfirmacionReservaMovilView), findsNothing);
+    expect(
+      tester.element(find.text('Wizard fresco (selección en cero)')).canPop(),
+      isTrue,
+      reason: 'pila [Inicio, Wizard]: el back desanda a Inicio',
+    );
 
     // De vuelta a la confirmación (una nueva reserva lleva su ticket).
     router.goNamed(

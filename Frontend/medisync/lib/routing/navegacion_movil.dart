@@ -60,10 +60,16 @@ import 'ruta_app.dart';
 /// Tope del stack del shell móvil, expresado en PÁGINAS VISIBLES de la
 /// ruta (misma unidad que [_profundidadDePila]): Inicio + 1 destino.
 ///
-/// El wizard→confirmación apila por encima de la cota INTENCIONALMENTE con
-/// [abrirPantallaMovil] `apilar: true` — el back tiene que devolver al
-/// wizard con su estado (médico/fecha elegidos), y los botones de la
-/// confirmación son resets (`goNamed`) que reapuntan la cota.
+/// El wizard→confirmación y el FAB de la pestaña Reservas apilan por
+/// encima de la cota INTENCIONALMENTE con [abrirPantallaMovil]
+/// `apilar: true`:
+/// - wizard→confirmación: el back tiene que devolver al wizard con su
+///   estado (médico/fecha elegidos), y los botones de la confirmación son
+///   resets (`goNamed`) que reapuntan la cota.
+/// - FAB de Reservas→wizard (plan móvil 10, ETA 3): la pestaña ya deja la
+///   pila en la cota (`[Inicio, Reservas]`); apilar la preserva debajo del
+///   wizard para que el back vuelva a la pestaña con su estado
+///   (filtros/solapa) en vez de reemplazarla.
 ///
 /// La unidad queda igualada a la medición por calibración con test (plan
 /// §2, regla 3): en el shell móvil Inicio solo mide **1** (peso base,
@@ -87,7 +93,8 @@ const int nivelMaximoPilaMovil = 2;
 ///   exigiría «back desde top-level destination → raíz»; acá eso se
 ///   reproduce fabricando la pila, no con condicionales en call sites.
 ///   La secuencia es también un GUARDIÁN de la cota: si se estaba en un
-///   `apilar: true` a profundidad 3 (wizard→confirmación), el tap de tab
+///   `apilar: true` a profundidad 3 (wizard→confirmación, o el FAB de
+///   Reservas→wizard del plan móvil 10 ETA 3), el tap de tab
 ///   cae igual en `[Inicio, tab]` — no deja huérfanos por encima.
 /// - NO-OP estricto: si la configuración ya muestra exactamente
 ///   `[Inicio, destino]` (re-tap de la tab activa), no navega — conserva
@@ -111,8 +118,9 @@ void irATabMovil(BuildContext context, RutaApp destino) =>
     irATabMovilEn(GoRouter.of(context), destino);
 
 /// Análogo de [irATabMovil] sobre el [GoRouter] directo: variante para
-/// call sites SIN `BuildContext` montado (ej. `hoja_reservas.dart` captura
-/// el router ANTES de hacer pop del sheet y navega sobre ese `router`).
+/// call sites SIN `BuildContext` montado (ej. una vista que cierra un
+/// modal/sheet: captura el router ANTES del pop y navega sobre ese
+/// `router`).
 ///
 /// Misma regla que documenta [irATabMovil]: la tab raíz `RutaApp.paciente`
 /// va con `goNamed` puro (reset; back ⇒ cierra el app), el resto va con la
@@ -181,8 +189,9 @@ bool _laPilaYaEsInicioConDestino(GoRouter router, RutaApp destino) {
 ///
 /// La regla ÚNICA del plan (§2) — el condicional vive SOLO acá, ningún
 /// call site decide:
-/// - `apilar: true` → SIEMPRE `pushNamed` (wizard→confirmación; sale de la
-///   cota a propósito para que el back devuelva al wizard con su estado).
+/// - `apilar: true` → SIEMPRE `pushNamed` (wizard→confirmación y FAB de la
+///   pestaña Reservas→wizard, plan móvil 10 ETA 3; salen de la cota a
+///   propósito para que el back devuelva con el estado preservado).
 /// - si no: si la pila visible (`_profundidadDePila`) ya está en la cota
 ///   (una tab no-raíz YA deja la pila en `[Inicio, tab]` = 2 = cota),
 ///   REEMPLAZA el tope con `pushReplacementNamed` — la profundidad no
@@ -211,18 +220,18 @@ void abrirPantallaMovil(
 );
 
 /// Análogo de [abrirPantallaMovil] sobre el [GoRouter] directo: variante
-/// para call sites sin `BuildContext` montado (la hoja de reservas captura
-/// el router antes de cerrarse), con la MISMA regla de cota que
-/// documenta [abrirPantallaMovil].
+/// para call sites sin `BuildContext` montado (una vista que cierra un
+/// modal/sheet captura el router antes del pop), con la MISMA regla de
+/// cota que documenta [abrirPantallaMovil].
 void abrirPantallaMovilEn(
   GoRouter router,
   RutaApp destino, {
   Object? extra,
   bool apilar = false,
 }) {
-  // `apilar` (wizard→confirmación) NO consulta la cota: apila SIEMPRE —
-  // es la única excepción del modelo (plan §2, regla 2) y la cota la
-  // reapuntan los resets de la confirmación.
+  // `apilar` (wizard→confirmación y FAB de Reservas→wizard, plan móvil 10
+  // ETA 3) NO consulta la cota: apila SIEMPRE — es la excepción del
+  // modelo (plan §2, regla 2) y la cota la reapuntan los resets.
   if (apilar) {
     router.pushNamed(destino.name, extra: extra);
     return;
@@ -249,7 +258,8 @@ void abrirPantallaMovilEn(
 /// - tab + 1 destino apilado (`abrirPantallaMovil` sin `apilar`) → **2**,
 ///   es decir EN la cota ([nivelMaximoPilaMovil]) ⇒ próximo abrir
 ///   REEMPLAZA.
-/// - tab + 2 apilados (`apilar: true`, wizard→confirmación) → **3** (sobre
+/// - tab + 2 apilados (`apilar: true` — wizard→confirmación, o el FAB de
+///   la pestaña Reservas→wizard, plan móvil 10 ETA 3) → **3** (sobre
 ///   la cota; el apilar no la consulta y el back la destapa de a un pop).
 ///
 /// ## Calibración — por qué NO se usa `currentConfiguration.length` a lo
