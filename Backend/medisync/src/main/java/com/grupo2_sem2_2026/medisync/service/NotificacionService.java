@@ -65,6 +65,7 @@ public class NotificacionService {
     private final ConsultaRepository consultaRepository;
     private final PaseRepository paseRepository;
     private final ReservaRepository reservaRepository;
+    private final TokenFcmService tokenFcmService;
 
     /** Reloj de "ahora" en Montevideo; reemplazable solo desde los tests. */
     private Clock reloj = Clock.system(ZONA_MONTEVIDEO);
@@ -75,7 +76,8 @@ public class NotificacionService {
             UsuarioRepository usuarioRepository,
             ConsultaRepository consultaRepository,
             PaseRepository paseRepository,
-            ReservaRepository reservaRepository
+            ReservaRepository reservaRepository,
+            TokenFcmService tokenFcmService
     ) {
         this.envioExterno = envioExterno;
         this.notificacionRepository = notificacionRepository;
@@ -83,6 +85,7 @@ public class NotificacionService {
         this.consultaRepository = consultaRepository;
         this.paseRepository = paseRepository;
         this.reservaRepository = reservaRepository;
+        this.tokenFcmService = tokenFcmService;
     }
 
     void setReloj(Clock reloj) {
@@ -283,6 +286,10 @@ public class NotificacionService {
      * Interfaz: se persiste en la misma transacción del evento (atómica con él).
      * Correo y push son best-effort con reintento: su falla se registra pero no
      * revierte el evento de negocio ya confirmado por el médico.
+     *
+     * <p>El push sale por token (D9): un mensaje por cada dispositivo registrado
+     * del paciente, cada uno con su propio reintento/fallo; sin tokens, el push
+     * simplemente no se envía (paciente sin la app) y el correo sigue igual.</p>
      */
     private void notificar(Paciente paciente, Consulta consulta, ReservaOrden reserva, String titulo, String mensaje) {
         Notificacion notificacion = new Notificacion();
@@ -298,7 +305,8 @@ public class NotificacionService {
         String contenidoHtml = "<p>" + escaparHtml(mensaje) + "</p>";
         enviarTrasConfirmar(() -> {
             envioExterno.enviarCorreo(destino.email(), titulo, contenidoHtml);
-            envioExterno.enviarPush(destino, titulo, mensaje);
+            tokenFcmService.tokensDe(paciente.getId()).forEach(token ->
+                    envioExterno.enviarPush(new DestinatarioDTO(destino.email(), token, paciente.getId()), titulo, mensaje));
         });
     }
 

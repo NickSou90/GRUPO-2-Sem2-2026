@@ -146,6 +146,9 @@ public class WebSecurityConfig {
                 .requestMatchers(API_PREFIX + "/auditoria/**").hasRole("ADMINISTRADOR")
                 // todo lo que cuelga de /altaMasiva (formatos e importaciones) es solo del administrador
                 .requestMatchers(API_PREFIX + "/altaMasiva/**").hasRole("ADMINISTRADOR")
+                // registro/baja del token FCM del dispositivo (RNF-10 · canal push, app móvil)
+                .requestMatchers(HttpMethod.POST, API_PREFIX + "/notificaciones/dispositivos").hasRole("PACIENTE")
+                .requestMatchers(HttpMethod.DELETE, API_PREFIX + "/notificaciones/dispositivos").hasRole("PACIENTE")
                 // notificaciones de la interfaz (campana): cada usuario ve solo las suyas
                 .requestMatchers(HttpMethod.GET, API_PREFIX + "/notificaciones").authenticated()
                 .requestMatchers(HttpMethod.GET, API_PREFIX + "/notificaciones/no-leidas").authenticated()

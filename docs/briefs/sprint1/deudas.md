@@ -393,34 +393,49 @@ es la documentación viva. Si el grupo alinea una divergencia, se hace en UN PR 
 - **Criterio de cierre**: `FRONT_URL` con la URL del front desplegado, bucket creado en cada
   proyecto de Supabase que se use y los pasos documentados en el instructivo de despliegue.
 
-## D-026 — Correo (Resend) y push (FCM) siguen como mock (abierta — Resend resuelto en código)
+## D-026 — Correo (Resend) y push (FCM) del backend (cerrada — backend, 2026-11-15)
 
 - **Fecha**: 2026-10-30. **Origen**: RF-04 y RF-27.
-- **Estado**: abierta. **Avance 2026-11-04**: `ResendIntegration` envía de verdad por la API REST
-  de Resend (`RestClient`) cuando hay `RESEND_API_KEY`; sin clave sigue el mock. Correo y push salen
-  en un hilo secundario después del commit, con reintento y la misma `Idempotency-Key` en cada
-  intento (Arquitectura §6, RNF-10). Probado en vivo el correo de recuperación (RF-04). Falta:
-  la clave en Render, probar la activación (RF-27) de punta a punta y FCM real (no existe todavía
-  el token del dispositivo: ni columna, ni endpoint, ni `firebase_messaging` en la app).
-  **Avance 2026-11-05**: clave cargada en Render. RF-27 probado desde Render: el alta de un
-  funcionario `@matute.uk` envía el correo de activación y llega a la casilla del equipo (catch-all
-  de Cloudflare en `matute.uk`). El enlace todavía no abre porque el front no tiene las pantallas
-  `/activar-cuenta?token=` (llama a `POST /api/auth/activar-cuenta` con `tokenActivacion` y
-  `passwordNueva`) ni `/restablecer-password?token=` (RF-04: llama a
-  `POST /api/auth/restablecer-password` con `tokenRecuperacion` y `passwordNueva`). Falta: esas
-  pantallas y FCM real.
+- **Estado**: cerrada para el backend el 2026-11-15. El canal FCM está implementado en la rama
+  `backend-fcm-push`; PR pendiente. `ResendIntegration` envía por la API REST de Resend cuando hay
+  `RESEND_API_KEY` (clave cargada en Render desde el 2026-11-05); sin clave conserva el modo mock.
+  Los envíos externos corren después del commit, en un hilo secundario y con reintento.
+- **Cierre backend FCM (2026-11-15)**: `token_fcm` persiste tokens por paciente; `POST` y `DELETE`
+  `/api/notificaciones/dispositivos` registran y dan de baja el token del paciente autenticado. Con
+  credenciales, el backend envía por Firebase Cloud Messaging desde la app Firebase `medisync`; sin
+  credenciales, conserva el modo `[MOCK FCM]` y no bloquea la interfaz ni el correo. Los avisos de
+  RF-16, RF-17 y RF-35 se envían por cada token registrado, y `UNREGISTERED` provoca la baja
+  automática del token sin reintento.
+- **Avance 2026-11-04**: `ResendIntegration` ya enviaba de verdad por la API REST de Resend
+  (`RestClient`) cuando había `RESEND_API_KEY`; sin clave seguía el mock. Correo y push salían en un
+  hilo secundario después del commit, con reintento y la misma `Idempotency-Key` en cada intento
+  (Arquitectura §6, RNF-10). Se probó en vivo el correo de recuperación (RF-04).
+- **Avance 2026-11-05**: clave de Resend cargada en Render. RF-27 probado desde Render: el alta de
+  un funcionario `@matute.uk` envía el correo de activación y llega a la casilla del equipo
+  (catch-all de Cloudflare en `matute.uk`). El enlace todavía no abre porque el front no tiene las
+  pantallas `/activar-cuenta?token=` (llama a `POST /api/auth/activar-cuenta` con
+  `tokenActivacion` y `passwordNueva`) ni `/restablecer-password?token=` (RF-04: llama a
+  `POST /api/auth/restablecer-password` con `tokenRecuperacion` y `passwordNueva`). Esas pantallas
+  siguen pendientes y no forman parte del cierre FCM.
+- **Pendiente — brief de la app móvil**: el backend provee `POST/DELETE /api/notificaciones/dispositivos`;
+  la app Flutter debe obtener el token con `FirebaseMessaging.instance.getToken()`, registrarlo al
+  iniciar sesión y darlo de baja al cerrar sesión. El brief móvil sigue abierto.
+- **Coordinación pendiente de entorno**: confirmar/configurar las credenciales de la service account
+  en Render mediante `FIREBASE_CREDENTIALS_JSON` (en local se admite `FIREBASE_CREDENTIALS_PATH`)
+  y asegurar que el proyecto Firebase de la app (`google-services.json`) sea el mismo que usa el
+  backend. Las credenciales no se guardan en el repositorio.
 - **Ojo**: el dominio institucional (`DOMINIO_INSTITUCIONAL`, por defecto `medisync.uy`) tiene que
-  recibir correo para que llegue la activación de usuarios internos; y con la clave cargada, los
+  recibir correo para que llegue la activación de usuarios internos; con la clave cargada, los
   recordatorios (RF-35) salen a los correos de los pacientes de la base. Correos inexistentes
   rebotan y Resend puede suspender la cuenta por rebotes.
-- **Contexto**: por decisión del grupo, `ResendIntegration` y `FirebaseMessagingIntegration` solo
-  escriben en el log. La lógica de los correos de recuperación y de activación está completa, pero
-  no sale ningún correo: sin el enlace, los usuarios no pueden recuperar la contraseña ni activar
-  la cuenta. Para probar en local, el cuerpo del correo (con el enlace) se ve en el log con
+- **Contexto**: al registrar esta deuda, `ResendIntegration` y `FirebaseMessagingIntegration` solo
+  escribían en el log. La lógica de recuperación y activación por correo estaba completa, pero sin
+  envío real; el cuerpo del correo local (con enlaces) puede verse con
   `logging.level.com.grupo2_sem2_2026.medisync.integration.ResendIntegration=DEBUG`, nunca en Render.
-- **Motivo del diferimiento**: las pruebas reales se hacen cuando exista la interfaz.
-- **Criterio de cierre**: integración real con Resend (y FCM para RF-16/RF-35) con sus claves en
-  Render, y prueba del correo de recuperación y de activación de punta a punta.
+- **Criterio de cierre backend**: integración FCM, persistencia y endpoints documentados en la rama
+  `backend-fcm-push` (PR pendiente); Resend real con su clave y prueba de activación ya registradas.
+  La prueba móvil punta a punta, la coordinación de credenciales/proyecto Firebase y las pantallas
+  frontend de activación/recuperación permanecen como pendientes externos o de sus briefs propios.
 
 ## D-027 — Formulario de contacto público sin límite por IP ni captcha (abierta — Daniel, 2026-11-16)
 
