@@ -83,7 +83,9 @@ class ReservasParaConsultaRepositoryHttp
       throw const FormatException('El servidor devolvió una reserva inválida.');
     }
     final hora = item['hora'];
+    final especialidadId = item['especialidadId'];
     return ReservaOrden(
+      especialidadId: especialidadId is num ? especialidadId.toInt() : null,
       id: (item['reservaId'] as num).toInt(),
       turnoId: (item['turnoId'] as num).toInt(),
       fecha: DateTime(fecha.year, fecha.month, fecha.day),

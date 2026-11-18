@@ -24,6 +24,12 @@ class _CuentaRepoFake implements CuentaRepo {
     required String token,
     required String claveNueva,
   }) => throw UnimplementedError();
+
+  @override
+  Future<void> activarCuenta({
+    required String token,
+    required String claveNueva,
+  }) => throw UnimplementedError();
 }
 
 SesionActual _sesionPaciente() => SesionActual()

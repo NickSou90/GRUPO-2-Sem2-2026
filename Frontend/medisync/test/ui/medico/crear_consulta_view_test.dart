@@ -189,6 +189,7 @@ void main() {
             'pacienteId': 42,
             'nombrePaciente': 'Ana Pérez',
             'cedulaPaciente': '12345678',
+            'especialidadId': 2,
             'especialidad': 'Cardiología',
             'consultorio': 'Consultorio 3',
             'urlFotoPaciente': null,
@@ -208,6 +209,7 @@ void main() {
     expect(reservas, hasLength(1));
     final reserva = reservas.single;
     expect(reserva.id, 73);
+    expect(reserva.especialidadId, 2);
     expect(reserva.turnoId, 11);
     expect(reserva.fecha, DateTime(2026, 11, 2));
     expect(reserva.hora, '09:30');

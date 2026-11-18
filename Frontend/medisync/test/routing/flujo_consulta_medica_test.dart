@@ -6,7 +6,6 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:medisync/data/repositories/agenda_medica_repo.dart';
 import 'package:medisync/data/repositories/consulta_repo.dart';
-import 'package:medisync/data/repositories/pase_repo.dart';
 import 'package:medisync/data/services/api_client.dart';
 import 'package:medisync/data/services/token_provider.dart';
 import 'package:medisync/domain/models/agenda.dart';
@@ -30,6 +29,7 @@ List<ReservaOrden> emitidasDePrueba() => [
     paciente: 'Paciente de prueba A',
     cedulaPaciente: '12345678',
     especialidad: 'Clínica médica',
+    especialidadId: 3,
     consultorio: 'Consultorio 3',
     estado: 'EMITIDO',
   ),
@@ -60,7 +60,6 @@ AgendaMedica agendaDePrueba({
   ReservasParaConsultaRepository? paraConsulta,
 }) => AgendaMedica(
   repositorioConsultas: api == null ? null : ConsultaRepositoryHttp(api),
-  repositorioPases: api == null ? null : PaseRepositoryHttp(api),
   repositorioParaConsulta: paraConsulta ?? _ParaConsultaFake(),
   medicoId: 1,
   seleccion: SeleccionAgendaMedica(fecha: DateTime(2026, 10, 26)),
@@ -109,12 +108,37 @@ AgendaMedica agendaDePrueba({
   especialidades: const [
     Especialidad(
       id: 3,
-      nombre: 'Especialidad de prueba',
+      nombre: 'Clínica médica',
       descripcion: '',
       requierePase: true,
     ),
+    Especialidad(
+      id: 4,
+      nombre: 'Neurología',
+      descripcion: '',
+      requierePase: true,
+    ),
+    Especialidad(
+      id: 5,
+      nombre: 'Medicina general',
+      descripcion: '',
+      requierePase: false,
+    ),
   ],
 );
+
+/// Agrega un pase desde la sección del formulario: abre «Agregar pase»,
+/// elige la especialidad y el vencimiento (hoy) y lo suma a la lista.
+Future<void> agregarPase(WidgetTester tester, int especialidadId) async {
+  await pulsar(tester, find.byKey(const Key('agregar-pase')));
+  await pulsar(
+    tester,
+    find.byKey(ValueKey('pase-especialidad-$especialidadId')),
+  );
+  await pulsar(tester, find.byKey(const Key('pase-vencimiento')));
+  await pulsar(tester, find.text('OK'));
+  await pulsar(tester, find.byKey(const Key('pase-agregar')));
+}
 
 Future<void> pulsar(WidgetTester tester, Finder finder) async {
   FocusManager.instance.primaryFocus?.unfocus();
@@ -128,29 +152,26 @@ Future<void> pulsar(WidgetTester tester, Finder finder) async {
 void main() {
   for (final ancho in [320.0, 420.0, 768.0, 1280.0]) {
     testWidgets(
-      'Crear Consulta → consulta → pase conserva paciente y datos en $ancho',
+      'Crear Consulta → consulta con pases al final del formulario en $ancho',
       (tester) async {
         await tester.binding.setSurfaceSize(Size(ancho, 900));
         addTearDown(() => tester.binding.setSurfaceSize(null));
         final solicitudes = <http.Request>[];
         final cliente = MockClient((request) async {
           expect(request.headers['Authorization'], 'Bearer token-prueba');
+          expect(request.url.path, '/api/consultas');
           solicitudes.add(request);
-          if (request.url.path == '/api/consultas') {
-            return http.Response(
-              jsonEncode({
-                'id': 42,
-                'pacienteId': 1,
-                'medicoId': 1,
-                'especialidadId': 3,
-                'fecha': '2026-10-26',
-                ...jsonDecode(request.body) as Map<String, dynamic>,
-              }),
-              201,
-            );
-          }
-          expect(request.url.path, '/api/pases');
-          return http.Response(jsonEncode({'id': 55}), 201);
+          return http.Response(
+            jsonEncode({
+              'id': 42,
+              'pacienteId': 1,
+              'medicoId': 1,
+              'especialidadId': 3,
+              'fecha': '2026-10-26',
+              ...jsonDecode(request.body) as Map<String, dynamic>,
+            }),
+            201,
+          );
         });
         addTearDown(cliente.close);
         final agenda = agendaDePrueba(
@@ -179,21 +200,13 @@ void main() {
         );
         expect(find.byType(RegistrarConsultaMedicaView), findsOneWidget);
         expect(find.text('Cédula: 12345678'), findsOneWidget);
+        // Ya no hay enlace a «Otorgar pase»: los pases van en el formulario.
         expect(
-          tester
-              .widget<OutlinedButton>(
-                find.widgetWithText(OutlinedButton, 'Otorgar pase'),
-              )
-              .onPressed,
-          isNotNull,
-        );
-        await pulsar(
-          tester,
           find.widgetWithText(OutlinedButton, 'Otorgar pase'),
+          findsNothing,
         );
-        expect(find.byType(OtorgarPaseView), findsNothing);
 
-        // La validación impide habilitar el pase con datos incompletos.
+        // La validación impide registrar con datos incompletos.
         await pulsar(
           tester,
           find.widgetWithText(FilledButton, 'Confirmar y registrar consulta'),
@@ -205,48 +218,70 @@ void main() {
           await tester.ensureVisible(campo);
           await tester.enterText(campo, 'Dato clínico $i');
         }
+
+        // «Agregar pase» lista solo las especialidades que requieren pase;
+        // la de la consulta queda como renovación.
+        await pulsar(tester, find.byKey(const Key('agregar-pase')));
+        expect(find.byKey(const ValueKey('pase-especialidad-5')), findsNothing);
+        await pulsar(tester, find.byKey(const ValueKey('pase-especialidad-3')));
+        expect(
+          find.text('Clínica médica · Renovación de especialidad'),
+          findsOneWidget,
+        );
+        await pulsar(tester, find.byKey(const Key('pase-cancelar')));
+        expect(find.byKey(const ValueKey('pase-pendiente-3')), findsNothing);
+
+        await agregarPase(tester, 3);
+        expect(find.byKey(const ValueKey('pase-pendiente-3')), findsOneWidget);
+        // Debajo vuelve a estar la opción para seguir agregando.
+        expect(find.byKey(const Key('agregar-pase')), findsOneWidget);
+
+        // Otra especialidad es una derivación; la ya agregada no se repite.
+        await pulsar(tester, find.byKey(const Key('agregar-pase')));
+        expect(find.byKey(const ValueKey('pase-especialidad-3')), findsNothing);
+        await pulsar(tester, find.byKey(const ValueKey('pase-especialidad-4')));
+        expect(
+          find.text('Neurología · Derivación a otra especialidad'),
+          findsOneWidget,
+        );
+        await pulsar(tester, find.byKey(const Key('pase-agregar')));
+        expect(
+          find.text('Seleccione el vencimiento del pase.'),
+          findsOneWidget,
+        );
+        await pulsar(tester, find.byKey(const Key('pase-vencimiento')));
+        await pulsar(tester, find.text('OK'));
+        await pulsar(tester, find.byKey(const Key('pase-agregar')));
+        expect(find.byKey(const ValueKey('pase-pendiente-4')), findsOneWidget);
+        expect(agenda.borrador(101).pases, hasLength(2));
+        expect(solicitudes, isEmpty);
+
         await pulsar(
           tester,
           find.widgetWithText(FilledButton, 'Confirmar y registrar consulta'),
         );
         expect(agenda.borrador(101).consultaRegistrada?.id, 42);
-        await pulsar(
-          tester,
-          find.widgetWithText(OutlinedButton, 'Otorgar pase'),
+        // Una sola llamada: la consulta con sus pases.
+        expect(solicitudes, hasLength(1));
+        final cuerpo = jsonDecode(solicitudes.single.body) as Map;
+        expect(cuerpo['idReserva'], 101);
+        expect(
+          [for (final pase in cuerpo['pases'] as List) pase['especialidadId']],
+          [3, 4],
         );
         expect(
-          router.routeInformationProvider.value.uri.path,
-          '/medico/crear-consulta/101/pase',
+          (cuerpo['pases'] as List).first['fechaVencimiento'],
+          matches(RegExp(r'^\d{4}-\d{2}-\d{2}$')),
         );
-        expect(find.byType(OtorgarPaseView), findsOneWidget);
-        expect(find.text('Cédula: 12345678'), findsOneWidget);
-        expect(find.text('Paciente de prueba B'), findsNothing);
-
-        await pulsar(tester, find.text('Especialidad de prueba'));
-        await pulsar(tester, find.text('Derivación a otra especialidad'));
-        await pulsar(tester, find.text('Seleccionar vencimiento'));
-        await pulsar(tester, find.text('OK'));
-        await pulsar(tester, find.widgetWithText(FilledButton, 'Otorgar pase'));
-        expect(agenda.borrador(101).paseId, 55);
-        expect(agenda.borrador(102).paseId, isNull);
-        expect(solicitudes.map((request) => request.url.path), [
-          '/api/consultas',
-          '/api/pases',
-        ]);
-        expect(jsonDecode(solicitudes.first.body)['idReserva'], 101);
-        expect(jsonDecode(solicitudes.last.body)['cedulaPaciente'], '12345678');
-
-        await pulsar(tester, find.text('Volver a la consulta'));
-        expect(find.text('Dato clínico 0'), findsOneWidget);
-        expect(find.text('Dato clínico 3'), findsOneWidget);
-        expect(find.text('Consulta registrada'), findsOneWidget);
-        await pulsar(tester, find.text('Ver pase otorgado'));
         expect(
-          find.text('Seleccionada: Especialidad de prueba'),
+          find.text('Consulta médica #42 registrada con éxito con 2 pases.'),
           findsOneWidget,
         );
-        expect(find.text('Pase #55 otorgado con éxito.'), findsOneWidget);
-        await pulsar(tester, find.text('Volver a la consulta'));
+        expect(find.text('Consulta registrada'), findsOneWidget);
+        // Confirmada: los pases quedan otorgados y no se agregan más.
+        expect(find.byKey(const Key('agregar-pase')), findsNothing);
+        expect(find.textContaining('· Otorgado'), findsNWidgets(2));
+
         await pulsar(tester, find.text('Volver a Crear Consulta'));
         expect(
           router.routeInformationProvider.value.uri.path,
@@ -255,6 +290,7 @@ void main() {
         await pulsar(tester, find.text('Paciente de prueba B'));
         expect(find.text('Cédula: 87654321'), findsOneWidget);
         expect(find.text('Dato clínico 0'), findsNothing);
+        expect(find.byKey(const ValueKey('pase-pendiente-3')), findsNothing);
         expect(tester.takeException(), isNull);
       },
     );
@@ -285,6 +321,33 @@ void main() {
     });
   }
 
+  testWidgets('Quitar un pase lo saca de la lista antes de confirmar', (
+    tester,
+  ) async {
+    final agenda = agendaDePrueba()..paraConsulta = emitidasDePrueba();
+    final router = crearAppRouter(
+      ubicacionInicial: '/medico/crear-consulta/101',
+      agendaMedica: agenda,
+    );
+    addTearDown(router.dispose);
+    await tester.pumpWidget(
+      MaterialApp.router(theme: AppTheme.claro, routerConfig: router),
+    );
+    await tester.pumpAndSettle();
+
+    await agregarPase(tester, 4);
+    expect(agenda.borrador(101).pases, hasLength(1));
+    await pulsar(tester, find.byTooltip('Quitar pase'));
+    expect(agenda.borrador(101).pases, isEmpty);
+    expect(find.byKey(const ValueKey('pase-pendiente-4')), findsNothing);
+
+    // «Limpiar» también vacía los pases agregados.
+    await agregarPase(tester, 4);
+    await pulsar(tester, find.widgetWithText(OutlinedButton, 'Limpiar'));
+    expect(agenda.borrador(101).pases, isEmpty);
+    expect(tester.takeException(), isNull);
+  });
+
   for (final path in [
     '/medico/crear-consulta/999',
     '/medico/crear-consulta/invalido',
@@ -314,7 +377,7 @@ void main() {
   }
 
   testWidgets(
-    'Una URL de pase exige confirmar antes los datos de la consulta',
+    'La URL anterior del pase abre el formulario, que ya tiene los pases',
     (tester) async {
       final agenda = agendaDePrueba()..paraConsulta = emitidasDePrueba();
       final router = crearAppRouter(
@@ -330,7 +393,9 @@ void main() {
         router.routeInformationProvider.value.uri.path,
         '/medico/crear-consulta/101',
       );
+      expect(find.byType(RegistrarConsultaMedicaView), findsOneWidget);
       expect(find.byType(OtorgarPaseView), findsNothing);
+      expect(find.byKey(const Key('agregar-pase')), findsOneWidget);
       expect(tester.takeException(), isNull);
     },
   );

@@ -1,4 +1,5 @@
 import '../../domain/models/consulta.dart';
+import '../../domain/models/pase_consulta.dart';
 import '../services/api_client.dart';
 import '../services/sesion_actual.dart';
 
@@ -11,6 +12,7 @@ abstract interface class ConsultaRepository {
     required String tratamientoIndicado,
     required String instruccionesSeguimiento,
     String? otrosDatos,
+    List<PaseSolicitado> pases = const [],
   });
 }
 
@@ -28,6 +30,7 @@ class ConsultaRepositoryHttp implements ConsultaRepository {
     required String tratamientoIndicado,
     required String instruccionesSeguimiento,
     String? otrosDatos,
+    List<PaseSolicitado> pases = const [],
   }) async {
     final respuesta = await _api.post(
       '/api/consultas',
@@ -39,6 +42,8 @@ class ConsultaRepositoryHttp implements ConsultaRepository {
         'tratamientoIndicado': tratamientoIndicado,
         'instruccionesSeguimiento': instruccionesSeguimiento,
         'otrosDatos': ?otrosDatos,
+        if (pases.isNotEmpty)
+          'pases': [for (final pase in pases) pase.toJson()],
       },
     );
     return Consulta.fromJson(respuesta);
@@ -61,4 +66,3 @@ ConsultaRepository crearConsultaRepository({SesionActual? sesion}) =>
     ConsultaRepositoryHttp(
       ApiClient(tokenProvider: TokenProviderSesion(sesion ?? SesionActual())),
     );
-

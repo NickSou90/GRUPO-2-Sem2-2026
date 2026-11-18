@@ -1,3 +1,4 @@
+import '../../domain/models/pase_consulta.dart';
 import '../../domain/models/pase_paciente.dart';
 import '../services/api_client.dart';
 
@@ -25,12 +26,17 @@ class PasesPacienteRepoHttp implements PasesPacienteRepo {
   }
 }
 
+/// Pases de una consulta del médico (CU 5.2): los que ya originó y los que
+/// se le agregan después de registrada.
 abstract interface class PaseRepository {
-  Future<int> otorgar({
-    required String cedulaPaciente,
-    required int especialidadId,
-    required DateTime vencimiento,
-  });
+  /// `GET /api/consultas/{id}/pases`.
+  Future<List<PaseDeConsulta>> listarDeConsulta(int consultaId);
+
+  /// `POST /api/consultas/{id}/pases`: devuelve todos los pases de la consulta.
+  Future<List<PaseDeConsulta>> agregar(
+    int consultaId,
+    List<PaseSolicitado> pases,
+  );
 }
 
 class PaseRepositoryHttp implements PaseRepository {
@@ -39,23 +45,79 @@ class PaseRepositoryHttp implements PaseRepository {
   final ApiClient api;
 
   @override
-  Future<int> otorgar({
-    required String cedulaPaciente,
-    required int especialidadId,
-    required DateTime vencimiento,
-  }) async {
-    final respuesta = await api.post(
-      '/api/pases',
+  Future<List<PaseDeConsulta>> listarDeConsulta(int consultaId) async {
+    final respuesta = await api.getList('/api/consultas/$consultaId/pases');
+    return [for (final item in respuesta) PaseDeConsulta.fromJson(item)];
+  }
+
+  @override
+  Future<List<PaseDeConsulta>> agregar(
+    int consultaId,
+    List<PaseSolicitado> pases,
+  ) async {
+    final respuesta = await api.postList(
+      '/api/consultas/$consultaId/pases',
       cuerpo: {
-        'cedulaPaciente': cedulaPaciente.replaceAll(RegExp(r'[^0-9]'), ''),
-        'especialidadId': especialidadId,
-        'fechaVencimiento': vencimiento.toIso8601String().split('T').first,
+        'pases': [for (final pase in pases) pase.toJson()],
       },
     );
-    final id = respuesta['id'];
-    if (id is! num || id <= 0) {
-      throw const FormatException('El servidor devolvió un pase inválido.');
+    return [for (final item in respuesta) PaseDeConsulta.fromJson(item)];
+  }
+}
+
+/// Una página de consultas realizadas y el total que coincide con el filtro.
+typedef PaginaConsultasRealizadas = ({
+  List<ConsultaRealizada> consultas,
+  int total,
+});
+
+/// «Otorgar pase» (CU 5.2): consultas que registró el médico de la sesión,
+/// de la más reciente a la más vieja (`GET /api/consultas/realizadas`).
+abstract interface class ConsultasRealizadasRepository {
+  /// [paciente] busca por nombre o cédula; [fecha], las de ese día.
+  Future<PaginaConsultasRealizadas> listar({
+    String? paciente,
+    DateTime? fecha,
+    int pagina = 0,
+  });
+}
+
+class ConsultasRealizadasRepositoryHttp
+    implements ConsultasRealizadasRepository {
+  const ConsultasRealizadasRepositoryHttp(this.api);
+
+  static const tamanoPagina = 20;
+
+  final ApiClient api;
+
+  @override
+  Future<PaginaConsultasRealizadas> listar({
+    String? paciente,
+    DateTime? fecha,
+    int pagina = 0,
+  }) async {
+    final texto = paciente?.trim() ?? '';
+    final respuesta = await api.get(
+      '/api/consultas/realizadas',
+      query: {
+        if (texto.isNotEmpty) 'paciente': texto,
+        if (fecha != null) 'fecha': fechaIso(fecha),
+        'pagina': '$pagina',
+        'tamano': '$tamanoPagina',
+      },
+    );
+    final contenido = respuesta['contenido'];
+    final total = respuesta['totalElementos'];
+    if (contenido is! List || total is! num) {
+      throw const FormatException(
+        'El servidor devolvió un listado de consultas inválido.',
+      );
     }
-    return id.toInt();
+    return (
+      consultas: [
+        for (final item in contenido) ConsultaRealizada.fromJson(item),
+      ],
+      total: total.toInt(),
+    );
   }
 }

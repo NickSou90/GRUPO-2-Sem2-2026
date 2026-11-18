@@ -96,7 +96,7 @@ abstract class DefinirPasswordViewModel extends _ModeloRecuperacion {
     String campo = 'nueva contraseña',
   }) {
     if (nueva.isEmpty || confirmacion.isEmpty) {
-      return 'Completá todos los campos.';
+      return 'Complete todos los campos.';
     }
     if (nueva.length < CambiarPasswordViewModel.largoMinimo) {
       return 'La $campo debe tener al menos '
