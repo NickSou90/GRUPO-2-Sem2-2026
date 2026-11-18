@@ -515,10 +515,10 @@ void main() {
       ),
     );
     expect(find.widgetWithText(ListTile, 'Lunes 26/10/2026'), findsOneWidget);
-    expect(find.textContaining('Reserva 2'), findsNothing);
+    expect(find.textContaining('Número 2'), findsNothing);
     await tester.tap(find.widgetWithText(ListTile, 'Lunes 26/10/2026'));
     await tester.pumpAndSettle();
-    expect(find.textContaining('Reserva 2'), findsOneWidget);
+    expect(find.textContaining('Número 2'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 

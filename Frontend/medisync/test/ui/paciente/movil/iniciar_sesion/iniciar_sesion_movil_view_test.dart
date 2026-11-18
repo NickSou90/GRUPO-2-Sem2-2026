@@ -165,7 +165,7 @@ void main() {
       expect(find.byKey(const ValueKey('medisync-logo-auth')), findsOneWidget);
       expect(find.text('Bienvenido'), findsOneWidget);
       expect(
-        find.text('Ingresa tus datos para iniciar sesión'),
+        find.text('Ingrese sus datos para iniciar sesión'),
         findsOneWidget,
       );
       // Campos con etiqueta en bloque + placeholder del mock.
@@ -198,7 +198,7 @@ void main() {
       await tester.pumpAndSettle();
 
       // Validador del form (port del web view): mensaje exacto + banner.
-      expect(find.text('Ingresá un correo válido.'), findsOneWidget);
+      expect(find.text('Ingrese un correo válido.'), findsOneWidget);
       expect(find.byType(BannerErrorSesion), findsNothing);
       expect(repo.llamadas, 0);
       expect(tester.takeException(), isNull);
@@ -214,7 +214,7 @@ void main() {
       await _tocarIniciarSesion(tester);
       await tester.pumpAndSettle();
 
-      expect(find.text('Ingresá un correo válido.'), findsOneWidget);
+      expect(find.text('Ingrese un correo válido.'), findsOneWidget);
       expect(repo.llamadas, 0);
       expect(tester.takeException(), isNull);
     });
@@ -229,7 +229,7 @@ void main() {
       await _tocarIniciarSesion(tester);
       await tester.pumpAndSettle();
 
-      expect(find.text('Ingresá una contraseña.'), findsOneWidget);
+      expect(find.text('Ingrese una contraseña.'), findsOneWidget);
       expect(repo.llamadas, 0);
       expect(tester.takeException(), isNull);
     });

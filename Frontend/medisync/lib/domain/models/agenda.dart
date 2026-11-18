@@ -38,9 +38,21 @@ class ReservaOrden {
     this.paciente,
     this.medico,
     this.especialidad,
+    this.especialidadId,
     this.consultorio,
     this.urlFotoPaciente,
+    this.estado,
   });
+
+  /// Especialidad del turno; un pase a ella es una renovación. Null si no vino.
+  final int? especialidadId;
+
+  /// Estado de la reserva tal cual el backend (`RESERVADO`, `EMITIDO`);
+  /// null si no vino.
+  final String? estado;
+
+  /// ¿La orden ya se emitió en ventanilla?
+  bool get emitida => estado == 'EMITIDO';
 
   final int? id;
   final String? cedulaPaciente;

@@ -840,4 +840,108 @@ void main() {
       expect(sut.errorInicial, isNull);
     });
   });
+
+  group('orden «Creadas recientemente» / «Por fecha» en «Pasadas»', () {
+    test('creación ordena por id en la dirección vigente, SIN consultar', () async {
+      // Semilla con ids que NO siguen el orden por fecha.
+      final repo = _RepoFalso();
+      final sut = _vm(
+        repo,
+        semilla: [
+          VistaReserva(reserva(6, pasadaCercana, EstadoReserva.EMITIDO)),
+          VistaReserva(reserva(10, pasadaMedia, EstadoReserva.EMITIDO)),
+          VistaReserva(reserva(8, pasadaLejana, EstadoReserva.EMITIDO)),
+        ],
+      );
+      expect(sut.criterioPasadas, CriterioOrdenReservas.fecha);
+      expect(ids(sut.pasadas), [6, 10, 8]); // por fecha desc
+
+      sut.cambiarCriterioPasadas(CriterioOrdenReservas.creacion);
+      expect(repo.llamadas, 0, reason: 'el criterio es local');
+      expect(sut.hayFiltrosActivos, isTrue);
+      expect(ids(sut.pasadas), [10, 8, 6]); // id desc (default DESC)
+
+      await sut.limpiarFiltros();
+      expect(sut.criterioPasadas, CriterioOrdenReservas.fecha);
+      expect(sut.hayFiltrosActivos, isFalse);
+      expect(ids(sut.pasadas), [6, 10, 8]);
+    });
+
+    test('reintentar con SOLO el criterio elegido no consulta (sin filtros del repo)',
+        () async {
+      final repo = _RepoFalso();
+      final sut = _vm(repo);
+      sut.cambiarCriterioPasadas(CriterioOrdenReservas.creacion);
+
+      await sut.reintentar();
+
+      expect(repo.llamadas, 0);
+    });
+  });
+
+  group('filtros LOCALES de «Próximas»', () {
+    final hoy = DateTime(2030, 5, 10);
+    VistaReserva futuraDe(int id, int dias, {int especialidad = especialidadDemo}) =>
+        VistaReserva(
+          Reserva(
+            id: id,
+            turnoId: 1,
+            fecha: hoy.add(Duration(days: dias)),
+            numeroEnTurno: 1,
+            estado: EstadoReserva.RESERVADO,
+            especialidadId: especialidad,
+          ),
+        );
+    final base = [
+      futuraDe(30, 1),
+      futuraDe(10, 5, especialidad: 9),
+      futuraDe(20, 9),
+    ];
+
+    test('sin filtros: «Por fecha» ascendente (la más próxima primero)', () {
+      final sut = _vm(_RepoFalso());
+      expect(sut.criterioProximas, CriterioOrdenReservas.fecha);
+      expect(sut.direccionProximas, OrdenHistorial.ascendente);
+      expect(sut.hayFiltrosProximasActivos, isFalse);
+      expect(ids(sut.proximasVisibles(base)), [30, 10, 20]);
+    });
+
+    test('especialidad, rango y orden se aplican sin tocar el repo', () {
+      final repo = _RepoFalso();
+      final sut = _vm(repo);
+
+      sut.aplicarFiltrosProximas(filtros(especialidadId: especialidadDemo));
+      expect(ids(sut.proximasVisibles(base)), [30, 20]);
+
+      sut.aplicarFiltrosProximas(
+        filtros(desde: hoy.add(const Duration(days: 2)), hasta: hoy.add(const Duration(days: 9))),
+      );
+      expect(ids(sut.proximasVisibles(base)), [10, 20]); // rango INCLUSIVO
+
+      sut.aplicarFiltrosProximas(filtros(orden: OrdenHistorial.descendente));
+      expect(ids(sut.proximasVisibles(base)), [20, 10, 30]);
+
+      sut.cambiarCriterioProximas(CriterioOrdenReservas.creacion);
+      expect(ids(sut.proximasVisibles(base)), [30, 20, 10]); // id desc
+
+      expect(repo.llamadas, 0);
+      expect(sut.hayFiltrosProximasActivos, isTrue);
+    });
+
+    test('limpiarFiltrosProximas vuelve al default y no toca «Pasadas»', () {
+      final sut = _vm(_RepoFalso());
+      sut.cambiarCriterioPasadas(CriterioOrdenReservas.creacion);
+      sut.aplicarFiltrosProximas(filtros(especialidadId: 9));
+      sut.cambiarCriterioProximas(CriterioOrdenReservas.creacion);
+
+      sut.limpiarFiltrosProximas();
+
+      expect(sut.filtrosProximas, isNull);
+      expect(sut.criterioProximas, CriterioOrdenReservas.fecha);
+      expect(sut.hayFiltrosProximasActivos, isFalse);
+      expect(ids(sut.proximasVisibles(base)), [30, 10, 20]);
+      // Las solapas son independientes.
+      expect(sut.criterioPasadas, CriterioOrdenReservas.creacion);
+    });
+  });
 }

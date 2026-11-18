@@ -188,18 +188,18 @@ class _ReservasViewState extends State<ReservasView> {
   Widget _estadoVacio() {
     final (titulo, hint) = switch (_modelo.solapa) {
       VistaReservas.proximas => (
-        'Todavía no tenés reservas próximas.',
-        'Cuando agendes una consulta, la vas a ver acá.',
+        'Todavía no tiene reservas próximas.',
+        'Cuando agende una consulta, la verá aquí.',
       ),
       VistaReservas.pasadas =>
         _modelo.hayFiltrosActivos
             ? (
                 'No hay reservas en el rango seleccionado.',
-                'Probá ampliar el rango de fechas o cambiar los filtros.',
+                'Intente ampliar el rango de fechas o cambiar los filtros.',
               )
             : (
                 'No hay reservas pasadas todavía.',
-                'Cuando tus consultas se realicen, aparecen acá.',
+                'Cuando sus consultas se realicen, aparecerán aquí.',
               ),
     };
     return EstadoVacioReservas(titulo: titulo, hint: hint);
@@ -226,7 +226,7 @@ class _ReservasViewState extends State<ReservasView> {
         const SizedBox(width: AppTheme.espacioSm),
         const Flexible(
           child: Text(
-            'Buscando tus reservas…',
+            'Buscando sus reservas…',
             style: AppTheme.textoDetalleMeta,
           ),
         ),
@@ -269,7 +269,7 @@ class _ReservasViewState extends State<ReservasView> {
                       ),
                       const SizedBox(height: AppTheme.espacioXs + 2),
                       const Text(
-                        'Todo el historial de tus consultas ordenadas '
+                        'Todo el historial de sus consultas ordenadas '
                         'por fecha, con filtros de especialidad y orden.',
                         textAlign: TextAlign.center,
                         style: AppTheme.subtituloTarjetaModal,
@@ -291,7 +291,7 @@ class _ReservasViewState extends State<ReservasView> {
                       ],
                       // Tres ramas de la tarjeta (guard del portal + D4):
                       // 1) `cargando` SIN lista previa → bloque centrado
-                      //    «Buscando tus reservas…» (nunca el falso vacío).
+                      //    «Buscando sus reservas…» (nunca el falso vacío).
                       // 2) `cargando` CON lista previa (re-consulta por
                       //    filtro/refresco) → la lista SIGUE en pantalla
                       //    (D4: los datos previos no se descartan) con la

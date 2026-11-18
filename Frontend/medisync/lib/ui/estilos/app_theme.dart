@@ -828,7 +828,7 @@ abstract final class AppTheme {
     ),
   );
 
-  /// Pie «¿Todavía no tienes cuenta? Registrate» del login. La altura de
+  /// Pie «¿Todavía no tiene cuenta? Registrate» del login. La altura de
   /// línea es fija para que la frase y el enlace queden parejos.
   static const textoPieRegistro = TextStyle(
     fontSize: 14,
@@ -1270,4 +1270,32 @@ abstract final class AppTheme {
     fontSize: 13,
     color: peligro,
   );
+
+  // ─── Pases en el selector de especialidad (RN-02) ────────────────────────
+
+  /// Ámbar oscuro: la especialidad exige pase y el paciente no tiene uno
+  /// que le sirva (advierte sin alarmar como el rojo de error).
+  static const colorRequierePase = Color(0xFFB45309);
+
+  /// Marca « · requiere pase» de la opción (cursiva, ámbar).
+  static const textoMarcaRequierePase = TextStyle(
+    fontStyle: FontStyle.italic,
+    fontWeight: FontWeight.w500,
+    color: colorRequierePase,
+  );
+
+  /// Marca « · tiene pase» de la opción (cursiva, verde de éxito).
+  static const textoMarcaTienePase = TextStyle(
+    fontStyle: FontStyle.italic,
+    fontWeight: FontWeight.w600,
+    color: exito,
+  );
+
+  /// Ícono delante de las opciones que exigen pase.
+  static const iconoTamanoMarcaPase = 18.0;
+
+  /// Día del calendario con cupo pero sin pase válido para esa fecha
+  /// (morado: distinto del rojo «sin cupos» y del gris «sin turno»).
+  static const fondoDiaSinPase = Color(0xFFEDE9FE);
+  static const textoDiaSinPase = Color(0xFF6D28D9);
 }

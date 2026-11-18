@@ -18,14 +18,20 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../../../data/repositories/crear_reserva_repo.dart';
-import '../../../../data/repositories/reserva_repo.dart';
-import '../../../../data/services/sesion_actual.dart';
-import '../../../../domain/models/disponibilidad.dart';
-import '../../../../routing/ruta_app.dart';
+import '../../../data/repositories/crear_reserva_repo.dart';
+import '../../../data/repositories/pase_repo.dart';
+import '../../../data/repositories/reserva_repo.dart';
+import '../../../data/services/api_client.dart';
+import '../../../data/services/sesion_actual.dart';
+import '../../../domain/models/catalogo_reserva.dart';
+import '../../../domain/models/disponibilidad.dart';
+import '../../../domain/models/pase_paciente.dart';
+import '../../../routing/ruta_app.dart';
 import '../../componentes/banner_mensaje.dart';
 import '../../componentes/boton_principal.dart';
 import '../../estilos/app_theme.dart';
+import '../componentes/aviso_pase_reserva.dart';
+import '../pases/mis_pases_view_model.dart';
 import 'componentes/calendario_disponibilidad.dart';
 import 'componentes/especialidad_selector.dart';
 import 'componentes/tarjeta_horarios.dart';
@@ -33,10 +39,19 @@ import 'componentes/tarjeta_medico.dart';
 import 'reservar_orden_view_model.dart';
 
 class ReservarOrdenView extends StatefulWidget {
-  const ReservarOrdenView({super.key, this.repositorio, this.sesion});
+  const ReservarOrdenView({
+    super.key,
+    this.repositorio,
+    this.sesion,
+    this.repositorioPases,
+  });
 
   /// Punto de inyección para los tests (repo demo por defecto vía fábrica).
   final ReservaRepo? repositorio;
+
+  /// Pases del paciente para el aviso de pase de la especialidad elegida;
+  /// null → HTTP con el JWT de [sesion].
+  final PasesPacienteRepo? repositorioPases;
 
   /// Sesión real del app (mismo patrón del `sesion` de `IniciarSesionView`):
   /// la fábrica la alimenta a `TokenProviderSesion`; `null` en tests
@@ -50,9 +65,52 @@ class ReservarOrdenView extends StatefulWidget {
 class _ReservarOrdenViewState extends State<ReservarOrdenView> {
   late final ReservarOrdenViewModel _modelo;
 
+  /// Pases del paciente (aviso de pase de la especialidad elegida).
+  late final MisPasesViewModel _pases = MisPasesViewModel(
+    widget.repositorioPases ??
+        PasesPacienteRepoHttp(
+          ApiClient(
+            tokenProvider: TokenProviderSesion(widget.sesion ?? SesionActual()),
+          ),
+        ),
+  );
+
+  /// Aviso de pase de la especialidad elegida, para el día elegido (o hoy).
+  AvisoPase? get _avisoPase {
+    final elegida = _especialidadElegida;
+    if (elegida == null) return null;
+    return evaluarPaseParaReserva(
+      requierePase: elegida.requierePase,
+      especialidadId: elegida.id,
+      pases: _pases.pases,
+      fecha: _modelo.diaElegido ?? DateTime.now(),
+    );
+  }
+
+  /// La especialidad elegida con su flag de pase.
+  ReferenciaEspecialidad? get _especialidadElegida {
+    final id = _modelo.especialidadId;
+    if (id == null) return null;
+    for (final especialidad in _modelo.especialidadesConTurnos) {
+      if (especialidad.id == id) return especialidad;
+    }
+    return null;
+  }
+
+  /// Días del calendario sin pase válido (morado), RN-02.
+  bool Function(DateTime)? get _diasSinPase {
+    final elegida = _especialidadElegida;
+    if (elegida == null) return null;
+    return diasSinPaseValido(
+      requierePase: elegida.requierePase,
+      especialidadId: elegida.id,
+      pases: _pases.pases,
+    );
+  }
+
   // Transcripción exacta de las etiquetas del mock-up.
   static const _titulo = 'Reservar Orden';
-  static const _subtitulo = 'Selecciona tu consulta médica';
+  static const _subtitulo = 'Seleccione su consulta médica';
   static const _etiquetaMedico = 'Médico';
   static const _etiquetaHorarios = 'Horarios disponibles';
   static const _etiquetaResumen = 'Fecha y horario elegidos';
@@ -62,7 +120,7 @@ class _ReservarOrdenViewState extends State<ReservarOrdenView> {
   static const _textoReintentar = 'Reintentar';
   static const _claveEspecialidad = 'claveEspecialidadReserva';
   static const _textoElegirDia =
-      'Elegí un día en verde para ver sus horarios.';
+      'Elija un día en verde para ver sus horarios.';
 
   /// Ancla de los horarios del día: al tocar un día la pantalla baja hasta acá.
   final _claveHorariosDia = GlobalKey();
@@ -75,12 +133,16 @@ class _ReservarOrdenViewState extends State<ReservarOrdenView> {
     );
     _modelo.addListener(_alNotificar);
     unawaited(_modelo.cargar());
+    _pases.addListener(_alNotificar);
+    unawaited(_pases.cargar());
   }
 
   @override
   void dispose() {
     _modelo.removeListener(_alNotificar);
     _modelo.dispose();
+    _pases.removeListener(_alNotificar);
+    _pases.dispose();
     super.dispose();
   }
 
@@ -191,9 +253,20 @@ class _ReservarOrdenViewState extends State<ReservarOrdenView> {
                         especialidades: _modelo.especialidadesConTurnos,
                         seleccionada: _modelo.especialidadId,
                         bloqueado: _modelo.calculandoAgenda,
+                        pases: _pases.pases,
                         onSeleccionar: (id) =>
                             unawaited(_modelo.seleccionarEspecialidad(id)),
                       ),
+                      // RN-02: si la especialidad exige pase y si el
+                      // paciente tiene uno que sirva para el día elegido.
+                      if (_avisoPase case final aviso?) ...[
+                        const SizedBox(height: AppTheme.espacioSm),
+                        AvisoPaseReserva(
+                          aviso: aviso,
+                          onVerPases: () =>
+                              context.goNamed(RutaApp.pacientePases.name),
+                        ),
+                      ],
                       if (_modelo.especialidadId != null) ...[
                         const SizedBox(height: AppTheme.espacioLg),
                         Text(_etiquetaMedico, style: AppTheme.etiquetaCampo),
@@ -250,7 +323,11 @@ class _ReservarOrdenViewState extends State<ReservarOrdenView> {
                       BotonPrincipal(
                         texto: _textoConfirmar,
                         cargando: _modelo.estado == EstadoReservar.enviando,
-                        onPressed: _modelo.estado == EstadoReservar.enviando
+                        // Sin pase válido la reserva rebotaría (RN-02): el
+                        // aviso de arriba explica por qué.
+                        onPressed:
+                            _modelo.estado == EstadoReservar.enviando ||
+                                avisoBloqueaReserva(_avisoPase)
                             ? null
                             : _confirmar,
                       ),
@@ -339,7 +416,8 @@ class _ReservarOrdenViewState extends State<ReservarOrdenView> {
         ),
       );
     }
-    if (_modelo.diasDelMedico.isEmpty) {
+    if (_modelo.diasDelMedico.isEmpty &&
+        _modelo.diasCompletosDelMedico.isEmpty) {
       return Text(
         TextosReservarOrden.textoSinHorarios,
         style: AppTheme.textoDetalleMeta,
@@ -354,6 +432,7 @@ class _ReservarOrdenViewState extends State<ReservarOrdenView> {
           diasCompletos: _modelo.diasCompletosDelMedico,
           diaElegido: _modelo.diaElegido,
           onElegirDia: _elegirDia,
+          sinPaseValido: _diasSinPase,
         ),
         const SizedBox(height: AppTheme.espacioMd),
         if (dia == null)

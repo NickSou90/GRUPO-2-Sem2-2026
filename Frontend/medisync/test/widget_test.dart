@@ -24,7 +24,7 @@ void main() {
     await tester.pumpAndSettle();
     await pulsar(tester, find.byKey(const ValueKey('acceso-medico-turnos')));
 
-    expect(find.text('Días con turnos'), findsOneWidget);
+    expect(find.text('Turnos de la semana'), findsOneWidget);
     expect(find.text('Turnos asignados'), findsNothing);
     expect(find.textContaining('Agenda de demostración'), findsNothing);
     expect(find.byType(ListTile), findsNothing);
@@ -45,7 +45,7 @@ void main() {
 
       expect(find.text('Bienvenido'), findsOneWidget);
       expect(
-        find.text('Ingresa tus datos para iniciar sesión'),
+        find.text('Ingrese sus datos para iniciar sesión'),
         findsOneWidget,
       );
       expect(tester.takeException(), isNull);

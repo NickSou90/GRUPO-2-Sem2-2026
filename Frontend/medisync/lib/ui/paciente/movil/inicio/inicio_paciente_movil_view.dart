@@ -1,10 +1,13 @@
 import 'package:flutter/material.dart';
-import 'package:go_router/go_router.dart';
 
+import '../../../../data/repositories/consultas_repo.dart';
 import '../../../../data/repositories/crear_reserva_repo.dart';
 import '../../../../data/repositories/datos_demo_paciente.dart';
+import '../../../../data/repositories/pase_repo.dart';
+import '../../../../domain/models/pase_paciente.dart';
 import '../../../../data/repositories/reserva_repo.dart';
-import '../../../../domain/models/anuncio.dart';
+import '../../../../domain/models/reserva.dart';
+import '../../../componentes/panel/inicio_panel.dart';
 import '../../../../routing/navegacion_movil.dart';
 import '../../../../routing/ruta_app.dart';
 import '../../../compartidas/novedades/novedades_view_model.dart';
@@ -12,6 +15,8 @@ import '../../../estilos/app_theme.dart';
 import '../componentes/tarjeta_accion_movil.dart';
 import '../componentes/tarjeta_consulta.dart';
 import '../presentacion_reserva.dart';
+import '../../pases/aviso_pases_por_vencer.dart';
+import '../../pases/mis_pases_view_model.dart';
 import 'inicio_paciente_movil_view_model.dart';
 
 /// Tarjeta de consulta lista para el resumen del portal («Tu próxima
@@ -37,15 +42,16 @@ Widget estadoVacioConsultas() => Container(
   ),
   alignment: Alignment.center,
   child: const Text(
-    'Todavía no tenés consultas agendadas.',
+    'Todavía no tiene consultas agendadas.',
     textAlign: TextAlign.center,
     style: AppTheme.textoEstadoVacioMovil,
   ),
 );
 
-/// Portal del paciente en móvil (F1): atajo principal, grid de 4 accesos,
-/// "Tu próxima consulta" (resumen con la reserva más próxima) y "Novedades
-/// de la institución" (las 2 más recientes). El encabezado (eyebrow +
+/// Portal del paciente en móvil (F1), en este orden: «Su próxima
+/// consulta», «¿Qué necesita hacer?» (atajo principal + 3 accesos
+/// apilados) y «Su resumen» (los 4 indicadores de la web). Las novedades
+/// no van acá: tienen su pestaña y su acceso. El encabezado (eyebrow +
 /// saludo) vive en el shell (`ShellPacienteMovil`), como en el mockup.
 ///
 /// Datos: repositorio por constructor — el shell SIEMPRE inyecta el repo
@@ -61,11 +67,22 @@ class InicioPacienteMovilView extends StatefulWidget {
     this.novedades,
     this.pacienteId,
     this.ahora,
+    this.repositorioConsultas,
+    this.repositorioPases,
   });
+
+  /// Pases del paciente: de ellos sale el indicador «Cant. Pases» (los
+  /// vigentes). `null` (tests/demos) → el indicador queda en «—».
+  final PasesPacienteRepo? repositorioPases;
 
   /// Fuente de reservas del paciente; null → fábrica `crearReservaRepo()`
   /// (fallback, igual que el shell).
   final ReservaRepo? repositorio;
+
+  /// Historia clínica del shell: de ella sale el total de consultas
+  /// realizadas del resumen. `null` (tests/demos) → el indicador queda en
+  /// «—», igual que en la web.
+  final ConsultasRepo? repositorioConsultas;
 
   /// Modelo compartido de novedades; null → solo semillas demo.
   final NovedadesViewModel? novedades;
@@ -119,6 +136,30 @@ class _InicioPacienteMovilViewState extends State<InicioPacienteMovilView>
     );
     _modelo.addListener(_refrescar);
     _modelo.cargar();
+    _contarConsultas();
+    _pases?.addListener(_refrescar);
+    _pases?.cargar();
+  }
+
+  /// Pases del paciente (indicador «Cant. Pases»); null sin repo.
+  late final MisPasesViewModel? _pases = widget.repositorioPases == null
+      ? null
+      : MisPasesViewModel(widget.repositorioPases!);
+
+  /// Total de consultas realizadas (indicador del resumen); `null` → «—».
+  int? _consultasRealizadas;
+
+  Future<void> _contarConsultas() async {
+    final repositorio = widget.repositorioConsultas;
+    if (repositorio == null) return;
+    try {
+      final consultas = await repositorio.obtenerConsultasPaciente(
+        widget.pacienteId ?? pacienteDemoId,
+      );
+      if (mounted) setState(() => _consultasRealizadas = consultas.length);
+    } catch (_) {
+      // Sin total: el indicador queda con «—».
+    }
   }
 
   @override
@@ -147,6 +188,9 @@ class _InicioPacienteMovilViewState extends State<InicioPacienteMovilView>
     // idempotente: relee el historial del repo COMPARTIDO y notifica; la
     // Reserva nueva del wizard entra por la MISMA instancia.
     _modelo.cargar();
+    // Al volver (p. ej. de «Mis pases» o de una reserva) el total puede
+    // haber cambiado.
+    _pases?.cargar();
   }
 
   @override
@@ -154,209 +198,195 @@ class _InicioPacienteMovilViewState extends State<InicioPacienteMovilView>
     observadorRutasApp.unsubscribe(this);
     _modelo.removeListener(_refrescar);
     _modelo.dispose();
+    _pases?.removeListener(_refrescar);
+    _pases?.dispose();
     super.dispose();
   }
 
   void _refrescar() => setState(() {});
 
+  /// Recarga reservas y el total de consultas (deslizar para refrescar).
+  Future<void> _refrescarTodo() => Future.wait([
+    _modelo.cargar(),
+    _contarConsultas(),
+    if (_pases case final pases?) pases.cargar(),
+  ]);
+
+  /// Valor de un total de reservas: «—» mientras se cargan.
+  String _total(Iterable<VistaReserva> reservas) =>
+      _modelo.cargando ? InicioPanel.sinValor : '${reservas.length}';
+
+  /// Los 4 indicadores del inicio web (`InicioPacienteView`), en una
+  /// grilla de 2×2 para el ancho del teléfono.
+  Widget _indicadores() {
+    final todas = [..._modelo.reservasProximas, ..._modelo.reservasPasadas];
+    final indicadores = [
+      IndicadorPanel(
+        key: const Key('indicador-cant-pases'),
+        // Fachada móvil (cota de pila; el acceso es consumible).
+        onTap: () => abrirPantallaMovil(context, RutaApp.pacientePases),
+        icono: Icons.verified_outlined,
+        etiqueta: 'Cant. Pases',
+        valor: InicioPanel.formatear(cantidadPasesVigentes(_pases?.pases)),
+        fondoIcono: AppTheme.verdeAzuladoSuave,
+        colorIcono: AppTheme.verdeAzuladoModuloAdmin,
+      ),
+      IndicadorPanel(
+        key: const Key('indicador-reservas-proximas'),
+        icono: Icons.event_available_outlined,
+        etiqueta: 'Reservas próximas',
+        valor: _total(_modelo.reservasProximas),
+        fondoIcono: AppTheme.verdeAzuladoSuave,
+        colorIcono: AppTheme.verdeAzuladoModuloAdmin,
+      ),
+      IndicadorPanel(
+        key: const Key('indicador-ordenes-emitidas'),
+        icono: Icons.receipt_long_outlined,
+        etiqueta: 'Órdenes emitidas',
+        valor: _total(
+          todas.where((v) => v.reserva.estado == EstadoReserva.EMITIDO),
+        ),
+        fondoIcono: AppTheme.fondoControl,
+        colorIcono: AppTheme.azulMarinoModuloAdmin,
+      ),
+      IndicadorPanel(
+        key: const Key('indicador-consultas-realizadas'),
+        icono: Icons.assignment_outlined,
+        etiqueta: 'Consultas realizadas',
+        valor: InicioPanel.formatear(_consultasRealizadas),
+        fondoIcono: AppTheme.fondoControl,
+        colorIcono: AppTheme.azulMarinoModuloAdmin,
+      ),
+    ];
+    Widget fila(Widget a, Widget b) => IntrinsicHeight(
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Expanded(child: a),
+          const SizedBox(width: AppTheme.espacioAcceso),
+          Expanded(child: b),
+        ],
+      ),
+    );
+    return Column(
+      children: [
+        fila(indicadores[0], indicadores[1]),
+        const SizedBox(height: AppTheme.espacioAcceso),
+        fila(indicadores[2], indicadores[3]),
+      ],
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return SafeArea(
       top: false,
-      child: SingleChildScrollView(
-        primary: false,
-        // .msmov-content: padding 1rem y separación 1.25rem entre secciones.
-        padding: const EdgeInsets.fromLTRB(
-          AppTheme.espacioMd,
-          AppTheme.espacioMd,
-          AppTheme.espacioMd,
-          AppTheme.espacioLg,
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text('¿Qué necesitás hacer?', style: AppTheme.tituloSeccionMovil),
-            const SizedBox(height: AppTheme.espacioEntreSeccionesMovil),
-            // Atajo principal (M5.2): Reservar orden.
-            TarjetaAccionMovil.principal(
-              titulo: 'Reservar orden',
-              descripcion: 'Agendá una consulta con uno de nuestros médicos',
-              icono: Icons.calendar_month,
-              // Fachada móvil: el atajo empuja el destino sobre el portal
-              // (el back del wizard vuelve acá; tabs se recorren con la
-              // barra inferior).
-              onTap: () => abrirPantallaMovil(
-                context,
-                RutaApp.pacienteReservarOrden,
-              ),
-            ),
-            const SizedBox(height: AppTheme.espacioEntreSeccionesMovil),
-            _accesosGrid(),
-            const SizedBox(height: AppTheme.espacioEntreSeccionesMovil),
-            Text('Tu próxima consulta', style: AppTheme.tituloSeccionMovil),
-            const SizedBox(height: AppTheme.espacioEntreSeccionesMovil),
-            if (_modelo.proximaConsulta case final consulta?) ...[
-              tarjetaConsultaDe(vista: consulta),
-              const SizedBox(height: AppTheme.espacioMd),
-            ] else
-              estadoVacioConsultas(),
-            const SizedBox(height: AppTheme.espacioEntreSeccionesMovil),
-            Text(
-              'Novedades de la institución',
-              style: AppTheme.tituloSeccionMovil,
-            ),
-            const SizedBox(height: AppTheme.espacioEntreSeccionesMovil),
-            for (final (i, novedad) in _modelo.novedadesRecientes.indexed)
-              Padding(
-                padding: EdgeInsets.only(
-                  bottom: i < _modelo.novedadesRecientes.length - 1
-                      ? AppTheme.espacioMd
-                      : 0,
-                ),
-                child: _NovedadItem(novedad: novedad),
-              ),
-            Align(
-              alignment: Alignment.centerLeft,
-              child: InkWell(
-                // Fachada móvil (cota de pila; el link es consumible).
-                onTap: () => abrirPantallaMovil(
-                  context,
-                  RutaApp.pacienteNovedades,
-                ),
-                borderRadius: BorderRadius.circular(AppTheme.radioCampo),
-                child: const Padding(
-                  padding: EdgeInsets.symmetric(
-                    vertical: AppTheme.espacioSm,
-                    horizontal: AppTheme.espacioSm,
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Flexible(
-                        child: Text(
-                          'Ver todas las novedades',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: AppTheme.textoEnlacePrimarioMovil,
-                        ),
-                      ),
-                      SizedBox(width: AppTheme.espacioXs),
-                      Icon(
-                        Icons.arrow_forward,
-                        size: 16,
-                        color: AppTheme.primario,
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
+      child: RefreshIndicator(onRefresh: _refrescarTodo, child: _contenido()),
     );
   }
 
-  /// Grid de 2 columnas del mock (`.inicio-grid`): Mis reservas · Historia
-  /// clínica · Novedades · Cerrar sesión. Dos columnas manuales (Expanded)
-  /// para reemplazar la grilla sin riesgo de overflow en 320px.
-  Widget _accesosGrid() => Row(
-    crossAxisAlignment: CrossAxisAlignment.start,
-    children: [
-      Expanded(
-        child: Column(
-          children: [
-            TarjetaAccionMovil(
-              titulo: 'Mis reservas',
-              icono: Icons.watch_later,
-              // Plan móvil 10 (ETA 4, decisión 5 de §5): el acceso deja de
-              // abrir la hoja modal — navega por la fachada con SEMÁNTICA
-              // DE TAB (`irATabMovil`, NO `abrirPantallaMovil`, que a cota 2
-              // haría pushReplacement y mataría la pestaña de origen): la
-              // pila queda `[Inicio, Reservas]` y el back vuelve a Inicio.
-              // El listado vive en la pestaña «Reservas», que se
-              // autoabastece con su VM autónomo (cero semillas del portal).
-              onTap: () => irATabMovil(context, RutaApp.pacienteReservas),
-            ),
-            const SizedBox(height: AppTheme.espacioAcceso),
-            TarjetaAccionMovil(
-              titulo: 'Novedades',
-              icono: Icons.campaign,
-              // Fachada móvil (cota de pila; el acceso es consumible).
-              onTap: () => abrirPantallaMovil(
-                context,
-                RutaApp.pacienteNovedades,
-              ),
-            ),
-          ],
-        ),
-      ),
-      const SizedBox(width: AppTheme.espacioAcceso),
-      Expanded(
-        child: Column(
-          children: [
-            TarjetaAccionMovil(
-              titulo: 'Historia clínica',
-              icono: Icons.assignment,
-              // Fachada móvil (cota de pila; el acceso es consumible).
-              onTap: () => abrirPantallaMovil(
-                context,
-                RutaApp.pacienteHistoriaClinica,
-              ),
-            ),
-            const SizedBox(height: AppTheme.espacioAcceso),
-            TarjetaAccionMovil(
-              titulo: 'Cerrar sesión',
-              icono: Icons.logout,
-              // M3 (plan móvil 1): al login móvil propio. El CIERRE real
-              // (limpiar `SesionActual`) llega con la fase de conexión
-              // (plan 4): por eso el móvil llega con la sesión aún activa y
-              // puede reloguear (el guard del portal no alcanza al login).
-              onTap: () => context.goNamed(RutaApp.iniciarSesion.name),
-            ),
-          ],
-        ),
-      ),
-    ],
-  );
-}
-
-/// Ítem de novedad compacta del portal (`.inicio-novedad`, F1): fecha
-/// "d de mes" + título. La categoría no existe en el modelo `Anuncio`
-/// (desviación documentada del plan).
-class _NovedadItem extends StatelessWidget {
-  const _NovedadItem({required this.novedad});
-
-  final Anuncio novedad;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(
-        horizontal: AppTheme.espacioMd,
-        vertical: AppTheme.paddingAccesoVertical + 2,
-      ),
-      decoration: BoxDecoration(
-        color: AppTheme.superficie,
-        borderRadius: BorderRadius.circular(AppTheme.radio),
-        border: Border.all(color: AppTheme.borde),
+  Widget _contenido() {
+    return SingleChildScrollView(
+      primary: false,
+      // Deslizar para refrescar aunque el contenido no llene la pantalla.
+      physics: const AlwaysScrollableScrollPhysics(),
+      // .msmov-content: padding 1rem y separación 1.25rem entre secciones.
+      padding: const EdgeInsets.fromLTRB(
+        AppTheme.espacioMd,
+        AppTheme.espacioMd,
+        AppTheme.espacioMd,
+        AppTheme.espacioLg,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Text(
-                TarjetaConsulta.formatearDiaMes(novedad.fechaPublicacion),
-                style: AppTheme.textoFechaNovedadMovil,
-              ),
-            ],
+          // Orden: próxima consulta → ¿qué necesita hacer? → resumen. Las
+          // novedades no van en el inicio: tienen su pestaña y su acceso.
+          // Pases que vencen en los próximos días (sin ellos, nada).
+          if (pasesPorVencer(
+            _pases?.pases,
+            hoy: DateTime.now(),
+          ).isNotEmpty) ...[
+            AvisoPasesPorVencer(
+              pases: _pases?.pases,
+              onVerPases: () =>
+                  abrirPantallaMovil(context, RutaApp.pacientePases),
+            ),
+            const SizedBox(height: AppTheme.espacioEntreSeccionesMovil),
+          ],
+          Text('Su próxima consulta', style: AppTheme.tituloSeccionMovil),
+          const SizedBox(height: AppTheme.espacioEntreSeccionesMovil),
+          if (_modelo.proximaConsulta case final consulta?)
+            tarjetaConsultaDe(vista: consulta)
+          else
+            estadoVacioConsultas(),
+          const SizedBox(height: AppTheme.espacioEntreSeccionesMovil),
+          Text('¿Qué necesita hacer?', style: AppTheme.tituloSeccionMovil),
+          const SizedBox(height: AppTheme.espacioEntreSeccionesMovil),
+          // Atajo principal (M5.2): Reservar orden.
+          TarjetaAccionMovil.principal(
+            titulo: 'Reservar orden',
+            descripcion: 'Agende una consulta con uno de nuestros médicos',
+            icono: Icons.calendar_month,
+            // Fachada móvil: el atajo empuja el destino sobre el portal
+            // (el back del wizard vuelve acá; tabs se recorren con la
+            // barra inferior).
+            onTap: () =>
+                abrirPantallaMovil(context, RutaApp.pacienteReservarOrden),
           ),
-          const SizedBox(height: AppTheme.espacioXs),
-          Text(novedad.titulo, style: AppTheme.textoTituloNovedadMovil),
+          const SizedBox(height: AppTheme.espacioEntreSeccionesMovil),
+          _accesos(),
+          const SizedBox(height: AppTheme.espacioEntreSeccionesMovil),
+          const Text('Su resumen', style: AppTheme.tituloSeccionMovil),
+          const SizedBox(height: AppTheme.espacioEntreSeccionesMovil),
+          _indicadores(),
         ],
       ),
     );
   }
+
+  /// Accesos del portal: Mis reservas · Historia clínica · Novedades, uno
+  /// arriba del otro a ancho completo (con 3 accesos la grilla de 2
+  /// columnas dejaba uno solo). «Cerrar sesión» y «Mi perfil» viven en el
+  /// menú del avatar de la cabecera, como en la web.
+  Widget _accesos() => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      TarjetaAccionMovil(
+        titulo: 'Mis reservas',
+        descripcion: 'Revise sus reservas próximas y pasadas, o cancele una.',
+        icono: Icons.watch_later,
+        // Plan móvil 10 (ETA 4, decisión 5 de §5): navega por la fachada
+        // con SEMÁNTICA DE TAB (`irATabMovil`, NO `abrirPantallaMovil`, que
+        // a cota 2 haría pushReplacement y mataría la pestaña de origen):
+        // la pila queda `[Inicio, Reservas]` y el back vuelve a Inicio.
+        onTap: () => irATabMovil(context, RutaApp.pacienteReservas),
+      ),
+      const SizedBox(height: AppTheme.espacioAcceso),
+      TarjetaAccionMovil(
+        titulo: 'Historia clínica',
+        descripcion: 'Consulte la información de sus consultas realizadas.',
+        icono: Icons.assignment,
+        // Fachada móvil (cota de pila; el acceso es consumible).
+        onTap: () =>
+            abrirPantallaMovil(context, RutaApp.pacienteHistoriaClinica),
+      ),
+      const SizedBox(height: AppTheme.espacioAcceso),
+      TarjetaAccionMovil(
+        titulo: 'Mis pases',
+        descripcion: 'Vea sus pases a especialidades y cuándo vencen.',
+        icono: Icons.verified_outlined,
+        // Fachada móvil (cota de pila; el acceso es consumible).
+        onTap: () => abrirPantallaMovil(context, RutaApp.pacientePases),
+      ),
+      const SizedBox(height: AppTheme.espacioAcceso),
+      TarjetaAccionMovil(
+        titulo: 'Novedades',
+        descripcion: 'Avisos y novedades de la institución.',
+        icono: Icons.campaign,
+        // Fachada móvil (cota de pila; el acceso es consumible).
+        onTap: () => abrirPantallaMovil(context, RutaApp.pacienteNovedades),
+      ),
+    ],
+  );
 }

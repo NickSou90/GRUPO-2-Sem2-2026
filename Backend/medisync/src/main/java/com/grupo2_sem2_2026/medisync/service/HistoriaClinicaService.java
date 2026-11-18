@@ -1,12 +1,19 @@
 package com.grupo2_sem2_2026.medisync.service;
 
+import com.grupo2_sem2_2026.medisync.dto.AgregarPasesRequest;
 import com.grupo2_sem2_2026.medisync.dto.ConsultaDTO;
 import com.grupo2_sem2_2026.medisync.dto.ConsultaDetalleDTO;
+import com.grupo2_sem2_2026.medisync.dto.ConsultaRealizadaDTO;
+import com.grupo2_sem2_2026.medisync.dto.PaseDeConsultaDTO;
+import com.grupo2_sem2_2026.medisync.dto.PaseSolicitadoRequest;
+import com.grupo2_sem2_2026.medisync.exception.VigenciaPaseInvalidaException;
+import com.grupo2_sem2_2026.medisync.repository.PaseRepository;
 import com.grupo2_sem2_2026.medisync.dto.EspecialidadDTO;
 import com.grupo2_sem2_2026.medisync.dto.ReservaDetalleDTO;
 import com.grupo2_sem2_2026.medisync.dto.ConsultaResumenDTO;
 import com.grupo2_sem2_2026.medisync.dto.FiltroHistoriaClinica;
 import com.grupo2_sem2_2026.medisync.dto.RegistrarConsultaRequest;
+import com.grupo2_sem2_2026.medisync.dto.ReservaParaConsultaDTO;
 import com.grupo2_sem2_2026.medisync.dto.SesionDTO;
 import com.grupo2_sem2_2026.medisync.exception.AccesoNoAutorizadoException;
 import com.grupo2_sem2_2026.medisync.exception.ConsultaInexistenteException;
@@ -39,7 +46,9 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.time.ZoneId;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 /**
@@ -60,6 +69,8 @@ public class HistoriaClinicaService {
     private final ConsultaRepository consultaRepository;
     private final NotificacionService notificacionService;
     private final SupabaseStorageIntegration storage;
+    private final PaseRepository paseRepository;
+    private final OtorgadorDePases otorgadorDePases;
 
     /** Reloj de "ahora" en Montevideo; reemplazable solo desde los tests. */
     private Clock reloj = Clock.system(ZONA_MONTEVIDEO);
@@ -69,13 +80,17 @@ public class HistoriaClinicaService {
             ReservaRepository reservaRepository,
             ConsultaRepository consultaRepository,
             NotificacionService notificacionService,
-            SupabaseStorageIntegration storage
+            SupabaseStorageIntegration storage,
+            PaseRepository paseRepository,
+            OtorgadorDePases otorgadorDePases
     ) {
         this.usuarioRepository = usuarioRepository;
         this.reservaRepository = reservaRepository;
         this.consultaRepository = consultaRepository;
         this.notificacionService = notificacionService;
         this.storage = storage;
+        this.paseRepository = paseRepository;
+        this.otorgadorDePases = otorgadorDePases;
     }
 
     void setReloj(Clock reloj) {
@@ -85,9 +100,12 @@ public class HistoriaClinicaService {
     /**
      * RF-16 — CU 5.1 Registrar datos de consulta médica (crítico, sprint 2):
      * guarda la consulta anclada a la reserva del request (idReserva) y dispara
-     * la notificación de disponibilidad (3 canales, vía NotificacionService).
+     * la notificación de disponibilidad (3 canales, vía NotificacionService). Si el request
+     * trae pases, se otorgan en la misma transacción, anclados a la consulta (ver
+     * {@link OtorgadorDePases#otorgar}): si alguno es inválido no se guarda nada.
      *
      * @throws AccesoNoAutorizadoException el médico del token no es el de la reserva
+     * @throws VigenciaPaseInvalidaException algún pase tiene un vencimiento inválido (RN-01)
      * @throws PacienteInexistenteException Flujo Alt. 2 — cédula sin paciente asociado
      * @throws DatosInvalidosException      Flujo Alt. 1 — datos faltantes o reserva de otro paciente
      * @throws ReservaInexistenteException  la reserva indicada no existe
@@ -100,7 +118,13 @@ public class HistoriaClinicaService {
         Medico medico = medicoDeLaSesion(sesion);
         validarDatos(request);
 
-        Paciente paciente = usuarioRepository.buscarPacientePorCi(request.cedulaPaciente().trim())
+        List<PaseSolicitadoRequest> pases = request.pases() == null ? List.of() : request.pases();
+        String cedula = request.cedulaPaciente().trim();
+        // Con pases se bloquea al paciente, igual que en POST /api/pases: serializa
+        // otorgamientos simultáneos (la renovación busca su pase habilitado).
+        Paciente paciente = (pases.isEmpty()
+                ? usuarioRepository.buscarPacientePorCi(cedula)
+                : usuarioRepository.bloquearPacientePorCi(cedula))
                 .filter(Paciente::isActivo)
                 .orElseThrow(() -> new PacienteInexistenteException(
                         "No se pudo validar la cédula de identidad del paciente."
@@ -136,7 +160,146 @@ public class HistoriaClinicaService {
         Consulta guardada = consultaRepository.save(consulta);
 
         notificacionService.notificarConsultaDisponible(paciente.getId(), guardada.getId());
+        if (!pases.isEmpty()) {
+            otorgadorDePases.otorgar(guardada, paciente, pases, LocalDate.now(reloj));
+        }
         return convertirConsulta(guardada, paciente, medico, reserva);
+    }
+
+    /**
+     * CU 5.2 — «Otorgar pase»: consultas registradas por el médico autenticado, de la más
+     * reciente a la más vieja. {@code paciente} filtra por nombre o cédula y {@code dia}, por la
+     * fecha de la consulta; en {@code null} o vacíos no filtran.
+     *
+     * @throws AccesoNoAutorizadoException la sesión no es de un médico activo
+     */
+    @Transactional(readOnly = true)
+    public Page<ConsultaRealizadaDTO> listarConsultasRealizadas(SesionDTO sesion, String paciente, LocalDate dia,
+                                                               Pageable pageable) {
+        Medico medico = medicoDeLaSesion(sesion);
+        Pageable base = pageable == null ? PageRequest.of(0, 20) : pageable;
+        Pageable ordenado = PageRequest.of(base.getPageNumber(), base.getPageSize(),
+                Sort.by(Sort.Direction.DESC, "reserva.fecha", "reserva.hora", "id"));
+        Page<Consulta> pagina = consultaRepository.buscarRealizadasDelMedico(medico.getId(), paciente, dia, ordenado);
+        Map<Long, Long> cantidadPases = new HashMap<>();
+        if (!pagina.isEmpty()) {
+            for (Object[] fila : paseRepository.contarPorConsulta(
+                    pagina.getContent().stream().map(Consulta::getId).toList())) {
+                cantidadPases.put((Long) fila[0], ((Number) fila[1]).longValue());
+            }
+        }
+        FotosDePerfil fotos = FotosDePerfil.firmar(
+                storage, pagina.getContent().stream().map(c -> c.getReserva().getPaciente()).toList());
+        return pagina.map(consulta -> {
+            ReservaOrden reserva = consulta.getReserva();
+            Paciente delPaciente = reserva.getPaciente();
+            Especialidad especialidad = reserva.getTurno().getEspecialidad();
+            return new ConsultaRealizadaDTO(
+                    consulta.getId(),
+                    reserva.getId(),
+                    reserva.getFecha(),
+                    reserva.getHora(),
+                    delPaciente.getId(),
+                    nombreCompleto(delPaciente),
+                    delPaciente.getDni(),
+                    especialidad.getId(),
+                    especialidad.getNombre(),
+                    fotos.urlDe(delPaciente),
+                    consulta.getMotivo(),
+                    consulta.getDiagnostico(),
+                    consulta.getTratamiento(),
+                    consulta.getInstruccionesSeguimiento(),
+                    consulta.getOtrosDatos(),
+                    cantidadPases.getOrDefault(consulta.getId(), 0L)
+            );
+        });
+    }
+
+    /**
+     * CU 5.2 — pases que originó una consulta del médico autenticado.
+     *
+     * @throws ConsultaInexistenteException la consulta no existe o la registró otro médico
+     *         (no se distingue, para no revelar consultas ajenas)
+     */
+    @Transactional(readOnly = true)
+    public List<PaseDeConsultaDTO> listarPasesDeConsulta(SesionDTO sesion, Long consultaId) {
+        Consulta consulta = consultaDelMedico(medicoDeLaSesion(sesion), consultaId);
+        return pasesDe(consulta);
+    }
+
+    /**
+     * CU 5.2 — agrega pases a una consulta ya registrada por el médico autenticado, sin tocar
+     * sus datos clínicos. Devuelve todos los pases de la consulta.
+     *
+     * @throws ConsultaInexistenteException  la consulta no existe o la registró otro médico
+     * @throws PacienteInexistenteException  el paciente de la consulta ya no está activo
+     * @throws DatosInvalidosException       sin pases, o alguno inválido (ver {@link OtorgadorDePases#otorgar})
+     * @throws VigenciaPaseInvalidaException algún pase tiene un vencimiento inválido (RN-01)
+     */
+    @Transactional
+    public List<PaseDeConsultaDTO> agregarPases(SesionDTO sesion, Long consultaId, AgregarPasesRequest request) {
+        Medico medico = medicoDeLaSesion(sesion);
+        if (request == null || request.pases() == null || request.pases().isEmpty()) {
+            throw new DatosInvalidosException("Agregue al menos un pase.");
+        }
+        Consulta consulta = consultaDelMedico(medico, consultaId);
+        Paciente paciente = usuarioRepository.bloquearPacientePorCi(consulta.getReserva().getPaciente().getDni())
+                .filter(Paciente::isActivo)
+                .orElseThrow(() -> new PacienteInexistenteException("El paciente de la consulta no está activo."));
+        otorgadorDePases.otorgar(consulta, paciente, request.pases(), LocalDate.now(reloj));
+        return pasesDe(consulta);
+    }
+
+    private Consulta consultaDelMedico(Medico medico, Long consultaId) {
+        if (consultaId == null) {
+            throw new DatosInvalidosException("El identificador de la consulta es obligatorio.");
+        }
+        return consultaRepository.buscarDetalle(consultaId)
+                .filter(c -> c.getReserva().getTurno().getMedico().getId().equals(medico.getId()))
+                .orElseThrow(() -> new ConsultaInexistenteException("La consulta no existe."));
+    }
+
+    private List<PaseDeConsultaDTO> pasesDe(Consulta consulta) {
+        return paseRepository.buscarDeConsulta(consulta.getId()).stream()
+                .map(pase -> OtorgadorDePases.convertir(pase, consulta))
+                .toList();
+    }
+
+    private static String nombreCompleto(Paciente paciente) {
+        return ((paciente.getNombre() == null ? "" : paciente.getNombre()) + " "
+                + (paciente.getApellido() == null ? "" : paciente.getApellido())).trim();
+    }
+
+    /**
+     * CU 5.1 — «Crear consulta»: reservas del médico a las que todavía puede cargarle la
+     * consulta (orden emitida, de hoy o antes, sin consulta). Primero las más recientes.
+     *
+     * @throws AccesoNoAutorizadoException la sesión no es de un médico activo
+     */
+    @Transactional(readOnly = true)
+    public List<ReservaParaConsultaDTO> listarReservasParaConsulta(SesionDTO sesion) {
+        Medico medico = medicoDeLaSesion(sesion);
+        List<ReservaOrden> reservas = reservaRepository.buscarEmitidasSinConsultaDelMedico(
+                medico.getId(), LocalDate.now(reloj));
+        FotosDePerfil fotos = FotosDePerfil.firmar(
+                storage, reservas.stream().map(ReservaOrden::getPaciente).toList());
+        return reservas.stream().map(reserva -> {
+            Paciente paciente = reserva.getPaciente();
+            return new ReservaParaConsultaDTO(
+                    reserva.getId(),
+                    reserva.getTurno().getId(),
+                    reserva.getFecha(),
+                    reserva.getHora(),
+                    reserva.getNumero(),
+                    paciente.getId(),
+                    nombreCompleto(paciente),
+                    paciente.getDni(),
+                    reserva.getTurno().getEspecialidad().getId(),
+                    reserva.getTurno().getEspecialidad().getNombre(),
+                    "Consultorio " + reserva.getTurno().getConsultorio().getNumero(),
+                    fotos.urlDe(paciente)
+            );
+        }).toList();
     }
 
     private Medico medicoDeLaSesion(SesionDTO sesion) {

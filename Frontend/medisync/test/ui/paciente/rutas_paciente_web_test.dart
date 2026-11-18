@@ -24,10 +24,12 @@ import 'package:medisync/domain/models/reserva.dart';
 import 'package:medisync/routing/rutas_roles.dart';
 import 'package:medisync/routing/ruta_app.dart';
 import 'package:medisync/ui/componentes/pagina_contenido.dart';
+import 'package:medisync/ui/compartidas/novedades/grilla_novedades.dart';
 import 'package:medisync/ui/compartidas/novedades/novedades_view_model.dart';
 import 'package:medisync/ui/estilos/app_theme.dart';
 import 'package:medisync/ui/paciente/componentes/navbar_paciente.dart';
 import 'package:medisync/ui/paciente/movil/inicio/inicio_paciente_movil_view_model.dart';
+import 'package:medisync/ui/paciente/novedades/novedades_paciente_view.dart';
 import 'package:medisync/ui/paciente/reservas/reservas_view.dart';
 import 'package:medisync/ui/paciente/reservas/reservas_view_model.dart';
 
@@ -207,10 +209,34 @@ Finder _pestaanaActiva(String etiqueta) => find.byWidgetPredicate(
 /// Escritorio con la navegación del paciente completa en la barra. La fuente
 /// de los tests dibuja cada letra tan ancha como su tamaño, así que los
 /// textos ocupan bastante más que en la app: a 1280 px la barra (con la
-/// campana de notificaciones) ya pasa al menú hamburguesa.
-const _tamanoEscritorio = Size(1440, 1000);
+/// campana de notificaciones) ya pasa al menú hamburguesa, y con «Mis pases»
+/// (5 secciones) tampoco entra a 1440 px.
+const _tamanoEscritorio = Size(1680, 1000);
 
 void main() {
+  testWidgets(
+    'Web: «Novedades» de la barra abre su propia página con la grilla de '
+    'tarjetas y queda marcada',
+    (tester) async {
+      await tester.binding.setSurfaceSize(_tamanoEscritorio);
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      final router = _routerPacienteWeb(
+        ubicacionInicial: RutaApp.pacienteNovedades.path,
+      );
+      addTearDown(router.dispose);
+      await tester.pumpWidget(
+        MaterialApp.router(theme: AppTheme.claro, routerConfig: router),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.byType(NovedadesPacienteView), findsOneWidget);
+      expect(find.byType(GrillaNovedades), findsOneWidget);
+      expect(find.text(NovedadesPacienteView.titulo), findsOneWidget);
+      expect(_pestaanaActiva('Novedades'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
   testWidgets(
     'Deep-link /paciente/reservas-vigentes en escritorio monta ReservasView '
     'REAL (no PaginaProvisional) y marca «Reservas» activa en el navbar',

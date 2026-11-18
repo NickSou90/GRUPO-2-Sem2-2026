@@ -5,16 +5,20 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 
 import 'package:medisync/data/repositories/datos_demo_reserva.dart';
+import 'package:medisync/data/repositories/pase_repo.dart';
 import 'package:medisync/data/repositories/reserva_repo.dart';
 import 'package:medisync/data/repositories/reserva_repo_mock.dart';
 import 'package:medisync/data/services/api_error.dart';
 import 'package:medisync/domain/models/disponibilidad.dart';
 import 'package:medisync/domain/models/filtro_historial.dart';
+import 'package:medisync/domain/models/pase_paciente.dart';
 import 'package:medisync/domain/models/reserva.dart';
 import 'package:medisync/domain/models/turno.dart' show DiaSemana, EstadoTurno;
 import 'package:medisync/routing/ruta_app.dart';
 import 'package:medisync/ui/estilos/app_theme.dart';
-import 'package:medisync/ui/paciente/movil/reservar_orden/componentes/acordeon_horarios_movil.dart';
+import 'package:medisync/ui/paciente/componentes/aviso_pase_reserva.dart';
+import 'package:medisync/ui/paciente/movil/reservar_orden/componentes/panel_horarios_dia_movil.dart';
+import 'package:medisync/ui/paciente/reservar_orden/componentes/calendario_disponibilidad.dart';
 import 'package:medisync/ui/paciente/movil/reservar_orden/componentes/tarjeta_medico_movil.dart';
 import 'package:medisync/ui/paciente/movil/reservar_orden/reservar_orden_movil_view.dart';
 import 'package:medisync/ui/paciente/reservar_orden/reservar_orden_view_model.dart';
@@ -57,11 +61,8 @@ final ahoraFija = DateTime(2026, 11, 1, 8);
 /// `confirmarReserva`, pudiendo forzar error tipado o futuro pendiente.
 /// CERO llamadas esperadas = la validación va por delante del repo.
 class _RepoCreacion implements ReservaRepo {
-  _RepoCreacion({
-    this.rechazo,
-    this.pendiente,
-    DatosDemoReserva? datos,
-  }) : _interior = ReservaRepoMock(ahora: () => ahoraFija, datos: datos);
+  _RepoCreacion({this.rechazo, this.pendiente, DatosDemoReserva? datos})
+    : _interior = ReservaRepoMock(ahora: () => ahoraFija, datos: datos);
 
   final ReservaRepo _interior;
   final ApiError? rechazo;
@@ -69,6 +70,9 @@ class _RepoCreacion implements ReservaRepo {
 
   int llamadas = 0;
   int? turnoIdRecibido;
+
+  /// Fechas que el fake devuelve COMPLETAS (todo reservado).
+  Set<DateTime> fechasCompletas = {};
   DateTime? fechaRecibida;
   String? horaRecibida;
 
@@ -89,8 +93,15 @@ class _RepoCreacion implements ReservaRepo {
   };
 
   @override
-  Future<List<DiaDisponible>> horariosDeTurno(TurnoReservable turno) =>
-      _interior.horariosDeTurno(turno);
+  Future<List<DiaDisponible>> horariosDeTurno(TurnoReservable turno) async {
+    final dias = await _interior.horariosDeTurno(turno);
+    return [
+      for (final dia in dias)
+        fechasCompletas.contains(dia.fecha)
+            ? DiaDisponible(fecha: dia.fecha, grupos: const [], total: 0)
+            : dia,
+    ];
+  }
 
   @override
   Future<Reserva> confirmarReserva({
@@ -132,27 +143,25 @@ class _RepoCreacion implements ReservaRepo {
   Future<List<Reserva>> historialReservasPaciente(
     String pacienteId, {
     FiltroHistorialReservas? filtros,
-  }) =>
-      _interior.historialReservasPaciente(pacienteId, filtros: filtros);
+  }) => _interior.historialReservasPaciente(pacienteId, filtros: filtros);
 }
 
 Reserva _reserva() => Reserva(
-      id: 74990,
-      turnoId: 1,
-      fecha: DateTime(2026, 11, 4),
-      numeroEnTurno: 1,
-      estado: EstadoReserva.RESERVADO,
-      medicoId: 1,
-      especialidadId: 1,
-      pacienteId: 1,
-    );
+  id: 74990,
+  turnoId: 1,
+  fecha: DateTime(2026, 11, 4),
+  numeroEnTurno: 1,
+  estado: EstadoReserva.RESERVADO,
+  medicoId: 1,
+  especialidadId: 1,
+  pacienteId: 1,
+);
 
 /// Repo del Fix review F5: primer envío feliz; los siguientes lanzan el
 /// 409 del contrato para verificar que el banner de éxito no conviva.
 class _RepoExitoLuegoConflicto implements ReservaRepo {
-  _RepoExitoLuegoConflicto() : _interior = ReservaRepoMock(
-    ahora: () => ahoraFija,
-  );
+  _RepoExitoLuegoConflicto()
+    : _interior = ReservaRepoMock(ahora: () => ahoraFija);
 
   final ReservaRepo _interior;
   int llamadas = 0;
@@ -215,8 +224,17 @@ class _RepoExitoLuegoConflicto implements ReservaRepo {
   Future<List<Reserva>> historialReservasPaciente(
     String pacienteId, {
     FiltroHistorialReservas? filtros,
-  }) =>
-      _interior.historialReservasPaciente(pacienteId, filtros: filtros);
+  }) => _interior.historialReservasPaciente(pacienteId, filtros: filtros);
+}
+
+/// Pases fijos del paciente para el aviso de pase del wizard.
+class _PasesFalsos implements PasesPacienteRepo {
+  const _PasesFalsos(this.pases);
+
+  final List<PasePaciente> pases;
+
+  @override
+  Future<List<PasePaciente>> listarMisPases() async => pases;
 }
 
 /// Router mínimo de prueba (mismo contorno que los tests del plan 0): la
@@ -225,31 +243,29 @@ class _RepoExitoLuegoConflicto implements ReservaRepo {
 GoRouter _routerWizard({
   required ReservaRepo repo,
   void Function(DatosConfirmacionReserva)? alConfirmar,
-}) =>
-    GoRouter(
-      initialLocation: RutaApp.pacienteReservarOrden.path,
-      routes: [
-        GoRoute(
-          path: RutaApp.pacienteReservarOrden.path,
-          name: RutaApp.pacienteReservarOrden.name,
-          builder: (_, _) => Scaffold(
-            body: SafeArea(
-              child: ReservarOrdenMovilView(
-                repositorio: repo,
-                alConfirmar: alConfirmar,
-              ),
-            ),
+  List<PasePaciente> pases = const [],
+}) => GoRouter(
+  initialLocation: RutaApp.pacienteReservarOrden.path,
+  routes: [
+    GoRoute(
+      path: RutaApp.pacienteReservarOrden.path,
+      name: RutaApp.pacienteReservarOrden.name,
+      builder: (_, _) => Scaffold(
+        body: SafeArea(
+          child: ReservarOrdenMovilView(
+            repositorio: repo,
+            alConfirmar: alConfirmar,
+            repositorioPases: _PasesFalsos(pases),
           ),
         ),
-      ],
-    );
+      ),
+    ),
+  ],
+);
 
 /// Rellena la cascada demo hasta el chip [hora]: Terapia → Dr. Orlando
-/// Fernández → acordeón del primer día → chip.
-Future<void> elegirDemo(
-  WidgetTester tester, {
-  String hora = '09:00',
-}) async {
+/// Fernández → día del calendario (4/11) → chip.
+Future<void> elegirDemo(WidgetTester tester, {String hora = '09:00'}) async {
   await tester.tap(find.byKey(const ValueKey('selector-especialidad')));
   await tester.pumpAndSettle();
   await tester.tap(find.text('Terapia').last);
@@ -257,13 +273,25 @@ Future<void> elegirDemo(
   await tester.ensureVisible(find.text('Dr. Orlando Fernández'));
   await tester.tap(find.text('Dr. Orlando Fernández'));
   await tester.pumpAndSettle();
-  await tester.ensureVisible(
-    find.text('Miércoles 4 de noviembre · 11 horarios'),
-  );
-  await tester.tap(find.text('Miércoles 4 de noviembre · 11 horarios'));
-  await tester.pumpAndSettle();
+  await tocarDiaCalendario(tester, DateTime(2026, 11, 4));
   await tester.ensureVisible(find.text(hora));
   await tester.tap(find.text(hora));
+  await tester.pumpAndSettle();
+}
+
+/// Toca el día [fecha] del calendario de disponibilidad, avanzando de mes
+/// si hace falta.
+Future<void> tocarDiaCalendario(WidgetTester tester, DateTime fecha) async {
+  final celda = find.byKey(CalendarioDisponibilidad.claveDia(fecha));
+  for (var i = 0; i < 12 && celda.evaluate().isEmpty; i++) {
+    final siguiente = find.byKey(CalendarioDisponibilidad.claveMesSiguiente);
+    await tester.ensureVisible(siguiente);
+    await tester.tap(siguiente);
+    await tester.pumpAndSettle();
+  }
+  await tester.ensureVisible(celda);
+  await tester.pumpAndSettle();
+  await tester.tap(celda);
   await tester.pumpAndSettle();
 }
 
@@ -272,71 +300,72 @@ Finder get _botonConfirmar =>
 
 /// Los turnos del lunes de Sofía en dos consultorios (agrupación).
 List<TurnoReservable> _turnosPsicologiaDosConsultorios() => [
-      const TurnoReservable(
-        id: 31,
-        medicoId: 7,
-        especialidadId: 5,
-        consultorioId: 2,
-        diaSemana: DiaSemana.LUNES,
-        horaInicio: '08:00:00',
-        horaFin: '10:00:00',
-        estado: EstadoTurno.HABILITADO,
-        capacidadMaxima: 4,
-        nombreMedico: 'Dra. Sofía Castro',
-        nombreEspecialidad: 'Psicología',
-        nombreConsultorio: 'Consultorio 2',
-      ),
-      const TurnoReservable(
-        id: 32,
-        medicoId: 7,
-        especialidadId: 5,
-        consultorioId: 5,
-        diaSemana: DiaSemana.LUNES,
-        horaInicio: '09:00:00',
-        horaFin: '11:00:00',
-        estado: EstadoTurno.HABILITADO,
-        capacidadMaxima: 4,
-        nombreMedico: 'Dra. Sofía Castro',
-        nombreEspecialidad: 'Psicología',
-        nombreConsultorio: 'Consultorio 5',
-      ),
-    ];
+  const TurnoReservable(
+    id: 31,
+    medicoId: 7,
+    especialidadId: 5,
+    consultorioId: 2,
+    diaSemana: DiaSemana.LUNES,
+    horaInicio: '08:00:00',
+    horaFin: '10:00:00',
+    estado: EstadoTurno.HABILITADO,
+    capacidadMaxima: 4,
+    nombreMedico: 'Dra. Sofía Castro',
+    nombreEspecialidad: 'Psicología',
+    nombreConsultorio: 'Consultorio 2',
+  ),
+  const TurnoReservable(
+    id: 32,
+    medicoId: 7,
+    especialidadId: 5,
+    consultorioId: 5,
+    diaSemana: DiaSemana.LUNES,
+    horaInicio: '09:00:00',
+    horaFin: '11:00:00',
+    estado: EstadoTurno.HABILITADO,
+    capacidadMaxima: 4,
+    nombreMedico: 'Dra. Sofía Castro',
+    nombreEspecialidad: 'Psicología',
+    nombreConsultorio: 'Consultorio 5',
+  ),
+];
 
 /// Los dos turnos de Terapia suspendidos DESDE HOY (sin disponibilidad).
 List<TurnoReservable> _turnosTerapiaSuspendidos() => [
-      const TurnoReservable(
-        id: 21,
-        medicoId: 1,
-        especialidadId: 1,
-        consultorioId: 3,
-        diaSemana: DiaSemana.MARTES,
-        horaInicio: '09:00:00',
-        horaFin: '12:00:00',
-        estado: EstadoTurno.HABILITADO,
-        capacidadMaxima: 8,
-        nombreMedico: 'Dr. Orlando Fernández',
-        nombreEspecialidad: 'Terapia',
-        nombreConsultorio: 'Consultorio 3',
-      ),
-      const TurnoReservable(
-        id: 22,
-        medicoId: 2,
-        especialidadId: 1,
-        consultorioId: 2,
-        diaSemana: DiaSemana.MIERCOLES,
-        horaInicio: '09:00:00',
-        horaFin: '12:00:00',
-        estado: EstadoTurno.HABILITADO,
-        capacidadMaxima: 8,
-        nombreMedico: 'Dr. Felipe Benítez',
-        nombreEspecialidad: 'Terapia',
-        nombreConsultorio: 'Consultorio 2',
-      ),
-    ];
+  const TurnoReservable(
+    id: 21,
+    medicoId: 1,
+    especialidadId: 1,
+    consultorioId: 3,
+    diaSemana: DiaSemana.MARTES,
+    horaInicio: '09:00:00',
+    horaFin: '12:00:00',
+    estado: EstadoTurno.HABILITADO,
+    capacidadMaxima: 8,
+    nombreMedico: 'Dr. Orlando Fernández',
+    nombreEspecialidad: 'Terapia',
+    nombreConsultorio: 'Consultorio 3',
+  ),
+  const TurnoReservable(
+    id: 22,
+    medicoId: 2,
+    especialidadId: 1,
+    consultorioId: 2,
+    diaSemana: DiaSemana.MIERCOLES,
+    horaInicio: '09:00:00',
+    horaFin: '12:00:00',
+    estado: EstadoTurno.HABILITADO,
+    capacidadMaxima: 8,
+    nombreMedico: 'Dr. Felipe Benítez',
+    nombreEspecialidad: 'Terapia',
+    nombreConsultorio: 'Consultorio 2',
+  ),
+];
 
 void main() {
-  testWidgets('Render inicial: selector y confirmar sin cascada abierta',
-      (tester) async {
+  testWidgets('Render inicial: selector y confirmar sin cascada abierta', (
+    tester,
+  ) async {
     final router = _routerWizard(repo: _RepoCreacion());
     addTearDown(router.dispose);
     await tester.binding.setSurfaceSize(const Size(320, 800));
@@ -352,6 +381,101 @@ void main() {
     expect(find.text('Horarios disponibles'), findsNothing);
     expect(find.text('Confirmar Reserva'), findsOneWidget);
     expect(tester.takeException(), isNull);
+  });
+
+  group('Aviso de pase (RN-02)', () {
+    Future<void> elegir(WidgetTester tester, String etiqueta) async {
+      await tester.tap(find.byKey(const ValueKey('selector-especialidad')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(etiqueta).last);
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('El menú marca las que requieren pase y el aviso lo explica', (
+      tester,
+    ) async {
+      final router = _routerWizard(repo: _RepoCreacion());
+      addTearDown(router.dispose);
+      await tester.binding.setSurfaceSize(const Size(320, 800));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      await tester.pumpWidget(
+        MaterialApp.router(theme: AppTheme.claro, routerConfig: router),
+      );
+      await tester.pumpAndSettle();
+
+      await elegir(tester, 'Terapia');
+      expect(find.text(AvisoPaseReserva.textoNoRequiere), findsOneWidget);
+
+      // Sin pase: marca en cursiva y color ámbar.
+      await tester.tap(find.byKey(const ValueKey('selector-especialidad')));
+      await tester.pumpAndSettle();
+      final marca =
+          (tester
+                          .widget<Text>(
+                            find.text('Psiquiatría · requiere pase').last,
+                          )
+                          .textSpan!
+                      as TextSpan)
+                  .children!
+                  .single
+              as TextSpan;
+      expect(marca.style, AppTheme.textoMarcaRequierePase);
+      expect(marca.style!.fontStyle, FontStyle.italic);
+      expect(marca.style!.color, AppTheme.colorRequierePase);
+      await tester.tap(find.text('Psiquiatría · requiere pase').last);
+      await tester.pumpAndSettle();
+      // El campo muestra el nombre limpio; el aviso dice que no tiene pase.
+      expect(find.text('Psiquiatría'), findsOneWidget);
+      expect(find.text(AvisoPaseReserva.textoSinPase), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('Con pase vigente muestra hasta cuándo vale', (tester) async {
+      final catalogo = await tester.runAsync(
+        () => _RepoCreacion().cargarCatalogo(),
+      );
+      final psiquiatria = catalogo!.especialidades.firstWhere(
+        (e) => e.nombre == 'Psiquiatría',
+      );
+      final router = _routerWizard(
+        repo: _RepoCreacion(),
+        pases: [
+          PasePaciente(
+            id: 1,
+            especialidadId: psiquiatria.id,
+            especialidad: 'Psiquiatría',
+            fechaVencimiento: DateTime(2099, 12, 31),
+            estado: PasePaciente.habilitado,
+            vigente: true,
+          ),
+        ],
+      );
+      addTearDown(router.dispose);
+      await tester.pumpWidget(
+        MaterialApp.router(theme: AppTheme.claro, routerConfig: router),
+      );
+      await tester.pumpAndSettle();
+
+      // Con pase vigente el menú la resalta como « · tiene pase» (verde).
+      await tester.tap(find.byKey(const ValueKey('selector-especialidad')));
+      await tester.pumpAndSettle();
+      expect(find.text('Psiquiatría · requiere pase'), findsNothing);
+      final opcion = find.text('Psiquiatría · tiene pase');
+      expect(opcion, findsOneWidget);
+      final marca =
+          (tester.widget<Text>(opcion).textSpan! as TextSpan).children!.single
+              as TextSpan;
+      expect(marca.style, AppTheme.textoMarcaTienePase);
+      expect(marca.style!.fontStyle, FontStyle.italic);
+      await tester.tap(opcion);
+      await tester.pumpAndSettle();
+
+      expect(
+        find.text(AvisoPaseReserva.textoTienePase(DateTime(2099, 12, 31))),
+        findsOneWidget,
+      );
+      expect(tester.takeException(), isNull);
+    });
   });
 
   testWidgets('Paso 2 · elegir especialidad muestra los médicos ordenados '
@@ -410,29 +534,32 @@ void main() {
     expect(find.text('Horarios disponibles'), findsOneWidget);
     expect(find.byIcon(Icons.check_circle), findsOneWidget);
     // El check vive en la tarjeta DEL ELEGIDO (resto sin check).
-    final tarjetaElegida =
-        find
-            .byType(TarjetaMedicoMovil)
-            .evaluate()
-            .map((elemento) => elemento.widget as TarjetaMedicoMovil)
-            .where((tarjeta) => tarjeta.seleccionado)
-            .single;
+    final tarjetaElegida = find
+        .byType(TarjetaMedicoMovil)
+        .evaluate()
+        .map((elemento) => elemento.widget as TarjetaMedicoMovil)
+        .where((tarjeta) => tarjeta.seleccionado)
+        .single;
     expect(tarjetaElegida.medico.nombre, 'Dr. Orlando Fernández');
-    // Acordeón del primer día: 12 números del turno menos la franja del
-    // seed MS-74921 (número 7, 10:30).
+    // Calendario sin día elegido: todavía no hay horarios a la vista.
+    expect(find.byType(CalendarioDisponibilidad), findsOneWidget);
     expect(
-      find.text('Miércoles 4 de noviembre · 11 horarios'),
+      find.text('Elija un día en verde para ver sus horarios.'),
       findsOneWidget,
     );
-    await tester.ensureVisible(
-      find.text('Miércoles 11 de noviembre · 11 horarios'),
-    );
+    // Primer día: 12 números del turno menos la franja del seed MS-74921
+    // (número 7, 10:30).
+    await tocarDiaCalendario(tester, DateTime(2026, 11, 4));
+    expect(find.text('Miércoles 4 de noviembre · 11 horarios'), findsOneWidget);
+    await tocarDiaCalendario(tester, DateTime(2026, 11, 11));
     expect(
       find.text('Miércoles 11 de noviembre · 11 horarios'),
       findsOneWidget,
     );
-    await tester.ensureVisible(
+    await tocarDiaCalendario(tester, DateTime(2026, 11, 25));
+    expect(
       find.text('Miércoles 25 de noviembre · 12 horarios'),
+      findsOneWidget,
     );
     expect(tester.takeException(), isNull);
   });
@@ -454,7 +581,9 @@ void main() {
     );
 
     // El selector volvió a lo alto de la página ante el scroll de la demo.
-    await tester.ensureVisible(find.byKey(const ValueKey('selector-especialidad')));
+    await tester.ensureVisible(
+      find.byKey(const ValueKey('selector-especialidad')),
+    );
     await tester.tap(find.byKey(const ValueKey('selector-especialidad')));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Pediatría').last);
@@ -463,10 +592,7 @@ void main() {
     // Reset del mockup: médico/horario ya no valen; hay médicos nuevos.
     expect(find.text('Dr. Orlando Fernández'), findsNothing);
     expect(find.text('Horarios disponibles'), findsNothing);
-    expect(
-      find.text('Miércoles 4 de noviembre de 2026, 09:00'),
-      findsNothing,
-    );
+    expect(find.text('Miércoles 4 de noviembre de 2026, 09:00'), findsNothing);
     expect(find.text('Fecha y horario elegidos'), findsNothing);
     expect(find.text('Dr. Enrique Ramírez'), findsOneWidget);
     expect(tester.takeException(), isNull);
@@ -488,13 +614,10 @@ void main() {
       find.text('Miércoles 4 de noviembre de 2026, 09:00'),
       findsOneWidget,
     );
-    final acordeones =
-        find
-            .byType(AcordeonHorariosMovil)
-            .evaluate()
-            .map((elemento) => elemento.widget as AcordeonHorariosMovil)
-            .where((acordeon) => acordeon.horarioElegido != null);
-    expect(acordeones, isNotEmpty);
+    final panel = tester.widget<PanelHorariosDiaMovil>(
+      find.byType(PanelHorariosDiaMovil),
+    );
+    expect(panel.horarioElegido, isNotNull);
 
     // Cambiar de hora pisa la selección anterior (aria-pressed del mock).
     await tester.ensureVisible(find.text('09:15'));
@@ -506,15 +629,13 @@ void main() {
       find.text('Miércoles 4 de noviembre de 2026, 09:15'),
       findsOneWidget,
     );
-    expect(
-      find.text('Miércoles 4 de noviembre de 2026, 09:00'),
-      findsNothing,
-    );
+    expect(find.text('Miércoles 4 de noviembre de 2026, 09:00'), findsNothing);
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('Médico sin disponibilidad: leyenda del mock sin acordeones',
-      (tester) async {
+  testWidgets('Médico sin disponibilidad: leyenda del mock sin acordeones', (
+    tester,
+  ) async {
     // Ambos turnos suspendidos DESDE HOY: nada reservable en 28 días.
     final router = _routerWizard(
       repo: _RepoCreacion(
@@ -563,9 +684,8 @@ void main() {
     await tester.pumpAndSettle();
 
     // Los turnos del lunes en dos consultorios se unen en UNA fecha.
+    await tocarDiaCalendario(tester, DateTime(2026, 11, 2));
     expect(find.text('Lunes 2 de noviembre · 8 horarios'), findsOneWidget);
-    await tester.tap(find.text('Lunes 2 de noviembre · 8 horarios'));
-    await tester.pumpAndSettle();
     expect(find.text('Consultorio 2'), findsOneWidget);
     expect(find.text('Consultorio 5'), findsOneWidget);
     // Horas asc dentro de cada grupo (el 09:00 aparece en los dos).
@@ -575,8 +695,9 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('Submit sin selección: banner del mockup y CERO llamadas',
-      (tester) async {
+  testWidgets('Submit sin selección: banner del mockup y CERO llamadas', (
+    tester,
+  ) async {
     final repo = _RepoCreacion();
     final router = _routerWizard(repo: repo);
     addTearDown(router.dispose);
@@ -591,7 +712,7 @@ void main() {
     // Texto EXACTO del mockup y el repositorio sin toquetearse.
     expect(
       find.text(
-        'Seleccioná especialidad, médico y horario para confirmar la reserva.',
+        'Seleccione especialidad, médico y horario para confirmar la reserva.',
       ),
       findsOneWidget,
     );
@@ -629,15 +750,13 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('Doble envío: botón deshabilitado mientras va el alta',
-      (tester) async {
+  testWidgets('Doble envío: botón deshabilitado mientras va el alta', (
+    tester,
+  ) async {
     final pendiente = Completer<Reserva>();
     var entregas = 0;
     final repo = _RepoCreacion(pendiente: pendiente);
-    final router = _routerWizard(
-      repo: repo,
-      alConfirmar: (_) => entregas++,
-    );
+    final router = _routerWizard(repo: repo, alConfirmar: (_) => entregas++);
     addTearDown(router.dispose);
     await tester.pumpWidget(
       MaterialApp.router(theme: AppTheme.claro, routerConfig: router),
@@ -687,14 +806,8 @@ void main() {
     // La elección se descarta: el resumen desaparece.
     expect(find.text('Fecha y horario elegidos'), findsNothing);
     // La agenda sigue servida (re-render post-409) y el botón vuelve.
-    expect(
-      find.text('Miércoles 4 de noviembre · 11 horarios'),
-      findsOneWidget,
-    );
-    expect(
-      tester.widget<FilledButton>(_botonConfirmar).onPressed,
-      isNotNull,
-    );
+    expect(find.text('Miércoles 4 de noviembre · 11 horarios'), findsOneWidget);
+    expect(tester.widget<FilledButton>(_botonConfirmar).onPressed, isNotNull);
     expect(repo.llamadas, 1);
   });
 
@@ -721,10 +834,7 @@ void main() {
       find.text('El turno no está disponible para la fecha indicada.'),
       findsOneWidget,
     );
-    expect(
-      tester.widget<FilledButton>(_botonConfirmar).onPressed,
-      isNotNull,
-    );
+    expect(tester.widget<FilledButton>(_botonConfirmar).onPressed, isNotNull);
     expect(repo.llamadas, 1);
   });
 
@@ -764,8 +874,9 @@ void main() {
     },
   );
 
-  testWidgets('El wizard demo completo no se desborda en 320 y 430',
-      (tester) async {
+  testWidgets('El wizard demo completo no se desborda en 320 y 430', (
+    tester,
+  ) async {
     for (final ancho in [320.0, 430.0]) {
       await tester.binding.setSurfaceSize(Size(ancho, 900));
       addTearDown(() => tester.binding.setSurfaceSize(null));
@@ -779,5 +890,77 @@ void main() {
       // Cascada completa desplegada con chips: sin overflows.
       expect(tester.takeException(), isNull);
     }
+  });
+
+  testWidgets('Calendario: día con todo reservado en rojo y no seleccionable', (
+    tester,
+  ) async {
+    final repo = _RepoCreacion()..fechasCompletas = {DateTime(2026, 11, 11)};
+    final router = _routerWizard(repo: repo);
+    addTearDown(router.dispose);
+    await tester.pumpWidget(
+      MaterialApp.router(theme: AppTheme.claro, routerConfig: router),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('selector-especialidad')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Terapia').last);
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Dr. Orlando Fernández'));
+    await tester.tap(find.text('Dr. Orlando Fernández'));
+    await tester.pumpAndSettle();
+
+    final completo = find.byKey(
+      CalendarioDisponibilidad.claveDia(DateTime(2026, 11, 11)),
+    );
+    expect(tester.widget<Material>(completo).color, AppTheme.fondoDiaCompleto);
+    final libre = find.byKey(
+      CalendarioDisponibilidad.claveDia(DateTime(2026, 11, 4)),
+    );
+    expect(tester.widget<Material>(libre).color, AppTheme.fondoDiaDisponible);
+
+    await tester.ensureVisible(completo);
+    await tester.tap(completo);
+    await tester.pumpAndSettle();
+    expect(find.byType(PanelHorariosDiaMovil), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Calendario: al elegir un día la pantalla baja a sus horarios', (
+    tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(360, 640));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    final router = _routerWizard(repo: _RepoCreacion());
+    addTearDown(router.dispose);
+    await tester.pumpWidget(
+      MaterialApp.router(theme: AppTheme.claro, routerConfig: router),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('selector-especialidad')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Terapia').last);
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Dr. Orlando Fernández'));
+    await tester.tap(find.text('Dr. Orlando Fernández'));
+    await tester.pumpAndSettle();
+
+    // Se lleva la celda a la vista SIN tocarla y se mide el desplazamiento.
+    final celda = find.byKey(
+      CalendarioDisponibilidad.claveDia(DateTime(2026, 11, 4)),
+    );
+    await tester.ensureVisible(celda);
+    await tester.pumpAndSettle();
+    final scroll = tester.state<ScrollableState>(find.byType(Scrollable).first);
+    final antes = scroll.position.pixels;
+
+    await tester.tap(celda);
+    await tester.pumpAndSettle();
+
+    expect(scroll.position.pixels, greaterThan(antes));
+    final panel = tester.getRect(find.byType(PanelHorariosDiaMovil));
+    expect(panel.top, greaterThanOrEqualTo(0));
+    expect(panel.top, lessThan(640));
+    expect(tester.takeException(), isNull);
   });
 }

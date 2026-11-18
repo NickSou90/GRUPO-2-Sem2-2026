@@ -12,11 +12,11 @@ import 'recuperar_password_view_model.dart';
 /// Confirmación neutra del paso 1: el backend responde igual exista o no la
 /// cuenta (RNF-09), así que la UI tampoco lo revela.
 const textoEnlaceEnviado =
-    'Si el correo corresponde a una cuenta registrada, te enviamos un enlace '
-    'para restablecer la contraseña. Revisá tu bandeja de entrada y la '
+    'Si el correo corresponde a una cuenta registrada, le enviamos un enlace '
+    'para restablecer la contraseña. Revise su bandeja de entrada y la '
     'carpeta de correo no deseado.';
 
-/// RF-04 paso 1 — pop-up «¿Olvidaste tu contraseña?». Se abre encima del
+/// RF-04 paso 1 — pop-up «¿Olvidó su contraseña?». Se abre encima del
 /// pop-up de inicio de sesión; «Volver» lo cierra y deja el login a la vista.
 Future<void> mostrarRecuperarPassword(
   BuildContext context, {
@@ -94,7 +94,7 @@ class _RecuperarPasswordViewState extends State<RecuperarPasswordView> {
               ),
               const SizedBox(height: AppTheme.espacioSm),
               const Text(
-                'Ingresá el correo de tu cuenta y te enviaremos un enlace '
+                'Ingrese el correo de su cuenta y le enviaremos un enlace '
                 'para definir una nueva contraseña.',
                 textAlign: TextAlign.center,
                 style: AppTheme.subtituloTarjetaModal,

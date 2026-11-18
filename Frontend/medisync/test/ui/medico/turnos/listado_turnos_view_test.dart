@@ -205,9 +205,9 @@ void main() {
       await tester.ensureVisible(miercoles);
       await tester.tap(miercoles);
       await tester.pumpAndSettle();
-      expect(find.text('3 turnos · 4 consultas'), findsOneWidget);
-      expect(find.text('4 consultas para este día'), findsOneWidget);
-      final maximo = find.widgetWithText(TextField, 'Máximo de consultas');
+      expect(find.text('3 turnos · 4 reservas'), findsOneWidget);
+      expect(find.text('4 reservas para este día'), findsOneWidget);
+      final maximo = find.widgetWithText(TextField, 'Máximo de reservas');
       await tester.ensureVisible(maximo);
       await tester.enterText(maximo, '3');
       FocusManager.instance.primaryFocus?.unfocus();
@@ -215,12 +215,12 @@ void main() {
       await tester.ensureVisible(find.text('Filtrar días'));
       await tester.tap(find.text('Filtrar días'));
       await tester.pumpAndSettle();
-      expect(find.text('Máximo: 3 consultas/día'), findsOneWidget);
+      expect(find.text('Máximo: 3 reservas/día'), findsOneWidget);
       expect(miercoles, findsNothing);
-      expect(find.text('4 consultas para este día'), findsNothing);
+      expect(find.text('4 reservas para este día'), findsNothing);
       expect(
         find.text(
-          'No hay días que cumplan el rango de consultas en esta semana.',
+          'No hay días que cumplan el rango de reservas en esta semana.',
         ),
         findsOneWidget,
       );
@@ -232,8 +232,8 @@ void main() {
       await tester.tap(find.text('Filtrar días'));
       await tester.pumpAndSettle();
       expect(miercoles, findsOneWidget);
-      expect(find.text('3 turnos · 4 consultas'), findsOneWidget);
-      expect(find.text('4 consultas para este día'), findsOneWidget);
+      expect(find.text('3 turnos · 4 reservas'), findsOneWidget);
+      expect(find.text('4 reservas para este día'), findsOneWidget);
       expect(repo.llamadasFiltro, [
         (minimoReservas: null, maximoReservas: null),
       ]);
@@ -284,7 +284,6 @@ void main() {
           ),
         );
         addTearDown(agenda.seleccion.dispose);
-        lectura.ReservaOrden? seleccionada;
         await tester.pumpWidget(
           MaterialApp(
             theme: AppTheme.claro,
@@ -293,14 +292,13 @@ void main() {
                 agenda: agenda,
                 repositorio: _TurnoRepoFake(),
                 repositorioEspecialidades: _EspecialidadRepoFake(),
-                onSeleccionarReserva: (reserva) => seleccionada = reserva,
               ),
             ),
           ),
         );
         await tester.pumpAndSettle();
         expect(find.text('Error al consultar pacientes.'), findsOneWidget);
-        expect(find.text('1 turnos · 0 consultas'), findsNothing);
+        expect(find.text('1 turno · 0 reservas'), findsNothing);
         await tester.ensureVisible(find.text('Reintentar pacientes'));
         await tester.tap(find.text('Reintentar pacientes'));
         await tester.pumpAndSettle();
@@ -308,12 +306,21 @@ void main() {
         await tester.ensureVisible(lunes);
         await tester.tap(lunes);
         await tester.pumpAndSettle();
+        // La reserva del backend se muestra (con su cédula) en el grupo de
+        // su turno, solo para ver quién reservó.
         await tester.ensureVisible(find.text('Paciente de la agenda real'));
-        await tester.tap(find.text('Paciente de la agenda real'));
-        await tester.pumpAndSettle();
-        expect(seleccionada?.id, 101);
-        expect(seleccionada?.turnoId, 51);
-        expect(seleccionada?.cedulaPaciente, '12345678');
+        expect(
+          find.descendant(
+            of: find.byKey(const ValueKey('grupo-turno-51')),
+            matching: find.text('Paciente de la agenda real'),
+          ),
+          findsOneWidget,
+        );
+        expect(find.textContaining('CI 12345678'), findsOneWidget);
+        final fila = tester.widget<ListTile>(
+          find.byKey(const ValueKey('reserva-dia-101')),
+        );
+        expect(fila.onTap, isNull);
         expect(fechas, ['2026-10-26', '2026-10-26']);
         await tester.ensureVisible(find.byType(TextField).first);
         await tester.enterText(find.byType(TextField).first, '1');
@@ -326,10 +333,10 @@ void main() {
         await tester.pumpAndSettle();
         expect(fechas.last, '2026-11-02');
         expect(agenda.seleccion.diaSeleccionado, isNull);
-        expect(find.text('Mínimo: 1 consultas/día'), findsOneWidget);
+        expect(find.text('Mínimo: 1 reservas/día'), findsOneWidget);
         expect(
           find.text(
-            'No hay días que cumplan el rango de consultas en esta semana.',
+            'No hay días que cumplan el rango de reservas en esta semana.',
           ),
           findsOneWidget,
         );
@@ -341,7 +348,7 @@ void main() {
           find.widgetWithText(ListTile, 'Lunes 2/11/2026'),
           findsOneWidget,
         );
-        expect(find.text('1 turnos · 0 consultas'), findsOneWidget);
+        expect(find.text('1 turno · 0 reservas'), findsOneWidget);
         expect(fechas, hasLength(3));
         expect(tester.takeException(), isNull);
       },
@@ -440,17 +447,17 @@ void main() {
         );
         await tester.pumpAndSettle();
         expect(find.text('Turnos asignados'), findsNothing);
-        expect(find.text('2 turnos · 7 consultas'), findsOneWidget);
-        expect(find.text('1 turnos · 1 consultas'), findsOneWidget);
-        expect(find.text('1 turnos · 0 consultas'), findsOneWidget);
-        expect(find.text('Sin filtros de consultas'), findsOneWidget);
+        expect(find.text('2 turnos · 7 reservas'), findsOneWidget);
+        expect(find.text('1 turno · 1 reserva'), findsOneWidget);
+        expect(find.text('1 turno · 0 reservas'), findsOneWidget);
+        expect(find.text('Sin filtros de reservas'), findsOneWidget);
         expect(
           tester.getTopLeft(find.textContaining('Semana del')).dy,
-          lessThan(tester.getTopLeft(find.text('Consultas por día')).dy),
+          lessThan(tester.getTopLeft(find.text('Reservas por día')).dy),
         );
         expect(
-          tester.getTopLeft(find.text('Consultas por día')).dy,
-          lessThan(tester.getTopLeft(find.text('Días con turnos')).dy),
+          tester.getTopLeft(find.text('Reservas por día')).dy,
+          lessThan(tester.getTopLeft(find.text('Turnos de la semana')).dy),
         );
         final lunes = find.widgetWithText(ListTile, 'Lunes 26/10/2026');
         await tester.ensureVisible(lunes);
@@ -474,11 +481,11 @@ void main() {
         expect(lunes, findsOneWidget);
         expect(find.textContaining('Miércoles '), findsNothing);
         expect(find.textContaining('Viernes '), findsNothing);
-        expect(find.text('Mínimo: 5 consultas/día'), findsOneWidget);
-        expect(find.text('Máximo: 7 consultas/día'), findsOneWidget);
-        expect(find.text('7 consultas para este día'), findsOneWidget);
+        expect(find.text('Mínimo: 5 reservas/día'), findsOneWidget);
+        expect(find.text('Máximo: 7 reservas/día'), findsOneWidget);
+        expect(find.text('7 reservas para este día'), findsOneWidget);
         expect(find.text('Paciente de prueba 0'), findsOneWidget);
-        await tester.ensureVisible(find.text('7 consultas para este día'));
+        await tester.ensureVisible(find.text('7 reservas para este día'));
         await tester.scrollUntilVisible(
           find.text('Paciente de prueba 6'),
           200,
@@ -499,7 +506,7 @@ void main() {
           find.text('El mínimo no puede superar al máximo.'),
           findsOneWidget,
         );
-        expect(find.text('Mínimo: 5 consultas/día'), findsOneWidget);
+        expect(find.text('Mínimo: 5 reservas/día'), findsOneWidget);
         expect(lunes, findsOneWidget);
         // Los límites son inclusivos y los días sin consultas cuentan como cero.
         await filtrar('7', '7');
@@ -509,19 +516,17 @@ void main() {
         expect(find.textContaining('Miércoles '), findsNothing);
         final viernes = find.widgetWithText(ListTile, 'Viernes 30/10/2026');
         expect(viernes, findsOneWidget);
-        expect(find.text('7 consultas para este día'), findsNothing);
+        expect(find.text('7 reservas para este día'), findsNothing);
         await tester.ensureVisible(viernes);
         await tester.tap(viernes);
         await tester.pumpAndSettle();
-        expect(
-          find.text('No hay consultas para el día seleccionado.'),
-          findsOneWidget,
-        );
+        expect(find.text('0 reservas para este día'), findsOneWidget);
+        expect(find.text('Nadie reservó en este turno.'), findsOneWidget);
 
         await tester.ensureVisible(find.text('Limpiar filtro'));
         await tester.tap(find.text('Limpiar filtro'));
         await tester.pumpAndSettle();
-        expect(find.text('Sin filtros de consultas'), findsOneWidget);
+        expect(find.text('Sin filtros de reservas'), findsOneWidget);
         expect(lunes, findsOneWidget);
         expect(find.textContaining('Miércoles '), findsOneWidget);
         expect(repoTurnos.llamadasFiltro, hasLength(1));

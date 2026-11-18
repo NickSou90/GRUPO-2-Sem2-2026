@@ -95,6 +95,7 @@ class ReservasViewModel extends ChangeNotifier {
   DateTime? _desdeCustom;
   DateTime? _hastaCustom;
   OrdenHistorial? _ordenElegido;
+  CriterioOrdenReservas? _criterioElegido;
   List<VistaReserva> _reservas = const [];
   List<TurnoReservable> _turnos = const [];
   CatalogoReserva? _catalogo;
@@ -131,9 +132,19 @@ final Map<VistaReservas, _Servido> _servidos = {};
   /// y se limpia en la PRÓXIMA consulta (`_consultar` lo resetea).
   String? get avisoExito => _avisoExito;
 
-  /// Listado en el orden ENTREGADO por el repo (sin re-sort: la orden ya es
-  /// del contrato/reservación, la presentación confía).
-  List<VistaReserva> get reservas => List.unmodifiable(_reservas);
+  /// Listado. Con criterio «Por fecha» es el orden ENTREGADO por el repo
+  /// (sin re-sort: la query ya pidió la dirección). Con «Creadas
+  /// recientemente» se ordena en el cliente por `id` (orden de creación) en
+  /// la dirección vigente.
+  List<VistaReserva> get reservas => List.unmodifiable(
+    criterioEfectivo == CriterioOrdenReservas.creacion
+        ? ordenarReservas(
+            _reservas,
+            criterio: CriterioOrdenReservas.creacion,
+            direccion: ordenEfectivo,
+          )
+        : _reservas,
+  );
 
   /// Contexto ya cargado del MISMO repo (para `TarjetaReserva`).
   List<TurnoReservable> get turnos => List.unmodifiable(_turnos);
@@ -171,13 +182,19 @@ final Map<VistaReservas, _Servido> _servidos = {};
           ? OrdenHistorial.ascendente
           : OrdenHistorial.descendente);
 
+  /// Criterio de orden vigente: el elegido o, por defecto, «Por fecha» (la
+  /// fecha en que se realiza la consulta).
+  CriterioOrdenReservas get criterioEfectivo =>
+      _criterioElegido ?? CriterioOrdenReservas.fecha;
+
   /// true si el usuario movió ALGÚN filtro (habilita «Limpiar filtros» y
   /// cambia el texto del estado vacío de «Pasadas»).
   bool get hayFiltrosActivos =>
       _especialidad != null ||
       _desdeCustom != null ||
       _hastaCustom != null ||
-      _ordenElegido != null;
+      _ordenElegido != null ||
+      _criterioElegido != null;
 
   void _notificar() {
     if (!_disposed) notifyListeners();
@@ -207,7 +224,7 @@ final Map<VistaReservas, _Servido> _servidos = {};
   /// con `_reservas` vacía y la vista pintaría el falso estado vacío
   /// («Todavía no tenés reservas…») hasta que `_consultar` suba el pulso.
   /// `montar()` corre desde `initState` (antes del primer build), así que
-  /// el PRIMER frame ya ve el bloque de carga «Buscando tus reservas…» y
+  /// el PRIMER frame ya ve el bloque de carga «Buscando sus reservas…» y
   /// JAMÁS el vacío mientras `cargando`. La re-subida de `_consultar`
   /// (redundante pero inofensiva) repite pulso y banner limpio; el dedup
   /// del slot servido (D10) apaga `cargando`/restaura solo cuando TODO
@@ -285,6 +302,16 @@ final Map<VistaReservas, _Servido> _servidos = {};
     await _consultar(_filtroCompuesto());
   }
 
+  /// Criterio de orden del usuario («Creadas recientemente» / «Por
+  /// fecha»). Se conserva entre pestañas como la dirección; «Limpiar
+  /// filtros» lo devuelve a «Por fecha». NO consulta: el orden por creación
+  /// se aplica en el cliente sobre la lista ya servida (getter [reservas]).
+  void cambiarCriterio(CriterioOrdenReservas criterio) {
+    if (_criterioElegido == criterio) return;
+    _criterioElegido = criterio;
+    _notificar();
+  }
+
   /// «Limpiar filtros» (M1): en web NO hay semilla local, así que vuelve al
   /// corte de pestaña CON consulta — especialidad, fechas custom y orden
   /// elegido vuelven a sus defaults (el default D3 de la pestaña manda).
@@ -293,6 +320,7 @@ final Map<VistaReservas, _Servido> _servidos = {};
     _desdeCustom = null;
     _hastaCustom = null;
     _ordenElegido = null;
+    _criterioElegido = null;
     await _consultar(_filtroCompuesto());
   }
 

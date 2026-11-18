@@ -30,9 +30,9 @@ abstract final class TextosIniciarSesionMovil {
       TextosIniciarSesion.bannerPerfilNoPermitido;
 
   // ─── Pie de la tarjeta móvil ────────────────────────────────────────────
-  /// Link "¿Primera vez? **Crear cuenta**" (espejo del "¿Ya tenés cuenta?
+  /// Link "¿Primera vez? **Crear cuenta**" (espejo del "¿Ya tiene cuenta?
   /// **Iniciá sesión**" de la tarjeta móvil de registro, F1; la web dice
-  /// "¿Todavía no tienes cuenta? / Registrate" — tono rioplatense móvil).
+  /// "¿Todavía no tiene cuenta? / Registrate" — tono rioplatense móvil).
   static const preguntaRegistro = '¿Primera vez?';
   static const linkCrearCuenta = 'Crear cuenta';
 

@@ -4,13 +4,18 @@ import '../estilos/app_theme.dart';
 
 /// Par valor/texto de una opción de [CampoSelector].
 class OpcionSelector<T> {
-  const OpcionSelector(this.valor, this.texto, {this.icono});
+  const OpcionSelector(this.valor, this.texto, {this.icono, this.contenido});
 
   final T valor;
   final String texto;
 
   /// Widget opcional a la izquierda del texto (p. ej. la foto del médico).
   final Widget? icono;
+
+  /// Reemplaza al texto plano cuando la opción necesita formato propio
+  /// (p. ej. la marca de pase de las especialidades). [texto] sigue siendo
+  /// su nombre.
+  final Widget? contenido;
 }
 
 /// Select con el estilo del proyecto — wrapper fino de
@@ -30,7 +35,7 @@ class OpcionSelector<T> {
 /// - [validator]: mensajes cortos por campo («Selecciona el día», etc.);
 ///   se define en la vista, no aquí.
 /// - [textoVacio]: placeholder visible sin selección (p. ej. médico
-///   deshabilitado: «Selecciona una especialidad primero»).
+///   deshabilitado: «Seleccione una especialidad primero»).
 ///
 /// `key` identifica al wrapper completo (finds en los widget tests);
 /// [claveCampo] es la clave del `FormField` interno: registra el estado del
@@ -68,7 +73,9 @@ class CampoSelector<T> extends StatelessWidget {
         for (final opcion in items)
           DropdownMenuItem<T>(
             value: opcion.valor,
-            child: opcion.icono == null
+            child: opcion.contenido != null
+                ? opcion.contenido!
+                : opcion.icono == null
                 ? Text(opcion.texto, overflow: TextOverflow.ellipsis)
                 : Row(
                     children: [
@@ -86,10 +93,7 @@ class CampoSelector<T> extends StatelessWidget {
       ],
       onChanged: onChanged,
       hint: textoVacio == null ? null : Text(textoVacio!),
-      decoration: InputDecoration(
-        labelText: etiqueta,
-        helperText: ayuda,
-      ),
+      decoration: InputDecoration(labelText: etiqueta, helperText: ayuda),
       isExpanded: true,
       validator: validator,
     );

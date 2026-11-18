@@ -34,8 +34,8 @@ class EstadoVacioConsultas extends StatelessWidget {
           ),
           const SizedBox(height: AppTheme.espacioXs),
           const Text(
-            'Cuando un médico registre los datos de tu consulta, vas a poder '
-            'verlos acá.',
+            'Cuando un médico registre los datos de su consulta, podrá '
+            'verlos aquí.',
             textAlign: TextAlign.center,
             style: AppTheme.textoEstadoVacioMovil,
           ),

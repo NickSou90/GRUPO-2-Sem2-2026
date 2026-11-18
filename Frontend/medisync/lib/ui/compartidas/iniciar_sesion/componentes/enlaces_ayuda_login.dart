@@ -3,8 +3,8 @@ import 'package:flutter/material.dart';
 import '../../../estilos/app_theme.dart';
 import '../textos_iniciar_sesion.dart';
 
-/// Bloque inferior del mock-up: «¿Olvidaste tu contraseña?» (derecha, sobre
-/// el botón) y pie «¿Todavía no tienes cuenta? Registrate» (centrado).
+/// Bloque inferior del mock-up: «¿Olvidó su contraseña?» (derecha, sobre
+/// el botón) y pie «¿Todavía no tiene cuenta? Registrate» (centrado).
 ///
 /// Los dos enlaces se subrayan y muestran la manito al pasar el mouse.
 class EnlacesAyudaLogin extends StatelessWidget {
@@ -17,7 +17,7 @@ class EnlacesAyudaLogin extends StatelessWidget {
     this.colorTexto,
   });
 
-  /// Tarjeta embebida de la pantalla pública: «¿Olvidaste tu contraseña?»
+  /// Tarjeta embebida de la pantalla pública: «¿Olvidó su contraseña?»
   /// va centrado (debajo del botón) y más pegado al pie de registro.
   final bool centrado;
 
@@ -27,7 +27,7 @@ class EnlacesAyudaLogin extends StatelessWidget {
   /// Color de los enlaces; por defecto, el acento del tema.
   final Color? colorEnlaces;
 
-  /// Color de «¿Todavía no tienes cuenta?»; por defecto, texto secundario.
+  /// Color de «¿Todavía no tiene cuenta?»; por defecto, texto secundario.
   final Color? colorTexto;
 
   @override

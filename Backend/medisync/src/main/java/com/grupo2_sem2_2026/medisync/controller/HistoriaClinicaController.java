@@ -1,6 +1,9 @@
 package com.grupo2_sem2_2026.medisync.controller;
 
+import com.grupo2_sem2_2026.medisync.dto.AgregarPasesRequest;
+import com.grupo2_sem2_2026.medisync.dto.ConsultaRealizadaDTO;
 import com.grupo2_sem2_2026.medisync.dto.ConsultaResumenDTO;
+import com.grupo2_sem2_2026.medisync.dto.PaseDeConsultaDTO;
 import com.grupo2_sem2_2026.medisync.dto.FiltroHistoriaClinica;
 import com.grupo2_sem2_2026.medisync.dto.PagedResponse;
 import org.springframework.data.domain.Page;
@@ -12,7 +15,9 @@ import java.time.LocalDate;
 import com.grupo2_sem2_2026.medisync.dto.ConsultaDTO;
 import com.grupo2_sem2_2026.medisync.dto.ConsultaDetalleDTO;
 import com.grupo2_sem2_2026.medisync.dto.RegistrarConsultaRequest;
+import com.grupo2_sem2_2026.medisync.dto.ReservaParaConsultaDTO;
 import com.grupo2_sem2_2026.medisync.dto.SesionDTO;
+import java.util.List;
 import com.grupo2_sem2_2026.medisync.service.HistoriaClinicaService;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -42,6 +47,55 @@ public class HistoriaClinicaController {
     ) {
         return ResponseEntity.status(HttpStatus.CREATED)
                 .body(historiaClinicaService.registrarConsulta(sesion, request));
+    }
+
+    /**
+     * CU 5.1 — «Crear consulta»: reservas del médico autenticado a las que puede
+     * cargarle la consulta (orden emitida, de hoy o antes, sin consulta registrada).
+     */
+    @GetMapping("/api/consultas/pendientes")
+    public List<ReservaParaConsultaDTO> listarReservasParaConsulta(@AuthenticationPrincipal SesionDTO sesion) {
+        return historiaClinicaService.listarReservasParaConsulta(sesion);
+    }
+
+    /**
+     * CU 5.2 — «Otorgar pase»: consultas registradas por el médico autenticado, de la más
+     * reciente a la más vieja. {@code paciente} busca por nombre o cédula; {@code fecha}
+     * (ISO) deja solo las de ese día.
+     */
+    @GetMapping("/api/consultas/realizadas")
+    public PagedResponse<ConsultaRealizadaDTO> listarConsultasRealizadas(
+            @AuthenticationPrincipal SesionDTO sesion,
+            @RequestParam(required = false) String paciente,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate fecha,
+            @RequestParam(defaultValue = "0") int pagina,
+            @RequestParam(defaultValue = "20") int tamano
+    ) {
+        Page<ConsultaRealizadaDTO> resultado = historiaClinicaService.listarConsultasRealizadas(
+                sesion, paciente, fecha, ParametrosListado.paginacion(pagina, tamano));
+        return new PagedResponse<>(
+                resultado.getContent(), resultado.getNumber(), resultado.getSize(), resultado.getTotalElements()
+        );
+    }
+
+    /** CU 5.2 — pases que originó una consulta del médico autenticado. */
+    @GetMapping("/api/consultas/{id}/pases")
+    public List<PaseDeConsultaDTO> listarPasesDeConsulta(
+            @AuthenticationPrincipal SesionDTO sesion,
+            @PathVariable Long id
+    ) {
+        return historiaClinicaService.listarPasesDeConsulta(sesion, id);
+    }
+
+    /** CU 5.2 — agrega pases a una consulta ya registrada (sin modificar sus datos clínicos). */
+    @PostMapping("/api/consultas/{id}/pases")
+    public ResponseEntity<List<PaseDeConsultaDTO>> agregarPases(
+            @AuthenticationPrincipal SesionDTO sesion,
+            @PathVariable Long id,
+            @RequestBody AgregarPasesRequest request
+    ) {
+        return ResponseEntity.status(HttpStatus.CREATED)
+                .body(historiaClinicaService.agregarPases(sesion, id, request));
     }
 
     /**
