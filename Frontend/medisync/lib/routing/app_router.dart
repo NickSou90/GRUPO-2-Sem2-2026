@@ -18,6 +18,7 @@ import '../ui/compartidas/inicio/inicio_view.dart';
 import '../ui/compartidas/novedades/novedades_publicas_view.dart';
 import '../ui/compartidas/novedades/novedades_view_model.dart';
 import '../ui/compartidas/recuperar_password/restablecer_password_view.dart';
+import '../ui/compartidas/activar_cuenta/activar_cuenta_view.dart';
 import '../ui/paciente/movil/iniciar_sesion/iniciar_sesion_movil_view.dart';
 import '../ui/paciente/movil/plataforma_cliente.dart';
 import '../ui/paciente/movil/recuperar_password/recuperar_password_movil_view.dart';
@@ -41,16 +42,26 @@ import 'rutas_roles.dart';
 String ubicacionInicialPorPlataforma({required bool clienteMovil}) =>
     clienteMovil ? RutaApp.iniciarSesion.path : RutaApp.inicio.path;
 
-/// RF-04 — el correo de recuperación abre `FRONT_URL/restablecer-password?token=…`
-/// (ruta real, sin `#`). Con la estrategia de URL por hash (default de
-/// Flutter web) ese path no le llega a GoRouter, así que se traduce acá a la
-/// ubicación inicial. Para cualquier otra URL devuelve `null`.
+/// Rutas que el backend manda por correo como enlace (`EnlacesFront`).
+const _rutasDeEnlace = [RutaApp.restablecerPassword, RutaApp.activarCuenta];
+
+/// RF-04 y RF-27 — los correos abren `FRONT_URL/restablecer-password?token=…`
+/// y `FRONT_URL/activar-cuenta?token=…` (rutas reales, sin `#`). Con la
+/// estrategia de URL por hash (default de Flutter web) ese path no le llega a
+/// GoRouter, así que se traduce acá a la ubicación inicial. Para cualquier
+/// otra URL devuelve `null`.
 String? ubicacionDesdeEnlace(Uri url) {
-  if (!url.path.endsWith(RutaApp.restablecerPassword.path)) return null;
-  return Uri(
-    path: RutaApp.restablecerPassword.path,
-    queryParameters: url.queryParameters.isEmpty ? null : url.queryParameters,
-  ).toString();
+  for (final ruta in _rutasDeEnlace) {
+    if (url.path.endsWith(ruta.path)) {
+      return Uri(
+        path: ruta.path,
+        queryParameters: url.queryParameters.isEmpty
+            ? null
+            : url.queryParameters,
+      ).toString();
+    }
+  }
+  return null;
 }
 
 /// Página de cada enlace de la barra pública («Inicio» → `/`, «Novedades»
@@ -79,7 +90,8 @@ void irASeccionPublica(BuildContext context, SeccionPublica seccion) =>
 ///
 /// Los repos opcionales restantes son seams de fase HTTP (flujo web):
 /// [repositorioSesion] alimenta el pop-up de login y el cierre de sesión de
-/// los shells; [repositorioCuenta] sirve a `RestablecerPasswordView` (RF-04);
+/// los shells; [repositorioCuenta] sirve a `RestablecerPasswordView` (RF-04)
+/// y a `ActivarCuentaView` (RF-27);
 /// [repositorioTurnos] sirve a los flujos del funcionario.
 GoRouter crearAppRouter({
   String? ubicacionInicial,
@@ -173,6 +185,16 @@ GoRouter crearAppRouter({
         path: RutaApp.restablecerPassword.path,
         name: RutaApp.restablecerPassword.name,
         builder: (context, state) => RestablecerPasswordView(
+          token: state.uri.queryParameters['token'],
+          repositorio: repoCuenta(),
+          onIrAlInicio: () => context.goNamed(RutaApp.inicio.name),
+        ),
+      ),
+      // RF-27: enlace del correo de activación (`EnlacesFront.activacion`).
+      GoRoute(
+        path: RutaApp.activarCuenta.path,
+        name: RutaApp.activarCuenta.name,
+        builder: (context, state) => ActivarCuentaView(
           token: state.uri.queryParameters['token'],
           repositorio: repoCuenta(),
           onIrAlInicio: () => context.goNamed(RutaApp.inicio.name),

@@ -36,6 +36,12 @@ class _CuentaRepoFake implements CuentaRepo {
     restablecimientos.add((token, claveNueva));
     if (error != null) throw error!;
   }
+
+  @override
+  Future<void> activarCuenta({
+    required String token,
+    required String claveNueva,
+  }) => throw UnimplementedError();
 }
 
 Future<void> _tamano(WidgetTester tester, double ancho) async {
@@ -56,6 +62,17 @@ void main() {
           Uri.parse('http://localhost:3000/restablecer-password?token=abc%2B1'),
         ),
         '/restablecer-password?token=abc%2B1',
+      );
+    });
+
+    test('traduce el enlace de activación (RF-27) a su ruta interna', () {
+      expect(
+        ubicacionDesdeEnlace(
+          Uri.parse(
+            'https://medisync-front.onrender.com/activar-cuenta?token=x%2Fy',
+          ),
+        ),
+        '/activar-cuenta?token=x%2Fy',
       );
     });
 

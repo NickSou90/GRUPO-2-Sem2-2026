@@ -27,8 +27,8 @@ class _MediSyncAppState extends State<MediSyncApp> {
   late final _novedades = NovedadesViewModel(sesion: _sesion);
   late final _router = crearAppRouter(
     // El parámetro explícito (tests móviles/web) tiene prioridad; si es
-    // `null`, RF-04 (web) decide desde el enlace profundo en `Uri.base`
-    // (`/restablecer-password?...`), y si tampoco hay enlace, el router
+    // `null`, RF-04/RF-27 (web) deciden desde el enlace profundo en `Uri.base`
+    // (`/restablecer-password?...` o `/activar-cuenta?...`), y si tampoco hay enlace, el router
     // resuelve por plataforma (`ubicacionInicialPorPlataforma`).
     ubicacionInicial: widget.ubicacionInicial ?? ubicacionDesdeEnlace(Uri.base),
     novedades: _novedades,

@@ -68,47 +68,111 @@ class SolicitarRecuperacionViewModel extends _ModeloRecuperacion {
   }
 }
 
-/// RF-04 paso 2 — definir la nueva contraseña con el código del enlace.
-class RestablecerPasswordViewModel extends _ModeloRecuperacion {
-  RestablecerPasswordViewModel({required super.repositorio, this.token});
+/// Base de las pantallas que abren un enlace del correo con `?token=` y
+/// definen una contraseña con él: restablecer (RF-04 paso 2) y activar la
+/// cuenta interna (RF-27). Comparten validación, estado y manejo de errores;
+/// cada una solo cambia el mensaje de enlace inválido y la llamada al backend.
+abstract class DefinirPasswordViewModel extends _ModeloRecuperacion {
+  DefinirPasswordViewModel({required super.repositorio, this.token});
 
   /// Código `?token=` del enlace. `null`/vacío → enlace inválido.
   final String? token;
+
+  /// Mensaje que se muestra cuando el enlace no trae token.
+  String get mensajeEnlaceInvalido;
+
+  /// Cómo se nombra la contraseña en los mensajes de validación: «nueva
+  /// contraseña» al restablecer; «contraseña» al activar, porque el usuario
+  /// todavía no tiene ninguna.
+  String get nombreCampo => 'nueva contraseña';
+
+  bool get enlaceValido => (token ?? '').trim().isNotEmpty;
+
+  /// Primer error de validación o `null`; replica las reglas del backend.
+  /// [campo] es el nombre de la contraseña en los mensajes ([nombreCampo]).
+  static String? validar({
+    required String nueva,
+    required String confirmacion,
+    String campo = 'nueva contraseña',
+  }) {
+    if (nueva.isEmpty || confirmacion.isEmpty) {
+      return 'Completá todos los campos.';
+    }
+    if (nueva.length < CambiarPasswordViewModel.largoMinimo) {
+      return 'La $campo debe tener al menos '
+          '${CambiarPasswordViewModel.largoMinimo} caracteres.';
+    }
+    if (nueva != confirmacion) {
+      return 'La confirmación no coincide con la $campo.';
+    }
+    return null;
+  }
+
+  /// Llamada al backend propia de cada pantalla.
+  Future<void> _enviarAlBackend(String token, String nueva);
+
+  Future<void> definir({
+    required String nueva,
+    required String confirmacion,
+  }) async {
+    if (enviando) return;
+    if (!enlaceValido) return _fallar(mensajeEnlaceInvalido);
+    final error = validar(
+      nueva: nueva,
+      confirmacion: confirmacion,
+      campo: nombreCampo,
+    );
+    if (error != null) return _fallar(error);
+    await _ejecutar(() => _enviarAlBackend(token!.trim(), nueva));
+  }
+}
+
+/// RF-04 paso 2 — definir la nueva contraseña con el código del enlace.
+class RestablecerPasswordViewModel extends DefinirPasswordViewModel {
+  RestablecerPasswordViewModel({required super.repositorio, super.token});
 
   static const errorEnlace =
       'El enlace de recuperación es inválido. Solicitá uno nuevo desde '
       '«¿Olvidaste tu contraseña?».';
 
-  bool get enlaceValido => (token ?? '').trim().isNotEmpty;
+  /// Se mantiene por compatibilidad con los usos existentes.
+  static String? validar({
+    required String nueva,
+    required String confirmacion,
+  }) => DefinirPasswordViewModel.validar(
+    nueva: nueva,
+    confirmacion: confirmacion,
+  );
 
-  /// Primer error de validación o `null`; replica las reglas del backend.
-  static String? validar({required String nueva, required String confirmacion}) {
-    if (nueva.isEmpty || confirmacion.isEmpty) {
-      return 'Completá todos los campos.';
-    }
-    if (nueva.length < CambiarPasswordViewModel.largoMinimo) {
-      return 'La nueva contraseña debe tener al menos '
-          '${CambiarPasswordViewModel.largoMinimo} caracteres.';
-    }
-    if (nueva != confirmacion) {
-      return 'La confirmación no coincide con la nueva contraseña.';
-    }
-    return null;
-  }
+  @override
+  String get mensajeEnlaceInvalido => errorEnlace;
+
+  @override
+  Future<void> _enviarAlBackend(String token, String nueva) =>
+      repositorio.restablecerPassword(token: token, claveNueva: nueva);
 
   Future<void> restablecer({
     required String nueva,
     required String confirmacion,
-  }) async {
-    if (enviando) return;
-    if (!enlaceValido) return _fallar(errorEnlace);
-    final error = validar(nueva: nueva, confirmacion: confirmacion);
-    if (error != null) return _fallar(error);
-    await _ejecutar(
-      () => repositorio.restablecerPassword(
-        token: token!.trim(),
-        claveNueva: nueva,
-      ),
-    );
-  }
+  }) => definir(nueva: nueva, confirmacion: confirmacion);
+}
+
+/// RF-27 (CU 3.3, cierre) — el usuario interno define su primera contraseña
+/// con el código del enlace de activación que recibió al ser dado de alta.
+class ActivarCuentaViewModel extends DefinirPasswordViewModel {
+  ActivarCuentaViewModel({required super.repositorio, super.token});
+
+  static const errorEnlace =
+      'El enlace de activación es inválido. Pedile al administrador que te '
+      'envíe uno nuevo.';
+
+  @override
+  String get mensajeEnlaceInvalido => errorEnlace;
+
+  @override
+  String get nombreCampo => 'contraseña';
+
+  @override
+  Future<void> _enviarAlBackend(String token, String nueva) =>
+      repositorio.activarCuenta(token: token, claveNueva: nueva);
 }

@@ -109,4 +109,26 @@ void main() {
       });
     });
   });
+
+  group('CuentaRepoHttp RF-27 (ruta pública)', () {
+    test('activarCuenta envía token y contraseña sin Authorization', () async {
+      late http.Request recibida;
+      final repo = _repoCon(
+        MockClient((request) async {
+          recibida = request;
+          return http.Response('', 204);
+        }),
+      );
+
+      await repo.activarCuenta(token: 'act-1', claveNueva: 'nueva12');
+
+      expect(recibida.method, 'POST');
+      expect(recibida.url.toString(), '$_urlBase/api/auth/activar-cuenta');
+      expect(recibida.headers.containsKey('Authorization'), isFalse);
+      expect(jsonDecode(recibida.body), {
+        'tokenActivacion': 'act-1',
+        'passwordNueva': 'nueva12',
+      });
+    });
+  });
 }
