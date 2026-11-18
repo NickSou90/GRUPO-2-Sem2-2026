@@ -197,7 +197,7 @@ GoRouter crearAppRouter({
             sesionActual: sesion,
           ),
         ),
-        // RF-04 paso 1 móvil: «¿Olvidaste tu contraseña?» del login móvil.
+        // RF-04 paso 1 móvil: «¿Olvidó su contraseña?» del login móvil.
         // `extra` trae el correo ya escrito en el login (opcional).
         GoRoute(
           path: RutaApp.recuperarPassword.path,

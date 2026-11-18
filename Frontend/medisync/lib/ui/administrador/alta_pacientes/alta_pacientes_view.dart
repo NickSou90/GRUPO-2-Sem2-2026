@@ -434,7 +434,7 @@ class _AltaPacientesViewState extends State<AltaPacientesView> {
                 return 'El correo es obligatorio';
               }
               if (!v.contains('@')) {
-                return 'Ingresá un correo válido';
+                return 'Ingrese un correo válido';
               }
               return null;
             },

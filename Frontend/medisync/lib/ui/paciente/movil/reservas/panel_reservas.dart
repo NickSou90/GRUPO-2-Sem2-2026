@@ -405,7 +405,7 @@ class _PanelReservasState extends State<PanelReservas> {
 
   /// Estado vacío de «Próximas» (texto del plan 0).
   Widget _estadoVacioProximas() => _cajaEstadoVacio(
-    'Todavía no tenés consultas agendadas.',
+    'Todavía no tiene consultas agendadas.',
   );
 
   /// Estados vacíos de «Pasadas» DIFERENCIADOS (§6 M3): sin filtros, el
@@ -414,7 +414,7 @@ class _PanelReservasState extends State<PanelReservas> {
   /// vuelve a semilla SIN consulta).
   Widget _estadoVacioPasadas(bool conFiltros) {
     if (!conFiltros) {
-      return _cajaEstadoVacio('No tenés consultas pasadas todavía.');
+      return _cajaEstadoVacio('No tiene consultas pasadas todavía.');
     }
     return Container(
       padding: const EdgeInsets.all(AppTheme.espacioLg),

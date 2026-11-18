@@ -356,8 +356,8 @@ void main() {
       // texto de la casa) — la consulta o la red jamás se ven.
       expect(
         find.text(
-          'No pudimos cargar tus consultas. Revisá tu conexión e '
-          'intentá de nuevo.',
+          'No pudimos cargar sus consultas. Revise su conexión e '
+          'intente de nuevo.',
         ),
         findsOneWidget,
       );
@@ -379,8 +379,8 @@ void main() {
     expect(find.text('Todavía no hay consultas registradas.'), findsOneWidget);
     expect(
       find.text(
-        'Cuando un médico registre los datos de tu consulta, vas a poder '
-        'verlos acá.',
+        'Cuando un médico registre los datos de su consulta, podrá '
+        'verlos aquí.',
       ),
       findsOneWidget,
     );
@@ -410,8 +410,8 @@ void main() {
       // El banner está presente…
       expect(
         find.text(
-          'No pudimos cargar tus consultas. Revisá tu conexión e '
-          'intentá de nuevo.',
+          'No pudimos cargar sus consultas. Revise su conexión e '
+          'intente de nuevo.',
         ),
         findsOneWidget,
       );
@@ -432,8 +432,8 @@ void main() {
       await tester.pumpAndSettle();
       expect(
         find.text(
-          'No pudimos cargar tus consultas. Revisá tu conexión e '
-          'intentá de nuevo.',
+          'No pudimos cargar sus consultas. Revise su conexión e '
+          'intente de nuevo.',
         ),
         findsNothing,
       );
@@ -466,8 +466,8 @@ void main() {
       // notificación): banner arriba y tarjetas debajo, juntos.
       expect(
         find.text(
-          'No pudimos cargar tus consultas. Revisá tu conexión e '
-          'intentá de nuevo.',
+          'No pudimos cargar sus consultas. Revise su conexión e '
+          'intente de nuevo.',
         ),
         findsOneWidget,
       );
@@ -542,7 +542,7 @@ void main() {
       // Cabecera del shell con los slots del mockup de la pantalla.
       expect(find.text('Historia Clínica'), findsOneWidget);
       expect(
-        find.text('Consultá la información de tus consultas realizadas.'),
+        find.text('Consulte la información de sus consultas realizadas.'),
         findsOneWidget,
       );
       // Contenido del plan: encabezado + contador de las semillas demo.
@@ -574,7 +574,7 @@ void main() {
       expect(find.byType(ShellPacienteMovil), findsOneWidget);
       expect(find.text('Historia Clínica'), findsOneWidget);
       expect(
-        find.text('Consultá la información de tus consultas realizadas.'),
+        find.text('Consulte la información de sus consultas realizadas.'),
         findsOneWidget,
       );
       // Sin el encabezado del portal (solo vive en /paciente).

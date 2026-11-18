@@ -444,7 +444,7 @@ void main() {
     // Calendario sin día elegido: todavía no hay horarios a la vista.
     expect(find.byType(CalendarioDisponibilidad), findsOneWidget);
     expect(
-      find.text('Elegí un día en verde para ver sus horarios.'),
+      find.text('Elija un día en verde para ver sus horarios.'),
       findsOneWidget,
     );
     // Primer día: 12 números del turno menos la franja del seed MS-74921
@@ -617,7 +617,7 @@ void main() {
     // Texto EXACTO del mockup y el repositorio sin toquetearse.
     expect(
       find.text(
-        'Seleccioná especialidad, médico y horario para confirmar la reserva.',
+        'Seleccione especialidad, médico y horario para confirmar la reserva.',
       ),
       findsOneWidget,
     );

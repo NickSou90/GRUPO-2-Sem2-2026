@@ -124,7 +124,7 @@ void main() {
         expect(find.text('Cuenta creada'), findsOneWidget);
         expect(
           find.text(
-            'Te registraste con éxito. Para acceder a tu cuenta, iniciá sesión con tu correo y contraseña.',
+            'Se registró con éxito. Para acceder a su cuenta, inicie sesión con su correo y contraseña.',
           ),
           findsOneWidget,
         );

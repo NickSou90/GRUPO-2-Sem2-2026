@@ -5,7 +5,7 @@ abstract final class TextosInicio {
   static const titulo = 'Gestión Médica Inteligente y Conectada';
   static const descripcion =
       'Centralizamos la atención al paciente y los flujos de trabajo '
-      'clínicos para clínicas y hospitales modernos. Únete a la plataforma '
+      'clínicos para clínicas y hospitales modernos. Únase a la plataforma '
       'líder.';
   static const antetituloNovedades = 'Novedades Publicadas';
   static const tituloNovedades = 'Últimas Novedades';

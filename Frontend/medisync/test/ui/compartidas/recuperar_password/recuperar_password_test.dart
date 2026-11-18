@@ -72,7 +72,7 @@ void main() {
     test('reglas preventivas', () {
       expect(
         RestablecerPasswordViewModel.validar(nueva: '', confirmacion: ''),
-        'Completá todos los campos.',
+        'Complete todos los campos.',
       );
       expect(
         RestablecerPasswordViewModel.validar(
@@ -98,7 +98,7 @@ void main() {
     });
   });
 
-  group('RF-04 paso 1 — ¿Olvidaste tu contraseña?', () {
+  group('RF-04 paso 1 — ¿Olvidó su contraseña?', () {
     for (final ancho in [320.0, 1280.0]) {
       testWidgets('desde el login envía el enlace ($ancho px)', (tester) async {
         await _tamano(tester, ancho);
@@ -118,7 +118,7 @@ void main() {
           find.byType(TextFormField).first,
           'ana@dominio.com',
         );
-        await tester.tap(find.text('¿Olvidaste tu contraseña?'));
+        await tester.tap(find.text('¿Olvidó su contraseña?'));
         await tester.pumpAndSettle();
 
         expect(find.byType(RecuperarPasswordView), findsOneWidget);

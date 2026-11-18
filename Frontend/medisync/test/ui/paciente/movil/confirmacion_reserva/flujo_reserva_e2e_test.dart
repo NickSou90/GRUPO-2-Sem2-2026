@@ -351,7 +351,7 @@ void main() {
     expect(find.text('Horarios disponibles'), findsNothing);
     // El portal sigue vivo DEBAJO (la base del reset; offstage).
     expect(
-      find.text('¿Qué necesitás hacer?', skipOffstage: false),
+      find.text('¿Qué necesita hacer?', skipOffstage: false),
       findsOneWidget,
     );
 

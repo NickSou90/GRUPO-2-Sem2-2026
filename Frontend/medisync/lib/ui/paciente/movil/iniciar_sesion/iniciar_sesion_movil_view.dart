@@ -219,7 +219,7 @@ class _IniciarSesionMovilViewState extends State<IniciarSesionMovilView> {
     onFieldSubmitted: (_) => _enviar(),
   );
 
-  /// RF-04: «¿Olvidaste tu contraseña?» (derecha, bajo la contraseña) →
+  /// RF-04: «¿Olvidó su contraseña?» (derecha, bajo la contraseña) →
   /// `/recuperar-password`, precargando el correo ya escrito. Objetivo
   /// táctil de 48px.
   Widget _linkOlvidePassword() => Align(

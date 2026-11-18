@@ -94,7 +94,7 @@ void main() {
     // Encabezado: check verde + título + subtítulo + badge de código.
     expect(find.text('¡Reserva Confirmada!'), findsOneWidget);
     expect(
-      find.text('Tu consulta médica fue agendada correctamente.'),
+      find.text('Su consulta médica fue agendada correctamente.'),
       findsOneWidget,
     );
     expect(find.text('Código: #MS-74990'), findsOneWidget);
@@ -133,7 +133,7 @@ void main() {
     // Nota informativa de ventanilla (15 minutos).
     expect(
       find.text(
-        'Guardá el código #MS-74990 y presentalo en ventanilla '
+        'Guarde el código #MS-74990 y preséntelo en ventanilla '
         'al menos 15 minutos antes de la consulta.',
       ),
       findsOneWidget,

@@ -2,9 +2,9 @@ import 'package:flutter/material.dart';
 
 /// Textos de la pantalla pública «Contacto».
 abstract final class TextosContacto {
-  static const titulo = '¡Ponete en contacto con nosotros!';
+  static const titulo = '¡Póngase en contacto con nosotros!';
   static const subtitulo =
-      'Dejanos tu consulta y te responderemos a la brevedad.';
+      'Déjenos su consulta y le responderemos a la brevedad.';
 
   /// Datos institucionales del centro: (icono, rótulo, valor).
   ///
@@ -20,18 +20,18 @@ abstract final class TextosContacto {
   static const campoCorreo = 'Correo electrónico';
   static const campoMensaje = 'Comentario o mensaje';
 
-  static const ayudaNombre = 'Tu nombre y apellido';
+  static const ayudaNombre = 'Su nombre y apellido';
   static const ayudaCorreo = 'nombre@ejemplo.com';
-  static const ayudaMensaje = 'Contanos en qué podemos ayudarte';
+  static const ayudaMensaje = 'Cuéntenos en qué podemos ayudarle';
 
-  static const errorNombre = 'Ingresá tu nombre';
-  static const errorCorreoVacio = 'Ingresá tu correo electrónico';
-  static const errorCorreoInvalido = 'Ingresá un correo electrónico válido';
-  static const errorMensaje = 'Escribí tu comentario o mensaje';
+  static const errorNombre = 'Ingrese su nombre';
+  static const errorCorreoVacio = 'Ingrese su correo electrónico';
+  static const errorCorreoInvalido = 'Ingrese un correo electrónico válido';
+  static const errorMensaje = 'Escriba su comentario o mensaje';
 
   static const botonEnviar = 'Enviar';
   static const envioExitoso =
-      '¡Gracias! Recibimos tu mensaje y te enviamos una copia a tu correo.';
+      '¡Gracias! Recibimos su mensaje y le enviamos una copia a su correo.';
   static const envioFallido =
-      'No pudimos enviar tu mensaje. Intentá nuevamente.';
+      'No pudimos enviar su mensaje. Intente nuevamente.';
 }

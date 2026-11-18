@@ -321,7 +321,7 @@ class _RegistrarConsultaMedicaViewState
                         style: AppTheme.tituloPagina,
                       ),
                       Text(
-                        'Registra en la historia clínica del paciente los datos de la consulta realizada e indica diagnóstico, tratamiento y seguimiento.',
+                        'Registre en la historia clínica del paciente los datos de la consulta realizada e indique diagnóstico, tratamiento y seguimiento.',
                         style: AppTheme.descripcionPagina,
                       ),
                     ],
