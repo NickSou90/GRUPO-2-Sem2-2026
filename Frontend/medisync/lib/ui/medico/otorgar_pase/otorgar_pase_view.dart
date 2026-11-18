@@ -41,8 +41,8 @@ class OtorgarPaseView extends StatefulWidget {
   static const titulo = 'Otorgar pase';
   static const descripcion =
       'Consultas que usted registró, de la más reciente a la más antigua. '
-      'Elija una para agregarle pases; los datos de la consulta no se '
-      'modifican.';
+      'Elija una para agregarle pases (hasta $diasParaOtorgarPases días '
+      'después de la consulta); los datos de la consulta no se modifican.';
   static const textoVacio = 'Todavía no registró consultas.';
   static const textoSinCoincidencias =
       'Ninguna consulta coincide con el filtro.';
@@ -341,6 +341,7 @@ class _FilaConsulta extends StatelessWidget {
               1 => '1 pase',
               _ => '$pases pases',
             },
+            if (!consulta.admitePases) 'Fuera de plazo para pases',
           ].join(' · '),
           style: AppTheme.textoAyudaCampo,
         ),

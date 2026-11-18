@@ -3,6 +3,7 @@ package com.grupo2_sem2_2026.medisync.service;
 import com.grupo2_sem2_2026.medisync.dto.PaseDeConsultaDTO;
 import com.grupo2_sem2_2026.medisync.dto.PaseSolicitadoRequest;
 import com.grupo2_sem2_2026.medisync.exception.DatosInvalidosException;
+import com.grupo2_sem2_2026.medisync.exception.PaseFueraDePlazoException;
 import com.grupo2_sem2_2026.medisync.exception.VigenciaPaseInvalidaException;
 import com.grupo2_sem2_2026.medisync.model.Consulta;
 import com.grupo2_sem2_2026.medisync.model.Especialidad;
@@ -25,6 +26,8 @@ import java.util.Optional;
 import java.util.concurrent.atomic.AtomicLong;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
@@ -124,6 +127,23 @@ class OtorgadorDePasesTest {
         verifyNoInteractions(notificacionService);
     }
 
+    @Test
+    void soloHastaSieteDiasDespuesDeLaConsulta() {
+        conEspecialidades();
+        when(paseRepository.save(any(Pase.class))).thenAnswer(invocacion -> invocacion.getArgument(0));
+        List<PaseSolicitadoRequest> pedido = List.of(new PaseSolicitadoRequest(4L, HOY.plusDays(30)));
+
+        // justo 7 días: todavía se puede
+        otorgador.otorgar(consulta(cardiologia, HOY.minusDays(7)), paciente(), pedido, HOY);
+
+        assertThrows(PaseFueraDePlazoException.class, () -> otorgador.otorgar(
+                consulta(cardiologia, HOY.minusDays(8)), paciente(), pedido, HOY));
+        verify(paseRepository).save(any(Pase.class)); // solo el primero
+        assertTrue(OtorgadorDePases.admitePases(HOY, HOY));
+        assertFalse(OtorgadorDePases.admitePases(HOY.minusDays(8), HOY));
+        assertFalse(OtorgadorDePases.admitePases(null, HOY));
+    }
+
     private void conEspecialidades() {
         lenient().when(especialidadRepository.findById(anyLong())).thenReturn(Optional.empty());
         lenient().when(especialidadRepository.findById(3L)).thenReturn(Optional.of(cardiologia));
@@ -155,10 +175,15 @@ class OtorgadorDePasesTest {
     }
 
     private static Consulta consulta(Especialidad delTurno) {
+        return consulta(delTurno, HOY);
+    }
+
+    private static Consulta consulta(Especialidad delTurno, LocalDate fecha) {
         TurnoSemanal turno = new TurnoSemanal();
         turno.setEspecialidad(delTurno);
         ReservaOrden reserva = new ReservaOrden();
         reserva.setTurno(turno);
+        reserva.setFecha(fecha);
         Consulta consulta = new Consulta();
         consulta.setId(5L);
         consulta.setReserva(reserva);

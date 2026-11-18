@@ -4,6 +4,7 @@ import com.grupo2_sem2_2026.medisync.dto.EspecialidadDTO;
 import com.grupo2_sem2_2026.medisync.dto.PaseDeConsultaDTO;
 import com.grupo2_sem2_2026.medisync.dto.PaseSolicitadoRequest;
 import com.grupo2_sem2_2026.medisync.exception.DatosInvalidosException;
+import com.grupo2_sem2_2026.medisync.exception.PaseFueraDePlazoException;
 import com.grupo2_sem2_2026.medisync.exception.VigenciaPaseInvalidaException;
 import com.grupo2_sem2_2026.medisync.model.Consulta;
 import com.grupo2_sem2_2026.medisync.model.Especialidad;
@@ -31,6 +32,14 @@ public class OtorgadorDePases {
     /** RN-01: vigencia máxima de un pase. */
     static final int VIGENCIA_MAXIMA_PASE_DIAS = 365;
 
+    /** Días desde la consulta en los que el médico todavía puede otorgar pases a partir de ella. */
+    public static final int DIAS_PARA_OTORGAR_PASES = 7;
+
+    /** ¿La consulta del día {@code fecha} todavía admite pases {@code hoy}? */
+    public static boolean admitePases(LocalDate fecha, LocalDate hoy) {
+        return fecha != null && !fecha.isBefore(hoy.minusDays(DIAS_PARA_OTORGAR_PASES));
+    }
+
     private final PaseRepository paseRepository;
     private final EspecialidadRepository especialidadRepository;
     private final NotificacionService notificacionService;
@@ -48,11 +57,16 @@ public class OtorgadorDePases {
      * vigente para la especialidad, se renueva ese (nueva fecha y pasa a esta consulta) en lugar
      * de crear un segundo. Avisa al paciente de cada pase.
      *
+     * @throws PaseFueraDePlazoException     la consulta es de hace más de {@value #DIAS_PARA_OTORGAR_PASES} días
      * @throws DatosInvalidosException       falta la especialidad, no existe, no requiere pase o se repite
      * @throws VigenciaPaseInvalidaException RN-01 — vencimiento ausente, pasado o a más de 365 días
      */
     public List<Pase> otorgar(Consulta consulta, Paciente paciente, List<PaseSolicitadoRequest> pedidos,
                               LocalDate hoy) {
+        if (!admitePases(consulta.getReserva().getFecha(), hoy)) {
+            throw new PaseFueraDePlazoException("Solo se pueden otorgar pases hasta "
+                    + DIAS_PARA_OTORGAR_PASES + " días después de la consulta.");
+        }
         List<Especialidad> especialidades = new ArrayList<>();
         Set<Long> vistas = new HashSet<>();
         for (PaseSolicitadoRequest pedido : pedidos) {

@@ -170,6 +170,20 @@ class HistoriaClinicaServiceTest {
     }
 
     @Test
+    void soloSeRegistraLaConsultaElMismoDiaDeLaReserva() {
+        when(usuarioRepository.findById(9L)).thenReturn(Optional.of(medico()));
+        when(usuarioRepository.buscarPacientePorCi("12345678")).thenReturn(Optional.of(paciente()));
+        when(reservaRepository.bloquearReservaParaConsulta(70L))
+                .thenReturn(Optional.of(reserva(EstadoReserva.EMITIDO, HOY.minusDays(1))));
+
+        ReservaNoPermitidaException error = assertThrows(ReservaNoPermitidaException.class,
+                () -> service.registrarConsulta(sesionMedico(), request("12345678", 70L, "Dolor")));
+
+        assertEquals("La consulta solo se puede registrar el mismo día de la reserva.", error.getMessage());
+        verify(consultaRepository, never()).save(any());
+    }
+
+    @Test
     void rechazaReservaInexistente() {
         when(usuarioRepository.findById(9L)).thenReturn(Optional.of(medico()));
         when(usuarioRepository.buscarPacientePorCi("12345678")).thenReturn(Optional.of(paciente()));

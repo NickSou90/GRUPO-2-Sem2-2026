@@ -5,6 +5,7 @@ import '../../../data/repositories/turno_repo.dart';
 import '../../../data/services/sesion_actual.dart';
 import '../../../domain/models/agenda.dart';
 import '../../../domain/models/turno.dart' show DiaSemana;
+import '../../componentes/mostrar_al_aparecer.dart';
 import '../../componentes/tarjeta.dart';
 import '../../estilos/app_theme.dart';
 import 'agenda_medica.dart';
@@ -28,9 +29,13 @@ class ListadoTurnosView extends StatefulWidget {
     this.turnos = const [],
     this.reservas = const [],
     this.seleccion,
+    this.onVerHistoria,
   });
 
   static const tituloSemana = 'Turnos de la semana';
+
+  /// Abre la historia clínica del paciente de una reserva; null → sin botón.
+  final ValueChanged<ReservaOrden>? onVerHistoria;
 
   final SesionActual? sesion;
   final AgendaMedica? agenda;
@@ -227,6 +232,7 @@ class _ListadoTurnosViewState extends State<ListadoTurnosView> {
           sesion: widget.sesion,
           repositorio: widget.repositorio,
           repositorioEspecialidades: widget.repositorioEspecialidades,
+          onVerHistoria: widget.onVerHistoria,
         )
       : AnimatedBuilder(
           animation: _seleccion,
@@ -316,16 +322,25 @@ class _ListadoTurnosViewState extends State<ListadoTurnosView> {
                                 consultasPorDia,
                                 hayDiasConTurnos: diasConTurnos.isNotEmpty,
                               );
-                              final derecha = ConsultasDiaView(
-                                fecha: seleccionado,
-                                turnos: turnos
-                                    .where(
-                                      (t) =>
-                                          seleccionado != null &&
-                                          _correspondeAlDia(t, seleccionado),
-                                    )
-                                    .toList(),
-                                reservas: widget.reservas,
+                              // Al elegir un día se lleva a la vista su
+                              // detalle (en pantallas angostas queda debajo
+                              // de la lista); no al entrar con uno ya elegido.
+                              final derecha = MostrarAlAparecer(
+                                clave: seleccionado,
+                                alAparecer: false,
+                                activo: seleccionado != null,
+                                child: ConsultasDiaView(
+                                  fecha: seleccionado,
+                                  turnos: turnos
+                                      .where(
+                                        (t) =>
+                                            seleccionado != null &&
+                                            _correspondeAlDia(t, seleccionado),
+                                      )
+                                      .toList(),
+                                  reservas: widget.reservas,
+                                  onVerHistoria: widget.onVerHistoria,
+                                ),
                               );
                               return paneles.maxWidth <
                                       AppTheme.anchoAgendaDosPaneles

@@ -22,6 +22,7 @@ import com.grupo2_sem2_2026.medisync.exception.OrdenFechaInvalidaException;
 import com.grupo2_sem2_2026.medisync.exception.OrdenInexistenteException;
 import com.grupo2_sem2_2026.medisync.exception.PaseRequeridoException;
 import com.grupo2_sem2_2026.medisync.exception.PacienteInexistenteException;
+import com.grupo2_sem2_2026.medisync.exception.PaseFueraDePlazoException;
 import com.grupo2_sem2_2026.medisync.exception.PresentacionFueraDePlazoException;
 import com.grupo2_sem2_2026.medisync.exception.ReservaNoCancelableException;
 import com.grupo2_sem2_2026.medisync.exception.ReservaNoPermitidaException;
@@ -615,6 +616,10 @@ public class ReservaService {
                     .orElseThrow(() -> new ConsultaInexistenteException(
                             "Para otorgar un pase el paciente debe tener una consulta registrada con usted."
                     ));
+            if (!OtorgadorDePases.admitePases(consulta.getReserva().getFecha(), hoy)) {
+                throw new PaseFueraDePlazoException("Solo se pueden otorgar pases hasta "
+                        + OtorgadorDePases.DIAS_PARA_OTORGAR_PASES + " días después de la consulta.");
+            }
             pase = new Pase();
             pase.setPaciente(paciente);
             pase.setEspecialidad(especialidad);

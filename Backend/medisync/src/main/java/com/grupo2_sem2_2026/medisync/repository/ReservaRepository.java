@@ -56,8 +56,8 @@ public interface ReservaRepository
 
     /**
      * CU 5.1 — Reservas a las que el médico puede cargarle la consulta: de sus turnos,
-     * con la orden EMITIDA, de {@code hoy} o antes y sin consulta registrada (las mismas
-     * condiciones que valida el registro). Primero las más recientes.
+     * con la orden EMITIDA, del día {@code hoy} (la consulta se registra el mismo día) y
+     * sin consulta registrada (las mismas condiciones que valida el registro).
      */
     @Query("""
             select r
@@ -68,9 +68,9 @@ public interface ReservaRepository
             join fetch t.consultorio
             where t.medico.id = :medicoId
               and r.estado = com.grupo2_sem2_2026.medisync.model.EstadoReserva.EMITIDO
-              and r.fecha <= :hoy
+              and r.fecha = :hoy
               and not exists (select c.id from Consulta c where c.reserva = r)
-            order by r.fecha desc, r.hora, r.numero
+            order by r.hora, r.numero
             """)
     List<ReservaOrden> buscarEmitidasSinConsultaDelMedico(
             @Param("medicoId") Long medicoId,
@@ -267,23 +267,20 @@ public interface ReservaRepository
     List<Object[]> contarReservasActivasPorTurno(@Param("turnoIds") List<Long> turnoIds);
 
     /**
-     * RF-14: el paciente es de este médico si lo atendió (orden emitida en uno de sus turnos)
-     * o lo tiene agendado (reserva vigente desde {@code hoy}). Una reserva vencida sin
-     * emitir no cuenta: el paciente no se presentó.
+     * RF-14: el paciente es de este médico si hizo alguna reserva en uno de sus turnos, de
+     * cualquier fecha y emitida o no (las que ve en «Mis turnos» y «Crear Consulta»). Las
+     * canceladas no cuentan.
      */
     @Query("""
             select case when count(r) > 0 then true else false end
             from ReservaOrden r
             where r.paciente.id = :pacienteId
               and r.turno.medico.id = :medicoId
-              and (r.estado = com.grupo2_sem2_2026.medisync.model.EstadoReserva.EMITIDO
-                   or (r.estado = com.grupo2_sem2_2026.medisync.model.EstadoReserva.RESERVADO
-                       and r.fecha >= :hoy))
+              and r.estado <> com.grupo2_sem2_2026.medisync.model.EstadoReserva.CANCELADO
             """)
-    boolean medicoAtendioOTieneAgendado(
+    boolean pacienteReservoConMedico(
             @Param("medicoId") Long medicoId,
-            @Param("pacienteId") Long pacienteId,
-            @Param("hoy") LocalDate hoy
+            @Param("pacienteId") Long pacienteId
     );
 
     /** Reservas no canceladas asociadas al turno. */

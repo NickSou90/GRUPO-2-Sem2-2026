@@ -84,6 +84,10 @@ enum RutaApp {
 
   /// Consulta elegida en «Otorgar pase»: sus datos y sus pases.
   medicoPasesConsulta('/medico/otorgar-pase/:consultaId'),
+
+  /// Historia clínica de un paciente que reservó con el médico (desde «Mis
+  /// turnos» o «Crear Consulta»). Query: `nombre`, `cedula` y `desde`.
+  medicoHistoriaPaciente('/medico/historia-clinica/:pacienteId'),
   medicoNovedades('/medico/novedades'),
   medicoPerfil('/medico/perfil'),
 

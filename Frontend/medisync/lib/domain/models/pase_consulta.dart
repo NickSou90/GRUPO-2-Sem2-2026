@@ -123,7 +123,12 @@ class ConsultaRealizada {
     required this.seguimiento,
     required this.otrosDatos,
     required this.cantidadPases,
+    required this.admitePases,
   });
+
+  /// Todavía se le pueden agregar pases (hasta [diasParaOtorgarPases] días
+  /// después de la consulta).
+  final bool admitePases;
 
   final int consultaId;
   final int reservaId;
@@ -161,6 +166,7 @@ class ConsultaRealizada {
     seguimiento: seguimiento,
     otrosDatos: otrosDatos,
     cantidadPases: cantidad,
+    admitePases: admitePases,
   );
 
   factory ConsultaRealizada.fromJson(Object? json) {
@@ -203,12 +209,31 @@ class ConsultaRealizada {
       seguimiento: texto('instruccionesSeguimiento'),
       otrosDatos: otros is String && otros.trim().isNotEmpty ? otros : null,
       cantidadPases: cantidad is num ? cantidad.toInt() : 0,
+      // Lo decide el backend; si no vino, se calcula con la fecha.
+      admitePases: json['admitePases'] is bool
+          ? json['admitePases'] as bool
+          : admitePasesDesde(fecha),
     );
   }
 
   static const _invalida = FormatException(
     'El servidor devolvió una consulta inválida.',
   );
+}
+
+/// Días desde la consulta en los que el médico todavía puede otorgar pases a
+/// partir de ella (mismo valor que `OtorgadorDePases` del backend).
+const diasParaOtorgarPases = 7;
+
+/// ¿Una consulta del día [fecha] todavía admite pases? [hoy] → hoy real.
+bool admitePasesDesde(DateTime fecha, {DateTime? hoy}) {
+  final ahora = hoy ?? DateTime.now();
+  final limite = DateTime(
+    ahora.year,
+    ahora.month,
+    ahora.day - diasParaOtorgarPases,
+  );
+  return !DateTime(fecha.year, fecha.month, fecha.day).isBefore(limite);
 }
 
 /// «2026-11-02», el formato de fecha de la API.

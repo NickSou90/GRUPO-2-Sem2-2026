@@ -16,11 +16,15 @@ class ConsultasDiaView extends StatelessWidget {
     required this.fecha,
     required this.turnos,
     required this.reservas,
+    this.onVerHistoria,
   });
 
   final DateTime? fecha;
   final List<TurnoSemanal> turnos;
   final List<ReservaOrden> reservas;
+
+  /// Abre la historia clínica del paciente de la reserva; null → sin botón.
+  final ValueChanged<ReservaOrden>? onVerHistoria;
 
   static const titulo = 'Reservas de ese día';
 
@@ -98,6 +102,7 @@ class ConsultasDiaView extends StatelessWidget {
                             turno: turno,
                             reservas: porTurno[turno.id]!,
                             conFoto: conFoto,
+                            onVerHistoria: onVerHistoria,
                           ),
                         ],
                       ],
@@ -112,17 +117,20 @@ class ConsultasDiaView extends StatelessWidget {
   }
 }
 
-/// Un turno del día con sus reservas (sin acciones).
+/// Un turno del día con sus reservas; cada una puede abrir la historia
+/// clínica de su paciente.
 class _GrupoTurno extends StatelessWidget {
   const _GrupoTurno({
     required this.turno,
     required this.reservas,
     required this.conFoto,
+    this.onVerHistoria,
   });
 
   final TurnoSemanal turno;
   final List<ReservaOrden> reservas;
   final bool conFoto;
+  final ValueChanged<ReservaOrden>? onVerHistoria;
 
   @override
   Widget build(BuildContext context) {
@@ -187,10 +195,31 @@ class _GrupoTurno extends StatelessWidget {
                 ].join(' · '),
                 style: AppTheme.textoAyudaCampo,
               ),
-              trailing: reserva.estado == null
-                  ? null
-                  : _InsigniaEstado(emitida: reserva.emitida),
+              trailing: _acciones(reserva),
             ),
+      ],
+    );
+  }
+}
+
+extension on _GrupoTurno {
+  /// Estado de la reserva y, si se puede, el acceso a la historia clínica.
+  Widget? _acciones(ReservaOrden reserva) {
+    final verHistoria = onVerHistoria;
+    final insignia = reserva.estado == null
+        ? null
+        : _InsigniaEstado(emitida: reserva.emitida);
+    if (verHistoria == null || reserva.pacienteId == null) return insignia;
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        ?insignia,
+        IconButton(
+          key: ValueKey('historia-paciente-${reserva.id}'),
+          tooltip: 'Ver historia clínica',
+          onPressed: () => verHistoria(reserva),
+          icon: const Icon(Icons.history_edu, color: AppTheme.primario),
+        ),
       ],
     );
   }

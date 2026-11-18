@@ -41,10 +41,9 @@ iniciales.
 Perfil: **MEDICO**. Usar el `pacienteId` del listado anterior.
 
 Devuelve la historia clínica completa del paciente, incluidas las consultas con otros médicos. El médico
-solo puede verla si el paciente es suyo:
-
-- **Atendido:** tiene una orden emitida en un turno de ese médico.
-- **Agendado:** tiene una reserva sin emitir, de hoy en adelante, en un turno de ese médico.
+solo puede verla si el paciente es suyo: hizo **alguna reserva no cancelada** en un turno de ese médico, de
+cualquier fecha y emitida o no (los pacientes que el médico ve en «Mis turnos» y «Crear Consulta»). El
+detalle de cada consulta (`GET /api/consultas/{id}`) sigue la misma regla.
 
 Admite los mismos parámetros opcionales que `/api/historia-clinica/mia`: `especialidadId`, `desde`, `hasta`
 (fechas inclusivas), `orden` (`asc` o `desc`; por defecto, las más recientes primero), `pagina` y `tamano`.
