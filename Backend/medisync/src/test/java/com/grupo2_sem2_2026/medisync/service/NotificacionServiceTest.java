@@ -459,7 +459,7 @@ class NotificacionServiceTest {
         assertEquals(medico, aviso.getUsuario());
         assertNull(aviso.getPaciente());
         assertEquals("Recuperación de contraseña", aviso.getTitulo());
-        assertTrue(aviso.getMensaje().contains("Te enviamos a tu correo"));
+        assertTrue(aviso.getMensaje().contains("Le enviamos a su correo"));
         assertFalse(aviso.getMensaje().contains("http"));
         verifyNoInteractions(resendIntegration, firebaseIntegration);
     }

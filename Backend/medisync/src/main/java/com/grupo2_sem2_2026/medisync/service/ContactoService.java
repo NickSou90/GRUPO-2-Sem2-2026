@@ -116,14 +116,14 @@ public class ContactoService {
 
         // Texto fijo: no incluye nada de lo que escribió la persona (ver javadoc de la clase)
         envioExterno.enviarCorreo(correo,
-                "Recibimos tu mensaje - MediSync",
+                "Recibimos su mensaje - MediSync",
                 CONFIRMACION_HTML);
     }
 
     static final String CONFIRMACION_HTML = "<p>Hola:</p>"
-            + "<p>Recibimos tu mensaje en el formulario de contacto de MediSync "
-            + "y te responderemos a la brevedad.</p>"
-            + "<p>Si no enviaste ningún mensaje, puedes ignorar este correo.</p>"
+            + "<p>Recibimos su mensaje en el formulario de contacto de MediSync "
+            + "y le responderemos a la brevedad.</p>"
+            + "<p>Si no envió ningún mensaje, puede ignorar este correo.</p>"
             + "<p>Equipo de MediSync</p>";
 
     /** Cuenta el envío o rechaza si se pasa de algún límite (por correo, por hora o por día). */

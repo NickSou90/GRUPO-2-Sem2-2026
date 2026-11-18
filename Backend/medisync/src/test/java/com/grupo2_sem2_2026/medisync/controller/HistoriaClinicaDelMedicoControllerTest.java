@@ -80,11 +80,11 @@ class HistoriaClinicaDelMedicoControllerTest {
     @Test
     void pacienteSinRelacionConElMedicoResponde403() throws Exception {
         when(historiaClinicaService.listarHistoriaClinicaDePaciente(any(), any(), any()))
-                .thenThrow(new AccessDeniedException("Solo podés consultar la historia clínica de tus pacientes."));
+                .thenThrow(new AccessDeniedException("Solo puede consultar la historia clínica de sus pacientes."));
 
         mockMvc.perform(get("/api/historia-clinica/pacientes/42").with(authentication(sesion(MEDICO, "MEDICO"))))
                 .andExpect(status().isForbidden())
-                .andExpect(jsonPath("$.detail").value("Solo podés consultar la historia clínica de tus pacientes."));
+                .andExpect(jsonPath("$.detail").value("Solo puede consultar la historia clínica de sus pacientes."));
     }
 
     @Test
