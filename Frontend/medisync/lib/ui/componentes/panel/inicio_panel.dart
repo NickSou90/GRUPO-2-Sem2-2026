@@ -159,6 +159,7 @@ class IndicadorPanel extends StatelessWidget {
     required this.valor,
     required this.fondoIcono,
     required this.colorIcono,
+    this.onTap,
   });
 
   final IconData icono;
@@ -167,54 +168,81 @@ class IndicadorPanel extends StatelessWidget {
   final Color fondoIcono;
   final Color colorIcono;
 
+  /// Si se pasa, el indicador es tocable (lleva al detalle) y muestra una
+  /// flecha.
+  final VoidCallback? onTap;
+
   @override
   Widget build(BuildContext context) {
+    final tocar = onTap;
+    final tarjeta = _tarjeta();
     return Semantics(
       container: true,
+      button: tocar != null,
       label: '$etiqueta $valor',
       excludeSemantics: true,
-      child: Container(
-        padding: const EdgeInsets.all(AppTheme.espacioSm + AppTheme.espacioXs),
-        decoration: BoxDecoration(
-          color: AppTheme.superficie,
-          borderRadius: BorderRadius.circular(AppTheme.radioIndicadorAdmin),
-          border: Border.all(color: AppTheme.borde),
-          boxShadow: AppTheme.sombraTarjeta,
-        ),
-        child: Row(
-          children: [
-            Container(
-              width: AppTheme.ladoIconoIndicadorAdmin,
-              height: AppTheme.ladoIconoIndicadorAdmin,
-              decoration: BoxDecoration(
-                color: fondoIcono,
-                borderRadius: BorderRadius.circular(AppTheme.radio),
+      // `Ink` se pinta sobre el `Material` más cercano: tiene que ser uno
+      // propio. Si no, se pinta en el del shell (que sobrevive al cambio de
+      // pantalla) y la tarjeta queda flotando sobre la pantalla siguiente.
+      child: Material(
+        type: MaterialType.transparency,
+        child: tocar == null
+            ? tarjeta
+            : InkWell(
+                borderRadius: BorderRadius.circular(
+                  AppTheme.radioIndicadorAdmin,
+                ),
+                onTap: tocar,
+                child: tarjeta,
               ),
-              child: Icon(icono, color: colorIcono, size: 22),
+      ),
+    );
+  }
+
+  Widget _tarjeta() {
+    return Ink(
+      padding: const EdgeInsets.all(AppTheme.espacioSm + AppTheme.espacioXs),
+      decoration: BoxDecoration(
+        color: AppTheme.superficie,
+        borderRadius: BorderRadius.circular(AppTheme.radioIndicadorAdmin),
+        border: Border.all(color: AppTheme.borde),
+        boxShadow: AppTheme.sombraTarjeta,
+      ),
+      child: Row(
+        children: [
+          Container(
+            width: AppTheme.ladoIconoIndicadorAdmin,
+            height: AppTheme.ladoIconoIndicadorAdmin,
+            decoration: BoxDecoration(
+              color: fondoIcono,
+              borderRadius: BorderRadius.circular(AppTheme.radio),
             ),
-            const SizedBox(width: AppTheme.espacioSm + AppTheme.espacioXs),
-            Expanded(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    etiqueta,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: AppTheme.etiquetaIndicadorAdmin,
-                  ),
-                  const SizedBox(height: AppTheme.espacioXs / 2),
-                  FittedBox(
-                    fit: BoxFit.scaleDown,
-                    alignment: Alignment.centerLeft,
-                    child: Text(valor, style: AppTheme.valorIndicadorAdmin),
-                  ),
-                ],
-              ),
+            child: Icon(icono, color: colorIcono, size: 22),
+          ),
+          const SizedBox(width: AppTheme.espacioSm + AppTheme.espacioXs),
+          Expanded(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  etiqueta,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppTheme.etiquetaIndicadorAdmin,
+                ),
+                const SizedBox(height: AppTheme.espacioXs / 2),
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: Text(valor, style: AppTheme.valorIndicadorAdmin),
+                ),
+              ],
             ),
-          ],
-        ),
+          ),
+          if (onTap != null)
+            const Icon(Icons.chevron_right, color: AppTheme.textoSecundario),
+        ],
       ),
     );
   }

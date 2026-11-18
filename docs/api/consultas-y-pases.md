@@ -77,3 +77,35 @@ Comportamiento a tener en cuenta:
 | 401 / 403 | ver arriba | Sin token / perfil distinto de médico | — |
 | 404 | `paciente-inexistente` | Cédula sin paciente activo | Permitir corregir la cédula |
 | 404 | `consulta-inexistente` | No hay consulta del paciente con el médico para anclar el pase | Mostrar `detail` |
+
+## GET /api/pases — Mis pases (paciente)
+
+Pases del paciente del token: para qué especialidad son, hasta cuándo valen y si hoy le sirven para reservar
+(RN-02). Sin parámetros ni paginación.
+
+**200 OK**
+
+```json
+[
+  {
+    "id": 3,
+    "especialidad": { "id": 2, "nombre": "Cardiología", "descripcion": null, "requierePase": true },
+    "fechaVencimiento": "2026-12-31",
+    "estado": "HABILITADO",
+    "vigente": true,
+    "medico": "Ana Pérez"
+  }
+]
+```
+
+- `vigente`: `true` si hoy sirve para reservar (estado `HABILITADO` y `fechaVencimiento` hoy o posterior, fecha de
+  Montevideo). Un pase `HABILITADO` con `vigente: false` está **vencido** (el estado `VENCIDO` no se guarda).
+- `estado`: `HABILITADO`, `EN_USO` (lo usa una reserva activa; vuelve a `HABILITADO` si se cancela) o `CONSUMIDO`
+  (se emitió la orden).
+- `medico`: quien lo otorgó (el de la consulta que lo originó); `null` si no se puede resolver.
+- Orden: vigentes (el que vence antes primero), en uso, vencidos y consumidos (del más reciente al más viejo).
+
+| Código | `type` | Cuándo | UI sugerida |
+|---|---|---|---|
+| 401 | `acceso-no-autorizado` / `token-*` | Sin token o paciente inactivo | Reautenticar |
+| 403 | `acceso-prohibido` | El perfil del token no es paciente | — |

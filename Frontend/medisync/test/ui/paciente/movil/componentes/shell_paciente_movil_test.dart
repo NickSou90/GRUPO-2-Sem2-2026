@@ -1,10 +1,16 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:medisync/data/repositories/notificaciones_repo.dart';
+import 'package:medisync/data/services/sesion_actual.dart';
+import 'package:medisync/domain/models/notificacion.dart';
+import 'package:medisync/domain/models/sesion.dart';
 import 'package:medisync/routing/ruta_app.dart';
+import 'package:medisync/ui/componentes/panel/campana_notificaciones.dart';
 import 'package:medisync/ui/estilos/app_theme.dart';
 import 'package:medisync/ui/paciente/componentes/navbar_paciente.dart';
 import 'package:medisync/ui/paciente/movil/componentes/barra_navegacion_inferior.dart';
+import 'package:medisync/ui/paciente/movil/componentes/menu_cuenta_movil.dart';
 import 'package:medisync/ui/paciente/movil/shell_paciente_movil.dart';
 
 // Mapeo de prueba: los destinos definitivos los decide el milestone de
@@ -33,6 +39,29 @@ const _destinos = [
     ruta: RutaApp.pacienteReservasVigentes,
   ),
 ];
+
+class _NotificacionesFalsas implements NotificacionesRepo {
+  _NotificacionesFalsas(this.lista);
+
+  final List<Notificacion> lista;
+  int marcadas = 0;
+
+  @override
+  Future<List<Notificacion>> listar() async => lista;
+
+  @override
+  Future<int> contarNoLeidas() async =>
+      marcadas > 0 ? 0 : lista.where((n) => !n.leida).length;
+
+  @override
+  Future<void> marcarLeidas() async => marcadas++;
+
+  @override
+  Future<void> eliminar(int id) async {}
+
+  @override
+  Future<void> eliminarTodas() async {}
+}
 
 ShellPacienteMovil _shell() => ShellPacienteMovil(
   destinosTab: _destinos,
@@ -159,6 +188,67 @@ void main() {
       expect(tester.takeException(), isNull);
     },
   );
+
+  for (final ancho in [320.0, 430.0]) {
+    testWidgets(
+      'Con sesión, la cabecera tiene la campana (con bolita de no leídas) y '
+      'el avatar; el panel abre sin desbordar en $ancho',
+      (tester) async {
+        await tester.binding.setSurfaceSize(Size(ancho, 800));
+        addTearDown(() => tester.binding.setSurfaceSize(null));
+        final sesion = SesionActual()
+          ..guardar(
+            const Sesion(
+              tokenAcceso: 'token-de-prueba',
+              tokenRefresco: null,
+              usuarioId: 'usuario-1',
+              correo: 'paciente@medisync.test',
+              nombreCompleto: 'Ana Pérez',
+              perfil: Perfil.PACIENTE,
+            ),
+          );
+        addTearDown(sesion.dispose);
+        final notificaciones = _NotificacionesFalsas([
+          Notificacion(
+            id: 1,
+            titulo: 'Turno suspendido',
+            mensaje: 'Su consulta del lunes fue suspendida.',
+            fecha: DateTime(2026, 11, 10, 9, 30),
+            leida: false,
+          ),
+        ]);
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: AppTheme.claro,
+            home: ShellPacienteMovil(
+              destinosTab: _destinos,
+              sesion: sesion,
+              repositorioNotificaciones: notificaciones,
+              child: const Text('Contenido de la ruta'),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        expect(find.byKey(CampanaNotificaciones.clave), findsOneWidget);
+        expect(find.byKey(MenuCuentaMovil.claveBoton), findsOneWidget);
+        expect(
+          find.byKey(CampanaNotificaciones.claveIndicadorNoLeidas),
+          findsOneWidget,
+        );
+
+        await tester.tap(find.byKey(CampanaNotificaciones.clave));
+        await tester.pumpAndSettle();
+        expect(find.text('Turno suspendido'), findsOneWidget);
+        expect(notificaciones.marcadas, 1);
+        expect(
+          find.byKey(CampanaNotificaciones.claveIndicadorNoLeidas),
+          findsNothing,
+        );
+        expect(tester.takeException(), isNull);
+      },
+    );
+  }
 
   testWidgets(
     'floatingActionButton ausente (null): sin FAB (Inicio/Perfil/etc. y web)',

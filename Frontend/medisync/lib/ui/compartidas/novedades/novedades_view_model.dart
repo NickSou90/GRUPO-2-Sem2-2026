@@ -35,7 +35,14 @@ class NovedadesViewModel extends ChangeNotifier {
   bool get publicando => _publicando;
   String? get error => _error;
 
-  Future<void> cargar() async {
+  Future<void>? _cargaEnCurso;
+
+  /// Pide la cartelera al backend. Si ya hay una carga en curso devuelve
+  /// esa misma (las pantallas móviles recargan al entrar y al deslizar).
+  Future<void> cargar() =>
+      _cargaEnCurso ??= _cargar().whenComplete(() => _cargaEnCurso = null);
+
+  Future<void> _cargar() async {
     final repositorio = _repositorio;
     if (repositorio == null) return;
     _cargando = true;

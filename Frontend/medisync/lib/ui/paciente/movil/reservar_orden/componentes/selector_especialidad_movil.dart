@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../../estilos/app_theme.dart';
+import '../../../componentes/aviso_pase_reserva.dart';
 import '../textos_reserva_orden.dart';
 
 /// Paso 1 del wizard (dropdown readonly del mockup). Etiqueta «Especialidad»
@@ -13,10 +14,19 @@ class SelectorEspecialidadMovil extends StatelessWidget {
     required this.opciones,
     this.valor,
     required this.seleccionar,
+    this.conPase = const {},
+    this.conPaseVigente = const {},
   });
 
   /// Especialidades derivadas de los turnos demo (VM).
   final List<String> opciones;
+
+  /// Opciones que exigen pase previo (RN-02): el menú las marca.
+  final Set<String> conPase;
+
+  /// De [conPase], las que el paciente puede reservar hoy con un pase
+  /// vigente: el menú las resalta en verde.
+  final Set<String> conPaseVigente;
 
   /// Valor elegido; null muestra el placeholder del mockup.
   final String? valor;
@@ -49,11 +59,22 @@ class SelectorEspecialidadMovil extends StatelessWidget {
               ),
               onSelected: seleccionar,
               itemBuilder: (context) => [
-                for (final opcion in opciones)
+                // Primero las que se pueden reservar hoy; las bloqueadas
+                // al final.
+                for (final opcion in ordenarPorPase(
+                  opciones,
+                  requierePase: conPase.contains,
+                  tienePase: conPaseVigente.contains,
+                ))
                   PopupMenuItem<String>(
                     value: opcion,
                     height: AppTheme.altoTapMinimo,
-                    child: Text(opcion, style: AppTheme.textoAccionMovil),
+                    child: EtiquetaEspecialidadReserva(
+                      nombre: opcion,
+                      requierePase: conPase.contains(opcion),
+                      tienePase: conPaseVigente.contains(opcion),
+                      estilo: AppTheme.textoAccionMovil,
+                    ),
                   ),
               ],
               child: Container(

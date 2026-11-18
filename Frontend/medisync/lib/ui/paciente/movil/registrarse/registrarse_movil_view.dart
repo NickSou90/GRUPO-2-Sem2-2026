@@ -264,6 +264,8 @@ class _RegistrarseMovilViewState extends State<RegistrarseMovilView> {
     padding: const EdgeInsets.only(top: AppTheme.espacioMd),
     child: Wrap(
       alignment: WrapAlignment.center,
+      // Centrados en vertical: pregunta y link tienen tamaños distintos.
+      crossAxisAlignment: WrapCrossAlignment.center,
       children: [
         Text(
           TextosRegistrarseMovil.promptYaTenesCuenta,

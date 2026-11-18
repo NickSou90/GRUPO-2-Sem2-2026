@@ -8,6 +8,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 import java.time.LocalDate;
+import java.util.List;
 import java.util.Optional;
 
 /**
@@ -51,5 +52,31 @@ public interface PaseRepository extends JpaRepository<Pase, Long> {
     Optional<Pase> buscarPaseEnUso(
             @Param("pacienteId") Long pacienteId,
             @Param("especialidadId") Long especialidadId
+    );
+
+    /**
+     * Pases del paciente con su especialidad y el médico que los otorgó (el de
+     * la consulta que los originó), para mostrárselos (GET /api/pases).
+     */
+    @Query("""
+            select p from Pase p
+            join fetch p.especialidad
+            left join fetch p.consulta c
+            left join fetch c.reserva r
+            left join fetch r.turno t
+            left join fetch t.medico
+            where p.paciente.id = :pacienteId
+            """)
+    List<Pase> buscarDelPaciente(@Param("pacienteId") Long pacienteId);
+
+    /** Ids de los pases HABILITADOS que vencen entre {@code desde} y {@code hasta} (aviso de vencimiento). */
+    @Query("""
+            select p.id from Pase p
+            where p.estado = com.grupo2_sem2_2026.medisync.model.EstadoPase.HABILITADO
+              and p.fechaValidez between :desde and :hasta
+            """)
+    List<Long> buscarHabilitadosQueVencenEntre(
+            @Param("desde") LocalDate desde,
+            @Param("hasta") LocalDate hasta
     );
 }

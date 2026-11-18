@@ -12,6 +12,7 @@ import 'package:medisync/ui/funcionario/componentes/navbar_funcionario.dart';
 import 'package:medisync/ui/medico/componentes/navbar_medico.dart';
 import 'package:medisync/ui/medico/turnos/listado_turnos_view.dart';
 import 'package:medisync/ui/paciente/movil/historia_clinica/historia_clinica_movil_view.dart';
+import 'package:medisync/ui/paciente/movil/novedades/novedades_movil_view.dart';
 import 'package:medisync/ui/paciente/movil/reservas/reservas_movil_view.dart';
 import 'package:medisync/ui/paciente/movil/shell_paciente_movil.dart';
 
@@ -177,9 +178,12 @@ void main() {
               // RF-12/13: la ruta monta la pantalla real de Historia Clínica.
               expect(find.byType(HistoriaClinicaMovilView), findsOneWidget);
               expect(find.byType(PaginaProvisional), findsNothing);
+            case RutaApp.pacienteNovedades:
+              // RF-06: la cartelera real del paciente.
+              expect(find.byType(NovedadesMovilView), findsOneWidget);
+              expect(find.byType(PaginaProvisional), findsNothing);
           default:
-            // Las restantes siguen provisionales (plan 1–3).
-            expect(find.byType(PaginaProvisional), findsOneWidget);
+            fail('Destino sin verificar: $destino');
         }
         expect(find.text('Página no encontrada'), findsNothing);
         expect(tester.takeException(), isNull);

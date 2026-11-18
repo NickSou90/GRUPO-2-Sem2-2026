@@ -33,6 +33,18 @@ enum SeccionPaciente {
     descripcion: 'Revise sus reservas próximas y pasadas, o cancele una.',
     icono: Icons.event_note_outlined,
   ),
+  pases(
+    'Mis pases',
+    RutaApp.pacientePases,
+    descripcion: 'Vea sus pases a especialidades y cuándo vencen.',
+    icono: Icons.verified_outlined,
+  ),
+  novedades(
+    'Novedades',
+    RutaApp.pacienteNovedades,
+    descripcion: 'Avisos y novedades de la institución.',
+    icono: Icons.campaign_outlined,
+  ),
   perfil(
     'Mi perfil',
     RutaApp.pacientePerfil,

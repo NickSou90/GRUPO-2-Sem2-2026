@@ -22,6 +22,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 
 import 'package:medisync/data/repositories/consultas_repo.dart';
+import 'package:medisync/data/repositories/pase_repo.dart';
 import 'package:medisync/data/repositories/reserva_repo.dart';
 import 'package:medisync/data/repositories/reserva_repo_mock.dart';
 import 'package:medisync/data/services/api_error.dart';
@@ -31,6 +32,7 @@ import 'package:medisync/domain/models/consulta_clinica.dart';
 import 'package:medisync/domain/models/disponibilidad.dart';
 import 'package:medisync/domain/models/filtro_historia_clinica.dart';
 import 'package:medisync/domain/models/filtro_historial.dart';
+import 'package:medisync/domain/models/pase_paciente.dart';
 import 'package:medisync/domain/models/reserva.dart';
 import 'package:medisync/routing/ruta_app.dart';
 import 'package:medisync/ui/compartidas/novedades/novedades_view_model.dart';
@@ -98,8 +100,7 @@ class _LectorFalso implements ReservaRepo {
   Future<List<Reserva>> historialReservasPaciente(
     String pacienteId, {
     FiltroHistorialReservas? filtros,
-  }) async =>
-      _lecturaO();
+  }) async => _lecturaO();
 
   @override
   Future<CatalogoReserva> cargarCatalogo() => _contexto.cargarCatalogo();
@@ -126,8 +127,7 @@ class _LectorFalso implements ReservaRepo {
     required int turnoId,
     required DateTime fecha,
     required String hora,
-  }) =>
-      _contexto.confirmarReserva(turnoId: turnoId, fecha: fecha, hora: hora);
+  }) => _contexto.confirmarReserva(turnoId: turnoId, fecha: fecha, hora: hora);
 
   @override
   Future<DatosPacienteReserva?> datosDelPaciente() =>
@@ -145,8 +145,13 @@ Reserva _reserva(int id, int dias, int hora, {int? numero}) {
     turnoId: 1,
     // Hora :30 → la fecha larga del card incluye la hora («…, HH:30»), como
     // el contrato HTTP compone la hora en `fecha`.
-    fecha: DateTime(hoy.year, hoy.month, hoy.day, hora, 30)
-        .add(Duration(days: dias)),
+    fecha: DateTime(
+      hoy.year,
+      hoy.month,
+      hoy.day,
+      hora,
+      30,
+    ).add(Duration(days: dias)),
     numeroEnTurno: numero ?? 1,
     estado: EstadoReserva.RESERVADO,
     medicoId: 1,
@@ -183,9 +188,8 @@ GoRouter _routerPortal({required ReservaRepo reservas}) {
       GoRoute(
         path: RutaApp.pacienteReservasVigentes.path,
         name: RutaApp.pacienteReservasVigentes.name,
-        builder: (_, _) => const Scaffold(
-          body: Text('Pantalla Reservas (prueba)'),
-        ),
+        builder: (_, _) =>
+            const Scaffold(body: Text('Pantalla Reservas (prueba)')),
       ),
     ],
   );
@@ -200,9 +204,7 @@ Future<void> _pumpPortal(
   addTearDown(() => tester.binding.setSurfaceSize(null));
   final router = _routerPortal(reservas: reservas);
   addTearDown(router.dispose);
-  await tester.pumpWidget(
-    MaterialApp.router(routerConfig: router),
-  );
+  await tester.pumpWidget(MaterialApp.router(routerConfig: router));
   await tester.pumpAndSettle();
 }
 
@@ -220,10 +222,7 @@ void main() {
       expect(find.text('Especialidad: Terapia'), findsOneWidget);
       expect(find.text('Consultorio: Consultorio 3'), findsOneWidget);
       // Fecha larga es-UY con hora (no el day/month/year crudo).
-      expect(
-        find.text('Fecha: ${diaYHora(proxima.fecha)}'),
-        findsOneWidget,
-      );
+      expect(find.text('Fecha: ${diaYHora(proxima.fecha)}'), findsOneWidget);
       expect(find.text('Código: MS-74921'), findsOneWidget);
       // Badge del estado (`EstadoReserva.etiqueta`).
       expect(find.text('Confirmada'), findsOneWidget);
@@ -237,10 +236,7 @@ void main() {
     await _pumpPortal(tester, _LectorFalso(const []));
 
     expect(find.text('Próxima consulta'), findsOneWidget);
-    expect(
-      find.text('No hay próximas consultas disponibles.'),
-      findsOneWidget,
-    );
+    expect(find.text('No hay próximas consultas disponibles.'), findsOneWidget);
     expect(find.byKey(InicioPacienteView.claveCta), findsNothing);
     expect(tester.takeException(), isNull);
   });
@@ -249,44 +245,40 @@ void main() {
     'ApiError del repo DEGRADA a estado vacío sin romper el resto del '
     'portal (D8: el resumen es silencioso, no bloquea)',
     (tester) async {
-      final repo = _LectorFalso(
-        const [],
-        rechazo: const ErrorServidor(),
-      );
+      final repo = _LectorFalso(const [], rechazo: const ErrorServidor());
       await _pumpPortal(tester, repo);
 
       expect(
         find.text('No hay próximas consultas disponibles.'),
         findsOneWidget,
       );
-      // El resto del portal SIGUE: el heading de novedades está vivo.
-      expect(find.text('Novedades institucionales'), findsOneWidget);
+      // El resto del portal SIGUE (indicadores vivos). Las novedades ya no
+      // van en el inicio web: tienen su sección en la barra superior.
+      expect(find.text('Cant. Pases:'), findsOneWidget);
+      expect(find.text('Novedades institucionales'), findsNothing);
       expect(find.byKey(InicioPacienteView.claveCta), findsNothing);
       expect(tester.takeException(), isNull);
     },
   );
 
-  testWidgets(
-    'CTA «Ver todas mis reservas» navega a la pestaña «Reservas» '
-    '(`goNamed` sobre la ruta D1 congelada `/paciente/reservas-vigentes`)',
-    (tester) async {
-      await _pumpPortal(tester, _LectorFalso([_reserva(74921, 2, 10)]));
-      final router = GoRouter.of(
-        tester.element(find.byType(InicioPacienteView)),
-      );
+  testWidgets('CTA «Ver todas mis reservas» navega a la pestaña «Reservas» '
+      '(`goNamed` sobre la ruta D1 congelada `/paciente/reservas-vigentes`)', (
+    tester,
+  ) async {
+    await _pumpPortal(tester, _LectorFalso([_reserva(74921, 2, 10)]));
+    final router = GoRouter.of(tester.element(find.byType(InicioPacienteView)));
 
-      await tester.ensureVisible(find.byKey(InicioPacienteView.claveCta));
-      await tester.tap(find.byKey(InicioPacienteView.claveCta));
-      await tester.pumpAndSettle();
+    await tester.ensureVisible(find.byKey(InicioPacienteView.claveCta));
+    await tester.tap(find.byKey(InicioPacienteView.claveCta));
+    await tester.pumpAndSettle();
 
-      expect(
-        router.routeInformationProvider.value.uri.path,
-        RutaApp.pacienteReservasVigentes.path,
-      );
-      expect(find.text('Pantalla Reservas (prueba)'), findsOneWidget);
-      expect(tester.takeException(), isNull);
-    },
-  );
+    expect(
+      router.routeInformationProvider.value.uri.path,
+      RutaApp.pacienteReservasVigentes.path,
+    );
+    expect(find.text('Pantalla Reservas (prueba)'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
 
   testWidgets(
     'Carga en vuelo: la tarjeta muestra su indicador de carga y NO el '
@@ -309,10 +301,7 @@ void main() {
       // vacío (que hoy mentiría la verdad) ni los datos todavía.
       expect(find.byType(CircularProgressIndicator), findsOneWidget);
       expect(find.text('Buscando su próxima consulta…'), findsOneWidget);
-      expect(
-        find.text('No hay próximas consultas disponibles.'),
-        findsNothing,
-      );
+      expect(find.text('No hay próximas consultas disponibles.'), findsNothing);
       expect(find.byKey(InicioPacienteView.claveCta), findsNothing);
       expect(find.text('Confirmada'), findsNothing);
       expect(tester.takeException(), isNull);
@@ -329,10 +318,7 @@ void main() {
       expect(find.text('Confirmada'), findsOneWidget);
       expect(find.byKey(InicioPacienteView.claveCta), findsOneWidget);
       // El vacío nunca fue escrito (ni en vuelo ni con datos).
-      expect(
-        find.text('No hay próximas consultas disponibles.'),
-        findsNothing,
-      );
+      expect(find.text('No hay próximas consultas disponibles.'), findsNothing);
       expect(tester.takeException(), isNull);
     },
   );
@@ -380,8 +366,8 @@ void main() {
   );
 
   testWidgets(
-    'Indicadores del panel: próxima consulta, reservas próximas, órdenes '
-    'emitidas y consultas realizadas',
+    'Indicadores del panel: cant. pases (vigentes), reservas próximas, '
+    'órdenes emitidas y consultas realizadas',
     (tester) async {
       final proxima = _reserva(74921, 2, 10);
       final otra = _reserva(74922, 5, 11);
@@ -395,16 +381,31 @@ void main() {
         especialidadId: 1,
         pacienteId: 1,
       );
+      PasePaciente pase(int id, String estado, {bool vigente = false}) =>
+          PasePaciente(
+            id: id,
+            especialidadId: id,
+            especialidad: 'Especialidad $id',
+            fechaVencimiento: DateTime(2099, 12, 31),
+            estado: estado,
+            vigente: vigente,
+          );
       await _pumpPanel(
         tester,
         _LectorFalso([proxima, otra, emitida]),
         _ConsultasFijas(3),
+        // 4 vigentes; en uso y consumido no cuentan.
+        pases: _PasesFijos([
+          for (var id = 1; id <= 4; id++)
+            pase(id, PasePaciente.habilitado, vigente: true),
+          pase(5, PasePaciente.enUso),
+          pase(6, PasePaciente.consumido),
+        ]),
       );
 
-      final dia = proxima.fecha.day.toString().padLeft(2, '0');
-      final mes = proxima.fecha.month.toString().padLeft(2, '0');
-      expect(find.text('Próxima Consulta:'), findsOneWidget);
-      expect(find.text('$dia/$mes'), findsOneWidget);
+      expect(find.text('Próxima Consulta:'), findsNothing);
+      expect(find.text('Cant. Pases:'), findsOneWidget);
+      expect(find.text('4'), findsOneWidget);
       expect(find.text('Reservas Próximas:'), findsOneWidget);
       expect(find.text('2'), findsOneWidget);
       expect(find.text('Órdenes Emitidas:'), findsOneWidget);
@@ -415,13 +416,26 @@ void main() {
     },
   );
 
+  testWidgets('Tocar «Cant. Pases» lleva a «Mis pases»', (tester) async {
+    await _pumpPanel(
+      tester,
+      _LectorFalso(const []),
+      _ConsultasFijas(0),
+      pases: const _PasesFijos([]),
+    );
+
+    await tester.tap(find.byKey(const Key('indicador-cant-pases')));
+    await tester.pumpAndSettle();
+    expect(find.text('Pantalla Mis pases (prueba)'), findsOneWidget);
+  });
+
   testWidgets('Sin repo de consultas, ese indicador queda en «—»', (
     tester,
   ) async {
     await _pumpPortal(tester, _LectorFalso(const []));
 
     expect(find.text('Consultas Realizadas:'), findsOneWidget);
-    // «—» en «Próxima Consulta» y «Consultas Realizadas».
+    // «—» en «Cant. Pases» (sin repo de pases) y «Consultas Realizadas».
     expect(find.text(InicioPanel.sinValor), findsNWidgets(2));
   });
 
@@ -456,6 +470,7 @@ const _modulosPaciente = [
   SeccionPaciente.reservarOrden,
   SeccionPaciente.historiaClinica,
   SeccionPaciente.reservasVigentes,
+  SeccionPaciente.pases,
 ];
 
 /// Historia clínica falsa: devuelve [cantidad] consultas realizadas.
@@ -494,11 +509,21 @@ class _ConsultasFijas implements ConsultasRepo {
 }
 
 /// Portal con historia clínica y una ruta de prueba por módulo del panel.
+class _PasesFijos implements PasesPacienteRepo {
+  const _PasesFijos(this.pases);
+
+  final List<PasePaciente> pases;
+
+  @override
+  Future<List<PasePaciente>> listarMisPases() async => pases;
+}
+
 Future<void> _pumpPanel(
   WidgetTester tester,
   ReservaRepo reservas,
   ConsultasRepo consultas, {
   Size tamano = const Size(1280, 900),
+  PasesPacienteRepo? pases,
 }) async {
   await tester.binding.setSurfaceSize(tamano);
   addTearDown(() => tester.binding.setSurfaceSize(null));
@@ -520,6 +545,7 @@ Future<void> _pumpPanel(
             modelo: modelo,
             novedades: novedades,
             repositorioConsultas: consultas,
+            repositorioPases: pases,
           ),
         ),
       ),
