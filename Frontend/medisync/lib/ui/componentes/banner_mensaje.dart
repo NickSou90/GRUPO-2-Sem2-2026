@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../estilos/app_theme.dart';
+import 'mostrar_al_aparecer.dart';
 
 /// Tipos de banner (equivalente a los `alert-*` del mock-up).
 enum TipoBanner { error, exito, informacion }
@@ -35,6 +36,16 @@ class BannerMensaje extends StatelessWidget {
         icono = Icons.info_outline;
     }
 
+    // Éxito y error aparecen por una acción (p. ej. confirmar): la pantalla
+    // se desplaza hasta el mensaje para que no pase desapercibido.
+    return MostrarAlAparecer(
+      clave: (tipo, texto),
+      activo: tipo != TipoBanner.informacion,
+      child: _contenido(fondo, frente, icono),
+    );
+  }
+
+  Widget _contenido(Color fondo, Color frente, IconData icono) {
     return Material(
       color: fondo,
       borderRadius: BorderRadius.circular(AppTheme.radioCampo),

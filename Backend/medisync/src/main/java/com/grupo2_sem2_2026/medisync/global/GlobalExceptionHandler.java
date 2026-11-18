@@ -26,6 +26,7 @@ import com.grupo2_sem2_2026.medisync.exception.OrdenInexistenteException;
 import com.grupo2_sem2_2026.medisync.exception.PacienteDuplicadoException;
 import com.grupo2_sem2_2026.medisync.exception.PacienteInexistenteException;
 import com.grupo2_sem2_2026.medisync.exception.PacienteNoEnPadronException;
+import com.grupo2_sem2_2026.medisync.exception.PaseFueraDePlazoException;
 import com.grupo2_sem2_2026.medisync.exception.PaseRequeridoException;
 import com.grupo2_sem2_2026.medisync.exception.PasswordActualIncorrectaException;
 import com.grupo2_sem2_2026.medisync.exception.PresentacionFueraDePlazoException;
@@ -94,6 +95,7 @@ public class GlobalExceptionHandler {
         CuentaYaRegistradaException.class,
         EspecialidadDuplicadaException.class,
         PacienteDuplicadoException.class,
+        PaseFueraDePlazoException.class,
         PaseRequeridoException.class,
         PresentacionFueraDePlazoException.class,
         ReservaNoCancelableException.class,

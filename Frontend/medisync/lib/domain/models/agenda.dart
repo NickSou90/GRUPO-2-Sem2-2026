@@ -39,6 +39,7 @@ class ReservaOrden {
     this.medico,
     this.especialidad,
     this.especialidadId,
+    this.pacienteId,
     this.consultorio,
     this.urlFotoPaciente,
     this.estado,
@@ -46,6 +47,9 @@ class ReservaOrden {
 
   /// Especialidad del turno; un pase a ella es una renovación. Null si no vino.
   final int? especialidadId;
+
+  /// Paciente de la reserva (para abrir su historia clínica); null si no vino.
+  final int? pacienteId;
 
   /// Estado de la reserva tal cual el backend (`RESERVADO`, `EMITIDO`);
   /// null si no vino.

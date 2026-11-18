@@ -262,29 +262,35 @@ class _PasesConsultaViewState extends State<PasesConsultaView> {
             _pendientes = pases;
             if (_banner?.$1 == TipoBanner.exito) _banner = null;
           }),
-          habilitado: !_guardando,
-          descripcion:
-              'Pases que originó la consulta. Puede agregar más: uno a la '
-              'especialidad de la consulta es una renovación; a otra, una '
-              'derivación.',
+          habilitado: !_guardando && _consulta.admitePases,
+          descripcion: _consulta.admitePases
+              ? 'Pases que originó la consulta. Puede agregar más (hasta '
+                    '$diasParaOtorgarPases días después de la consulta): uno '
+                    'a la especialidad de la consulta es una renovación; a '
+                    'otra, una derivación.'
+              : 'Pases que originó la consulta. Pasaron más de '
+                    '$diasParaOtorgarPases días desde la consulta: ya no se '
+                    'le pueden agregar pases.',
           especialidades: widget.especialidades,
           repositorioEspecialidades: widget.repositorioEspecialidades,
           sesion: widget.sesion,
           hoy: widget.hoy,
         ),
-        const Divider(),
-        Align(
-          alignment: Alignment.centerRight,
-          child: FilledButton.icon(
-            key: const Key('confirmar-pases'),
-            onPressed: _guardando || _pendientes.isEmpty ? null : _confirmar,
-            icon: const Icon(Icons.check_circle_outline),
-            label: Text(
-              _guardando ? 'Otorgando pases...' : 'Confirmar pases',
-              textAlign: TextAlign.center,
+        if (_consulta.admitePases) ...[
+          const Divider(),
+          Align(
+            alignment: Alignment.centerRight,
+            child: FilledButton.icon(
+              key: const Key('confirmar-pases'),
+              onPressed: _guardando || _pendientes.isEmpty ? null : _confirmar,
+              icon: const Icon(Icons.check_circle_outline),
+              label: Text(
+                _guardando ? 'Otorgando pases...' : 'Confirmar pases',
+                textAlign: TextAlign.center,
+              ),
             ),
           ),
-        ),
+        ],
       ],
     );
   }

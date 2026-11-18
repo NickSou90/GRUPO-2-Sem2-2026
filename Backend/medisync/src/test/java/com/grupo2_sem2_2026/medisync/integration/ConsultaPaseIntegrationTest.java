@@ -85,7 +85,8 @@ class ConsultaPaseIntegrationTest {
         jdbc.update("update public.usuario set activo = true where id = ?", medicoId);
 
         SesionDTO medico = new SesionDTO("t", null, String.valueOf(medicoId), null, null, Perfil.MEDICO);
-        long reservaId = insertarReserva(turnoId, pacienteId, "RESERVADO", null, HOY.minusDays(1));
+        // la consulta se registra el mismo día de la reserva
+        long reservaId = insertarReserva(turnoId, pacienteId, "RESERVADO", null, HOY);
         RegistrarConsultaRequest request = new RegistrarConsultaRequest(
                 ci, reservaId, "Dolor de cabeza", "Migraña", "Reposo", "Control en 15 días", null);
 

@@ -101,7 +101,7 @@ void main() {
                   {
                     'consultaId': 42,
                     'reservaId': 101,
-                    'fecha': '2026-10-26',
+                    'fecha': fechaIso(DateTime.now()),
                     'hora': '09:00:00',
                     'pacienteId': 1,
                     'nombrePaciente': 'Paciente de prueba A',
@@ -115,6 +115,7 @@ void main() {
                     'instruccionesSeguimiento': 'Dato clínico 3',
                     'otrosDatos': 'Dato clínico 4',
                     'cantidadPases': pasesGuardados.length,
+                    'admitePases': true,
                   },
                 ],
                 'pagina': 0,

@@ -27,7 +27,9 @@ ConsultaRealizada consultaDePrueba({
   String cedula = '12345678',
   DateTime? fecha,
   int pases = 0,
+  bool admitePases = true,
 }) => ConsultaRealizada(
+  admitePases: admitePases,
   consultaId: id,
   reservaId: id + 100,
   fecha: fecha ?? DateTime(2026, 11, 2),
@@ -359,6 +361,63 @@ void main() {
     expect(find.text(OtorgarPaseView.textoSinCoincidencias), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets(
+    'Una consulta de hace más de 7 días muestra sus pases pero no admite más',
+    (tester) async {
+      final vieja = consultaDePrueba(pases: 1, admitePases: false);
+      final agenda = AgendaMedica()..realizadas = [vieja];
+      addTearDown(agenda.seleccion.dispose);
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.claro,
+          home: Scaffold(
+            body: OtorgarPaseView(
+              agenda: agenda,
+              repositorio: _RealizadasFalsas([
+                [vieja],
+              ]),
+              onSeleccionar: (_) {},
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Fuera de plazo para pases'), findsOneWidget);
+
+      final cliente = MockClient(
+        (request) async => http.Response(
+          jsonEncode([paseJson(8, 4, 'DERIVACION')]),
+          200,
+          headers: {'content-type': 'application/json; charset=utf-8'},
+        ),
+      );
+      addTearDown(cliente.close);
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.claro,
+          home: Scaffold(
+            body: PasesConsultaView(
+              consulta: vieja,
+              repositorio: PaseRepositoryHttp(
+                ApiClient(
+                  tokenProvider: const TokenProviderFijo('t'),
+                  cliente: cliente,
+                ),
+              ),
+              onVolver: () {},
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('pase-otorgado-8')), findsOneWidget);
+      expect(find.byKey(const Key('agregar-pase')), findsNothing);
+      expect(find.byKey(const Key('confirmar-pases')), findsNothing);
+      expect(find.textContaining('Pasaron más de 7 días'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    },
+  );
 
   testWidgets('Una consulta que no está en la lista vuelve a Otorgar pase', (
     tester,

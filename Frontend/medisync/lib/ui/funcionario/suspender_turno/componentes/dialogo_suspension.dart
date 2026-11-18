@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../../domain/models/turno.dart';
 import '../../../componentes/avatar_usuario.dart';
 import '../../../componentes/banner_mensaje.dart';
+import '../../../componentes/mostrar_al_aparecer.dart';
 import '../../../componentes/boton_principal.dart';
 import '../../../componentes/tarjeta.dart';
 import '../../../estilos/app_theme.dart';
@@ -166,52 +167,64 @@ class _DialogoSuspensionState extends State<DialogoSuspension> {
               ],
               if (preview != null) ...[
                 const SizedBox(height: AppTheme.espacioLg),
-                Text('Revisar suspensión', style: temas.titleLarge),
-                const SizedBox(height: AppTheme.espacioSm),
-                Text(
-                  'Entrará en vigor el '
-                  '${formatearFechaTurno(preview.fechaEntradaEnVigor)}.',
-                  style: temas.bodyLarge?.copyWith(fontWeight: FontWeight.w600),
-                ),
-                const SizedBox(height: AppTheme.espacioSm),
-                Text(
-                  preview.reservasAfectadas.isEmpty
-                      ? 'No hay reservas confirmadas pendientes. La suspensión '
-                            'se aplica de forma inmediata.'
-                      : 'Se mantienen ${preview.reservasAfectadas.length} '
-                            'reservas confirmadas. La suspensión comienza '
-                            'después de la última consulta reservada.',
-                  style: temas.bodyMedium,
-                ),
-                if (preview.reservasAfectadas.isNotEmpty) ...[
-                  const SizedBox(height: AppTheme.espacioSm),
-                  for (final reserva in preview.reservasAfectadas)
-                    Padding(
-                      padding: const EdgeInsets.only(
-                        bottom: AppTheme.espacioXs,
+                // Aparece al elegir el tipo: se lleva a la vista.
+                MostrarAlAparecer(
+                  clave: preview,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text('Revisar suspensión', style: temas.titleLarge),
+                      const SizedBox(height: AppTheme.espacioSm),
+                      Text(
+                        'Entrará en vigor el '
+                        '${formatearFechaTurno(preview.fechaEntradaEnVigor)}.',
+                        style: temas.bodyLarge?.copyWith(
+                          fontWeight: FontWeight.w600,
+                        ),
                       ),
-                      child: Row(
-                        children: [
-                          AvatarPersona(
-                            key: ValueKey(
-                              'avatar-paciente-afectado-${reserva.reservaId}',
-                            ),
-                            url: reserva.urlFotoPaciente,
-                            nombre: reserva.nombrePaciente,
-                            radio: AppTheme.radioAvatarListaChico,
-                          ),
-                          const SizedBox(width: AppTheme.espacioSm),
-                          Expanded(
-                            child: Text(
-                              '${reserva.numeroEnTurno} · ${reserva.nombrePaciente} · '
-                              '${reserva.cedulaPaciente} · ${reserva.estado.etiqueta}',
-                              style: temas.bodyMedium,
-                            ),
-                          ),
-                        ],
+                      const SizedBox(height: AppTheme.espacioSm),
+                      Text(
+                        preview.reservasAfectadas.isEmpty
+                            ? 'No hay reservas confirmadas pendientes. La suspensión '
+                                  'se aplica de forma inmediata.'
+                            : 'Se mantienen ${preview.reservasAfectadas.length} '
+                                  'reservas confirmadas. La suspensión comienza '
+                                  'después de la última consulta reservada.',
+                        style: temas.bodyMedium,
                       ),
-                    ),
-                ],
+                      if (preview.reservasAfectadas.isNotEmpty) ...[
+                        const SizedBox(height: AppTheme.espacioSm),
+                        for (final reserva in preview.reservasAfectadas)
+                          Padding(
+                            padding: const EdgeInsets.only(
+                              bottom: AppTheme.espacioXs,
+                            ),
+                            child: Row(
+                              children: [
+                                AvatarPersona(
+                                  key: ValueKey(
+                                    'avatar-paciente-afectado-${reserva.reservaId}',
+                                  ),
+                                  url: reserva.urlFotoPaciente,
+                                  nombre: reserva.nombrePaciente,
+                                  radio: AppTheme.radioAvatarListaChico,
+                                ),
+                                const SizedBox(width: AppTheme.espacioSm),
+                                Expanded(
+                                  child: Text(
+                                    '${reserva.numeroEnTurno} · ${reserva.nombrePaciente} · '
+                                    '${reserva.cedulaPaciente} · ${reserva.estado.etiqueta}',
+                                    style: temas.bodyMedium,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                      ],
+                    ],
+                  ),
+                ),
               ],
               const SizedBox(height: AppTheme.espacioLg),
               const Divider(),

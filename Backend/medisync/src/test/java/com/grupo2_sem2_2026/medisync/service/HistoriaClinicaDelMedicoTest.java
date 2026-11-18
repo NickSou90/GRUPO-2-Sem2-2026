@@ -85,7 +85,7 @@ class HistoriaClinicaDelMedicoTest {
     @Test
     void medicoHabilitadoVeLaHistoriaCompletaDelPacienteConLosFiltros() {
         prepararMedico();
-        when(reservaRepository.medicoAtendioOTieneAgendado(MEDICO_ID, PACIENTE_ID, HOY)).thenReturn(true);
+        when(reservaRepository.pacienteReservoConMedico(MEDICO_ID, PACIENTE_ID)).thenReturn(true);
         when(consultaRepository.buscarHistoriaDelPaciente(any(), any(), any(), any(), any()))
                 .thenReturn(new PageImpl<>(List.of(consulta(otroMedico())), PageRequest.of(0, 20), 1));
 
@@ -101,7 +101,7 @@ class HistoriaClinicaDelMedicoTest {
     @Test
     void medicoSinRelacionConElPacienteNoVeSuHistoria() {
         prepararMedico();
-        when(reservaRepository.medicoAtendioOTieneAgendado(MEDICO_ID, PACIENTE_ID, HOY)).thenReturn(false);
+        when(reservaRepository.pacienteReservoConMedico(MEDICO_ID, PACIENTE_ID)).thenReturn(false);
 
         assertThrows(AccessDeniedException.class, () -> historiaClinicaService.listarHistoriaClinicaDePaciente(
                 sesionMedico(), new FiltroHistoriaClinica(null, null, null, null, PACIENTE_ID), null));
@@ -112,7 +112,7 @@ class HistoriaClinicaDelMedicoTest {
     @Test
     void rechazaPacienteAusenteYRangoInvertido() {
         prepararMedico();
-        when(reservaRepository.medicoAtendioOTieneAgendado(MEDICO_ID, PACIENTE_ID, HOY)).thenReturn(true);
+        when(reservaRepository.pacienteReservoConMedico(MEDICO_ID, PACIENTE_ID)).thenReturn(true);
 
         assertThrows(DatosInvalidosException.class, () -> historiaClinicaService.listarHistoriaClinicaDePaciente(
                 sesionMedico(), new FiltroHistoriaClinica(null, null, null, null, null), null));
@@ -137,7 +137,7 @@ class HistoriaClinicaDelMedicoTest {
     void medicoHabilitadoVeElDetalleDeUnaConsultaDeOtroMedico() {
         prepararMedico();
         when(consultaRepository.buscarDetalle(5L)).thenReturn(Optional.of(consulta(otroMedico())));
-        when(reservaRepository.medicoAtendioOTieneAgendado(MEDICO_ID, PACIENTE_ID, HOY)).thenReturn(true);
+        when(reservaRepository.pacienteReservoConMedico(MEDICO_ID, PACIENTE_ID)).thenReturn(true);
 
         ConsultaDetalleDTO detalle = historiaClinicaService.obtenerDetalleConsulta(sesionMedico(), 5L);
 
@@ -151,7 +151,7 @@ class HistoriaClinicaDelMedicoTest {
     void elDetalleDeUnPacienteAjenoRespondeIgualQueUnaConsultaInexistente() {
         prepararMedico();
         when(consultaRepository.buscarDetalle(5L)).thenReturn(Optional.of(consulta(otroMedico())));
-        when(reservaRepository.medicoAtendioOTieneAgendado(MEDICO_ID, PACIENTE_ID, HOY)).thenReturn(false);
+        when(reservaRepository.pacienteReservoConMedico(MEDICO_ID, PACIENTE_ID)).thenReturn(false);
         when(consultaRepository.buscarDetalle(99L)).thenReturn(Optional.empty());
 
         ConsultaInexistenteException ajena = assertThrows(ConsultaInexistenteException.class,

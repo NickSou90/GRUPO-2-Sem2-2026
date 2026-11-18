@@ -55,7 +55,7 @@ para marcarla, y `realizada` siempre vale `true`.
 | 403 | `acceso-prohibido` | El perfil del token no es médico | — |
 | 404 | `paciente-inexistente` | La cédula no corresponde a un paciente ("CI no válida, permite corregir") | Permitir corregir la cédula |
 | 404 | `reserva-inexistente` | La reserva no existe | — |
-| 409 | `reserva-no-permitida` | La orden de la reserva no fue emitida en ventanilla o la fecha es futura | Mostrar `detail` |
+| 409 | `reserva-no-permitida` | La orden de la reserva no fue emitida en ventanilla o la reserva no es de hoy (la consulta se registra el mismo día) | Mostrar `detail` |
 | 409 | `consulta-ya-realizada` | La reserva ya tiene su consulta | Mostrar `detail` |
 | 400 | `datos-invalidos` | Algún pase sin especialidad, inexistente, que no requiere pase o repetida | Mostrar `detail` |
 | 400 | `vigencia-pase-invalida` | Algún pase con vencimiento ausente, pasado o a más de 365 días | Mostrar `detail` |
@@ -63,7 +63,8 @@ para marcarla, y `realizada` siempre vale `true`.
 ## GET /api/consultas/pendientes — Reservas para crear consulta (médico)
 
 Reservas de los turnos del médico del token a las que todavía puede cargarle la consulta: estado `EMITIDO`,
-fecha de hoy o anterior y sin consulta registrada (las mismas condiciones que valida `POST /api/consultas`).
+fecha **de hoy** (la consulta se registra el mismo día de la reserva) y sin consulta registrada (las mismas
+condiciones que valida `POST /api/consultas`). Ordenadas por hora y número.
 Primero las más recientes. Sin parámetros ni paginación. Es la lista de la sección «Crear Consulta».
 
 **200 OK**
@@ -104,7 +105,7 @@ Traen los datos clínicos (para mostrarlos sin otra llamada) y cuántos pases or
       "pacienteId": 42, "nombrePaciente": "Ana Pérez", "cedulaPaciente": "12345678",
       "especialidadId": 2, "especialidad": "Cardiología", "urlFotoPaciente": null,
       "motivoConsulta": "Dolor de pecho", "diagnostico": "Angina", "tratamientoIndicado": "Reposo",
-      "instruccionesSeguimiento": "Control en 15 días", "otrosDatos": null, "cantidadPases": 1
+      "instruccionesSeguimiento": "Control en 15 días", "otrosDatos": null, "cantidadPases": 1, "admitePases": true
     }
   ],
   "pagina": 0, "tamano": 20, "totalElementos": 1
@@ -147,6 +148,11 @@ Errores de los dos endpoints de pases de una consulta:
 | 400 | `vigencia-pase-invalida` | Vencimiento ausente, pasado o a más de 365 días | Mostrar `detail` |
 | 401 / 403 | ver arriba | Sin token / perfil distinto de médico | — |
 | 404 | `consulta-inexistente` | La consulta no existe o la registró otro médico | Volver al listado |
+| 409 | `pase-fuera-de-plazo` | La consulta es de hace más de 7 días | Mostrar `detail` |
+
+**Plazo:** solo se otorgan pases hasta **7 días después de la consulta** (fecha de la reserva). Aplica a
+`POST /api/consultas` con `pases`, a `POST /api/consultas/{id}/pases` y a `POST /api/pases`. En el listado de
+consultas realizadas, `admitePases` indica si la consulta todavía está dentro del plazo.
 | 404 | `paciente-inexistente` | El paciente de la consulta ya no está activo | Mostrar `detail` |
 
 ## POST /api/pases — Otorgar pase (RF-17)
