@@ -339,7 +339,7 @@ class DatosDemoReserva {
   static const int _idPacienteOtroDemo = 2;
 
   // Datos del paciente del ticket (fuente: `turnos.js`, reserva base del
-  // mock; NUNCA hardcodeados en vistas — regla 1 del AGENTS.md).
+  // mock; NUNCA hardcodeados en vistas).
   static const pacienteDemo = DatosPacienteReserva(
     nombre: 'Romina Oliveira',
     cedula: '4.821.934-2',

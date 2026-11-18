@@ -233,7 +233,7 @@ class _ContactoViewState extends State<ContactoView> {
             validator: (v) => _requerido(v, TextosContacto.errorMensaje),
           ),
           const SizedBox(height: AppTheme.espacioLg),
-          // En pantallas angostas el botón ocupa todo el ancho (AGENTS §5).
+          // En pantallas angostas el botón ocupa todo el ancho.
           if (compacta)
             boton
           else
@@ -349,7 +349,7 @@ class _DatoContacto extends StatelessWidget {
   }
 }
 
-/// Campo con la etiqueta arriba y asterisco de obligatorio (AGENTS §3).
+/// Campo con la etiqueta arriba y asterisco de obligatorio.
 class _CampoContacto extends StatelessWidget {
   const _CampoContacto({
     required this.clave,

@@ -1,6 +1,12 @@
 package com.grupo2_sem2_2026.medisync.service;
 
+import com.grupo2_sem2_2026.medisync.dto.AgregarPasesRequest;
 import com.grupo2_sem2_2026.medisync.dto.ConsultaDetalleDTO;
+import com.grupo2_sem2_2026.medisync.dto.ConsultaRealizadaDTO;
+import com.grupo2_sem2_2026.medisync.dto.PaseSolicitadoRequest;
+import com.grupo2_sem2_2026.medisync.repository.PaseRepository;
+import org.mockito.ArgumentCaptor;
+import org.springframework.data.domain.Sort;
 import com.grupo2_sem2_2026.medisync.dto.ConsultaResumenDTO;
 import com.grupo2_sem2_2026.medisync.dto.FiltroHistoriaClinica;
 import com.grupo2_sem2_2026.medisync.dto.SesionDTO;
@@ -63,6 +69,10 @@ class HistoriaClinicaDelMedicoTest {
     private ConsultaRepository consultaRepository;
     @Mock
     private NotificacionService notificacionService;
+    @Mock
+    private PaseRepository paseRepository;
+    @Mock
+    private OtorgadorDePases otorgadorDePases;
 
     @InjectMocks
     private HistoriaClinicaService historiaClinicaService;
@@ -169,6 +179,119 @@ class HistoriaClinicaDelMedicoTest {
         medico.setNombre("Luis");
         medico.setApellido("Gómez");
         return medico;
+    }
+
+    // --- «Crear consulta»: reservas emitidas sin consulta ---------------------------
+
+    @Test
+    void listaLasReservasEmitidasSinConsultaDelMedicoHastaHoy() {
+        prepararMedico();
+        ReservaOrden reserva = consulta(otroMedico()).getReserva();
+        reserva.setNumero(4);
+        reserva.setHora(java.time.LocalTime.of(9, 30));
+        reserva.getTurno().setId(11L);
+        com.grupo2_sem2_2026.medisync.model.Consultorio consultorio =
+                new com.grupo2_sem2_2026.medisync.model.Consultorio();
+        consultorio.setNumero(3);
+        reserva.getTurno().setConsultorio(consultorio);
+        reserva.getPaciente().setNombre("Ana");
+        reserva.getPaciente().setApellido("Pérez");
+        reserva.getPaciente().setDni("12345678");
+        when(reservaRepository.buscarEmitidasSinConsultaDelMedico(MEDICO_ID, HOY)).thenReturn(List.of(reserva));
+
+        var reservas = historiaClinicaService.listarReservasParaConsulta(sesionMedico());
+
+        assertEquals(1, reservas.size());
+        var dto = reservas.get(0);
+        assertEquals(73L, dto.reservaId());
+        assertEquals(11L, dto.turnoId());
+        assertEquals(HOY.minusDays(30), dto.fecha());
+        assertEquals(java.time.LocalTime.of(9, 30), dto.hora());
+        assertEquals(4, dto.numeroEnTurno());
+        assertEquals(PACIENTE_ID, dto.pacienteId());
+        assertEquals("Ana Pérez", dto.nombrePaciente());
+        assertEquals("12345678", dto.cedulaPaciente());
+        assertEquals("Cardiología", dto.especialidad());
+        assertEquals("Consultorio 3", dto.consultorio());
+    }
+
+    @Test
+    void soloUnMedicoPuedeListarLasReservasParaConsulta() {
+        SesionDTO paciente = new SesionDTO("token", null, "42", "ana@example.uy", "Ana", Perfil.PACIENTE);
+
+        assertThrows(AccesoNoAutorizadoException.class,
+                () -> historiaClinicaService.listarReservasParaConsulta(paciente));
+        verifyNoInteractions(reservaRepository);
+    }
+
+    // --- «Otorgar pase»: consultas realizadas y sus pases -------------------------
+
+    @Test
+    void listaSusConsultasRealizadasConCuantosPasesOriginaron() {
+        prepararMedico();
+        Medico yo = new Medico();
+        yo.setId(MEDICO_ID);
+        Consulta consulta = consulta(yo);
+        consulta.setMotivo("Dolor");
+        consulta.getReserva().getPaciente().setNombre("Ana");
+        consulta.getReserva().getPaciente().setApellido("Pérez");
+        consulta.getReserva().getPaciente().setDni("12345678");
+        when(consultaRepository.buscarRealizadasDelMedico(eq(MEDICO_ID), eq("ana"), eq(HOY), any()))
+                .thenReturn(new PageImpl<>(List.of(consulta), PageRequest.of(0, 20), 1));
+        when(paseRepository.contarPorConsulta(List.of(5L))).thenReturn(List.<Object[]>of(new Object[]{5L, 2L}));
+
+        Page<ConsultaRealizadaDTO> pagina = historiaClinicaService.listarConsultasRealizadas(
+                sesionMedico(), "ana", HOY, PageRequest.of(0, 20));
+
+        ConsultaRealizadaDTO dto = pagina.getContent().get(0);
+        assertEquals(5L, dto.consultaId());
+        assertEquals("Ana Pérez", dto.nombrePaciente());
+        assertEquals("12345678", dto.cedulaPaciente());
+        assertEquals(3L, dto.especialidadId());
+        assertEquals("Dolor", dto.motivoConsulta());
+        assertEquals("Hipertensión leve", dto.diagnostico());
+        assertEquals(2L, dto.cantidadPases());
+        // de la más reciente a la más vieja
+        ArgumentCaptor<Pageable> orden = ArgumentCaptor.forClass(Pageable.class);
+        verify(consultaRepository).buscarRealizadasDelMedico(any(), any(), any(), orden.capture());
+        assertEquals(Sort.Direction.DESC, orden.getValue().getSort().getOrderFor("reserva.fecha").getDirection());
+    }
+
+    @Test
+    void agregaPasesASuConsultaSinTocarLosDatosClinicos() {
+        prepararMedico();
+        Medico yo = new Medico();
+        yo.setId(MEDICO_ID);
+        Consulta consulta = consulta(yo);
+        consulta.getReserva().getPaciente().setDni("12345678");
+        Paciente paciente = consulta.getReserva().getPaciente();
+        paciente.setActivo(true);
+        when(consultaRepository.buscarDetalle(5L)).thenReturn(Optional.of(consulta));
+        when(usuarioRepository.bloquearPacientePorCi("12345678")).thenReturn(Optional.of(paciente));
+        List<PaseSolicitadoRequest> pedidos = List.of(new PaseSolicitadoRequest(4L, HOY.plusDays(30)));
+
+        historiaClinicaService.agregarPases(sesionMedico(), 5L, new AgregarPasesRequest(pedidos));
+
+        verify(otorgadorDePases).otorgar(consulta, paciente, pedidos, HOY);
+        verify(paseRepository).buscarDeConsulta(5L);
+        verify(consultaRepository, never()).save(any());
+    }
+
+    @Test
+    void noVeNiAgregaPasesAConsultasDeOtroMedico() {
+        prepararMedico();
+        when(consultaRepository.buscarDetalle(5L)).thenReturn(Optional.of(consulta(otroMedico())));
+        AgregarPasesRequest pedido = new AgregarPasesRequest(
+                List.of(new PaseSolicitadoRequest(4L, HOY.plusDays(30))));
+
+        assertThrows(ConsultaInexistenteException.class,
+                () -> historiaClinicaService.agregarPases(sesionMedico(), 5L, pedido));
+        assertThrows(ConsultaInexistenteException.class,
+                () -> historiaClinicaService.listarPasesDeConsulta(sesionMedico(), 5L));
+        assertThrows(DatosInvalidosException.class,
+                () -> historiaClinicaService.agregarPases(sesionMedico(), 5L, new AgregarPasesRequest(List.of())));
+
+        verifyNoInteractions(otorgadorDePases);
     }
 
     private Consulta consulta(Medico atendio) {

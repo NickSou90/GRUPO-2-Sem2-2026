@@ -28,8 +28,9 @@ class ListadoTurnosView extends StatefulWidget {
     this.turnos = const [],
     this.reservas = const [],
     this.seleccion,
-    this.onSeleccionarReserva,
   });
+
+  static const tituloSemana = 'Turnos de la semana';
 
   final SesionActual? sesion;
   final AgendaMedica? agenda;
@@ -45,7 +46,6 @@ class ListadoTurnosView extends StatefulWidget {
   final List<TurnoSemanal> turnos;
   final List<ReservaOrden> reservas;
   final SeleccionAgendaMedica? seleccion;
-  final ValueChanged<ReservaOrden>? onSeleccionarReserva;
 
   @override
   State<ListadoTurnosView> createState() => _ListadoTurnosViewState();
@@ -150,14 +150,17 @@ class _ListadoTurnosViewState extends State<ListadoTurnosView> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: AppTheme.espacioMd,
       children: [
-        const Text('Días con turnos', style: AppTheme.tituloSeccion),
+        const Text(
+          ListadoTurnosView.tituloSemana,
+          style: AppTheme.tituloSeccion,
+        ),
         if (!widget.consultasDisponibles)
           Text(
-            widget.cargandoConsultas ? 'Cargando consultas de la semana…' : 'No se pueden calcular las consultas de la semana. Reintente la carga.',
+            widget.cargandoConsultas ? 'Cargando las reservas de la semana…' : 'No se pueden calcular las reservas de la semana. Reintente la carga.',
           )
         else if (dias.isEmpty && hayDiasConTurnos)
           const Text(
-            'No hay días que cumplan el rango de consultas en esta semana.',
+            'No hay días que cumplan el rango de reservas en esta semana.',
           )
         else if (dias.isEmpty)
           const Text('No tiene turnos habilitados para esta semana.')
@@ -196,7 +199,8 @@ class _ListadoTurnosViewState extends State<ListadoTurnosView> {
                     style: AppTheme.etiquetaCampo,
                   ),
                   subtitle: Text(
-                    '${turnosDia.length} turnos · $cantidad consultas',
+                    '${turnosDia.length} ${turnosDia.length == 1 ? 'turno' : 'turnos'}'
+                    ' · $cantidad ${cantidad == 1 ? 'reserva' : 'reservas'}',
                     style: AppTheme.textoAyudaCampo,
                   ),
                   trailing: seleccionado
@@ -220,7 +224,6 @@ class _ListadoTurnosViewState extends State<ListadoTurnosView> {
               widget.reservas.isEmpty
       ? TurnosAsignadosView(
           agenda: widget.agenda,
-          onSeleccionarReserva: widget.onSeleccionarReserva,
           sesion: widget.sesion,
           repositorio: widget.repositorio,
           repositorioEspecialidades: widget.repositorioEspecialidades,
@@ -295,7 +298,9 @@ class _ListadoTurnosViewState extends State<ListadoTurnosView> {
                               style: AppTheme.tituloPagina,
                             ),
                           const Text(
-                            'Elija un día para revisar todas sus consultas y registrar la atención.',
+                            'Elija un día para ver quién reservó en cada '
+                            'turno. Las consultas se cargan desde «Crear '
+                            'Consulta».',
                             style: AppTheme.descripcionPagina,
                           ),
                           _selectorSemana(
@@ -321,8 +326,6 @@ class _ListadoTurnosViewState extends State<ListadoTurnosView> {
                                     )
                                     .toList(),
                                 reservas: widget.reservas,
-                                onSeleccionarReserva:
-                                    widget.onSeleccionarReserva,
                               );
                               return paneles.maxWidth <
                                       AppTheme.anchoAgendaDosPaneles

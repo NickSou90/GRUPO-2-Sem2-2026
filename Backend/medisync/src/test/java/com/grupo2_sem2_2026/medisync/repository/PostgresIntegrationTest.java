@@ -76,6 +76,8 @@ class PostgresIntegrationTest {
     private TurnoRepository turnoRepository;
     @Autowired
     private NotificacionRepository notificacionRepository;
+    @Autowired
+    private PaseRepository paseRepository;
 
     private long pacienteA;
     private long pacienteB;
@@ -270,6 +272,58 @@ class PostgresIntegrationTest {
         assertEquals(pacienteB, detalle.getReserva().getPaciente().getId());
         assertEquals("Medicina General", detalle.getReserva().getTurno().getEspecialidad().getNombre());
         assertTrue(consultaRepository.buscarDetalle(-1L).isEmpty());
+    }
+
+    // ---------------------------------------------------------------- CU 5.2 «Otorgar pase»
+
+    @Test
+    void consultasRealizadasDelMedicoFiltranPorPacienteYPorDia() {
+        long medico = jdbc.queryForObject(
+                "select id_medico from turno_semanal where id = ?", Long.class, turno("LUNES"));
+
+        // de la más reciente a la más vieja; en el mismo día y hora, la última registrada primero
+        assertEquals(List.of(consultaR09, consultaR04, consultaDeB, consultaR02), realizadas(medico, null, null));
+        // por nombre (sin distinguir mayúsculas) o por cédula, completa o en parte
+        assertEquals(List.of(consultaDeB), realizadas(medico, "Paciente B", null));
+        assertEquals(List.of(consultaDeB), realizadas(medico, "399.000-02", null));
+        assertEquals(List.of(consultaR09, consultaR04, consultaR02), realizadas(medico, "00001", null));
+        assertEquals(4, realizadas(medico, "paciente", null).size());
+        // los comodines de LIKE se buscan literalmente
+        assertEquals(List.of(), realizadas(medico, "%", null));
+        // por día, y combinados
+        assertEquals(List.of(consultaDeB, consultaR02), realizadas(medico, null, NOV_02));
+        assertEquals(List.of(consultaR02), realizadas(medico, "paciente a", NOV_02));
+        // solo las del médico
+        assertEquals(List.of(), realizadas(-1L, null, null));
+    }
+
+    @Test
+    void unaConsultaPuedeOriginarVariosPases() {
+        long pase1 = pase(consultaR02, especialidadCardiologia);
+        long pase2 = pase(consultaR02, especialidadGeneral);
+        pase(consultaR04, especialidadCardiologia);
+
+        assertEquals(List.of(pase1, pase2), paseRepository.buscarDeConsulta(consultaR02).stream()
+                .map(com.grupo2_sem2_2026.medisync.model.Pase::getId).toList());
+        List<Object[]> cantidades = paseRepository.contarPorConsulta(List.of(consultaR02, consultaR09));
+        assertEquals(1, cantidades.size());
+        assertEquals(consultaR02, cantidades.get(0)[0]);
+        assertEquals(2L, ((Number) cantidades.get(0)[1]).longValue());
+    }
+
+    private List<Long> realizadas(long medico, String paciente, LocalDate dia) {
+        return consultaRepository.buscarRealizadasDelMedico(medico, paciente, dia,
+                        PageRequest.of(0, 50, orden(Sort.Direction.DESC, "reserva.fecha", "reserva.hora", "id")))
+                .map(Consulta::getId).getContent();
+    }
+
+    private long pase(long consulta, long especialidad) {
+        return jdbc.queryForObject("""
+                insert into pase (fecha_validez, id_consulta, id_paciente, id_especialidad)
+                select date '2027-01-31', c.id, r.id_paciente, ? from consulta c
+                join reserva_orden r on r.id = c.id_reserva where c.id = ?
+                returning id
+                """, Long.class, especialidad, consulta);
     }
 
     // ---------------------------------------------------------------- RF-18

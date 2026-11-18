@@ -19,7 +19,7 @@ import '../reservas_view_model.dart';
 /// componen de los filtros VIGENTES del VM y cada control dispara UNA
 /// consulta (VM F5, igual que `FiltrosReservasMovil` del móvil). Tokens SOLO de
 /// `AppTheme`; responsividad: bajo 640px la fila de controles se apila
-/// (D7, AGENTS regla 5).
+/// (D7).
 class BarraFiltrosReservas extends StatelessWidget {
   const BarraFiltrosReservas({super.key, required this.model});
 

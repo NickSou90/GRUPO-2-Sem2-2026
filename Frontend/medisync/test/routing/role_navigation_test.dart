@@ -168,20 +168,20 @@ void main() {
           router.routerDelegate.currentConfiguration.last.route.name,
           destino.name,
         );
-          switch (destino) {
-            case RutaApp.pacienteReservas:
-              // Plan móvil 10 (ETA 2): la pestaña nueva monta el listado
-              // real «Reservas» (ReservasMovilView, no provisional).
-              expect(find.byType(ReservasMovilView), findsOneWidget);
-              expect(find.byType(PaginaProvisional), findsNothing);
-            case RutaApp.pacienteHistoriaClinica:
-              // RF-12/13: la ruta monta la pantalla real de Historia Clínica.
-              expect(find.byType(HistoriaClinicaMovilView), findsOneWidget);
-              expect(find.byType(PaginaProvisional), findsNothing);
-            case RutaApp.pacienteNovedades:
-              // RF-06: la cartelera real del paciente.
-              expect(find.byType(NovedadesMovilView), findsOneWidget);
-              expect(find.byType(PaginaProvisional), findsNothing);
+        switch (destino) {
+          case RutaApp.pacienteReservas:
+            // Plan móvil 10 (ETA 2): la pestaña nueva monta el listado
+            // real «Reservas» (ReservasMovilView, no provisional).
+            expect(find.byType(ReservasMovilView), findsOneWidget);
+            expect(find.byType(PaginaProvisional), findsNothing);
+          case RutaApp.pacienteHistoriaClinica:
+            // RF-12/13: la ruta monta la pantalla real de Historia Clínica.
+            expect(find.byType(HistoriaClinicaMovilView), findsOneWidget);
+            expect(find.byType(PaginaProvisional), findsNothing);
+          case RutaApp.pacienteNovedades:
+            // RF-06: la cartelera real del paciente.
+            expect(find.byType(NovedadesMovilView), findsOneWidget);
+            expect(find.byType(PaginaProvisional), findsNothing);
           default:
             fail('Destino sin verificar: $destino');
         }
@@ -222,16 +222,19 @@ void main() {
   }
 
   // Rutas que, abiertas directamente (sin contexto), redirigen a propósito:
-  // - registrar-consulta: ruta vieja, ahora vive dentro de «Mis turnos».
-  // - consultas del turno / consulta / pase: el path literal trae
-  //   `:turnoId`/`:reservaId` (no son ids válidos) → vuelven a «Mis turnos».
+  // - registrar-consulta y consultas del turno: rutas viejas → «Mis turnos».
+  // - consulta / pase: el path literal trae `:reservaId` (no es un id de la
+  //   lista de «Crear Consulta») → vuelven a «Crear Consulta».
+  // - pases de una consulta: el path literal trae `:consultaId` (no es una
+  //   consulta de la lista de «Otorgar pase») → vuelve a «Otorgar pase».
   // - reserva-confirmada: sin los datos de la reserva recién hecha (el
   //   `extra`), el cliente móvil vuelve al wizard (los tests corren como móvil).
   final redireccionesEsperadas = <RutaApp, String>{
     RutaApp.medicoRegistrarConsulta: RutaApp.medicoTurnos.path,
     RutaApp.medicoConsultasTurno: RutaApp.medicoTurnos.path,
-    RutaApp.medicoConsulta: RutaApp.medicoTurnos.path,
-    RutaApp.medicoPaseConsulta: RutaApp.medicoTurnos.path,
+    RutaApp.medicoConsulta: RutaApp.medicoCrearConsulta.path,
+    RutaApp.medicoPaseConsulta: RutaApp.medicoCrearConsulta.path,
+    RutaApp.medicoPasesConsulta: RutaApp.medicoOtorgarPase.path,
     RutaApp.pacienteReservaConfirmada: RutaApp.pacienteReservarOrden.path,
   };
 
@@ -277,7 +280,7 @@ void main() {
       ),
       findsOneWidget,
     );
-    expect(find.text('Consultas del día'), findsOneWidget);
+    expect(find.text('Reservas de ese día'), findsOneWidget);
     expect(find.byType(NavbarMedico), findsOneWidget);
     expect(find.text('Mis turnos'), findsWidgets);
     expect(find.byType(Scaffold), findsOneWidget);

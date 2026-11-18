@@ -1,5 +1,6 @@
 /// Contrato de la gestión de credenciales (funcionalidades compartidas:
-/// RF-03 Cambiar contraseña y RF-04 Recuperar contraseña).
+/// RF-03 Cambiar contraseña y RF-04 Recuperar contraseña) y de la activación
+/// de cuentas internas (RF-27).
 ///
 /// Separado de `SesionRepo` (CU 1.1 login/logout) para no mezclar el ciclo
 /// de vida de la sesión con la gestión de la cuenta.
@@ -20,6 +21,14 @@ abstract interface class CuentaRepo {
   /// RF-04 paso 2 — POST /api/auth/restablecer-password (público). [token]
   /// es el código del enlace recibido por correo (`?token=`).
   Future<void> restablecerPassword({
+    required String token,
+    required String claveNueva,
+  });
+
+  /// RF-27 (CU 3.3, cierre) — POST /api/auth/activar-cuenta (público). [token]
+  /// es el código del enlace de activación que recibe el usuario interno al
+  /// ser dado de alta (`?token=`); con él define su primera contraseña.
+  Future<void> activarCuenta({
     required String token,
     required String claveNueva,
   });

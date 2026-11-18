@@ -11,6 +11,7 @@ import com.grupo2_sem2_2026.medisync.exception.SolapamientoTurnoException;
 import com.grupo2_sem2_2026.medisync.exception.TurnoNoSuspendidoException;
 import com.grupo2_sem2_2026.medisync.exception.UsuarioInexistenteException;
 import com.grupo2_sem2_2026.medisync.integration.SupabaseAuthIntegration;
+import com.grupo2_sem2_2026.medisync.integration.SupabaseStorageIntegration;
 import com.grupo2_sem2_2026.medisync.model.Consultorio;
 import com.grupo2_sem2_2026.medisync.model.DiaSemana;
 import com.grupo2_sem2_2026.medisync.model.DireccionOrden;
@@ -37,6 +38,7 @@ import com.grupo2_sem2_2026.medisync.service.ProcesadorPacientesCsv;
 import com.grupo2_sem2_2026.medisync.service.ProcesadorUsuariosCsv;
 import com.grupo2_sem2_2026.medisync.service.TurnoService;
 import com.grupo2_sem2_2026.medisync.service.UsuarioService;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -87,12 +89,19 @@ class RequerimientosAdminIntegrationTest {
     @Autowired private JdbcTemplate jdbc;
 
     @MockitoBean private SupabaseAuthIntegration supabaseAuthIntegration;
+    @MockitoBean private SupabaseStorageIntegration supabaseStorageIntegration;
     @MockitoBean private NotificacionService notificacionService;
     @MockitoBean private CsvImportService csvImportService;
     @MockitoBean private ProcesadorUsuariosCsv procesadorUsuariosCsv;
     @MockitoBean private ProcesadorEspecialidadesCsv procesadorEspecialidadesCsv;
     @MockitoBean private ProcesadorPacientesCsv procesadorPacientesCsv;
     @MockitoBean private ProcesadorConsultoriosCsv procesadorConsultoriosCsv;
+
+    @BeforeEach
+    void actorDeFixture() {
+        // la auditoría (V5) rechaza escrituras sin actor: los datos de prueba son del sistema
+        jdbc.queryForObject("select set_config('app.actor_sistema', 'FIXTURE_TEST', true)", String.class);
+    }
 
     @Test
     void rf22HabilitarTurnoSuspendidoConYSinCambios() {
@@ -230,15 +239,20 @@ class RequerimientosAdminIntegrationTest {
         p.setRegistrado(true);
         usuario(p, clave + "C", "Gamma", "FEMENINO");
 
-        var asc = usuarioService.listarUsuarios(new UsuarioFiltro(clave.toLowerCase(), null, null, null, DireccionOrden.ASC), PageRequest.of(0, 10));
+        var asc = usuarioService.listarUsuarios(new UsuarioFiltro(clave.toLowerCase(), null, null, null, null, DireccionOrden.ASC), PageRequest.of(0, 10));
         assertEquals(List.of(clave + "A", clave + "B", clave + "C"), asc.map(u -> u.apellido()).getContent());
-        var desc = usuarioService.listarUsuarios(new UsuarioFiltro(clave, null, null, null, DireccionOrden.DESC), PageRequest.of(0, 10));
+        var desc = usuarioService.listarUsuarios(new UsuarioFiltro(clave, null, null, null, null, DireccionOrden.DESC), PageRequest.of(0, 10));
         assertEquals(clave + "C", desc.getContent().get(0).apellido());
-        assertEquals(2, usuarioService.listarUsuarios(new UsuarioFiltro(clave, null, Genero.FEMENINO, null, null), PageRequest.of(0, 10)).getTotalElements());
-        assertEquals(1, usuarioService.listarUsuarios(new UsuarioFiltro(clave, null, null, Perfil.PACIENTE, null), PageRequest.of(0, 10)).getTotalElements());
-        assertEquals(1, usuarioService.listarUsuarios(new UsuarioFiltro(null, f1.getDni(), null, null, null), PageRequest.of(0, 10)).getTotalElements());
+        assertEquals(2, usuarioService.listarUsuarios(new UsuarioFiltro(clave, null, null, Genero.FEMENINO, null, null), PageRequest.of(0, 10)).getTotalElements());
+        assertEquals(1, usuarioService.listarUsuarios(new UsuarioFiltro(clave, null, null, null, Perfil.PACIENTE, null), PageRequest.of(0, 10)).getTotalElements());
+        assertEquals(1, usuarioService.listarUsuarios(new UsuarioFiltro(null, f1.getDni(), null, null, null, null), PageRequest.of(0, 10)).getTotalElements());
+        // correo: parcial y sin distinguir mayúsculas
+        String fragmentoCorreo = f1.getCorreo().substring(10, 30).toUpperCase();
+        var porCorreo = usuarioService.listarUsuarios(new UsuarioFiltro(null, null, fragmentoCorreo, null, null, null), PageRequest.of(0, 10));
+        assertEquals(List.of(f1.getId()), porCorreo.map(u -> u.id()).getContent());
+        assertEquals(f1.getCorreo(), porCorreo.getContent().get(0).email());
         // sort inventado por el cliente: no rompe
-        assertEquals(3, usuarioService.listarUsuarios(new UsuarioFiltro(clave, null, null, null, null),
+        assertEquals(3, usuarioService.listarUsuarios(new UsuarioFiltro(clave, null, null, null, null, null),
                 PageRequest.of(0, 10, Sort.by("noExiste"))).getTotalElements());
     }
 

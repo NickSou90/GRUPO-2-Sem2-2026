@@ -1,6 +1,7 @@
 package com.grupo2_sem2_2026.medisync.service;
 
 import com.grupo2_sem2_2026.medisync.dto.ConsultaDTO;
+import com.grupo2_sem2_2026.medisync.dto.PaseSolicitadoRequest;
 import com.grupo2_sem2_2026.medisync.dto.RegistrarConsultaRequest;
 import com.grupo2_sem2_2026.medisync.dto.SesionDTO;
 import com.grupo2_sem2_2026.medisync.exception.AccesoNoAutorizadoException;
@@ -29,6 +30,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.time.LocalDate;
 import java.time.ZoneId;
+import java.util.List;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -36,8 +38,10 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
@@ -53,9 +57,46 @@ class HistoriaClinicaServiceTest {
     private ConsultaRepository consultaRepository;
     @Mock
     private NotificacionService notificacionService;
+    @Mock
+    private OtorgadorDePases otorgadorDePases;
 
     @InjectMocks
     private HistoriaClinicaService service;
+
+    @Test
+    void conPasesBloqueaAlPacienteYLosOtorgaAncladosALaConsulta() {
+        when(usuarioRepository.findById(9L)).thenReturn(Optional.of(medico()));
+        when(usuarioRepository.bloquearPacientePorCi("12345678")).thenReturn(Optional.of(paciente()));
+        when(reservaRepository.bloquearReservaParaConsulta(70L))
+                .thenReturn(Optional.of(reserva(EstadoReserva.EMITIDO, HOY)));
+        when(consultaRepository.existsByReservaId(70L)).thenReturn(false);
+        when(consultaRepository.save(any(Consulta.class))).thenAnswer(inv -> {
+            Consulta consulta = inv.getArgument(0);
+            consulta.setId(500L);
+            return consulta;
+        });
+        List<PaseSolicitadoRequest> pases = List.of(new PaseSolicitadoRequest(4L, HOY.plusDays(30)));
+
+        service.registrarConsulta(sesionMedico(), new RegistrarConsultaRequest(
+                "12345678", 70L, "Dolor", "D", "T", "S", null, pases));
+
+        ArgumentCaptor<Consulta> consulta = ArgumentCaptor.forClass(Consulta.class);
+        verify(otorgadorDePases).otorgar(consulta.capture(), any(Paciente.class), eq(pases), eq(HOY));
+        assertEquals(500L, consulta.getValue().getId());
+        verify(usuarioRepository, never()).buscarPacientePorCi(any());
+    }
+
+    @Test
+    void sinPasesNoOtorgaNinguno() {
+        prepararEscenarioValido(reserva(EstadoReserva.EMITIDO, HOY));
+        when(consultaRepository.existsByReservaId(70L)).thenReturn(false);
+        when(consultaRepository.save(any(Consulta.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        service.registrarConsulta(sesionMedico(), new RegistrarConsultaRequest(
+                "12345678", 70L, "Dolor", "D", "T", "S", null, List.of()));
+
+        verifyNoInteractions(otorgadorDePases);
+    }
 
     @Test
     void registraConsultaYNotificaAlPaciente() {

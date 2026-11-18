@@ -15,9 +15,15 @@ enum SeccionMedico {
   turnos(
     'Mis turnos',
     RutaApp.medicoTurnos,
-    descripcion:
-        'Consulte su agenda semanal, elija un paciente y registre su consulta.',
+    descripcion: 'Consulte su agenda semanal y quién reservó en cada turno.',
     icono: Icons.calendar_month_outlined,
+  ),
+  crearConsulta(
+    'Crear Consulta',
+    RutaApp.medicoCrearConsulta,
+    descripcion:
+        'Elija un paciente con la orden emitida y registre su consulta.',
+    icono: Icons.note_add_outlined,
   ),
   otorgarPase(
     'Otorgar pase',

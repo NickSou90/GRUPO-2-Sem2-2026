@@ -2,7 +2,7 @@
 // (plan Móvil 6 §5.2/§6 M1): segmentación F4 EXACTA (pasadas = lo que NO
 // es (RESERVADO ∧ fecha ≥ hoy), orden COMO LLEGA), borde «hoy» igual que
 // el comparador vigente de los `_segmentar`, nombres por contexto con/
-// sin turnos + catálogo (fallbacks «`#<id>`»/«?» — regla 1 AGENTS.md),
+// sin turnos + catálogo (fallbacks «`#<id>`»/«?»),
 // entrada NO mutada y determinismo.
 //
 // Los VMs (portal `InicioPacienteMovilViewModel` y VM RF-10

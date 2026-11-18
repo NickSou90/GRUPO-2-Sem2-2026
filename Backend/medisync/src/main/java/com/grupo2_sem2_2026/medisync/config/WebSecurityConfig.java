@@ -83,6 +83,8 @@ public class WebSecurityConfig {
                 .requestMatchers(HttpMethod.POST, RUTAS_PUBLICAS_POST.toArray(String[]::new)).permitAll()
                 // usuarios — POST internos declarado antes de los patrones de /usuarios/*
                 .requestMatchers(HttpMethod.POST, API_PREFIX + "/usuarios/internos").hasRole("ADMINISTRADOR")
+                // reenvío del enlace de activación (D-024)
+                .requestMatchers(HttpMethod.POST, API_PREFIX + "/usuarios/*/reenviar-activacion").hasRole("ADMINISTRADOR")
                 // perfil propio (RF-05): declarado antes de GET /usuarios/*, que es solo de gestión
                 .requestMatchers(HttpMethod.GET, API_PREFIX + "/usuarios/perfil").authenticated()
                 // foto de perfil propia: cualquier rol autenticado, siempre sobre su propio usuario
@@ -128,8 +130,11 @@ public class WebSecurityConfig {
                 .requestMatchers(HttpMethod.GET, API_PREFIX + "/turnos").authenticated()
                 // consultas — acceso por pertenencia (service) para GET /{id}
                 .requestMatchers(HttpMethod.POST, API_PREFIX + "/consultas").hasRole("MEDICO")
+                // antes de /consultas/*: si no, esa regla (que admite PACIENTE) la atraparía
+                .requestMatchers(HttpMethod.GET, API_PREFIX + "/consultas/pendientes").hasRole("MEDICO")
+                .requestMatchers(HttpMethod.GET, API_PREFIX + "/consultas/realizadas").hasRole("MEDICO")
+                .requestMatchers(API_PREFIX + "/consultas/*/pases").hasRole("MEDICO")
                 .requestMatchers(HttpMethod.GET, API_PREFIX + "/consultas/*").hasAnyRole("MEDICO", "PACIENTE")
-                .requestMatchers(HttpMethod.PATCH, API_PREFIX + "/consultas/*/realizada").hasRole("MEDICO")
                 // historia clínica
                 .requestMatchers(HttpMethod.GET, API_PREFIX + "/historia-clinica/mia").hasRole("PACIENTE")
                 .requestMatchers(HttpMethod.GET, API_PREFIX + "/historia-clinica/pacientes/*").hasRole("MEDICO")
@@ -139,20 +144,21 @@ public class WebSecurityConfig {
                 .requestMatchers(HttpMethod.POST, API_PREFIX + "/anuncios").hasRole("FUNCIONARIO")
                 .requestMatchers(HttpMethod.PUT, API_PREFIX + "/anuncios/*").hasRole("FUNCIONARIO")
                 .requestMatchers(HttpMethod.DELETE, API_PREFIX + "/anuncios/*").hasRole("FUNCIONARIO")
-                // estadísticas, altas masivas por CSV, notificaciones y backups
+                // estadísticas, altas masivas por CSV y notificaciones
                 .requestMatchers(HttpMethod.GET, API_PREFIX + "/estadisticas/**").hasRole("ADMINISTRADOR")
                 // listado de auditoría (V5): quién cambió qué; solo el administrador
                 .requestMatchers(API_PREFIX + "/auditoria/**").hasRole("ADMINISTRADOR")
                 // todo lo que cuelga de /altaMasiva (formatos e importaciones) es solo del administrador
                 .requestMatchers(API_PREFIX + "/altaMasiva/**").hasRole("ADMINISTRADOR")
+                // registro/baja del token FCM del dispositivo (RNF-10 · canal push, app móvil)
+                .requestMatchers(HttpMethod.POST, API_PREFIX + "/notificaciones/dispositivos").hasRole("PACIENTE")
+                .requestMatchers(HttpMethod.DELETE, API_PREFIX + "/notificaciones/dispositivos").hasRole("PACIENTE")
                 // notificaciones de la interfaz (campana): cada usuario ve solo las suyas
                 .requestMatchers(HttpMethod.GET, API_PREFIX + "/notificaciones").authenticated()
                 .requestMatchers(HttpMethod.GET, API_PREFIX + "/notificaciones/no-leidas").authenticated()
                 .requestMatchers(HttpMethod.POST, API_PREFIX + "/notificaciones/leidas").authenticated()
                 .requestMatchers(HttpMethod.DELETE, API_PREFIX + "/notificaciones").authenticated()
                 .requestMatchers(HttpMethod.DELETE, API_PREFIX + "/notificaciones/*").authenticated()
-                .requestMatchers(HttpMethod.GET, API_PREFIX + "/backups").hasRole("ADMINISTRADOR")
-                .requestMatchers(HttpMethod.POST, API_PREFIX + "/backups").hasRole("ADMINISTRADOR")
                 // auth restantes — session es el bootstrap del frontend
                 .requestMatchers(HttpMethod.GET, API_PREFIX + "/auth/session").authenticated()
                 .requestMatchers(HttpMethod.POST, API_PREFIX + "/auth/logout").authenticated()

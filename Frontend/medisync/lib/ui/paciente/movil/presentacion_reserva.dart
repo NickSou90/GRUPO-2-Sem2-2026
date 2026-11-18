@@ -35,7 +35,7 @@ class VistaReserva {
   final Reserva reserva;
 
   /// Contexto del wizard (M1.4): el `TurnoReservable` del turno reservado.
-  /// Con HTTP están vacíos los nombres — no se inventan (regla 1 AGENTS.md).
+  /// Con HTTP están vacíos los nombres — no se inventan.
   final TurnoReservable? turno;
 
   /// Turnos de la agenda (portal M1.4: de `listarTurnosHabilitados`): la
@@ -202,7 +202,7 @@ bool _cumpleFiltro(
 /// - [historial]: UNA única lectura del repo (`historialReservasPaciente`
 ///   sin filtros — §5.1). NO se muta (el helper nunca agrega/quita/ordena
 ///   sus entradas).
-/// - [turnos]/[catalogo]: contexto de nombres (RN-08, regla 1 AGENTS.md);
+/// - [turnos]/[catalogo]: contexto de nombres (RN-08);
 ///   sin contexto, cada `VistaReserva` cae a sus fallbacks «`#<id>`»/
 ///   «`?`» — nada hardcodeado.
 /// - Determinista: misma entrada ⇒ misma salida (dos llamadas seguidas

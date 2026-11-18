@@ -17,11 +17,20 @@ apto para mostrar al usuario.
   "diagnostico": "Angina",
   "tratamientoIndicado": "Reposo",
   "instruccionesSeguimiento": "Control en 15 días",
-  "otrosDatos": null
+  "otrosDatos": null,
+  "pases": [
+    { "especialidadId": 2, "fechaVencimiento": "2026-12-22" },
+    { "especialidadId": 5, "fechaVencimiento": "2027-02-01" }
+  ]
 }
 ```
 
-Obligatorios: todos menos `otrosDatos`. Cada texto admite hasta 5000 caracteres.
+Obligatorios: todos menos `otrosDatos` y `pases`. Cada texto admite hasta 5000 caracteres.
+
+`pases` (opcional): pases que se otorgan junto con la consulta, en la misma transacción (si alguno es inválido
+no se guarda nada). Cada especialidad debe requerir pase y no puede repetirse; el vencimiento sigue RN-01. Un
+pase a la especialidad de la consulta es una **renovación**; a otra, una **derivación**. Si el paciente ya tiene
+un pase habilitado y vigente para esa especialidad, se renueva ese (nueva fecha) y queda anclado a esta consulta.
 
 **201 Created**
 
@@ -35,6 +44,9 @@ Obligatorios: todos menos `otrosDatos`. Cada texto admite hasta 5000 caracteres.
 
 Al guardar, el paciente recibe una notificación (interfaz, correo y push).
 
+Registrar la consulta también la deja marcada como realizada (RF-15): no hay un endpoint aparte
+para marcarla, y `realizada` siempre vale `true`.
+
 | Código | `type` (sufijo de `https://medisync.com/errors/`) | Cuándo | UI sugerida |
 |---|---|---|---|
 | 400 | `datos-invalidos` | Faltan campos, texto demasiado largo o la reserva es de otro paciente | Mostrar los campos a corregir |
@@ -45,8 +57,102 @@ Al guardar, el paciente recibe una notificación (interfaz, correo y push).
 | 404 | `reserva-inexistente` | La reserva no existe | — |
 | 409 | `reserva-no-permitida` | La orden de la reserva no fue emitida en ventanilla o la fecha es futura | Mostrar `detail` |
 | 409 | `consulta-ya-realizada` | La reserva ya tiene su consulta | Mostrar `detail` |
+| 400 | `datos-invalidos` | Algún pase sin especialidad, inexistente, que no requiere pase o repetida | Mostrar `detail` |
+| 400 | `vigencia-pase-invalida` | Algún pase con vencimiento ausente, pasado o a más de 365 días | Mostrar `detail` |
+
+## GET /api/consultas/pendientes — Reservas para crear consulta (médico)
+
+Reservas de los turnos del médico del token a las que todavía puede cargarle la consulta: estado `EMITIDO`,
+fecha de hoy o anterior y sin consulta registrada (las mismas condiciones que valida `POST /api/consultas`).
+Primero las más recientes. Sin parámetros ni paginación. Es la lista de la sección «Crear Consulta».
+
+**200 OK**
+
+```json
+[
+  {
+    "reservaId": 73, "turnoId": 11, "fecha": "2026-11-02", "hora": "09:30:00", "numeroEnTurno": 4,
+    "pacienteId": 42, "nombrePaciente": "Ana Pérez", "cedulaPaciente": "12345678",
+    "especialidadId": 2, "especialidad": "Cardiología", "consultorio": "Consultorio 3", "urlFotoPaciente": null
+  }
+]
+```
+
+| Código | `type` | Cuándo | UI sugerida |
+|---|---|---|---|
+| 401 | `acceso-no-autorizado` / `token-*` | Sin token o médico inactivo | Reautenticar |
+| 403 | `acceso-prohibido` | El perfil del token no es médico | — |
+
+## GET /api/consultas/realizadas — Consultas realizadas por el médico (sección «Otorgar pase»)
+
+Consultas que registró el médico del token, de la más reciente a la más vieja (fecha y hora de la reserva).
+Traen los datos clínicos (para mostrarlos sin otra llamada) y cuántos pases originaron.
+
+| Parámetro | Descripción |
+|---|---|
+| `paciente` | Opcional. Nombre (contiene, sin distinguir mayúsculas) o cédula (sus dígitos, completa o en parte) |
+| `fecha` | Opcional (`YYYY-MM-DD`). Solo las consultas de ese día |
+| `pagina`, `tamano` | Paginación (por defecto 0 y 20) |
+
+**200 OK**
+
+```json
+{
+  "contenido": [
+    {
+      "consultaId": 3, "reservaId": 28, "fecha": "2026-11-02", "hora": "09:30:00",
+      "pacienteId": 42, "nombrePaciente": "Ana Pérez", "cedulaPaciente": "12345678",
+      "especialidadId": 2, "especialidad": "Cardiología", "urlFotoPaciente": null,
+      "motivoConsulta": "Dolor de pecho", "diagnostico": "Angina", "tratamientoIndicado": "Reposo",
+      "instruccionesSeguimiento": "Control en 15 días", "otrosDatos": null, "cantidadPases": 1
+    }
+  ],
+  "pagina": 0, "tamano": 20, "totalElementos": 1
+}
+```
+
+## GET /api/consultas/{id}/pases — Pases de una consulta (médico)
+
+Pases que originó una consulta del médico del token, en el orden en que se otorgaron.
+
+**200 OK**
+
+```json
+[
+  {
+    "id": 3,
+    "especialidad": { "id": 2, "nombre": "Cardiología", "descripcion": null, "requierePase": true },
+    "fechaVencimiento": "2026-12-22", "estado": "HABILITADO", "tipo": "RENOVACION"
+  }
+]
+```
+
+`tipo`: `RENOVACION` si es para la especialidad de la consulta; `DERIVACION` si es para otra.
+
+## POST /api/consultas/{id}/pases — Agregar pases a una consulta realizada (médico)
+
+Agrega pases a una consulta ya registrada por el médico del token. **No modifica los datos clínicos.** Mismas
+reglas que `pases` en `POST /api/consultas`. Responde **201** con todos los pases de la consulta (mismo formato
+que el GET).
+
+```json
+{ "pases": [ { "especialidadId": 5, "fechaVencimiento": "2027-02-01" } ] }
+```
+
+Errores de los dos endpoints de pases de una consulta:
+
+| Código | `type` | Cuándo | UI sugerida |
+|---|---|---|---|
+| 400 | `datos-invalidos` | Sin pases, o alguno sin especialidad, inexistente, que no requiere pase o repetida | Mostrar `detail` |
+| 400 | `vigencia-pase-invalida` | Vencimiento ausente, pasado o a más de 365 días | Mostrar `detail` |
+| 401 / 403 | ver arriba | Sin token / perfil distinto de médico | — |
+| 404 | `consulta-inexistente` | La consulta no existe o la registró otro médico | Volver al listado |
+| 404 | `paciente-inexistente` | El paciente de la consulta ya no está activo | Mostrar `detail` |
 
 ## POST /api/pases — Otorgar pase (RF-17)
+
+> La interfaz web ya no lo usa: los pases se agregan a una consulta concreta (`POST /api/consultas` con `pases`
+> o `POST /api/consultas/{id}/pases`). Se mantiene por compatibilidad.
 
 **Request**
 
@@ -66,8 +172,9 @@ Comportamiento a tener en cuenta:
 
 - **Renovación:** si el paciente ya tiene un pase habilitado y vigente para esa especialidad, no se crea otro:
   se actualiza su vencimiento y se devuelve el mismo `id` (también con 201).
-- **Requisito:** el paciente debe tener una consulta registrada con el médico que todavía no haya originado un
-  pase (el pase queda anclado a esa consulta); si no, responde 404 `consulta-inexistente`.
+- **Requisito:** el paciente debe tener una consulta registrada con el médico que todavía no haya originado
+  ningún pase (el pase queda anclado a esa consulta); si no, responde 404 `consulta-inexistente`. Desde V10 una
+  consulta puede tener varios pases, pero este endpoint sigue eligiendo una consulta sin pases.
 - Al guardar, el paciente recibe una notificación (interfaz, correo y push).
 
 | Código | `type` | Cuándo | UI sugerida |

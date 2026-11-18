@@ -1,10 +1,18 @@
 package com.grupo2_sem2_2026.medisync.controller;
 
 import com.grupo2_sem2_2026.medisync.config.WebSecurityConfig;
+import com.grupo2_sem2_2026.medisync.dto.AgregarPasesRequest;
+import com.grupo2_sem2_2026.medisync.dto.ConsultaRealizadaDTO;
 import com.grupo2_sem2_2026.medisync.dto.ConsultaResumenDTO;
+import com.grupo2_sem2_2026.medisync.dto.EspecialidadDTO;
 import com.grupo2_sem2_2026.medisync.dto.FiltroHistoriaClinica;
+import com.grupo2_sem2_2026.medisync.dto.PaseDeConsultaDTO;
+import com.grupo2_sem2_2026.medisync.dto.PaseSolicitadoRequest;
+import com.grupo2_sem2_2026.medisync.dto.ReservaParaConsultaDTO;
 import com.grupo2_sem2_2026.medisync.dto.SesionDTO;
+import com.grupo2_sem2_2026.medisync.model.EstadoPase;
 import com.grupo2_sem2_2026.medisync.model.Perfil;
+import org.springframework.http.MediaType;
 import com.grupo2_sem2_2026.medisync.service.AuthService;
 import com.grupo2_sem2_2026.medisync.service.HistoriaClinicaService;
 import org.junit.jupiter.api.Test;
@@ -23,6 +31,7 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
 import java.time.LocalDate;
+import java.time.LocalTime;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -33,6 +42,7 @@ import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.authentication;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -80,11 +90,11 @@ class HistoriaClinicaDelMedicoControllerTest {
     @Test
     void pacienteSinRelacionConElMedicoResponde403() throws Exception {
         when(historiaClinicaService.listarHistoriaClinicaDePaciente(any(), any(), any()))
-                .thenThrow(new AccessDeniedException("Solo podés consultar la historia clínica de tus pacientes."));
+                .thenThrow(new AccessDeniedException("Solo puede consultar la historia clínica de sus pacientes."));
 
         mockMvc.perform(get("/api/historia-clinica/pacientes/42").with(authentication(sesion(MEDICO, "MEDICO"))))
                 .andExpect(status().isForbidden())
-                .andExpect(jsonPath("$.detail").value("Solo podés consultar la historia clínica de tus pacientes."));
+                .andExpect(jsonPath("$.detail").value("Solo puede consultar la historia clínica de sus pacientes."));
     }
 
     @Test
@@ -92,6 +102,101 @@ class HistoriaClinicaDelMedicoControllerTest {
         mockMvc.perform(get("/api/historia-clinica/pacientes/42")).andExpect(status().isUnauthorized());
         mockMvc.perform(get("/api/historia-clinica/pacientes/42").with(authentication(sesion(PACIENTE, "PACIENTE"))))
                 .andExpect(status().isForbidden());
+
+        verifyNoInteractions(historiaClinicaService);
+    }
+
+    @Test
+    void elMedicoListaLasReservasParaCrearConsulta() throws Exception {
+        when(historiaClinicaService.listarReservasParaConsulta(any())).thenReturn(List.of(
+                new ReservaParaConsultaDTO(73L, 11L, LocalDate.of(2026, 11, 2), LocalTime.of(9, 30), 4, 42L,
+                        "Ana Pérez", "12345678", 5L, "Cardiología", "Consultorio 3", null)));
+
+        mockMvc.perform(get("/api/consultas/pendientes").with(authentication(sesion(MEDICO, "MEDICO"))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].reservaId").value(73))
+                .andExpect(jsonPath("$[0].turnoId").value(11))
+                .andExpect(jsonPath("$[0].fecha").value("2026-11-02"))
+                .andExpect(jsonPath("$[0].hora").value("09:30:00"))
+                .andExpect(jsonPath("$[0].nombrePaciente").value("Ana Pérez"))
+                .andExpect(jsonPath("$[0].cedulaPaciente").value("12345678"))
+                .andExpect(jsonPath("$[0].especialidadId").value(5));
+
+        verify(historiaClinicaService).listarReservasParaConsulta(eq(MEDICO));
+    }
+
+    @Test
+    void elMedicoListaSusConsultasRealizadasConLosFiltros() throws Exception {
+        when(historiaClinicaService.listarConsultasRealizadas(any(), any(), any(), any())).thenReturn(new PageImpl<>(
+                List.of(new ConsultaRealizadaDTO(5L, 73L, LocalDate.of(2026, 11, 2), LocalTime.of(9, 30), 42L,
+                        "Ana Pérez", "12345678", 3L, "Cardiología", null, "Dolor", "Angina", "Reposo",
+                        "Control", null, 2)),
+                PageRequest.of(1, 10), 11));
+
+        mockMvc.perform(get("/api/consultas/realizadas")
+                        .param("paciente", "ana")
+                        .param("fecha", "2026-11-02")
+                        .param("pagina", "1")
+                        .param("tamano", "10")
+                        .with(authentication(sesion(MEDICO, "MEDICO"))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.contenido[0].consultaId").value(5))
+                .andExpect(jsonPath("$.contenido[0].diagnostico").value("Angina"))
+                .andExpect(jsonPath("$.contenido[0].cantidadPases").value(2))
+                .andExpect(jsonPath("$.totalElementos").value(11));
+
+        verify(historiaClinicaService).listarConsultasRealizadas(
+                eq(MEDICO), eq("ana"), eq(LocalDate.of(2026, 11, 2)), eq(PageRequest.of(1, 10)));
+    }
+
+    @Test
+    void elMedicoVeYAgregaPasesAUnaConsulta() throws Exception {
+        PaseDeConsultaDTO pase = new PaseDeConsultaDTO(8L,
+                new EspecialidadDTO(4L, "Neurología", null, true), LocalDate.of(2026, 12, 1),
+                EstadoPase.HABILITADO, PaseDeConsultaDTO.Tipo.DERIVACION);
+        when(historiaClinicaService.listarPasesDeConsulta(any(), eq(5L))).thenReturn(List.of(pase));
+        when(historiaClinicaService.agregarPases(any(), eq(5L), any())).thenReturn(List.of(pase));
+
+        mockMvc.perform(get("/api/consultas/5/pases").with(authentication(sesion(MEDICO, "MEDICO"))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].especialidad.nombre").value("Neurología"))
+                .andExpect(jsonPath("$[0].tipo").value("DERIVACION"));
+
+        mockMvc.perform(post("/api/consultas/5/pases")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"pases\":[{\"especialidadId\":4,\"fechaVencimiento\":\"2026-12-01\"}]}")
+                        .with(authentication(sesion(MEDICO, "MEDICO"))))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$[0].id").value(8));
+
+        ArgumentCaptor<AgregarPasesRequest> pedido = ArgumentCaptor.forClass(AgregarPasesRequest.class);
+        verify(historiaClinicaService).agregarPases(eq(MEDICO), eq(5L), pedido.capture());
+        assertEquals(List.of(new PaseSolicitadoRequest(4L, LocalDate.of(2026, 12, 1))), pedido.getValue().pases());
+    }
+
+    @Test
+    void lasConsultasRealizadasYSusPasesSonSoloDelMedico() throws Exception {
+        // la regla de /consultas/* admite PACIENTE: las específicas tienen que ganarle
+        mockMvc.perform(get("/api/consultas/realizadas").with(authentication(sesion(PACIENTE, "PACIENTE"))))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(get("/api/consultas/5/pases").with(authentication(sesion(PACIENTE, "PACIENTE"))))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(post("/api/consultas/5/pases")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"pases\":[]}")
+                        .with(authentication(sesion(PACIENTE, "PACIENTE"))))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(get("/api/consultas/realizadas")).andExpect(status().isUnauthorized());
+
+        verifyNoInteractions(historiaClinicaService);
+    }
+
+    @Test
+    void reservasParaConsultaEsSoloDelMedico() throws Exception {
+        // la regla de /consultas/* admite PACIENTE: la específica tiene que ganarle
+        mockMvc.perform(get("/api/consultas/pendientes").with(authentication(sesion(PACIENTE, "PACIENTE"))))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(get("/api/consultas/pendientes")).andExpect(status().isUnauthorized());
 
         verifyNoInteractions(historiaClinicaService);
     }

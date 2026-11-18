@@ -8,6 +8,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 import java.time.LocalDate;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 
@@ -68,6 +69,23 @@ public interface PaseRepository extends JpaRepository<Pase, Long> {
             where p.paciente.id = :pacienteId
             """)
     List<Pase> buscarDelPaciente(@Param("pacienteId") Long pacienteId);
+
+    /** Pases que originó la consulta, con su especialidad, en el orden en que se otorgaron. */
+    @Query("""
+            select p from Pase p
+            join fetch p.especialidad
+            where p.consulta.id = :consultaId
+            order by p.id
+            """)
+    List<Pase> buscarDeConsulta(@Param("consultaId") Long consultaId);
+
+    /** Cantidad de pases de cada consulta indicada: filas {@code [idConsulta, cantidad]} (sin pases no aparece). */
+    @Query("""
+            select p.consulta.id, count(p) from Pase p
+            where p.consulta.id in :consultaIds
+            group by p.consulta.id
+            """)
+    List<Object[]> contarPorConsulta(@Param("consultaIds") Collection<Long> consultaIds);
 
     /** Ids de los pases HABILITADOS que vencen entre {@code desde} y {@code hasta} (aviso de vencimiento). */
     @Query("""

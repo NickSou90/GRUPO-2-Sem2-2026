@@ -574,9 +574,6 @@ public class ReservaService {
         );
     }
 
-    /** RN-01: vigencia máxima de un pase. */
-    private static final int VIGENCIA_MAXIMA_PASE_DIAS = 365;
-
     /**
      * RF-17 — CU 5.2 Otorgar Pase (crítico): otorga un pase a otra especialidad
      * o renueva el de la propia. Si el paciente ya tiene un pase habilitado y
@@ -697,17 +694,7 @@ public class ReservaService {
 
     /** RN-01: la fecha es obligatoria, no puede ser pasada ni superar los 365 días desde hoy. */
     private void validarVencimiento(LocalDate fechaVencimiento, LocalDate hoy) {
-        if (fechaVencimiento == null) {
-            throw new VigenciaPaseInvalidaException("La fecha de vencimiento del pase es obligatoria.");
-        }
-        if (fechaVencimiento.isBefore(hoy)) {
-            throw new VigenciaPaseInvalidaException("La fecha de vencimiento no puede ser anterior a hoy.");
-        }
-        if (fechaVencimiento.isAfter(hoy.plusDays(VIGENCIA_MAXIMA_PASE_DIAS))) {
-            throw new VigenciaPaseInvalidaException(
-                    "La fecha de vencimiento no puede superar los " + VIGENCIA_MAXIMA_PASE_DIAS + " días."
-            );
-        }
+        OtorgadorDePases.validarVencimiento(fechaVencimiento, hoy);
     }
 
     private Medico medicoDeLaSesion(SesionDTO sesion) {
