@@ -464,7 +464,7 @@ void main() {
       CalendarioDisponibilidad.claveDia(DateTime(2026, 11, 4)),
     );
     expect(tester.widget<Material>(completo).color, AppTheme.fondoDiaCompleto);
-    expect(find.text('Sin turnos libres'), findsOneWidget);
+    expect(find.text('Sin cupos disponibles'), findsOneWidget);
 
     await tester.ensureVisible(completo);
     await tester.tap(completo);
