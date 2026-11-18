@@ -556,8 +556,8 @@ public class UsuarioService {
      * reservas; médico con turnos reservados; funcionario que creó turnos o emitió órdenes) la
      * baja es lógica: {@code activo = false}, que impide iniciar sesión y usar el token, y no se
      * borra nada. Si no, la baja es física: se elimina el registro, lo que cuelga solo de él
-     * (paciente: notificaciones; médico: turnos sin reservas; funcionario: anuncios) y su cuenta
-     * de Supabase Auth.
+     * (notificaciones en cualquier perfil; médico: turnos sin reservas; funcionario: anuncios)
+     * y su cuenta de Supabase Auth.
      */
     @Transactional
     public TipoBaja darBajaUsuario(Long usuarioId) {
@@ -575,11 +575,14 @@ public class UsuarioService {
             return TipoBaja.LOGICA;
         }
 
+        // las notificaciones cuelgan del usuario en cualquier perfil (V7: destinatario
+        // = coalesce(id_usuario, id_paciente)), así que se borran siempre en la baja física
+        usuarioRepository.eliminarNotificacionesDelUsuario(usuarioId);
+
         switch (perfil) {
-            case PACIENTE -> usuarioRepository.eliminarNotificacionesDelPaciente(usuarioId);
             case MEDICO -> usuarioRepository.eliminarTurnosDelMedico(usuarioId);
             case FUNCIONARIO -> usuarioRepository.eliminarAnunciosDelFuncionario(usuarioId);
-            default -> { /* el administrador no tiene datos asociados */ }
+            default -> { /* el administrador no tiene otros datos asociados */ }
         }
 
         // find fresco: los borrados nativos limpiaron el contexto de persistencia
