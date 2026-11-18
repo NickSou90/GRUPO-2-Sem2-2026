@@ -9,7 +9,6 @@ import jakarta.persistence.criteria.Predicate;
 import org.springframework.data.jpa.domain.Specification;
 
 import java.time.LocalDate;
-import java.util.Locale;
 
 /**
  * Condiciones de las búsquedas de reservas: historial del paciente (RF-10) y pendientes de
@@ -52,7 +51,7 @@ final class FiltrosDeReserva {
         return (reserva, consulta, cb) -> cb.equal(reserva.get("id"), identificador);
     }
 
-    /** Parte del nombre completo del paciente, sin distinguir mayúsculas. */
+    /** Parte del nombre completo del paciente, sin distinguir mayúsculas ni tildes. */
     static Specification<ReservaOrden> dePacienteLlamado(String nombre) {
         return (reserva, consulta, cb) ->
                 contiene(cb, nombreCompleto(cb, reserva.get("paciente")), nombre);
@@ -64,7 +63,7 @@ final class FiltrosDeReserva {
                 cb.like(reserva.get("paciente").<String>get("dni"), "%" + cedula + "%");
     }
 
-    /** Parte del nombre completo del médico del turno, sin distinguir mayúsculas. */
+    /** Parte del nombre completo del médico del turno, sin distinguir mayúsculas ni tildes. */
     static Specification<ReservaOrden> conMedicoLlamado(String medico) {
         return (reserva, consulta, cb) ->
                 contiene(cb, nombreCompleto(cb, reserva.get("turno").get("medico")), medico);
@@ -75,6 +74,6 @@ final class FiltrosDeReserva {
     }
 
     private static Predicate contiene(CriteriaBuilder cb, Expression<String> valor, String texto) {
-        return cb.like(cb.lower(valor), "%" + texto.toLowerCase(Locale.ROOT) + "%");
+        return BusquedaTexto.contiene(cb, valor, texto);
     }
 }

@@ -32,6 +32,7 @@ import com.grupo2_sem2_2026.medisync.model.Paciente;
 import com.grupo2_sem2_2026.medisync.model.Perfil;
 import com.grupo2_sem2_2026.medisync.model.TipoBaja;
 import com.grupo2_sem2_2026.medisync.model.Usuario;
+import com.grupo2_sem2_2026.medisync.repository.BusquedaTexto;
 import com.grupo2_sem2_2026.medisync.repository.EspecialidadRepository;
 import com.grupo2_sem2_2026.medisync.repository.UsuarioRepository;
 import jakarta.persistence.criteria.Predicate;
@@ -473,20 +474,20 @@ public class UsuarioService {
             List<Predicate> predicates = new ArrayList<>();
 
             if (filtro != null) {
+                // Coincidencia parcial sin distinguir mayúsculas ni tildes
                 if (filtro.nombre() != null && !filtro.nombre().isBlank()) {
-                    String pattern = "%" + filtro.nombre().trim().toLowerCase() + "%";
+                    String nombre = filtro.nombre().trim();
                     predicates.add(cb.or(
-                            cb.like(cb.lower(root.get("nombre")), pattern),
-                            cb.like(cb.lower(root.get("apellido")), pattern)
+                            BusquedaTexto.contiene(cb, root.get("nombre"), nombre),
+                            BusquedaTexto.contiene(cb, root.get("apellido"), nombre)
                     ));
                 }
                 if (filtro.cedula() != null && !filtro.cedula().isBlank()) {
                     predicates.add(cb.equal(root.get("dni"), filtro.cedula().trim()));
                 }
-                // Coincidencia parcial y sin distinguir mayúsculas, igual que el filtro por nombre
+                // Igual que el filtro por nombre
                 if (filtro.correo() != null && !filtro.correo().isBlank()) {
-                    String pattern = "%" + filtro.correo().trim().toLowerCase() + "%";
-                    predicates.add(cb.like(cb.lower(root.get("correo")), pattern));
+                    predicates.add(BusquedaTexto.contiene(cb, root.get("correo"), filtro.correo().trim()));
                 }
                 if (filtro.genero() != null) {
                     predicates.add(cb.equal(root.get("genero"), filtro.genero().name()));

@@ -23,6 +23,7 @@ import com.grupo2_sem2_2026.medisync.model.DireccionOrden;
 import com.grupo2_sem2_2026.medisync.model.Especialidad;
 import com.grupo2_sem2_2026.medisync.model.Paciente;
 import com.grupo2_sem2_2026.medisync.model.Perfil;
+import com.grupo2_sem2_2026.medisync.repository.BusquedaTexto;
 import com.grupo2_sem2_2026.medisync.repository.ConsultorioRepository;
 import com.grupo2_sem2_2026.medisync.repository.EspecialidadRepository;
 import com.grupo2_sem2_2026.medisync.repository.UsuarioRepository;
@@ -39,7 +40,6 @@ import org.springframework.web.multipart.MultipartFile;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Locale;
 import java.util.Optional;
 
 /**
@@ -171,9 +171,9 @@ public class CatalogoService {
         Specification<Especialidad> spec = (root, query, cb) -> {
             List<Predicate> predicates = new ArrayList<>();
 
+            // Coincidencia parcial sin distinguir mayúsculas ni tildes
             if (nombre != null) {
-                String patron = "%" + nombre.toLowerCase(Locale.ROOT) + "%";
-                predicates.add(cb.like(cb.lower(root.get("nombre")), patron));
+                predicates.add(BusquedaTexto.contiene(cb, root.get("nombre"), nombre));
             }
             if (criterios.requierePase() != null) {
                 predicates.add(cb.equal(root.get("requierePase"), criterios.requierePase()));

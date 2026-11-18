@@ -7,6 +7,7 @@ import '../../../data/repositories/turno_repo_http.dart';
 import '../../../data/services/api_client.dart';
 import '../../../data/services/api_error.dart';
 import '../../../data/services/sesion_actual.dart';
+import '../../../domain/busqueda_texto.dart';
 import '../../../domain/models/catalogos.dart';
 import '../../../domain/models/agenda.dart' as lectura;
 import 'agenda_medica.dart';
@@ -263,9 +264,8 @@ class _TurnosAsignadosViewState extends State<TurnosAsignadosView> {
   Widget build(BuildContext context) {
     final especialidadesFiltradas = _especialidades
         .where(
-          (especialidad) => especialidad.nombre.toLowerCase().contains(
-            _busquedaEspecialidad.trim().toLowerCase(),
-          ),
+          (especialidad) =>
+              contieneBusqueda(especialidad.nombre, _busquedaEspecialidad),
         )
         .toList(growable: false);
 

@@ -7,6 +7,7 @@ import '../../componentes/banner_mensaje.dart';
 import '../../../data/repositories/pase_repo.dart';
 import '../../../data/repositories/especialidad_repo.dart';
 
+import '../../../domain/busqueda_texto.dart';
 import '../../../domain/models/catalogos.dart';
 import '../../../domain/models/agenda.dart';
 import '../componentes/contexto_consulta.dart';
@@ -452,11 +453,10 @@ class _OtorgarPaseViewState extends State<OtorgarPaseView> {
       validator: (valor) =>
           valor == null ? 'Seleccioná una especialidad.' : null,
       builder: (campo) {
-        final busqueda = _busquedaController.text.trim().toLowerCase();
+        final busqueda = _busquedaController.text;
         final resultados = _especialidades
             .where(
-              (especialidad) =>
-                  especialidad.nombre.toLowerCase().contains(busqueda),
+              (especialidad) => contieneBusqueda(especialidad.nombre, busqueda),
             )
             .toList();
         return Column(

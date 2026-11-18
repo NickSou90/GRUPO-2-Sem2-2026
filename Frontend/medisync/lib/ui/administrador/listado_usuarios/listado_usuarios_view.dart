@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../data/repositories/usuario_repo.dart';
 import '../../../data/services/api_error.dart';
 import '../../../data/services/sesion_actual.dart';
+import '../../../domain/busqueda_texto.dart';
 import '../../../domain/models/catalogos.dart';
 import '../../componentes/avatar_usuario.dart';
 import '../../componentes/tarjeta.dart';
@@ -163,18 +164,13 @@ class _ListadoUsuariosViewState extends State<ListadoUsuariosView> {
 
   @override
   Widget build(BuildContext context) {
-    final consultaNombre = _busquedaNombre.trim().toLowerCase();
-    final consultaCedula = _busquedaCedula.trim().toLowerCase();
-    final consultaCorreo = _busquedaCorreo.trim().toLowerCase();
     final resultados =
         _usuarios
             .where(
               (usuario) =>
-                  _nombreCompleto(usuario)
-                      .toLowerCase()
-                      .contains(consultaNombre) &&
-                  usuario.cedula.toLowerCase().contains(consultaCedula) &&
-                  usuario.email.toLowerCase().contains(consultaCorreo) &&
+                  contieneBusqueda(_nombreCompleto(usuario), _busquedaNombre) &&
+                  contieneBusqueda(usuario.cedula, _busquedaCedula) &&
+                  contieneBusqueda(usuario.email, _busquedaCorreo) &&
                   (_genero == null ||
                       (_genero == _sinGenero
                           ? usuario.genero == null || usuario.genero!.isEmpty
@@ -184,25 +180,22 @@ class _ListadoUsuariosViewState extends State<ListadoUsuariosView> {
             .toList()
           ..sort((a, b) {
             final comparacion = switch (_ordenCampo) {
-              'nombre' => a.nombre.toLowerCase().compareTo(
-                b.nombre.toLowerCase(),
-              ),
+              'nombre' => compararSinTildes(a.nombre, b.nombre),
               'cedula' => a.cedula.compareTo(b.cedula),
-              'correo' => a.email.toLowerCase().compareTo(
-                b.email.toLowerCase(),
-              ),
+              'correo' => compararSinTildes(a.email, b.email),
               'genero' => _etiquetaGenero(
                 a.genero,
               ).compareTo(_etiquetaGenero(b.genero)),
               'perfil' => a.perfil.texto.compareTo(b.perfil.texto),
-              _ => a.apellido.toLowerCase().compareTo(b.apellido.toLowerCase()),
+              _ => compararSinTildes(a.apellido, b.apellido),
             };
             if (comparacion != 0) {
               return _ordenAscendente ? comparacion : -comparacion;
             }
-            final porNombre = _nombreCompleto(a)
-                .toLowerCase()
-                .compareTo(_nombreCompleto(b).toLowerCase());
+            final porNombre = compararSinTildes(
+              _nombreCompleto(a),
+              _nombreCompleto(b),
+            );
             if (porNombre != 0) return porNombre;
             return a.id.compareTo(b.id);
           });
