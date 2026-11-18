@@ -1,6 +1,9 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
+import '../domain/models/agenda.dart' show ReservaOrden;
 // Fase HTTP / repos y fábrica del shell del paciente (flujos web + móvil).
 import '../data/repositories/consultas_repo.dart';
 import '../data/repositories/crear_consultas_repo.dart';
@@ -47,6 +50,8 @@ import '../ui/medico/inicio/inicio_medico_view.dart';
 import '../ui/medico/novedades/novedades_medico_view.dart';
 import '../ui/medico/otorgar_pase/otorgar_pase_view.dart';
 import '../ui/medico/otorgar_pase/pases_consulta_view.dart';
+import '../ui/medico/historia_clinica/historia_clinica_paciente_view.dart';
+import '../data/repositories/historia_clinica_medico_repo.dart';
 import '../ui/medico/registrar_consulta_medica/registrar_consulta_medica_view.dart';
 import '../ui/medico/turnos/listado_turnos_view.dart';
 import '../ui/medico/turnos/agenda_medica.dart';
@@ -852,6 +857,11 @@ ShellRoute crearRutasMedico(
         nombreUsuario: nombreParaBarra(sesion, NavbarMedico.nombrePorDefecto),
         seccionActual: state.uri.path.startsWith(RutaApp.medicoOtorgarPase.path)
             ? SeccionMedico.otorgarPase
+            // La historia del paciente marca la sección desde la que se abrió.
+            : state.uri.path.startsWith(_prefijoHistoriaPaciente)
+            ? (state.uri.queryParameters['desde'] == _desdeCrearConsulta
+                  ? SeccionMedico.crearConsulta
+                  : SeccionMedico.turnos)
             : state.uri.path.startsWith(RutaApp.medicoCrearConsulta.path)
             ? SeccionMedico.crearConsulta
             : state.uri.path.startsWith(RutaApp.medicoTurnos.path)
@@ -881,6 +891,30 @@ ShellRoute crearRutasMedico(
           name: rutaAnterior.name,
           redirect: (context, state) => RutaApp.medicoTurnos.path,
         ),
+      // Historia clínica de un paciente del médico (desde «Mis turnos» o
+      // «Crear Consulta»). «Volver» regresa a la pantalla de origen.
+      GoRoute(
+        path: RutaApp.medicoHistoriaPaciente.path,
+        name: RutaApp.medicoHistoriaPaciente.name,
+        redirect: (context, state) =>
+            int.tryParse(state.pathParameters['pacienteId'] ?? '') == null
+            ? RutaApp.medicoTurnos.path
+            : null,
+        builder: (context, state) {
+          final pacienteId = int.parse(state.pathParameters['pacienteId']!);
+          final query = state.uri.queryParameters;
+          return HistoriaClinicaPacienteView(
+            key: ValueKey('historia-$pacienteId'),
+            pacienteId: pacienteId,
+            nombrePaciente: query['nombre'],
+            cedulaPaciente: query['cedula'],
+            repositorio:
+                agenda.repositorioHistoria ??
+                HistoriaClinicaMedicoRepositoryHttp(api),
+            onVolver: () => context.go(_destinoAlVolverDeHistoria(query)),
+          );
+        },
+      ),
       for (final seccion in SeccionMedico.values)
         GoRoute(
           path: seccion.ruta.path,
@@ -897,6 +931,8 @@ ShellRoute crearRutasMedico(
                 RutaApp.medicoConsulta.name,
                 pathParameters: {'reservaId': '${reserva.id}'},
               ),
+              onVerHistoria: (reserva) =>
+                  _abrirHistoriaPaciente(context, reserva, _desdeCrearConsulta),
             ),
             SeccionMedico.otorgarPase => OtorgarPaseView(
               agenda: agenda,
@@ -979,6 +1015,13 @@ ShellRoute crearRutasMedico(
                         ? agenda.especialidades
                         : null,
                     repositorioEspecialidades: agenda.repositorioEspecialidades,
+                    onVerHistoria: reserva.pacienteId == null
+                        ? null
+                        : () => _abrirHistoriaPaciente(
+                            context,
+                            reserva,
+                            _desdeCrearConsulta,
+                          ),
                   );
                 },
                 routes: [
@@ -1012,7 +1055,50 @@ Widget _vistaAgendaMedica(
   turnos: agenda.turnos,
   reservas: agenda.reservas,
   seleccion: agenda.seleccion,
+  onVerHistoria: (reserva) =>
+      _abrirHistoriaPaciente(context, reserva, _desdeTurnos),
 );
+
+const _prefijoHistoriaPaciente = '/medico/historia-clinica/';
+const _desdeTurnos = 'turnos';
+const _desdeCrearConsulta = 'crear-consulta';
+
+/// Abre la historia clínica del paciente de [reserva]. En la URL viajan el
+/// nombre y la cédula (encabezado), [desde] (sección marcada en la barra) y
+/// `volver`, la pantalla actual, para regresar ahí (p. ej. al formulario, cuyo
+/// borrador queda en la agenda).
+void _abrirHistoriaPaciente(
+  BuildContext context,
+  ReservaOrden reserva,
+  String desde,
+) {
+  final pacienteId = reserva.pacienteId;
+  if (pacienteId == null) return;
+  context.goNamed(
+    RutaApp.medicoHistoriaPaciente.name,
+    pathParameters: {'pacienteId': '$pacienteId'},
+    queryParameters: {
+      'nombre': ?reserva.paciente,
+      'cedula': ?reserva.cedulaPaciente,
+      'desde': desde,
+      'volver': GoRouterState.of(context).uri.path,
+    },
+  );
+}
+
+/// Adónde vuelve la historia clínica: `volver` si es una pantalla del médico
+/// (no se sigue cualquier URL), si no la sección de [desde].
+String _destinoAlVolverDeHistoria(Map<String, String> query) {
+  final volver = query['volver'];
+  if (volver != null &&
+      volver.startsWith('/medico/') &&
+      !volver.startsWith(_prefijoHistoriaPaciente)) {
+    return volver;
+  }
+  return query['desde'] == _desdeCrearConsulta
+      ? RutaApp.medicoCrearConsulta.path
+      : RutaApp.medicoTurnos.path;
+}
 
 Future<void> _cerrarSesion(
   BuildContext context,

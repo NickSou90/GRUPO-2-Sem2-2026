@@ -235,6 +235,8 @@ void main() {
     RutaApp.medicoConsulta: RutaApp.medicoCrearConsulta.path,
     RutaApp.medicoPaseConsulta: RutaApp.medicoCrearConsulta.path,
     RutaApp.medicoPasesConsulta: RutaApp.medicoOtorgarPase.path,
+    // `:pacienteId` literal no es un id → vuelve a «Mis turnos».
+    RutaApp.medicoHistoriaPaciente: RutaApp.medicoTurnos.path,
     RutaApp.pacienteReservaConfirmada: RutaApp.pacienteReservarOrden.path,
   };
 

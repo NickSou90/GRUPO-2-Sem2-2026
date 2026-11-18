@@ -12,6 +12,7 @@ import '../../../../domain/models/pase_paciente.dart';
 import '../../../../routing/navegacion_movil.dart';
 import '../../../../routing/ruta_app.dart';
 import '../../../componentes/banner_mensaje.dart';
+import '../../../componentes/mostrar_al_aparecer.dart';
 import '../../../estilos/app_theme.dart';
 import '../../componentes/aviso_pase_reserva.dart';
 import '../../pases/mis_pases_view_model.dart';
@@ -71,8 +72,7 @@ class ReservarOrdenMovilView extends StatefulWidget {
   final void Function(DatosConfirmacionReserva datos)? alConfirmar;
 
   @override
-  State<ReservarOrdenMovilView> createState() =>
-      _ReservarOrdenMovilViewState();
+  State<ReservarOrdenMovilView> createState() => _ReservarOrdenMovilViewState();
 }
 
 class _ReservarOrdenMovilViewState extends State<ReservarOrdenMovilView> {
@@ -223,12 +223,26 @@ class _ReservarOrdenMovilViewState extends State<ReservarOrdenMovilView> {
                   ),
                 ),
               ),
-            if (especialidad != null) _seccionMedicos(modelo),
-            if (medico != null) _seccionHorarios(modelo),
+            // Cada paso que se habilita se lleva a la vista: los médicos al
+            // elegir la especialidad, el calendario al elegir el médico (y de
+            // nuevo cuando termina de cargar) y el resumen al elegir horario.
+            if (especialidad != null)
+              MostrarAlAparecer(
+                clave: especialidad,
+                child: _seccionMedicos(modelo),
+              ),
+            if (medico != null)
+              MostrarAlAparecer(
+                clave: (medico.id, modelo.cargandoDisponibilidad),
+                child: _seccionHorarios(modelo),
+              ),
             if (horario != null)
-              Padding(
-                padding: const EdgeInsets.only(top: AppTheme.espacioMd),
-                child: ResumenSeleccionMovil(fecha: horario.fechaHora),
+              MostrarAlAparecer(
+                clave: horario.fechaHora,
+                child: Padding(
+                  padding: const EdgeInsets.only(top: AppTheme.espacioMd),
+                  child: ResumenSeleccionMovil(fecha: horario.fechaHora),
+                ),
               ),
             Padding(
               padding: const EdgeInsets.only(
@@ -259,7 +273,10 @@ class _ReservarOrdenMovilViewState extends State<ReservarOrdenMovilView> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const Text(TextosReservaOrden.etiquetaMedico, style: AppTheme.etiquetaCampo),
+          const Text(
+            TextosReservaOrden.etiquetaMedico,
+            style: AppTheme.etiquetaCampo,
+          ),
           const SizedBox(height: AppTheme.espacioSm),
           for (final (indice, medico) in modelo.medicos.indexed)
             Padding(
@@ -305,8 +322,9 @@ class _ReservarOrdenMovilViewState extends State<ReservarOrdenMovilView> {
                     ),
                     decoration: BoxDecoration(
                       color: AppTheme.primarioSuave,
-                      borderRadius:
-                          BorderRadius.circular(AppTheme.radioInsignia),
+                      borderRadius: BorderRadius.circular(
+                        AppTheme.radioInsignia,
+                      ),
                     ),
                     child: Text(
                       // `formatearReservaTurno` del mockup: «5 de noviembre

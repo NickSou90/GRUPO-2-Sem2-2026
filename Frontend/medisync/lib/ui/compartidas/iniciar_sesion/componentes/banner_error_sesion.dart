@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+
+import '../../../componentes/mostrar_al_aparecer.dart';
 import '../../../estilos/app_theme.dart';
 
 /// Alerta de error del login — mock-up F1 (`alert-danger`): fondo tenue
@@ -11,6 +13,11 @@ class BannerErrorSesion extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Aparece al enviar el formulario: la pantalla se desplaza hasta él.
+    return MostrarAlAparecer(clave: mensaje, child: _contenido());
+  }
+
+  Widget _contenido() {
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.symmetric(

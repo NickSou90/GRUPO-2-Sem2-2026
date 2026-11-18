@@ -6,6 +6,10 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:medisync/data/repositories/agenda_medica_repo.dart';
 import 'package:medisync/data/repositories/consulta_repo.dart';
+import 'package:medisync/data/repositories/historia_clinica_medico_repo.dart';
+import 'package:medisync/domain/models/consulta_clinica.dart';
+import 'package:medisync/ui/medico/componentes/navbar_medico.dart';
+import 'package:medisync/ui/medico/historia_clinica/historia_clinica_paciente_view.dart';
 import 'package:medisync/data/services/api_client.dart';
 import 'package:medisync/data/services/token_provider.dart';
 import 'package:medisync/domain/models/agenda.dart';
@@ -18,12 +22,14 @@ import 'package:medisync/ui/medico/otorgar_pase/otorgar_pase_view.dart';
 import 'package:medisync/ui/medico/registrar_consulta_medica/registrar_consulta_medica_view.dart';
 import 'package:medisync/ui/medico/turnos/agenda_medica.dart';
 
-/// Reservas emitidas sin consulta que devuelve «Crear Consulta».
-List<ReservaOrden> emitidasDePrueba() => [
+/// Reservas emitidas sin consulta que devuelve «Crear Consulta». Son de hoy:
+/// la consulta todavía admite pases (hasta 7 días después).
+List<ReservaOrden> emitidasDePrueba({DateTime? fecha}) => [
   ReservaOrden(
     id: 101,
+    pacienteId: 7,
     turnoId: 10,
-    fecha: DateTime(2026, 10, 26),
+    fecha: fecha ?? DateUtils.dateOnly(DateTime.now()),
     numero: 1,
     hora: '09:00',
     paciente: 'Paciente de prueba A',
@@ -35,8 +41,9 @@ List<ReservaOrden> emitidasDePrueba() => [
   ),
   ReservaOrden(
     id: 102,
+    pacienteId: 8,
     turnoId: 10,
-    fecha: DateTime(2026, 10, 26),
+    fecha: fecha ?? DateUtils.dateOnly(DateTime.now()),
     numero: 2,
     hora: '09:15',
     paciente: 'Paciente de prueba B',
@@ -55,10 +62,47 @@ class _ParaConsultaFake implements ReservasParaConsultaRepository {
   }
 }
 
+/// Historia clínica falsa: una consulta por paciente, con su detalle.
+class HistoriaFalsa implements HistoriaClinicaMedicoRepository {
+  final pedidos = <int>[];
+
+  @override
+  Future<List<ConsultaClinica>> consultasDelPaciente(int pacienteId) async {
+    pedidos.add(pacienteId);
+    return [
+      ConsultaClinica(
+        id: '900',
+        pacienteId: '$pacienteId',
+        medico: 'Otra Médica',
+        especialidad: 'Neurología',
+        fecha: DateTime(2026, 9, 1),
+        diagnostico: 'Migraña crónica',
+        traeHora: false,
+      ),
+    ];
+  }
+
+  @override
+  Future<ConsultaClinica> detalle(String consultaId) async => ConsultaClinica(
+    id: consultaId,
+    pacienteId: '7',
+    medico: 'Otra Médica',
+    especialidad: 'Neurología',
+    fecha: DateTime(2026, 9, 1),
+    motivo: 'Dolor de cabeza frecuente',
+    diagnostico: 'Migraña crónica',
+    tratamiento: 'Analgésicos',
+    instrucciones: 'Control en un mes',
+    traeHora: false,
+  );
+}
+
 AgendaMedica agendaDePrueba({
   ApiClient? api,
   ReservasParaConsultaRepository? paraConsulta,
+  HistoriaClinicaMedicoRepository? historia,
 }) => AgendaMedica(
+  repositorioHistoria: historia ?? HistoriaFalsa(),
   repositorioConsultas: api == null ? null : ConsultaRepositoryHttp(api),
   repositorioParaConsulta: paraConsulta ?? _ParaConsultaFake(),
   medicoId: 1,
@@ -84,6 +128,7 @@ AgendaMedica agendaDePrueba({
   reservas: [
     ReservaOrden(
       id: 101,
+      pacienteId: 7,
       turnoId: 10,
       fecha: DateTime(2026, 10, 26),
       numero: 1,
@@ -320,6 +365,132 @@ void main() {
       expect(tester.takeException(), isNull);
     });
   }
+
+  testWidgets('Una reserva de hace más de 7 días no admite pases', (
+    tester,
+  ) async {
+    final hace8 = DateUtils.dateOnly(DateTime.now())
+        .subtract(const Duration(days: 8));
+    final agenda = agendaDePrueba()
+      ..paraConsulta = emitidasDePrueba(fecha: hace8);
+    final router = crearAppRouter(
+      ubicacionInicial: '/medico/crear-consulta/101',
+      agendaMedica: agenda,
+    );
+    addTearDown(router.dispose);
+    await tester.pumpWidget(
+      MaterialApp.router(theme: AppTheme.claro, routerConfig: router),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.byType(RegistrarConsultaMedicaView), findsOneWidget);
+    expect(find.byKey(const Key('agregar-pase')), findsNothing);
+    expect(find.textContaining('Pasaron más de 7 días'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  for (final ancho in [320.0, 1280.0]) {
+    testWidgets(
+      'La historia clínica se abre desde Crear Consulta y vuelve a donde estaba en $ancho',
+      (tester) async {
+        await tester.binding.setSurfaceSize(Size(ancho, 900));
+        addTearDown(() => tester.binding.setSurfaceSize(null));
+        final historia = HistoriaFalsa();
+        final agenda = agendaDePrueba(historia: historia);
+        final router = crearAppRouter(
+          ubicacionInicial: RutaApp.medicoCrearConsulta.path,
+          agendaMedica: agenda,
+        );
+        addTearDown(router.dispose);
+        await tester.pumpWidget(
+          MaterialApp.router(theme: AppTheme.claro, routerConfig: router),
+        );
+        await tester.pumpAndSettle();
+
+        // Desde la lista de «Crear Consulta».
+        await pulsar(
+          tester,
+          find.byKey(const ValueKey('historia-paciente-101')),
+        );
+        expect(
+          router.routeInformationProvider.value.uri.path,
+          '/medico/historia-clinica/7',
+        );
+        expect(find.byType(HistoriaClinicaPacienteView), findsOneWidget);
+        expect(find.text('Paciente de prueba A'), findsOneWidget);
+        expect(historia.pedidos, [7]);
+        expect(
+          tester.widget<NavbarMedico>(find.byType(NavbarMedico)).seccionActual,
+          SeccionMedico.crearConsulta,
+        );
+        // Incluye consultas con otros médicos; al desplegar trae el detalle.
+        expect(find.textContaining('Otra Médica'), findsOneWidget);
+        await pulsar(tester, find.textContaining('Neurología'));
+        expect(find.text('Dolor de cabeza frecuente'), findsOneWidget);
+        expect(find.text('Control en un mes'), findsOneWidget);
+
+        await pulsar(tester, find.text('Volver'));
+        expect(
+          router.routeInformationProvider.value.uri.path,
+          RutaApp.medicoCrearConsulta.path,
+        );
+
+        // Desde el formulario: al volver el borrador sigue ahí.
+        await pulsar(tester, find.text('Paciente de prueba A'));
+        final motivo = find.byType(TextFormField).first;
+        await tester.ensureVisible(motivo);
+        await tester.enterText(motivo, 'Borrador sin guardar');
+        await pulsar(tester, find.byKey(const Key('contexto-ver-historia')));
+        expect(find.byType(HistoriaClinicaPacienteView), findsOneWidget);
+        await pulsar(tester, find.text('Volver'));
+        expect(
+          router.routeInformationProvider.value.uri.path,
+          '/medico/crear-consulta/101',
+        );
+        expect(find.text('Borrador sin guardar'), findsOneWidget);
+        expect(tester.takeException(), isNull);
+      },
+    );
+  }
+
+  testWidgets('La historia clínica se abre desde Mis turnos', (tester) async {
+    await tester.binding.setSurfaceSize(const Size(1280, 900));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    final agenda = agendaDePrueba();
+    final router = crearAppRouter(
+      ubicacionInicial: RutaApp.medicoTurnos.path,
+      agendaMedica: agenda,
+    );
+    addTearDown(router.dispose);
+    await tester.pumpWidget(
+      MaterialApp.router(theme: AppTheme.claro, routerConfig: router),
+    );
+    await tester.pumpAndSettle();
+
+    await pulsar(tester, find.widgetWithText(ListTile, 'Lunes 26/10/2026'));
+    await pulsar(tester, find.byKey(const ValueKey('historia-paciente-101')));
+    expect(
+      router.routeInformationProvider.value.uri.path,
+      '/medico/historia-clinica/7',
+    );
+    expect(
+      tester.widget<NavbarMedico>(find.byType(NavbarMedico)).seccionActual,
+      SeccionMedico.turnos,
+    );
+    expect(
+      find.text(
+        'Cédula: 12345678 · Todas las consultas del paciente, '
+        'también las de otros médicos.',
+      ),
+      findsOneWidget,
+    );
+    await pulsar(tester, find.text('Volver'));
+    expect(
+      router.routeInformationProvider.value.uri.path,
+      RutaApp.medicoTurnos.path,
+    );
+    expect(tester.takeException(), isNull);
+  });
 
   testWidgets('Quitar un pase lo saca de la lista antes de confirmar', (
     tester,

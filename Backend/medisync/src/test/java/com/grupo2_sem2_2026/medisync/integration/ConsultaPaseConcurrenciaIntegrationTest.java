@@ -39,7 +39,7 @@ import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 @DirtiesContext(classMode = DirtiesContext.ClassMode.AFTER_CLASS) // libera el pool: Supabase limita las conexiones
 class ConsultaPaseConcurrenciaIntegrationTest {
 
-    private static final LocalDate FECHA = LocalDate.now(ZoneId.of("America/Montevideo")).minusDays(3);
+    private static final LocalDate FECHA = LocalDate.now(ZoneId.of("America/Montevideo")); // la consulta es del mismo día
 
     @Autowired
     private HistoriaClinicaService historiaClinicaService;

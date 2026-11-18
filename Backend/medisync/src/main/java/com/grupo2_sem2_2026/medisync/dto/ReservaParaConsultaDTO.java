@@ -6,7 +6,7 @@ import java.time.LocalTime;
 /**
  * Reserva a la que el médico todavía puede cargarle la consulta (GET
  * /api/consultas/pendientes): de uno de sus turnos, con la orden emitida en
- * ventanilla, de hoy o de un día anterior y sin consulta registrada. Lleva lo
+ * ventanilla, del día de hoy y sin consulta registrada. Lleva lo
  * necesario para abrir el formulario de la consulta.
  *
  * @param especialidadId especialidad del turno: un pase a ella es una renovación

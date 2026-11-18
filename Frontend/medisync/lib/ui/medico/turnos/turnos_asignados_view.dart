@@ -24,12 +24,16 @@ class TurnosAsignadosView extends StatefulWidget {
     this.agenda,
     this.repositorio,
     this.repositorioEspecialidades,
+    this.onVerHistoria,
   });
 
   final SesionActual? sesion;
   final AgendaMedica? agenda;
   final TurnoRepo? repositorio;
   final EspecialidadRepository? repositorioEspecialidades;
+
+  /// Abre la historia clínica del paciente de una reserva; null → sin botón.
+  final ValueChanged<lectura.ReservaOrden>? onVerHistoria;
 
   @override
   State<TurnosAsignadosView> createState() => _TurnosAsignadosViewState();
@@ -283,6 +287,7 @@ class _TurnosAsignadosViewState extends State<TurnosAsignadosView> {
             maximoConsultas: _maximoAplicado,
             consultasDisponibles: _consultasDisponibles,
             cargandoConsultas: _cargandoTurnos || _cargandoPacientes,
+            onVerHistoria: widget.onVerHistoria,
           ),
           const SizedBox(height: AppTheme.espacioLg),
           _construirSeccionEspecialidades(especialidadesFiltradas),

@@ -51,7 +51,7 @@ public class HistoriaClinicaController {
 
     /**
      * CU 5.1 — «Crear consulta»: reservas del médico autenticado a las que puede
-     * cargarle la consulta (orden emitida, de hoy o antes, sin consulta registrada).
+     * cargarle la consulta (orden emitida, del día de hoy, sin consulta registrada).
      */
     @GetMapping("/api/consultas/pendientes")
     public List<ReservaParaConsultaDTO> listarReservasParaConsulta(@AuthenticationPrincipal SesionDTO sesion) {

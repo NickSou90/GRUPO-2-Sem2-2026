@@ -12,8 +12,9 @@ import '../../estilos/app_theme.dart';
 import '../turnos/agenda_medica.dart';
 
 /// «Crear Consulta» del médico (CU 5.1): las reservas de sus turnos con la
-/// orden ya emitida en ventanilla, de hoy o de días anteriores, que todavía
-/// no tienen consulta. El médico elige al paciente y se abre el formulario.
+/// orden ya emitida en ventanilla, del día de hoy (la consulta se registra el
+/// mismo día), que todavía no tienen consulta. El médico elige al paciente y
+/// se abre el formulario.
 ///
 /// La lista queda guardada en [agenda] (`paraConsulta`) para que la ruta del
 /// formulario encuentre la reserva elegida.
@@ -23,6 +24,7 @@ class CrearConsultaView extends StatefulWidget {
     required this.agenda,
     required this.repositorio,
     required this.onSeleccionar,
+    this.onVerHistoria,
     this.hoy,
   });
 
@@ -30,15 +32,19 @@ class CrearConsultaView extends StatefulWidget {
   final ReservasParaConsultaRepository repositorio;
   final ValueChanged<ReservaOrden> onSeleccionar;
 
+  /// Abre la historia clínica del paciente de la reserva; null → sin botón.
+  final ValueChanged<ReservaOrden>? onVerHistoria;
+
   /// Reloj para tests; null → hoy.
   final DateTime? hoy;
 
   static const titulo = 'Crear Consulta';
   static const descripcion =
-      'Reservas con la orden emitida que todavía no tienen consulta. Elija '
-      'al paciente para registrar la consulta.';
+      'Reservas de hoy con la orden emitida que todavía no tienen consulta. '
+      'La consulta se registra el mismo día de la reserva. Elija al paciente '
+      'para registrarla.';
   static const textoVacio =
-      'No hay reservas con la orden emitida pendientes de consulta.';
+      'No hay reservas de hoy con la orden emitida pendientes de consulta.';
   static const textoSinCoincidencias =
       'Ningún paciente coincide con la búsqueda.';
 
@@ -173,6 +179,11 @@ class _CrearConsultaViewState extends State<CrearConsultaView> {
                     _FilaReserva(
                       reserva: reserva,
                       onTap: () => widget.onSeleccionar(reserva),
+                      onVerHistoria:
+                          widget.onVerHistoria == null ||
+                              reserva.pacienteId == null
+                          ? null
+                          : () => widget.onVerHistoria!(reserva),
                     ),
                   ],
                 ],
@@ -191,10 +202,15 @@ class _CrearConsultaViewState extends State<CrearConsultaView> {
 }
 
 class _FilaReserva extends StatelessWidget {
-  const _FilaReserva({required this.reserva, required this.onTap});
+  const _FilaReserva({
+    required this.reserva,
+    required this.onTap,
+    this.onVerHistoria,
+  });
 
   final ReservaOrden reserva;
   final VoidCallback onTap;
+  final VoidCallback? onVerHistoria;
 
   @override
   Widget build(BuildContext context) => LayoutBuilder(
@@ -225,7 +241,23 @@ class _FilaReserva extends StatelessWidget {
           ].whereType<String>().join(' · '),
           style: AppTheme.textoAyudaCampo,
         ),
-        trailing: const Icon(Icons.chevron_right),
+        trailing: onVerHistoria == null
+            ? const Icon(Icons.chevron_right)
+            : Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  IconButton(
+                    key: ValueKey('historia-paciente-${reserva.id}'),
+                    tooltip: 'Ver historia clínica',
+                    onPressed: onVerHistoria,
+                    icon: const Icon(
+                      Icons.history_edu,
+                      color: AppTheme.primario,
+                    ),
+                  ),
+                  const Icon(Icons.chevron_right),
+                ],
+              ),
         onTap: onTap,
       );
     },

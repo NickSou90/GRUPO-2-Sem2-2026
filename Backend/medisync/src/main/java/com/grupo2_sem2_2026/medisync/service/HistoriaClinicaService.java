@@ -109,7 +109,7 @@ public class HistoriaClinicaService {
      * @throws PacienteInexistenteException Flujo Alt. 2 — cédula sin paciente asociado
      * @throws DatosInvalidosException      Flujo Alt. 1 — datos faltantes o reserva de otro paciente
      * @throws ReservaInexistenteException  la reserva indicada no existe
-     * @throws ReservaNoPermitidaException  la orden de la reserva no fue emitida o es de una fecha futura
+     * @throws ReservaNoPermitidaException  la orden de la reserva no fue emitida o la reserva no es de hoy
      * @throws ConsultaYaRealizadaException la reserva ya tiene su consulta registrada
      */
     @Transactional
@@ -143,8 +143,13 @@ public class HistoriaClinicaService {
                     "Solo se registra la consulta de una reserva con la orden emitida en ventanilla."
             );
         }
-        if (reserva.getFecha().isAfter(LocalDate.now(reloj))) {
+        LocalDate hoy = LocalDate.now(reloj);
+        if (reserva.getFecha().isAfter(hoy)) {
             throw new ReservaNoPermitidaException("La consulta de esa reserva todavía no se realizó.");
+        }
+        if (reserva.getFecha().isBefore(hoy)) {
+            throw new ReservaNoPermitidaException(
+                    "La consulta solo se puede registrar el mismo día de la reserva.");
         }
         if (consultaRepository.existsByReservaId(reserva.getId())) {
             throw new ConsultaYaRealizadaException("La reserva ya tiene una consulta registrada.");
@@ -190,6 +195,7 @@ public class HistoriaClinicaService {
         }
         FotosDePerfil fotos = FotosDePerfil.firmar(
                 storage, pagina.getContent().stream().map(c -> c.getReserva().getPaciente()).toList());
+        LocalDate hoy = LocalDate.now(reloj);
         return pagina.map(consulta -> {
             ReservaOrden reserva = consulta.getReserva();
             Paciente delPaciente = reserva.getPaciente();
@@ -210,7 +216,8 @@ public class HistoriaClinicaService {
                     consulta.getTratamiento(),
                     consulta.getInstruccionesSeguimiento(),
                     consulta.getOtrosDatos(),
-                    cantidadPases.getOrDefault(consulta.getId(), 0L)
+                    cantidadPases.getOrDefault(consulta.getId(), 0L),
+                    OtorgadorDePases.admitePases(reserva.getFecha(), hoy)
             );
         });
     }
@@ -272,7 +279,7 @@ public class HistoriaClinicaService {
 
     /**
      * CU 5.1 — «Crear consulta»: reservas del médico a las que todavía puede cargarle la
-     * consulta (orden emitida, de hoy o antes, sin consulta). Primero las más recientes.
+     * consulta (orden emitida, del día de hoy, sin consulta), por hora y número.
      *
      * @throws AccesoNoAutorizadoException la sesión no es de un médico activo
      */
@@ -388,7 +395,7 @@ public class HistoriaClinicaService {
 
     /**
      * RF-14 — Historia clínica completa (también consultas con otros médicos) de un paciente
-     * que el médico autenticado atendió o tiene agendado. El paciente sale de
+     * que hizo alguna reserva (no cancelada) con el médico autenticado. El paciente sale de
      * {@code filtro.pacienteId()}.
      *
      * @throws AccesoNoAutorizadoException la sesión no es de un médico activo
@@ -410,8 +417,9 @@ public class HistoriaClinicaService {
         return buscarHistoria(filtro.pacienteId(), filtro, pageable);
     }
 
+    /** El paciente hizo alguna reserva (no cancelada) en un turno del médico. */
     private boolean puedeVerHistoria(Medico medico, Long pacienteId) {
-        return reservaRepository.medicoAtendioOTieneAgendado(medico.getId(), pacienteId, LocalDate.now(reloj));
+        return reservaRepository.pacienteReservoConMedico(medico.getId(), pacienteId);
     }
 
     private Page<ConsultaResumenDTO> buscarHistoria(Long pacienteId, FiltroHistoriaClinica criterios,

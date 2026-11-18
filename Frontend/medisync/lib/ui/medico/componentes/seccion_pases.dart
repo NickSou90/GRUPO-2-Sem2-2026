@@ -6,6 +6,7 @@ import '../../../data/services/sesion_actual.dart';
 import '../../../domain/busqueda_texto.dart';
 import '../../../domain/models/catalogos.dart';
 import '../../../domain/models/pase_consulta.dart';
+import '../../componentes/mostrar_al_aparecer.dart';
 import '../../estilos/app_theme.dart';
 import '../turnos/agenda_medica.dart' show DateUtilsAgenda;
 
@@ -244,7 +245,12 @@ class _SeccionPasesState extends State<SeccionPases> {
           ),
         if (widget.habilitado)
           _abierto
-              ? _panel()
+              // Al abrirse, y al elegir la especialidad (aparece la fecha),
+              // el panel se lleva a la vista.
+              ? MostrarAlAparecer(
+                  clave: (_seleccionada?.id, _cargando),
+                  child: _panel(),
+                )
               : Align(
                   alignment: Alignment.centerLeft,
                   child: OutlinedButton.icon(

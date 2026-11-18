@@ -29,6 +29,7 @@ import '../../../domain/models/pase_paciente.dart';
 import '../../../routing/ruta_app.dart';
 import '../../componentes/banner_mensaje.dart';
 import '../../componentes/boton_principal.dart';
+import '../../componentes/mostrar_al_aparecer.dart';
 import '../../estilos/app_theme.dart';
 import '../componentes/aviso_pase_reserva.dart';
 import '../pases/mis_pases_view_model.dart';
@@ -119,8 +120,7 @@ class _ReservarOrdenViewState extends State<ReservarOrdenView> {
       'No hay turnos habilitados para reservar en este momento.';
   static const _textoReintentar = 'Reintentar';
   static const _claveEspecialidad = 'claveEspecialidadReserva';
-  static const _textoElegirDia =
-      'Elija un día en verde para ver sus horarios.';
+  static const _textoElegirDia = 'Elija un día en verde para ver sus horarios.';
 
   /// Ancla de los horarios del día: al tocar un día la pantalla baja hasta acá.
   final _claveHorariosDia = GlobalKey();
@@ -267,54 +267,86 @@ class _ReservarOrdenViewState extends State<ReservarOrdenView> {
                               context.goNamed(RutaApp.pacientePases.name),
                         ),
                       ],
+                      // Cada paso que se habilita se lleva a la vista: los
+                      // médicos al elegir la especialidad, el calendario al
+                      // elegir el médico (y de nuevo cuando termina de
+                      // cargar) y el resumen al elegir el horario.
                       if (_modelo.especialidadId != null) ...[
                         const SizedBox(height: AppTheme.espacioLg),
-                        Text(_etiquetaMedico, style: AppTheme.etiquetaCampo),
-                        const SizedBox(height: AppTheme.espacioSm),
-                        _seccionMedicos(),
+                        MostrarAlAparecer(
+                          clave: (
+                            _modelo.especialidadId,
+                            _modelo.calculandoAgenda &&
+                                _modelo.medicoId == null,
+                          ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              Text(
+                                _etiquetaMedico,
+                                style: AppTheme.etiquetaCampo,
+                              ),
+                              const SizedBox(height: AppTheme.espacioSm),
+                              _seccionMedicos(),
+                            ],
+                          ),
+                        ),
                       ],
                       if (_modelo.medicoId != null) ...[
                         const SizedBox(height: AppTheme.espacioLg),
-                        // Etiqueta del mock con badge a la derecha — solo
-                        // visible cuando hay horario elegido (display:none
-                        // del HTML hasta la selección).
-                        Wrap(
-                          crossAxisAlignment: WrapCrossAlignment.center,
-                          spacing: AppTheme.espacioSm,
-                          runSpacing: AppTheme.espacioXs,
-                          children: [
-                            Text(
-                              _etiquetaHorarios,
-                              style: AppTheme.etiquetaCampo,
-                            ),
-                            if (_modelo.horarioElegido != null)
-                              _Badge(
-                                texto:
-                                    ReservarOrdenViewModel.textoBadgeSeleccion(
-                                      _modelo.horarioElegido!,
+                        MostrarAlAparecer(
+                          clave: (_modelo.medicoId, _modelo.calculandoAgenda),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              // Etiqueta del mock con badge a la derecha —
+                              // solo visible cuando hay horario elegido
+                              // (display:none del HTML hasta la selección).
+                              Wrap(
+                                crossAxisAlignment: WrapCrossAlignment.center,
+                                spacing: AppTheme.espacioSm,
+                                runSpacing: AppTheme.espacioXs,
+                                children: [
+                                  Text(
+                                    _etiquetaHorarios,
+                                    style: AppTheme.etiquetaCampo,
+                                  ),
+                                  if (_modelo.horarioElegido != null)
+                                    _Badge(
+                                      texto:
+                                          ReservarOrdenViewModel.textoBadgeSeleccion(
+                                            _modelo.horarioElegido!,
+                                          ),
                                     ),
+                                ],
                               ),
-                          ],
+                              const SizedBox(height: AppTheme.espacioSm),
+                              _seccionHorarios(),
+                            ],
+                          ),
                         ),
-                        const SizedBox(height: AppTheme.espacioSm),
-                        _seccionHorarios(),
                       ],
                       if (_modelo.horarioElegido != null) ...[
                         const SizedBox(height: AppTheme.espacioLg),
                         Text(_etiquetaResumen, style: AppTheme.etiquetaCampo),
                         const SizedBox(height: AppTheme.espacioSm),
-                        Container(
-                          width: double.infinity,
-                          padding: const EdgeInsets.all(AppTheme.espacioMd),
-                          decoration: BoxDecoration(
-                            color: AppTheme.fondoCaja,
-                            borderRadius: BorderRadius.circular(AppTheme.radio),
-                            border: Border.all(color: AppTheme.borde),
-                          ),
-                          child: Text(
-                            _modelo.textoResumen!,
-                            style: AppTheme.textoBoton.copyWith(
-                              color: AppTheme.texto,
+                        MostrarAlAparecer(
+                          clave: _modelo.textoResumen,
+                          child: Container(
+                            width: double.infinity,
+                            padding: const EdgeInsets.all(AppTheme.espacioMd),
+                            decoration: BoxDecoration(
+                              color: AppTheme.fondoCaja,
+                              borderRadius: BorderRadius.circular(
+                                AppTheme.radio,
+                              ),
+                              border: Border.all(color: AppTheme.borde),
+                            ),
+                            child: Text(
+                              _modelo.textoResumen!,
+                              style: AppTheme.textoBoton.copyWith(
+                                color: AppTheme.texto,
+                              ),
                             ),
                           ),
                         ),

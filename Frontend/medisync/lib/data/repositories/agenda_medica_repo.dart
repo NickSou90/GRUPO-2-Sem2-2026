@@ -33,8 +33,10 @@ class AgendaMedicaRepositoryHttp implements AgendaMedicaRepository {
         item['cedulaPaciente'] is! String) {
       throw const FormatException('El servidor devolvió un paciente inválido.');
     }
+    final pacienteId = item['pacienteId'];
     return ReservaOrden(
       id: (item['reservaId'] as num).toInt(),
+      pacienteId: pacienteId is num ? pacienteId.toInt() : null,
       turnoId: turno.id,
       fecha: fecha,
       numero: (item['numeroEnTurno'] as num).toInt(),
@@ -50,7 +52,7 @@ class AgendaMedicaRepositoryHttp implements AgendaMedicaRepository {
 }
 
 /// «Crear consulta» (CU 5.1): reservas del médico a las que todavía puede
-/// cargarle la consulta — orden emitida, de hoy o antes, sin consulta
+/// cargarle la consulta — orden emitida, del día de hoy, sin consulta
 /// (`GET /api/consultas/pendientes`).
 abstract interface class ReservasParaConsultaRepository {
   Future<List<ReservaOrden>> listar();
@@ -84,7 +86,9 @@ class ReservasParaConsultaRepositoryHttp
     }
     final hora = item['hora'];
     final especialidadId = item['especialidadId'];
+    final pacienteId = item['pacienteId'];
     return ReservaOrden(
+      pacienteId: pacienteId is num ? pacienteId.toInt() : null,
       especialidadId: especialidadId is num ? especialidadId.toInt() : null,
       id: (item['reservaId'] as num).toInt(),
       turnoId: (item['turnoId'] as num).toInt(),

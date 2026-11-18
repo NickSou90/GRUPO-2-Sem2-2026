@@ -24,7 +24,11 @@ class RegistrarConsultaMedicaView extends StatefulWidget {
   }) : _agenda = null,
        especialidades = null,
        repositorioEspecialidades = null,
-       hoy = null;
+       hoy = null,
+       onVerHistoria = null;
+
+  /// Abre la historia clínica del paciente (solo con reserva).
+  final VoidCallback? onVerHistoria;
 
   RegistrarConsultaMedicaView.agenda({
     super.key,
@@ -36,6 +40,7 @@ class RegistrarConsultaMedicaView extends StatefulWidget {
     this.especialidades,
     this.repositorioEspecialidades,
     this.hoy,
+    this.onVerHistoria,
   }) : _agenda = (reserva: reserva, borrador: borrador, onVolver: onVolver),
        idReservaInicial = reserva.id,
        cedulaPacienteInicial = reserva.cedulaPaciente;
@@ -131,6 +136,10 @@ class _RegistrarConsultaMedicaViewState
 
   bool get _registrada => widget._agenda?.borrador.consultaRegistrada != null;
 
+  /// Pases solo hasta [diasParaOtorgarPases] días después de la consulta.
+  bool _admitePases(ReservaOrden reserva) =>
+      admitePasesDesde(reserva.fecha, hoy: widget.hoy);
+
   void _conservarBorrador() {
     final borrador = widget._agenda?.borrador;
     if (borrador == null || _registrada) return;
@@ -186,7 +195,10 @@ class _RegistrarConsultaMedicaViewState
       final otrosDatos = _otrosDatosController.text.trim().isEmpty
           ? null
           : _otrosDatosController.text.trim();
-      final pases = widget._agenda?.borrador.pases ?? const <PaseSolicitado>[];
+      final agenda = widget._agenda;
+      final pases = agenda != null && _admitePases(agenda.reserva)
+          ? agenda.borrador.pases
+          : const <PaseSolicitado>[];
 
       final consulta = await _repositorio.registrarConsulta(
         cedulaPaciente: cedula,
@@ -322,7 +334,10 @@ class _RegistrarConsultaMedicaViewState
                       icon: const Icon(Icons.arrow_back),
                       label: const Text('Volver a Crear Consulta'),
                     ),
-                    ContextoConsulta(reserva: agenda.reserva),
+                    ContextoConsulta(
+                      reserva: agenda.reserva,
+                      onVerHistoria: widget.onVerHistoria,
+                    ),
                   ],
                   // Encabezado superior
                   const Column(
@@ -538,10 +553,18 @@ class _RegistrarConsultaMedicaViewState
                               pendientes: agenda.borrador.pases,
                               onCambiar: (pases) =>
                                   setState(() => agenda.borrador.pases = pases),
-                              habilitado: !_guardando && !_registrada,
+                              habilitado:
+                                  !_guardando &&
+                                  !_registrada &&
+                                  _admitePases(agenda.reserva),
                               estadoPendientes: _registrada
                                   ? 'Otorgado'
                                   : 'Se otorga al confirmar',
+                              descripcion: _admitePases(agenda.reserva)
+                                  ? null
+                                  : 'Pasaron más de $diasParaOtorgarPases '
+                                        'días desde la consulta: ya no se '
+                                        'pueden otorgar pases a partir de ella.',
                               especialidades: widget.especialidades,
                               repositorioEspecialidades:
                                   widget.repositorioEspecialidades,

@@ -130,7 +130,7 @@ class HistoriaClinicaDelMedicoControllerTest {
         when(historiaClinicaService.listarConsultasRealizadas(any(), any(), any(), any())).thenReturn(new PageImpl<>(
                 List.of(new ConsultaRealizadaDTO(5L, 73L, LocalDate.of(2026, 11, 2), LocalTime.of(9, 30), 42L,
                         "Ana Pérez", "12345678", 3L, "Cardiología", null, "Dolor", "Angina", "Reposo",
-                        "Control", null, 2)),
+                        "Control", null, 2, true)),
                 PageRequest.of(1, 10), 11));
 
         mockMvc.perform(get("/api/consultas/realizadas")

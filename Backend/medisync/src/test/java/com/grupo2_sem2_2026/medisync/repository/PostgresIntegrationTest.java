@@ -248,20 +248,18 @@ class PostgresIntegrationTest {
     }
 
     @Test
-    void elMedicoAccedeSoloAPacientesAtendidosOAgendados() {
+    void elMedicoAccedeALosPacientesQueReservaronConElSalvoCanceladas() {
         long medico = jdbc.queryForObject(
                 "select id_medico from turno_semanal where id = ?", Long.class, turno("LUNES"));
-        long funcionario = jdbc.queryForObject("select id from funcionario limit 1", Long.class);
 
-        // agendado: reserva vigente en la fecha de referencia o después
-        assertTrue(reservaRepository.medicoAtendioOTieneAgendado(medico, pacienteA, NOV_09));
-        // reservas vencidas sin emitir y la cancelada no cuentan
-        assertFalse(reservaRepository.medicoAtendioOTieneAgendado(medico, pacienteA, NOV_16));
-        assertFalse(reservaRepository.medicoAtendioOTieneAgendado(-1L, pacienteA, NOV_02));
+        // cualquier reserva no cancelada, de cualquier fecha y emitida o no
+        assertTrue(reservaRepository.pacienteReservoConMedico(medico, pacienteA));
+        assertTrue(reservaRepository.pacienteReservoConMedico(medico, pacienteB));
+        assertFalse(reservaRepository.pacienteReservoConMedico(-1L, pacienteA));
 
-        // atendido: la orden emitida da acceso aunque la fecha ya pasó
-        jdbc.update("update reserva_orden set estado = 'EMITIDO', id_funcionario = ? where id = ?", funcionario, r02);
-        assertTrue(reservaRepository.medicoAtendioOTieneAgendado(medico, pacienteA, NOV_16));
+        // con todas sus reservas canceladas deja de ser su paciente
+        jdbc.update("update reserva_orden set estado = 'CANCELADO' where id_paciente = ?", pacienteB);
+        assertFalse(reservaRepository.pacienteReservoConMedico(medico, pacienteB));
     }
 
     @Test
@@ -295,6 +293,21 @@ class PostgresIntegrationTest {
         assertEquals(List.of(consultaR02), realizadas(medico, "paciente a", NOV_02));
         // solo las del médico
         assertEquals(List.of(), realizadas(-1L, null, null));
+    }
+
+    @Test
+    void crearConsultaListaSoloLasEmitidasDelDiaSinConsulta() {
+        long medico = jdbc.queryForObject(
+                "select id_medico from turno_semanal where id = ?", Long.class, turno("LUNES"));
+        long funcionario = jdbc.queryForObject("select id from funcionario limit 1", Long.class);
+        long delDia = reserva(pacienteB, turno("LUNES"), NOV_09, 2, "RESERVADO");
+        long anterior = reserva(pacienteB, turno("LUNES"), NOV_02, 3, "RESERVADO");
+        jdbc.update("update reserva_orden set estado = 'EMITIDO', id_funcionario = ? where id in (?, ?, ?)",
+                funcionario, delDia, anterior, r09);
+
+        // r09 ya tiene consulta y la del 2/11 es de otro día: solo queda la del día
+        assertEquals(List.of(delDia), reservaRepository.buscarEmitidasSinConsultaDelMedico(medico, NOV_09)
+                .stream().map(ReservaOrden::getId).toList());
     }
 
     @Test

@@ -7,6 +7,7 @@ import '../../../domain/models/pase_consulta.dart';
 import '../../../data/repositories/agenda_medica_repo.dart';
 import '../../../data/repositories/consulta_repo.dart';
 import '../../../data/repositories/especialidad_repo.dart';
+import '../../../data/repositories/historia_clinica_medico_repo.dart';
 import '../../../data/repositories/pase_repo.dart';
 
 class AgendaMedica {
@@ -21,8 +22,12 @@ class AgendaMedica {
     this.repositorioParaConsulta,
     this.repositorioRealizadas,
     this.repositorioEspecialidades,
+    this.repositorioHistoria,
     SeleccionAgendaMedica? seleccion,
   }) : seleccion = seleccion ?? SeleccionAgendaMedica();
+
+  /// Historia clínica de los pacientes del médico; null → la real (HTTP).
+  final HistoriaClinicaMedicoRepository? repositorioHistoria;
 
   /// «Otorgar pase»: de dónde salen las consultas que registró el médico.
   final ConsultasRealizadasRepository? repositorioRealizadas;

@@ -6,9 +6,16 @@ import '../../componentes/tarjeta.dart';
 import '../../estilos/app_theme.dart';
 
 class ContextoConsulta extends StatelessWidget {
-  const ContextoConsulta({super.key, required this.reserva});
+  const ContextoConsulta({
+    super.key,
+    required this.reserva,
+    this.onVerHistoria,
+  });
 
   final ReservaOrden reserva;
+
+  /// Abre la historia clínica del paciente; null → sin el botón.
+  final VoidCallback? onVerHistoria;
 
   @override
   Widget build(BuildContext context) => Tarjeta(
@@ -48,6 +55,16 @@ class ContextoConsulta extends StatelessWidget {
         ),
         if (reserva.especialidad != null)
           Text(reserva.especialidad!, style: AppTheme.textoAyudaCampo),
+        if (onVerHistoria case final verHistoria?)
+          Align(
+            alignment: Alignment.centerLeft,
+            child: TextButton.icon(
+              key: const Key('contexto-ver-historia'),
+              onPressed: verHistoria,
+              icon: const Icon(Icons.history_edu),
+              label: const Text('Ver historia clínica'),
+            ),
+          ),
       ],
     ),
   );

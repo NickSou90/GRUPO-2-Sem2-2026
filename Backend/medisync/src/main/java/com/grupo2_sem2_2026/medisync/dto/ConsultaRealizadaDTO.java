@@ -9,10 +9,12 @@ import java.time.LocalTime;
  * pases originó.
  *
  * @param urlFotoPaciente URL firmada de la foto del paciente; {@code null} sin foto
+ * @param admitePases     todavía se le pueden agregar pases (hasta 7 días después de la consulta)
  */
 public record ConsultaRealizadaDTO(Long consultaId, Long reservaId, LocalDate fecha, LocalTime hora,
                                    Long pacienteId, String nombrePaciente, String cedulaPaciente,
                                    Long especialidadId, String especialidad, String urlFotoPaciente,
                                    String motivoConsulta, String diagnostico, String tratamientoIndicado,
-                                   String instruccionesSeguimiento, String otrosDatos, long cantidadPases) {
+                                   String instruccionesSeguimiento, String otrosDatos, long cantidadPases,
+                                   boolean admitePases) {
 }
