@@ -80,12 +80,13 @@ public class UsuarioController {
     public ResponseEntity<PagedResponse<UsuarioDTO>> listarUsuarios(
             @RequestParam(required = false) String nombre,
             @RequestParam(required = false) String cedula,
+            @RequestParam(required = false) String correo,
             @RequestParam(required = false) Genero genero,
             @RequestParam(required = false) Perfil perfil,
             @RequestParam(required = false) DireccionOrden orden,
             Pageable pageable
     ) {
-        UsuarioFiltro filtro = new UsuarioFiltro(nombre, cedula, genero, perfil, orden);
+        UsuarioFiltro filtro = new UsuarioFiltro(nombre, cedula, correo, genero, perfil, orden);
         Page<UsuarioDTO> pagina = usuarioService.listarUsuarios(filtro, pageable);
 
         PagedResponse<UsuarioDTO> response = new PagedResponse<>(

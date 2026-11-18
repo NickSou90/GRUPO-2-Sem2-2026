@@ -277,6 +277,79 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('Los usuarios muestran su correo y se filtran y ordenan por él', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.claro,
+        home: const Scaffold(
+          body: ListadoUsuariosView(
+            usuarios: [
+              Usuario(
+                id: 1,
+                cedula: '11111111',
+                nombre: 'Ana',
+                apellido: 'Uno',
+                email: 'ana.uno@matute.uk',
+                perfil: Perfil.administrador,
+              ),
+              Usuario(
+                id: 2,
+                cedula: '22222222',
+                nombre: 'Beto',
+                apellido: 'Dos',
+                email: 'beto.dos@gmail.com',
+                perfil: Perfil.paciente,
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+
+    // cada tarjeta muestra el correo del usuario
+    expect(find.text('ana.uno@matute.uk'), findsOneWidget);
+    expect(find.text('beto.dos@gmail.com'), findsOneWidget);
+
+    // coincidencia parcial y sin distinguir mayúsculas
+    await tester.enterText(
+      find.byKey(const ValueKey('filtro-usuario-correo')),
+      'MATUTE',
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Ana Uno'), findsOneWidget);
+    expect(find.text('Beto Dos'), findsNothing);
+    expect(find.text('1 usuario encontrado'), findsOneWidget);
+
+    await tester.enterText(
+      find.byKey(const ValueKey('filtro-usuario-correo')),
+      'noexiste@',
+    );
+    await tester.pumpAndSettle();
+    expect(
+      find.text('No hay usuarios que coincidan con los filtros.'),
+      findsOneWidget,
+    );
+
+    // "Limpiar filtros" también vacía el filtro de correo
+    await tester.tap(find.text('Limpiar filtros'));
+    await tester.pumpAndSettle();
+    expect(find.text('2 usuarios encontrados'), findsOneWidget);
+    final campoCorreo = tester.widget<TextField>(
+      find.byKey(const ValueKey('filtro-usuario-correo')),
+    );
+    expect(campoCorreo.controller!.text, isEmpty);
+
+    await seleccionarPorClave(tester, 'orden-usuario-campo', 'Correo');
+    await seleccionarPorClave(tester, 'orden-usuario-direccion', 'Descendente');
+    expect(
+      tester.getTopLeft(find.text('Beto Dos')).dy,
+      lessThan(tester.getTopLeft(find.text('Ana Uno')).dy),
+    );
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('La baja de usuario pide confirmación y reporta el resultado', (
     tester,
   ) async {
