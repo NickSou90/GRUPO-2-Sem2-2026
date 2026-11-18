@@ -49,7 +49,7 @@ class ContactoServiceTest {
                 .contains("Hola,<br>quisiera saber &lt;algo&gt;")
                 .doesNotContain("<algo>");
 
-        verify(envio).enviarCorreo("ana@mail.uy", "Recibimos tu mensaje - MediSync",
+        verify(envio).enviarCorreo("ana@mail.uy", "Recibimos su mensaje - MediSync",
                 ContactoService.CONFIRMACION_HTML);
     }
 

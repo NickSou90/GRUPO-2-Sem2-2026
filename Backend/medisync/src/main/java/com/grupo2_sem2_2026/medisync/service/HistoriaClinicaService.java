@@ -242,7 +242,7 @@ public class HistoriaClinicaService {
             throw new DatosInvalidosException("El identificador del paciente es obligatorio.");
         }
         if (!puedeVerHistoria(medico, filtro.pacienteId())) {
-            throw new AccessDeniedException("Solo podés consultar la historia clínica de tus pacientes.");
+            throw new AccessDeniedException("Solo puede consultar la historia clínica de sus pacientes.");
         }
         return buscarHistoria(filtro.pacienteId(), filtro, pageable);
     }
