@@ -10,9 +10,9 @@ import '../../../estilos/app_theme.dart';
 import '../../componentes/boton_cancelar_reserva.dart';
 import '../../componentes/dialogo_cancelar_reserva.dart';
 import '../componentes/tarjeta_consulta.dart';
-import '../inicio/filtros_pasadas.dart';
 import '../inicio/mis_reservas_movil_view_model.dart';
 import '../presentacion_reserva.dart';
+import 'filtros_reservas_movil.dart';
 
 /// Índice de las solapas del panel (RF-10/11 completa, plan móvil 3).
 enum _SolapaReservas { proximas, pasadas }
@@ -25,7 +25,7 @@ enum _SolapaReservas { proximas, pasadas }
 ///
 /// Contenido EXACTO de la hoja de siempre (cero regresión):
 /// - Solapas `_SolapaReservas` (segmented pill): «Próximas» (RF-11, asc con
-///   badge por fila) / «Pasadas» (RF-10 con `FiltrosPasadas`).
+///   badge por fila) / «Pasadas» (RF-10), ambas con `FiltrosReservasMovil`.
 /// - Banner de error de «Pasadas» (`_BannerErrorPasadas`) + «Reintentar».
 /// - Estados vacíos: normal de cada solapa y vacío-filtrado con botón
 ///   «Limpiar filtros».
@@ -116,6 +116,11 @@ class _PanelReservasState extends State<PanelReservas> {
   /// congelada del plan móvil 5 (va tal cual desde la hoja al panel).
   static const _claveLimpiarVacio = Key('filtros-pasadas-limpiar-vacio');
 
+  /// Botón «Limpiar filtros» del estado vacío filtrado de «Próximas».
+  static const _claveLimpiarVacioProximas = Key(
+    'filtros-proximas-limpiar-vacio',
+  );
+
   @override
   void dispose() {
     // Solo el VM PROPIO muere con el panel: el inyectado es de la vista
@@ -174,8 +179,39 @@ class _PanelReservasState extends State<PanelReservas> {
               ([...widget.reservas]
                 ..sort((a, b) => a.reserva.fecha.compareTo(b.reserva.fecha)));
         }
-        if (proximas.isEmpty) return _estadoVacioProximas();
-        return _listaDe(proximas, etiquetaEstadoDe: _etiquetaProximas);
+        final visibles = vm.proximasVisibles(proximas);
+        final hoy = DateTime.now();
+        return Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            // Misma barra que «Pasadas», pero LOCAL: filtra y ordena la
+            // lista de próximas ya cargada (sin consulta al repo).
+            FiltrosReservasMovil(
+              filtros: vm.filtrosProximas,
+              criterio: vm.criterioProximas,
+              direccion: vm.direccionProximas,
+              opcionesEspecialidad: vm.opcionesEspecialidad,
+              hayFiltrosActivos: vm.hayFiltrosProximasActivos,
+              onAplicar: (filtros) async => vm.aplicarFiltrosProximas(filtros),
+              onCriterio: vm.cambiarCriterioProximas,
+              onLimpiar: () async => vm.limpiarFiltrosProximas(),
+              primeraFecha: DateTime(hoy.year, hoy.month, hoy.day),
+            ),
+            const SizedBox(height: AppTheme.espacioMd),
+            Flexible(
+              fit: FlexFit.loose,
+              child: visibles.isEmpty
+                  ? (proximas.isEmpty
+                        ? _estadoVacioProximas()
+                        : _estadoVacioFiltrado(
+                            claveLimpiar: _claveLimpiarVacioProximas,
+                            onLimpiar: () async => vm.limpiarFiltrosProximas(),
+                          ))
+                  : _listaDe(visibles, etiquetaEstadoDe: _etiquetaProximas),
+            ),
+          ],
+        );
       },
     );
   }
@@ -193,7 +229,7 @@ class _PanelReservasState extends State<PanelReservas> {
 
   /// Solapa «Pasadas» (RF-10 con filtros, plan Móvil 5 §6 M3):
   /// `ListenableBuilder` sobre [MisReservasMovilViewModel]. La barra de
-  /// filtros (`FiltrosPasadas`) queda ENCIMA del contenido (es hijo de la
+  /// filtros (`FiltrosReservasMovil`) queda ENCIMA del contenido (es hijo de la
   /// hoja, mismo maxWidth 414px) y el banner de error (F5/F6) encima del
   /// contenido — la lista previa NO se descarta al fallar. El orden de la
   /// lista es el ENTREGADO por el repo/contrato (el re-sort viejo murió
@@ -210,7 +246,16 @@ class _PanelReservasState extends State<PanelReservas> {
           children: [
             // Barra de filtros: dropdown de especialidad, rango de fechas,
             // orden (mini-pills) y limpiar — según el estado del VM.
-            FiltrosPasadas(model: vm),
+            FiltrosReservasMovil(
+              filtros: vm.filtros,
+              criterio: vm.criterioPasadas,
+              direccion: vm.direccionPasadas,
+              opcionesEspecialidad: vm.opcionesEspecialidad,
+              hayFiltrosActivos: vm.hayFiltrosActivos,
+              onAplicar: vm.aplicarFiltros,
+              onCriterio: vm.cambiarCriterioPasadas,
+              onLimpiar: vm.limpiarFiltros,
+            ),
             const SizedBox(height: AppTheme.espacioMd),
             // Contrato error/lista (F5/F6): el banner se muestra ENCIMA del
             // contenido y NO lo reemplaza.
@@ -416,6 +461,18 @@ class _PanelReservasState extends State<PanelReservas> {
     if (!conFiltros) {
       return _cajaEstadoVacio('No tenés consultas pasadas todavía.');
     }
+    return _estadoVacioFiltrado(
+      claveLimpiar: _claveLimpiarVacio,
+      onLimpiar: _modeloPasadas.limpiarFiltros,
+    );
+  }
+
+  /// Vacío con filtros activos (ambas solapas): «No hay reservas con esos
+  /// filtros.» + botón «Limpiar filtros» de la solapa.
+  Widget _estadoVacioFiltrado({
+    required Key claveLimpiar,
+    required Future<void> Function() onLimpiar,
+  }) {
     return Container(
       padding: const EdgeInsets.all(AppTheme.espacioLg),
       decoration: BoxDecoration(
@@ -435,11 +492,11 @@ class _PanelReservasState extends State<PanelReservas> {
           const SizedBox(height: AppTheme.espacioMd),
           Center(
             child: OutlinedButton.icon(
-              key: _claveLimpiarVacio,
+              key: claveLimpiar,
               icon: const Icon(Icons.filter_alt_off),
-              label: const Text(FiltrosPasadas.textoLimpiar),
+              label: const Text(FiltrosReservasMovil.textoLimpiar),
               onPressed: () async {
-                await _modeloPasadas.limpiarFiltros();
+                await onLimpiar();
               },
             ),
           ),

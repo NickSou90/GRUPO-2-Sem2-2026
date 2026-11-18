@@ -5,14 +5,9 @@ import 'package:medisync/data/repositories/consultas_repo.dart';
 import 'package:medisync/data/repositories/crear_consultas_repo.dart';
 import 'package:medisync/data/repositories/consultas_repo_mock.dart';
 import 'package:medisync/data/repositories/datos_demo_consultas.dart';
-import 'package:medisync/data/repositories/reserva_repo.dart';
-import 'package:medisync/domain/models/catalogo_reserva.dart';
 import 'package:medisync/domain/models/consulta_clinica.dart';
 import 'package:medisync/domain/models/catalogos.dart';
-import 'package:medisync/domain/models/disponibilidad.dart';
 import 'package:medisync/domain/models/filtro_historia_clinica.dart';
-import 'package:medisync/domain/models/filtro_historial.dart';
-import 'package:medisync/domain/models/reserva.dart';
 import 'package:medisync/routing/app_router.dart';
 import 'package:medisync/routing/ruta_app.dart';
 import 'package:medisync/ui/compartidas/novedades/novedades_view_model.dart';
@@ -24,68 +19,6 @@ import 'package:medisync/ui/paciente/movil/historia_clinica/historia_clinica_mov
 import 'package:medisync/ui/paciente/movil/plataforma_cliente.dart';
 import 'package:medisync/ui/paciente/movil/shell_paciente_movil.dart';
 import 'package:medisync/routing/rutas_roles.dart';
-
-/// MIGRACIÓN M3 (plan Móvil 6 §4): la pantalla quedó con la sección RF-10
-/// abajo, así que cada mount INYECTA su `ReservaRepo` explícito (los
-/// widget tests jamás tocan la red — regla del `crearReservaRepo`). El
-/// fake devuelte historial vacío y contexto mínimo: la sección queda
-/// «listo» con su vacío propio y NO mete ruido de banner en los tests de
-/// consultas (expectativas originales INTACTAS).
-class _ReservasFalsas implements ReservaRepo {
-  const _ReservasFalsas();
-
-  /// RF-09 (contrato actualizado): estos fakes NO ejercitan la
-  /// cancelación; una llamada real rompe el test a propósito.
-  @override
-  Future<void> cancelarReserva(
-    String pacienteId, {
-    required int reservaId,
-  }) async {
-    throw UnimplementedError('RF-09 no se ejercita en estos tests');
-  }
-
-  @override
-  Future<List<Reserva>> historialReservasPaciente(
-    String pacienteId, {
-    FiltroHistorialReservas? filtros,
-  }) async => const <Reserva>[];
-
-  @override
-  Future<CatalogoReserva> cargarCatalogo() async =>
-      const CatalogoReserva(especialidades: [], consultorios: []);
-
-  @override
-  Future<List<TurnoReservable>> listarTurnosHabilitados() async =>
-      const <TurnoReservable>[];
-
-  @override
-  Future<Map<int, List<DiaDisponible>>> agendasDeTurnos(
-    List<TurnoReservable> turnos, {
-    DateTime? desde,
-    DateTime? hasta,
-  }) async => {
-    for (final turno in turnos) turno.id: await horariosDeTurno(turno),
-  };
-
-  @override
-  Future<List<DiaDisponible>> horariosDeTurno(TurnoReservable turno) =>
-      throw UnimplementedError('estos tests no tocan la agenda');
-
-  @override
-  Future<Reserva> confirmarReserva({
-    required int turnoId,
-    required DateTime fecha,
-    required String hora,
-  }) => throw UnimplementedError('estos tests no confirman reservas');
-
-  @override
-  Future<DatosPacienteReserva?> datosDelPaciente() =>
-      throw UnimplementedError('estos tests no piden datos del paciente');
-
-  @override
-  Future<List<Reserva>> obtenerReservasPaciente(String pacienteId) =>
-      throw UnimplementedError('estos tests usan historialReservasPaciente');
-}
 
 /// Repo falso con bandera propia para controlar qué entrega y disponer la
 /// alerta de "nueva consulta" una sola vez (como el mock lo hará con el
@@ -197,15 +130,12 @@ ConsultaClinica consulta(
 );
 
 /// Scaffold igual al del shell (Material para los inkwells del tile).
-/// La sección RF-10 de abajo lleva SU repo inyectado (falsas vacías) para
-/// que la pantalla hidrate determinísticamente sin tocar la red.
 Widget vistaPrueba(ConsultasRepo repo) => MaterialApp(
   theme: AppTheme.claro,
   home: Scaffold(
     body: SafeArea(
       child: HistoriaClinicaMovilView(
         repositorio: repo,
-        repositorioReservas: const _ReservasFalsas(),
       ),
     ),
   ),
@@ -237,6 +167,9 @@ void main() {
       expect(find.text('Consultas realizadas'), findsOneWidget);
       expect(find.text('De la más reciente a la más antigua'), findsOneWidget);
       expect(find.text('2 consultas'), findsOneWidget);
+      // SOLO consultas realizadas: el historial de reservas vive en la
+      // pestaña «Reservas», no en la historia clínica.
+      expect(find.text('Historial de reservas'), findsNothing);
       // Tarjetas de la más reciente a la más antigua: el orden en el
       // árbol lo confirma el orden de los widgets de tarjeta.
       final tarjetas = tester
@@ -302,7 +235,6 @@ void main() {
             child: HistoriaClinicaMovilView(
               repositorio: crearConsultasRepo(demo: true),
               // La sección RF-10 con SU repo inyectado (migración del plan 6).
-              repositorioReservas: const _ReservasFalsas(),
             ),
           ),
         ),
@@ -344,7 +276,6 @@ void main() {
           home: Scaffold(
             body: SafeArea(
               child: HistoriaClinicaMovilView(
-                repositorioReservas: const _ReservasFalsas(),
               ),
             ),
           ),
@@ -400,7 +331,6 @@ void main() {
             body: HistoriaClinicaMovilView(
               repositorio: repo,
               // Sección RF-10 con SU repo inyectado (migración M3).
-              repositorioReservas: const _ReservasFalsas(),
             ),
           ),
         ),
@@ -455,7 +385,6 @@ void main() {
             body: HistoriaClinicaMovilView(
               repositorio: repo,
               // Sección RF-10 con SU repo inyectado (migración M3).
-              repositorioReservas: const _ReservasFalsas(),
             ),
           ),
         ),
