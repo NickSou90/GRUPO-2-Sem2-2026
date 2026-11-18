@@ -4,7 +4,6 @@ import com.grupo2_sem2_2026.medisync.model.Consulta;
 import org.springframework.data.jpa.domain.Specification;
 
 import java.time.LocalDate;
-import java.util.Locale;
 
 /**
  * Condiciones de la historia clínica del paciente (RF-12). Quien arma la consulta agrega solo las
@@ -30,26 +29,22 @@ final class FiltrosDeHistoriaClinica {
 
     /**
      * El paciente coincide con el texto: su nombre completo lo contiene (sin distinguir
-     * mayúsculas) o, si el texto trae dígitos, su cédula los contiene.
+     * mayúsculas ni tildes) o, si el texto trae dígitos, su cédula los contiene.
      */
     static Specification<Consulta> pacienteCoincide(String texto) {
-        String minusculas = texto.trim().toLowerCase(Locale.ROOT);
-        String digitos = minusculas.replaceAll("[^0-9]", "");
+        String recortado = texto.trim();
+        String digitos = recortado.replaceAll("[^0-9]", "");
         return (consulta, query, cb) -> {
             var paciente = consulta.get("reserva").get("paciente");
-            var nombreCompleto = cb.lower(cb.concat(
+            var nombreCompleto = cb.concat(
                     cb.concat(cb.coalesce(paciente.<String>get("nombre"), ""), " "),
-                    cb.coalesce(paciente.<String>get("apellido"), "")));
-            var porNombre = cb.like(nombreCompleto, "%" + escaparLike(minusculas) + "%", '\\');
+                    cb.coalesce(paciente.<String>get("apellido"), ""));
+            var porNombre = BusquedaTexto.contiene(cb, nombreCompleto, recortado);
             if (digitos.isEmpty()) {
                 return porNombre;
             }
             return cb.or(porNombre, cb.like(paciente.<String>get("dni"), "%" + digitos + "%"));
         };
-    }
-
-    private static String escaparLike(String texto) {
-        return texto.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_");
     }
 
     static Specification<Consulta> deEspecialidad(Long especialidadId) {

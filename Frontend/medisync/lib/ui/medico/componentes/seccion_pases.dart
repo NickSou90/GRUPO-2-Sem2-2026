@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../data/repositories/especialidad_repo.dart';
 import '../../../data/services/api_error.dart';
 import '../../../data/services/sesion_actual.dart';
+import '../../../domain/busqueda_texto.dart';
 import '../../../domain/models/catalogos.dart';
 import '../../../domain/models/pase_consulta.dart';
 import '../../estilos/app_theme.dart';
@@ -139,17 +140,17 @@ class _SeccionPasesState extends State<SeccionPases> {
   /// (renovación) primero y el resto por nombre.
   List<Especialidad> get _disponibles {
     final agregadas = {for (final p in widget.pendientes) p.especialidad.id};
-    final texto = _busqueda.text.trim().toLowerCase();
+    final texto = _busqueda.text;
     return [
       for (final especialidad in _especialidades ?? const <Especialidad>[])
         if (especialidad.requierePase &&
             !agregadas.contains(especialidad.id) &&
-            especialidad.nombre.toLowerCase().contains(texto))
+            contieneBusqueda(especialidad.nombre, texto))
           especialidad,
     ]..sort((a, b) {
       final ra = a.id == widget.especialidadConsultaId ? 0 : 1;
       final rb = b.id == widget.especialidadConsultaId ? 0 : 1;
-      return ra != rb ? ra - rb : a.nombre.compareTo(b.nombre);
+      return ra != rb ? ra - rb : compararSinTildes(a.nombre, b.nombre);
     });
   }
 

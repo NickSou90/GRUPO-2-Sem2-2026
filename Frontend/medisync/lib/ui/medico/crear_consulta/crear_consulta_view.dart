@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../data/repositories/agenda_medica_repo.dart';
 import '../../../data/services/api_error.dart';
+import '../../../domain/busqueda_texto.dart';
 import '../../../domain/models/agenda.dart';
 import '../../../domain/models/turno.dart' show DiaSemana;
 import '../../componentes/avatar_usuario.dart';
@@ -75,12 +76,12 @@ class _CrearConsultaViewState extends State<CrearConsultaView> {
   }
 
   List<ReservaOrden> get _filtradas {
-    final texto = _busqueda.trim().toLowerCase();
+    final texto = _busqueda.trim();
     final digitos = texto.replaceAll(RegExp(r'[^0-9]'), '');
     return [
       for (final reserva in widget.agenda.paraConsulta)
         if (texto.isEmpty ||
-            (reserva.paciente ?? '').toLowerCase().contains(texto) ||
+            contieneBusqueda(reserva.paciente ?? '', texto) ||
             (digitos.isNotEmpty &&
                 (reserva.cedulaPaciente ?? '')
                     .replaceAll(RegExp(r'[^0-9]'), '')

@@ -39,7 +39,7 @@ Cualquier perfil autenticado. Cada especialidad indica en `requierePase` si nece
 
 | Parámetro | Descripción |
 |---|---|
-| `nombre` | Opcional. Busca por parte del nombre, sin distinguir mayúsculas. |
+| `nombre` | Opcional. Busca por parte del nombre, sin distinguir mayúsculas ni tildes ("velez" encuentra "Vélez"). |
 | `requierePase` | Opcional, `true` o `false`. |
 | `orden` | Opcional, `ASC` o `DESC`, por nombre. |
 | `page`, `size` | Paginación. |
