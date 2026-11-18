@@ -284,6 +284,9 @@ class _IniciarSesionMovilViewState extends State<IniciarSesionMovilView> {
     padding: const EdgeInsets.only(top: AppTheme.espacioSm),
     child: Wrap(
       alignment: WrapAlignment.center,
+      // Centrados en vertical: la pregunta y el link tienen tamaños de
+      // letra distintos y alineados arriba quedaban desnivelados.
+      crossAxisAlignment: WrapCrossAlignment.center,
       children: [
         Text(
           TextosIniciarSesionMovil.preguntaRegistro,

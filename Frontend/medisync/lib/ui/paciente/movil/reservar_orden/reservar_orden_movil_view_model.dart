@@ -179,6 +179,30 @@ class ReservarOrdenMovilViewModel extends ChangeNotifier {
     return 'Especialidad #$especialidadId';
   }
 
+  /// Especialidad del catálogo que corresponde al nombre [nombre] del menú
+  /// (con su id y si requiere pase); null si no se puede resolver.
+  ReferenciaEspecialidad? referenciaDe(String nombre) {
+    for (final turno in _turnos) {
+      if (_nombreEspecialidadDe(turno) != nombre) continue;
+      for (final especialidad in _catalogo?.especialidades ?? const []) {
+        if (especialidad.id == turno.especialidadId) return especialidad;
+      }
+    }
+    return null;
+  }
+
+  /// La especialidad elegida con su flag de pase (aviso de pase del wizard).
+  ReferenciaEspecialidad? get especialidadElegida {
+    final nombre = _especialidad;
+    return nombre == null ? null : referenciaDe(nombre);
+  }
+
+  /// Nombres del menú cuyas especialidades exigen pase previo (RN-02).
+  Set<String> get especialidadesConPase => {
+    for (final nombre in _especialidades)
+      if (referenciaDe(nombre)?.requierePase ?? false) nombre,
+  };
+
   TurnoReservable? _turnoDe(int turnoId) {
     for (final turno in _turnos) {
       if (turno.id == turnoId) return turno;

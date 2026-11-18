@@ -45,6 +45,9 @@ enum RutaApp {
   pacientePerfil('/paciente/perfil'),
   pacienteNovedades('/paciente/novedades'),
 
+  /// «Mis pases» del paciente (web y móvil): pases otorgados y su vencimiento.
+  pacientePases('/paciente/pases'),
+
   //funcionario
   funcionario('/funcionario'),
   funcionarioAltaTurno('/funcionario/alta-turno'),

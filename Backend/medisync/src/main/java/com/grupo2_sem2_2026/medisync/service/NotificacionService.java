@@ -8,6 +8,7 @@ import com.grupo2_sem2_2026.medisync.exception.ConsultaInexistenteException;
 import com.grupo2_sem2_2026.medisync.exception.NotificacionInexistenteException;
 import com.grupo2_sem2_2026.medisync.exception.PacienteInexistenteException;
 import com.grupo2_sem2_2026.medisync.model.Consulta;
+import com.grupo2_sem2_2026.medisync.model.EstadoPase;
 import com.grupo2_sem2_2026.medisync.model.EstadoReserva;
 import com.grupo2_sem2_2026.medisync.model.Medico;
 import com.grupo2_sem2_2026.medisync.model.Notificacion;
@@ -30,6 +31,7 @@ import org.springframework.transaction.support.TransactionSynchronizationManager
 
 import java.time.Clock;
 import java.time.Duration;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
@@ -57,6 +59,9 @@ public class NotificacionService {
     static final String TITULO_RECORDATORIO = "Recordatorio de consulta";
     static final String TITULO_CONSULTA = "Nueva consulta en su historia clínica";
     static final String TITULO_PASE = "Nuevo pase otorgado";
+    static final String TITULO_PASE_POR_VENCER = "Pase por vencer";
+    /** Días de anticipación del aviso de vencimiento de un pase (igual que el aviso del inicio). */
+    static final int DIAS_AVISO_VENCIMIENTO_PASE = 7;
     private static final String INICIO_MENSAJE_PASE = "Se le otorgó un pase";
 
     private final EnvioNotificacionesExternas envioExterno;
@@ -270,6 +275,45 @@ public class NotificacionService {
         notificar(paciente, pase.getConsulta(), null, TITULO_PASE,
                 INICIO_MENSAJE_PASE + " para la especialidad " + pase.getEspecialidad().getNombre()
                         + ", válido hasta el " + pase.getFechaValidez().format(FORMATO_FECHA) + ".");
+    }
+
+    /**
+     * Pases habilitados que vencen dentro de los próximos
+     * {@value #DIAS_AVISO_VENCIMIENTO_PASE} días (hoy incluido), para avisar al paciente.
+     */
+    @Transactional(readOnly = true)
+    public List<Long> buscarPasesPorVencer() {
+        LocalDate hoy = LocalDate.now(reloj);
+        return paseRepository.buscarHabilitadosQueVencenEntre(hoy, hoy.plusDays(DIAS_AVISO_VENCIMIENTO_PASE));
+    }
+
+    /**
+     * Aviso al paciente de que su pase está por vencer (3 canales), una sola vez por
+     * vencimiento: si el médico lo renueva, la nueva fecha se vuelve a avisar. Bloquea el
+     * pase y revalida: si ya se usó o se renovó fuera de la ventana, no hace nada.
+     */
+    @ActorSistema("AVISO_VENCIMIENTO_PASE")
+    @Transactional
+    public void notificarPasePorVencer(Long paseId) {
+        Pase pase = paseRepository.bloquearPorId(paseId).orElse(null);
+        LocalDate hoy = LocalDate.now(reloj);
+        if (pase == null || pase.getEstado() != EstadoPase.HABILITADO || pase.getConsulta() == null
+                || pase.getFechaValidez().isBefore(hoy)
+                || pase.getFechaValidez().isAfter(hoy.plusDays(DIAS_AVISO_VENCIMIENTO_PASE))) {
+            return;
+        }
+        String mensaje = mensajePasePorVencer(pase);
+        if (notificacionRepository.existsByConsultaIdAndTituloAndMensaje(
+                pase.getConsulta().getId(), TITULO_PASE_POR_VENCER, mensaje)) {
+            return;
+        }
+        notificar(pase.getPaciente(), pase.getConsulta(), null, TITULO_PASE_POR_VENCER, mensaje);
+    }
+
+    static String mensajePasePorVencer(Pase pase) {
+        return "Su pase para la especialidad " + pase.getEspecialidad().getNombre()
+                + " vence el " + pase.getFechaValidez().format(FORMATO_FECHA)
+                + ". Si lo necesita, pida a su médico que lo renueve.";
     }
 
     private Paciente buscarPaciente(Long pacienteId) {

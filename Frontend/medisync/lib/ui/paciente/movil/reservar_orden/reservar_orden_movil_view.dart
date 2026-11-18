@@ -3,10 +3,18 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../../../../data/repositories/datos_demo_paciente.dart';
+import '../../../../data/repositories/pase_repo.dart';
 import '../../../../data/repositories/reserva_repo.dart';
+import '../../../../data/services/api_client.dart';
+import '../../../../data/services/sesion_actual.dart';
 import '../../../../domain/models/disponibilidad.dart';
+import '../../../../domain/models/pase_paciente.dart';
+import '../../../../routing/navegacion_movil.dart';
+import '../../../../routing/ruta_app.dart';
 import '../../../componentes/banner_mensaje.dart';
 import '../../../estilos/app_theme.dart';
+import '../../componentes/aviso_pase_reserva.dart';
+import '../../pases/mis_pases_view_model.dart';
 import '../../reservar_orden/componentes/calendario_disponibilidad.dart';
 import '../../reservar_orden/reservar_orden_view_model.dart';
 import '../presentacion_reserva.dart';
@@ -44,10 +52,16 @@ class ReservarOrdenMovilView extends StatefulWidget {
     this.repositorio,
     this.pacienteId,
     this.alConfirmar,
+    this.repositorioPases,
   });
 
   /// Repo de la cascada (M1.4); null → mock demo (fallback).
   final ReservaRepo? repositorio;
+
+  /// Pases del paciente para el aviso de pase de la especialidad elegida;
+  /// el shell pasa el suyo. null → HTTP sin sesión: el aviso queda en
+  /// «requiere pase» sin afirmar si lo tiene.
+  final PasesPacienteRepo? repositorioPases;
 
   /// Paciente en sesión (RN-08); null → identidad demo (`pacienteDemoId`).
   final String? pacienteId;
@@ -77,12 +91,36 @@ class _ReservarOrdenMovilViewState extends State<ReservarOrdenMovilView> {
     );
     _modelo.addListener(_refrescar);
     _modelo.cargar();
+    _pases.addListener(_refrescar);
+    _pases.cargar();
+  }
+
+  /// Pases del paciente (aviso de pase de la especialidad elegida).
+  late final MisPasesViewModel _pases = MisPasesViewModel(
+    widget.repositorioPases ??
+        PasesPacienteRepoHttp(
+          ApiClient(tokenProvider: TokenProviderSesion(SesionActual())),
+        ),
+  );
+
+  /// Aviso de pase de la especialidad elegida, para el día elegido (o hoy).
+  AvisoPase? get _avisoPase {
+    final elegida = _modelo.especialidadElegida;
+    if (elegida == null) return null;
+    return evaluarPaseParaReserva(
+      requierePase: elegida.requierePase,
+      especialidadId: elegida.id,
+      pases: _pases.pases,
+      fecha: _modelo.diaElegido ?? DateTime.now(),
+    );
   }
 
   @override
   void dispose() {
     _modelo.removeListener(_refrescar);
     _modelo.dispose();
+    _pases.removeListener(_refrescar);
+    _pases.dispose();
     super.dispose();
   }
 
@@ -161,7 +199,30 @@ class _ReservarOrdenMovilViewState extends State<ReservarOrdenMovilView> {
               opciones: modelo.especialidades,
               valor: especialidad,
               seleccionar: modelo.elegirEspecialidad,
+              conPase: modelo.especialidadesConPase,
+              conPaseVigente: {
+                for (final nombre in modelo.especialidadesConPase)
+                  if (modelo.referenciaDe(nombre) case final ref?
+                      when tienePaseVigentePara(_pases.pases, ref.id))
+                    nombre,
+              },
             ),
+            // RN-02: si la especialidad exige pase y si el paciente tiene
+            // uno que sirva para el día elegido.
+            if (_avisoPase case final aviso?)
+              Padding(
+                padding: const EdgeInsets.only(top: AppTheme.espacioSm),
+                child: AvisoPaseReserva(
+                  aviso: aviso,
+                  // Apila «Mis pases» sobre el wizard: el back vuelve con
+                  // la selección intacta.
+                  onVerPases: () => abrirPantallaMovil(
+                    context,
+                    RutaApp.pacientePases,
+                    apilar: true,
+                  ),
+                ),
+              ),
             if (especialidad != null) _seccionMedicos(modelo),
             if (medico != null) _seccionHorarios(modelo),
             if (horario != null)
@@ -176,7 +237,11 @@ class _ReservarOrdenMovilViewState extends State<ReservarOrdenMovilView> {
               child: FilledButton(
                 // Protección de doble envío del mockup: deshabilitado
                 // mientras viaja el alta (`enviando`, §5).
-                onPressed: modelo.enviando ? null : _confirmar,
+                // Sin pase válido la reserva rebotaría (RN-02): el aviso
+                // de arriba explica por qué.
+                onPressed: modelo.enviando || avisoBloqueaReserva(_avisoPase)
+                    ? null
+                    : _confirmar,
                 child: const Text(TextosReservaOrden.botonConfirmar),
               ),
             ),
@@ -276,6 +341,15 @@ class _ReservarOrdenMovilViewState extends State<ReservarOrdenMovilView> {
               diasCompletos: modelo.diasCompletos,
               diaElegido: modelo.diaElegido,
               onElegirDia: _elegirDia,
+              // Días sin pase válido en morado (RN-02).
+              sinPaseValido: switch (modelo.especialidadElegida) {
+                final elegida? => diasSinPaseValido(
+                  requierePase: elegida.requierePase,
+                  especialidadId: elegida.id,
+                  pases: _pases.pases,
+                ),
+                null => null,
+              },
             ),
             const SizedBox(height: AppTheme.espacioMd),
             if (modelo.diaSeleccionado case final dia?)

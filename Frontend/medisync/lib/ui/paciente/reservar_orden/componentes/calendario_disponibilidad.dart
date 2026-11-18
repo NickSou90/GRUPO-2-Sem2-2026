@@ -16,7 +16,15 @@ class CalendarioDisponibilidad extends StatefulWidget {
     required this.diaElegido,
     required this.onElegirDia,
     this.diasCompletos = const {},
+    this.sinPaseValido,
   });
+
+  /// RN-02: si la especialidad exige pase, dice qué días con cupo NO tienen
+  /// un pase válido del paciente (vencido antes, en uso o sin pase). Esos
+  /// días se pintan de morado y no se pueden elegir. null = no aplica.
+  final bool Function(DateTime fecha)? sinPaseValido;
+
+  static const textoSinPaseValido = 'No hay pase válido para este turno';
 
   /// Días con al menos un horario libre (los demás se muestran en gris).
   final List<DiaDisponible> dias;
@@ -173,26 +181,33 @@ class _CalendarioDisponibilidadState extends State<CalendarioDisponibilidad> {
               ],
             ),
           const SizedBox(height: AppTheme.espacioSm),
-          const Wrap(
+          Wrap(
             alignment: WrapAlignment.center,
             spacing: AppTheme.espacioMd,
             runSpacing: AppTheme.espacioXs,
             children: [
-              _Referencia(
+              const _Referencia(
                 color: AppTheme.fondoDiaDisponible,
                 borde: AppTheme.textoDiaDisponible,
                 texto: 'Con cupos disponibles',
               ),
-              _Referencia(
+              const _Referencia(
                 color: AppTheme.fondoDiaCompleto,
                 borde: AppTheme.textoDiaCompleto,
                 texto: 'Sin cupos disponibles',
               ),
-              _Referencia(
+              const _Referencia(
                 color: AppTheme.fondoDiaSinDisponibilidad,
                 borde: AppTheme.borde,
                 texto: 'Sin turno',
               ),
+              if (widget.sinPaseValido != null)
+                const _Referencia(
+                  key: ValueKey('leyenda-sin-pase'),
+                  color: AppTheme.fondoDiaSinPase,
+                  borde: AppTheme.textoDiaSinPase,
+                  texto: CalendarioDisponibilidad.textoSinPaseValido,
+                ),
             ],
           ),
         ],
@@ -201,16 +216,23 @@ class _CalendarioDisponibilidadState extends State<CalendarioDisponibilidad> {
   }
 
   Widget _celdaDia(DateTime fecha) {
-    final disponible = _disponibleEn(fecha);
+    final conCupo = _disponibleEn(fecha);
+    // RN-02: con cupo pero sin pase válido para esa fecha → morado y no
+    // seleccionable (el paciente ve por qué no lo deja).
+    final sinPase = conCupo != null && (widget.sinPaseValido?.call(fecha) ?? false);
+    final disponible = sinPase ? null : conCupo;
     final elegido = widget.diaElegido != null &&
         ReservarOrdenViewModel.mismoDia(widget.diaElegido!, fecha);
-    final completo = disponible == null &&
+    final completo = conCupo == null &&
         widget.diasCompletos.any(
           (dia) => ReservarOrdenViewModel.mismoDia(dia, fecha),
         );
     final Color fondo;
     final Color texto;
-    if (completo) {
+    if (sinPase) {
+      fondo = AppTheme.fondoDiaSinPase;
+      texto = AppTheme.textoDiaSinPase;
+    } else if (completo) {
       fondo = AppTheme.fondoDiaCompleto;
       texto = AppTheme.textoDiaCompleto;
     } else if (disponible == null) {
@@ -227,7 +249,9 @@ class _CalendarioDisponibilidadState extends State<CalendarioDisponibilidad> {
       button: disponible != null,
       selected: elegido,
       enabled: disponible != null,
-      label: completo
+      label: sinPase
+          ? '${fecha.day}, ${CalendarioDisponibilidad.textoSinPaseValido.toLowerCase()}'
+          : completo
           ? '${fecha.day}, sin cupos disponibles'
           : disponible == null
           ? '${fecha.day}, sin turno'
@@ -261,6 +285,7 @@ class _CalendarioDisponibilidadState extends State<CalendarioDisponibilidad> {
 /// Ítem de la leyenda del calendario (muestra de color + texto).
 class _Referencia extends StatelessWidget {
   const _Referencia({
+    super.key,
     required this.color,
     required this.borde,
     required this.texto,

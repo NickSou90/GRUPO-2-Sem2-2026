@@ -265,6 +265,8 @@ void main() {
           'Reservar orden',
           'Historia clínica',
           'Reservas',
+          'Mis pases',
+          'Novedades',
         ]);
         expect(opciones.where((opcion) => opcion.checked).single.value, 2);
         await tester.tap(

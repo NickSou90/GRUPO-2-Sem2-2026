@@ -15,6 +15,8 @@ import 'package:medisync/ui/compartidas/novedades/novedades_view_model.dart';
 import 'package:medisync/ui/administrador/componentes_admin/navbar_admin.dart';
 import 'package:medisync/ui/medico/componentes/navbar_medico.dart';
 import 'package:medisync/ui/funcionario/componentes/navbar_funcionario.dart';
+import 'package:medisync/data/repositories/reserva_repo_mock.dart';
+import 'package:medisync/ui/paciente/movil/componentes/menu_cuenta_movil.dart';
 import 'package:medisync/ui/paciente/movil/shell_paciente_movil.dart';
 
 import '../support/acciones_cuenta.dart';
@@ -178,6 +180,52 @@ void main() {
       expect(router.routeInformationProvider.value.uri.path, '/');
     });
   }
+
+  testWidgets(
+    'Paciente móvil: «Cerrar sesión» del menú del avatar cierra la sesión '
+    'en el backend y vuelve al login móvil',
+    (tester) async {
+      final sesion = SesionActual()
+        ..guardar(
+          const Sesion(
+            tokenAcceso: 'token-de-prueba',
+            tokenRefresco: null,
+            usuarioId: 'usuario-1',
+            correo: 'usuario@medisync.test',
+            nombreCompleto: 'Usuario Paciente',
+            perfil: Perfil.PACIENTE,
+          ),
+        );
+      final repo = _SesionRepoSpy();
+      final novedades = _novedadesVacias();
+      final router = crearAppRouter(
+        ubicacionInicial: RutaApp.paciente.path,
+        sesion: sesion,
+        novedades: novedades,
+        repositorioSesion: repo,
+        repositorioReservas: ReservaRepoMock(),
+      );
+      addTearDown(router.dispose);
+      addTearDown(sesion.dispose);
+      addTearDown(novedades.dispose);
+      await tester.pumpWidget(MaterialApp.router(routerConfig: router));
+      await tester.pumpAndSettle();
+      expect(find.byType(ShellPacienteMovil), findsOneWidget);
+
+      await tester.tap(find.byKey(MenuCuentaMovil.claveBoton));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(MenuCuentaMovil.claveCerrarSesion));
+      await tester.pumpAndSettle();
+
+      expect(repo.cierres, 1);
+      expect(sesion.sesion, isNull);
+      expect(
+        router.routeInformationProvider.value.uri.path,
+        RutaApp.iniciarSesion.path,
+      );
+      expect(tester.takeException(), isNull);
+    },
+  );
 
   for (final destino in _destinos) {
     testWidgets('Acceso directo por URL a ${destino.ruta.path}', (

@@ -1,4 +1,29 @@
+import '../../domain/models/pase_paciente.dart';
 import '../services/api_client.dart';
+
+/// Pases del paciente de la sesión (`GET /api/pases`): para qué especialidad
+/// son y hasta cuándo valen.
+abstract interface class PasesPacienteRepo {
+  Future<List<PasePaciente>> listarMisPases();
+}
+
+class PasesPacienteRepoHttp implements PasesPacienteRepo {
+  const PasesPacienteRepoHttp(this.api);
+
+  final ApiClient api;
+
+  @override
+  Future<List<PasePaciente>> listarMisPases() async {
+    final respuesta = await api.getList('/api/pases');
+    return [
+      for (final item in respuesta)
+        if (item is Map<String, dynamic>)
+          PasePaciente.fromJson(item)
+        else
+          throw const FormatException('El servidor devolvió un pase inválido.'),
+    ];
+  }
+}
 
 abstract interface class PaseRepository {
   Future<int> otorgar({

@@ -6,6 +6,7 @@ import '../data/repositories/consultas_repo.dart';
 import '../data/repositories/crear_consultas_repo.dart';
 import '../data/repositories/crear_reserva_repo.dart';
 import '../data/repositories/datos_demo_paciente.dart';
+import '../data/repositories/pase_repo.dart';
 import '../data/repositories/reserva_repo.dart';
 import '../data/repositories/turno_repo.dart';
 import '../data/repositories/sesion_repo.dart';
@@ -56,11 +57,14 @@ import '../ui/paciente/movil/confirmacion_reserva/confirmacion_reserva_movil_vie
 import '../ui/paciente/movil/historia_clinica/historia_clinica_movil_view.dart';
 import '../ui/paciente/movil/inicio/inicio_paciente_movil_view.dart';
 import '../ui/paciente/movil/inicio/inicio_paciente_movil_view_model.dart';
+import '../ui/paciente/movil/novedades/novedades_movil_view.dart';
 import '../ui/paciente/movil/perfil/perfil_movil_view.dart';
 import '../ui/paciente/movil/plataforma_cliente.dart';
 import '../ui/paciente/movil/reservar_orden/reservar_orden_movil_view.dart';
 import '../ui/paciente/movil/reservas/reservas_movil_view.dart';
 import '../ui/paciente/movil/shell_paciente_movil.dart';
+import '../ui/paciente/novedades/novedades_paciente_view.dart';
+import '../ui/paciente/pases/mis_pases_view.dart';
 import '../ui/paciente/reservar_orden/reservar_orden_view.dart';
 import '../ui/paciente/reservar_orden/reservar_orden_view_model.dart';
 import '../ui/paciente/reservas/reservas_view.dart';
@@ -155,12 +159,8 @@ const _destinosTabPaciente = [
     icono: Icons.campaign,
     ruta: RutaApp.pacienteNovedades,
   ),
-  // RF-05/RF-03 móvil: «Mi perfil» (datos personales y cambio de contraseña).
-  DestinoTabMovil(
-    etiqueta: 'Perfil',
-    icono: Icons.person,
-    ruta: RutaApp.pacientePerfil,
-  ),
+  // «Mi perfil» ya no es pestaña: se abre desde el menú del avatar de la
+  // cabecera (como en la web).
 ];
 
 /// Ruta activa de la navegación del paciente según el estado del router.
@@ -180,16 +180,17 @@ SeccionPaciente? _seccionPacienteDe(RutaApp? destino) => switch (destino) {
   // en escritorio resalta «Reservas» del navbar (la ruta nueva es SOLO
   // móvil — la web redirige a `pacienteReservasVigentes`).
   RutaApp.pacienteReservas => SeccionPaciente.reservasVigentes,
-  // El wizard y la confirmación ya NO son pestaña (ETA 2): su ruta sigue
-  // viva (pantalla apilada / deep-link) pero AMBAS resaltan «Reservas» —
-  // en móvil por el mapeo `destinoTab` del builder y acá también para la
-  // web (la sección «Reservar orden» del navbar desktop sigue llevando a
-  // su ruta de siempre).
-  RutaApp.pacienteReservarOrden => SeccionPaciente.reservasVigentes,
-  RutaApp.pacienteReservaConfirmada => SeccionPaciente.reservasVigentes,
+  // En WEB el wizard y su confirmación son la sección «Reservar orden» de la
+  // barra. En MÓVIL no llegan acá con su ruta: el builder los mapea antes a
+  // la pestaña «Reservas» (`destinoTab`), porque ahí el wizard ya no es
+  // pestaña (ETA 2).
+  RutaApp.pacienteReservarOrden => SeccionPaciente.reservarOrden,
+  RutaApp.pacienteReservaConfirmada => SeccionPaciente.reservarOrden,
   RutaApp.pacienteHistoriaClinica => SeccionPaciente.historiaClinica,
   RutaApp.pacienteReservasVigentes => SeccionPaciente.reservasVigentes,
   RutaApp.pacientePerfil => SeccionPaciente.perfil,
+  RutaApp.pacientePases => SeccionPaciente.pases,
+  RutaApp.pacienteNovedades => SeccionPaciente.novedades,
   _ => null,
 };
 
@@ -252,6 +253,8 @@ Widget seleccionarShellPaciente(
     // rutas resaltan «Reservas»; el wizard es pantalla apilada y no
     // reemplaza la cabecera de la tab debajo).
     final esReservas = destinoFinal == RutaApp.pacienteReservas;
+    final esNovedades = destinoFinal == RutaApp.pacienteNovedades;
+    final esPases = destinoFinal == RutaApp.pacientePases;
     // FAB extendido «Crear nueva reserva» (plan móvil 10, ETA 3, §5
     // decisión 2): SOLO en la pestaña Reservas y SOLO en cliente móvil —
     // en cualquier otra pestaña y en web NO hay FAB. La condición usa la
@@ -309,6 +312,10 @@ Widget seleccionarShellPaciente(
           ? 'Mi perfil'
           : esReservas
           ? 'Mis reservas'
+          : esNovedades
+          ? 'Novedades'
+          : esPases
+          ? MisPasesView.titulo
           : null,
       subtitulo: esHistoria
           ? 'Consulte la información de sus consultas realizadas.'
@@ -316,9 +323,22 @@ Widget seleccionarShellPaciente(
           ? 'Consulte y actualice sus datos personales.'
           : esReservas
           ? 'Gestione sus consultas agendadas y realizadas.'
+          : esNovedades
+          ? 'Avisos y novedades de la institución.'
+          : esPases
+          ? 'Pases a especialidades y cuándo vencen.'
           : null,
       sesion: sesion,
-      onVerPerfil: () => context.goNamed(RutaApp.pacientePerfil.name),
+      // Se apila sobre Inicio (como las pestañas): el back vuelve a Inicio.
+      onVerPerfil: () => irATabMovil(context, RutaApp.pacientePerfil),
+      // Mismo cierre real que la web (backend + `SesionActual.limpiar`); en
+      // móvil se vuelve al login propio.
+      onCerrarSesion: () => _cerrarSesion(
+        context,
+        sesion,
+        repositorioSesion,
+        destino: RutaApp.iniciarSesion,
+      ),
       child: child,
     );
   }
@@ -354,11 +374,16 @@ Widget vistaInicioPaciente({
   String? pacienteId,
   InicioPacienteMovilViewModel? modeloPortal,
   ConsultasRepo? repositorioConsultas,
+  PasesPacienteRepo? repositorioPases,
 }) => movil
     ? InicioPacienteMovilView(
         novedades: novedades,
         repositorio: repositorioReservas,
+        // Indicador «Cant. Pases».
+        repositorioPases: repositorioPases,
         pacienteId: pacienteId,
+        // Total de consultas realizadas del resumen (como la web).
+        repositorioConsultas: repositorioConsultas,
       )
     // RF-10 web (M5): el portal de escritorio se hidrata con el MISMO VM
     // del portal (semántica D8 del plan web: resumen con la segmentación
@@ -371,6 +396,7 @@ Widget vistaInicioPaciente({
         novedades: novedades,
         repositorioConsultas: repositorioConsultas,
         pacienteId: pacienteId,
+        repositorioPases: repositorioPases,
       );
 
 /// Vista del paciente por sección y plataforma (RF-10 web, plan M4):
@@ -398,6 +424,7 @@ Widget vistaDeSeccionPaciente(
   required ConsultasRepo consultasHistoria,
   SesionActual? sesion,
   required String? pacienteId,
+  PasesPacienteRepo? pases,
 }) => switch (seccion) {
   // El portal móvil toma /paciente (M5); la web se hidrata con el mismo
   // VM del portal (M5, plan web). D10-portal: el VM de la tarjeta llega
@@ -410,6 +437,7 @@ Widget vistaDeSeccionPaciente(
     pacienteId: pacienteId,
     modeloPortal: modeloPortal,
     repositorioConsultas: consultasHistoria,
+    repositorioPases: pases,
   ),
   // Wizard «Reservar orden» (plan móvil 2 M4 + CU 2.2 web fase HTTP): el
   // switch por [movil] es el ÚNICO selector por ruta — móvil usa el repo
@@ -420,6 +448,8 @@ Widget vistaDeSeccionPaciente(
   SeccionPaciente.reservarOrden when movil => ReservarOrdenMovilView(
     repositorio: reservas,
     pacienteId: pacienteId,
+    // Aviso de pase de la especialidad elegida (RN-02).
+    repositorioPases: pases,
     // wizard→confirmación apila FUERA de la cota a propósito (apilar:true):
     // el back de la confirmación devuelve al wizard CON SU ESTADO; los dos
     // botones de la confirmación son resets (goNamed) que normalizan el
@@ -431,7 +461,20 @@ Widget vistaDeSeccionPaciente(
       apilar: true,
     ),
   ),
-  SeccionPaciente.reservarOrden => ReservarOrdenView(sesion: sesion),
+  SeccionPaciente.reservarOrden => ReservarOrdenView(
+    sesion: sesion,
+    repositorioPases: pases,
+  ),
+  // Novedades (RF-06): en móvil la pestaña con la cartelera completa; en
+  // web la sección de la barra superior con la grilla de tarjetas (ya no
+  // van en el inicio). Ambas con el modelo COMPARTIDO de la app.
+  SeccionPaciente.novedades when movil => NovedadesMovilView(modelo: novedades),
+  SeccionPaciente.novedades => NovedadesPacienteView(modelo: novedades),
+  // «Mis pases» (web y móvil): pases otorgados y su vencimiento (RN-02).
+  SeccionPaciente.pases => MisPasesView(
+    repositorio: pases ?? crearPasesPacienteRepo(sesion),
+    movil: movil,
+  ),
   // Historia Clínica en web y móvil comparte el repo HTTP del shell y la
   // misma funcionalidad; web agrega encabezado propio (unificación traída
   // de Frontend: `vistaHistoriaClinicaPaciente` — resuelve la deuda
@@ -462,6 +505,12 @@ Widget vistaDeSeccionPaciente(
   // (novedades-web, reservas-vigentes en móvil).
   _ => PaginaProvisional(titulo: seccion.texto),
 };
+
+/// Repo HTTP de los pases del paciente con el JWT de [sesion].
+PasesPacienteRepo crearPasesPacienteRepo(SesionActual? sesion) =>
+    PasesPacienteRepoHttp(
+      ApiClient(tokenProvider: TokenProviderSesion(sesion ?? SesionActual())),
+    );
 
 Widget vistaHistoriaClinicaPaciente({
   required bool movil,
@@ -525,7 +574,12 @@ ShellRoute crearRutasPaciente(
   // Fase HTTP: seam del pop-up de login/cierre de sesión del shell
   // escritorio (el router compone el ÚNICO `SesionRepoHttp` del app).
   SesionRepo? repositorioSesion,
+  // Pases del paciente («Mis pases» y aviso de pase del wizard); los tests
+  // inyectan su fake, el app real usa el HTTP con la sesión.
+  PasesPacienteRepo? repositorioPases,
 }) {
+  final PasesPacienteRepo pases =
+      repositorioPases ?? crearPasesPacienteRepo(sesion);
   // ÚNICA instancia del repo de reservas del paciente en el shell (plan
   // móvil 2 §2.7): el wizard confirma en ella y el portal lee de la MISMA
   // instancia — la reserva nueva aparece en «Mis reservas»/«próxima
@@ -614,9 +668,12 @@ ShellRoute crearRutasPaciente(
       // resaltan la nueva pestaña del listado. La ruta nueva no está en
       // `SeccionPaciente`, así que mapea a la de «Reservas» vía
       // `_seccionPacienteDe`.
+      // SOLO móvil: en web el wizard es su propia sección de la barra
+      // («Reservar orden»), así que no se mapea.
       final destinoTab =
-          destino == RutaApp.pacienteReservaConfirmada ||
-              destino == RutaApp.pacienteReservarOrden
+          esClienteMovil &&
+              (destino == RutaApp.pacienteReservaConfirmada ||
+                  destino == RutaApp.pacienteReservarOrden)
           ? RutaApp.pacienteReservas
           : destino;
       return seleccionarShellPaciente(
@@ -653,17 +710,9 @@ ShellRoute crearRutasPaciente(
             consultasHistoria: consultasHistoria,
             sesion: sesion,
             pacienteId: pacienteIdDelShell(),
+            pases: pases,
           ),
         ),
-      // Pantalla de novedades del paciente (tab móvil); no existía en
-      // `SeccionPaciente` así que no había ruta en web. Mientras no haya
-      // pantalla propia sigue `PaginaProvisional` (plan 3 la completa).
-      GoRoute(
-        path: RutaApp.pacienteNovedades.path,
-        name: RutaApp.pacienteNovedades.name,
-        builder: (context, state) =>
-            const PaginaProvisional(titulo: 'Novedades'),
-      ),
       // Pestaña móvil «Reservas» (plan móvil 10, ETA 2): el listado
       // RF-10/11 a página completa — la 2ª pestaña del tab bar deja de ser
       // el wizard (que queda como pantalla apilada en
@@ -972,8 +1021,9 @@ Widget _vistaAgendaMedica(
 Future<void> _cerrarSesion(
   BuildContext context,
   SesionActual? sesion,
-  SesionRepo? repositorioSesion,
-) async {
+  SesionRepo? repositorioSesion, {
+  RutaApp destino = RutaApp.inicio,
+}) async {
   ApiError? error;
   if (sesion?.sesion != null) {
     try {
@@ -992,7 +1042,7 @@ Future<void> _cerrarSesion(
   if (!context.mounted) return;
 
   final messenger = ScaffoldMessenger.maybeOf(context);
-  context.goNamed(RutaApp.inicio.name);
+  context.goNamed(destino.name);
   if (error != null) {
     messenger?.showSnackBar(
       SnackBar(
