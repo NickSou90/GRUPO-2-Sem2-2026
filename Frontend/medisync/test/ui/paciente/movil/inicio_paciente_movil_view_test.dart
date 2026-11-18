@@ -295,10 +295,10 @@ void main() {
       await tester.pumpAndSettle();
 
       // Atajo principal (F1 exacto, con calendario).
-      expect(find.text('¿Qué necesitás hacer?'), findsOneWidget);
+      expect(find.text('¿Qué necesita hacer?'), findsOneWidget);
       expect(find.text('Reservar orden'), findsOneWidget);
       expect(
-        find.text('Agendá una consulta con uno de nuestros médicos'),
+        find.text('Agende una consulta con uno de nuestros médicos'),
         findsOneWidget,
       );
       // Grid de 4 accesos en 2 columnas.
@@ -308,7 +308,7 @@ void main() {
       expect(find.text('Cerrar sesión'), findsOneWidget);
       // Próxima consulta: badge, especialidad, fecha larga y lugar.
       await tester.ensureVisible(find.text('CONSULTA AGENDADA'));
-      expect(find.text('Tu próxima consulta'), findsOneWidget);
+      expect(find.text('Su próxima consulta'), findsOneWidget);
       expect(find.text('CONSULTA AGENDADA'), findsOneWidget);
       expect(find.text('Terapia'), findsOneWidget);
       expect(
@@ -328,7 +328,7 @@ void main() {
         find.text('Nuevo horario de atención en recepción'),
         findsOneWidget,
       );
-      expect(find.text('Actualizá tus datos de contacto'), findsOneWidget);
+      expect(find.text('Actualice sus datos de contacto'), findsOneWidget);
       expect(find.text('3 de octubre'), findsOneWidget);
       expect(find.text('1 de octubre'), findsOneWidget);
       expect(find.text('Ver todas las novedades'), findsOneWidget);
@@ -377,7 +377,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(
-        find.text('Todavía no tenés consultas agendadas.'),
+        find.text('Todavía no tiene consultas agendadas.'),
         findsOneWidget,
         reason: 'el estado vacío SOLO en el resumen: no hay hoja modal '
             'que lo repita (ETA 4: la hoja murió)',
@@ -402,7 +402,7 @@ void main() {
       // El portal sigue vivo debajo de la pestaña apilada (pila
       // [Inicio, Reservas]) y no quedó ningún sheet abierto.
       expect(
-        find.text('¿Qué necesitás hacer?', skipOffstage: false),
+        find.text('¿Qué necesita hacer?', skipOffstage: false),
         findsOneWidget,
       );
       expect(find.byType(BottomSheet), findsNothing);
@@ -461,8 +461,8 @@ void main() {
         RutaApp.paciente.path,
       );
       expect(find.text('Vista Reservas (provisional)'), findsNothing);
-      expect(find.text('¿Qué necesitás hacer?'), findsOneWidget);
-      expect(tester.element(find.text('¿Qué necesitás hacer?')).canPop(),
+      expect(find.text('¿Qué necesita hacer?'), findsOneWidget);
+      expect(tester.element(find.text('¿Qué necesita hacer?')).canPop(),
           isFalse);
       expect(tester.takeException(), isNull);
     },
@@ -556,7 +556,7 @@ void main() {
         );
         await tester.pumpAndSettle();
 
-        expect(find.text('¿Qué necesitás hacer?'), findsOneWidget);
+        expect(find.text('¿Qué necesita hacer?'), findsOneWidget);
         expect(find.text('Reservar orden'), findsOneWidget);
         expect(tester.takeException(), isNull);
       },

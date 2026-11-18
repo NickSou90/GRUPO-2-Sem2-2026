@@ -103,7 +103,7 @@ void main() {
 
     expect(find.text('¡Reserva Confirmada!'), findsOneWidget);
     expect(
-      find.text('Tu consulta médica fue agendada correctamente.'),
+      find.text('Su consulta médica fue agendada correctamente.'),
       findsOneWidget,
     );
     expect(find.text('Código: 74924'), findsOneWidget);

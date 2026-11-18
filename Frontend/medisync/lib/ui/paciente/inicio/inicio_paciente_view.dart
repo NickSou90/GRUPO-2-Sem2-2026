@@ -48,7 +48,7 @@ class InicioPacienteView extends StatefulWidget {
   });
 
   static const titulo = 'Inicio de paciente';
-  static const subtitulo = 'Tu espacio de atención y novedades institucionales';
+  static const subtitulo = 'Su espacio de atención y novedades institucionales';
 
   /// Historia clínica del shell: de ella sale el total de consultas
   /// realizadas. `null` (tests/demos) → el indicador queda en «—».
@@ -151,7 +151,7 @@ class _InicioPacienteViewState extends State<InicioPacienteView> {
                     const SizedBox(width: AppTheme.espacioSm),
                     const Flexible(
                       child: Text(
-                        'Buscando tu próxima consulta…',
+                        'Buscando su próxima consulta…',
                         style: AppTheme.textoDetalleMeta,
                       ),
                     ),

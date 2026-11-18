@@ -51,7 +51,7 @@ class _HabilitarTurnoViewState extends State<HabilitarTurnoView> {
     builder: (context, _) => PaginaContenido(
       titulo: 'Habilitar turno',
       descripcion:
-          'Seleccioná un turno suspendido temporalmente. Podés mantener o '
+          'Seleccione un turno suspendido temporalmente. Puede mantener o '
           'modificar su día y franja horaria semanal.',
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,

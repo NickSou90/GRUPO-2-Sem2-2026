@@ -9,19 +9,19 @@ enum SeccionPaciente {
   inicio(
     'Inicio',
     RutaApp.paciente,
-    descripcion: 'Tu espacio de atención y novedades institucionales.',
+    descripcion: 'Su espacio de atención y novedades institucionales.',
     icono: Icons.home_outlined,
   ),
   reservarOrden(
     'Reservar orden',
     RutaApp.pacienteReservarOrden,
-    descripcion: 'Elegí especialidad, médico y horario para tu consulta.',
+    descripcion: 'Elija especialidad, médico y horario para su consulta.',
     icono: Icons.edit_calendar_outlined,
   ),
   historiaClinica(
     'Historia clínica',
     RutaApp.pacienteHistoriaClinica,
-    descripcion: 'Consultá la información de tus consultas realizadas.',
+    descripcion: 'Consulte la información de sus consultas realizadas.',
     icono: Icons.assignment_outlined,
   ),
   // D1 (plan RF-10 web): SOLO la etiqueta cambia («Reservas»): el id del
@@ -30,13 +30,13 @@ enum SeccionPaciente {
   reservasVigentes(
     'Reservas',
     RutaApp.pacienteReservasVigentes,
-    descripcion: 'Revisá tus reservas próximas y pasadas, o cancelá una.',
+    descripcion: 'Revise sus reservas próximas y pasadas, o cancele una.',
     icono: Icons.event_note_outlined,
   ),
   perfil(
     'Mi perfil',
     RutaApp.pacientePerfil,
-    descripcion: 'Consultá y actualizá tus datos personales.',
+    descripcion: 'Consulte y actualice sus datos personales.',
     icono: Icons.person_outline,
   );
 

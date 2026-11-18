@@ -156,7 +156,7 @@ void main() {
       await pulsar(tester, find.text('Derivación a otra especialidad'));
       await pulsar(tester, find.widgetWithText(FilledButton, 'Otorgar pase'));
       expect(llamadasPase, isEmpty);
-      expect(find.text('Seleccioná el vencimiento del pase.'), findsOneWidget);
+      expect(find.text('Seleccione el vencimiento del pase.'), findsOneWidget);
       await pulsar(tester, find.text('Seleccionar vencimiento'));
       await pulsar(tester, find.text('OK'));
       await pulsar(tester, find.widgetWithText(FilledButton, 'Otorgar pase'));

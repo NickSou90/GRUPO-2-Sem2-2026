@@ -311,11 +311,11 @@ Widget seleccionarShellPaciente(
           ? 'Mis reservas'
           : null,
       subtitulo: esHistoria
-          ? 'Consultá la información de tus consultas realizadas.'
+          ? 'Consulte la información de sus consultas realizadas.'
           : esPerfil
-          ? 'Consultá y actualizá tus datos personales.'
+          ? 'Consulte y actualice sus datos personales.'
           : esReservas
-          ? 'Gestioná tus consultas agendadas y realizadas.'
+          ? 'Gestione sus consultas agendadas y realizadas.'
           : null,
       sesion: sesion,
       onVerPerfil: () => context.goNamed(RutaApp.pacientePerfil.name),

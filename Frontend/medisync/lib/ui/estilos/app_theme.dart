@@ -828,7 +828,7 @@ abstract final class AppTheme {
     ),
   );
 
-  /// Pie «¿Todavía no tienes cuenta? Registrate» del login. La altura de
+  /// Pie «¿Todavía no tiene cuenta? Registrate» del login. La altura de
   /// línea es fija para que la frase y el enlace queden parejos.
   static const textoPieRegistro = TextStyle(
     fontSize: 14,

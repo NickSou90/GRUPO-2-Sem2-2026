@@ -90,7 +90,7 @@ class FotoPerfilEditable extends StatelessWidget {
       builder: (dialogo) => AlertDialog(
         icon: const Icon(Icons.delete_outline, color: AppTheme.peligro),
         title: const Text('¿Eliminar la foto de perfil?'),
-        content: const Text('En su lugar se mostrarán tus iniciales.'),
+        content: const Text('En su lugar se mostrarán sus iniciales.'),
         actions: [
           TextButton(
             key: const Key('cancelar-eliminar-foto-perfil'),

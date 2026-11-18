@@ -88,14 +88,14 @@ void main() {
         );
         expect(tester.widget<TextFormField>(cedula).controller?.text, isEmpty);
         await pulsar(tester, find.widgetWithText(FilledButton, 'Otorgar pase'));
-        expect(find.text('Ingresá la cédula del paciente.'), findsOneWidget);
+        expect(find.text('Ingrese la cédula del paciente.'), findsOneWidget);
         expect(solicitudes, isEmpty);
         await tester.ensureVisible(cedula);
         await tester.enterText(cedula, 'abc');
         await pulsar(tester, find.widgetWithText(FilledButton, 'Otorgar pase'));
         expect(
           find.text(
-            'Ingresá una cédula de 7 u 8 dígitos, sin puntos ni guion.',
+            'Ingrese una cédula de 7 u 8 dígitos, sin puntos ni guion.',
           ),
           findsOneWidget,
         );

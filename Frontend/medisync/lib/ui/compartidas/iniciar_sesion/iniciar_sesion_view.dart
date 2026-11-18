@@ -92,7 +92,7 @@ class IniciarSesionView extends StatefulWidget {
   /// Inyección para tests (fake); default = backend HTTP.
   final SesionRepo? repositorio;
 
-  /// RF-04: repo de «¿Olvidaste tu contraseña?» (fake en tests). Por defecto,
+  /// RF-04: repo de «¿Olvidó su contraseña?» (fake en tests). Por defecto,
   /// el real HTTP (rutas públicas, sin token).
   final CuentaRepo? repositorioCuenta;
 

@@ -71,7 +71,7 @@ class HistorialReservasSeccion extends StatefulWidget {
   /// Contenido listo (encabezado + barra de filtros + bloque de lista).
   static const claveContenido = Key('historial-seccion-contenido');
 
-  /// Estado vacío SIN filtros («No tenés reservas registradas todavía.»).
+  /// Estado vacío SIN filtros («No tiene reservas registradas todavía.»).
   static const claveVacio = Key('historial-seccion-vacio');
 
   /// Botón «Limpiar filtros» del estado vacío filtrado (mismo camino que
@@ -85,7 +85,7 @@ class HistorialReservasSeccion extends StatefulWidget {
   /// Vacío del historial sin filtros (§2.2): wording de reservas, NO
   /// «consultas» (F8).
   static const textoVacioSinFiltros =
-      'No tenés reservas registradas todavía.';
+      'No tiene reservas registradas todavía.';
 
   /// Vacío con filtros activos (§2.2), idéntico a la hoja del inicio.
   static const textoVacioConFiltros = 'No hay reservas con esos filtros.';

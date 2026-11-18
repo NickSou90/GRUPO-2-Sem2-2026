@@ -489,7 +489,7 @@ void main() {
     test('400 PROPAGA el ApiError tal cual (RNF-09)', () async {
       final repo = repoCon(
         MockClient((p) async => detalleDe(
-            400, 'Datos de turno inválidos', 'Indicá al menos un turno.')),
+            400, 'Datos de turno inválidos', 'Indique al menos un turno.')),
         ahora: () => ahoraFija,
       );
 
@@ -497,7 +497,7 @@ void main() {
         () => repo.agendasDeTurnos([turno(11)]),
         ErrorDatosInvalidos,
       );
-      expect(error.mensajeDeBackend, 'Indicá al menos un turno.');
+      expect(error.mensajeDeBackend, 'Indique al menos un turno.');
     });
 
     test('horariosDeTurno delega en la agenda de un solo turno', () async {

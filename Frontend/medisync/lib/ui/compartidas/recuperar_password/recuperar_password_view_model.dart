@@ -58,7 +58,7 @@ class SolicitarRecuperacionViewModel extends _ModeloRecuperacion {
 
   static final RegExp _patronCorreo = RegExp(r'^[^\s@]+@[^\s@]+\.[^\s@]+$');
 
-  static const errorCorreo = 'Ingresá un correo electrónico válido.';
+  static const errorCorreo = 'Ingrese un correo electrónico válido.';
 
   Future<void> enviar(String correo) async {
     if (enviando) return;
@@ -76,15 +76,15 @@ class RestablecerPasswordViewModel extends _ModeloRecuperacion {
   final String? token;
 
   static const errorEnlace =
-      'El enlace de recuperación es inválido. Solicitá uno nuevo desde '
-      '«¿Olvidaste tu contraseña?».';
+      'El enlace de recuperación es inválido. Solicite uno nuevo desde '
+      '«¿Olvidó su contraseña?».';
 
   bool get enlaceValido => (token ?? '').trim().isNotEmpty;
 
   /// Primer error de validación o `null`; replica las reglas del backend.
   static String? validar({required String nueva, required String confirmacion}) {
     if (nueva.isEmpty || confirmacion.isEmpty) {
-      return 'Completá todos los campos.';
+      return 'Complete todos los campos.';
     }
     if (nueva.length < CambiarPasswordViewModel.largoMinimo) {
       return 'La nueva contraseña debe tener al menos '

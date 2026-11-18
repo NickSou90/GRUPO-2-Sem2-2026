@@ -84,8 +84,8 @@ class _ListadoTurnosViewState extends State<ListadoTurnosView> {
       cancelText: 'Cancelar',
       confirmText: 'Aceptar',
       fieldLabelText: 'Fecha de la semana',
-      errorFormatText: 'Ingresá una fecha válida.',
-      errorInvalidText: 'Seleccioná una fecha disponible.',
+      errorFormatText: 'Ingrese una fecha válida.',
+      errorInvalidText: 'Seleccione una fecha disponible.',
     );
     if (mounted && elegida != null) _seleccion.cambiarSemana(elegida);
   }
@@ -153,14 +153,14 @@ class _ListadoTurnosViewState extends State<ListadoTurnosView> {
         const Text('Días con turnos', style: AppTheme.tituloSeccion),
         if (!widget.consultasDisponibles)
           Text(
-            widget.cargandoConsultas ? 'Cargando consultas de la semana…' : 'No se pueden calcular las consultas de la semana. Reintentá la carga.',
+            widget.cargandoConsultas ? 'Cargando consultas de la semana…' : 'No se pueden calcular las consultas de la semana. Reintente la carga.',
           )
         else if (dias.isEmpty && hayDiasConTurnos)
           const Text(
             'No hay días que cumplan el rango de consultas en esta semana.',
           )
         else if (dias.isEmpty)
-          const Text('No tenés turnos habilitados para esta semana.')
+          const Text('No tiene turnos habilitados para esta semana.')
         else
           ConstrainedBox(
             constraints: const BoxConstraints(
@@ -295,7 +295,7 @@ class _ListadoTurnosViewState extends State<ListadoTurnosView> {
                               style: AppTheme.tituloPagina,
                             ),
                           const Text(
-                            'Elegí un día para revisar todas sus consultas y registrar la atención.',
+                            'Elija un día para revisar todas sus consultas y registrar la atención.',
                             style: AppTheme.descripcionPagina,
                           ),
                           _selectorSemana(

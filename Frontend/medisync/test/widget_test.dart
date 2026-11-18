@@ -45,7 +45,7 @@ void main() {
 
       expect(find.text('Bienvenido'), findsOneWidget);
       expect(
-        find.text('Ingresa tus datos para iniciar sesión'),
+        find.text('Ingrese sus datos para iniciar sesión'),
         findsOneWidget,
       );
       expect(tester.takeException(), isNull);

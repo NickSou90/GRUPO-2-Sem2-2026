@@ -34,7 +34,7 @@ abstract final class ReglasArchivosNovedad {
   static String? validarArchivo(String nombreArchivo, int tamano) {
     final extension = _extension(nombreArchivo);
     if (extension == null || !extensionesPermitidas.contains(extension)) {
-      return 'Seleccioná imágenes JPG, PNG o WEBP, o videos MP4 o WEBM.';
+      return 'Seleccione imágenes JPG, PNG o WEBP, o videos MP4 o WEBM.';
     }
     if (extensionesVideo.contains(extension)) {
       return tamano > tamanoMaximoVideo
@@ -67,7 +67,7 @@ abstract final class ReglasArchivosNovedad {
     }
     if (bytes > tamanoMaximoEnvio) {
       return 'Los archivos nuevos no pueden superar los 100 MB en total. '
-          'Publicá los videos de a uno o en otra edición.';
+          'Publique los videos de a uno o en otra edición.';
     }
     return null;
   }

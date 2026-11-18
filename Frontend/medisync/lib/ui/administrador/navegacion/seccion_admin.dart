@@ -11,7 +11,7 @@ enum SeccionAdmin {
   ),
   altaConsultorios(
     texto: 'Alta de Consultorios',
-    descripcion: 'Registrá un consultorio indicando su número y el piso en el que se encuentra.',
+    descripcion: 'Registre un consultorio indicando su número y el piso en el que se encuentra.',
     icono: Icons.meeting_room_outlined,
     ruta: RutaApp.adminAltaConsultorios,
   ),
@@ -30,7 +30,7 @@ enum SeccionAdmin {
   ),
   altaUsuarios(
     texto: 'Alta de Usuarios',
-    descripcion: 'Crea cuentas para administradores, funcionarios y médicos.',
+    descripcion: 'Cree cuentas para administradores, funcionarios y médicos.',
     icono: Icons.group_outlined,
     ruta: RutaApp.adminAltaUsuarios,
   ),
@@ -49,7 +49,7 @@ enum SeccionAdmin {
   ),
   listadoConsultorios(
     texto: 'Listado de Consultorios',
-    descripcion: 'Consultá los consultorios por piso, ID y número, y ordená los resultados.',
+    descripcion: 'Consulte los consultorios por piso, ID y número, y ordene los resultados.',
     icono: Icons.meeting_room_outlined,
     ruta: RutaApp.adminListadoConsultorios,
   ),
@@ -62,7 +62,7 @@ enum SeccionAdmin {
   ),
   novedades(
     texto: 'Ver novedades',
-    descripcion: 'Consultá los avisos y novedades de la institución.',
+    descripcion: 'Consulte los avisos y novedades de la institución.',
     icono: Icons.campaign_outlined,
     ruta: RutaApp.adminNovedades,
   ),

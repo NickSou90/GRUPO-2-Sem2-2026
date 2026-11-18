@@ -25,7 +25,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(
-      find.text('Registra un horario de atención que se repetirá cada semana.'),
+      find.text('Registre un horario de atención que se repetirá cada semana.'),
       findsOneWidget,
     );
     expect(find.byType(NavbarFuncionario), findsOneWidget);

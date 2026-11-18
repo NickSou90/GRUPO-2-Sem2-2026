@@ -44,7 +44,7 @@ class _AltaTurnoViewState extends State<AltaTurnoView> {
   static const _eyebrow = 'Funcionario · Atención semanal';
   static const _titulo = 'Alta de turno';
   static const _subtitulo =
-      'Registra un horario de atención que se repetirá cada semana.';
+      'Registre un horario de atención que se repetirá cada semana.';
   static const _tituloDatos = 'Datos del turno';
   static const _tituloExito = 'Turno registrado';
   static const _etiquetaDia = 'Día de la semana';
@@ -58,14 +58,14 @@ class _AltaTurnoViewState extends State<AltaTurnoView> {
   static const _placeholderMedico = 'Seleccionar médico';
   static const _placeholderConsultorio = 'Seleccionar consultorio';
   static const _placeholderMedicoSinEspecialidad =
-      'Selecciona una especialidad primero';
+      'Seleccione una especialidad primero';
   static const _ayudaMedicoVacio =
       'No hay médicos registrados para esta especialidad.';
-  static const _mensajeDia = 'Selecciona el día';
-  static const _mensajeEspecialidad = 'Selecciona la especialidad';
-  static const _mensajeHora = 'Selecciona la hora';
-  static const _mensajeMedico = 'Selecciona el médico';
-  static const _mensajeConsultorio = 'Selecciona el consultorio';
+  static const _mensajeDia = 'Seleccione el día';
+  static const _mensajeEspecialidad = 'Seleccione la especialidad';
+  static const _mensajeHora = 'Seleccione la hora';
+  static const _mensajeMedico = 'Seleccione el médico';
+  static const _mensajeConsultorio = 'Seleccione el consultorio';
   static const _botonLimpiar = 'Limpiar';
   static const _botonAlta = 'Dar de alta turno';
   static const _botonReintentar = 'Reintentar';

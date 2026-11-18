@@ -30,7 +30,7 @@ class OpcionSelector<T> {
 /// - [validator]: mensajes cortos por campo («Selecciona el día», etc.);
 ///   se define en la vista, no aquí.
 /// - [textoVacio]: placeholder visible sin selección (p. ej. médico
-///   deshabilitado: «Selecciona una especialidad primero»).
+///   deshabilitado: «Seleccione una especialidad primero»).
 ///
 /// `key` identifica al wrapper completo (finds en los widget tests);
 /// [claveCampo] es la clave del `FormField` interno: registra el estado del

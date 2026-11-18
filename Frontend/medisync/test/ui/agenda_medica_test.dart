@@ -152,7 +152,7 @@ void main() {
           findsOneWidget,
         );
         expect(
-          find.text('Seleccioná un día para ver todas sus consultas.'),
+          find.text('Seleccione un día para ver todas sus consultas.'),
           findsOneWidget,
         );
         expect(find.byType(ListTile), findsNWidgets(3));
