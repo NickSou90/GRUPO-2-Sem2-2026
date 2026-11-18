@@ -86,7 +86,7 @@ class _ListadoEspecialidadesViewState extends State<ListadoEspecialidadesView> {
       builder: (context) => AlertDialog(
         title: const Text('Confirmar cambio'),
         content: Text(
-          '¿Querés ${requierePase ? 'activar' : 'desactivar'} el pase previo '
+          '¿Desea ${requierePase ? 'activar' : 'desactivar'} el pase previo '
           'para ${especialidad.nombre}? Este cambio solo se aplica a nuevas '
           'reservas.',
         ),
@@ -261,7 +261,7 @@ class _ListadoEspecialidadesViewState extends State<ListadoEspecialidadesView> {
                 final busqueda = TextField(
                   decoration: const InputDecoration(
                     labelText: 'Buscar por nombre',
-                    hintText: 'Escribe el nombre de una especialidad...',
+                    hintText: 'Escriba el nombre de una especialidad...',
                     prefixIcon: Icon(Icons.search),
                   ),
                   onChanged: (valor) => setState(() => _busqueda = valor),

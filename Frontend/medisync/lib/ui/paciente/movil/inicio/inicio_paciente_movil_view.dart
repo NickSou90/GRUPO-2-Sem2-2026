@@ -37,7 +37,7 @@ Widget estadoVacioConsultas() => Container(
   ),
   alignment: Alignment.center,
   child: const Text(
-    'Todavía no tenés consultas agendadas.',
+    'Todavía no tiene consultas agendadas.',
     textAlign: TextAlign.center,
     style: AppTheme.textoEstadoVacioMovil,
   ),
@@ -175,12 +175,12 @@ class _InicioPacienteMovilViewState extends State<InicioPacienteMovilView>
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text('¿Qué necesitás hacer?', style: AppTheme.tituloSeccionMovil),
+            Text('¿Qué necesita hacer?', style: AppTheme.tituloSeccionMovil),
             const SizedBox(height: AppTheme.espacioEntreSeccionesMovil),
             // Atajo principal (M5.2): Reservar orden.
             TarjetaAccionMovil.principal(
               titulo: 'Reservar orden',
-              descripcion: 'Agendá una consulta con uno de nuestros médicos',
+              descripcion: 'Agende una consulta con uno de nuestros médicos',
               icono: Icons.calendar_month,
               // Fachada móvil: el atajo empuja el destino sobre el portal
               // (el back del wizard vuelve acá; tabs se recorren con la
@@ -193,7 +193,7 @@ class _InicioPacienteMovilViewState extends State<InicioPacienteMovilView>
             const SizedBox(height: AppTheme.espacioEntreSeccionesMovil),
             _accesosGrid(),
             const SizedBox(height: AppTheme.espacioEntreSeccionesMovil),
-            Text('Tu próxima consulta', style: AppTheme.tituloSeccionMovil),
+            Text('Su próxima consulta', style: AppTheme.tituloSeccionMovil),
             const SizedBox(height: AppTheme.espacioEntreSeccionesMovil),
             if (_modelo.proximaConsulta case final consulta?) ...[
               tarjetaConsultaDe(vista: consulta),

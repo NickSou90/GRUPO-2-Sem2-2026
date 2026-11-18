@@ -163,7 +163,7 @@ class _OtorgarPaseViewState extends State<OtorgarPaseView> {
       return;
     }
     if (widget.reserva != null && _borrador.consultaRegistrada == null) {
-      setState(() => _error = 'Registrá la consulta antes de otorgar el pase.');
+      setState(() => _error = 'Registre la consulta antes de otorgar el pase.');
       return;
     }
     setState(() {
@@ -185,7 +185,7 @@ class _OtorgarPaseViewState extends State<OtorgarPaseView> {
     } catch (_) {
       if (mounted) {
         setState(
-          () => _error = 'No se pudo otorgar el pase. Intentá nuevamente.',
+          () => _error = 'No se pudo otorgar el pase. Intente nuevamente.',
         );
       }
     } finally {
@@ -198,7 +198,7 @@ class _OtorgarPaseViewState extends State<OtorgarPaseView> {
     initialValue: _borrador.vencimientoPase,
     validator: (fecha) {
       final hoy = DateUtils.dateOnly(DateTime.now());
-      if (fecha == null) return 'Seleccioná el vencimiento del pase.';
+      if (fecha == null) return 'Seleccione el vencimiento del pase.';
       if (fecha.isBefore(hoy) ||
           fecha.isAfter(hoy.add(const Duration(days: 365)))) {
         return 'El vencimiento debe estar entre hoy y los próximos 365 días.';
@@ -286,7 +286,7 @@ class _OtorgarPaseViewState extends State<OtorgarPaseView> {
                     Text('MÉDICO · PASES', style: AppTheme.migaCategoria),
                     Text('Otorgar pase', style: AppTheme.tituloPagina),
                     Text(
-                      'Indicá el paciente, la especialidad, el tipo de pase y su vencimiento.',
+                      'Indique el paciente, la especialidad, el tipo de pase y su vencimiento.',
                       style: AppTheme.descripcionPagina,
                     ),
                   ],
@@ -324,7 +324,7 @@ class _OtorgarPaseViewState extends State<OtorgarPaseView> {
                               textInputAction: TextInputAction.next,
                               decoration: InputDecoration(
                                 hintText:
-                                    'Ingresá la cédula sin puntos ni guion',
+                                    'Ingrese la cédula sin puntos ni guion',
                                 hintMaxLines: 2,
                                 errorMaxLines: 2,
                                 filled: widget.reserva != null,
@@ -334,10 +334,10 @@ class _OtorgarPaseViewState extends State<OtorgarPaseView> {
                               validator: (valor) {
                                 final cedula = valor?.trim() ?? '';
                                 if (cedula.isEmpty) {
-                                  return 'Ingresá la cédula del paciente.';
+                                  return 'Ingrese la cédula del paciente.';
                                 }
                                 if (!RegExp(r'^\d{7,8}$').hasMatch(cedula)) {
-                                  return 'Ingresá una cédula de 7 u 8 dígitos, sin puntos ni guion.';
+                                  return 'Ingrese una cédula de 7 u 8 dígitos, sin puntos ni guion.';
                                 }
                                 return null;
                               },
@@ -404,7 +404,7 @@ class _OtorgarPaseViewState extends State<OtorgarPaseView> {
       key: _claveTipo,
       initialValue: _tipoInicial,
       validator: (valor) =>
-          valor == null ? 'Seleccioná el tipo de pase.' : null,
+          valor == null ? 'Seleccione el tipo de pase.' : null,
       builder: (campo) => Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         spacing: AppTheme.espacioSm,
@@ -450,7 +450,7 @@ class _OtorgarPaseViewState extends State<OtorgarPaseView> {
       key: _claveEspecialidad,
       initialValue: _especialidadInicial,
       validator: (valor) =>
-          valor == null ? 'Seleccioná una especialidad.' : null,
+          valor == null ? 'Seleccione una especialidad.' : null,
       builder: (campo) {
         final busqueda = _busquedaController.text.trim().toLowerCase();
         final resultados = _especialidades

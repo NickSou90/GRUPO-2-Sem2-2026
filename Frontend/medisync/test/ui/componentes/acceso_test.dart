@@ -55,14 +55,14 @@ void main() {
       }
 
       await enviar();
-      expect(find.text('Ingresá un correo válido.'), findsOneWidget);
-      expect(find.text('Ingresá una contraseña.'), findsOneWidget);
+      expect(find.text('Ingrese un correo válido.'), findsOneWidget);
+      expect(find.text('Ingrese una contraseña.'), findsOneWidget);
 
       await tester.enterText(campos.first, 'correo-invalido');
       await tester.enterText(campos.at(1), 'prueba123');
       await enviar();
-      expect(find.text('Ingresá un correo válido.'), findsOneWidget);
-      expect(find.text('Ingresá una contraseña.'), findsNothing);
+      expect(find.text('Ingrese un correo válido.'), findsOneWidget);
+      expect(find.text('Ingrese una contraseña.'), findsNothing);
 
       // Email válido + contraseña vacía: el validador local acepta el correo
       // y el Form sigue inválido, así que NO se dispara la red (el app real
@@ -70,8 +70,8 @@ void main() {
       await tester.enterText(campos.first, 'paciente@example.com');
       await tester.enterText(campos.at(1), '');
       await enviar();
-      expect(find.text('Ingresá un correo válido.'), findsNothing);
-      expect(find.text('Ingresá una contraseña.'), findsOneWidget);
+      expect(find.text('Ingrese un correo válido.'), findsNothing);
+      expect(find.text('Ingrese una contraseña.'), findsOneWidget);
       expect(find.byType(Dialog), findsNothing);
       expect(tester.takeException(), isNull);
     });
@@ -108,7 +108,7 @@ void main() {
       }
 
       await enviar();
-      expect(find.text('Ingresá una cédula de 7 u 8 dígitos.'), findsOneWidget);
+      expect(find.text('Ingrese una cédula de 7 u 8 dígitos.'), findsOneWidget);
       expect(resultado, findsNothing);
       expect(repo.cedula, isNull);
 
@@ -117,7 +117,7 @@ void main() {
       await tester.enterText(campos.at(2), 'prueba123');
       await tester.enterText(campos.at(3), 'otra-clave');
       await enviar();
-      expect(find.text('Ingresá un correo válido.'), findsOneWidget);
+      expect(find.text('Ingrese un correo válido.'), findsOneWidget);
       expect(resultado, findsNothing);
 
       await tester.enterText(campos.at(1), 'paciente@example.com');

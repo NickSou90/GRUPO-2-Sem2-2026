@@ -224,7 +224,7 @@ final Map<VistaReservas, _Servido> _servidos = {};
   /// con `_reservas` vacía y la vista pintaría el falso estado vacío
   /// («Todavía no tenés reservas…») hasta que `_consultar` suba el pulso.
   /// `montar()` corre desde `initState` (antes del primer build), así que
-  /// el PRIMER frame ya ve el bloque de carga «Buscando tus reservas…» y
+  /// el PRIMER frame ya ve el bloque de carga «Buscando sus reservas…» y
   /// JAMÁS el vacío mientras `cargando`. La re-subida de `_consultar`
   /// (redundante pero inofensiva) repite pulso y banner limpio; el dedup
   /// del slot servido (D10) apaga `cargando`/restaura solo cuando TODO

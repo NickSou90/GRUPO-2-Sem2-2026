@@ -308,7 +308,7 @@ void main() {
       // Estado 1 — carga en vuelo: spinner chico + copy de contexto; ni el
       // vacío (que hoy mentiría la verdad) ni los datos todavía.
       expect(find.byType(CircularProgressIndicator), findsOneWidget);
-      expect(find.text('Buscando tu próxima consulta…'), findsOneWidget);
+      expect(find.text('Buscando su próxima consulta…'), findsOneWidget);
       expect(
         find.text('No hay próximas consultas disponibles.'),
         findsNothing,
@@ -323,7 +323,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.byType(CircularProgressIndicator), findsNothing);
-      expect(find.text('Buscando tu próxima consulta…'), findsNothing);
+      expect(find.text('Buscando su próxima consulta…'), findsNothing);
       expect(find.text('Médico: Dr. Orlando Fernández'), findsOneWidget);
       expect(find.text('Especialidad: Terapia'), findsOneWidget);
       expect(find.text('Confirmada'), findsOneWidget);

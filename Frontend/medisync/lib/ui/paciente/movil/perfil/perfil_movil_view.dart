@@ -337,7 +337,7 @@ class _PerfilMovilViewState extends State<PerfilMovilView> {
             key: ValueKey('campo-perfil-genero-movil-$_revision'),
             initialValue: _genero,
             isExpanded: true,
-            hint: const Text('Seleccioná una opción'),
+            hint: const Text('Seleccione una opción'),
             decoration: const InputDecoration(
               prefixIcon: Icon(Icons.person_outline),
             ),
@@ -402,7 +402,7 @@ class _PerfilMovilViewState extends State<PerfilMovilView> {
       const Text('Seguridad', style: AppTheme.tituloSeccionMovil),
       const SizedBox(height: AppTheme.espacioXs),
       const Text(
-        'Actualizá la contraseña con la que iniciás sesión.',
+        'Actualice la contraseña con la que inicia sesión.',
         style: AppTheme.textoAyudaCampo,
       ),
       const SizedBox(height: AppTheme.espacioMd),

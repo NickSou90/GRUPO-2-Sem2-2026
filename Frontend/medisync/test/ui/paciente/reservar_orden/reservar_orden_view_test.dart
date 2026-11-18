@@ -198,7 +198,7 @@ void main() {
 
     expect(find.text('Reservar Orden'), findsOneWidget);
     expect(find.text('V2'), findsNothing); // la insignia del mock se quitó (afe9001)
-    expect(find.text('Selecciona tu consulta médica'), findsOneWidget);
+    expect(find.text('Seleccione su consulta médica'), findsOneWidget);
     expect(find.text('Especialidad'), findsOneWidget);
     expect(find.text('Seleccionar especialidad'), findsOneWidget);
     expect(find.text('Confirmar Reserva'), findsOneWidget);
@@ -242,7 +242,7 @@ void main() {
 
     expect(
       find.text(
-          'Selecciona especialidad, médico y horario para confirmar la reserva.'),
+          'Seleccione especialidad, médico y horario para confirmar la reserva.'),
       findsOneWidget,
     );
     expect(repo.llamadasConfirmar, 0);
@@ -289,7 +289,7 @@ void main() {
     expect(find.byType(CalendarioDisponibilidad), findsOneWidget);
     expect(find.text('Octubre 2026'), findsOneWidget);
     expect(
-      find.text('Elegí un día en verde para ver sus horarios.'),
+      find.text('Elija un día en verde para ver sus horarios.'),
       findsOneWidget,
     );
     expect(find.text('09:15'), findsNothing);
@@ -427,7 +427,7 @@ void main() {
     await tester.tap(jueves);
     await tester.pumpAndSettle();
     expect(
-      find.text('Elegí un día en verde para ver sus horarios.'),
+      find.text('Elija un día en verde para ver sus horarios.'),
       findsOneWidget,
     );
 
@@ -464,7 +464,7 @@ void main() {
       CalendarioDisponibilidad.claveDia(DateTime(2026, 11, 4)),
     );
     expect(tester.widget<Material>(completo).color, AppTheme.fondoDiaCompleto);
-    expect(find.text('Sin turnos libres'), findsOneWidget);
+    expect(find.text('Sin cupos disponibles'), findsOneWidget);
 
     await tester.ensureVisible(completo);
     await tester.tap(completo);

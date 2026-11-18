@@ -52,7 +52,7 @@ class _ReservarOrdenViewState extends State<ReservarOrdenView> {
 
   // Transcripción exacta de las etiquetas del mock-up.
   static const _titulo = 'Reservar Orden';
-  static const _subtitulo = 'Selecciona tu consulta médica';
+  static const _subtitulo = 'Seleccione su consulta médica';
   static const _etiquetaMedico = 'Médico';
   static const _etiquetaHorarios = 'Horarios disponibles';
   static const _etiquetaResumen = 'Fecha y horario elegidos';
@@ -62,7 +62,7 @@ class _ReservarOrdenViewState extends State<ReservarOrdenView> {
   static const _textoReintentar = 'Reintentar';
   static const _claveEspecialidad = 'claveEspecialidadReserva';
   static const _textoElegirDia =
-      'Elegí un día en verde para ver sus horarios.';
+      'Elija un día en verde para ver sus horarios.';
 
   /// Ancla de los horarios del día: al tocar un día la pantalla baja hasta acá.
   final _claveHorariosDia = GlobalKey();

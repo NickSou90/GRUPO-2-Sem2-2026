@@ -10,7 +10,7 @@ import '../perfil/cambiar_password_view_model.dart';
 import 'recuperar_password_view_model.dart';
 
 const textoPasswordRestablecida =
-    'Tu contraseña se restableció correctamente. Ya podés iniciar sesión con '
+    'Su contraseña se restableció correctamente. Ya puede iniciar sesión con '
     'la nueva contraseña.';
 
 /// RF-04 paso 2 — pantalla pública que abre el enlace del correo
@@ -107,7 +107,7 @@ class _RestablecerPasswordViewState extends State<RestablecerPasswordView> {
         ),
         const SizedBox(height: AppTheme.espacioSm),
         const Text(
-          'Definí la nueva contraseña de tu cuenta. Por seguridad, se '
+          'Defina la nueva contraseña de su cuenta. Por seguridad, se '
           'cerrarán todas las sesiones abiertas.',
           textAlign: TextAlign.center,
           style: AppTheme.subtituloTarjetaModal,
@@ -146,7 +146,7 @@ class _RestablecerPasswordViewState extends State<RestablecerPasswordView> {
                 CampoClave(
                   key: const Key('campo-restablecer-nueva'),
                   etiqueta: 'Nueva contraseña',
-                  placeholder: 'Ingresá la nueva contraseña',
+                  placeholder: 'Ingrese la nueva contraseña',
                   ayuda:
                       'Mínimo ${CambiarPasswordViewModel.largoMinimo} '
                       'caracteres.',
@@ -159,7 +159,7 @@ class _RestablecerPasswordViewState extends State<RestablecerPasswordView> {
                 CampoClave(
                   key: const Key('campo-restablecer-confirmacion'),
                   etiqueta: 'Confirmar nueva contraseña',
-                  placeholder: 'Repetí la nueva contraseña',
+                  placeholder: 'Repita la nueva contraseña',
                   controller: _confirmacion,
                   habilitado: !_modelo.enviando,
                   autofillHints: const [AutofillHints.newPassword],

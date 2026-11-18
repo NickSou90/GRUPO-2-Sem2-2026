@@ -39,7 +39,7 @@ class RegistroPacienteRepositoryHttp implements RegistroPacienteRepository {
         apellido is! String ||
         correo is! String) {
       throw const ErrorServidor(
-        'No pudimos confirmar el registro. Contactá a atención al usuario antes de volver a intentarlo.',
+        'No pudimos confirmar el registro. Contacte a atención al usuario antes de volver a intentarlo.',
       );
     }
     return 'Registro completado para $nombre $apellido ($correo).';

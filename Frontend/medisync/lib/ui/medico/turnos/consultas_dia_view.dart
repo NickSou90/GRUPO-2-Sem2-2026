@@ -56,7 +56,7 @@ class ConsultasDiaView extends StatelessWidget {
           const Text('Consultas del día', style: AppTheme.tituloSeccion),
           if (fecha == null)
             const Text(
-              'Seleccioná un día para ver todas sus consultas.',
+              'Seleccione un día para ver todas sus consultas.',
               style: AppTheme.descripcionPagina,
             )
           else ...[

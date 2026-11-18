@@ -161,7 +161,7 @@ class _HistoriaClinicaMovilViewState extends State<HistoriaClinicaMovilView> {
                   ),
                   const SizedBox(height: AppTheme.espacioSm),
                   Text(
-                    'Consultá la información de tus consultas realizadas.',
+                    'Consulte la información de sus consultas realizadas.',
                     style: AppTheme.descripcionPagina,
                   ),
                   const SizedBox(height: AppTheme.espacioLg),

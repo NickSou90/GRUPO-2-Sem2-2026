@@ -258,7 +258,7 @@ class _RegistrarseMovilViewState extends State<RegistrarseMovilView> {
     ),
   );
 
-  /// F1 pie: "¿Ya tenés cuenta? **Iniciá sesión**". `Wrap` para que en 320px
+  /// F1 pie: "¿Ya tiene cuenta? **Iniciá sesión**". `Wrap` para que en 320px
   /// los dos textos fluyan sin overflow.
   Widget _linkIniciarSesion() => Padding(
     padding: const EdgeInsets.only(top: AppTheme.espacioMd),

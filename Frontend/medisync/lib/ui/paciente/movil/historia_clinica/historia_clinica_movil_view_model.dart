@@ -112,8 +112,8 @@ class HistoriaClinicaMovilViewModel extends ChangeNotifier {
       _error = error.message;
     } catch (_) {
       _error =
-          'No pudimos cargar las especialidades. Revisá tu conexión e '
-          'intentá de nuevo.';
+          'No pudimos cargar las especialidades. Revise su conexión e '
+          'intente de nuevo.';
     }
 
     try {
@@ -128,8 +128,8 @@ class HistoriaClinicaMovilViewModel extends ChangeNotifier {
       // Estado error(banner): la lista queda como estaba (con datos de la
       // carga anterior, si hubo). Con el mock nunca ocurre; con HTTP sí.
       _error =
-          'No pudimos cargar tus consultas. Revisá tu conexión e '
-          'intentá de nuevo.';
+          'No pudimos cargar sus consultas. Revise su conexión e '
+          'intente de nuevo.';
     }
     _cargando = false;
     _notificar();
@@ -156,8 +156,8 @@ class HistoriaClinicaMovilViewModel extends ChangeNotifier {
       _error = error.message;
     } catch (_) {
       _error =
-          'No pudimos buscar tus consultas. Revisá tu conexión e '
-          'intentá de nuevo.';
+          'No pudimos buscar sus consultas. Revise su conexión e '
+          'intente de nuevo.';
     } finally {
       _cargando = false;
       _notificar();

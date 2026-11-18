@@ -12,7 +12,7 @@ import '../../../estilos/app_theme.dart';
 import '../componentes/tarjeta_auth_movil.dart';
 
 /// RF-04 paso 1 en móvil — pantalla «Recuperar contraseña» (sin tab bar),
-/// abierta desde «¿Olvidaste tu contraseña?» del login móvil.
+/// abierta desde «¿Olvidó su contraseña?» del login móvil.
 ///
 /// REUSA `SolicitarRecuperacionViewModel` de la web (POST
 /// /api/auth/recuperar-password); solo cambia la presentación: la auth
@@ -77,7 +77,7 @@ class _RecuperarPasswordMovilViewState
               builder: (context, _) => TarjetaAuthMovil(
                 titulo: 'Recuperar contraseña',
                 subtitulo:
-                    'Ingresá el correo de tu cuenta y te enviaremos un '
+                    'Ingrese el correo de su cuenta y le enviaremos un '
                     'enlace para definir una nueva contraseña.',
                 child: _modelo.exito ? _confirmacion() : _formulario(),
               ),
@@ -128,7 +128,7 @@ class _RecuperarPasswordMovilViewState
         onChanged: (_) => _modelo.descartarBanner(),
         onSubmitted: (_) => _enviar(),
         decoration: const InputDecoration(
-          hintText: 'tu@correo.com',
+          hintText: 'nombre@correo.com',
           prefixIcon: Icon(Icons.email_outlined),
           constraints: BoxConstraints(minHeight: AppTheme.altoTapMinimo),
         ),

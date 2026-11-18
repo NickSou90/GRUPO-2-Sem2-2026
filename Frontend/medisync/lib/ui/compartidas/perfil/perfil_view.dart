@@ -138,7 +138,7 @@ class _PerfilViewState extends State<PerfilView> {
   Widget build(BuildContext context) {
     return PaginaContenido(
       titulo: 'Mi perfil',
-      descripcion: 'Consultá y actualizá tus datos personales.',
+      descripcion: 'Consulte y actualice sus datos personales.',
       child: ListenableBuilder(
         listenable: _modelo,
         builder: (context, _) => Column(
@@ -280,7 +280,7 @@ class _PerfilViewState extends State<PerfilView> {
               key: ValueKey('campo-perfil-genero-$_revision'),
               initialValue: _genero,
               isExpanded: true,
-              hint: const Text('Seleccioná una opción'),
+              hint: const Text('Seleccione una opción'),
               decoration: const InputDecoration(
                 prefixIcon: Icon(Icons.person_outline),
               ),
