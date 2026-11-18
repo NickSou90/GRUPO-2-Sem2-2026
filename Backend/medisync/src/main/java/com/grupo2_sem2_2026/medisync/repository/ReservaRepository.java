@@ -54,6 +54,29 @@ public interface ReservaRepository
     @Query("select t from TurnoSemanal t where t.id = :turnoId")
     Optional<TurnoSemanal> bloquearTurnoParaReserva(@Param("turnoId") Long turnoId);
 
+    /**
+     * CU 5.1 — Reservas a las que el médico puede cargarle la consulta: de sus turnos,
+     * con la orden EMITIDA, de {@code hoy} o antes y sin consulta registrada (las mismas
+     * condiciones que valida el registro). Primero las más recientes.
+     */
+    @Query("""
+            select r
+            from ReservaOrden r
+            join fetch r.paciente
+            join fetch r.turno t
+            join fetch t.especialidad
+            join fetch t.consultorio
+            where t.medico.id = :medicoId
+              and r.estado = com.grupo2_sem2_2026.medisync.model.EstadoReserva.EMITIDO
+              and r.fecha <= :hoy
+              and not exists (select c.id from Consulta c where c.reserva = r)
+            order by r.fecha desc, r.hora, r.numero
+            """)
+    List<ReservaOrden> buscarEmitidasSinConsultaDelMedico(
+            @Param("medicoId") Long medicoId,
+            @Param("hoy") LocalDate hoy
+    );
+
     /** CU 5.1: bloquea la reserva para que dos registros simultáneos no dupliquen su consulta. */
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select r from ReservaOrden r where r.id = :reservaId")

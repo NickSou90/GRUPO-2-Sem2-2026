@@ -7,6 +7,7 @@ import com.grupo2_sem2_2026.medisync.dto.ReservaDetalleDTO;
 import com.grupo2_sem2_2026.medisync.dto.ConsultaResumenDTO;
 import com.grupo2_sem2_2026.medisync.dto.FiltroHistoriaClinica;
 import com.grupo2_sem2_2026.medisync.dto.RegistrarConsultaRequest;
+import com.grupo2_sem2_2026.medisync.dto.ReservaParaConsultaDTO;
 import com.grupo2_sem2_2026.medisync.dto.SesionDTO;
 import com.grupo2_sem2_2026.medisync.exception.AccesoNoAutorizadoException;
 import com.grupo2_sem2_2026.medisync.exception.ConsultaInexistenteException;
@@ -137,6 +138,39 @@ public class HistoriaClinicaService {
 
         notificacionService.notificarConsultaDisponible(paciente.getId(), guardada.getId());
         return convertirConsulta(guardada, paciente, medico, reserva);
+    }
+
+    /**
+     * CU 5.1 — «Crear consulta»: reservas del médico a las que todavía puede cargarle la
+     * consulta (orden emitida, de hoy o antes, sin consulta). Primero las más recientes.
+     *
+     * @throws AccesoNoAutorizadoException la sesión no es de un médico activo
+     */
+    @Transactional(readOnly = true)
+    public List<ReservaParaConsultaDTO> listarReservasParaConsulta(SesionDTO sesion) {
+        Medico medico = medicoDeLaSesion(sesion);
+        List<ReservaOrden> reservas = reservaRepository.buscarEmitidasSinConsultaDelMedico(
+                medico.getId(), LocalDate.now(reloj));
+        FotosDePerfil fotos = FotosDePerfil.firmar(
+                storage, reservas.stream().map(ReservaOrden::getPaciente).toList());
+        return reservas.stream().map(reserva -> {
+            Paciente paciente = reserva.getPaciente();
+            String nombre = ((paciente.getNombre() == null ? "" : paciente.getNombre()) + " "
+                    + (paciente.getApellido() == null ? "" : paciente.getApellido())).trim();
+            return new ReservaParaConsultaDTO(
+                    reserva.getId(),
+                    reserva.getTurno().getId(),
+                    reserva.getFecha(),
+                    reserva.getHora(),
+                    reserva.getNumero(),
+                    paciente.getId(),
+                    nombre,
+                    paciente.getDni(),
+                    reserva.getTurno().getEspecialidad().getNombre(),
+                    "Consultorio " + reserva.getTurno().getConsultorio().getNumero(),
+                    fotos.urlDe(paciente)
+            );
+        }).toList();
     }
 
     private Medico medicoDeLaSesion(SesionDTO sesion) {

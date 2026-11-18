@@ -46,6 +46,29 @@ Al guardar, el paciente recibe una notificación (interfaz, correo y push).
 | 409 | `reserva-no-permitida` | La orden de la reserva no fue emitida en ventanilla o la fecha es futura | Mostrar `detail` |
 | 409 | `consulta-ya-realizada` | La reserva ya tiene su consulta | Mostrar `detail` |
 
+## GET /api/consultas/pendientes — Reservas para crear consulta (médico)
+
+Reservas de los turnos del médico del token a las que todavía puede cargarle la consulta: estado `EMITIDO`,
+fecha de hoy o anterior y sin consulta registrada (las mismas condiciones que valida `POST /api/consultas`).
+Primero las más recientes. Sin parámetros ni paginación. Es la lista de la sección «Crear Consulta».
+
+**200 OK**
+
+```json
+[
+  {
+    "reservaId": 73, "turnoId": 11, "fecha": "2026-11-02", "hora": "09:30:00", "numeroEnTurno": 4,
+    "pacienteId": 42, "nombrePaciente": "Ana Pérez", "cedulaPaciente": "12345678",
+    "especialidad": "Cardiología", "consultorio": "Consultorio 3", "urlFotoPaciente": null
+  }
+]
+```
+
+| Código | `type` | Cuándo | UI sugerida |
+|---|---|---|---|
+| 401 | `acceso-no-autorizado` / `token-*` | Sin token o médico inactivo | Reautenticar |
+| 403 | `acceso-prohibido` | El perfil del token no es médico | — |
+
 ## POST /api/pases — Otorgar pase (RF-17)
 
 **Request**

@@ -303,7 +303,7 @@ class _RegistrarConsultaMedicaViewState
                     TextButton.icon(
                       onPressed: _guardando ? null : agenda.onVolver,
                       icon: const Icon(Icons.arrow_back),
-                      label: const Text('Volver a Mis turnos'),
+                      label: const Text('Volver a Crear Consulta'),
                     ),
                     ContextoConsulta(reserva: agenda.reserva),
                   ],

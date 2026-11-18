@@ -128,6 +128,8 @@ public class WebSecurityConfig {
                 .requestMatchers(HttpMethod.GET, API_PREFIX + "/turnos").authenticated()
                 // consultas — acceso por pertenencia (service) para GET /{id}
                 .requestMatchers(HttpMethod.POST, API_PREFIX + "/consultas").hasRole("MEDICO")
+                // antes de /consultas/*: si no, esa regla (que admite PACIENTE) la atraparía
+                .requestMatchers(HttpMethod.GET, API_PREFIX + "/consultas/pendientes").hasRole("MEDICO")
                 .requestMatchers(HttpMethod.GET, API_PREFIX + "/consultas/*").hasAnyRole("MEDICO", "PACIENTE")
                 .requestMatchers(HttpMethod.PATCH, API_PREFIX + "/consultas/*/realizada").hasRole("MEDICO")
                 // historia clínica

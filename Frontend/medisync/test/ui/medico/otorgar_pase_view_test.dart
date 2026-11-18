@@ -60,7 +60,8 @@ void main() {
           MaterialApp.router(theme: AppTheme.claro, routerConfig: router),
         );
         await tester.pumpAndSettle();
-        if (ancho < AppTheme.anchoNavegacionExtendida) {
+        // La barra decide sola si entra extendida o va al menú hamburguesa.
+        if (find.byTooltip('Abrir navegación').evaluate().isNotEmpty) {
           await pulsar(tester, find.byTooltip('Abrir navegación'));
           await pulsar(
             tester,

@@ -12,7 +12,9 @@ import java.time.LocalDate;
 import com.grupo2_sem2_2026.medisync.dto.ConsultaDTO;
 import com.grupo2_sem2_2026.medisync.dto.ConsultaDetalleDTO;
 import com.grupo2_sem2_2026.medisync.dto.RegistrarConsultaRequest;
+import com.grupo2_sem2_2026.medisync.dto.ReservaParaConsultaDTO;
 import com.grupo2_sem2_2026.medisync.dto.SesionDTO;
+import java.util.List;
 import com.grupo2_sem2_2026.medisync.service.HistoriaClinicaService;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -42,6 +44,15 @@ public class HistoriaClinicaController {
     ) {
         return ResponseEntity.status(HttpStatus.CREATED)
                 .body(historiaClinicaService.registrarConsulta(sesion, request));
+    }
+
+    /**
+     * CU 5.1 — «Crear consulta»: reservas del médico autenticado a las que puede
+     * cargarle la consulta (orden emitida, de hoy o antes, sin consulta registrada).
+     */
+    @GetMapping("/api/consultas/pendientes")
+    public List<ReservaParaConsultaDTO> listarReservasParaConsulta(@AuthenticationPrincipal SesionDTO sesion) {
+        return historiaClinicaService.listarReservasParaConsulta(sesion);
     }
 
     /**

@@ -21,14 +21,12 @@ class TurnosAsignadosView extends StatefulWidget {
     super.key,
     this.sesion,
     this.agenda,
-    this.onSeleccionarReserva,
     this.repositorio,
     this.repositorioEspecialidades,
   });
 
   final SesionActual? sesion;
   final AgendaMedica? agenda;
-  final ValueChanged<lectura.ReservaOrden>? onSeleccionarReserva;
   final TurnoRepo? repositorio;
   final EspecialidadRepository? repositorioEspecialidades;
 
@@ -235,7 +233,7 @@ class _TurnosAsignadosViewState extends State<TurnosAsignadosView> {
     final maximo = int.tryParse(_maximoController.text);
     if ((_minimoController.text.isNotEmpty && minimo == null) ||
         (_maximoController.text.isNotEmpty && maximo == null)) {
-      setState(() => _errorFiltro = 'Ingrese cantidades de consultas válidas.');
+      setState(() => _errorFiltro = 'Ingrese cantidades de reservas válidas.');
       return;
     }
     if (minimo != null && maximo != null && minimo > maximo) {
@@ -285,9 +283,6 @@ class _TurnosAsignadosViewState extends State<TurnosAsignadosView> {
             maximoConsultas: _maximoAplicado,
             consultasDisponibles: _consultasDisponibles,
             cargandoConsultas: _cargandoTurnos || _cargandoPacientes,
-            onSeleccionarReserva: _consultasDisponibles
-                ? widget.onSeleccionarReserva
-                : null,
           ),
           const SizedBox(height: AppTheme.espacioLg),
           _construirSeccionEspecialidades(especialidadesFiltradas),
@@ -300,10 +295,10 @@ class _TurnosAsignadosViewState extends State<TurnosAsignadosView> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const Text('Consultas por día', style: AppTheme.etiquetaCampo),
+        const Text('Reservas por día', style: AppTheme.etiquetaCampo),
         const SizedBox(height: AppTheme.espacioXs),
         const Text(
-          'Suma las consultas de todos los turnos del día en la semana seleccionada.',
+          'Suma las reservas de todos los turnos del día en la semana seleccionada.',
           style: AppTheme.textoAyudaCampo,
         ),
         const SizedBox(height: AppTheme.espacioMd),
@@ -311,19 +306,19 @@ class _TurnosAsignadosViewState extends State<TurnosAsignadosView> {
           builder: (context, constraints) {
             final campos = [
               Expanded(
-                child: _campoCantidad(_minimoController, 'Mínimo de consultas'),
+                child: _campoCantidad(_minimoController, 'Mínimo de reservas'),
               ),
               const SizedBox(width: AppTheme.espacioMd),
               Expanded(
-                child: _campoCantidad(_maximoController, 'Máximo de consultas'),
+                child: _campoCantidad(_maximoController, 'Máximo de reservas'),
               ),
             ];
             return constraints.maxWidth < AppTheme.anchoMovil
                 ? Column(
                     children: [
-                      _campoCantidad(_minimoController, 'Mínimo de consultas'),
+                      _campoCantidad(_minimoController, 'Mínimo de reservas'),
                       const SizedBox(height: AppTheme.espacioSm),
-                      _campoCantidad(_maximoController, 'Máximo de consultas'),
+                      _campoCantidad(_maximoController, 'Máximo de reservas'),
                     ],
                   )
                 : Row(children: campos);
@@ -354,13 +349,13 @@ class _TurnosAsignadosViewState extends State<TurnosAsignadosView> {
             const Text('Filtros aplicados:', style: AppTheme.textoAyudaCampo),
             if (_minimoAplicado == null && _maximoAplicado == null)
               const Text(
-                'Sin filtros de consultas',
+                'Sin filtros de reservas',
                 style: AppTheme.textoAyudaCampo,
               ),
             if (_minimoAplicado != null)
-              Chip(label: Text('Mínimo: $_minimoAplicado consultas/día')),
+              Chip(label: Text('Mínimo: $_minimoAplicado reservas/día')),
             if (_maximoAplicado != null)
-              Chip(label: Text('Máximo: $_maximoAplicado consultas/día')),
+              Chip(label: Text('Máximo: $_maximoAplicado reservas/día')),
           ],
         ),
         if (_errorFiltro != null) ...[

@@ -125,13 +125,13 @@ Finder dia(String etiqueta) => find.widgetWithText(ListTile, etiqueta);
 void main() {
   for (final ancho in [320.0, 420.0, 768.0, 1280.0]) {
     testWidgets(
-      'Agenda semanal unifica franjas y filtra por día y médico en $ancho',
+      'Agenda semanal: turnos de la semana y reservas del día agrupadas por '
+      'turno, filtradas por día y médico, en $ancho',
       (tester) async {
         await tester.binding.setSurfaceSize(Size(ancho, 900));
         addTearDown(() => tester.binding.setSurfaceSize(null));
         final seleccion = SeleccionAgendaMedica(fecha: DateTime(2026, 10, 26));
         addTearDown(seleccion.dispose);
-        ReservaOrden? abierta;
         await tester.pumpWidget(
           MaterialApp(
             theme: AppTheme.claro,
@@ -141,7 +141,6 @@ void main() {
                 turnos: turnos,
                 reservas: reservas(),
                 seleccion: seleccion,
-                onSeleccionarReserva: (r) => abierta = r,
               ),
             ),
           ),
@@ -152,7 +151,7 @@ void main() {
           findsOneWidget,
         );
         expect(
-          find.text('Seleccione un día para ver todas sus consultas.'),
+          find.text('Seleccione un día para ver quién reservó en cada turno.'),
           findsOneWidget,
         );
         expect(find.byType(ListTile), findsNWidgets(3));
@@ -161,8 +160,8 @@ void main() {
         expect(dia('Viernes 30/10/2026'), findsOneWidget);
         expect(dia('Martes 27/10/2026'), findsNothing);
         expect(dia('Jueves 29/10/2026'), findsNothing);
-        final izquierda = tester.getTopLeft(find.text('Días con turnos'));
-        final derecha = tester.getTopLeft(find.text('Consultas del día'));
+        final izquierda = tester.getTopLeft(find.text('Turnos de la semana'));
+        final derecha = tester.getTopLeft(find.text('Reservas de ese día'));
         if (ancho == 1280) {
           expect(derecha.dy, izquierda.dy);
           expect(derecha.dx, greaterThan(izquierda.dx));
@@ -171,8 +170,31 @@ void main() {
         }
 
         await pulsar(tester, dia('Lunes 26/10/2026'));
-        expect(abierta, isNull);
-        expect(find.text('3 consultas para este día'), findsOneWidget);
+        expect(find.text('3 reservas para este día'), findsOneWidget);
+        // Agrupadas por turno: encabezado de cada franja del día.
+        expect(
+          find.text(
+            'Turno 09:00–12:00 · Especialidad con una denominación extensa'
+            ' · Consultorio con una denominación extensa',
+          ),
+          findsOneWidget,
+        );
+        expect(find.text('Turno 14:00–16:00'), findsOneWidget);
+        // Cada reserva queda dentro del grupo de su turno.
+        expect(
+          find.descendant(
+            of: find.byKey(const ValueKey('grupo-turno-11')),
+            matching: find.text('Paciente de la tarde'),
+          ),
+          findsOneWidget,
+        );
+        expect(
+          find.descendant(
+            of: find.byKey(const ValueKey('grupo-turno-10')),
+            matching: find.text('Paciente segundo'),
+          ),
+          findsOneWidget,
+        );
         expect(find.text('Paciente de otra semana'), findsNothing);
         expect(find.text('Paciente de otro médico'), findsNothing);
         expect(find.text('Paciente de turno suspendido'), findsNothing);
@@ -189,22 +211,22 @@ void main() {
           tester.getTopLeft(segunda).dy,
           lessThan(tester.getTopLeft(tarde).dy),
         );
-        expect(find.textContaining('09:00 · Reserva 2'), findsOneWidget);
-        expect(find.textContaining('14:00 · Reserva 1'), findsOneWidget);
-        await pulsar(tester, tarde);
-        expect(abierta?.id, 102);
+        expect(find.textContaining('09:00 · Número 2'), findsOneWidget);
+        expect(find.textContaining('14:00 · Número 1'), findsOneWidget);
+        // Solo muestra quién reservó: las filas no abren la consulta.
+        final fila = tester.widget<ListTile>(
+          find.byKey(const ValueKey('reserva-dia-102')),
+        );
+        expect(fila.onTap, isNull);
+        expect(fila.trailing, isNull, reason: 'sin flecha de navegación');
 
-        abierta = null;
         await pulsar(tester, dia('Miércoles 28/10/2026'));
         expect(find.text('Paciente de la tarde'), findsNothing);
         expect(find.textContaining('Horario no informado'), findsOneWidget);
-        await pulsar(tester, find.text('Reserva sin identificador'));
-        expect(abierta, isNull);
+        expect(find.text('Reserva sin identificador'), findsOneWidget);
         await pulsar(tester, dia('Viernes 30/10/2026'));
-        expect(
-          find.text('No hay consultas para el día seleccionado.'),
-          findsOneWidget,
-        );
+        expect(find.text('0 reservas para este día'), findsOneWidget);
+        expect(find.text('Nadie reservó en este turno.'), findsOneWidget);
 
         await pulsar(tester, find.byTooltip('Semana siguiente'));
         expect(seleccion.inicioSemana, DateTime(2026, 11, 1));

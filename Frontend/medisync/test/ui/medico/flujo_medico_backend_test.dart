@@ -14,7 +14,7 @@ import 'package:medisync/data/repositories/pase_repo.dart';
 import 'package:medisync/ui/medico/turnos/agenda_medica.dart';
 
 import '../../routing/flujo_consulta_medica_test.dart'
-    show agendaDePrueba, pulsar;
+    show agendaDePrueba, emitidasDePrueba, pulsar;
 
 void main() {
   for (final ancho in [320.0, 420.0, 1280.0]) {
@@ -84,10 +84,11 @@ void main() {
         seleccion: datos.seleccion,
         repositorioConsultas: ConsultaRepositoryHttp(api),
         repositorioPases: PaseRepositoryHttp(api),
-      );
+        repositorioParaConsulta: datos.repositorioParaConsulta,
+      )..paraConsulta = emitidasDePrueba();
       addTearDown(agenda.seleccion.dispose);
       final router = crearAppRouter(
-        ubicacionInicial: '/medico/turnos/10/consultas/101',
+        ubicacionInicial: '/medico/crear-consulta/101',
         agendaMedica: agenda,
         sesion: sesion,
       );
@@ -102,7 +103,7 @@ void main() {
       await pulsar(tester, find.widgetWithText(OutlinedButton, 'Otorgar pase'));
       expect(
         router.routeInformationProvider.value.uri.path,
-        '/medico/turnos/10/consultas/101',
+        '/medico/crear-consulta/101',
       );
       expect(llamadasConsulta, isEmpty);
       for (var i = 0; i < 5; i++) {
@@ -110,7 +111,7 @@ void main() {
         await tester.ensureVisible(campo);
         await tester.enterText(campo, 'Dato clínico $i');
       }
-      await pulsar(tester, find.text('Volver a Mis turnos'));
+      await pulsar(tester, find.text('Volver a Crear Consulta'));
       await pulsar(tester, find.text('Paciente de prueba A'));
       expect(find.text('Dato clínico 0'), findsOneWidget);
       await pulsar(tester, find.widgetWithText(OutlinedButton, 'Otorgar pase'));
@@ -118,7 +119,7 @@ void main() {
       expect(find.text('Dato clínico 0'), findsOneWidget);
       expect(
         router.routeInformationProvider.value.uri.path,
-        '/medico/turnos/10/consultas/101',
+        '/medico/crear-consulta/101',
       );
       expect(
         tester
@@ -132,7 +133,7 @@ void main() {
       expect(agenda.borrador(101).consultaRegistrada?.id, 42);
       expect(
         router.routeInformationProvider.value.uri.path,
-        '/medico/turnos/10/consultas/101/pase',
+        '/medico/crear-consulta/101/pase',
       );
       expect(llamadasConsulta.last['cedulaPaciente'], '12345678');
       expect(llamadasConsulta.last['idReserva'], 101);
@@ -183,7 +184,8 @@ void main() {
       expect(llamadasConsulta, hasLength(2));
       expect(llamadasPase, hasLength(2));
       expect(agenda.borrador(102).consultaRegistrada, isNull);
-      if (ancho < AppTheme.anchoNavegacionExtendida) {
+      // La barra decide sola si entra extendida o va al menú hamburguesa.
+      if (find.byTooltip('Abrir navegación').evaluate().isNotEmpty) {
         await pulsar(tester, find.byTooltip('Abrir navegación'));
         await pulsar(
           tester,

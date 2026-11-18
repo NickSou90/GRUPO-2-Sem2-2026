@@ -16,8 +16,25 @@ class AgendaMedica {
     this.repositorio,
     this.repositorioConsultas,
     this.repositorioPases,
+    this.repositorioParaConsulta,
     SeleccionAgendaMedica? seleccion,
   }) : seleccion = seleccion ?? SeleccionAgendaMedica();
+
+  /// «Crear consulta»: de dónde salen las reservas emitidas sin consulta.
+  final ReservasParaConsultaRepository? repositorioParaConsulta;
+
+  /// Última lista de «Crear consulta» (la ruta del formulario busca acá la
+  /// reserva elegida).
+  List<ReservaOrden> paraConsulta = const [];
+
+  /// La reserva [reservaId] de «Crear consulta»; null si no está en la lista.
+  ReservaOrden? buscarParaConsulta(int? reservaId) {
+    if (reservaId == null) return null;
+    for (final reserva in paraConsulta) {
+      if (reserva.id == reservaId) return reserva;
+    }
+    return null;
+  }
 
   int? medicoId;
   List<TurnoSemanal> turnos;
@@ -59,6 +76,7 @@ class AgendaMedica {
     turnos = const [];
     reservas = const [];
     especialidades = const [];
+    paraConsulta = const [];
   }
 }
 

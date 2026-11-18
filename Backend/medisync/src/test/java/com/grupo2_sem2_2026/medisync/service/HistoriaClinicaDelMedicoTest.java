@@ -171,6 +171,49 @@ class HistoriaClinicaDelMedicoTest {
         return medico;
     }
 
+    // --- «Crear consulta»: reservas emitidas sin consulta ---------------------------
+
+    @Test
+    void listaLasReservasEmitidasSinConsultaDelMedicoHastaHoy() {
+        prepararMedico();
+        ReservaOrden reserva = consulta(otroMedico()).getReserva();
+        reserva.setNumero(4);
+        reserva.setHora(java.time.LocalTime.of(9, 30));
+        reserva.getTurno().setId(11L);
+        com.grupo2_sem2_2026.medisync.model.Consultorio consultorio =
+                new com.grupo2_sem2_2026.medisync.model.Consultorio();
+        consultorio.setNumero(3);
+        reserva.getTurno().setConsultorio(consultorio);
+        reserva.getPaciente().setNombre("Ana");
+        reserva.getPaciente().setApellido("Pérez");
+        reserva.getPaciente().setDni("12345678");
+        when(reservaRepository.buscarEmitidasSinConsultaDelMedico(MEDICO_ID, HOY)).thenReturn(List.of(reserva));
+
+        var reservas = historiaClinicaService.listarReservasParaConsulta(sesionMedico());
+
+        assertEquals(1, reservas.size());
+        var dto = reservas.get(0);
+        assertEquals(73L, dto.reservaId());
+        assertEquals(11L, dto.turnoId());
+        assertEquals(HOY.minusDays(30), dto.fecha());
+        assertEquals(java.time.LocalTime.of(9, 30), dto.hora());
+        assertEquals(4, dto.numeroEnTurno());
+        assertEquals(PACIENTE_ID, dto.pacienteId());
+        assertEquals("Ana Pérez", dto.nombrePaciente());
+        assertEquals("12345678", dto.cedulaPaciente());
+        assertEquals("Cardiología", dto.especialidad());
+        assertEquals("Consultorio 3", dto.consultorio());
+    }
+
+    @Test
+    void soloUnMedicoPuedeListarLasReservasParaConsulta() {
+        SesionDTO paciente = new SesionDTO("token", null, "42", "ana@example.uy", "Ana", Perfil.PACIENTE);
+
+        assertThrows(AccesoNoAutorizadoException.class,
+                () -> historiaClinicaService.listarReservasParaConsulta(paciente));
+        verifyNoInteractions(reservaRepository);
+    }
+
     private Consulta consulta(Medico atendio) {
         Especialidad especialidad = new Especialidad();
         especialidad.setId(3L);

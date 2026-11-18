@@ -27,6 +27,7 @@ class InicioMedicoView extends StatefulWidget {
 /// Módulos del inicio con su color.
 const _modulos = <(SeccionMedico, Color)>[
   (SeccionMedico.turnos, AppTheme.azulModuloAdmin),
+  (SeccionMedico.crearConsulta, AppTheme.azulMarinoModuloAdmin),
   (SeccionMedico.otorgarPase, AppTheme.verdeAzuladoModuloAdmin),
   (SeccionMedico.novedades, AppTheme.azulMarinoModuloAdmin),
 ];

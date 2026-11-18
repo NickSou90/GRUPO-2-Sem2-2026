@@ -222,16 +222,16 @@ void main() {
   }
 
   // Rutas que, abiertas directamente (sin contexto), redirigen a propósito:
-  // - registrar-consulta: ruta vieja, ahora vive dentro de «Mis turnos».
-  // - consultas del turno / consulta / pase: el path literal trae
-  //   `:turnoId`/`:reservaId` (no son ids válidos) → vuelven a «Mis turnos».
+  // - registrar-consulta y consultas del turno: rutas viejas → «Mis turnos».
+  // - consulta / pase: el path literal trae `:reservaId` (no es un id de la
+  //   lista de «Crear Consulta») → vuelven a «Crear Consulta».
   // - reserva-confirmada: sin los datos de la reserva recién hecha (el
   //   `extra`), el cliente móvil vuelve al wizard (los tests corren como móvil).
   final redireccionesEsperadas = <RutaApp, String>{
     RutaApp.medicoRegistrarConsulta: RutaApp.medicoTurnos.path,
     RutaApp.medicoConsultasTurno: RutaApp.medicoTurnos.path,
-    RutaApp.medicoConsulta: RutaApp.medicoTurnos.path,
-    RutaApp.medicoPaseConsulta: RutaApp.medicoTurnos.path,
+    RutaApp.medicoConsulta: RutaApp.medicoCrearConsulta.path,
+    RutaApp.medicoPaseConsulta: RutaApp.medicoCrearConsulta.path,
     RutaApp.pacienteReservaConfirmada: RutaApp.pacienteReservarOrden.path,
   };
 
@@ -277,7 +277,7 @@ void main() {
       ),
       findsOneWidget,
     );
-    expect(find.text('Consultas del día'), findsOneWidget);
+    expect(find.text('Reservas de ese día'), findsOneWidget);
     expect(find.byType(NavbarMedico), findsOneWidget);
     expect(find.text('Mis turnos'), findsWidgets);
     expect(find.byType(Scaffold), findsOneWidget);

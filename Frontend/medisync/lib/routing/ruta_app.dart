@@ -63,9 +63,16 @@ enum RutaApp {
   medicoRegistrarConsulta('/medico/registrar-consulta'),
   medicoOtorgarPase('/medico/otorgar-pase'),
   medicoTurnos('/medico/turnos'),
+  /// Ruta anterior (las consultas se abrían desde «Mis turnos»): redirige a
+  /// «Mis turnos».
   medicoConsultasTurno('/medico/turnos/:turnoId/consultas'),
-  medicoConsulta('/medico/turnos/:turnoId/consultas/:reservaId'),
-  medicoPaseConsulta('/medico/turnos/:turnoId/consultas/:reservaId/pase'),
+
+  /// «Crear Consulta»: reservas emitidas sin consulta.
+  medicoCrearConsulta('/medico/crear-consulta'),
+
+  /// Formulario de la consulta de una reserva elegida en «Crear Consulta».
+  medicoConsulta('/medico/crear-consulta/:reservaId'),
+  medicoPaseConsulta('/medico/crear-consulta/:reservaId/pase'),
   medicoNovedades('/medico/novedades'),
   medicoPerfil('/medico/perfil'),
 
