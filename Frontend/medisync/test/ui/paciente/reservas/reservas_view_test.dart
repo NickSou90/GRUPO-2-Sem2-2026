@@ -28,6 +28,7 @@ import 'package:medisync/domain/models/filtro_historial.dart';
 import 'package:medisync/domain/models/reserva.dart';
 import 'package:medisync/domain/models/turno.dart';
 import 'package:medisync/ui/componentes/banner_mensaje.dart';
+import 'package:medisync/ui/paciente/componentes/selector_orden_reservas.dart';
 import 'package:medisync/ui/paciente/movil/reservar_orden/componentes/fechas_es.dart';
 import 'package:medisync/ui/paciente/reservas/componentes/barra_filtros_reservas.dart';
 import 'package:medisync/ui/paciente/reservas/reservas_view.dart';
@@ -424,7 +425,7 @@ void main() {
     final repo = RepoFalso(reservas: historialDePrueba());
     await _pump(tester, repo);
 
-    await tester.tap(find.byKey(BarraFiltrosReservas.claveOrdenRecientes));
+    await tester.tap(find.byKey(SelectorOrdenReservas.claveDireccion));
     await tester.pumpAndSettle();
 
     expect(repo.ultimosFiltros?.orden, OrdenHistorial.descendente);
@@ -681,7 +682,7 @@ void main() {
     // centrado, la lista previa queda en pantalla + barra fina de refresco.
     final pendiente = Completer<List<Reserva>>();
     repo.consultaPendiente = pendiente;
-    await tester.tap(find.byKey(BarraFiltrosReservas.claveOrdenRecientes));
+    await tester.tap(find.byKey(SelectorOrdenReservas.claveDireccion));
     await tester.pump(); // sin `pumpAndSettle`: el spinner sigue girando
 
     expect(repo.llamadas, 2, reason: 'el filtro reconsulta como hoy');

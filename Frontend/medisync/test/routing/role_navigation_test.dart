@@ -30,7 +30,6 @@ void main() {
           body: vistaHistoriaClinicaPaciente(
             movil: false,
             repositorio: ConsultasRepoMock(),
-            repositorioReservas: ReservaRepoMock(),
           ),
         ),
       ),
@@ -40,6 +39,9 @@ void main() {
     expect(find.text('Historia clínica'), findsOneWidget);
     expect(find.text('Buscar consultas'), findsOneWidget);
     expect(find.text('Especialidad del médico'), findsOneWidget);
+    // Historia clínica muestra SOLO consultas: el historial de reservas
+    // vive en la pestaña «Reservas».
+    expect(find.text('Historial de reservas'), findsNothing);
     expect(
       find.text('Esta funcionalidad está pendiente de implementación.'),
       findsNothing,

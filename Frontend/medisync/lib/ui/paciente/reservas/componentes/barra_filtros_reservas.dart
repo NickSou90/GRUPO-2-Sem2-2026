@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 
-import '../../../../domain/models/filtro_historial.dart';
 import '../../../componentes/campo_selector.dart';
 import '../../../estilos/app_theme.dart';
+import '../../componentes/selector_orden_reservas.dart';
 import '../../movil/reservar_orden/componentes/fechas_es.dart';
 import '../reservas_view_model.dart';
 
@@ -11,12 +11,13 @@ import '../reservas_view_model.dart';
 /// catálogo del MISMO repo por contexto — D5; sin catálogo se deshabilita),
 /// date pickers de `desde`/`hasta` (Material `showDatePicker`; los bordes
 /// del picker se congelan en el corte de la pestaña D2 para no ofrecer
-/// estados imposibles), pills de orden (D3: el default de la pestaña
-/// aparece activo sin haber consultado) y «Limpiar filtros».
+/// estados imposibles), orden con `SelectorOrdenReservas` («Creadas
+/// recientemente» / «Por fecha» + dirección asc/desc; el default de la
+/// pestaña aparece activo sin haber consultado) y «Limpiar filtros».
 ///
 /// Variaciones del record `FiltroHistorialReservas` (congelado §8) se
 /// componen de los filtros VIGENTES del VM y cada control dispara UNA
-/// consulta (VM F5, igual que `FiltrosPasadas` del móvil). Tokens SOLO de
+/// consulta (VM F5, igual que `FiltrosReservasMovil` del móvil). Tokens SOLO de
 /// `AppTheme`; responsividad: bajo 640px la fila de controles se apila
 /// (D7, AGENTS regla 5).
 class BarraFiltrosReservas extends StatelessWidget {
@@ -35,12 +36,6 @@ class BarraFiltrosReservas extends StatelessWidget {
 
   /// Botón del date picker de `hasta`.
   static const claveHasta = Key('filtros-reservas-hasta');
-
-  /// Pill «Recientes primero» (orden DESC).
-  static const claveOrdenRecientes = Key('filtros-reservas-orden-recientes');
-
-  /// Pill «Más antiguas primero» (orden ASC).
-  static const claveOrdenAntiguas = Key('filtros-reservas-orden-antiguas');
 
   /// Botón «Limpiar filtros».
   static const claveLimpiar = Key('filtros-reservas-limpiar');
@@ -221,65 +216,15 @@ class BarraFiltrosReservas extends StatelessWidget {
   DateTime? get _desdePicker => model.desdeSeleccionada;
   DateTime? get _hastaPicker => model.hastaSeleccionada;
 
-  /// Pills de orden (estilo segmented del design system): el ORDEN
-  /// efectivo aparece activo (el elegido, o el default D3 de la pestaña).
+  /// Orden (pills de criterio + botón de dirección): el criterio y la
+  /// dirección EFECTIVOS aparecen activos (los elegidos, o los defaults de
+  /// la pestaña: «Por fecha», asc en Próximas / desc en Pasadas).
   Widget _pillsOrden() {
-    final vigente = model.ordenEfectivo;
-    Widget pildora(String etiqueta, OrdenHistorial valor, Key clave) {
-      final activa = vigente == valor;
-      return Expanded(
-        child: InkWell(
-          key: clave,
-          onTap: () async => model.cambiarOrden(valor),
-          borderRadius: BorderRadius.circular(AppTheme.radioCampo),
-          child: AnimatedContainer(
-            duration: const Duration(milliseconds: 200),
-            constraints: const BoxConstraints(
-              minHeight: AppTheme.altoTapMinimo,
-            ),
-            padding: AppTheme.paddingPillReserva,
-            decoration: BoxDecoration(
-              color: activa ? AppTheme.superficie : Colors.transparent,
-              borderRadius: BorderRadius.circular(AppTheme.radioCampo),
-            ),
-            alignment: Alignment.center,
-            child: FittedBox(
-              fit: BoxFit.scaleDown,
-              child: Text(
-                etiqueta,
-                maxLines: 1,
-                textAlign: TextAlign.center,
-                style: activa
-                    ? AppTheme.textoPestanaActiva
-                    : AppTheme.textoPestanaInactiva,
-              ),
-            ),
-          ),
-        ),
-      );
-    }
-
-    return Container(
-      padding: const EdgeInsets.all(AppTheme.espacioXs),
-      decoration: BoxDecoration(
-        color: AppTheme.fondoControl,
-        borderRadius: BorderRadius.circular(AppTheme.radioCampo),
-        border: Border.all(color: AppTheme.borde),
-      ),
-      child: Row(
-        children: [
-          pildora(
-            'Recientes primero',
-            OrdenHistorial.descendente,
-            claveOrdenRecientes,
-          ),
-          pildora(
-            'Más antiguas primero',
-            OrdenHistorial.ascendente,
-            claveOrdenAntiguas,
-          ),
-        ],
-      ),
+    return SelectorOrdenReservas(
+      criterio: model.criterioEfectivo,
+      direccion: model.ordenEfectivo,
+      onCriterio: model.cambiarCriterio,
+      onDireccion: (direccion) async => model.cambiarOrden(direccion),
     );
   }
 

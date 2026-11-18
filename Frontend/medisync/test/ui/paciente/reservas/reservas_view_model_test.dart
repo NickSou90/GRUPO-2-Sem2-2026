@@ -476,6 +476,41 @@ void main() {
       expect(sut.hayFiltrosActivos, isTrue);
     });
 
+    test(
+      'criterio «Creadas recientemente»: ordena por id en la dirección '
+      'vigente, SIN consultar al repo',
+      () async {
+        // El repo entrega por fecha (8 → 6 → 5); los ids no siguen ese
+        // orden a propósito para distinguir los dos criterios.
+        final repo = _RepoFalso(resultado: [
+          reserva(6, fechaFutura, EstadoReserva.RESERVADO),
+          reserva(9, fechaFutura.add(const Duration(days: 1)),
+              EstadoReserva.RESERVADO),
+          reserva(7, fechaFutura.add(const Duration(days: 2)),
+              EstadoReserva.RESERVADO),
+        ]);
+        final sut = _vm(repo);
+        await sut.cargar();
+        expect(sut.criterioEfectivo, CriterioOrdenReservas.fecha);
+        expect(ids(sut.reservas), [6, 9, 7]); // orden ENTREGADO (por fecha)
+
+        sut.cambiarCriterio(CriterioOrdenReservas.creacion);
+        expect(repo.llamadasHistorial, 1, reason: 'el criterio es local');
+        expect(sut.criterioEfectivo, CriterioOrdenReservas.creacion);
+        expect(sut.hayFiltrosActivos, isTrue);
+        // Próximas: dirección default ASC ⇒ creadas primero las más viejas.
+        expect(ids(sut.reservas), [6, 7, 9]);
+
+        await sut.cambiarOrden(OrdenHistorial.descendente);
+        expect(ids(sut.reservas), [9, 7, 6]);
+
+        await sut.limpiarFiltros();
+        expect(sut.criterioEfectivo, CriterioOrdenReservas.fecha);
+        expect(sut.hayFiltrosActivos, isFalse);
+        expect(ids(sut.reservas), [6, 9, 7]);
+      },
+    );
+
     test('limpiarFiltros: re-consulta CON SOLO el corte de pestaña (M1)',
         () async {
       final repo = _RepoFalso(resultado: historialCompleto);

@@ -441,7 +441,6 @@ Widget vistaDeSeccionPaciente(
   SeccionPaciente.historiaClinica => vistaHistoriaClinicaPaciente(
     movil: movil,
     repositorio: consultasHistoria,
-    repositorioReservas: reservas,
     pacienteId: pacienteId,
   ),
   // RF-05/RF-03: móvil usa su vista de una columna (misma lógica que la
@@ -467,11 +466,9 @@ Widget vistaDeSeccionPaciente(
 Widget vistaHistoriaClinicaPaciente({
   required bool movil,
   ConsultasRepo? repositorio,
-  ReservaRepo? repositorioReservas,
   String? pacienteId,
 }) => HistoriaClinicaMovilView(
   repositorio: repositorio,
-  repositorioReservas: repositorioReservas,
   pacienteId: pacienteId,
   mostrarEncabezadoPagina: !movil,
 );
