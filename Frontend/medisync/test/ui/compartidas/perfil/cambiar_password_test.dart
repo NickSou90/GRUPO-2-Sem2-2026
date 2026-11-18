@@ -31,6 +31,12 @@ class _CuentaRepoFake implements CuentaRepo {
     required String token,
     required String claveNueva,
   }) => throw UnimplementedError();
+
+  @override
+  Future<void> activarCuenta({
+    required String token,
+    required String claveNueva,
+  }) => throw UnimplementedError();
 }
 
 /// Barra del panel con el menú de la cuenta, donde vive «Cambiar

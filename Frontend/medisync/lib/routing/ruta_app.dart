@@ -27,6 +27,10 @@ enum RutaApp {
   // RF-04 paso 2 (pública): abre el enlace del correo de recuperación
   restablecerPassword('/restablecer-password'),
 
+  // RF-27 (pública): abre el enlace del correo de activación de una cuenta
+  // interna (CU 3.3, cierre)
+  activarCuenta('/activar-cuenta'),
+
   //paciente
   paciente('/paciente'),
   pacienteReservarOrden('/paciente/reservar-orden'),
