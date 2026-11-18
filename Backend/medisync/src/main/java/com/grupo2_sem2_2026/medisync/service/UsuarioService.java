@@ -483,6 +483,11 @@ public class UsuarioService {
                 if (filtro.cedula() != null && !filtro.cedula().isBlank()) {
                     predicates.add(cb.equal(root.get("dni"), filtro.cedula().trim()));
                 }
+                // Coincidencia parcial y sin distinguir mayúsculas, igual que el filtro por nombre
+                if (filtro.correo() != null && !filtro.correo().isBlank()) {
+                    String pattern = "%" + filtro.correo().trim().toLowerCase() + "%";
+                    predicates.add(cb.like(cb.lower(root.get("correo")), pattern));
+                }
                 if (filtro.genero() != null) {
                     predicates.add(cb.equal(root.get("genero"), filtro.genero().name()));
                 }

@@ -383,7 +383,7 @@ class UsuarioServiceTest {
 
     @Test
     void listarUsuarios_retornaPaginaMapeada() {
-        UsuarioFiltro filtro = new UsuarioFiltro("Perez", "45678901", Genero.FEMENINO, Perfil.MEDICO, DireccionOrden.ASC);
+        UsuarioFiltro filtro = new UsuarioFiltro("Perez", "45678901", null, Genero.FEMENINO, Perfil.MEDICO, DireccionOrden.ASC);
         Pageable pageable = PageRequest.of(0, 10);
 
         Medico m = new Medico();
