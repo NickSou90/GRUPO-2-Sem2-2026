@@ -574,7 +574,8 @@ public class TurnoService {
     private List<ReservaOrden> reservasPendientes(Long turnoId) {
         LocalDate hoy = LocalDate.now(ZONA_OPERACIONES);
         return reservaRepository.buscarReservasConfirmadasPorTurno(turnoId).stream()
-                .filter(reserva -> reserva.getEstado() != EstadoReserva.CANCELADO)
+                .filter(reserva -> reserva.getEstado() == EstadoReserva.RESERVADO
+                        || reserva.getEstado() == EstadoReserva.EMITIDO)
                 .filter(reserva -> !reserva.getFecha().isBefore(hoy))
                 .toList();
     }

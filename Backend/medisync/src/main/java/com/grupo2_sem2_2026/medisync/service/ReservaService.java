@@ -1,5 +1,6 @@
 package com.grupo2_sem2_2026.medisync.service;
 
+import com.grupo2_sem2_2026.medisync.config.ActorSistema;
 import com.grupo2_sem2_2026.medisync.dto.ConsultorioDTO;
 import com.grupo2_sem2_2026.medisync.dto.EspecialidadDTO;
 import com.grupo2_sem2_2026.medisync.dto.FiltroReservasPaciente;
@@ -320,6 +321,11 @@ public class ReservaService {
         if (!hoy.equals(reserva.getFecha())) {
             throw new OrdenFechaInvalidaException("La orden no corresponde al día de hoy y no puede emitirse.");
         }
+        if (reserva.getEstado() == EstadoReserva.EXPIRADO) {
+            throw new PresentacionFueraDePlazoException(
+                    "La reserva expiró: no se presentó al menos 15 minutos antes de la consulta."
+            );
+        }
         if (reserva.getEstado() != EstadoReserva.RESERVADO) {
             throw new ReservaNoPermitidaException("La orden ya fue emitida o la reserva fue cancelada.");
         }
@@ -361,6 +367,60 @@ public class ReservaService {
                 "orden-" + emitida.getId() + ".pdf",
                 pdf
         );
+    }
+
+    /**
+     * RN-06 / RN-15 — IDs de las reservas RESERVADO cuyo plazo de presentación venció: de
+     * fechas anteriores, o de hoy con la hora actual pasada la hora de la reserva menos 15 min.
+     */
+    @Transactional(readOnly = true)
+    public List<Long> buscarReservasVencidasSinEmitir() {
+        LocalDate hoy = LocalDate.now(reloj);
+        LocalTime ahora = LocalTime.now(reloj);
+        return reservaRepository.buscarReservadasHasta(hoy).stream()
+                .filter(reserva -> reserva.getEstado() == EstadoReserva.RESERVADO)
+                .filter(reserva -> plazoVencido(reserva, hoy, ahora))
+                .map(ReservaOrden::getId)
+                .toList();
+    }
+
+    private static boolean plazoVencido(ReservaOrden reserva, LocalDate hoy, LocalTime ahora) {
+        if (reserva.getFecha().isBefore(hoy)) {
+            return true;
+        }
+        return reserva.getFecha().equals(hoy)
+                && ahora.isAfter(horaOInicio(reserva, reserva.getTurno()).minus(ANTICIPACION_PRESENTACION));
+    }
+
+    /**
+     * RN-15 — Expira una reserva cuyo paciente no se presentó en término: pasa a EXPIRADO, su
+     * pase (si usaba uno) queda CONSUMIDO como sanción y se avisa al paciente. Idempotente:
+     * si la reserva ya no está RESERVADO o aún está en plazo, no hace nada. Escribe como
+     * proceso del sistema (sin sesión), como exige la auditoría.
+     */
+    @ActorSistema("EXPIRACION_RESERVAS")
+    @Transactional
+    public void expirarReservaPorInasistencia(Long reservaId) {
+        ReservaOrden reserva = reservaRepository.bloquearReservaParaExpiracion(reservaId).orElse(null);
+        if (reserva == null || reserva.getEstado() != EstadoReserva.RESERVADO
+                || !plazoVencido(reserva, LocalDate.now(reloj), LocalTime.now(reloj))) {
+            return;
+        }
+
+        boolean paseConsumido = false;
+        if (reserva.getPase() != null) {
+            Pase pase = paseRepository.bloquearPorId(reserva.getPase().getId()).orElse(null);
+            if (pase != null && (pase.getEstado() == EstadoPase.EN_USO
+                    || pase.getEstado() == EstadoPase.HABILITADO)) {
+                pase.setEstado(EstadoPase.CONSUMIDO);
+                paseRepository.save(pase);
+                paseConsumido = true;
+            }
+        }
+
+        reserva.setEstado(EstadoReserva.EXPIRADO);
+        reservaRepository.saveAndFlush(reserva);
+        notificacionService.notificarSancionPorInasistencia(reserva, paseConsumido);
     }
 
     /**
@@ -462,6 +522,10 @@ public class ReservaService {
                 .orElseThrow(() -> new ReservaInexistenteException("La reserva no existe."));
 
         // Solo se cancela desde el estado inicial: cualquier otro es terminal.
+        if (reserva.getEstado() == EstadoReserva.EXPIRADO) {
+            throw new ReservaNoCancelableException(
+                    "La reserva expiró por falta de presentación en término y no puede cancelarse.");
+        }
         if (reserva.getEstado() != EstadoReserva.RESERVADO) {
             throw new ReservaNoCancelableException(reserva.getEstado() == EstadoReserva.CANCELADO
                     ? "La reserva ya fue cancelada."

@@ -138,6 +138,36 @@ public interface ReservaRepository
     @Query("select r from ReservaOrden r where r.id = :reservaId")
     Optional<ReservaOrden> bloquearReservaParaRecordatorio(@Param("reservaId") Long reservaId);
 
+    /**
+     * RN-06 / RN-15: reservas RESERVADO con fecha hasta hoy (inclusive). El servicio descarta
+     * las de hoy cuya hora límite (hora - 15 min) todavía no pasó.
+     */
+    @Query("""
+            select r
+            from ReservaOrden r
+            where r.estado = com.grupo2_sem2_2026.medisync.model.EstadoReserva.RESERVADO
+              and r.fecha <= :hoy
+            order by r.fecha, r.hora, r.id
+            """)
+    List<ReservaOrden> buscarReservadasHasta(@Param("hoy") LocalDate hoy);
+
+    /**
+     * RN-15: serializa la expiración con una emisión en ventanilla o con otra ejecución del
+     * job sobre la misma reserva.
+     */
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("""
+            select r
+            from ReservaOrden r
+            join fetch r.turno t
+            join fetch t.medico
+            join fetch t.especialidad
+            join fetch r.paciente
+            left join fetch r.pase
+            where r.id = :reservaId
+            """)
+    Optional<ReservaOrden> bloquearReservaParaExpiracion(@Param("reservaId") Long reservaId);
+
     /** CU 4.3: serializa emisiones simultáneas de la misma orden. */
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select r from ReservaOrden r where r.id = :reservaId")
