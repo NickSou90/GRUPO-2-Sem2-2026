@@ -1,7 +1,7 @@
 // Calendario mensual de disponibilidad de «Reservar Orden» (paciente web):
-// los días con horarios libres se pintan en verde y son seleccionables; los
-// días de atención con todo reservado, en rojo; el resto queda en gris. Solo
-// los verdes se pueden elegir. Arranca en el mes del día elegido (o
+// los días con cupos disponibles se pintan en verde y son seleccionables;
+// los días de atención sin cupos (todo reservado), en rojo; los días sin
+// turno, en gris. Solo los verdes se pueden elegir. Arranca en el mes del día elegido (o
 // del primer día disponible) y solo navega entre los meses con agenda.
 import 'package:flutter/material.dart';
 
@@ -181,17 +181,17 @@ class _CalendarioDisponibilidadState extends State<CalendarioDisponibilidad> {
               _Referencia(
                 color: AppTheme.fondoDiaDisponible,
                 borde: AppTheme.textoDiaDisponible,
-                texto: 'Con disponibilidad',
+                texto: 'Con cupos disponibles',
               ),
               _Referencia(
                 color: AppTheme.fondoDiaCompleto,
                 borde: AppTheme.textoDiaCompleto,
-                texto: 'Sin turnos libres',
+                texto: 'Sin cupos disponibles',
               ),
               _Referencia(
                 color: AppTheme.fondoDiaSinDisponibilidad,
                 borde: AppTheme.borde,
-                texto: 'Sin disponibilidad',
+                texto: 'Sin turno',
               ),
             ],
           ),
@@ -228,9 +228,9 @@ class _CalendarioDisponibilidadState extends State<CalendarioDisponibilidad> {
       selected: elegido,
       enabled: disponible != null,
       label: completo
-          ? '${fecha.day}, sin turnos libres'
+          ? '${fecha.day}, sin cupos disponibles'
           : disponible == null
-          ? '${fecha.day}, sin disponibilidad'
+          ? '${fecha.day}, sin turno'
           : '${fecha.day}, ${disponible.total} '
               '${disponible.total == 1 ? 'horario' : 'horarios'}',
       excludeSemantics: true,
