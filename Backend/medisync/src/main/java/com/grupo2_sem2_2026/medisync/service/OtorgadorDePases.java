@@ -1,0 +1,126 @@
+package com.grupo2_sem2_2026.medisync.service;
+
+import com.grupo2_sem2_2026.medisync.dto.EspecialidadDTO;
+import com.grupo2_sem2_2026.medisync.dto.PaseDeConsultaDTO;
+import com.grupo2_sem2_2026.medisync.dto.PaseSolicitadoRequest;
+import com.grupo2_sem2_2026.medisync.exception.DatosInvalidosException;
+import com.grupo2_sem2_2026.medisync.exception.VigenciaPaseInvalidaException;
+import com.grupo2_sem2_2026.medisync.model.Consulta;
+import com.grupo2_sem2_2026.medisync.model.Especialidad;
+import com.grupo2_sem2_2026.medisync.model.EstadoPase;
+import com.grupo2_sem2_2026.medisync.model.Paciente;
+import com.grupo2_sem2_2026.medisync.model.Pase;
+import com.grupo2_sem2_2026.medisync.repository.EspecialidadRepository;
+import com.grupo2_sem2_2026.medisync.repository.PaseRepository;
+import org.springframework.stereotype.Component;
+
+import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+
+/**
+ * Otorga los pases que el médico agrega a una consulta (CU 5.1 al registrarla y CU 5.2
+ * después). Un pase a la especialidad de la consulta es una renovación; a otra, una
+ * derivación. Debe correr dentro de la transacción de quien lo llama.
+ */
+@Component
+public class OtorgadorDePases {
+
+    /** RN-01: vigencia máxima de un pase. */
+    static final int VIGENCIA_MAXIMA_PASE_DIAS = 365;
+
+    private final PaseRepository paseRepository;
+    private final EspecialidadRepository especialidadRepository;
+    private final NotificacionService notificacionService;
+
+    public OtorgadorDePases(PaseRepository paseRepository, EspecialidadRepository especialidadRepository,
+                            NotificacionService notificacionService) {
+        this.paseRepository = paseRepository;
+        this.especialidadRepository = especialidadRepository;
+        this.notificacionService = notificacionService;
+    }
+
+    /**
+     * Valida todos los pedidos y recién después otorga los pases, anclados a {@code consulta}
+     * (si alguno es inválido no se guarda ninguno). Si el paciente ya tiene un pase habilitado y
+     * vigente para la especialidad, se renueva ese (nueva fecha y pasa a esta consulta) en lugar
+     * de crear un segundo. Avisa al paciente de cada pase.
+     *
+     * @throws DatosInvalidosException       falta la especialidad, no existe, no requiere pase o se repite
+     * @throws VigenciaPaseInvalidaException RN-01 — vencimiento ausente, pasado o a más de 365 días
+     */
+    public List<Pase> otorgar(Consulta consulta, Paciente paciente, List<PaseSolicitadoRequest> pedidos,
+                              LocalDate hoy) {
+        List<Especialidad> especialidades = new ArrayList<>();
+        Set<Long> vistas = new HashSet<>();
+        for (PaseSolicitadoRequest pedido : pedidos) {
+            if (pedido == null || pedido.especialidadId() == null) {
+                throw new DatosInvalidosException("Indique la especialidad de cada pase.");
+            }
+            Especialidad especialidad = especialidadRepository.findById(pedido.especialidadId())
+                    .orElseThrow(() -> new DatosInvalidosException("La especialidad indicada no existe."));
+            if (!especialidad.isRequierePase()) {
+                throw new DatosInvalidosException(
+                        "La especialidad " + especialidad.getNombre() + " no requiere pase.");
+            }
+            if (!vistas.add(especialidad.getId())) {
+                throw new DatosInvalidosException(
+                        "Hay más de un pase para la especialidad " + especialidad.getNombre() + ".");
+            }
+            validarVencimiento(pedido.fechaVencimiento(), hoy);
+            especialidades.add(especialidad);
+        }
+
+        List<Pase> otorgados = new ArrayList<>();
+        for (int i = 0; i < pedidos.size(); i++) {
+            Especialidad especialidad = especialidades.get(i);
+            Pase pase = paseRepository.buscarPaseHabilitado(paciente.getId(), especialidad.getId(), hoy)
+                    .orElseGet(() -> {
+                        Pase nuevo = new Pase();
+                        nuevo.setPaciente(paciente);
+                        nuevo.setEspecialidad(especialidad);
+                        nuevo.setEstado(EstadoPase.HABILITADO);
+                        return nuevo;
+                    });
+            pase.setConsulta(consulta);
+            pase.setFechaValidez(pedidos.get(i).fechaVencimiento());
+            Pase guardado = paseRepository.save(pase);
+            notificacionService.notificarPaseOtorgado(paciente.getId(), guardado.getId());
+            otorgados.add(guardado);
+        }
+        return otorgados;
+    }
+
+    /** RN-01: la fecha es obligatoria, no puede ser pasada ni superar los 365 días desde hoy. */
+    static void validarVencimiento(LocalDate fechaVencimiento, LocalDate hoy) {
+        if (fechaVencimiento == null) {
+            throw new VigenciaPaseInvalidaException("La fecha de vencimiento del pase es obligatoria.");
+        }
+        if (fechaVencimiento.isBefore(hoy)) {
+            throw new VigenciaPaseInvalidaException("La fecha de vencimiento no puede ser anterior a hoy.");
+        }
+        if (fechaVencimiento.isAfter(hoy.plusDays(VIGENCIA_MAXIMA_PASE_DIAS))) {
+            throw new VigenciaPaseInvalidaException(
+                    "La fecha de vencimiento no puede superar los " + VIGENCIA_MAXIMA_PASE_DIAS + " días."
+            );
+        }
+    }
+
+    /** El pase tal como lo ve el médico en la consulta que lo originó. */
+    static PaseDeConsultaDTO convertir(Pase pase, Consulta consulta) {
+        Especialidad especialidad = pase.getEspecialidad();
+        Long especialidadConsulta = consulta.getReserva().getTurno().getEspecialidad().getId();
+        return new PaseDeConsultaDTO(
+                pase.getId(),
+                new EspecialidadDTO(especialidad.getId(), especialidad.getNombre(),
+                        especialidad.getDescripcion(), especialidad.isRequierePase()),
+                pase.getFechaValidez(),
+                pase.getEstado(),
+                especialidad.getId().equals(especialidadConsulta)
+                        ? PaseDeConsultaDTO.Tipo.RENOVACION
+                        : PaseDeConsultaDTO.Tipo.DERIVACION
+        );
+    }
+}

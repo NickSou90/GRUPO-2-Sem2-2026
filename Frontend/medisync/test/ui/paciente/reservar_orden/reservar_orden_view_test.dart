@@ -13,14 +13,18 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
+import 'package:medisync/data/repositories/pase_repo.dart';
 import 'package:medisync/data/repositories/reserva_repo.dart';
 import 'package:medisync/data/repositories/reserva_repo_mock.dart';
 import 'package:medisync/data/services/api_error.dart';
 import 'package:medisync/domain/models/catalogo_reserva.dart';
 import 'package:medisync/domain/models/disponibilidad.dart';
 import 'package:medisync/domain/models/filtro_historial.dart';
+import 'package:medisync/domain/models/pase_paciente.dart';
 import 'package:medisync/domain/models/reserva.dart';
 import 'package:medisync/routing/ruta_app.dart';
+import 'package:medisync/ui/componentes/boton_principal.dart';
+import 'package:medisync/ui/paciente/componentes/aviso_pase_reserva.dart';
 import 'package:medisync/ui/paciente/reservar_orden/componentes/calendario_disponibilidad.dart';
 import 'package:medisync/ui/paciente/reservar_orden/componentes/especialidad_selector.dart';
 import 'package:medisync/ui/paciente/reservar_orden/componentes/tarjeta_horarios.dart';
@@ -32,9 +36,9 @@ import 'package:medisync/ui/paciente/reservar_orden/reservar_orden_view_model.da
 /// tipado en la confirmación — patrón de fake inyectado como `AltaTurnoView`.
 class ReservaRepoFalso implements ReservaRepo {
   ReservaRepoFalso({DateTime? instante})
-      : _interior = ReservaRepoMock(
-          ahora: () => instante ?? DateTime(2026, 10, 26, 8),
-        );
+    : _interior = ReservaRepoMock(
+        ahora: () => instante ?? DateTime(2026, 10, 26, 8),
+      );
 
   final ReservaRepo _interior;
   int llamadasConfirmar = 0;
@@ -75,15 +79,19 @@ class ReservaRepoFalso implements ReservaRepo {
   }
 
   @override
-  Future<Reserva> confirmarReserva(
-      {required int turnoId,
-      required DateTime fecha,
-      required String hora}) async {
+  Future<Reserva> confirmarReserva({
+    required int turnoId,
+    required DateTime fecha,
+    required String hora,
+  }) async {
     llamadasConfirmar += 1;
     final error = errorAForzar;
     if (error != null) throw error;
     return _interior.confirmarReserva(
-        turnoId: turnoId, fecha: fecha, hora: hora);
+      turnoId: turnoId,
+      fecha: fecha,
+      hora: hora,
+    );
   }
 
   @override
@@ -108,17 +116,34 @@ class ReservaRepoFalso implements ReservaRepo {
   Future<List<Reserva>> historialReservasPaciente(
     String pacienteId, {
     FiltroHistorialReservas? filtros,
-  }) =>
-      _interior.historialReservasPaciente(pacienteId, filtros: filtros);
+  }) => _interior.historialReservasPaciente(pacienteId, filtros: filtros);
+}
+
+/// Pases fijos del paciente para el aviso de pase del wizard.
+class _PasesFalsos implements PasesPacienteRepo {
+  const _PasesFalsos(this.pases);
+
+  final List<PasePaciente> pases;
+
+  @override
+  Future<List<PasePaciente>> listarMisPases() async => pases;
+}
+
+/// Pases que no se pueden leer (sin conexión): el aviso queda «sin datos».
+class _PasesQueFallan implements PasesPacienteRepo {
+  @override
+  Future<List<PasePaciente>> listarMisPases() async =>
+      throw const ErrorConexion();
 }
 
 /// Router mínimo que hospeda la vista con el repo falso y captura la
 /// navegación al destino de confirmación (`pushNamed` con `extra`).
 class _Harness extends StatelessWidget {
-  const _Harness({required this.repo, required this.registro});
+  const _Harness({required this.repo, required this.registro, this.pases});
 
   final ReservaRepoFalso repo;
   final Map<String, Object?> registro;
+  final PasesPacienteRepo? pases;
 
   @override
   Widget build(BuildContext context) {
@@ -128,7 +153,10 @@ class _Harness extends StatelessWidget {
         GoRoute(
           path: '/',
           name: 'formulario',
-          builder: (context, state) => ReservarOrdenView(repositorio: repo),
+          builder: (context, state) => ReservarOrdenView(
+            repositorio: repo,
+            repositorioPases: pases ?? const _PasesFalsos([]),
+          ),
         ),
         GoRoute(
           path: RutaApp.pacienteReservaConfirmada.path,
@@ -156,11 +184,16 @@ Future<void> _pumpFormulario(
   ReservaRepoFalso repo, {
   Size tamano = const Size(800, 1200),
   Map<String, Object?>? registro,
+  PasesPacienteRepo? pases,
 }) async {
   await tester.binding.setSurfaceSize(tamano);
   addTearDown(() => tester.binding.setSurfaceSize(null));
   await tester.pumpWidget(
-    _Harness(repo: repo, registro: registro ?? <String, Object?>{}),
+    _Harness(
+      repo: repo,
+      registro: registro ?? <String, Object?>{},
+      pases: pases,
+    ),
   );
   await tester.pumpAndSettle();
 }
@@ -186,7 +219,8 @@ Future<void> _elegirEspecialidad(WidgetTester tester, String nombre) async {
   // avisos de hit-test sobre el texto flotante.
   await tester.tap(find.byType(SelectorEspecialidad));
   await tester.pumpAndSettle();
-  await tester.tap(find.text(nombre).last);
+  // `textContaining`: las que exigen pase llevan « · requiere pase».
+  await tester.tap(find.textContaining(nombre).last);
   await tester.pumpAndSettle();
 }
 
@@ -197,8 +231,11 @@ void main() {
     await _pumpFormulario(tester, ReservaRepoFalso());
 
     expect(find.text('Reservar Orden'), findsOneWidget);
-    expect(find.text('V2'), findsNothing); // la insignia del mock se quitó (afe9001)
-    expect(find.text('Selecciona tu consulta médica'), findsOneWidget);
+    expect(
+      find.text('V2'),
+      findsNothing,
+    ); // la insignia del mock se quitó (afe9001)
+    expect(find.text('Seleccione su consulta médica'), findsOneWidget);
     expect(find.text('Especialidad'), findsOneWidget);
     expect(find.text('Seleccionar especialidad'), findsOneWidget);
     expect(find.text('Confirmar Reserva'), findsOneWidget);
@@ -225,10 +262,13 @@ void main() {
       'Psicología',
       'Urología',
     ]) {
-      expect(find.text(conTurnos), findsWidgets);
+      // Las que exigen pase llevan la marca « · requiere pase».
+      expect(find.textContaining(conTurnos), findsWidgets);
     }
+    expect(find.text('Psiquiatría · requiere pase'), findsWidgets);
+    expect(find.text('Terapia'), findsWidgets);
     // «Cardiología» no tiene turnos: el mock la deja fuera del menú.
-    expect(find.text('Cardiología'), findsNothing);
+    expect(find.textContaining('Cardiología'), findsNothing);
   });
 
   testWidgets('Confirmar sin selección: banner del mock y CERO llamadas', (
@@ -242,7 +282,8 @@ void main() {
 
     expect(
       find.text(
-          'Selecciona especialidad, médico y horario para confirmar la reserva.'),
+        'Seleccione especialidad, médico y horario para confirmar la reserva.',
+      ),
       findsOneWidget,
     );
     expect(repo.llamadasConfirmar, 0);
@@ -259,13 +300,14 @@ void main() {
     expect(find.text('Médico'), findsOneWidget);
     // Orlando (miércoles 28/10, próximo 09:00) antes que Felipe (jueves 29/10):
     // con ancho 580 la grilla queda en una sola columna (el primero arriba).
-    final cimaOrlando =
-        tester.getTopLeft(find.text('Dr. Orlando Fernández'));
+    final cimaOrlando = tester.getTopLeft(find.text('Dr. Orlando Fernández'));
     final cimaFelipe = tester.getTopLeft(find.text('Dr. Felipe Benítez'));
     expect(cimaOrlando.dy, lessThan(cimaFelipe.dy));
     // Próximo disponible del primero con el formato del mock (sin año).
     expect(
-      find.textContaining('Próximo disponible: Miércoles 28 de octubre · 09:00 h'),
+      find.textContaining(
+        'Próximo disponible: Miércoles 28 de octubre · 09:00 h',
+      ),
       findsOneWidget,
     );
     // Consultorio de presentación y contador de franjas del mock.
@@ -289,7 +331,7 @@ void main() {
     expect(find.byType(CalendarioDisponibilidad), findsOneWidget);
     expect(find.text('Octubre 2026'), findsOneWidget);
     expect(
-      find.text('Elegí un día en verde para ver sus horarios.'),
+      find.text('Elija un día en verde para ver sus horarios.'),
       findsOneWidget,
     );
     expect(find.text('09:15'), findsNothing);
@@ -307,18 +349,12 @@ void main() {
     // Selección única: resumen + badge reflejan el último chip elegido.
     await tester.tap(find.text('09:15'));
     await tester.pumpAndSettle();
-    expect(
-      find.text('Miércoles 28 de octubre de 2026, 09:15'),
-      findsOneWidget,
-    );
+    expect(find.text('Miércoles 28 de octubre de 2026, 09:15'), findsOneWidget);
     expect(find.text('28 de octubre de 2026, 09:15'), findsOneWidget);
 
     await tester.tap(find.text('11:45'));
     await tester.pumpAndSettle();
-    expect(
-      find.text('Miércoles 28 de octubre de 2026, 11:45'),
-      findsOneWidget,
-    );
+    expect(find.text('Miércoles 28 de octubre de 2026, 11:45'), findsOneWidget);
     expect(find.text('Miércoles 28 de octubre de 2026, 09:15'), findsNothing);
   });
 
@@ -362,41 +398,41 @@ void main() {
     expect(extra.datosPaciente?.nombre, 'Romina Oliveira');
   });
 
-  testWidgets('409 demo (pase de Psiquiatría): banner exacto + horarios refrescados', (
-    tester,
-  ) async {
-    final repo = ReservaRepoFalso();
-    repo.errorAForzar = ErrorConflicto(
-      'La especialidad requiere un pase habilitado y vigente.',
-      409,
-    );
-    await _pumpFormulario(tester, repo);
-    await _elegirEspecialidad(tester, 'Psiquiatría');
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Dr. Andrés Silva'));
-    await tester.pumpAndSettle();
-    await _elegirDia(tester, DateTime(2026, 10, 30));
-    final llamadasAntes = repo.llamadasHorarios;
-    await tester.tap(find.text('09:00'));
-    await tester.pumpAndSettle();
+  testWidgets(
+    '409 demo (pase de Psiquiatría): banner exacto + horarios refrescados',
+    (tester) async {
+      final repo = ReservaRepoFalso();
+      repo.errorAForzar = ErrorConflicto(
+        'La especialidad requiere un pase habilitado y vigente.',
+        409,
+      );
+      // Sin datos de pases (falló su lectura) el front no bloquea: el
+      // backend sigue siendo el árbitro y responde 409.
+      await _pumpFormulario(tester, repo, pases: _PasesQueFallan());
+      await _elegirEspecialidad(tester, 'Psiquiatría');
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Dr. Andrés Silva'));
+      await tester.pumpAndSettle();
+      await _elegirDia(tester, DateTime(2026, 10, 30));
+      final llamadasAntes = repo.llamadasHorarios;
+      await tester.tap(find.text('09:00'));
+      await tester.pumpAndSettle();
 
-    await tester.ensureVisible(find.text('Confirmar Reserva'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Confirmar Reserva'));
-    await tester.pumpAndSettle();
+      await tester.ensureVisible(find.text('Confirmar Reserva'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Confirmar Reserva'));
+      await tester.pumpAndSettle();
 
-    expect(
-      find.text('La especialidad requiere un pase habilitado y vigente.'),
-      findsOneWidget,
-    );
-    // El flujo refrescó los horarios del médico tras el error (plan M3).
-    expect(repo.llamadasHorarios, greaterThan(llamadasAntes));
-    // Sin perder la selección (plan §11): el resumen sigue en pantalla.
-    expect(
-      find.text('Viernes 30 de octubre de 2026, 09:00'),
-      findsOneWidget,
-    );
-  });
+      expect(
+        find.text('La especialidad requiere un pase habilitado y vigente.'),
+        findsOneWidget,
+      );
+      // El flujo refrescó los horarios del médico tras el error (plan M3).
+      expect(repo.llamadasHorarios, greaterThan(llamadasAntes));
+      // Sin perder la selección (plan §11): el resumen sigue en pantalla.
+      expect(find.text('Viernes 30 de octubre de 2026, 09:00'), findsOneWidget);
+    },
+  );
 
   testWidgets('Días sin disponibilidad: grises y no seleccionables', (
     tester,
@@ -427,7 +463,7 @@ void main() {
     await tester.tap(jueves);
     await tester.pumpAndSettle();
     expect(
-      find.text('Elegí un día en verde para ver sus horarios.'),
+      find.text('Elija un día en verde para ver sus horarios.'),
       findsOneWidget,
     );
 
@@ -464,7 +500,7 @@ void main() {
       CalendarioDisponibilidad.claveDia(DateTime(2026, 11, 4)),
     );
     expect(tester.widget<Material>(completo).color, AppTheme.fondoDiaCompleto);
-    expect(find.text('Sin turnos libres'), findsOneWidget);
+    expect(find.text('Sin cupos disponibles'), findsOneWidget);
 
     await tester.ensureVisible(completo);
     await tester.tap(completo);
@@ -491,9 +527,7 @@ void main() {
     );
     await tester.ensureVisible(celda);
     await tester.pumpAndSettle();
-    final scroll = tester.state<ScrollableState>(
-      find.byType(Scrollable).first,
-    );
+    final scroll = tester.state<ScrollableState>(find.byType(Scrollable).first);
     final antes = scroll.position.pixels;
 
     await tester.tap(celda);
@@ -518,5 +552,144 @@ void main() {
     await _elegirDia(tester, DateTime(2026, 10, 28));
 
     expect(tester.takeException(), isNull);
+  });
+
+  group('Aviso de pase (RN-02)', () {
+    PasePaciente pase({
+      required int especialidadId,
+      String estado = PasePaciente.habilitado,
+      bool vigente = true,
+      DateTime? vence,
+    }) => PasePaciente(
+      id: 1,
+      especialidadId: especialidadId,
+      especialidad: 'Psiquiatría',
+      fechaVencimiento: vence ?? DateTime(2099, 12, 31),
+      estado: estado,
+      vigente: vigente,
+    );
+
+    Future<int> idDe(String nombre) async {
+      final catalogo = await ReservaRepoFalso().cargarCatalogo();
+      return catalogo.especialidades.firstWhere((e) => e.nombre == nombre).id;
+    }
+
+    testWidgets('Especialidad sin pase: lo indica', (tester) async {
+      await _pumpFormulario(tester, ReservaRepoFalso());
+      await _elegirEspecialidad(tester, 'Terapia');
+
+      expect(find.byKey(AvisoPaseReserva.clave), findsOneWidget);
+      expect(find.text(AvisoPaseReserva.textoNoRequiere), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('Requiere pase y no tiene ninguno: lo advierte', (
+      tester,
+    ) async {
+      await _pumpFormulario(tester, ReservaRepoFalso());
+      await _elegirEspecialidad(tester, 'Psiquiatría');
+
+      expect(find.text(AvisoPaseReserva.textoSinPase), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('Requiere pase y tiene uno vigente: muestra su vencimiento', (
+      tester,
+    ) async {
+      final id = await tester.runAsync(() => idDe('Psiquiatría'));
+      await _pumpFormulario(
+        tester,
+        ReservaRepoFalso(),
+        pases: _PasesFalsos([pase(especialidadId: id!)]),
+      );
+      await _elegirEspecialidad(tester, 'Psiquiatría');
+
+      expect(
+        find.text(AvisoPaseReserva.textoTienePase(DateTime(2099, 12, 31))),
+        findsOneWidget,
+      );
+      expect(find.text(AvisoPaseReserva.textoSinPase), findsNothing);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets(
+      'Sin pase: «Confirmar» bloqueado, «Ver mis pases» y días en morado con '
+      'la leyenda',
+      (tester) async {
+        final repo = ReservaRepoFalso();
+        await _pumpFormulario(tester, repo);
+        await _elegirEspecialidad(tester, 'Psiquiatría');
+
+        expect(find.byKey(AvisoPaseReserva.claveVerPases), findsOneWidget);
+        final boton = tester.widget<BotonPrincipal>(
+          find.byType(BotonPrincipal),
+        );
+        expect(boton.onPressed, isNull);
+
+        await tester.tap(find.text('Dr. Andrés Silva'));
+        await tester.pumpAndSettle();
+        expect(
+          find.text(CalendarioDisponibilidad.textoSinPaseValido),
+          findsOneWidget,
+        );
+        // Ningún día se puede elegir: todos los días con cupo están en
+        // morado.
+        final celdas = tester.widgetList<Material>(
+          find.descendant(
+            of: find.byType(CalendarioDisponibilidad),
+            matching: find.byWidgetPredicate(
+              (w) =>
+                  w is Material &&
+                  w.key is ValueKey<String> &&
+                  (w.key! as ValueKey<String>).value.startsWith(
+                    'dia-calendario-',
+                  ),
+            ),
+          ),
+        );
+        expect(
+          celdas.where((m) => m.color == AppTheme.fondoDiaSinPase),
+          isNotEmpty,
+        );
+        expect(
+          celdas.where((m) => m.color == AppTheme.fondoDiaDisponible),
+          isEmpty,
+        );
+        expect(repo.llamadasConfirmar, 0);
+        expect(tester.takeException(), isNull);
+      },
+    );
+
+    testWidgets('El selector pone primero las que se pueden reservar', (
+      tester,
+    ) async {
+      await _pumpFormulario(tester, ReservaRepoFalso());
+      await tester.tap(find.byType(SelectorEspecialidad));
+      await tester.pumpAndSettle();
+
+      final psiquiatria = tester.getTopLeft(
+        find.text('Psiquiatría · requiere pase').last,
+      );
+      for (final libre in ['Terapia', 'Pediatría']) {
+        expect(
+          tester.getTopLeft(find.text(libre).last).dy,
+          lessThan(psiquiatria.dy),
+          reason: '$libre no exige pase: va antes que las bloqueadas',
+        );
+      }
+    });
+
+    testWidgets('Pase de otra especialidad no cuenta', (tester) async {
+      final id = await tester.runAsync(() => idDe('Terapia'));
+      await _pumpFormulario(
+        tester,
+        ReservaRepoFalso(),
+        pases: _PasesFalsos([pase(especialidadId: id!)]),
+      );
+      await _elegirEspecialidad(tester, 'Psiquiatría');
+
+      expect(find.text(AvisoPaseReserva.textoSinPase), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
   });
 }

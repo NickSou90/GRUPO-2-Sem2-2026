@@ -66,7 +66,8 @@ class ApiClient {
     Duration? timeoutArchivos,
     EstadoServidor? estadoServidor,
   }) : _estadoServidor =
-           estadoServidor ?? (cliente == null ? EstadoServidor.instancia : null),
+           estadoServidor ??
+           (cliente == null ? EstadoServidor.instancia : null),
        _timeoutArchivos = timeoutArchivos ?? const Duration(minutes: 2),
        _cliente = cliente ?? http.Client(),
        _baseUrl =
@@ -101,6 +102,22 @@ class ApiClient {
     final respuesta = await _ejecutar(
       () => _cliente.get(_uri(ruta, query), headers: encabezados),
     );
+    return _lista(respuesta);
+  }
+
+  /// POST con body JSON cuya respuesta es un arreglo (p. ej.
+  /// `POST /api/consultas/{id}/pases`). Mismos errores que [post].
+  Future<List<Object?>> postList(String ruta, {Object? cuerpo}) async {
+    final respuesta = await _ejecutar(() async {
+      final peticion = http.Request('POST', _uri(ruta));
+      peticion.headers.addAll(await _headersJson());
+      peticion.body = jsonEncode(cuerpo);
+      return http.Response.fromStream(await _cliente.send(peticion));
+    });
+    return _lista(respuesta);
+  }
+
+  List<Object?> _lista(http.Response respuesta) {
     if (respuesta.statusCode < 200 || respuesta.statusCode >= 300) {
       _decodificado(respuesta);
     }

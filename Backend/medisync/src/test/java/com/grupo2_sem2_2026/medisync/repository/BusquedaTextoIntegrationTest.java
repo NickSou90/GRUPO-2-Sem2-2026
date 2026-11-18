@@ -23,7 +23,7 @@ import java.util.stream.Collectors;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 /**
- * V10 — búsquedas de texto sin distinguir mayúsculas ni tildes contra un PostgreSQL
+ * V11 — búsquedas de texto sin distinguir mayúsculas ni tildes contra un PostgreSQL
  * real y descartable (Testcontainers), con la función {@code normalizar_busqueda}
  * creada por la migración. Si no hay Docker, la clase se omite.
  */
@@ -88,6 +88,12 @@ class BusquedaTextoIntegrationTest {
     @ValueSource(strings = {"josé.pérez", "jose.perez@TEST"})
     void buscaEnCorreos(String busqueda) {
         assertEquals(Set.of("Pérez"), apellidos(contiene("correo", busqueda)));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"%", "_", "\\"})
+    void losComodinesSeBuscanLiteralmente(String busqueda) {
+        assertEquals(Set.of(), apellidos(contiene("apellido", busqueda)));
     }
 
     @ParameterizedTest

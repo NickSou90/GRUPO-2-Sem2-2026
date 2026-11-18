@@ -116,7 +116,7 @@ class _RegistroViewState extends State<RegistroView> {
                   const Text('Cuenta creada', style: AppTheme.tituloSeccion),
                   const SizedBox(height: AppTheme.espacioSm),
                   const Text(
-                    'Te registraste con éxito. Para acceder a tu cuenta, iniciá sesión con tu correo y contraseña.',
+                    'Se registró con éxito. Para acceder a su cuenta, inicie sesión con su correo y contraseña.',
                   ),
                   if (widget.onCerrar != null) ...[
                     const SizedBox(height: AppTheme.espacioLg),
@@ -124,19 +124,19 @@ class _RegistroViewState extends State<RegistroView> {
                   ],
                 ] else ...[
                   const SizedBox(height: AppTheme.espacioSm),
-                  const Text('Completa el formulario para crear tu cuenta.'),
+                  const Text('Complete el formulario para crear su cuenta.'),
                   const SizedBox(height: AppTheme.espacioLg),
                   CampoFormulario(
                     etiqueta: 'Cédula de identidad',
                     habilitado: !_viewModel.enviando,
-                    ayuda: 'Ingresá 7 u 8 dígitos, sin puntos ni guiones.',
+                    ayuda: 'Ingrese 7 u 8 dígitos, sin puntos ni guiones.',
                     icono: Icons.person_outline,
                     keyboardType: TextInputType.number,
                     textInputAction: TextInputAction.next,
                     onSaved: (valor) => _ci = valor!.trim(),
                     validator: (valor) =>
                         !RegExp(r'^\d{7,8}$').hasMatch(valor?.trim() ?? '')
-                        ? 'Ingresá una cédula de 7 u 8 dígitos.'
+                        ? 'Ingrese una cédula de 7 u 8 dígitos.'
                         : null,
                   ),
                   const SizedBox(height: AppTheme.espacioMd),
@@ -153,7 +153,7 @@ class _RegistroViewState extends State<RegistroView> {
                             RegExp(r'^[^\s@]+@[^\s@]+\.[^\s@]+$')
                                 .hasMatch(valor?.trim() ?? '')
                         ? null
-                        : 'Ingresá un correo válido.',
+                        : 'Ingrese un correo válido.',
                   ),
                   const SizedBox(height: AppTheme.espacioMd),
                   CampoFormulario(
@@ -166,7 +166,7 @@ class _RegistroViewState extends State<RegistroView> {
                     onChanged: (valor) => _contrasena = valor,
                     onSaved: (valor) => _contrasena = valor!,
                     validator: (valor) => (valor?.length ?? 0) < 8
-                        ? 'Ingresá al menos 8 caracteres.'
+                        ? 'Ingrese al menos 8 caracteres.'
                         : null,
                   ),
                   const SizedBox(height: AppTheme.espacioMd),
@@ -179,7 +179,7 @@ class _RegistroViewState extends State<RegistroView> {
                     textInputAction: TextInputAction.done,
                     onFieldSubmitted: (_) => _enviar(),
                     validator: (valor) => valor == null || valor.isEmpty
-                        ? 'Confirmá tu contraseña.'
+                        ? 'Confirme su contraseña.'
                         : valor != _contrasena
                         ? 'Las contraseñas no coinciden.'
                         : null,

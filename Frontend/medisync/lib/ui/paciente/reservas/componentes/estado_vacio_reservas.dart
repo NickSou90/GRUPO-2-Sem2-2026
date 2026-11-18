@@ -13,7 +13,7 @@ class EstadoVacioReservas extends StatelessWidget {
     required this.hint,
   });
 
-  /// «Todavía no tenés reservas próximas.» / «No hay reservas pasadas
+  /// «Todavía no tiene reservas próximas.» / «No hay reservas pasadas
   /// todavía.» / «No hay reservas en el rango seleccionado.» — los textos
   /// los arma ReservasView según pestaña/filtros.
   final String titulo;

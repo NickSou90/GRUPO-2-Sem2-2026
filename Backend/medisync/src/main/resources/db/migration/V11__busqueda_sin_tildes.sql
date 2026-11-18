@@ -1,5 +1,5 @@
 -- =============================================================================
--- MediSync · V10 · Búsquedas sin distinguir mayúsculas ni tildes
+-- MediSync · V11 · Búsquedas sin distinguir mayúsculas ni tildes
 --
 -- Los filtros de texto (nombre/apellido/correo de usuarios, nombre de
 -- especialidad, paciente y médico en pendientes de emisión) deben encontrar

@@ -221,7 +221,7 @@ void main() {
 
     expect(find.text('0 turno(s) de atención'), findsOneWidget);
     expect(
-      find.text('No hay turnos que coincidan con tu búsqueda.'),
+      find.text('No hay turnos que coincidan con su búsqueda.'),
       findsOneWidget,
     );
     expect(find.text('Dra. María Ortega — Pediatría'), findsNothing);

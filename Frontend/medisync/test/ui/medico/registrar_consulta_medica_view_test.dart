@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:medisync/data/repositories/consulta_repo.dart';
 import 'package:medisync/data/services/api_error.dart';
 import 'package:medisync/domain/models/consulta.dart';
+import 'package:medisync/domain/models/pase_consulta.dart';
 import 'package:medisync/ui/estilos/app_theme.dart';
 import 'package:medisync/ui/medico/registrar_consulta_medica/registrar_consulta_medica_view.dart';
 
@@ -25,8 +26,10 @@ class _FakeConsultaRepo implements ConsultaRepository {
     required String tratamientoIndicado,
     required String instruccionesSeguimiento,
     String? otrosDatos,
+    List<PaseSolicitado> pases = const [],
   }) async {
     llamadas.add({
+      'pases': pases,
       'cedulaPaciente': cedulaPaciente,
       'idReserva': idReserva,
       'motivoConsulta': motivoConsulta,
@@ -226,6 +229,9 @@ void main() {
     expect(repo.llamadas.first['idReserva'], 28);
     expect(repo.llamadas.first['motivoConsulta'], 'Dolor de cabeza intenso');
     expect(repo.llamadas.first['otrosDatos'], isNull);
+    // Sin reserva elegida no hay sección de pases: viaja sin pases.
+    expect(repo.llamadas.first['pases'], isEmpty);
+    expect(find.byKey(const Key('agregar-pase')), findsNothing);
 
     // Banner de éxito visible
     expect(

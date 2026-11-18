@@ -169,6 +169,16 @@ class MisReservasMovilViewModel extends ChangeNotifier {
   bool _contextoCargado = false;
 
   FiltroHistorialReservas? _filtros;
+
+  /// Criterio de orden elegido en «Pasadas» (null = «Por fecha», default).
+  CriterioOrdenReservas? _criterioPasadas;
+
+  /// Filtros de «Próximas» (null = sin filtros). Se aplican en el CLIENTE
+  /// sobre la lista de próximas ya cargada (ver [proximasVisibles]).
+  FiltroHistorialReservas? _filtrosProximas;
+
+  /// Criterio de orden elegido en «Próximas» (null = «Por fecha»).
+  CriterioOrdenReservas? _criterioProximas;
   List<VistaReserva> _pasadas = const [];
   bool _cargando = false;
   String? _error;
@@ -228,8 +238,84 @@ class MisReservasMovilViewModel extends ChangeNotifier {
 
   /// Solapa «Pasadas»: sin filtros, la semilla en desc; con filtros, el
   /// resultado del repo ya segmentado (AQUÍ el orden lo entregó el
-  /// contrato — se confía, SIN re-sort, igual que `panel_reservas`).
-  List<VistaReserva> get pasadas => List.unmodifiable(_pasadas);
+  /// contrato — se confía, SIN re-sort, igual que `panel_reservas`). Con
+  /// criterio «Creadas recientemente» se re-ordena en el cliente por `id`
+  /// en la dirección vigente.
+  List<VistaReserva> get pasadas => List.unmodifiable(
+    criterioPasadas == CriterioOrdenReservas.creacion
+        ? ordenarReservas(
+            _pasadas,
+            criterio: CriterioOrdenReservas.creacion,
+            direccion: direccionPasadas,
+          )
+        : _pasadas,
+  );
+
+  /// Criterio de orden vigente de «Pasadas» (default «Por fecha»).
+  CriterioOrdenReservas get criterioPasadas =>
+      _criterioPasadas ?? CriterioOrdenReservas.fecha;
+
+  /// Dirección vigente de «Pasadas»: la de los filtros o el default del
+  /// backend (DESC — las más recientes primero).
+  OrdenHistorial get direccionPasadas =>
+      _filtros?.orden ?? OrdenHistorial.descendente;
+
+  /// Cambia el criterio de orden de «Pasadas». NO consulta: el orden por
+  /// creación se aplica en el cliente (getter [pasadas]).
+  void cambiarCriterioPasadas(CriterioOrdenReservas criterio) {
+    if (_criterioPasadas == criterio) return;
+    _criterioPasadas = criterio;
+    _notificar();
+  }
+
+  /// Filtros vigentes de «Próximas» (null = sin filtros).
+  FiltroHistorialReservas? get filtrosProximas => _filtrosProximas;
+
+  /// Criterio de orden vigente de «Próximas» (default «Por fecha»).
+  CriterioOrdenReservas get criterioProximas =>
+      _criterioProximas ?? CriterioOrdenReservas.fecha;
+
+  /// Dirección vigente de «Próximas» (default ASC — la más próxima primero).
+  OrdenHistorial get direccionProximas =>
+      _filtrosProximas?.orden ?? OrdenHistorial.ascendente;
+
+  /// true si el usuario movió algún filtro u orden de «Próximas».
+  bool get hayFiltrosProximasActivos =>
+      filtroHistorialActivo(_filtrosProximas) || _criterioProximas != null;
+
+  /// Aplica filtros a «Próximas» (especialidad, rango, dirección). Es
+  /// LOCAL: la lista de próximas ya está completa en memoria, así que no
+  /// hay consulta al repo.
+  void aplicarFiltrosProximas(FiltroHistorialReservas nuevos) {
+    _filtrosProximas = filtroHistorialActivo(nuevos) ? nuevos : null;
+    _notificar();
+  }
+
+  /// Cambia el criterio de orden de «Próximas» (local, sin consulta).
+  void cambiarCriterioProximas(CriterioOrdenReservas criterio) {
+    if (_criterioProximas == criterio) return;
+    _criterioProximas = criterio;
+    _notificar();
+  }
+
+  /// «Limpiar filtros» de «Próximas»: vuelve a todas, «Por fecha» asc.
+  void limpiarFiltrosProximas() {
+    _filtrosProximas = null;
+    _criterioProximas = null;
+    _notificar();
+  }
+
+  /// Lista de «Próximas» que se muestra: [base] (la semilla del portal o
+  /// [proximas] del VM, según quién la provea) filtrada y ordenada con los
+  /// filtros y el criterio vigentes de la solapa.
+  List<VistaReserva> proximasVisibles(List<VistaReserva> base) =>
+      List.unmodifiable(
+        ordenarReservas(
+          filtrarReservas(base, _filtrosProximas),
+          criterio: criterioProximas,
+          direccion: direccionProximas,
+        ),
+      );
 
   /// true SOLO mientras vuela la cancelación (el DELETE del RF-09 con su
   /// recarga de próximas): el botón de la fila en vuelo muestra spinner.
@@ -260,8 +346,10 @@ class MisReservasMovilViewModel extends ChangeNotifier {
   List<ReferenciaEspecialidad> get opcionesEspecialidad =>
       _contextoCatalogo?.especialidades ?? const [];
 
-  /// Habilita «Limpiar filtros» y el texto de vacío en la vista.
-  bool get hayFiltrosActivos => filtroHistorialActivo(_filtros);
+  /// Habilita «Limpiar filtros» y el texto de vacío en la vista («Pasadas»):
+  /// algún filtro del repo o un criterio de orden elegido.
+  bool get hayFiltrosActivos =>
+      filtroHistorialActivo(_filtros) || _criterioPasadas != null;
 
   /// Avisa solo si el VM sigue vivo: la consulta puede resolver después
   /// de un `dispose()` (con repo HTTP el `Future` termina tarde) — mismo
@@ -298,6 +386,7 @@ class MisReservasMovilViewModel extends ChangeNotifier {
   Future<void> limpiarFiltros() async {
     _epoca++;
     _filtros = null;
+    _criterioPasadas = null;
     _restaurarSemilla();
   }
 
@@ -406,9 +495,10 @@ class MisReservasMovilViewModel extends ChangeNotifier {
       await montar();
       return;
     }
-    if (!hayFiltrosActivos) return;
+    final filtros = _filtros;
+    if (!filtroHistorialActivo(filtros)) return;
     final epoca = ++_epoca;
-    await _consultar(_filtros!, epoca);
+    await _consultar(filtros!, epoca);
   }
 
   /// Cancelación de la reserva (RF-09, §6 M2): `DELETE /api/reservas/{id}`

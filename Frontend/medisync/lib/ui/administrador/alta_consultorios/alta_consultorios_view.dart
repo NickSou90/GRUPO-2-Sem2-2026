@@ -271,7 +271,7 @@ class _AltaConsultoriosViewState extends State<AltaConsultoriosView> {
               }
               final n = int.tryParse(v.trim());
               if (n == null || n <= 0) {
-                return 'Ingresá un número entero positivo';
+                return 'Ingrese un número entero positivo';
               }
               return null;
             },
@@ -316,14 +316,14 @@ class _AltaConsultoriosViewState extends State<AltaConsultoriosView> {
               }
               final p = int.tryParse(v.trim());
               if (p == null || p < 0) {
-                return 'Ingresá un número mayor o igual a 0';
+                return 'Ingrese un número mayor o igual a 0';
               }
               return null;
             },
           ),
           const SizedBox(height: AppTheme.espacioXs),
           const Text(
-            'Usá 0 para planta baja.',
+            'Use 0 para planta baja.',
             style: AppTheme.textoAyudaCampo,
           ),
           const SizedBox(height: AppTheme.espacioLg - 4),
@@ -485,7 +485,7 @@ class _AltaConsultoriosViewState extends State<AltaConsultoriosView> {
                     ),
                     const SizedBox(height: AppTheme.espacioXs + 2),
                     const Text(
-                      'Registra nuevos consultorios indicando número y piso.',
+                      'Registre nuevos consultorios indicando número y piso.',
                       textAlign: TextAlign.center,
                       style: AppTheme.subtituloTarjetaModal,
                     ),

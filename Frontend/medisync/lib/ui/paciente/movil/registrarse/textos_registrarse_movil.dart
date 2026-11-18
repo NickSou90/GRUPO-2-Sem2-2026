@@ -4,14 +4,14 @@
 /// hardcodeado en las vistas).
 abstract final class TextosRegistrarseMovil {
   // ─── Tarjeta (logo + títulos) ────────────────────────────────────────────
-  static const titulo = 'Crea tu cuenta';
+  static const titulo = 'Cree su cuenta';
   static const subtitulo =
-      'Regístrate con la cédula y el correo dados de alta en la institución';
+      'Regístrese con la cédula y el correo dados de alta en la institución';
 
   // ─── Campo cédula ────────────────────────────────────────────────────────
   static const etiquetaCedula = 'Cédula';
   static const hintCedula =
-      'Completala, incluido el dígito verificador. Podés usar puntos y guion.';
+      'Complétela, incluido el dígito verificador. Puede usar puntos y guion.';
   static const placeholderCedula = '4.821.934-2';
 
   // ─── Campo correo ────────────────────────────────────────────────────────
@@ -24,13 +24,13 @@ abstract final class TextosRegistrarseMovil {
 
   // ─── Acciones y links ────────────────────────────────────────────────────
   static const botonCrearCuenta = 'Crear cuenta';
-  static const promptYaTenesCuenta = '¿Ya tenés cuenta?';
-  static const linkIniciarSesion = 'Iniciá sesión';
+  static const promptYaTenesCuenta = '¿Ya tiene cuenta?';
+  static const linkIniciarSesion = 'Inicie sesión';
 
   // ─── Cartel de éxito (alert-verde del mock, `alertExito`) ────────────────
   static const cartelExito = '¡Cuenta creada con éxito! Redirigiendo...';
 
   // ─── Validación preventiva local (`submit` con campos vacíos, script.js) ─
   static const bannerCamposObligatorios =
-      'Por favor completá todos los campos obligatorios.';
+      'Por favor, complete todos los campos obligatorios.';
 }

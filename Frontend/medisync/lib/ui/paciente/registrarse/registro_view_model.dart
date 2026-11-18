@@ -34,13 +34,13 @@ class RegistroViewModel extends ChangeNotifier {
       _enviado = true;
     } on ErrorConexion {
       _error =
-          'No pudimos confirmar el registro. Verificá tu conexión. '
-          'Si el problema continúa, contactá a atención al usuario.';
+          'No pudimos confirmar el registro. Verifique su conexión. '
+          'Si el problema continúa, contacte a atención al usuario.';
     } on ApiError catch (error) {
       _error = error.mensajeDeBackend;
     } on Exception {
       _error =
-          'No pudimos completar el registro. Contactá a atención al usuario.';
+          'No pudimos completar el registro. Contacte a atención al usuario.';
     } finally {
       _enviando = false;
       if (!_descartado) notifyListeners();

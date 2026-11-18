@@ -114,7 +114,7 @@ class ConfirmacionReservaView extends StatelessWidget {
             ),
             const SizedBox(height: AppTheme.espacioXs),
             Text(
-              'Tu consulta médica fue agendada correctamente.',
+              'Su consulta médica fue agendada correctamente.',
               style: AppTheme.subtituloTarjetaModal,
               textAlign: TextAlign.center,
             ),
@@ -182,7 +182,7 @@ class ConfirmacionReservaView extends StatelessWidget {
         ),
         const SizedBox(height: AppTheme.espacioMd),
         // Nota informativa (RN-06: 15 minutos, gana el backend).
-        ContenedorNota(texto: 'Guarda este identificador y preséntalo en ventanilla al menos 15 minutos antes de la consulta.'),
+        ContenedorNota(texto: 'Guarde este identificador y preséntelo en ventanilla al menos 15 minutos antes de la consulta.'),
         const SizedBox(height: AppTheme.espacioLg),
         // Acciones: apiladas en pantallas angostas.
         if (pantallasAngostas) ...[

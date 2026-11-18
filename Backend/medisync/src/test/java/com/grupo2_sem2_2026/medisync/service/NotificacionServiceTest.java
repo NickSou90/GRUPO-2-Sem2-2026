@@ -525,4 +525,87 @@ class NotificacionServiceTest {
         paciente.setCorreo("ana@mail.uy");
         return paciente;
     }
+
+    // --- Aviso de pase por vencer ---------------------------------------------------
+
+    private static final LocalDate HOY_PASES = LocalDate.of(2026, 11, 18);
+
+    private void relojEn(LocalDate dia) {
+        notificacionService.setReloj(Clock.fixed(dia.atTime(9, 0).atZone(MONTEVIDEO).toInstant(), MONTEVIDEO));
+    }
+
+    private static Pase pasePorVencer(com.grupo2_sem2_2026.medisync.model.EstadoPase estado, LocalDate vence) {
+        Especialidad cardiologia = new Especialidad();
+        cardiologia.setNombre("Cardiología");
+        Consulta consulta = new Consulta();
+        consulta.setId(500L);
+        Pase pase = new Pase();
+        pase.setId(88L);
+        pase.setEstado(estado);
+        pase.setFechaValidez(vence);
+        pase.setEspecialidad(cardiologia);
+        pase.setConsulta(consulta);
+        pase.setPaciente(paciente());
+        return pase;
+    }
+
+    @Test
+    void buscarPasesPorVencer_usaLaVentanaDeSieteDiasDesdeHoy() {
+        relojEn(HOY_PASES);
+        when(paseRepository.buscarHabilitadosQueVencenEntre(HOY_PASES, HOY_PASES.plusDays(7)))
+                .thenReturn(List.of(88L));
+
+        assertEquals(List.of(88L), notificacionService.buscarPasesPorVencer());
+    }
+
+    @Test
+    void notificarPasePorVencer_avisaPorLosTresCanalesConLaFechaDeVencimiento() {
+        relojEn(HOY_PASES);
+        Pase pase = pasePorVencer(com.grupo2_sem2_2026.medisync.model.EstadoPase.HABILITADO, HOY_PASES.plusDays(5));
+        when(paseRepository.bloquearPorId(88L)).thenReturn(Optional.of(pase));
+        String mensaje = NotificacionService.mensajePasePorVencer(pase);
+
+        notificacionService.notificarPasePorVencer(88L);
+
+        ArgumentCaptor<Notificacion> captor = ArgumentCaptor.forClass(Notificacion.class);
+        verify(notificacionRepository).save(captor.capture());
+        assertEquals(NotificacionService.TITULO_PASE_POR_VENCER, captor.getValue().getTitulo());
+        assertEquals(mensaje, captor.getValue().getMensaje());
+        assertTrue(mensaje.contains("Cardiología"));
+        assertTrue(mensaje.contains("23/11/2026"));
+        assertEquals(500L, captor.getValue().getConsulta().getId());
+        verify(resendIntegration).enviarCorreo(eq("ana@mail.uy"), eq(NotificacionService.TITULO_PASE_POR_VENCER),
+                anyString(), anyString());
+    }
+
+    @Test
+    void notificarPasePorVencer_noRepiteElAvisoDelMismoVencimiento() {
+        relojEn(HOY_PASES);
+        Pase pase = pasePorVencer(com.grupo2_sem2_2026.medisync.model.EstadoPase.HABILITADO, HOY_PASES.plusDays(5));
+        when(paseRepository.bloquearPorId(88L)).thenReturn(Optional.of(pase));
+        when(notificacionRepository.existsByConsultaIdAndTituloAndMensaje(
+                500L, NotificacionService.TITULO_PASE_POR_VENCER, NotificacionService.mensajePasePorVencer(pase)))
+                .thenReturn(true);
+
+        notificacionService.notificarPasePorVencer(88L);
+
+        verify(notificacionRepository, never()).save(any());
+        verifyNoInteractions(resendIntegration, firebaseIntegration);
+    }
+
+    @Test
+    void notificarPasePorVencer_noAvisaSiYaSeUsoOSeRenovoFueraDeLaVentana() {
+        relojEn(HOY_PASES);
+        when(paseRepository.bloquearPorId(1L)).thenReturn(Optional.of(
+                pasePorVencer(com.grupo2_sem2_2026.medisync.model.EstadoPase.EN_USO, HOY_PASES.plusDays(2))));
+        when(paseRepository.bloquearPorId(2L)).thenReturn(Optional.of(
+                pasePorVencer(com.grupo2_sem2_2026.medisync.model.EstadoPase.HABILITADO, HOY_PASES.plusDays(60))));
+        when(paseRepository.bloquearPorId(3L)).thenReturn(Optional.empty());
+
+        notificacionService.notificarPasePorVencer(1L);
+        notificacionService.notificarPasePorVencer(2L);
+        notificacionService.notificarPasePorVencer(3L);
+
+        verify(notificacionRepository, never()).save(any());
+    }
 }

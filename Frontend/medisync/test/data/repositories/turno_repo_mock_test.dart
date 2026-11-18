@@ -302,7 +302,7 @@ void main() {
 
       expect(
         error.mensajeDeBackend,
-        'Las reservas cambiaron. Revisa nuevamente la fecha de vigencia antes '
+        'Las reservas cambiaron. Revise nuevamente la fecha de vigencia antes '
         'de confirmar.',
       );
     });
@@ -326,7 +326,7 @@ void main() {
 
       expect(
         error.mensajeDeBackend,
-        'Las reservas cambiaron. Revisa nuevamente la fecha de vigencia antes '
+        'Las reservas cambiaron. Revise nuevamente la fecha de vigencia antes '
         'de confirmar.',
       );
     });
@@ -353,7 +353,7 @@ void main() {
       );
       expect(
         error.mensajeDeBackend,
-        'Las reservas cambiaron. Revisa nuevamente la fecha de vigencia antes '
+        'Las reservas cambiaron. Revise nuevamente la fecha de vigencia antes '
         'de confirmar.',
       );
 
@@ -535,7 +535,7 @@ void main() {
 
       expect(
         error.mensajeDeBackend,
-        'Completa los campos, indica un horario de fin posterior al inicio y '
+        'Complete los campos, indique un horario de fin posterior al inicio y '
         'entre 1 y 100 números.',
       );
     });

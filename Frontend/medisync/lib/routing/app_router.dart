@@ -6,6 +6,7 @@ import '../data/repositories/consultas_repo.dart';
 import '../data/repositories/contacto_repo.dart';
 import '../data/repositories/cuenta_repo.dart';
 import '../data/repositories/cuenta_repo_http.dart';
+import '../data/repositories/pase_repo.dart';
 import '../data/repositories/sesion_repo.dart';
 import '../data/repositories/sesion_repo_http.dart';
 import '../data/repositories/turno_repo.dart';
@@ -108,6 +109,9 @@ GoRouter crearAppRouter({
   ConsultasRepo? repositorioConsultas,
   // Formulario público «Contacto»; los tests lo inyectan.
   ContactoRepo? repositorioContacto,
+  // Pases del paciente («Mis pases» y aviso del wizard); los tests lo
+  // inyectan, el app real usa el HTTP con la sesión.
+  PasesPacienteRepo? repositorioPases,
 }) {
   final modeloNovedades = novedades ?? NovedadesViewModel();
   // RF-04: repo de credenciales de las rutas públicas (restablecer en web y
@@ -219,7 +223,7 @@ GoRouter crearAppRouter({
             sesionActual: sesion,
           ),
         ),
-        // RF-04 paso 1 móvil: «¿Olvidaste tu contraseña?» del login móvil.
+        // RF-04 paso 1 móvil: «¿Olvidó su contraseña?» del login móvil.
         // `extra` trae el correo ya escrito en el login (opcional).
         GoRoute(
           path: RutaApp.recuperarPassword.path,
@@ -237,6 +241,7 @@ GoRouter crearAppRouter({
         repositorioConsultas: repositorioConsultas,
         sesion: sesion,
         repositorioSesion: repoSesion,
+        repositorioPases: repositorioPases,
       ),
       crearRutasMedico(
         modeloNovedades,

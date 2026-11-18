@@ -3,18 +3,21 @@ import 'package:go_router/go_router.dart';
 
 import '../../../data/repositories/consultas_repo.dart';
 import '../../../data/repositories/datos_demo_paciente.dart';
+import '../../../data/repositories/pase_repo.dart';
+import '../../../domain/models/pase_paciente.dart';
 import '../../../domain/models/reserva.dart';
 import '../../../routing/ruta_app.dart';
 import '../../componentes/avatar_usuario.dart';
 import '../../componentes/panel/inicio_panel.dart';
 import '../../componentes/tarjeta.dart';
-import '../../compartidas/novedades/lista_novedades.dart';
 import '../../compartidas/novedades/novedades_view_model.dart';
 import '../../estilos/app_theme.dart';
 import '../componentes/navbar_paciente.dart';
 import '../movil/inicio/inicio_paciente_movil_view_model.dart';
 import '../movil/presentacion_reserva.dart';
 import '../movil/reservar_orden/componentes/fechas_es.dart';
+import '../pases/aviso_pases_por_vencer.dart';
+import '../pases/mis_pases_view_model.dart';
 import '../reservas/componentes/insignia_estado_reserva.dart';
 
 /// Portal de ESCRITORIO del paciente (RF-06 + fase web RF-10/M5): tarjeta
@@ -45,10 +48,15 @@ class InicioPacienteView extends StatefulWidget {
     this.novedades,
     this.repositorioConsultas,
     this.pacienteId,
+    this.repositorioPases,
   });
 
+  /// Pases del paciente: de ellos sale el indicador «Cant. Pases» (los
+  /// vigentes). `null` (tests/demos) → el indicador queda en «—».
+  final PasesPacienteRepo? repositorioPases;
+
   static const titulo = 'Inicio de paciente';
-  static const subtitulo = 'Tu espacio de atención y novedades institucionales';
+  static const subtitulo = 'Su espacio de atención y novedades institucionales';
 
   /// Historia clínica del shell: de ella sale el total de consultas
   /// realizadas. `null` (tests/demos) → el indicador queda en «—».
@@ -62,7 +70,8 @@ class InicioPacienteView extends StatefulWidget {
   /// monta (`montar()`) y lo escucha.
   final InicioPacienteMovilViewModel modelo;
 
-  /// Modelo compartido de novedades; null → solo semillas demo.
+  /// Modelo compartido de novedades. El inicio web ya no las muestra (tienen
+  /// su sección «Novedades» en la barra); se conserva por compatibilidad.
   final NovedadesViewModel? novedades;
 
   @override
@@ -81,6 +90,22 @@ class _InicioPacienteViewState extends State<InicioPacienteView> {
     // servida en el shell (0 llamadas en el remontaje).
     _modelo.montar();
     _contarConsultas();
+    _pases?.addListener(_alCambiarPases);
+    _pases?.cargar();
+  }
+
+  /// Pases del paciente (indicador «Cant. Pases»); null sin repo.
+  late final MisPasesViewModel? _pases = widget.repositorioPases == null
+      ? null
+      : MisPasesViewModel(widget.repositorioPases!);
+
+  void _alCambiarPases() => setState(() {});
+
+  @override
+  void dispose() {
+    _pases?.removeListener(_alCambiarPases);
+    _pases?.dispose();
+    super.dispose();
   }
 
   int? _consultasRealizadas;
@@ -151,7 +176,7 @@ class _InicioPacienteViewState extends State<InicioPacienteView> {
                     const SizedBox(width: AppTheme.espacioSm),
                     const Flexible(
                       child: Text(
-                        'Buscando tu próxima consulta…',
+                        'Buscando su próxima consulta…',
                         style: AppTheme.textoDetalleMeta,
                       ),
                     ),
@@ -211,40 +236,19 @@ class _InicioPacienteViewState extends State<InicioPacienteView> {
         : '${nombreDiaSemana(fecha)} ${fechaLarga(fecha)}';
   }
 
-  /// «Próxima consulta» y novedades: lado a lado en pantallas anchas,
-  /// apiladas en las angostas.
-  Widget _consultaYNovedades() => LayoutBuilder(
-    builder: (context, constraints) {
-      final seccionNovedades = Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Text(
-            'Novedades institucionales',
-            style: Theme.of(context).textTheme.titleLarge,
-          ),
-          const SizedBox(height: AppTheme.espacioMd),
-          ListaNovedades(modelo: widget.novedades),
-        ],
-      );
-      if (constraints.maxWidth < 760) {
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            _consulta(context),
-            const SizedBox(height: AppTheme.espacioLg),
-            seccionNovedades,
-          ],
-        );
-      }
-      return Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Expanded(child: _consulta(context)),
-          const SizedBox(width: AppTheme.espacioLg),
-          Expanded(child: seccionNovedades),
-        ],
-      );
-    },
+  /// Pie del panel: aviso de pases por vencer y «Próxima consulta». Las
+  /// novedades ya no van acá: tienen su sección en la barra superior.
+  Widget _pie(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      AvisoPasesPorVencer(
+        pases: _pases?.pases,
+        onVerPases: () => context.goNamed(RutaApp.pacientePases.name),
+      ),
+      if (pasesPorVencer(_pases?.pases, hoy: DateTime.now()).isNotEmpty)
+        const SizedBox(height: AppTheme.espacioMd),
+      _consulta(context),
+    ],
   );
 
   /// Valor de un total de reservas: «—» mientras se cargan.
@@ -253,22 +257,23 @@ class _InicioPacienteViewState extends State<InicioPacienteView> {
 
   @override
   Widget build(BuildContext context) {
-    final pie = _consultaYNovedades();
+    final pie = _pie(context);
     return ListenableBuilder(
       listenable: _modelo,
       builder: (context, _) {
-        final proxima = _modelo.proximaConsulta?.reserva.fecha;
         final todas = [..._modelo.reservasProximas, ..._modelo.reservasPasadas];
         return InicioPanel(
           titulo: InicioPacienteView.titulo,
           subtitulo: InicioPacienteView.subtitulo,
           indicadores: [
             IndicadorPanel(
-              icono: Icons.event_outlined,
-              etiqueta: 'Próxima Consulta:',
-              valor: proxima == null
-                  ? InicioPanel.sinValor
-                  : '${_dosDigitos(proxima.day)}/${_dosDigitos(proxima.month)}',
+              key: const Key('indicador-cant-pases'),
+              onTap: () => context.goNamed(RutaApp.pacientePases.name),
+              icono: Icons.verified_outlined,
+              etiqueta: 'Cant. Pases:',
+              valor: InicioPanel.formatear(
+                cantidadPasesVigentes(_pases?.pases),
+              ),
               fondoIcono: AppTheme.verdeAzuladoSuave,
               colorIcono: AppTheme.verdeAzuladoModuloAdmin,
             ),
@@ -316,11 +321,10 @@ class _InicioPacienteViewState extends State<InicioPacienteView> {
   }
 }
 
-String _dosDigitos(int valor) => valor.toString().padLeft(2, '0');
-
 /// Módulos del inicio con su color.
 const _modulos = <(SeccionPaciente, Color)>[
   (SeccionPaciente.reservarOrden, AppTheme.azulModuloAdmin),
   (SeccionPaciente.historiaClinica, AppTheme.verdeAzuladoModuloAdmin),
   (SeccionPaciente.reservasVigentes, AppTheme.azulMarinoModuloAdmin),
+  (SeccionPaciente.pases, AppTheme.verdeAzuladoModuloAdmin),
 ];

@@ -122,6 +122,7 @@ void main() {
         expect(opciones.map((opcion) => (opcion.child! as Text).data), [
           'Inicio',
           'Mis turnos',
+          'Crear Consulta',
           'Otorgar pase',
           'Novedades',
         ]);
@@ -265,6 +266,8 @@ void main() {
           'Reservar orden',
           'Historia clínica',
           'Reservas',
+          'Mis pases',
+          'Novedades',
         ]);
         expect(opciones.where((opcion) => opcion.checked).single.value, 2);
         await tester.tap(
@@ -335,8 +338,8 @@ void main() {
       await tester.ensureVisible(find.text('Ingresar'));
       await tester.tap(find.text('Ingresar'));
       await tester.pumpAndSettle();
-      expect(find.text('Ingresá un correo válido.'), findsOneWidget);
-      expect(find.text('Ingresá una contraseña.'), findsOneWidget);
+      expect(find.text('Ingrese un correo válido.'), findsOneWidget);
+      expect(find.text('Ingrese una contraseña.'), findsOneWidget);
       expect(router.routeInformationProvider.value.uri.path, '/');
 
       // La contraseña se puede mostrar y volver a ocultar.
@@ -369,9 +372,9 @@ void main() {
       expect(find.text('Registrarse'), findsNothing);
 
       Future<void> abrirRegistro() async {
-        await tester.ensureVisible(find.text('Registrate'));
+        await tester.ensureVisible(find.text('Regístrese'));
         await tester.pumpAndSettle();
-        await tester.tap(find.text('Registrate'));
+        await tester.tap(find.text('Regístrese'));
         await tester.pumpAndSettle();
       }
 
@@ -752,7 +755,7 @@ void main() {
   });
 
   // «Registrate»: se nota al pasar el mouse (manito y subrayado) y está a
-  // la misma altura que «¿Todavía no tienes cuenta?».
+  // la misma altura que «¿Todavía no tiene cuenta?».
   testWidgets('«Registrate» reacciona al mouse y está alineado', (
     tester,
   ) async {
@@ -763,7 +766,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    final enlace = find.text('Registrate');
+    final enlace = find.text('Regístrese');
     TextDecoration? decoracion() =>
         tester.widget<Text>(enlace).style!.decoration;
     expect(decoracion(), TextDecoration.none);
@@ -790,7 +793,7 @@ void main() {
       find.byWidgetPredicate(
         (widget) =>
             widget is RichText &&
-            widget.text.toPlainText().startsWith('¿Todavía no tienes cuenta?'),
+            widget.text.toPlainText().startsWith('¿Todavía no tiene cuenta?'),
       ),
     );
     final spans = <WidgetSpan>[];
@@ -807,7 +810,7 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  // «¿Olvidaste tu contraseña?» se comporta igual que «Registrate» y los
+  // «¿Olvidó su contraseña?» se comporta igual que «Registrate» y los
   // textos de la tarjeta usan colores más vivos / contrastados.
   testWidgets('Login del inicio: enlaces vivos y tarjeta más ancha', (
     tester,
@@ -819,7 +822,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    final olvide = find.text('¿Olvidaste tu contraseña?');
+    final olvide = find.text('¿Olvidó su contraseña?');
     Text texto(Finder finder) => tester.widget<Text>(finder);
     // Ya no es un botón con fondo gris al pasar el mouse: es un enlace.
     expect(
@@ -846,14 +849,14 @@ void main() {
     // oscuro y las etiquetas / íconos de los campos también oscuros.
     expect(texto(olvide).style!.color, AppTheme.publicoTealVivo);
     expect(
-      texto(find.text('Registrate')).style!.color,
+      texto(find.text('Regístrese')).style!.color,
       AppTheme.publicoTealVivo,
     );
     final pie = tester.widget<RichText>(
       find.byWidgetPredicate(
         (widget) =>
             widget is RichText &&
-            widget.text.toPlainText().startsWith('¿Todavía no tienes cuenta?'),
+            widget.text.toPlainText().startsWith('¿Todavía no tiene cuenta?'),
       ),
     );
     // `Text.rich` envuelve la frase en un span con el estilo por defecto;

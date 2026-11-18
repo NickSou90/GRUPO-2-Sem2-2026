@@ -37,7 +37,7 @@ void main() {
       for (final nombre in ['video.mov', 'documento.pdf', 'sin_extension']) {
         expect(
           ReglasArchivosNovedad.validarArchivo(nombre, 1),
-          'Seleccioná imágenes JPG, PNG o WEBP, o videos MP4 o WEBM.',
+          'Seleccione imágenes JPG, PNG o WEBP, o videos MP4 o WEBM.',
           reason: nombre,
         );
       }

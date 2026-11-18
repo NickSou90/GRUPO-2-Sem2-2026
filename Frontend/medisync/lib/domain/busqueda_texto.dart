@@ -1,6 +1,6 @@
 /// Búsquedas y ordenamientos de texto sin distinguir mayúsculas ni tildes:
 /// "velez" encuentra "Vélez" y "VÉLEZ" encuentra "velez". Mismo criterio que
-/// el backend (función `normalizar_busqueda`, migración V10).
+/// el backend (función `normalizar_busqueda`, migración V11).
 library;
 
 /// Letras con tilde o diéresis → letra base (ya en minúscula). Cubre el

@@ -134,7 +134,7 @@ void main() {
       expect(find.byType(Image), findsOneWidget);
       expect(find.text('Bienvenido'), findsOneWidget);
       expect(
-        find.text('Ingresa tus datos para iniciar sesión'),
+        find.text('Ingrese sus datos para iniciar sesión'),
         findsOneWidget,
       );
       // Los accesos rápidos de prueba del mock-up se quitaron (0d9e18b).
@@ -142,8 +142,8 @@ void main() {
       expect(find.byType(TextFormField), findsNWidgets(2));
       expect(find.text('Email'), findsOneWidget);
       expect(find.text('Contraseña'), findsOneWidget);
-      expect(find.text('¿Olvidaste tu contraseña?'), findsOneWidget);
-      expect(find.text('Registrate'), findsOneWidget);
+      expect(find.text('¿Olvidó su contraseña?'), findsOneWidget);
+      expect(find.text('Regístrese'), findsOneWidget);
       final boton = _botonDe(tester);
       expect(boton, isNotNull);
       expect(boton!.onPressed, isNotNull);
@@ -160,8 +160,8 @@ void main() {
         await tester.tap(find.text('Iniciar Sesión'));
         await tester.pumpAndSettle();
 
-        expect(find.text('Ingresá un correo válido.'), findsOneWidget);
-        expect(find.text('Ingresá una contraseña.'), findsOneWidget);
+        expect(find.text('Ingrese un correo válido.'), findsOneWidget);
+        expect(find.text('Ingrese una contraseña.'), findsOneWidget);
         // El VM NUNCA se invocó: ni banner ni spinner de cargando.
         expect(find.byType(BannerErrorSesion), findsNothing);
         expect(find.byType(CircularProgressIndicator), findsNothing);

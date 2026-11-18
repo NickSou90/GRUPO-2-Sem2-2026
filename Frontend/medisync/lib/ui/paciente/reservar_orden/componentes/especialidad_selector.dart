@@ -5,7 +5,9 @@
 import 'package:flutter/material.dart';
 
 import '../../../../domain/models/catalogo_reserva.dart';
+import '../../../../domain/models/pase_paciente.dart';
 import '../../../componentes/campo_selector.dart';
+import '../../componentes/aviso_pase_reserva.dart';
 
 class SelectorEspecialidad extends StatelessWidget {
   const SelectorEspecialidad({
@@ -15,7 +17,12 @@ class SelectorEspecialidad extends StatelessWidget {
     required this.onSeleccionar,
     this.bloqueado = false,
     this.claveCampo,
+    this.pases,
   });
+
+  /// Pases del paciente: las que exigen pase y tienen uno vigente se
+  /// resaltan. null (sin datos) → solo la marca «requiere pase».
+  final List<PasePaciente>? pases;
 
   /// Solo las opciones con turnos habilitados las arma el ViewModel
   /// (`especialidadesConTurnos`); acá no se filtra nada.
@@ -34,8 +41,25 @@ class SelectorEspecialidad extends StatelessWidget {
       valor: seleccionada,
       onChanged: bloqueado ? null : onSeleccionar,
       items: [
-        for (final especialidad in especialidades)
-          OpcionSelector(especialidad.id, especialidad.nombre),
+        // Primero las que se pueden reservar hoy; las bloqueadas al final.
+        for (final especialidad in ordenarPorPase(
+          especialidades,
+          requierePase: (e) => e.requierePase,
+          tienePase: (e) => tienePaseVigentePara(pases, e.id),
+        ))
+          OpcionSelector(
+            especialidad.id,
+            especialidad.nombre,
+            // RN-02: el paciente ve de entrada cuáles exigen pase y si ya
+            // tiene uno que le sirva.
+            contenido: EtiquetaEspecialidadReserva(
+              nombre: especialidad.nombre,
+              requierePase: especialidad.requierePase,
+              tienePase:
+                  especialidad.requierePase &&
+                  tienePaseVigentePara(pases, especialidad.id),
+            ),
+          ),
       ],
     );
   }

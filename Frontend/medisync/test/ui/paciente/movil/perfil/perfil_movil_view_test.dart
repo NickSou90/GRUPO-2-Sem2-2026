@@ -106,7 +106,6 @@ SesionActual _sesion() => SesionActual()
 Future<void> _montar(
   WidgetTester tester, {
   required PerfilRepo perfil,
-  CuentaRepo? cuenta,
   double ancho = 390,
   FotoPerfilRepo? foto,
   SeleccionarFotoPerfil? seleccionar,
@@ -120,13 +119,43 @@ Future<void> _montar(
         body: PerfilMovilView(
           sesion: _sesion(),
           repositorioPerfil: perfil,
-          repositorioCuenta: cuenta ?? _CuentaRepoFake(),
           repositorioFoto: foto ?? FotoPerfilRepoFake(),
           seleccionarFoto: seleccionar ?? () async => null,
         ),
       ),
     ),
   );
+  await tester.pumpAndSettle();
+}
+
+/// Monta un botón que abre la hoja de RF-03 (la abre el menú del avatar de
+/// la cabecera; acá se prueba la hoja sola).
+Future<void> _montarHojaPassword(WidgetTester tester, CuentaRepo cuenta) async {
+  await tester.pumpWidget(
+    MaterialApp(
+      theme: AppTheme.claro,
+      home: Scaffold(
+        body: Builder(
+          builder: (context) => TextButton(
+            key: const Key('abrir-hoja-password'),
+            onPressed: () async {
+              final cambiada = await mostrarCambiarPasswordMovil(
+                context,
+                repositorio: cuenta,
+              );
+              if (cambiada && context.mounted) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(content: Text(textoPasswordActualizada)),
+                );
+              }
+            },
+            child: const Text('Abrir'),
+          ),
+        ),
+      ),
+    ),
+  );
+  await tester.tap(find.byKey(const Key('abrir-hoja-password')));
   await tester.pumpAndSettle();
 }
 
@@ -155,7 +184,10 @@ void main() {
     expect(find.text('099111222'), findsOneWidget);
     expect(find.text('Femenino'), findsOneWidget);
     expect(find.text('Calle 1'), findsOneWidget);
-    expect(find.text('Seguridad'), findsOneWidget);
+    // Como en la web, el cambio de contraseña no está en «Mi perfil» (vive
+    // en el menú del avatar de la cabecera).
+    expect(find.text('Seguridad'), findsNothing);
+    expect(find.text('Cambiar contraseña'), findsNothing);
     // Hasta «Modificar información» no hay campos editables.
     expect(find.byKey(const Key('campo-perfil-telefono-movil')), findsNothing);
     expect(tester.takeException(), isNull);
@@ -250,12 +282,8 @@ void main() {
     tester,
   ) async {
     final cuenta = _CuentaRepoFake();
-    await _montar(tester, perfil: _PerfilRepoFake(), cuenta: cuenta);
+    await _montarHojaPassword(tester, cuenta);
 
-    await _tocar(
-      tester,
-      find.byKey(const Key('boton-cambiar-password-movil')),
-    );
     expect(find.byType(BottomSheet), findsOneWidget);
     expect(find.byType(CambiarPasswordView), findsOneWidget);
 
@@ -276,12 +304,8 @@ void main() {
     final cuenta = _CuentaRepoFake(
       error: const ErrorDatosInvalidos('La contraseña actual es incorrecta.'),
     );
-    await _montar(tester, perfil: _PerfilRepoFake(), cuenta: cuenta);
+    await _montarHojaPassword(tester, cuenta);
 
-    await _tocar(
-      tester,
-      find.byKey(const Key('boton-cambiar-password-movil')),
-    );
     await tester.enterText(_campo('campo-password-actual'), 'mala123');
     await tester.enterText(_campo('campo-password-nueva'), 'nueva123');
     await tester.enterText(_campo('campo-password-confirmacion'), 'nueva123');
@@ -305,12 +329,6 @@ void main() {
       await _tocar(
         tester,
         find.byKey(const Key('boton-modificar-perfil-movil')),
-      );
-      expect(tester.takeException(), isNull);
-
-      await _tocar(
-        tester,
-        find.byKey(const Key('boton-cambiar-password-movil')),
       );
       expect(tester.takeException(), isNull);
     });

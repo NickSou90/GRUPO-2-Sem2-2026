@@ -1,6 +1,10 @@
 import 'package:flutter/material.dart';
 
 import '../../../data/repositories/consulta_repo.dart';
+import '../../../data/repositories/especialidad_repo.dart';
+import '../../../domain/models/catalogos.dart';
+import '../../../domain/models/pase_consulta.dart';
+import '../componentes/seccion_pases.dart';
 import '../../../data/services/api_error.dart';
 import '../../../data/services/sesion_actual.dart';
 import '../../componentes/banner_mensaje.dart';
@@ -17,7 +21,10 @@ class RegistrarConsultaMedicaView extends StatefulWidget {
     this.sesion,
     this.idReservaInicial,
     this.cedulaPacienteInicial,
-  }) : _agenda = null;
+  }) : _agenda = null,
+       especialidades = null,
+       repositorioEspecialidades = null,
+       hoy = null;
 
   RegistrarConsultaMedicaView.agenda({
     super.key,
@@ -26,13 +33,10 @@ class RegistrarConsultaMedicaView extends StatefulWidget {
     required ReservaOrden reserva,
     required BorradorConsulta borrador,
     required VoidCallback onVolver,
-    required VoidCallback onOtorgarPase,
-  }) : _agenda = (
-         reserva: reserva,
-         borrador: borrador,
-         onVolver: onVolver,
-         onOtorgarPase: onOtorgarPase,
-       ),
+    this.especialidades,
+    this.repositorioEspecialidades,
+    this.hoy,
+  }) : _agenda = (reserva: reserva, borrador: borrador, onVolver: onVolver),
        idReservaInicial = reserva.id,
        cedulaPacienteInicial = reserva.cedulaPaciente;
 
@@ -40,9 +44,16 @@ class RegistrarConsultaMedicaView extends StatefulWidget {
     ReservaOrden reserva,
     BorradorConsulta borrador,
     VoidCallback onVolver,
-    VoidCallback onOtorgarPase,
   })?
   _agenda;
+
+  /// Para la sección de pases (solo con reserva): especialidades ya cargadas
+  /// o de dónde pedirlas; null → la fábrica real al abrir «Agregar pase».
+  final List<Especialidad>? especialidades;
+  final EspecialidadRepository? repositorioEspecialidades;
+
+  /// Reloj de la sección de pases para tests; null → hoy.
+  final DateTime? hoy;
 
   final ConsultaRepository? repositorio;
 
@@ -142,6 +153,10 @@ class _RegistrarConsultaMedicaViewState
     _seguimientoController.clear();
     _otrosDatosController.clear();
     _conservarBorrador();
+    final borrador = widget._agenda?.borrador;
+    if (borrador != null && !_registrada) {
+      setState(() => borrador.pases = []);
+    }
     if (limpiarBanner) {
       ScaffoldMessenger.of(context).hideCurrentSnackBar();
       setState(() {
@@ -150,12 +165,8 @@ class _RegistrarConsultaMedicaViewState
     }
   }
 
-  Future<void> _confirmar({bool abrirPase = false}) async {
-    if (_guardando) return;
-    if (_registrada) {
-      if (abrirPase) widget._agenda?.onOtorgarPase();
-      return;
-    }
+  Future<void> _confirmar() async {
+    if (_guardando || _registrada) return;
     if (!(_formKey.currentState?.validate() ?? false)) {
       return;
     }
@@ -175,6 +186,7 @@ class _RegistrarConsultaMedicaViewState
       final otrosDatos = _otrosDatosController.text.trim().isEmpty
           ? null
           : _otrosDatosController.text.trim();
+      final pases = widget._agenda?.borrador.pases ?? const <PaseSolicitado>[];
 
       final consulta = await _repositorio.registrarConsulta(
         cedulaPaciente: cedula,
@@ -184,6 +196,7 @@ class _RegistrarConsultaMedicaViewState
         tratamientoIndicado: tratamiento,
         instruccionesSeguimiento: seguimiento,
         otrosDatos: otrosDatos,
+        pases: pases,
       );
 
       if (!mounted) return;
@@ -194,7 +207,12 @@ class _RegistrarConsultaMedicaViewState
         }
         _banner = (
           TipoBanner.exito,
-          'Consulta médica #${consulta.id} registrada con éxito.',
+          'Consulta médica #${consulta.id} registrada con éxito'
+              '${switch (pases.length) {
+                0 => '',
+                1 => ' con 1 pase',
+                final n => ' con $n pases',
+              }}.',
         );
       });
       if (widget._agenda == null) {
@@ -209,7 +227,6 @@ class _RegistrarConsultaMedicaViewState
         );
       }
       if (widget._agenda == null) _limpiar(limpiarBanner: false);
-      if (abrirPase) widget._agenda?.onOtorgarPase();
     } on ApiError catch (error) {
       if (!mounted) return;
       setState(() {
@@ -303,7 +320,7 @@ class _RegistrarConsultaMedicaViewState
                     TextButton.icon(
                       onPressed: _guardando ? null : agenda.onVolver,
                       icon: const Icon(Icons.arrow_back),
-                      label: const Text('Volver a Mis turnos'),
+                      label: const Text('Volver a Crear Consulta'),
                     ),
                     ContextoConsulta(reserva: agenda.reserva),
                   ],
@@ -321,7 +338,7 @@ class _RegistrarConsultaMedicaViewState
                         style: AppTheme.tituloPagina,
                       ),
                       Text(
-                        'Registra en la historia clínica del paciente los datos de la consulta realizada e indica diagnóstico, tratamiento y seguimiento.',
+                        'Registre en la historia clínica del paciente los datos de la consulta realizada e indique diagnóstico, tratamiento y seguimiento.',
                         style: AppTheme.descripcionPagina,
                       ),
                     ],
@@ -512,6 +529,27 @@ class _RegistrarConsultaMedicaViewState
                             ),
                           ),
 
+                          // Pases: se otorgan al confirmar la consulta.
+                          if (agenda != null) ...[
+                            const Divider(),
+                            SeccionPases(
+                              especialidadConsultaId:
+                                  agenda.reserva.especialidadId,
+                              pendientes: agenda.borrador.pases,
+                              onCambiar: (pases) =>
+                                  setState(() => agenda.borrador.pases = pases),
+                              habilitado: !_guardando && !_registrada,
+                              estadoPendientes: _registrada
+                                  ? 'Otorgado'
+                                  : 'Se otorga al confirmar',
+                              especialidades: widget.especialidades,
+                              repositorioEspecialidades:
+                                  widget.repositorioEspecialidades,
+                              sesion: widget.sesion,
+                              hoy: widget.hoy,
+                            ),
+                          ],
+
                           // Separador antes de botones
                           const Divider(),
 
@@ -562,18 +600,6 @@ class _RegistrarConsultaMedicaViewState
                       ),
                     ),
                   ),
-                  if (agenda != null)
-                    OutlinedButton.icon(
-                      onPressed: _guardando
-                          ? null
-                          : () => _confirmar(abrirPase: true),
-                      icon: const Icon(Icons.north_east),
-                      label: Text(
-                        agenda.borrador.paseId != null
-                            ? 'Ver pase otorgado'
-                            : 'Otorgar pase',
-                      ),
-                    ),
                 ],
               ),
             ),
