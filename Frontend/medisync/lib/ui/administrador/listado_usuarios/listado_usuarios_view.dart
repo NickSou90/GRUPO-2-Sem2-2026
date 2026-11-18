@@ -35,11 +35,13 @@ class _ListadoUsuariosViewState extends State<ListadoUsuariosView> {
 
   final _busquedaNombreController = TextEditingController();
   final _busquedaCedulaController = TextEditingController();
+  final _busquedaCorreoController = TextEditingController();
   List<Usuario> _usuarios = const [];
   final _bajasEnCurso = <int>{};
   String? _mensaje;
   String _busquedaNombre = '';
   String _busquedaCedula = '';
+  String _busquedaCorreo = '';
   String? _genero;
   Perfil? _perfil;
   String _ordenCampo = 'apellido';
@@ -62,6 +64,7 @@ class _ListadoUsuariosViewState extends State<ListadoUsuariosView> {
   void dispose() {
     _busquedaNombreController.dispose();
     _busquedaCedulaController.dispose();
+    _busquedaCorreoController.dispose();
     super.dispose();
   }
 
@@ -88,9 +91,11 @@ class _ListadoUsuariosViewState extends State<ListadoUsuariosView> {
   void _limpiarFiltros() {
     _busquedaNombreController.clear();
     _busquedaCedulaController.clear();
+    _busquedaCorreoController.clear();
     setState(() {
       _busquedaNombre = '';
       _busquedaCedula = '';
+      _busquedaCorreo = '';
       _genero = null;
       _perfil = null;
     });
@@ -160,6 +165,7 @@ class _ListadoUsuariosViewState extends State<ListadoUsuariosView> {
   Widget build(BuildContext context) {
     final consultaNombre = _busquedaNombre.trim().toLowerCase();
     final consultaCedula = _busquedaCedula.trim().toLowerCase();
+    final consultaCorreo = _busquedaCorreo.trim().toLowerCase();
     final resultados =
         _usuarios
             .where(
@@ -168,6 +174,7 @@ class _ListadoUsuariosViewState extends State<ListadoUsuariosView> {
                       .toLowerCase()
                       .contains(consultaNombre) &&
                   usuario.cedula.toLowerCase().contains(consultaCedula) &&
+                  usuario.email.toLowerCase().contains(consultaCorreo) &&
                   (_genero == null ||
                       (_genero == _sinGenero
                           ? usuario.genero == null || usuario.genero!.isEmpty
@@ -181,6 +188,9 @@ class _ListadoUsuariosViewState extends State<ListadoUsuariosView> {
                 b.nombre.toLowerCase(),
               ),
               'cedula' => a.cedula.compareTo(b.cedula),
+              'correo' => a.email.toLowerCase().compareTo(
+                b.email.toLowerCase(),
+              ),
               'genero' => _etiquetaGenero(
                 a.genero,
               ).compareTo(_etiquetaGenero(b.genero)),
@@ -211,7 +221,7 @@ class _ListadoUsuariosViewState extends State<ListadoUsuariosView> {
             ),
             const SizedBox(height: AppTheme.espacioXs),
             const Text(
-              'Consulta y organiza usuarios por género, nombre, cédula y tipo.',
+              'Consulta y organiza usuarios por género, nombre, cédula, correo y tipo.',
               style: AppTheme.descripcionPagina,
             ),
             const SizedBox(height: AppTheme.espacioLg),
@@ -289,6 +299,18 @@ class _ListadoUsuariosViewState extends State<ListadoUsuariosView> {
               },
             ),
             const SizedBox(height: AppTheme.espacioMd),
+            TextField(
+              key: const ValueKey('filtro-usuario-correo'),
+              controller: _busquedaCorreoController,
+              decoration: const InputDecoration(
+                labelText: 'Buscar por correo',
+                hintText: 'Correo electrónico',
+                prefixIcon: Icon(Icons.alternate_email),
+              ),
+              keyboardType: TextInputType.emailAddress,
+              onChanged: (valor) => setState(() => _busquedaCorreo = valor),
+            ),
+            const SizedBox(height: AppTheme.espacioMd),
             DropdownButtonFormField<String>(
               key: const ValueKey('filtro-usuario-perfil'),
               isExpanded: true,
@@ -326,6 +348,7 @@ class _ListadoUsuariosViewState extends State<ListadoUsuariosView> {
                     ),
                     DropdownMenuItem(value: 'nombre', child: Text('Nombre')),
                     DropdownMenuItem(value: 'cedula', child: Text('Cédula')),
+                    DropdownMenuItem(value: 'correo', child: Text('Correo')),
                     DropdownMenuItem(value: 'genero', child: Text('Género')),
                     DropdownMenuItem(value: 'perfil', child: Text('Tipo')),
                   ],
@@ -373,6 +396,7 @@ class _ListadoUsuariosViewState extends State<ListadoUsuariosView> {
                 onPressed:
                     _busquedaNombre.isEmpty &&
                         _busquedaCedula.isEmpty &&
+                        _busquedaCorreo.isEmpty &&
                         _genero == null &&
                         _perfil == null
                     ? null
@@ -444,6 +468,11 @@ class _ListadoUsuariosViewState extends State<ListadoUsuariosView> {
                             ),
                             const SizedBox(height: AppTheme.espacioXs),
                             Text('ID ${usuario.id} · CI ${usuario.cedula}'),
+                            Text(
+                              usuario.email,
+                              key: ValueKey('correo-usuario-${usuario.id}'),
+                              overflow: TextOverflow.ellipsis,
+                            ),
                             Text(
                               '${usuario.perfil.texto} · ${_etiquetaGenero(usuario.genero)}',
                             ),

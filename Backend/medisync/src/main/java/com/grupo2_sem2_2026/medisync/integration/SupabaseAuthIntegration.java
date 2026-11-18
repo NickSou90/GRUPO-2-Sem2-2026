@@ -26,6 +26,7 @@ import java.util.Map;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.function.Supplier;
 
 /**
  * Puente con el servicio de autenticación externo (Supabase Auth, Documento
@@ -272,11 +273,51 @@ public class SupabaseAuthIntegration {
      *                                    inesperada o falta la secret key
      */
     public CuentaPendiente crearCuentaSinPassword(String email) {
-        verificarConfiguracionAdministracion();
+        Map<String, Object> response = generarInvitacion(email,
+                () -> new UsuarioDuplicadoException("El correo ya está asociado a una cuenta."),
+                "el alta de la cuenta interna", "la creación de la cuenta");
 
-        Map<String, Object> response;
+        UUID authId = uuidDe(campo(response, "id"));
+        Object token = campo(response, "hashed_token");
+        if (authId == null || !(token instanceof String tokenActivacion) || tokenActivacion.isBlank()) {
+            throw new FallaServicioAuthException("Supabase Auth devolvió una cuenta incompleta.");
+        }
+        return new CuentaPendiente(authId, tokenActivacion);
+    }
+
+    /**
+     * Soporte RF-27 (D-024) — Genera un código de activación nuevo para una cuenta interna que
+     * todavía no se activó. Sobre una cuenta existente sin confirmar, {@code type=invite}
+     * reemplaza el código anterior (que deja de servir) y no crea otra cuenta; el canje sigue
+     * siendo el de {@link #verificarTokenActivacion(String)}.
+     *
+     * @throws CuentaYaRegistradaException la cuenta ya está confirmada en Supabase (se activó
+     *                                     antes, aunque después se haya dado de baja)
+     * @throws FallaServicioAuthException  Supabase no responde, responde de forma inesperada
+     *                                     o falta la secret key
+     */
+    public String regenerarTokenActivacion(String email) {
+        Map<String, Object> response = generarInvitacion(email,
+                () -> new CuentaYaRegistradaException(
+                        "La cuenta ya fue activada: no necesita un enlace de activación nuevo."),
+                "el reenvío de la activación", "el reenvío de la activación");
+
+        Object token = campo(response, "hashed_token");
+        if (!(token instanceof String tokenActivacion) || tokenActivacion.isBlank()) {
+            throw new FallaServicioAuthException("Supabase Auth no devolvió el código de activación.");
+        }
+        return tokenActivacion;
+    }
+
+    /**
+     * {@code generate_link} de tipo {@code invite}. Supabase responde {@code email_exists}
+     * solo si la cuenta ya está confirmada; una cuenta sin confirmar recibe un código nuevo.
+     */
+    private Map<String, Object> generarInvitacion(String email, Supplier<RuntimeException> siYaExiste,
+                                                  String operacionLog, String operacionMensaje) {
+        verificarConfiguracionAdministracion();
         try {
-            response = restClient.post()
+            return restClient.post()
                     .uri(authUri("/auth/v1/admin/generate_link"))
                     .header("apikey", supabaseSecretKey)
                     .contentType(MediaType.APPLICATION_JSON)
@@ -287,22 +328,15 @@ public class SupabaseAuthIntegration {
             int status = exception.getStatusCode().value();
             String codigo = codigoDeError(exception);
             if ("email_exists".equals(codigo) || "user_already_exists".equals(codigo)) {
-                throw new UsuarioDuplicadoException("El correo ya está asociado a una cuenta.");
+                throw siYaExiste.get();
             }
-            log.warn("Supabase Auth rechazó el alta de la cuenta interna: HTTP {} error_code={}", status, codigo);
+            log.warn("Supabase Auth rechazó {}: HTTP {} error_code={}", operacionLog, status, codigo);
             throw new FallaServicioAuthException(
-                    "Supabase Auth rechazó la creación de la cuenta (HTTP " + status + ")."
+                    "Supabase Auth rechazó " + operacionMensaje + " (HTTP " + status + ")."
             );
         } catch (RestClientException exception) {
             throw new FallaServicioAuthException("No fue posible comunicarse con Supabase Auth.");
         }
-
-        UUID authId = uuidDe(campo(response, "id"));
-        Object token = campo(response, "hashed_token");
-        if (authId == null || !(token instanceof String tokenActivacion) || tokenActivacion.isBlank()) {
-            throw new FallaServicioAuthException("Supabase Auth devolvió una cuenta incompleta.");
-        }
-        return new CuentaPendiente(authId, tokenActivacion);
     }
 
     /**

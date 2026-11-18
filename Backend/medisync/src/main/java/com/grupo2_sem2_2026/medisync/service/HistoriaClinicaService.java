@@ -237,16 +237,6 @@ public class HistoriaClinicaService {
     }
 
     /**
-     * RF-15 — Marcar una consulta como realizada al finalizar la atención.
-     *
-     * @throws ConsultaYaRealizadaException si ya estaba marcada
-     */
-    public ConsultaDTO marcarConsultaRealizada(SesionDTO sesion, Long consultaId)
-            throws ConsultaInexistenteException, AccesoNoAutorizadoException, ConsultaYaRealizadaException {
-        throw new UnsupportedOperationException("Sprint 1 — RF-15");
-    }
-
-    /**
      * RF-12 — Historia clínica del paciente autenticado: sus consultas, con filtros por
      * especialidad y por fecha de la consulta ({@code desde} y {@code hasta}, ambos
      * inclusivos), ordenamiento por fecha y paginación. Sin {@code orden}, primero las
@@ -286,7 +276,7 @@ public class HistoriaClinicaService {
             throw new DatosInvalidosException("El identificador del paciente es obligatorio.");
         }
         if (!puedeVerHistoria(medico, filtro.pacienteId())) {
-            throw new AccessDeniedException("Solo podés consultar la historia clínica de tus pacientes.");
+            throw new AccessDeniedException("Solo puede consultar la historia clínica de sus pacientes.");
         }
         return buscarHistoria(filtro.pacienteId(), filtro, pageable);
     }

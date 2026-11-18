@@ -116,7 +116,7 @@ class ConfirmacionReservaMovilView extends StatelessWidget {
 
   /// Bloque «Datos del Paciente»: del repo (demo trae el triplete; con
   /// HTTP `datosDelPaciente` vuelve null hasta la sesión real — «Sin dato»,
-  /// sin inventar, regla 1 del AGENTS.md).
+  /// sin inventar).
   Widget _tarjetaDatosPaciente() {
     final paciente = datos.datosPaciente;
     return TarjetaDatosMovil(

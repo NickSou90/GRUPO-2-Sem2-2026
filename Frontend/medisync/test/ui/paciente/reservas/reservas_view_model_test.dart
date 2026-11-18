@@ -170,7 +170,7 @@ const turnoConNombres = TurnoReservable(
   nombreConsultorio: 'Consultorio 8',
 );
 
-/// Catálogo de contexto (dropdown + nombres, regla 1 AGENTS.md).
+/// Catálogo de contexto (dropdown + nombres).
 const catalogoDemo = CatalogoReserva(
   especialidades: [
     ReferenciaEspecialidad(

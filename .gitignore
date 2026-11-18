@@ -97,3 +97,10 @@ app.*.map.json
 
 # Widget Preview related
 .widget_preview/
+
+###
+### HERRAMIENTAS LOCALES (asistentes de IA)
+###
+
+CLAUDE.md
+.claude/

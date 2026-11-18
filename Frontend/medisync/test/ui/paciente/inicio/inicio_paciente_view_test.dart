@@ -2,7 +2,7 @@
 // M5): la tarjeta «Próxima consulta» se hidrata con el MISMO
 // `InicioPacienteMovilViewModel` del portal móvil (D8) y el repo
 // COMPARTIDO del shell — presentación `VistaReserva` con nombres por
-// CONTEXTO (turno del demo, regla 1 de AGENTS.md: nada hardcodeado), fecha
+// CONTEXTO (turno del demo, nada hardcodeado), fecha
 // larga es-UY de `fechas_es` (no el day/month/year crudo), badge del estado
 // (`EstadoReserva.etiqueta`) y CTA «Ver todas mis reservas» a la pestaña
 // «Reservas» (`/paciente/reservas-vigentes`, D1: el id/ruta se conservan).

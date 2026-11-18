@@ -89,7 +89,7 @@ class MisReservasMovilViewModel extends ChangeNotifier {
   /// recibe semillas: `montar()` hace la ÚNICA lectura inicial
   /// (`obtenerReservasPaciente` + segmentación F4) y trae el contexto de
   /// nombres (catálogo + turnos del MISMO repo, misma resolución que el
-  /// portal F7 — sin datos hardcodeados, regla 1 de AGENTS.md).
+  /// portal F7 — sin datos hardcodeados).
   ///
   /// - [repositorio]: la instancia compartida del shell (`reservas` en
   ///   `rutas_roles.dart`); sin inyección el default es la MISMA fábrica
@@ -145,7 +145,7 @@ class MisReservasMovilViewModel extends ChangeNotifier {
   List<TurnoReservable> _contextoTurnos = const [];
 
   /// Catálogo del MISMO repo (null ⇒ todo cae a los fallbacks «`#<id>`»
-  /// de `VistaReserva`, sin inventar datos — regla 1 de AGENTS.md). En modo
+  /// de `VistaReserva`, sin inventar datos). En modo
   /// semilla llega por constructor; en autónomo lo trae [montar]
   /// (`cargarCatalogo`).
   CatalogoReserva? _contextoCatalogo;
@@ -585,7 +585,7 @@ class MisReservasMovilViewModel extends ChangeNotifier {
   /// orden ASC (D3: «la más próxima primera» — el orden ENTREGADO se
   /// confía, igual que `_segmentar`; cero re-sort) y la MISMA resolución
   /// de nombres por contexto del VM (`_contextoTurnos` +
-  /// `_contextoCatalogo`, regla 1 de AGENTS.md).
+  /// `_contextoCatalogo`).
   ///
   /// El `ApiError` PROPAGA sin atrapar (RNF-09): quien llama
   /// ([cancelarReserva], vi) decide cómo lo muestra. Escribe SOLO

@@ -116,7 +116,7 @@ class InicioPacienteMovilViewModel extends ChangeNotifier {
   /// Catálogo ya cargado del MISMO repo (lectura pública del contexto de
   /// nombres, §4.2 — mismo destino que [turnos] tras morir la hoja). null ⇒
   /// sin contexto: los nombres caen a los fallbacks «`#<id>`» de
-  /// `VistaReserva` (regla 1 de AGENTS.md — nada hardcodeado).
+  /// `VistaReserva` (nada hardcodeado).
   CatalogoReserva? get catalogo => _catalogo;
 
   /// Vista de presentación con el contexto ya cargado (portal).

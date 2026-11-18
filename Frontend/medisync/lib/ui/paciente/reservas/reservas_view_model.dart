@@ -57,7 +57,7 @@ typedef _Servido = ({
 ///   sin banner, sin spinner, sin notificar).
 /// - Contexto de nombres (D5): catálogo + turnos del MISMO repo se cargan
 ///   al montar (accesorio: un `ApiError` cae a los fallbacks «`#<id>`» de
-///   `VistaReserva`, regla 1 de AGENTS.md — nada hardcodeado).
+///   `VistaReserva`, nada hardcodeado).
 /// - Compartido del shell (D10): la única instancia vive a nivel del
 ///   router (como el repo `reservas` y `NovedadesViewModel`) y la
 ///   CONSTRUCCIÓN es gratis (ninguna consulta en el constructor): la

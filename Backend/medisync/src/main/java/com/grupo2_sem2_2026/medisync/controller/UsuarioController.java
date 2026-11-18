@@ -64,18 +64,29 @@ public class UsuarioController {
     }
 
     /**
+     * POST /api/usuarios/{id}/reenviar-activacion — RF-27 (D-024): manda un enlace de activación
+     * nuevo a una cuenta interna pendiente. 204; 404 si no existe; 409 si ya está activa.
+     */
+    @PostMapping("/{id}/reenviar-activacion")
+    public ResponseEntity<Void> reenviarActivacion(@PathVariable Long id) {
+        usuarioService.reenviarActivacion(id);
+        return ResponseEntity.noContent().build();
+    }
+
+    /**
      * GET /api/usuarios — Listado paginado con filtros
      */
     @GetMapping
     public ResponseEntity<PagedResponse<UsuarioDTO>> listarUsuarios(
             @RequestParam(required = false) String nombre,
             @RequestParam(required = false) String cedula,
+            @RequestParam(required = false) String correo,
             @RequestParam(required = false) Genero genero,
             @RequestParam(required = false) Perfil perfil,
             @RequestParam(required = false) DireccionOrden orden,
             Pageable pageable
     ) {
-        UsuarioFiltro filtro = new UsuarioFiltro(nombre, cedula, genero, perfil, orden);
+        UsuarioFiltro filtro = new UsuarioFiltro(nombre, cedula, correo, genero, perfil, orden);
         Page<UsuarioDTO> pagina = usuarioService.listarUsuarios(filtro, pageable);
 
         PagedResponse<UsuarioDTO> response = new PagedResponse<>(

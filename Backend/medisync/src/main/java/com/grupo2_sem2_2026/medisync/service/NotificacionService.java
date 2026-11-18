@@ -70,6 +70,7 @@ public class NotificacionService {
     private final ConsultaRepository consultaRepository;
     private final PaseRepository paseRepository;
     private final ReservaRepository reservaRepository;
+    private final TokenFcmService tokenFcmService;
 
     /** Reloj de "ahora" en Montevideo; reemplazable solo desde los tests. */
     private Clock reloj = Clock.system(ZONA_MONTEVIDEO);
@@ -80,7 +81,8 @@ public class NotificacionService {
             UsuarioRepository usuarioRepository,
             ConsultaRepository consultaRepository,
             PaseRepository paseRepository,
-            ReservaRepository reservaRepository
+            ReservaRepository reservaRepository,
+            TokenFcmService tokenFcmService
     ) {
         this.envioExterno = envioExterno;
         this.notificacionRepository = notificacionRepository;
@@ -88,6 +90,7 @@ public class NotificacionService {
         this.consultaRepository = consultaRepository;
         this.paseRepository = paseRepository;
         this.reservaRepository = reservaRepository;
+        this.tokenFcmService = tokenFcmService;
     }
 
     void setReloj(Clock reloj) {
@@ -115,16 +118,16 @@ public class NotificacionService {
         if (TransactionSynchronizationManager.isActualTransactionActive()) {
             usuarioRepository.buscarPorCorreo(email).ifPresent(usuario -> guardarAviso(usuario,
                     TITULO_ACTIVACION,
-                    "Bienvenido/a a MediSync. Te enviamos a tu correo el enlace para activar tu cuenta."));
+                    "Bienvenido/a a MediSync. Le enviamos a su correo el enlace para activar su cuenta."));
         }
         String asunto = "Activación de cuenta - MediSync";
         String enlaceEscapado = enlaceActivacion != null ? enlaceActivacion.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace("\"", "&quot;") : "";
         // la vigencia de 1 hora es la del código en Supabase (Email OTP Expiration = 3600 s)
         String contenidoHtml = "<p>Bienvenido/a a MediSync.</p>"
-                + "<p>Para activar tu cuenta y definir tu contraseña, ingresa al siguiente enlace:</p>"
+                + "<p>Para activar su cuenta y definir su contraseña, ingrese al siguiente enlace:</p>"
                 + "<p><a href=\"" + enlaceEscapado + "\">Activar mi cuenta</a></p>"
                 + "<p>El enlace vence en 1 hora y se puede usar una sola vez. "
-                + "Si vence, comunícate con un administrador.</p>";
+                + "Si vence, comuníquese con un administrador.</p>";
         enviarTrasConfirmar(() -> envioExterno.enviarCorreo(email, asunto, contenidoHtml));
     }
 
@@ -132,10 +135,10 @@ public class NotificacionService {
     public void enviarCorreoRecuperacion(String email, String enlaceRecuperacion) {
         String asunto = "Recuperación de contraseña - MediSync";
         // la vigencia de 1 hora es la del código en Supabase (Email OTP Expiration = 3600 s)
-        String contenidoHtml = "<p>Recibimos una solicitud para restablecer la contraseña de tu cuenta de MediSync.</p>"
+        String contenidoHtml = "<p>Recibimos una solicitud para restablecer la contraseña de su cuenta de MediSync.</p>"
                 + "<p><a href=\"" + escaparHtml(enlaceRecuperacion) + "\">Restablecer mi contraseña</a></p>"
                 + "<p>El enlace vence en 1 hora y se puede usar una sola vez. "
-                + "Si no pediste el cambio, ignora este correo: tu contraseña sigue siendo la misma.</p>";
+                + "Si no solicitó el cambio, ignore este correo: su contraseña sigue siendo la misma.</p>";
         enviarTrasConfirmar(() -> envioExterno.enviarCorreo(email, asunto, contenidoHtml));
     }
 
@@ -149,8 +152,8 @@ public class NotificacionService {
     public void avisarRecuperacionEnviada(String email) {
         usuarioRepository.buscarPorCorreo(email).ifPresent(usuario -> guardarAviso(usuario,
                 TITULO_RECUPERACION,
-                "Te enviamos a tu correo un enlace para restablecer tu contraseña. "
-                        + "Si no lo pediste, ignóralo: tu contraseña sigue siendo la misma."));
+                "Le enviamos a su correo un enlace para restablecer su contraseña. "
+                        + "Si no lo solicitó, ignórelo: su contraseña sigue siendo la misma."));
     }
 
     /**
@@ -327,6 +330,10 @@ public class NotificacionService {
      * Interfaz: se persiste en la misma transacción del evento (atómica con él).
      * Correo y push son best-effort con reintento: su falla se registra pero no
      * revierte el evento de negocio ya confirmado por el médico.
+     *
+     * <p>El push sale por token (D9): un mensaje por cada dispositivo registrado
+     * del paciente, cada uno con su propio reintento/fallo; sin tokens, el push
+     * simplemente no se envía (paciente sin la app) y el correo sigue igual.</p>
      */
     private void notificar(Paciente paciente, Consulta consulta, ReservaOrden reserva, String titulo, String mensaje) {
         Notificacion notificacion = new Notificacion();
@@ -342,7 +349,8 @@ public class NotificacionService {
         String contenidoHtml = "<p>" + escaparHtml(mensaje) + "</p>";
         enviarTrasConfirmar(() -> {
             envioExterno.enviarCorreo(destino.email(), titulo, contenidoHtml);
-            envioExterno.enviarPush(destino, titulo, mensaje);
+            tokenFcmService.tokensDe(paciente.getId()).forEach(token ->
+                    envioExterno.enviarPush(new DestinatarioDTO(destino.email(), token, paciente.getId()), titulo, mensaje));
         });
     }
 
