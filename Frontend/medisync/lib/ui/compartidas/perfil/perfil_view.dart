@@ -16,6 +16,7 @@ import '../../componentes/tarjeta.dart';
 import '../../estilos/app_theme.dart';
 import '../iniciar_sesion/componentes/banner_error_sesion.dart';
 import 'componentes/foto_perfil_editable.dart';
+import 'componentes/preferencia_correo.dart';
 import 'foto_perfil_view_model.dart';
 import 'perfil_view_model.dart';
 
@@ -73,6 +74,9 @@ class _PerfilViewState extends State<PerfilView> {
   final _telefono = TextEditingController();
   final _domicilio = TextEditingController();
   Genero? _genero;
+  bool? _notificacionesEmail;
+
+  bool get _esPaciente => widget.sesion?.sesion?.perfil == Perfil.PACIENTE;
 
   /// Cambia al recargar o descartar: recrea el desplegable de género, cuyo
   /// `initialValue` solo se lee al construirse.
@@ -101,6 +105,7 @@ class _PerfilViewState extends State<PerfilView> {
       _telefono.text = perfil.telefono ?? '';
       _domicilio.text = perfil.domicilio ?? '';
       _genero = perfil.genero;
+      _notificacionesEmail = perfil.notificacionesEmail;
       _revision++;
     });
   }
@@ -128,6 +133,7 @@ class _PerfilViewState extends State<PerfilView> {
       telefono: _telefono.text,
       domicilio: _domicilio.text,
       genero: _genero,
+      notificacionesEmail: _esPaciente ? _notificacionesEmail : null,
     );
     if (!guardado) return;
     _sincronizarCampos();
@@ -237,6 +243,10 @@ class _PerfilViewState extends State<PerfilView> {
         ]),
         const SizedBox(height: AppTheme.espacioMd),
         _DatoFijo(etiqueta: 'Domicilio', valor: valor(perfil.domicilio)),
+        if (_esPaciente && perfil.notificacionesEmail != null) ...[
+          const SizedBox(height: AppTheme.espacioMd),
+          PreferenciaCorreo(habilitada: perfil.notificacionesEmail!),
+        ],
         const SizedBox(height: AppTheme.espacioLg),
         Align(
           alignment: AlignmentDirectional.centerEnd,
@@ -315,6 +325,19 @@ class _PerfilViewState extends State<PerfilView> {
             ),
           ),
         ),
+        if (_esPaciente && _notificacionesEmail != null) ...[
+          const SizedBox(height: AppTheme.espacioMd),
+          PreferenciaCorreo(
+            habilitada: _notificacionesEmail!,
+            editando: true,
+            onChanged: deshabilitado
+                ? null
+                : (valor) {
+                    _modelo.descartarMensajes();
+                    setState(() => _notificacionesEmail = valor);
+                  },
+          ),
+        ],
         const SizedBox(height: AppTheme.espacioLg),
         Align(
           alignment: AlignmentDirectional.centerEnd,

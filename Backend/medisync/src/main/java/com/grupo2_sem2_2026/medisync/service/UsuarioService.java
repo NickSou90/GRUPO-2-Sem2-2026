@@ -145,6 +145,10 @@ public class UsuarioService {
                     "El domicilio no puede superar los " + LARGO_MAXIMO_DOMICILIO + " caracteres.");
         }
 
+        if (request.notificacionesEmail() != null && !(usuario instanceof Paciente)) {
+            throw new DatosInvalidosException("La preferencia de notificaciones solo corresponde a pacientes.");
+        }
+
         if (telefono != null) {
             usuario.setTelefono(telefono);
         }
@@ -153,6 +157,9 @@ public class UsuarioService {
         }
         if (request.genero() != null) {
             usuario.setGenero(request.genero().name());
+        }
+        if (usuario instanceof Paciente paciente && request.notificacionesEmail() != null) {
+            paciente.setNotificacionesEmail(request.notificacionesEmail());
         }
         return aPerfilDTO(usuarioRepository.save(usuario));
     }
@@ -183,7 +190,8 @@ public class UsuarioService {
                 usuario.getCorreo(),
                 usuario.getTelefono(),
                 usuario.getDomicilio(),
-                genero
+                genero,
+                usuario instanceof Paciente paciente ? paciente.isNotificacionesEmail() : null
         );
     }
 

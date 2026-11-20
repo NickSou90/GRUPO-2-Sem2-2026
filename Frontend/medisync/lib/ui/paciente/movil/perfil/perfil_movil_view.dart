@@ -13,6 +13,7 @@ import '../../../../domain/models/sesion.dart';
 import '../../../compartidas/iniciar_sesion/componentes/banner_error_sesion.dart';
 import '../../../compartidas/perfil/cambiar_password_view.dart';
 import '../../../compartidas/perfil/componentes/foto_perfil_editable.dart';
+import '../../../compartidas/perfil/componentes/preferencia_correo.dart';
 import '../../../compartidas/perfil/foto_perfil_view_model.dart';
 import '../../../compartidas/perfil/perfil_view.dart'
     show textoPerfil, textoSinEspecificar;
@@ -71,6 +72,9 @@ class _PerfilMovilViewState extends State<PerfilMovilView> {
   final _telefono = TextEditingController();
   final _domicilio = TextEditingController();
   Genero? _genero;
+  bool? _notificacionesEmail;
+
+  bool get _esPaciente => widget.sesion?.sesion?.perfil == Perfil.PACIENTE;
 
   /// Recrea el desplegable de género (su `initialValue` solo se lee al
   /// construirse) cada vez que se resincronizan los campos.
@@ -103,6 +107,7 @@ class _PerfilMovilViewState extends State<PerfilMovilView> {
       _telefono.text = perfil.telefono ?? '';
       _domicilio.text = perfil.domicilio ?? '';
       _genero = perfil.genero;
+      _notificacionesEmail = perfil.notificacionesEmail;
       _revision++;
     });
   }
@@ -126,6 +131,7 @@ class _PerfilMovilViewState extends State<PerfilMovilView> {
       telefono: _telefono.text,
       domicilio: _domicilio.text,
       genero: _genero,
+      notificacionesEmail: _esPaciente ? _notificacionesEmail : null,
     );
     if (!guardado) return;
     _sincronizarCampos();
@@ -292,6 +298,10 @@ class _PerfilMovilViewState extends State<PerfilMovilView> {
           _DatoFijo(etiqueta: 'Género', valor: valor(perfil.genero?.texto)),
           _DatoFijo(etiqueta: 'Domicilio', valor: valor(perfil.domicilio)),
         ]),
+        if (_esPaciente && perfil.notificacionesEmail != null) ...[
+          const SizedBox(height: AppTheme.espacioMd),
+          PreferenciaCorreo(habilitada: perfil.notificacionesEmail!),
+        ],
         const SizedBox(height: AppTheme.espacioLg),
         _BotonAnchoCompleto(
           child: BotonSecundario(
@@ -374,6 +384,19 @@ class _PerfilMovilViewState extends State<PerfilMovilView> {
             ),
           ),
         ),
+        if (_esPaciente && _notificacionesEmail != null) ...[
+          const SizedBox(height: AppTheme.espacioMd),
+          PreferenciaCorreo(
+            habilitada: _notificacionesEmail!,
+            editando: true,
+            onChanged: deshabilitado
+                ? null
+                : (valor) {
+                    _modelo.descartarMensajes();
+                    setState(() => _notificacionesEmail = valor);
+                  },
+          ),
+        ],
         const SizedBox(height: AppTheme.espacioLg),
         _BotonAnchoCompleto(
           child: BotonPrincipal(

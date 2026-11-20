@@ -23,6 +23,7 @@ class PerfilRepoHttp implements PerfilRepo {
     required String telefono,
     required String domicilio,
     Genero? genero,
+    bool? notificacionesEmail,
   }) async {
     final respuesta = await _api.put(
       '/api/usuarios/${Uri.encodeComponent(usuarioId)}',
@@ -30,6 +31,7 @@ class PerfilRepoHttp implements PerfilRepo {
         'telefono': telefono.trim(),
         'domicilio': domicilio.trim(),
         'genero': genero?.name,
+        'notificacionesEmail': ?notificacionesEmail,
       },
     );
     return _decodificar(respuesta);

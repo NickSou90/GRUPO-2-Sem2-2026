@@ -29,6 +29,8 @@ import com.grupo2_sem2_2026.medisync.repository.EspecialidadRepository;
 import com.grupo2_sem2_2026.medisync.repository.UsuarioRepository;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
@@ -465,7 +467,7 @@ class UsuarioServiceTest {
         when(usuarioRepository.save(f)).thenReturn(f);
 
         PerfilDTO perfil = usuarioService.editarPerfil(
-                sesionFuncionario(), 1L, new EditarPerfilRequest(" 099123456 ", "Av. Brasil", Genero.FEMENINO));
+                sesionFuncionario(), 1L, new EditarPerfilRequest(" 099123456 ", "Av. Brasil", Genero.FEMENINO, null));
 
         assertNotNull(perfil);
         assertEquals("099123456", perfil.telefono());
@@ -479,7 +481,7 @@ class UsuarioServiceTest {
         when(usuarioRepository.findById(1L)).thenReturn(Optional.of(funcionarioDeLaSesion()));
 
         assertThrows(AccesoNoAutorizadoException.class, () -> usuarioService.editarPerfil(
-                sesionFuncionario(), 2L, new EditarPerfilRequest("099123456", "Av. Brasil", Genero.FEMENINO)));
+                sesionFuncionario(), 2L, new EditarPerfilRequest("099123456", "Av. Brasil", Genero.FEMENINO, false)));
         verify(usuarioRepository, never()).save(any(Usuario.class));
     }
 
@@ -488,9 +490,9 @@ class UsuarioServiceTest {
         when(usuarioRepository.findById(1L)).thenReturn(Optional.of(funcionarioDeLaSesion()));
 
         assertThrows(DatosInvalidosException.class, () -> usuarioService.editarPerfil(
-                sesionFuncionario(), 1L, new EditarPerfilRequest("0".repeat(31), null, null)));
+                sesionFuncionario(), 1L, new EditarPerfilRequest("0".repeat(31), null, null, null)));
         assertThrows(DatosInvalidosException.class, () -> usuarioService.editarPerfil(
-                sesionFuncionario(), 1L, new EditarPerfilRequest(null, "a".repeat(256), null)));
+                sesionFuncionario(), 1L, new EditarPerfilRequest(null, "a".repeat(256), null, null)));
         verify(usuarioRepository, never()).save(any(Usuario.class));
     }
 
@@ -502,6 +504,69 @@ class UsuarioServiceTest {
 
         assertEquals("Lucía", perfil.nombre());
         assertEquals("lucia.perez@medisync.uy", perfil.email());
+        assertNull(perfil.notificacionesEmail());
+    }
+
+    @ParameterizedTest
+    @ValueSource(booleans = {false, true})
+    void editarPerfil_actualizaLaPreferenciaDelPaciente(boolean habilitada) {
+        Paciente paciente = pacienteDeLaSesion();
+        paciente.setNotificacionesEmail(!habilitada);
+        when(usuarioRepository.findById(1L)).thenReturn(Optional.of(paciente));
+        when(usuarioRepository.save(paciente)).thenReturn(paciente);
+
+        PerfilDTO perfil = usuarioService.editarPerfil(sesionPaciente(), 1L,
+                new EditarPerfilRequest(null, null, null, habilitada));
+
+        assertEquals(habilitada, paciente.isNotificacionesEmail());
+        assertEquals(habilitada, perfil.notificacionesEmail());
+        verify(usuarioRepository).save(paciente);
+    }
+
+    @Test
+    void editarPerfil_sinPreferenciaConservaLosCorreosDesactivados() {
+        Paciente paciente = pacienteDeLaSesion();
+        paciente.setNotificacionesEmail(false);
+        when(usuarioRepository.findById(1L)).thenReturn(Optional.of(paciente));
+        when(usuarioRepository.save(paciente)).thenReturn(paciente);
+
+        PerfilDTO perfil = usuarioService.editarPerfil(sesionPaciente(), 1L,
+                new EditarPerfilRequest("099123456", "Nueva dirección", null, null));
+
+        assertFalse(paciente.isNotificacionesEmail());
+        assertFalse(perfil.notificacionesEmail());
+        assertEquals("099123456", paciente.getTelefono());
+    }
+
+    @Test
+    void editarPerfil_rechazaPreferenciaDeOtroRolSinModificarSusDatos() {
+        Funcionario funcionario = funcionarioDeLaSesion();
+        when(usuarioRepository.findById(1L)).thenReturn(Optional.of(funcionario));
+
+        assertThrows(DatosInvalidosException.class, () -> usuarioService.editarPerfil(
+                sesionFuncionario(), 1L, new EditarPerfilRequest("999", null, null, false)));
+
+        assertEquals("123", funcionario.getTelefono());
+        verify(usuarioRepository, never()).save(any());
+    }
+
+    @Test
+    void obtenerPerfil_devuelveLaPreferenciaPersistidaDelPaciente() {
+        Paciente paciente = pacienteDeLaSesion();
+        paciente.setNotificacionesEmail(false);
+        when(usuarioRepository.findById(1L)).thenReturn(Optional.of(paciente));
+
+        assertFalse(usuarioService.obtenerPerfil(sesionPaciente()).notificacionesEmail());
+    }
+
+    private SesionDTO sesionPaciente() {
+        return new SesionDTO("jwt", null, "1", "paciente@pruebas.medisync.uy", "Paciente", Perfil.PACIENTE);
+    }
+
+    private Paciente pacienteDeLaSesion() {
+        Paciente paciente = new Paciente();
+        paciente.setId(1L);
+        return paciente;
     }
 
     private SesionDTO sesionFuncionario() {

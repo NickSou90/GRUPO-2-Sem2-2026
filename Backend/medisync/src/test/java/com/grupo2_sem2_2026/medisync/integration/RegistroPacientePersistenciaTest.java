@@ -1,6 +1,10 @@
 package com.grupo2_sem2_2026.medisync.integration;
 
 import com.grupo2_sem2_2026.medisync.dto.RegistroPacienteRequest;
+import com.grupo2_sem2_2026.medisync.dto.SesionDTO;
+import com.grupo2_sem2_2026.medisync.model.Perfil;
+import com.grupo2_sem2_2026.medisync.model.Paciente;
+import com.grupo2_sem2_2026.medisync.repository.UsuarioRepository;
 import com.grupo2_sem2_2026.medisync.exception.CuentaYaRegistradaException;
 import com.grupo2_sem2_2026.medisync.service.UsuarioService;
 import io.zonky.test.db.postgres.embedded.EmbeddedPostgres;
@@ -15,6 +19,8 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.http.MediaType;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.datasource.DataSourceTransactionManager;
 import org.springframework.jdbc.datasource.init.ResourceDatabasePopulator;
@@ -51,6 +57,9 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.authentication;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -103,6 +112,8 @@ class RegistroPacientePersistenciaTest {
     JdbcTemplate jdbc;
     @Autowired
     UsuarioService usuarios;
+    @Autowired
+    UsuarioRepository repositorioUsuarios;
     @Autowired
     PlatformTransactionManager transacciones;
     @MockitoBean
@@ -241,6 +252,62 @@ class RegistroPacientePersistenciaTest {
         assertEquals(true, fila(id).get("registrado"));
         assertEquals(1, cuentas.size());
         verify(auth, times(1)).registrarCuenta(anyString(), anyString());
+    }
+
+    @Test
+    void preferenciaDeCorreoPersisteEntreSolicitudesYNoSeRestableceAlEditarOtrosDatos() throws Exception {
+        long id = paciente(CI, "padron.aislado@pruebas.medisync.uy");
+        usuarios.registrarPaciente(solicitud());
+        var sesion = new SesionDTO("jwt", null, Long.toString(id), CORREO, "Paciente", Perfil.PACIENTE);
+        var autenticacion = UsernamePasswordAuthenticationToken.authenticated(
+                sesion, null, List.of(new SimpleGrantedAuthority("ROLE_PACIENTE")));
+
+        mvc.perform(get("/api/usuarios/perfil").with(authentication(autenticacion)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.notificacionesEmail").value(true));
+
+        mvc.perform(put("/api/usuarios/" + id).with(authentication(autenticacion))
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"notificacionesEmail\":false}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.notificacionesEmail").value(false));
+
+        // Otra solicitud carga la preferencia desde PostgreSQL, sin reutilizar la entidad anterior.
+        mvc.perform(get("/api/usuarios/perfil").with(authentication(autenticacion)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.notificacionesEmail").value(false));
+
+        for (String cuerpo : List.of("{\"telefono\":\"099123456\"}", "{\"notificacionesEmail\":null}")) {
+            mvc.perform(put("/api/usuarios/" + id).with(authentication(autenticacion))
+                            .contentType(MediaType.APPLICATION_JSON).content(cuerpo))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.notificacionesEmail").value(false));
+        }
+        assertFalse(jdbc.queryForObject(
+                "select notificaciones_email from paciente where id = ?", Boolean.class, id));
+
+        mvc.perform(put("/api/usuarios/" + id).with(authentication(autenticacion))
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"notificacionesEmail\":true}"))
+                .andExpect(status().isOk());
+        mvc.perform(get("/api/usuarios/perfil").with(authentication(autenticacion)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.notificacionesEmail").value(true));
+    }
+
+    @Test
+    void pacienteCreadoPorHibernateTambienTieneCorreoHabilitado() {
+        Paciente nuevo = new Paciente();
+        nuevo.setDni("39990005");
+        nuevo.setNombre("Paciente");
+        nuevo.setApellido("Prueba");
+        nuevo.setCorreo("nuevo.orm@pruebas.medisync.uy");
+        new TransactionTemplate(transacciones).executeWithoutResult(estado -> {
+            jdbc.queryForObject("select set_config('app.actor_sistema', 'FIXTURE_TEST', true)", String.class);
+            repositorioUsuarios.saveAndFlush(nuevo);
+        });
+        pacientes.add(nuevo.getId());
+
+        assertTrue(jdbc.queryForObject(
+                "select notificaciones_email from paciente where id = ?", Boolean.class, nuevo.getId()));
     }
 
     private void comprobarSinRegistro(long id) {

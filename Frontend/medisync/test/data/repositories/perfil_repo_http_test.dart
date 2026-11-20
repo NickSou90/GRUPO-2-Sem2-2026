@@ -79,4 +79,47 @@ void main() {
       throwsA(isA<ErrorServidor>()),
     );
   });
+
+  for (final habilitada in [false, true]) {
+    test('transporta y decodifica notificacionesEmail=$habilitada', () async {
+      late http.Request recibida;
+      final repo = _repo(
+        MockClient((request) async {
+          recibida = request;
+          return _json({..._perfilJson, 'notificacionesEmail': habilitada});
+        }),
+      );
+
+      final perfil = await repo.editar(
+        usuarioId: '42',
+        telefono: '099',
+        domicilio: 'Calle 1',
+        notificacionesEmail: habilitada,
+      );
+
+      expect(
+        (jsonDecode(recibida.body) as Map)['notificacionesEmail'],
+        habilitada,
+      );
+      expect(perfil.notificacionesEmail, habilitada);
+      expect((await repo.obtener()).notificacionesEmail, habilitada);
+    });
+  }
+
+  test('un perfil anterior o de otro rol no inventa una preferencia', () async {
+    final perfil = await _repo(MockClient((_) async => _json(_perfilJson)))
+        .obtener();
+    expect(perfil.notificacionesEmail, isNull);
+  });
+
+  test('rechaza una preferencia de correo con tipo incorrecto', () async {
+    await expectLater(
+      _repo(
+        MockClient(
+          (_) async => _json({..._perfilJson, 'notificacionesEmail': 'false'}),
+        ),
+      ).obtener(),
+      throwsA(isA<ErrorServidor>()),
+    );
+  });
 }

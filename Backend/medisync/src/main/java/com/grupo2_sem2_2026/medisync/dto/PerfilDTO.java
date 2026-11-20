@@ -7,5 +7,6 @@ import com.grupo2_sem2_2026.medisync.model.Genero;
  * UsuarioService.obtenerPerfil / editarPerfil).
  */
 public record PerfilDTO(String nombre, String apellido, String email,
-                        String telefono, String domicilio, Genero genero) {
+                        String telefono, String domicilio, Genero genero,
+                        Boolean notificacionesEmail) {
 }
