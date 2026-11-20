@@ -126,9 +126,16 @@ public interface UsuarioRepository extends JpaRepository<Usuario, Long>, JpaSpec
     @Query(value = "select count(*) from reserva_orden where id_paciente = :id", nativeQuery = true)
     long contarReservasDelPaciente(@Param("id") Long pacienteId);
 
+    /**
+     * Notificaciones del usuario en cualquier perfil (RF-34): desde V7 el destinatario de una
+     * notificación es {@code coalesce(id_usuario, id_paciente)} y el servicio siempre setea
+     * {@code id_usuario} (médicos, funcionarios y administradores reciben avisos que cuelgan
+     * solo de esa columna), así que hay que borrar por ambas columnas para que la FK
+     * {@code notificacion_id_usuario_fkey} no bloquee el {@code delete from usuario}.
+     */
     @Modifying(flushAutomatically = true, clearAutomatically = true)
-    @Query(value = "delete from notificacion where id_paciente = :id", nativeQuery = true)
-    void eliminarNotificacionesDelPaciente(@Param("id") Long pacienteId);
+    @Query(value = "delete from notificacion where id_paciente = :id or id_usuario = :id", nativeQuery = true)
+    void eliminarNotificacionesDelUsuario(@Param("id") Long usuarioId);
 
     /**
      * Carga el usuario bloqueando su fila: serializa los cambios concurrentes de su
