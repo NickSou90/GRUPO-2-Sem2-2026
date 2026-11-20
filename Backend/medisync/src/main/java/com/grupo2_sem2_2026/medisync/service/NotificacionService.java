@@ -347,8 +347,11 @@ public class NotificacionService {
 
         DestinatarioDTO destino = new DestinatarioDTO(paciente.getCorreo(), null, paciente.getId());
         String contenidoHtml = "<p>" + escaparHtml(mensaje) + "</p>";
+        boolean enviarCorreo = paciente.isNotificacionesEmail();
         enviarTrasConfirmar(() -> {
-            envioExterno.enviarCorreo(destino.email(), titulo, contenidoHtml);
+            if (enviarCorreo) {
+                envioExterno.enviarCorreo(destino.email(), titulo, contenidoHtml);
+            }
             tokenFcmService.tokensDe(paciente.getId()).forEach(token ->
                     envioExterno.enviarPush(new DestinatarioDTO(destino.email(), token, paciente.getId()), titulo, mensaje));
         });

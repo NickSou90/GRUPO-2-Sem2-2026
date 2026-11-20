@@ -44,6 +44,7 @@ class _PerfilRepoFake implements PerfilRepo {
     required String telefono,
     required String domicilio,
     Genero? genero,
+    bool? notificacionesEmail,
   }) => throw UnimplementedError();
 }
 

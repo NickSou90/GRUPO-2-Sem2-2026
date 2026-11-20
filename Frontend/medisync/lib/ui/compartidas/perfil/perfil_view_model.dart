@@ -8,7 +8,8 @@ enum EstadoCargaPerfil { cargando, listo, error }
 
 /// RF-05 — Ver y editar los datos personales del perfil propio.
 ///
-/// Carga el perfil con GET y guarda teléfono, domicilio y género con PUT.
+/// Carga y guarda los datos del perfil y la preferencia de correo.
+///
 /// Mismo patrón de la casa: validación preventiva → `guardando` → repo →
 /// banner con el `detail` en español del backend (RNF-09).
 class PerfilViewModel extends ChangeNotifier {
@@ -80,6 +81,7 @@ class PerfilViewModel extends ChangeNotifier {
     required String telefono,
     required String domicilio,
     Genero? genero,
+    bool? notificacionesEmail,
   }) async {
     if (_guardando) return false;
     _exito = null;
@@ -102,6 +104,7 @@ class PerfilViewModel extends ChangeNotifier {
         telefono: telefono,
         domicilio: domicilio,
         genero: genero,
+        notificacionesEmail: notificacionesEmail,
       );
       _exito = textoGuardado;
       return true;

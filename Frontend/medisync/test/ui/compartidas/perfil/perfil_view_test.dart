@@ -22,6 +22,7 @@ const _perfilInicial = DatosPerfil(
   telefono: '099111222',
   domicilio: 'Calle 1',
   genero: Genero.FEMENINO,
+  notificacionesEmail: true,
 );
 
 class _PerfilRepoFake implements PerfilRepo {
@@ -31,6 +32,7 @@ class _PerfilRepoFake implements PerfilRepo {
   final ApiError? errorAlEditar;
   final ediciones = <(String, String, String, Genero?)>[];
   DatosPerfil actual = _perfilInicial;
+  bool? ultimaPreferencia;
 
   @override
   Future<DatosPerfil> obtener() async {
@@ -44,8 +46,10 @@ class _PerfilRepoFake implements PerfilRepo {
     required String telefono,
     required String domicilio,
     Genero? genero,
+    bool? notificacionesEmail,
   }) async {
     ediciones.add((usuarioId, telefono, domicilio, genero));
+    ultimaPreferencia = notificacionesEmail;
     if (errorAlEditar != null) throw errorAlEditar!;
     actual = DatosPerfil(
       nombre: actual.nombre,
@@ -54,27 +58,29 @@ class _PerfilRepoFake implements PerfilRepo {
       telefono: telefono,
       domicilio: domicilio,
       genero: genero ?? actual.genero,
+      notificacionesEmail: notificacionesEmail ?? actual.notificacionesEmail,
     );
     return actual;
   }
 }
 
-SesionActual _sesion() => SesionActual()
-  ..guardar(
-    const Sesion(
-      tokenAcceso: 'jwt',
-      tokenRefresco: null,
-      usuarioId: '42',
-      correo: 'ana@dominio.com',
-      nombreCompleto: 'Ana Prueba',
-      perfil: Perfil.PACIENTE,
-    ),
-  );
+SesionActual _sesion({Perfil perfil = Perfil.PACIENTE}) =>
+    SesionActual()..guardar(
+      Sesion(
+        tokenAcceso: 'jwt',
+        tokenRefresco: null,
+        usuarioId: '42',
+        correo: 'ana@dominio.com',
+        nombreCompleto: 'Ana Prueba',
+        perfil: perfil,
+      ),
+    );
 
 Future<void> _montar(
   WidgetTester tester,
   PerfilRepo repo, {
   double ancho = 1280,
+  Perfil rol = Perfil.PACIENTE,
   FotoPerfilRepo? foto,
   SeleccionarFotoPerfil? seleccionar,
 }) async {
@@ -85,7 +91,7 @@ Future<void> _montar(
       theme: AppTheme.claro,
       home: Scaffold(
         body: PerfilView(
-          sesion: _sesion(),
+          sesion: _sesion(perfil: rol),
           repositorioPerfil: repo,
           repositorioFoto: foto ?? FotoPerfilRepoFake(),
           seleccionarFoto: seleccionar ?? () async => null,
@@ -148,6 +154,130 @@ void main() {
   }
 
   group('Mi perfil (RF-05)', () {
+    for (final ancho in [320.0, 1280.0]) {
+      testWidgets('guarda, recarga y reactiva los correos ($ancho px)', (
+        tester,
+      ) async {
+        final repo = _PerfilRepoFake();
+        const clave = Key('campo-perfil-notificaciones-email');
+        await _montar(tester, repo, ancho: ancho);
+        expect(tester.widget<Switch>(find.byKey(clave)).value, isTrue);
+        expect(tester.widget<Switch>(find.byKey(clave)).onChanged, isNull);
+        expect(
+          tester.widget<Switch>(find.byKey(clave)).trackColor?.resolve({
+            WidgetState.disabled,
+            WidgetState.selected,
+          }),
+          AppTheme.trackInactivo,
+        );
+        expect(
+          tester.widget<Switch>(find.byKey(clave)).thumbColor?.resolve({
+            WidgetState.disabled,
+            WidgetState.selected,
+          }),
+          AppTheme.fondoCampoBloqueado,
+        );
+        expect(find.text('Activadas'), findsNothing);
+        expect(find.text('Desactivadas'), findsNothing);
+        await tester.ensureVisible(find.byKey(clave));
+        await tester.tap(find.byKey(clave));
+        await tester.pumpAndSettle();
+        expect(tester.widget<Switch>(find.byKey(clave)).value, isTrue);
+        expect(repo.ediciones, isEmpty);
+        await modificar(tester);
+        await tester.ensureVisible(find.byKey(clave));
+        expect(tester.widget<Switch>(find.byKey(clave)).value, isTrue);
+        expect(tester.widget<Switch>(find.byKey(clave)).onChanged, isNotNull);
+        expect(
+          tester.widget<Switch>(find.byKey(clave)).trackColor?.resolve({
+            WidgetState.selected,
+          }),
+          AppTheme.primario,
+        );
+        expect(
+          tester.widget<Switch>(find.byKey(clave)).thumbColor?.resolve({
+            WidgetState.selected,
+          }),
+          AppTheme.superficie,
+        );
+        await tester.tap(find.byKey(clave));
+        await tester.pumpAndSettle();
+        expect(repo.ediciones, isEmpty);
+        await tester.ensureVisible(
+          find.byKey(const Key('boton-guardar-perfil')),
+        );
+        await tester.tap(find.byKey(const Key('boton-guardar-perfil')));
+        await tester.pumpAndSettle();
+        expect(repo.ultimaPreferencia, isFalse);
+        expect(tester.widget<Switch>(find.byKey(clave)).value, isFalse);
+        expect(tester.widget<Switch>(find.byKey(clave)).onChanged, isNull);
+        expect(
+          tester.widget<Switch>(find.byKey(clave)).trackColor?.resolve({
+            WidgetState.disabled,
+          }),
+          AppTheme.trackInactivo,
+        );
+        expect(tester.takeException(), isNull);
+
+        await tester.pumpWidget(const SizedBox.shrink());
+        await _montar(tester, repo, ancho: ancho);
+        expect(tester.widget<Switch>(find.byKey(clave)).value, isFalse);
+        expect(tester.widget<Switch>(find.byKey(clave)).onChanged, isNull);
+        await modificar(tester);
+        await tester.ensureVisible(find.byKey(clave));
+        expect(tester.widget<Switch>(find.byKey(clave)).value, isFalse);
+        await tester.tap(find.byKey(clave));
+        await tester.pumpAndSettle();
+        await tester.ensureVisible(
+          find.byKey(const Key('boton-guardar-perfil')),
+        );
+        await tester.tap(find.byKey(const Key('boton-guardar-perfil')));
+        await tester.pumpAndSettle();
+        expect(repo.actual.notificacionesEmail, isTrue);
+        expect(tester.takeException(), isNull);
+      });
+    }
+
+    testWidgets('Cancelar restaura la preferencia sin guardarla', (
+      tester,
+    ) async {
+      final repo = _PerfilRepoFake();
+      const clave = Key('campo-perfil-notificaciones-email');
+      await _montar(tester, repo);
+      await modificar(tester);
+      await tester.ensureVisible(find.byKey(clave));
+      await tester.tap(find.byKey(clave));
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.text('Cancelar'));
+      await tester.tap(find.text('Cancelar'));
+      await tester.pumpAndSettle();
+
+      expect(repo.ediciones, isEmpty);
+      expect(tester.widget<Switch>(find.byKey(clave)).value, isTrue);
+      expect(tester.widget<Switch>(find.byKey(clave)).onChanged, isNull);
+      await modificar(tester);
+      expect(tester.widget<Switch>(find.byKey(clave)).value, isTrue);
+    });
+
+    for (final rol in [
+      Perfil.MEDICO,
+      Perfil.FUNCIONARIO,
+      Perfil.ADMINISTRADOR,
+    ]) {
+      testWidgets('no ofrece la preferencia para ${rol.name}', (tester) async {
+        final repo = _PerfilRepoFake();
+        await _montar(tester, repo, rol: rol);
+        await modificar(tester);
+        expect(find.byType(Switch), findsNothing);
+        await tester.ensureVisible(
+          find.byKey(const Key('boton-guardar-perfil')),
+        );
+        await tester.tap(find.byKey(const Key('boton-guardar-perfil')));
+        await tester.pumpAndSettle();
+        expect(repo.ultimaPreferencia, isNull);
+      });
+    }
+
     testWidgets('por defecto muestra los datos compactos, sin formulario', (
       tester,
     ) async {

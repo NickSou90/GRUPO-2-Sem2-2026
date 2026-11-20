@@ -500,6 +500,76 @@ class NotificacionServiceTest {
         verify(resendIntegration).enviarCorreo(eq("marta@x.uy"), anyString(), anyString(), anyString());
     }
 
+    @Test
+    void consultaConCorreoDesactivadoConservaLaBandejaYElPush() {
+        Paciente paciente = paciente();
+        paciente.setNotificacionesEmail(false);
+        Consulta consulta = new Consulta();
+        when(usuarioRepository.findById(42L)).thenReturn(Optional.of(paciente));
+        when(consultaRepository.findById(500L)).thenReturn(Optional.of(consulta));
+        when(tokenFcmService.tokensDe(42L)).thenReturn(List.of("tok-telefono", "tok-tablet"));
+
+        notificacionService.notificarConsultaDisponible(42L, 500L);
+
+        verifyNoInteractions(resendIntegration);
+        verify(notificacionRepository).save(any(Notificacion.class));
+        verify(firebaseIntegration).enviarPush(eq(new DestinatarioDTO("ana@mail.uy", "tok-telefono", 42L)),
+                eq("Nueva consulta en su historia clínica"), anyString());
+        verify(firebaseIntegration).enviarPush(eq(new DestinatarioDTO("ana@mail.uy", "tok-tablet", 42L)),
+                eq("Nueva consulta en su historia clínica"), anyString());
+    }
+
+    @Test
+    void paseConCorreoDesactivadoConservaLaBandejaYElPush() {
+        Paciente paciente = paciente();
+        paciente.setNotificacionesEmail(false);
+        Especialidad especialidad = new Especialidad();
+        especialidad.setNombre("Cardiología");
+        Pase pase = new Pase();
+        pase.setEspecialidad(especialidad);
+        pase.setConsulta(new Consulta());
+        pase.setFechaValidez(LocalDate.of(2027, 3, 5));
+        when(usuarioRepository.findById(42L)).thenReturn(Optional.of(paciente));
+        when(paseRepository.findById(88L)).thenReturn(Optional.of(pase));
+        when(tokenFcmService.tokensDe(42L)).thenReturn(List.of("tok-1"));
+
+        notificacionService.notificarPaseOtorgado(42L, 88L);
+
+        verifyNoInteractions(resendIntegration);
+        verify(notificacionRepository).save(any(Notificacion.class));
+        verify(firebaseIntegration).enviarPush(any(), eq("Nuevo pase otorgado"), anyString());
+    }
+
+    @Test
+    void recordatorioConCorreoDesactivadoGuardaLaReservaParaNoRepetirlo() {
+        ReservaOrden reserva = reserva(7L, LocalDate.of(2026, 11, 4), LocalTime.of(9, 30), EstadoReserva.RESERVADO);
+        reserva.getPaciente().setNotificacionesEmail(false);
+        when(reservaRepository.bloquearReservaParaRecordatorio(7L)).thenReturn(Optional.of(reserva));
+        when(tokenFcmService.tokensDe(42L)).thenReturn(List.of("tok-1"));
+
+        notificacionService.notificarRecordatorio(7L);
+
+        ArgumentCaptor<Notificacion> captor = ArgumentCaptor.forClass(Notificacion.class);
+        verify(notificacionRepository).save(captor.capture());
+        assertEquals(reserva, captor.getValue().getReserva());
+        verifyNoInteractions(resendIntegration);
+        verify(firebaseIntegration).enviarPush(any(), eq("Recordatorio de consulta"), anyString());
+    }
+
+    @Test
+    void preferenciaDesactivadaNoBloqueaCorreosDeCuenta() {
+        Paciente paciente = paciente();
+        paciente.setNotificacionesEmail(false);
+        when(usuarioRepository.buscarPorCorreo("ana@mail.uy")).thenReturn(Optional.of(paciente));
+
+        notificacionService.enviarCorreoActivacion("ana@mail.uy", "https://front/activar?token=t");
+        notificacionService.enviarCorreoRecuperacion("ana@mail.uy", "https://front/restablecer-password?token=t");
+        notificacionService.avisarRecuperacionEnviada("ana@mail.uy");
+
+        verify(resendIntegration, times(2)).enviarCorreo(eq("ana@mail.uy"), anyString(), anyString(), anyString());
+        assertFalse(paciente.isNotificacionesEmail());
+    }
+
     private static ReservaOrden reserva(Long id, LocalDate fecha, LocalTime hora, EstadoReserva estado) {
         Medico medico = new Medico();
         medico.setNombre("Marta");

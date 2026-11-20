@@ -22,6 +22,7 @@ const _perfilInicial = DatosPerfil(
   telefono: '099111222',
   domicilio: 'Calle 1',
   genero: Genero.FEMENINO,
+  notificacionesEmail: true,
 );
 
 class _PerfilRepoFake implements PerfilRepo {
@@ -31,6 +32,7 @@ class _PerfilRepoFake implements PerfilRepo {
   final ApiError? errorAlEditar;
   final ediciones = <(String, String, String, Genero?)>[];
   DatosPerfil actual = _perfilInicial;
+  bool? ultimaPreferencia;
 
   @override
   Future<DatosPerfil> obtener() async {
@@ -44,8 +46,10 @@ class _PerfilRepoFake implements PerfilRepo {
     required String telefono,
     required String domicilio,
     Genero? genero,
+    bool? notificacionesEmail,
   }) async {
     ediciones.add((usuarioId, telefono, domicilio, genero));
+    ultimaPreferencia = notificacionesEmail;
     if (errorAlEditar != null) throw errorAlEditar!;
     actual = DatosPerfil(
       nombre: actual.nombre,
@@ -54,6 +58,7 @@ class _PerfilRepoFake implements PerfilRepo {
       telefono: telefono,
       domicilio: domicilio,
       genero: genero ?? actual.genero,
+      notificacionesEmail: notificacionesEmail ?? actual.notificacionesEmail,
     );
     return actual;
   }
@@ -172,6 +177,66 @@ Future<void> _tocar(WidgetTester tester, Finder objetivo) async {
 }
 
 void main() {
+  for (final ancho in [320.0, 430.0]) {
+    testWidgets('guarda y recupera la preferencia de correo ($ancho px)', (
+      tester,
+    ) async {
+      final repo = _PerfilRepoFake();
+      const clave = Key('campo-perfil-notificaciones-email');
+      await _montar(tester, perfil: repo, ancho: ancho);
+      expect(tester.widget<Switch>(find.byKey(clave)).value, isTrue);
+      expect(tester.widget<Switch>(find.byKey(clave)).onChanged, isNull);
+      expect(find.text('Activadas'), findsNothing);
+      expect(find.text('Desactivadas'), findsNothing);
+      await _tocar(tester, find.byKey(clave));
+      expect(tester.widget<Switch>(find.byKey(clave)).value, isTrue);
+      expect(repo.ediciones, isEmpty);
+      await _tocar(
+        tester,
+        find.byKey(const Key('boton-modificar-perfil-movil')),
+      );
+      expect(tester.widget<Switch>(find.byKey(clave)).value, isTrue);
+      expect(tester.widget<Switch>(find.byKey(clave)).onChanged, isNotNull);
+      await _tocar(tester, find.byKey(clave));
+      expect(repo.ediciones, isEmpty);
+      await _tocar(tester, find.byKey(const Key('boton-guardar-perfil-movil')));
+      expect(repo.ultimaPreferencia, isFalse);
+      expect(tester.widget<Switch>(find.byKey(clave)).value, isFalse);
+      expect(tester.widget<Switch>(find.byKey(clave)).onChanged, isNull);
+      expect(tester.takeException(), isNull);
+
+      await tester.pumpWidget(const SizedBox.shrink());
+      await _montar(tester, perfil: repo, ancho: ancho);
+      expect(tester.widget<Switch>(find.byKey(clave)).value, isFalse);
+      expect(tester.widget<Switch>(find.byKey(clave)).onChanged, isNull);
+      await _tocar(
+        tester,
+        find.byKey(const Key('boton-modificar-perfil-movil')),
+      );
+      expect(tester.widget<Switch>(find.byKey(clave)).value, isFalse);
+      await _tocar(tester, find.byKey(clave));
+      await _tocar(tester, find.byKey(const Key('boton-guardar-perfil-movil')));
+      expect(repo.actual.notificacionesEmail, isTrue);
+      expect(tester.takeException(), isNull);
+    });
+  }
+
+  testWidgets('Cancelar restaura el interruptor sin llamar al backend', (
+    tester,
+  ) async {
+    final repo = _PerfilRepoFake();
+    const clave = Key('campo-perfil-notificaciones-email');
+    await _montar(tester, perfil: repo);
+    await _tocar(tester, find.byKey(const Key('boton-modificar-perfil-movil')));
+    await _tocar(tester, find.byKey(clave));
+    await _tocar(tester, find.byKey(const Key('boton-cancelar-perfil-movil')));
+    expect(repo.ediciones, isEmpty);
+    expect(tester.widget<Switch>(find.byKey(clave)).value, isTrue);
+    expect(tester.widget<Switch>(find.byKey(clave)).onChanged, isNull);
+    await _tocar(tester, find.byKey(const Key('boton-modificar-perfil-movil')));
+    expect(tester.widget<Switch>(find.byKey(clave)).value, isTrue);
+  });
+
   testWidgets('muestra los datos de la cuenta y de contacto en solo lectura', (
     tester,
   ) async {

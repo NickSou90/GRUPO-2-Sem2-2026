@@ -29,4 +29,8 @@ public class Paciente extends Usuario {
     /** El paciente completó registro (Modelo de Datos §3.2, tabla paciente). */
     @Column(nullable = false)
     private boolean registrado;
+
+    /** Preferencia para correos de avisos automáticos; no incluye correos de acceso a la cuenta. */
+    @Column(name = "notificaciones_email", nullable = false)
+    private boolean notificacionesEmail = true;
 }
