@@ -264,8 +264,10 @@ class UsuarioServiceTest {
 
         assertEquals(TipoBaja.FISICA, usuarioService.darBajaUsuario(10L));
 
+        var orden = org.mockito.Mockito.inOrder(usuarioRepository);
+        orden.verify(usuarioRepository).eliminarNotificacionesDelUsuario(10L);
+        orden.verify(usuarioRepository).delete(f);
         verify(usuarioRepository).eliminarAnunciosDelFuncionario(10L);
-        verify(usuarioRepository).delete(f);
         verify(supabaseAuthIntegration, never()).eliminarCuenta(any());
     }
 
@@ -294,7 +296,7 @@ class UsuarioServiceTest {
         assertEquals(TipoBaja.FISICA, usuarioService.darBajaUsuario(20L));
 
         var orden = org.mockito.Mockito.inOrder(usuarioRepository);
-        orden.verify(usuarioRepository).eliminarNotificacionesDelPaciente(20L);
+        orden.verify(usuarioRepository).eliminarNotificacionesDelUsuario(20L);
         orden.verify(usuarioRepository).delete(p);
     }
 
@@ -311,7 +313,7 @@ class UsuarioServiceTest {
 
         assertFalse(p.isActivo());
         verify(usuarioRepository).save(p);
-        verify(usuarioRepository, never()).eliminarNotificacionesDelPaciente(any());
+        verify(usuarioRepository, never()).eliminarNotificacionesDelUsuario(any());
         verify(usuarioRepository, never()).delete(any(Usuario.class));
         verifyNoInteractions(supabaseAuthIntegration);
     }
@@ -333,16 +335,38 @@ class UsuarioServiceTest {
     }
 
     @Test
-    void darBajaUsuario_medicoSinReservas_eliminaSusTurnosYElRegistro() {
+    void darBajaUsuario_medicoSinReservas_eliminaSusNotificacionesYTurnosYElRegistro() {
         Medico m = new Medico();
         m.setId(31L);
         m.setTipo(Perfil.MEDICO);
         when(usuarioRepository.findById(31L)).thenReturn(Optional.of(m));
 
-        usuarioService.darBajaUsuario(31L);
+        TipoBaja resultado = usuarioService.darBajaUsuario(31L);
 
-        verify(usuarioRepository).eliminarTurnosDelMedico(31L);
-        verify(usuarioRepository).delete(m);
+        assertEquals(TipoBaja.FISICA, resultado);
+        // las notificaciones del médico cuelgan de id_usuario (V7): se borran antes del delete
+        var orden = org.mockito.Mockito.inOrder(usuarioRepository);
+        orden.verify(usuarioRepository).eliminarNotificacionesDelUsuario(31L);
+        orden.verify(usuarioRepository).eliminarTurnosDelMedico(31L);
+        orden.verify(usuarioRepository).delete(m);
+    }
+
+    @Test
+    void darBajaUsuario_administradorSinHistorial_eliminaSusNotificacionesYElRegistro() {
+        Funcionario admin = new Funcionario();
+        admin.setId(50L);
+        admin.setTipo(Perfil.ADMINISTRADOR);
+        when(usuarioRepository.findById(50L)).thenReturn(Optional.of(admin));
+
+        TipoBaja resultado = usuarioService.darBajaUsuario(50L);
+
+        assertEquals(TipoBaja.FISICA, resultado);
+        // el administrador también recibe avisos con id_usuario (V7): RF-34 los borra en toda baja física
+        var orden = org.mockito.Mockito.inOrder(usuarioRepository);
+        orden.verify(usuarioRepository).eliminarNotificacionesDelUsuario(50L);
+        orden.verify(usuarioRepository).delete(admin);
+        verify(usuarioRepository, never()).eliminarTurnosDelMedico(any());
+        verify(usuarioRepository, never()).eliminarAnunciosDelFuncionario(any());
     }
 
     @Test
