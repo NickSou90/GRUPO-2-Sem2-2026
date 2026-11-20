@@ -71,7 +71,7 @@ public class UsuarioService {
 
     private static final Pattern CI_PATTERN = Pattern.compile("\\d{7,8}");
     /** RN-07 — dominio de los correos institucionales si no se define DOMINIO_INSTITUCIONAL. */
-    private static final String DOMINIO_INSTITUCIONAL_POR_DEFECTO = "medisync.uy";
+    private static final String DOMINIO_INSTITUCIONAL_POR_DEFECTO = "matute.uk";
     private static final int LARGO_MAXIMO_TELEFONO = 30;
     private static final int LARGO_MAXIMO_DOMICILIO = 255;
 
@@ -83,7 +83,7 @@ public class UsuarioService {
     private final CsvImportService csvImportService;
     private final ProcesadorUsuariosCsv procesadorUsuariosCsv;
     private final EnlacesFront enlacesFront;
-    /** Sufijo que exige RN-07, con la arroba (por ejemplo {@code @medisync.uy}). */
+    /** Sufijo que exige RN-07, con la arroba (por ejemplo {@code @matute.uk}). */
     private final String dominioInstitucional;
 
     public UsuarioService(
