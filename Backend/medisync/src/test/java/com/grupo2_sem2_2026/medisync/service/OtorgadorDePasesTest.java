@@ -66,13 +66,13 @@ class OtorgadorDePasesTest {
         Consulta consulta = consulta(cardiologia);
 
         List<Pase> pases = otorgador.otorgar(consulta, paciente(), List.of(
-                new PaseSolicitadoRequest(3L, HOY.plusDays(30)),
-                new PaseSolicitadoRequest(4L, HOY.plusDays(60))), HOY);
+                new PaseSolicitadoRequest(3L, 1),
+                new PaseSolicitadoRequest(4L, 2)), HOY);
 
         assertEquals(2, pases.size());
         assertSame(consulta, pases.get(0).getConsulta());
         assertSame(consulta, pases.get(1).getConsulta());
-        assertEquals(HOY.plusDays(60), pases.get(1).getFechaValidez());
+        assertEquals(HOY.plusMonths(2), pases.get(1).getFechaValidez());
         assertEquals(EstadoPase.HABILITADO, pases.get(1).getEstado());
         verify(notificacionService).notificarPaseOtorgado(PACIENTE_ID, pases.get(0).getId());
         verify(notificacionService).notificarPaseOtorgado(PACIENTE_ID, pases.get(1).getId());
@@ -95,10 +95,10 @@ class OtorgadorDePasesTest {
         Consulta nueva = consulta(cardiologia);
 
         List<Pase> pases = otorgador.otorgar(nueva, paciente(),
-                List.of(new PaseSolicitadoRequest(4L, HOY.plusDays(90))), HOY);
+                List.of(new PaseSolicitadoRequest(4L, 3)), HOY);
 
         assertSame(vigente, pases.get(0));
-        assertEquals(HOY.plusDays(90), vigente.getFechaValidez());
+        assertEquals(HOY.plusMonths(3), vigente.getFechaValidez());
         assertSame(nueva, vigente.getConsulta());
     }
 
@@ -108,30 +108,41 @@ class OtorgadorDePasesTest {
         Consulta consulta = consulta(cardiologia);
 
         assertThrows(DatosInvalidosException.class, () -> otorgador.otorgar(consulta, paciente(), List.of(
-                new PaseSolicitadoRequest(3L, HOY.plusDays(30)),
-                new PaseSolicitadoRequest(5L, HOY.plusDays(30))), HOY)); // no requiere pase
+                new PaseSolicitadoRequest(3L, 1),
+                new PaseSolicitadoRequest(5L, 1)), HOY)); // no requiere pase
         assertThrows(DatosInvalidosException.class, () -> otorgador.otorgar(consulta, paciente(), List.of(
-                new PaseSolicitadoRequest(3L, HOY.plusDays(30)),
-                new PaseSolicitadoRequest(3L, HOY.plusDays(60))), HOY)); // repetida
+                new PaseSolicitadoRequest(3L, 1),
+                new PaseSolicitadoRequest(3L, 2)), HOY)); // repetida
         assertThrows(DatosInvalidosException.class, () -> otorgador.otorgar(consulta, paciente(), List.of(
-                new PaseSolicitadoRequest(null, HOY.plusDays(30))), HOY));
+                new PaseSolicitadoRequest(null, 1)), HOY));
         assertThrows(DatosInvalidosException.class, () -> otorgador.otorgar(consulta, paciente(), List.of(
-                new PaseSolicitadoRequest(99L, HOY.plusDays(30))), HOY)); // no existe
+                new PaseSolicitadoRequest(99L, 1)), HOY)); // no existe
         assertThrows(VigenciaPaseInvalidaException.class, () -> otorgador.otorgar(consulta, paciente(), List.of(
-                new PaseSolicitadoRequest(3L, HOY.plusDays(30)),
-                new PaseSolicitadoRequest(4L, HOY.plusDays(366))), HOY));
+                new PaseSolicitadoRequest(3L, 1),
+                new PaseSolicitadoRequest(4L, 13)), HOY));
         assertThrows(VigenciaPaseInvalidaException.class, () -> otorgador.otorgar(consulta, paciente(), List.of(
-                new PaseSolicitadoRequest(4L, HOY.minusDays(1))), HOY));
+                new PaseSolicitadoRequest(4L, 0)), HOY));
 
         verify(paseRepository, never()).save(any());
         verifyNoInteractions(notificacionService);
     }
 
     @Test
+    void elVencimientoEsHoyMasLosMesesDeVigencia() {
+        assertEquals(LocalDate.of(2026, 12, 18), OtorgadorDePases.calcularVencimiento(1, HOY));
+        assertEquals(LocalDate.of(2027, 11, 18), OtorgadorDePases.calcularVencimiento(12, HOY));
+        // el día no existe en el mes de destino → último día de ese mes
+        assertEquals(LocalDate.of(2027, 2, 28), OtorgadorDePases.calcularVencimiento(1, LocalDate.of(2027, 1, 31)));
+        assertThrows(VigenciaPaseInvalidaException.class, () -> OtorgadorDePases.calcularVencimiento(null, HOY));
+        assertThrows(VigenciaPaseInvalidaException.class, () -> OtorgadorDePases.calcularVencimiento(0, HOY));
+        assertThrows(VigenciaPaseInvalidaException.class, () -> OtorgadorDePases.calcularVencimiento(13, HOY));
+    }
+
+    @Test
     void soloHastaSieteDiasDespuesDeLaConsulta() {
         conEspecialidades();
         when(paseRepository.save(any(Pase.class))).thenAnswer(invocacion -> invocacion.getArgument(0));
-        List<PaseSolicitadoRequest> pedido = List.of(new PaseSolicitadoRequest(4L, HOY.plusDays(30)));
+        List<PaseSolicitadoRequest> pedido = List.of(new PaseSolicitadoRequest(4L, 1));
 
         // justo 7 días: todavía se puede
         otorgador.otorgar(consulta(cardiologia, HOY.minusDays(7)), paciente(), pedido, HOY);

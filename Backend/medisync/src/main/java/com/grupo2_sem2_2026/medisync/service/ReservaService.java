@@ -582,7 +582,7 @@ public class ReservaService {
      * lugar de crear un segundo; si no, se crea uno anclado a la consulta más
      * reciente del paciente con el médico que aún no originó un pase.
      *
-     * @throws VigenciaPaseInvalidaException RN-01 — vencimiento obligatorio, máx. 365 días
+     * @throws VigenciaPaseInvalidaException RN-01 — vigencia obligatoria, de 1 a 12 meses
      * @throws PacienteInexistenteException  Flujo Alt. 2 — cédula sin paciente asociado
      * @throws DatosInvalidosException       Flujo Alt. 1 — datos faltantes o especialidad inexistente
      * @throws ConsultaInexistenteException  el paciente no tiene consulta con el médico para anclar el pase
@@ -605,7 +605,7 @@ public class ReservaService {
         Especialidad especialidad = especialidadRepository.findById(request.especialidadId())
                 .orElseThrow(() -> new DatosInvalidosException("La especialidad indicada no existe."));
         LocalDate hoy = LocalDate.now(reloj);
-        validarVencimiento(request.fechaVencimiento(), hoy);
+        LocalDate vencimiento = OtorgadorDePases.calcularVencimiento(request.mesesVigencia(), hoy);
 
         Pase pase = paseRepository.buscarPaseHabilitado(paciente.getId(), especialidad.getId(), hoy)
                 .orElse(null);
@@ -626,7 +626,7 @@ public class ReservaService {
             pase.setConsulta(consulta);
             pase.setEstado(EstadoPase.HABILITADO);
         }
-        pase.setFechaValidez(request.fechaVencimiento());
+        pase.setFechaValidez(vencimiento);
         Pase guardado = paseRepository.save(pase);
 
         notificacionService.notificarPaseOtorgado(paciente.getId(), guardado.getId());
@@ -695,11 +695,6 @@ public class ReservaService {
         String nombre = ((medico.getNombre() == null ? "" : medico.getNombre()) + " "
                 + (medico.getApellido() == null ? "" : medico.getApellido())).trim();
         return nombre.isEmpty() ? null : nombre;
-    }
-
-    /** RN-01: la fecha es obligatoria, no puede ser pasada ni superar los 365 días desde hoy. */
-    private void validarVencimiento(LocalDate fechaVencimiento, LocalDate hoy) {
-        OtorgadorDePases.validarVencimiento(fechaVencimiento, hoy);
     }
 
     private Medico medicoDeLaSesion(SesionDTO sesion) {

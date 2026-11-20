@@ -56,7 +56,9 @@ void main() {
             'descripcion': null,
             'requierePase': true,
           },
-          'fechaVencimiento': pedido['fechaVencimiento'],
+          'fechaVencimiento': fechaIso(
+            vencimientoPorMeses(DateTime.now(), pedido['mesesVigencia'] as int),
+          ),
           'estado': 'HABILITADO',
           'tipo': tipo,
         };
@@ -209,7 +211,7 @@ void main() {
         expect(llamadasConsulta.last['idReserva'], 101);
         expect(llamadasConsulta.last['otrosDatos'], 'Dato clínico 4');
         expect(llamadasConsulta.last['pases'], [
-          {'especialidadId': 4, 'fechaVencimiento': fechaIso(DateTime.now())},
+          {'especialidadId': 4, 'mesesVigencia': 1},
         ]);
         expect(
           tester
@@ -237,7 +239,7 @@ void main() {
           find.widgetWithText(FilledButton, 'Confirmar pases'),
         );
         expect(llamadasPases.single['pases'], [
-          {'especialidadId': 3, 'fechaVencimiento': fechaIso(DateTime.now())},
+          {'especialidadId': 3, 'mesesVigencia': 1},
         ]);
         expect(find.byKey(const ValueKey('pase-otorgado-51')), findsOneWidget);
         expect(find.text('Se otorgó 1 pase.'), findsOneWidget);

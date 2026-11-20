@@ -105,7 +105,7 @@ public class HistoriaClinicaService {
      * {@link OtorgadorDePases#otorgar}): si alguno es inválido no se guarda nada.
      *
      * @throws AccesoNoAutorizadoException el médico del token no es el de la reserva
-     * @throws VigenciaPaseInvalidaException algún pase tiene un vencimiento inválido (RN-01)
+     * @throws VigenciaPaseInvalidaException algún pase tiene una vigencia inválida (RN-01)
      * @throws PacienteInexistenteException Flujo Alt. 2 — cédula sin paciente asociado
      * @throws DatosInvalidosException      Flujo Alt. 1 — datos faltantes o reserva de otro paciente
      * @throws ReservaInexistenteException  la reserva indicada no existe
@@ -241,7 +241,7 @@ public class HistoriaClinicaService {
      * @throws ConsultaInexistenteException  la consulta no existe o la registró otro médico
      * @throws PacienteInexistenteException  el paciente de la consulta ya no está activo
      * @throws DatosInvalidosException       sin pases, o alguno inválido (ver {@link OtorgadorDePases#otorgar})
-     * @throws VigenciaPaseInvalidaException algún pase tiene un vencimiento inválido (RN-01)
+     * @throws VigenciaPaseInvalidaException algún pase tiene una vigencia inválida (RN-01)
      */
     @Transactional
     public List<PaseDeConsultaDTO> agregarPases(SesionDTO sesion, Long consultaId, AgregarPasesRequest request) {
