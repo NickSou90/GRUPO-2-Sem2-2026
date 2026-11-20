@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "955529323109",
+    "project_id": "grupo2-sem2-2026",
+    "storage_bucket": "grupo2-sem2-2026.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:955529323109:android:9abacd91e6b1fc233d9c8c",
+        "android_client_info": {
+          "package_name": "com.example.medisync"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCdKvkP-168eV6olS8gShhOcZd0wX7DcFo"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

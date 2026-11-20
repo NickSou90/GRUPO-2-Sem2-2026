@@ -21,6 +21,45 @@ const Sesion _otra = Sesion(
 );
 
 void main() {
+  group('SesionActual · acciones antes de cerrar', () {
+    test('prepararCierre corre las acciones con la sesión vigente', () async {
+      final sesionActual = SesionActual();
+      addTearDown(sesionActual.dispose);
+      final vistas = <Sesion>[];
+      sesionActual.alCerrarSesion((s) async => vistas.add(s));
+      sesionActual.guardar(_sesionDePrueba);
+
+      await sesionActual.prepararCierre();
+
+      expect(vistas, [same(_sesionDePrueba)]);
+      expect(sesionActual.sesion, same(_sesionDePrueba));
+    });
+
+    test('sin sesión no corre nada', () async {
+      final sesionActual = SesionActual();
+      addTearDown(sesionActual.dispose);
+      var llamadas = 0;
+      sesionActual.alCerrarSesion((_) async => llamadas++);
+
+      await sesionActual.prepararCierre();
+
+      expect(llamadas, 0);
+    });
+
+    test('una acción que falla no frena a las siguientes', () async {
+      final sesionActual = SesionActual();
+      addTearDown(sesionActual.dispose);
+      var segunda = false;
+      sesionActual
+        ..alCerrarSesion((_) async => throw Exception('falla'))
+        ..alCerrarSesion((_) async => segunda = true)
+        ..guardar(_otra);
+
+      await expectLater(sesionActual.prepararCierre(), completes);
+      expect(segunda, isTrue);
+    });
+  });
+
   group('SesionActual (§6.6, estado en memoria)', () {
     test('arranca sin sesión', () {
       final sesionActual = SesionActual();

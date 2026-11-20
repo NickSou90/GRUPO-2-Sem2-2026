@@ -118,6 +118,24 @@ void main() {
 
       await expectLater(cliente.delete('/api/turnos/51'), completes);
     });
+
+    test('DELETE con cuerpo lo manda como JSON con Authorization', () async {
+      late http.Request capturada;
+      final cliente = clienteCon(MockClient((p) async {
+        capturada = p;
+        return http.Response('', 204);
+      }));
+
+      await cliente.delete(
+        '/api/notificaciones/dispositivos',
+        cuerpo: {'token': 'tok-fcm'},
+      );
+
+      expect(capturada.method, 'DELETE');
+      expect(capturada.headers['Authorization'], 'Bearer jwt-de-prueba');
+      expect(capturada.headers['Content-Type'], contains('application/json'));
+      expect(jsonDecode(capturada.body), {'token': 'tok-fcm'});
+    });
   });
 
   group('ApiClient · clasificación de errores ProblemDetail', () {
