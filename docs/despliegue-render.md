@@ -54,6 +54,49 @@ queda incluido para que el equipo pueda correr el front en su máquina contra el
 (`flutter run -d chrome --web-port=3000 --dart-define=API_BASE_URL=<URL del backend>`). Quien use
 otro puerto tiene que agregarlo a la lista.
 
+## App Android (APK)
+
+La APK no se publica en Render, pero depende del front publicado: el enlace del correo de
+recuperación (`/restablecer-password?token=…`) se abre en la app solo si Android verifica el dominio
+contra [`web/.well-known/assetlinks.json`](../Frontend/medisync/web/.well-known/assetlinks.json),
+que se publica con el Static Site. Si la verificación falla, el enlace se abre en el navegador.
+
+### Keystore del grupo
+
+El release se firma con el keystore del grupo. Esa firma es la que figura en `assetlinks.json`.
+Son dos archivos que **no están en el repo** (los ignora `android/.gitignore`) y se pasan por privado:
+
+| Archivo | Dónde va |
+|---|---|
+| `medisync-release.jks` | `Frontend/medisync/android/` |
+| `key.properties` | `Frontend/medisync/android/` (tiene la contraseña) |
+
+Sin ellos la APK compila igual, firmada con la clave debug de la máquina, pero el enlace del correo
+se abre en el navegador. Si se pierden todas las copias hay que generar otro keystore, cambiar la
+huella SHA-256 en `assetlinks.json` y reinstalar la app en todos los celulares.
+
+### Compilar e instalar
+
+Desde `Frontend/medisync`, con Android SDK y los dos archivos en su lugar:
+
+```powershell
+flutter build apk --release --dart-define=API_BASE_URL=https://medisync-backend-y74g.onrender.com
+```
+
+Sin `--dart-define=API_BASE_URL` la app apunta a `http://localhost:8080`. La APK queda en
+`build\app\outputs\flutter-apk\app-release.apk`.
+
+- Si el celular tiene una versión firmada con otra clave, hay que desinstalarla antes: Android no
+  deja actualizar una app con una firma distinta.
+- Android verifica el dominio al instalar. El `assetlinks.json` tiene que estar publicado antes:
+  `https://medisync-front.onrender.com/.well-known/assetlinks.json` debe devolver el JSON, no la
+  página de la app.
+- Para comprobar la verificación: `adb shell pm get-app-links com.example.medisync` debe mostrar
+  `medisync-front.onrender.com: verified`.
+
+Si cambia el dominio del front o el `applicationId` (`com.example.medisync`), hay que actualizar el
+`intent-filter` de `AndroidManifest.xml` y `assetlinks.json`.
+
 ## Servidor dormido (plan gratuito)
 
 El backend se apaga tras 15 minutos sin uso y el primer pedido después tarda hasta unos 2 minutos.
