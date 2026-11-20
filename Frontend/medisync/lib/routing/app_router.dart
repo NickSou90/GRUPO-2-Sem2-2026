@@ -184,14 +184,18 @@ GoRouter crearAppRouter({
         },
       ),
       // RF-04 paso 2 (pública): destino del enlace del correo de
-      // recuperación (`EnlacesFront.recuperacion` del backend).
+      // recuperación (`EnlacesFront.recuperacion` del backend). En el móvil
+      // llega como App Link (AndroidManifest) y al terminar vuelve al login
+      // móvil: la landing `inicio` es solo de la web.
       GoRoute(
         path: RutaApp.restablecerPassword.path,
         name: RutaApp.restablecerPassword.name,
         builder: (context, state) => RestablecerPasswordView(
           token: state.uri.queryParameters['token'],
           repositorio: repoCuenta(),
-          onIrAlInicio: () => context.goNamed(RutaApp.inicio.name),
+          onIrAlInicio: () => context.goNamed(
+            esClienteMovil ? RutaApp.iniciarSesion.name : RutaApp.inicio.name,
+          ),
         ),
       ),
       // RF-27: enlace del correo de activación (`EnlacesFront.activacion`).
