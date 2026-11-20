@@ -25,23 +25,49 @@ enum TipoPase {
   };
 }
 
-/// Pase que el médico agregó al formulario y todavía no confirmó.
+/// RN-01: vigencia mínima y máxima de un pase, en meses (mismos valores que
+/// `OtorgadorDePases` del backend).
+const mesesVigenciaMinimaPase = 1;
+const mesesVigenciaMaximaPase = 12;
+
+/// Vencimiento de un pase de [meses] de vigencia otorgado el día [desde]: la
+/// misma fecha [meses] meses después o, si ese día no existe en el mes de
+/// destino, el último día de ese mes (igual que `LocalDate.plusMonths`). La
+/// hora de [desde] se descarta.
+DateTime vencimientoPorMeses(DateTime desde, int meses) {
+  final mes = desde.month + meses;
+  final ultimoDia = DateTime(desde.year, mes + 1, 0).day;
+  return DateTime(
+    desde.year,
+    mes,
+    desde.day > ultimoDia ? ultimoDia : desde.day,
+  );
+}
+
+/// Pase que el médico agregó al formulario y todavía no confirmó. El backend
+/// calcula el vencimiento con [mesesVigencia]; [vencimiento] es solo para
+/// mostrarlo antes de confirmar.
 class PaseSolicitado {
-  const PaseSolicitado({
+  PaseSolicitado({
     required this.especialidad,
-    required this.vencimiento,
+    required this.mesesVigencia,
     required this.tipo,
-  });
+    DateTime? hoy,
+  }) : vencimiento = vencimientoPorMeses(hoy ?? DateTime.now(), mesesVigencia);
 
   final Especialidad especialidad;
+  final int mesesVigencia;
   final DateTime vencimiento;
   final TipoPase tipo;
 
   Map<String, Object?> toJson() => {
     'especialidadId': especialidad.id,
-    'fechaVencimiento': fechaIso(vencimiento),
+    'mesesVigencia': mesesVigencia,
   };
 }
+
+/// «1 mes», «3 meses».
+String textoMeses(int meses) => meses == 1 ? '1 mes' : '$meses meses';
 
 /// Pase ya otorgado en una consulta (`GET /api/consultas/{id}/pases`).
 class PaseDeConsulta {

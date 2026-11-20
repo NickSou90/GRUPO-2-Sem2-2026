@@ -72,14 +72,14 @@ void main() {
       pases: [
         PaseSolicitado(
           especialidad: _neurologia,
-          vencimiento: DateTime(2027, 1, 5),
+          mesesVigencia: 3,
           tipo: TipoPase.derivacion,
         ),
       ],
     );
 
     expect((jsonDecode(solicitud.body) as Map)['pases'], [
-      {'especialidadId': 4, 'fechaVencimiento': '2027-01-05'},
+      {'especialidadId': 4, 'mesesVigencia': 3},
     ]);
   });
 
@@ -99,7 +99,7 @@ void main() {
     final despues = await repo.agregar(42, [
       PaseSolicitado(
         especialidad: _neurologia,
-        vencimiento: DateTime(2026, 12, 31),
+        mesesVigencia: 12,
         tipo: TipoPase.derivacion,
       ),
     ]);
@@ -110,7 +110,7 @@ void main() {
     ]);
     expect(jsonDecode(solicitudes.last.body), {
       'pases': [
-        {'especialidadId': 4, 'fechaVencimiento': '2026-12-31'},
+        {'especialidadId': 4, 'mesesVigencia': 12},
       ],
     });
     final pase = existentes.single;

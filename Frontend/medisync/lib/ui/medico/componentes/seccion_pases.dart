@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../../../data/repositories/especialidad_repo.dart';
 import '../../../data/services/api_error.dart';
@@ -13,7 +14,8 @@ import '../turnos/agenda_medica.dart' show DateUtilsAgenda;
 /// Pases de una consulta (CU 5.1 y CU 5.2): muestra los ya otorgados y los
 /// agregados sin confirmar, y debajo la opción «Agregar pase». Al elegirla
 /// lista las especialidades que requieren pase; la de la consulta queda como
-/// renovación y las demás como derivación. Cada pase lleva su vencimiento.
+/// renovación y las demás como derivación. Cada pase lleva su vigencia en
+/// meses (1 a 12); el backend calcula el vencimiento.
 ///
 /// Los pases sin confirmar los guarda quien la usa ([pendientes] /
 /// [onCambiar]); esta sección solo los edita.
@@ -60,6 +62,12 @@ class SeccionPases extends StatefulWidget {
   static const textoAgregar = 'Agregar pase';
   static const textoSinEspecialidades =
       'No hay más especialidades que requieran pase.';
+  static const textoSinVigencia =
+      'Indique la vigencia del pase (de $mesesVigenciaMinimaPase a '
+      '$mesesVigenciaMaximaPase meses).';
+  static const textoVigenciaFueraDeRango =
+      'La vigencia del pase debe ser de $mesesVigenciaMinimaPase a '
+      '$mesesVigenciaMaximaPase meses.';
 
   @override
   State<SeccionPases> createState() => _SeccionPasesState();
@@ -73,7 +81,7 @@ class _SeccionPasesState extends State<SeccionPases> {
   bool _abierto = false;
   final _busqueda = TextEditingController();
   Especialidad? _seleccionada;
-  DateTime? _vencimiento;
+  final _meses = TextEditingController();
   String? _errorPanel;
 
   DateTime get _hoy => DateUtils.dateOnly(widget.hoy ?? DateTime.now());
@@ -87,6 +95,7 @@ class _SeccionPasesState extends State<SeccionPases> {
   @override
   void dispose() {
     _busqueda.dispose();
+    _meses.dispose();
     super.dispose();
   }
 
@@ -118,9 +127,9 @@ class _SeccionPasesState extends State<SeccionPases> {
     setState(() {
       _abierto = true;
       _seleccionada = null;
-      _vencimiento = null;
       _errorPanel = null;
       _busqueda.clear();
+      _meses.clear();
     });
     if (_especialidades == null && !_cargando) _cargar();
   }
@@ -128,8 +137,8 @@ class _SeccionPasesState extends State<SeccionPases> {
   void _cerrar() => setState(() {
     _abierto = false;
     _seleccionada = null;
-    _vencimiento = null;
     _errorPanel = null;
+    _meses.clear();
   });
 
   TipoPase _tipo(Especialidad especialidad) => TipoPase.para(
@@ -155,40 +164,52 @@ class _SeccionPasesState extends State<SeccionPases> {
     });
   }
 
-  Future<void> _elegirVencimiento() async {
-    final hoy = _hoy;
-    final ultima = hoy.add(const Duration(days: 365));
-    final elegida = await showDatePicker(
-      context: context,
-      initialDate: _vencimiento ?? hoy,
-      firstDate: hoy,
-      lastDate: ultima,
-      helpText: 'Vencimiento del pase',
-    );
-    if (!mounted || elegida == null) return;
+  /// Meses escritos en el campo; null si está vacío.
+  int? get _mesesElegidos => int.tryParse(_meses.text);
+
+  bool _mesesValidos(int? meses) =>
+      meses != null &&
+      meses >= mesesVigenciaMinimaPase &&
+      meses <= mesesVigenciaMaximaPase;
+
+  /// Botones +/–: suma o resta un mes sin salir de 1 a 12; con el campo
+  /// vacío arranca en el mínimo.
+  void _sumarMeses(int delta) {
+    final actual = _mesesElegidos;
+    final nuevo = actual == null
+        ? mesesVigenciaMinimaPase
+        : (actual + delta).clamp(
+            mesesVigenciaMinimaPase,
+            mesesVigenciaMaximaPase,
+          );
     setState(() {
-      _vencimiento = elegida;
+      _meses.text = '$nuevo';
       _errorPanel = null;
     });
   }
 
   void _agregar() {
     final especialidad = _seleccionada;
-    final vencimiento = _vencimiento;
+    final meses = _mesesElegidos;
     if (especialidad == null) {
       setState(() => _errorPanel = 'Seleccione la especialidad del pase.');
       return;
     }
-    if (vencimiento == null) {
-      setState(() => _errorPanel = 'Seleccione el vencimiento del pase.');
+    if (meses == null) {
+      setState(() => _errorPanel = SeccionPases.textoSinVigencia);
+      return;
+    }
+    if (!_mesesValidos(meses)) {
+      setState(() => _errorPanel = SeccionPases.textoVigenciaFueraDeRango);
       return;
     }
     widget.onCambiar([
       ...widget.pendientes,
       PaseSolicitado(
         especialidad: especialidad,
-        vencimiento: vencimiento,
+        mesesVigencia: meses,
         tipo: _tipo(especialidad),
+        hoy: _hoy,
       ),
     ]);
     _cerrar();
@@ -239,13 +260,14 @@ class _SeccionPasesState extends State<SeccionPases> {
             key: ValueKey('pase-pendiente-${pase.especialidad.id}'),
             tipo: pase.tipo,
             especialidad: pase.especialidad.nombre,
+            meses: pase.mesesVigencia,
             vencimiento: pase.vencimiento,
             estado: widget.estadoPendientes,
             onQuitar: widget.habilitado ? () => _quitar(pase) : null,
           ),
         if (widget.habilitado)
           _abierto
-              // Al abrirse, y al elegir la especialidad (aparece la fecha),
+              // Al abrirse, y al elegir la especialidad (aparece la vigencia),
               // el panel se lleva a la vista.
               ? MostrarAlAparecer(
                   clave: (_seleccionada?.id, _cargando),
@@ -284,16 +306,7 @@ class _SeccionPasesState extends State<SeccionPases> {
               key: const Key('pase-tipo-elegido'),
               style: AppTheme.etiquetaCampo,
             ),
-            OutlinedButton.icon(
-              key: const Key('pase-vencimiento'),
-              onPressed: _elegirVencimiento,
-              icon: const Icon(Icons.calendar_today_outlined),
-              label: Text(
-                _vencimiento == null
-                    ? 'Seleccionar vencimiento'
-                    : 'Vence el ${DateUtilsAgenda.fechaCorta(_vencimiento!)}',
-              ),
-            ),
+            _campoMeses(),
           ],
           if (_errorPanel != null)
             Text(_errorPanel!, style: AppTheme.textoErrorCampo),
@@ -331,6 +344,69 @@ class _SeccionPasesState extends State<SeccionPases> {
       ),
     ),
   );
+
+  /// Vigencia en meses: botones +/– y el número editable en el medio.
+  Widget _campoMeses() {
+    final meses = _mesesElegidos;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      spacing: AppTheme.espacioXs,
+      children: [
+        const Text(
+          'Vigencia ($mesesVigenciaMinimaPase a $mesesVigenciaMaximaPase '
+          'meses)',
+          style: AppTheme.etiquetaCampo,
+        ),
+        Row(
+          mainAxisSize: MainAxisSize.min,
+          spacing: AppTheme.espacioXs,
+          children: [
+            IconButton.outlined(
+              key: const Key('pase-meses-menos'),
+              tooltip: 'Un mes menos',
+              onPressed: meses != null && meses > mesesVigenciaMinimaPase
+                  ? () => _sumarMeses(-1)
+                  : null,
+              icon: const Icon(Icons.remove),
+            ),
+            SizedBox(
+              width: 72,
+              child: TextField(
+                key: const Key('pase-meses'),
+                controller: _meses,
+                textAlign: TextAlign.center,
+                keyboardType: TextInputType.number,
+                inputFormatters: [
+                  FilteringTextInputFormatter.digitsOnly,
+                  LengthLimitingTextInputFormatter(2),
+                ],
+                onChanged: (_) => setState(() => _errorPanel = null),
+                decoration: const InputDecoration(
+                  hintText: 'Meses',
+                  isDense: true,
+                ),
+              ),
+            ),
+            IconButton.outlined(
+              key: const Key('pase-meses-mas'),
+              tooltip: 'Un mes más',
+              onPressed: meses == null || meses < mesesVigenciaMaximaPase
+                  ? () => _sumarMeses(1)
+                  : null,
+              icon: const Icon(Icons.add),
+            ),
+          ],
+        ),
+        if (_mesesValidos(meses))
+          Text(
+            'Vence el '
+            '${DateUtilsAgenda.fechaCorta(vencimientoPorMeses(_hoy, meses!))}',
+            key: const Key('pase-vence-el'),
+            style: AppTheme.textoAyudaCampo,
+          ),
+      ],
+    );
+  }
 
   List<Widget> _listaEspecialidades() {
     if (_cargando) return const [LinearProgressIndicator()];
@@ -425,11 +501,15 @@ class _FilaPase extends StatelessWidget {
     required this.especialidad,
     required this.vencimiento,
     required this.estado,
+    this.meses,
     this.onQuitar,
   });
 
   final TipoPase tipo;
   final String especialidad;
+
+  /// Vigencia elegida (solo los pases sin confirmar).
+  final int? meses;
   final DateTime vencimiento;
   final String estado;
   final VoidCallback? onQuitar;
@@ -458,7 +538,9 @@ class _FilaPase extends StatelessWidget {
               children: [
                 Text(especialidad, style: AppTheme.etiquetaCampo),
                 Text(
-                  '${tipo.titulo} · Vence el '
+                  '${tipo.titulo} · '
+                  '${meses != null ? '${textoMeses(meses!)} · ' : ''}'
+                  'Vence el '
                   '${DateUtilsAgenda.fechaCorta(vencimiento)} · $estado',
                   style: AppTheme.textoAyudaCampo,
                 ),

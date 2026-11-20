@@ -14,9 +14,11 @@ import 'package:medisync/data/services/api_client.dart';
 import 'package:medisync/data/services/token_provider.dart';
 import 'package:medisync/domain/models/agenda.dart';
 import 'package:medisync/domain/models/catalogos.dart';
+import 'package:medisync/domain/models/pase_consulta.dart';
 import 'package:medisync/routing/app_router.dart';
 import 'package:medisync/routing/ruta_app.dart';
 import 'package:medisync/ui/estilos/app_theme.dart';
+import 'package:medisync/ui/medico/componentes/seccion_pases.dart';
 import 'package:medisync/ui/medico/crear_consulta/crear_consulta_view.dart';
 import 'package:medisync/ui/medico/otorgar_pase/otorgar_pase_view.dart';
 import 'package:medisync/ui/medico/registrar_consulta_medica/registrar_consulta_medica_view.dart';
@@ -173,15 +175,14 @@ AgendaMedica agendaDePrueba({
 );
 
 /// Agrega un pase desde la sección del formulario: abre «Agregar pase»,
-/// elige la especialidad y el vencimiento (hoy) y lo suma a la lista.
+/// elige la especialidad y 1 mes de vigencia (botón +) y lo suma a la lista.
 Future<void> agregarPase(WidgetTester tester, int especialidadId) async {
   await pulsar(tester, find.byKey(const Key('agregar-pase')));
   await pulsar(
     tester,
     find.byKey(ValueKey('pase-especialidad-$especialidadId')),
   );
-  await pulsar(tester, find.byKey(const Key('pase-vencimiento')));
-  await pulsar(tester, find.text('OK'));
+  await pulsar(tester, find.byKey(const Key('pase-meses-mas')));
   await pulsar(tester, find.byKey(const Key('pase-agregar')));
 }
 
@@ -290,12 +291,31 @@ void main() {
           findsOneWidget,
         );
         await pulsar(tester, find.byKey(const Key('pase-agregar')));
+        expect(find.text(SeccionPases.textoSinVigencia), findsOneWidget);
+        // Fuera de 1 a 12 no se agrega.
+        await tester.enterText(find.byKey(const Key('pase-meses')), '15');
+        await pulsar(tester, find.byKey(const Key('pase-agregar')));
         expect(
-          find.text('Seleccione el vencimiento del pase.'),
+          find.text(SeccionPases.textoVigenciaFueraDeRango),
           findsOneWidget,
         );
-        await pulsar(tester, find.byKey(const Key('pase-vencimiento')));
-        await pulsar(tester, find.text('OK'));
+        expect(find.byKey(const Key('pase-vence-el')), findsNothing);
+        // El número se escribe y se ajusta con +/–; no baja de 1 ni pasa de 12.
+        await tester.enterText(find.byKey(const Key('pase-meses')), '12');
+        await tester.pumpAndSettle();
+        expect(
+          tester
+              .widget<IconButton>(find.byKey(const Key('pase-meses-mas')))
+              .onPressed,
+          isNull,
+        );
+        await pulsar(tester, find.byKey(const Key('pase-meses-menos')));
+        expect(
+          find.text(
+            'Vence el ${DateUtilsAgenda.fechaCorta(vencimientoPorMeses(DateTime.now(), 11))}',
+          ),
+          findsOneWidget,
+        );
         await pulsar(tester, find.byKey(const Key('pase-agregar')));
         expect(find.byKey(const ValueKey('pase-pendiente-4')), findsOneWidget);
         expect(agenda.borrador(101).pases, hasLength(2));
@@ -315,8 +335,8 @@ void main() {
           [3, 4],
         );
         expect(
-          (cuerpo['pases'] as List).first['fechaVencimiento'],
-          matches(RegExp(r'^\d{4}-\d{2}-\d{2}$')),
+          [for (final pase in cuerpo['pases'] as List) pase['mesesVigencia']],
+          [1, 11],
         );
         expect(
           find.text('Consulta médica #42 registrada con éxito con 2 pases.'),

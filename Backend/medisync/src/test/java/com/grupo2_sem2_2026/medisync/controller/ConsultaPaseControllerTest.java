@@ -52,7 +52,7 @@ class ConsultaPaseControllerTest {
             {"cedulaPaciente":"12345678","idReserva":70,"motivoConsulta":"Dolor","diagnostico":"Migraña",
              "tratamientoIndicado":"Reposo","instruccionesSeguimiento":"Control en 15 días"}""";
     private static final String PASE_JSON = """
-            {"cedulaPaciente":"12345678","especialidadId":3,"fechaVencimiento":"2026-12-31"}""";
+            {"cedulaPaciente":"12345678","especialidadId":3,"mesesVigencia":2}""";
 
     @Autowired
     private MockMvc mockMvc;

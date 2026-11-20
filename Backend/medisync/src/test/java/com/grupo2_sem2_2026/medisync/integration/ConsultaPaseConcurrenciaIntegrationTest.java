@@ -80,7 +80,7 @@ class ConsultaPaseConcurrenciaIntegrationTest {
                     .forEach(r -> assertInstanceOf(ConsultaYaRealizadaException.class, r));
             assertEquals(1, contar("select count(*) from public.consulta where id_reserva = ?", reservaId));
 
-            OtorgarPaseRequest pase = new OtorgarPaseRequest("10000004", especialidadParaPase, FECHA.plusDays(60));
+            OtorgarPaseRequest pase = new OtorgarPaseRequest("10000004", especialidadParaPase, 2);
             List<Object> resultadoPases = enParalelo(
                     () -> reservaService.otorgarPase(sesion, pase),
                     () -> reservaService.otorgarPase(sesion, pase));

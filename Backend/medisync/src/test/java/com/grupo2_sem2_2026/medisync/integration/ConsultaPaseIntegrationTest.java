@@ -97,7 +97,7 @@ class ConsultaPaseIntegrationTest {
         entityManager.clear(); // el update por JDBC no refresca entidades ya cargadas en la sesión
 
         // Sin consulta todavía no hay a qué anclar un pase.
-        OtorgarPaseRequest pedidoPase = new OtorgarPaseRequest(ci, otraEspecialidad, HOY.plusDays(30));
+        OtorgarPaseRequest pedidoPase = new OtorgarPaseRequest(ci, otraEspecialidad, 1);
         assertThrows(ConsultaInexistenteException.class, () -> reservaService.otorgarPase(medico, pedidoPase));
 
         // CU 5.1: camino feliz.
@@ -123,13 +123,13 @@ class ConsultaPaseIntegrationTest {
         assertEquals(2, contar("select count(*) from public.notificacion where id_paciente = ? and id_consulta = ?",
                 pacienteId, consulta.id()));
         PaseDTO renovado = reservaService.otorgarPase(medico,
-                new OtorgarPaseRequest(ci, otraEspecialidad, HOY.plusDays(90)));
+                new OtorgarPaseRequest(ci, otraEspecialidad, 3));
         assertEquals(pase.id(), renovado.id());
-        assertEquals(HOY.plusDays(90), renovado.fechaVencimiento());
+        assertEquals(HOY.plusMonths(3), renovado.fechaVencimiento());
         assertEquals(1, contar("select count(*) from public.pase where id_paciente = ? and id_especialidad = ?",
                 pacienteId, otraEspecialidad));
         assertThrows(VigenciaPaseInvalidaException.class, () -> reservaService.otorgarPase(medico,
-                new OtorgarPaseRequest(ci, otraEspecialidad, HOY.plusDays(366))));
+                new OtorgarPaseRequest(ci, otraEspecialidad, 13)));
         assertTrue(contar("select count(*) from public.pase where id_paciente = ?", pacienteId) >= 1);
     }
 

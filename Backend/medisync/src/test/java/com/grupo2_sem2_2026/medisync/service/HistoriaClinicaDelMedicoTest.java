@@ -268,7 +268,7 @@ class HistoriaClinicaDelMedicoTest {
         paciente.setActivo(true);
         when(consultaRepository.buscarDetalle(5L)).thenReturn(Optional.of(consulta));
         when(usuarioRepository.bloquearPacientePorCi("12345678")).thenReturn(Optional.of(paciente));
-        List<PaseSolicitadoRequest> pedidos = List.of(new PaseSolicitadoRequest(4L, HOY.plusDays(30)));
+        List<PaseSolicitadoRequest> pedidos = List.of(new PaseSolicitadoRequest(4L, 1));
 
         historiaClinicaService.agregarPases(sesionMedico(), 5L, new AgregarPasesRequest(pedidos));
 
@@ -282,7 +282,7 @@ class HistoriaClinicaDelMedicoTest {
         prepararMedico();
         when(consultaRepository.buscarDetalle(5L)).thenReturn(Optional.of(consulta(otroMedico())));
         AgregarPasesRequest pedido = new AgregarPasesRequest(
-                List.of(new PaseSolicitadoRequest(4L, HOY.plusDays(30))));
+                List.of(new PaseSolicitadoRequest(4L, 1)));
 
         assertThrows(ConsultaInexistenteException.class,
                 () -> historiaClinicaService.agregarPases(sesionMedico(), 5L, pedido));

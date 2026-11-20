@@ -29,8 +29,9 @@ import java.util.Set;
 @Component
 public class OtorgadorDePases {
 
-    /** RN-01: vigencia máxima de un pase. */
-    static final int VIGENCIA_MAXIMA_PASE_DIAS = 365;
+    /** RN-01: vigencia mínima y máxima de un pase, en meses. */
+    public static final int VIGENCIA_MINIMA_PASE_MESES = 1;
+    public static final int VIGENCIA_MAXIMA_PASE_MESES = 12;
 
     /** Días desde la consulta en los que el médico todavía puede otorgar pases a partir de ella. */
     public static final int DIAS_PARA_OTORGAR_PASES = 7;
@@ -54,12 +55,12 @@ public class OtorgadorDePases {
     /**
      * Valida todos los pedidos y recién después otorga los pases, anclados a {@code consulta}
      * (si alguno es inválido no se guarda ninguno). Si el paciente ya tiene un pase habilitado y
-     * vigente para la especialidad, se renueva ese (nueva fecha y pasa a esta consulta) en lugar
+     * vigente para la especialidad, se renueva ese (nuevo vencimiento y pasa a esta consulta) en lugar
      * de crear un segundo. Avisa al paciente de cada pase.
      *
      * @throws PaseFueraDePlazoException     la consulta es de hace más de {@value #DIAS_PARA_OTORGAR_PASES} días
      * @throws DatosInvalidosException       falta la especialidad, no existe, no requiere pase o se repite
-     * @throws VigenciaPaseInvalidaException RN-01 — vencimiento ausente, pasado o a más de 365 días
+     * @throws VigenciaPaseInvalidaException RN-01 — vigencia ausente o fuera de 1 a 12 meses
      */
     public List<Pase> otorgar(Consulta consulta, Paciente paciente, List<PaseSolicitadoRequest> pedidos,
                               LocalDate hoy) {
@@ -68,6 +69,7 @@ public class OtorgadorDePases {
                     + DIAS_PARA_OTORGAR_PASES + " días después de la consulta.");
         }
         List<Especialidad> especialidades = new ArrayList<>();
+        List<LocalDate> vencimientos = new ArrayList<>();
         Set<Long> vistas = new HashSet<>();
         for (PaseSolicitadoRequest pedido : pedidos) {
             if (pedido == null || pedido.especialidadId() == null) {
@@ -83,7 +85,7 @@ public class OtorgadorDePases {
                 throw new DatosInvalidosException(
                         "Hay más de un pase para la especialidad " + especialidad.getNombre() + ".");
             }
-            validarVencimiento(pedido.fechaVencimiento(), hoy);
+            vencimientos.add(calcularVencimiento(pedido.mesesVigencia(), hoy));
             especialidades.add(especialidad);
         }
 
@@ -99,7 +101,7 @@ public class OtorgadorDePases {
                         return nuevo;
                     });
             pase.setConsulta(consulta);
-            pase.setFechaValidez(pedidos.get(i).fechaVencimiento());
+            pase.setFechaValidez(vencimientos.get(i));
             Pase guardado = paseRepository.save(pase);
             notificacionService.notificarPaseOtorgado(paciente.getId(), guardado.getId());
             otorgados.add(guardado);
@@ -107,19 +109,20 @@ public class OtorgadorDePases {
         return otorgados;
     }
 
-    /** RN-01: la fecha es obligatoria, no puede ser pasada ni superar los 365 días desde hoy. */
-    static void validarVencimiento(LocalDate fechaVencimiento, LocalDate hoy) {
-        if (fechaVencimiento == null) {
-            throw new VigenciaPaseInvalidaException("La fecha de vencimiento del pase es obligatoria.");
+    /**
+     * RN-01: la vigencia es obligatoria y va de {@value #VIGENCIA_MINIMA_PASE_MESES} a
+     * {@value #VIGENCIA_MAXIMA_PASE_MESES} meses; el pase vence {@code hoy} más esos meses
+     * (si el día no existe en el mes de destino, el último día de ese mes).
+     */
+    public static LocalDate calcularVencimiento(Integer mesesVigencia, LocalDate hoy) {
+        if (mesesVigencia == null) {
+            throw new VigenciaPaseInvalidaException("La vigencia del pase es obligatoria.");
         }
-        if (fechaVencimiento.isBefore(hoy)) {
-            throw new VigenciaPaseInvalidaException("La fecha de vencimiento no puede ser anterior a hoy.");
+        if (mesesVigencia < VIGENCIA_MINIMA_PASE_MESES || mesesVigencia > VIGENCIA_MAXIMA_PASE_MESES) {
+            throw new VigenciaPaseInvalidaException("La vigencia del pase debe ser de "
+                    + VIGENCIA_MINIMA_PASE_MESES + " a " + VIGENCIA_MAXIMA_PASE_MESES + " meses.");
         }
-        if (fechaVencimiento.isAfter(hoy.plusDays(VIGENCIA_MAXIMA_PASE_DIAS))) {
-            throw new VigenciaPaseInvalidaException(
-                    "La fecha de vencimiento no puede superar los " + VIGENCIA_MAXIMA_PASE_DIAS + " días."
-            );
-        }
+        return hoy.plusMonths(mesesVigencia);
     }
 
     /** El pase tal como lo ve el médico en la consulta que lo originó. */

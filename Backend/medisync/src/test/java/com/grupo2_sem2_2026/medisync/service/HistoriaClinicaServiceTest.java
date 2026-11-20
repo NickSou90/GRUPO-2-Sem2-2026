@@ -75,7 +75,7 @@ class HistoriaClinicaServiceTest {
             consulta.setId(500L);
             return consulta;
         });
-        List<PaseSolicitadoRequest> pases = List.of(new PaseSolicitadoRequest(4L, HOY.plusDays(30)));
+        List<PaseSolicitadoRequest> pases = List.of(new PaseSolicitadoRequest(4L, 1));
 
         service.registrarConsulta(sesionMedico(), new RegistrarConsultaRequest(
                 "12345678", 70L, "Dolor", "D", "T", "S", null, pases));

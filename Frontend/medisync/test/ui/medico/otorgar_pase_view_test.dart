@@ -211,8 +211,7 @@ void main() {
           find.text('Clínica médica · Renovación de especialidad'),
           findsOneWidget,
         );
-        await pulsar(tester, find.byKey(const Key('pase-vencimiento')));
-        await pulsar(tester, find.text('OK'));
+        await tester.enterText(find.byKey(const Key('pase-meses')), '6');
         await pulsar(tester, find.byKey(const Key('pase-agregar')));
         expect(find.byKey(const ValueKey('pase-pendiente-3')), findsOneWidget);
         expect(pedidosPases, isEmpty);
@@ -228,6 +227,10 @@ void main() {
               p['especialidadId'],
           ],
           [3],
+        );
+        expect(
+          (pedidosPases.single['pases'] as List).single['mesesVigencia'],
+          6,
         );
         expect(find.text('Se otorgó 1 pase.'), findsOneWidget);
         expect(find.byKey(const ValueKey('pase-otorgado-9')), findsOneWidget);
@@ -477,7 +480,7 @@ void main() {
         }
         return http.Response(
           jsonEncode({
-            'detail': 'La fecha de vencimiento no puede superar los 365 días.',
+            'detail': 'La vigencia del pase debe ser de 1 a 12 meses.',
           }),
           400,
           headers: {'content-type': 'application/json; charset=utf-8'},
@@ -509,15 +512,14 @@ void main() {
 
       await pulsar(tester, find.byKey(const Key('agregar-pase')));
       await pulsar(tester, find.byKey(const ValueKey('pase-especialidad-4')));
-      await pulsar(tester, find.byKey(const Key('pase-vencimiento')));
-      await pulsar(tester, find.text('OK'));
+      await pulsar(tester, find.byKey(const Key('pase-meses-mas')));
       await pulsar(tester, find.byKey(const Key('pase-agregar')));
       await pulsar(
         tester,
         find.widgetWithText(FilledButton, 'Confirmar pases'),
       );
       expect(
-        find.text('La fecha de vencimiento no puede superar los 365 días.'),
+        find.text('La vigencia del pase debe ser de 1 a 12 meses.'),
         findsOneWidget,
       );
       expect(find.byKey(const ValueKey('pase-pendiente-4')), findsOneWidget);

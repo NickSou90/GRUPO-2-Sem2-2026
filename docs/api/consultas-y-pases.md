@@ -19,8 +19,8 @@ apto para mostrar al usuario.
   "instruccionesSeguimiento": "Control en 15 días",
   "otrosDatos": null,
   "pases": [
-    { "especialidadId": 2, "fechaVencimiento": "2026-12-22" },
-    { "especialidadId": 5, "fechaVencimiento": "2027-02-01" }
+    { "especialidadId": 2, "mesesVigencia": 1 },
+    { "especialidadId": 5, "mesesVigencia": 3 }
   ]
 }
 ```
@@ -28,9 +28,10 @@ apto para mostrar al usuario.
 Obligatorios: todos menos `otrosDatos` y `pases`. Cada texto admite hasta 5000 caracteres.
 
 `pases` (opcional): pases que se otorgan junto con la consulta, en la misma transacción (si alguno es inválido
-no se guarda nada). Cada especialidad debe requerir pase y no puede repetirse; el vencimiento sigue RN-01. Un
+no se guarda nada). Cada especialidad debe requerir pase y no puede repetirse. `mesesVigencia` es obligatorio,
+de 1 a 12 (RN-01): el pase vence hoy más esos meses (si ese día no existe en el mes, el último día del mes). Un
 pase a la especialidad de la consulta es una **renovación**; a otra, una **derivación**. Si el paciente ya tiene
-un pase habilitado y vigente para esa especialidad, se renueva ese (nueva fecha) y queda anclado a esta consulta.
+un pase habilitado y vigente para esa especialidad, se renueva ese (nuevo vencimiento) y queda anclado a esta consulta.
 
 **201 Created**
 
@@ -58,7 +59,7 @@ para marcarla, y `realizada` siempre vale `true`.
 | 409 | `reserva-no-permitida` | La orden de la reserva no fue emitida en ventanilla o la reserva no es de hoy (la consulta se registra el mismo día) | Mostrar `detail` |
 | 409 | `consulta-ya-realizada` | La reserva ya tiene su consulta | Mostrar `detail` |
 | 400 | `datos-invalidos` | Algún pase sin especialidad, inexistente, que no requiere pase o repetida | Mostrar `detail` |
-| 400 | `vigencia-pase-invalida` | Algún pase con vencimiento ausente, pasado o a más de 365 días | Mostrar `detail` |
+| 400 | `vigencia-pase-invalida` | Algún pase sin `mesesVigencia` o fuera de 1 a 12 | Mostrar `detail` |
 
 ## GET /api/consultas/pendientes — Reservas para crear consulta (médico)
 
@@ -137,7 +138,7 @@ reglas que `pases` en `POST /api/consultas`. Responde **201** con todos los pase
 que el GET).
 
 ```json
-{ "pases": [ { "especialidadId": 5, "fechaVencimiento": "2027-02-01" } ] }
+{ "pases": [ { "especialidadId": 5, "mesesVigencia": 3 } ] }
 ```
 
 Errores de los dos endpoints de pases de una consulta:
@@ -145,7 +146,7 @@ Errores de los dos endpoints de pases de una consulta:
 | Código | `type` | Cuándo | UI sugerida |
 |---|---|---|---|
 | 400 | `datos-invalidos` | Sin pases, o alguno sin especialidad, inexistente, que no requiere pase o repetida | Mostrar `detail` |
-| 400 | `vigencia-pase-invalida` | Vencimiento ausente, pasado o a más de 365 días | Mostrar `detail` |
+| 400 | `vigencia-pase-invalida` | `mesesVigencia` ausente o fuera de 1 a 12 | Mostrar `detail` |
 | 401 / 403 | ver arriba | Sin token / perfil distinto de médico | — |
 | 404 | `consulta-inexistente` | La consulta no existe o la registró otro médico | Volver al listado |
 | 409 | `pase-fuera-de-plazo` | La consulta es de hace más de 7 días | Mostrar `detail` |
@@ -163,10 +164,11 @@ consultas realizadas, `admitePases` indica si la consulta todavía está dentro 
 **Request**
 
 ```json
-{ "cedulaPaciente": "10000004", "especialidadId": 2, "fechaVencimiento": "2026-11-22" }
+{ "cedulaPaciente": "10000004", "especialidadId": 2, "mesesVigencia": 1 }
 ```
 
-`fechaVencimiento` (formato `YYYY-MM-DD`): obligatoria, no puede ser anterior a hoy ni superar 365 días (RN-01).
+`mesesVigencia`: obligatorio, de 1 a 12 (RN-01). El pase vence hoy más esos meses; la respuesta trae la fecha
+calculada en `fechaVencimiento`.
 
 **201 Created**
 
@@ -185,7 +187,7 @@ Comportamiento a tener en cuenta:
 
 | Código | `type` | Cuándo | UI sugerida |
 |---|---|---|---|
-| 400 | `vigencia-pase-invalida` | Fecha ausente, pasada o a más de 365 días | Mostrar `detail` |
+| 400 | `vigencia-pase-invalida` | `mesesVigencia` ausente o fuera de 1 a 12 | Mostrar `detail` |
 | 400 | `datos-invalidos` | Falta cédula o especialidad, o la especialidad no existe | Mostrar los campos a corregir |
 | 401 / 403 | ver arriba | Sin token / perfil distinto de médico | — |
 | 404 | `paciente-inexistente` | Cédula sin paciente activo | Permitir corregir la cédula |

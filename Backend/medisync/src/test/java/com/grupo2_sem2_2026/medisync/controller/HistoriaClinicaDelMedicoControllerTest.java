@@ -164,14 +164,14 @@ class HistoriaClinicaDelMedicoControllerTest {
 
         mockMvc.perform(post("/api/consultas/5/pases")
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"pases\":[{\"especialidadId\":4,\"fechaVencimiento\":\"2026-12-01\"}]}")
+                        .content("{\"pases\":[{\"especialidadId\":4,\"mesesVigencia\":1}]}")
                         .with(authentication(sesion(MEDICO, "MEDICO"))))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$[0].id").value(8));
 
         ArgumentCaptor<AgregarPasesRequest> pedido = ArgumentCaptor.forClass(AgregarPasesRequest.class);
         verify(historiaClinicaService).agregarPases(eq(MEDICO), eq(5L), pedido.capture());
-        assertEquals(List.of(new PaseSolicitadoRequest(4L, LocalDate.of(2026, 12, 1))), pedido.getValue().pases());
+        assertEquals(List.of(new PaseSolicitadoRequest(4L, 1)), pedido.getValue().pases());
     }
 
     @Test
