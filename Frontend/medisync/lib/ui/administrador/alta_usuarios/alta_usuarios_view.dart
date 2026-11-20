@@ -457,7 +457,7 @@ class _AltaUsuariosViewState extends State<AltaUsuariosView> {
             controller: _emailController,
             keyboardType: TextInputType.emailAddress,
             decoration: const InputDecoration(
-              hintText: 'nombre@medisync.uy',
+              hintText: 'nombre@matute.uk',
               hintStyle: TextStyle(color: AppTheme.textoAtenuado, fontSize: 14),
               filled: true,
               fillColor: AppTheme.superficie,
@@ -481,7 +481,7 @@ class _AltaUsuariosViewState extends State<AltaUsuariosView> {
           ),
           const SizedBox(height: AppTheme.espacioXs),
           const Text(
-            'Debe pertenecer al dominio institucional (@medisync.uy).',
+            'Debe pertenecer al dominio institucional (@matute.uk).',
             style: AppTheme.textoAyudaCampo,
           ),
           const SizedBox(height: AppTheme.espacioLg - 4),

@@ -145,8 +145,8 @@ void main() {
       '31234567',
     );
     await tester.enterText(
-      find.widgetWithText(TextFormField, 'nombre@medisync.uy'),
-      'gvazquez@medisync.uy',
+      find.widgetWithText(TextFormField, 'nombre@matute.uk'),
+      'gvazquez@matute.uk',
     );
 
     final boton = find.text('Confirmar alta');
@@ -158,7 +158,7 @@ void main() {
     expect(repo.altas.first.perfil, Perfil.medico);
     expect(repo.altas.first.nombre, 'Gonzalo');
     expect(repo.altas.first.apellido, 'Vázquez');
-    expect(repo.altas.first.email, 'gvazquez@medisync.uy');
+    expect(repo.altas.first.email, 'gvazquez@matute.uk');
     expect(repo.altas.first.especialidadId, 1);
 
     expect(
@@ -212,8 +212,8 @@ void main() {
       '42345678',
     );
     await tester.enterText(
-      find.widgetWithText(TextFormField, 'nombre@medisync.uy'),
-      'csuarez@medisync.uy',
+      find.widgetWithText(TextFormField, 'nombre@matute.uk'),
+      'csuarez@matute.uk',
     );
 
     final boton = find.text('Confirmar alta');
@@ -237,7 +237,7 @@ void main() {
 
     final repo = _FakeUsuarioRepo(
       errorAlDarAlta: const ErrorDatosInvalidos(
-        'El correo debe pertenecer al dominio institucional @medisync.uy',
+        'El correo debe pertenecer al dominio institucional @matute.uk',
       ),
     );
     await tester.pumpWidget(
@@ -270,7 +270,7 @@ void main() {
       '31234567',
     );
     await tester.enterText(
-      find.widgetWithText(TextFormField, 'nombre@medisync.uy'),
+      find.widgetWithText(TextFormField, 'nombre@matute.uk'),
       'gvazquez@gmail.com',
     );
 
@@ -281,7 +281,7 @@ void main() {
 
     expect(
       find.text(
-        'El correo debe pertenecer al dominio institucional @medisync.uy',
+        'El correo debe pertenecer al dominio institucional @matute.uk',
       ),
       findsWidgets,
     );

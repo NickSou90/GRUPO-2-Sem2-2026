@@ -361,7 +361,7 @@ es la documentación viva. Si el grupo alinea una divergencia, se hace en UN PR 
     administrador: solo en el backend, nunca en el front ni en el repo. Supabase la rechaza si la
     llamada parece de un navegador (por ejemplo `Invoke-RestMethod` de PowerShell 5.1 sin `-UserAgent`).
   - `FRONT_URL` (base de los enlaces `/restablecer-password` y `/activar-cuenta`; por defecto
-    `http://localhost:3000`) y `DOMINIO_INSTITUCIONAL` (RN-07; por defecto `medisync.uy`).
+    `http://localhost:3000`) y `DOMINIO_INSTITUCIONAL` (RN-07; por defecto `matute.uk`).
   - El bucket de Storage `anuncios`, **público**, con límite de 5 MB y tipos `image/jpeg`,
     `image/png` e `image/webp`. Se crea a mano en el panel: no va en Flyway porque el esquema
     `storage` es de Supabase.
@@ -424,7 +424,7 @@ es la documentación viva. Si el grupo alinea una divergencia, se hace en UN PR 
   en Render mediante `FIREBASE_CREDENTIALS_JSON` (en local se admite `FIREBASE_CREDENTIALS_PATH`)
   y asegurar que el proyecto Firebase de la app (`google-services.json`) sea el mismo que usa el
   backend. Las credenciales no se guardan en el repositorio.
-- **Ojo**: el dominio institucional (`DOMINIO_INSTITUCIONAL`, por defecto `medisync.uy`) tiene que
+- **Ojo**: el dominio institucional (`DOMINIO_INSTITUCIONAL`, por defecto `matute.uk`) tiene que
   recibir correo para que llegue la activación de usuarios internos; con la clave cargada, los
   recordatorios (RF-35) salen a los correos de los pacientes de la base. Correos inexistentes
   rebotan y Resend puede suspender la cuenta por rebotes.
