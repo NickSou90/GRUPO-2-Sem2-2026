@@ -38,6 +38,32 @@ class SesionActual extends ChangeNotifier {
     notifyListeners();
   }
 
+  // ─── Acciones previas al cierre de sesión ─────────────────────────────
+  // Lo que necesita el token TODAVÍA válido para deshacerse en el backend
+  // (p. ej. la baja del token de push) se registra acá; el cierre de sesión
+  // las corre ANTES de `POST /api/auth/logout`, que revoca el token.
+
+  final List<Future<void> Function(Sesion sesion)> _accionesAntesDeCerrar = [];
+
+  /// Registra [accion] para que corra en [prepararCierre].
+  void alCerrarSesion(Future<void> Function(Sesion sesion) accion) {
+    _accionesAntesDeCerrar.add(accion);
+  }
+
+  /// Corre las acciones registradas con la sesión actual. Ninguna falla
+  /// bloquea el cierre: los errores se descartan.
+  Future<void> prepararCierre() async {
+    final sesion = _sesion;
+    if (sesion == null) return;
+    for (final accion in List.of(_accionesAntesDeCerrar)) {
+      try {
+        await accion(sesion);
+      } catch (_) {
+        // best-effort: el cierre de sesión sigue igual
+      }
+    }
+  }
+
   /// La foto cambió (se subió, reemplazó o eliminó): se publica tal cual.
   void asignarFotoPerfil(String? url) {
     _urlFotoPerfil = url;

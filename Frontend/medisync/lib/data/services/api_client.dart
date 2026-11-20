@@ -191,11 +191,20 @@ class ApiClient {
 
   /// DELETE; la respuesta esperable es vacía. Un estado de error se lanza
   /// como [ApiError], igual que en el resto de los métodos.
-  Future<void> delete(String ruta) async {
-    final encabezados = await _headers();
-    final respuesta = await _ejecutar(
-      () => _cliente.delete(_uri(ruta), headers: encabezados),
-    );
+  ///
+  /// [cuerpo] opcional: se manda como JSON (p. ej. la baja del token de
+  /// push, `DELETE /api/notificaciones/dispositivos {token}`).
+  Future<void> delete(String ruta, {Object? cuerpo}) async {
+    final respuesta = await _ejecutar(() async {
+      if (cuerpo == null) {
+        return _cliente.delete(_uri(ruta), headers: await _headers());
+      }
+      return _cliente.delete(
+        _uri(ruta),
+        headers: await _headersJson(),
+        body: jsonEncode(cuerpo),
+      );
+    });
     _decodificado(respuesta);
   }
 

@@ -417,9 +417,12 @@ es la documentación viva. Si el grupo alinea una divergencia, se hace en UN PR 
   `tokenActivacion` y `passwordNueva`) ni `/restablecer-password?token=` (RF-04: llama a
   `POST /api/auth/restablecer-password` con `tokenRecuperacion` y `passwordNueva`). Esas pantallas
   siguen pendientes y no forman parte del cierre FCM.
-- **Pendiente — brief de la app móvil**: el backend provee `POST/DELETE /api/notificaciones/dispositivos`;
-  la app Flutter debe obtener el token con `FirebaseMessaging.instance.getToken()`, registrarlo al
-  iniciar sesión y darlo de baja al cerrar sesión. El brief móvil sigue abierto.
+- **App móvil (2026-11-20)**: la app Android ya registra el token de push. `NotificacionesPush`
+  pide el permiso, obtiene el token con `getToken()`, lo registra cuando inicia sesión un PACIENTE,
+  lo vuelve a registrar si Firebase lo renueva y lo da de baja al cerrar la sesión, antes del logout.
+  Con la app abierta, el push se muestra como aviso dentro de la app. En la web no hay push. La app
+  usa el proyecto Firebase `grupo2-sem2-2026` (`android/app/google-services.json`). Falta la prueba
+  E2E en un celular.
 - **Coordinación pendiente de entorno**: confirmar/configurar las credenciales de la service account
   en Render mediante `FIREBASE_CREDENTIALS_JSON` (en local se admite `FIREBASE_CREDENTIALS_PATH`)
   y asegurar que el proyecto Firebase de la app (`google-services.json`) sea el mismo que usa el
