@@ -12,9 +12,11 @@ import '../../../../domain/models/sesion.dart';
 import '../../../../routing/navegacion_movil.dart';
 import '../../../../routing/ruta_app.dart';
 import '../../../compartidas/iniciar_sesion/componentes/banner_error_sesion.dart';
+import '../../../compartidas/iniciar_sesion/componentes/paso_codigo_verificacion.dart';
 import '../../../compartidas/iniciar_sesion/iniciar_sesion_view.dart'
     show rutaInicioDePerfil;
 import '../../../compartidas/iniciar_sesion/iniciar_sesion_view_model.dart';
+import '../../../compartidas/iniciar_sesion/textos_iniciar_sesion.dart';
 import '../../../estilos/app_theme.dart';
 import '../componentes/tarjeta_auth_movil.dart';
 import 'textos_iniciar_sesion_movil.dart';
@@ -151,7 +153,9 @@ class _IniciarSesionMovilViewState extends State<IniciarSesionMovilView> {
             ),
             child: ListenableBuilder(
               listenable: _modelo,
-              builder: (context, _) => TarjetaAuthMovil(
+              builder: (context, _) => _modelo.esperandoCodigo
+                  ? _tarjetaCodigo()
+                  : TarjetaAuthMovil(
                 titulo: TextosIniciarSesionMovil.titulo,
                 subtitulo: TextosIniciarSesionMovil.subtitulo,
                 child: Form(
@@ -185,6 +189,24 @@ class _IniciarSesionMovilViewState extends State<IniciarSesionMovilView> {
       ),
     );
   }
+
+  /// Verificación en dos pasos: misma tarjeta, con el código en lugar del
+  /// formulario (la lógica es la del `IniciarSesionViewModel` de la web).
+  Widget _tarjetaCodigo() => TarjetaAuthMovil(
+    titulo: TextosIniciarSesion.tituloCodigo,
+    subtitulo: TextosIniciarSesionMovil.subtitulo,
+    child: PasoCodigoVerificacion(
+      correo: _modelo.correoDelCodigo ?? '',
+      cargando: _modelo.ingresando,
+      banner: _modelo.banner,
+      aviso: _modelo.aviso,
+      mostrarTitulo: false,
+      onCambio: _modelo.descartarBanner,
+      onVerificar: _modelo.verificarCodigo,
+      onReenviar: _modelo.reenviarCodigo,
+      onVolver: _modelo.volverAlFormulario,
+    ),
+  );
 
   /// Etiqueta en bloque del mock (`<label class="form-label">`).
   Widget _campoEtiqueta(String texto) => Padding(

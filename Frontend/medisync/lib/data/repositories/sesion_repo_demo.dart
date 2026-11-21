@@ -20,6 +20,7 @@ class SesionRepoDemo implements SesionRepo {
   Future<Sesion> iniciarSesion({
     required String correo,
     required String clave,
+    String? codigo,
   }) async {
     await Future<void>.delayed(Duration(milliseconds: milisegundosLatencia));
     final normalizado = correo.trim().toLowerCase();

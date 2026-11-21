@@ -24,6 +24,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.never;
@@ -54,7 +55,7 @@ class AuthServiceActivarCuentaTest {
     @BeforeEach
     void setUp() {
         authService = new AuthService(usuarioRepository, sesionAuthRepository, supabaseAuthIntegration,
-                notificacionService, new EnlacesFront("http://localhost:3000"));
+                notificacionService, new EnlacesFront("http://localhost:3000"), mock(DosPasosService.class));
         pendiente = new Funcionario();
         pendiente.setId(7L);
         pendiente.setActivo(false);

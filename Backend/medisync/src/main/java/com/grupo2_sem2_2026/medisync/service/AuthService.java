@@ -12,6 +12,7 @@ import com.grupo2_sem2_2026.medisync.exception.CuentaNoActivadaException;
 import com.grupo2_sem2_2026.medisync.exception.DatosInvalidosException;
 import com.grupo2_sem2_2026.medisync.exception.FallaServicioAuthException;
 import com.grupo2_sem2_2026.medisync.exception.PasswordActualIncorrectaException;
+import com.grupo2_sem2_2026.medisync.exception.SegundoPasoRequeridoException;
 import com.grupo2_sem2_2026.medisync.exception.TokenInvalidoException;
 import com.grupo2_sem2_2026.medisync.integration.SupabaseAuthIntegration;
 import com.grupo2_sem2_2026.medisync.model.CanalAcceso;
@@ -53,27 +54,36 @@ public class AuthService {
     private final SupabaseAuthIntegration supabaseAuthIntegration;
     private final NotificacionService notificacionService;
     private final EnlacesFront enlacesFront;
+    private final DosPasosService dosPasosService;
 
     public AuthService(UsuarioRepository usuarioRepository, SesionAuthRepository sesionAuthRepository,
                        SupabaseAuthIntegration supabaseAuthIntegration, NotificacionService notificacionService,
-                       EnlacesFront enlacesFront) {
+                       EnlacesFront enlacesFront, DosPasosService dosPasosService) {
         this.usuarioRepository = usuarioRepository;
         this.sesionAuthRepository = sesionAuthRepository;
         this.supabaseAuthIntegration = supabaseAuthIntegration;
         this.notificacionService = notificacionService;
         this.enlacesFront = enlacesFront;
+        this.dosPasosService = dosPasosService;
     }
 
     /**
      * RF-01 — CU 1.1 Iniciar Sesión: valida credenciales contra Supabase,
-     * identifica el perfil y verifica el estado de la cuenta.
+     * identifica el perfil y verifica el estado de la cuenta. Si la cuenta tiene
+     * verificación en dos pasos, exige además el código enviado por correo.
+     *
+     * <p>Sin transacción propia: las escrituras de la verificación en dos pasos las hace
+     * DosPasosService en las suyas (una transacción de solo lectura acá las impediría).</p>
      *
      * @throws CredencialesInvalidasException Flujo Alt. A — mensaje genérico (RNF-09)
      * @throws CuentaNoActivadaException      Flujo Alt. B — activar desde el enlace del correo
      * @throws CuentaDadaDeBajaException      Flujo Alt. C — RN-09, derivar a la institución
      * @throws CanalNoPermitidoException      Flujo Alt. D — perfil interno desde la app móvil
+     * @throws SegundoPasoRequeridoException  la cuenta tiene verificación en dos pasos y no llegó
+     *                                        código: se acaba de enviar uno por correo
+     * @throws com.grupo2_sem2_2026.medisync.exception.CodigoDosPasosInvalidoException
+     *                                        el código llegó pero es incorrecto o venció
      */
-    @Transactional(readOnly = true)
     public SesionDTO iniciarSesion(LoginRequest request, CanalAcceso canal) {
         if (request == null || request.email() == null || request.email().isBlank()
                 || request.password() == null || request.password().isBlank()) {
@@ -101,6 +111,9 @@ public class AuthService {
                     "La aplicación móvil es exclusiva para pacientes. Ingrese desde la web."
             );
         }
+        if (usuario.isDosPasosActivo()) {
+            completarSegundoPaso(usuario, sesionSupabase.accessToken(), request.codigo());
+        }
 
         return new SesionDTO(
                 sesionSupabase.accessToken(),
@@ -110,6 +123,33 @@ public class AuthService {
                 nombreCompleto(usuario),
                 usuario.getTipo()
         );
+    }
+
+    /**
+     * Verificación en dos pasos del login. Sin código: la sesión recién abierta en
+     * Supabase se cierra (no se entrega), se manda el código y se avisa al cliente que lo
+     * pida. Con código: si es correcto la sesión queda registrada como verificada; si no,
+     * también se cierra.
+     */
+    private void completarSegundoPaso(Usuario usuario, String accessToken, String codigo) {
+        if (estaVacio(codigo)) {
+            cerrarSinAvisar(accessToken, usuario);
+            throw new SegundoPasoRequeridoException(dosPasosService.enviarCodigoLogin(usuario));
+        }
+        try {
+            dosPasosService.verificarCodigoLogin(usuario, codigo, supabaseAuthIntegration.idDeSesion(accessToken));
+        } catch (RuntimeException codigoRechazado) {
+            cerrarSinAvisar(accessToken, usuario);
+            throw codigoRechazado;
+        }
+    }
+
+    private void cerrarSinAvisar(String accessToken, Usuario usuario) {
+        try {
+            supabaseAuthIntegration.cerrarSesion(accessToken);
+        } catch (FallaServicioAuthException falla) {
+            log.warn("No se cerró la sesión sin segundo paso del usuario {}: {}", usuario.getId(), falla.getMessage());
+        }
     }
 
     /**
@@ -123,6 +163,11 @@ public class AuthService {
             throw new TokenInvalidoException("No hay una sesión para cerrar.");
         }
         supabaseAuthIntegration.cerrarSesion(token);
+        try {
+            dosPasosService.olvidarSesion(supabaseAuthIntegration.idDeSesion(token));
+        } catch (RuntimeException falla) {
+            log.warn("La sesión se cerró pero no se borró su verificación en dos pasos: {}", falla.getMessage());
+        }
     }
 
     /**
@@ -270,7 +315,8 @@ public class AuthService {
      * <p>Exige que la sesión de Supabase siga abierta (RF-02: tras cerrar
      * sesión el token deja de valer aunque no haya vencido) y que la cuenta
      * exista en {@code usuario}, esté activa (RN-09) y, si es paciente, haya
-     * completado el registro. El {@code usuarioId} devuelto es el id de la
+     * completado el registro. Si la cuenta tiene verificación en dos pasos, la sesión
+     * además debe haberla completado (DosPasosService). El {@code usuarioId} devuelto es el id de la
      * tabla {@code usuario}, que es el que usan los services.</p>
      *
      * @throws TokenInvalidoException sesión cerrada o cuenta inexistente, inactiva o sin registro
@@ -286,6 +332,9 @@ public class AuthService {
                 .filter(Usuario::isActivo)
                 .filter(cuenta -> !(cuenta instanceof Paciente paciente) || paciente.isRegistrado())
                 .orElseThrow(() -> new TokenInvalidoException("La sesión no corresponde a una cuenta activa."));
+        if (usuario.isDosPasosActivo() && !dosPasosService.sesionVerificada(sessionId)) {
+            throw new TokenInvalidoException("La sesión no completó la verificación en dos pasos.");
+        }
 
         return new SesionDTO(
                 jwt.getTokenValue(),

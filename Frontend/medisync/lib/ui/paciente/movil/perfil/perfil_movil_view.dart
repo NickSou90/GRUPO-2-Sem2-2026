@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../../data/repositories/cuenta_repo.dart';
+import '../../../../data/repositories/dos_pasos_repo.dart';
 import '../../../../data/repositories/foto_perfil_repo.dart';
 import '../../../../data/repositories/foto_perfil_repo_http.dart';
 import '../../../../data/repositories/perfil_repo.dart';
@@ -13,6 +14,7 @@ import '../../../compartidas/iniciar_sesion/componentes/banner_error_sesion.dart
 import '../../../compartidas/perfil/cambiar_password_view.dart';
 import '../../../compartidas/perfil/componentes/foto_perfil_editable.dart';
 import '../../../compartidas/perfil/componentes/preferencia_correo.dart';
+import '../../../compartidas/perfil/componentes/seccion_dos_pasos.dart';
 import '../../../compartidas/perfil/foto_perfil_view_model.dart';
 import '../../../compartidas/perfil/perfil_view.dart'
     show textoPerfil, textoSinEspecificar;
@@ -39,12 +41,18 @@ class PerfilMovilView extends StatefulWidget {
     this.sesion,
     this.repositorioPerfil,
     this.repositorioFoto,
+    this.repositorioDosPasos,
     this.seleccionarFoto = seleccionarFotoConFilePicker,
   });
 
   final SesionActual? sesion;
   final PerfilRepo? repositorioPerfil;
   final FotoPerfilRepo? repositorioFoto;
+
+  /// Sección «Seguridad» (verificación en dos pasos). Sin inyectar, usa el
+  /// repo HTTP real solo cuando tampoco se inyectó [repositorioPerfil] (la
+  /// app real); los tests que inyectan solo el perfil no la muestran.
+  final DosPasosRepo? repositorioDosPasos;
   final SeleccionarFotoPerfil seleccionarFoto;
 
   @override
@@ -65,6 +73,9 @@ class _PerfilMovilViewState extends State<PerfilMovilView> {
     alCargar: widget.sesion?.sincronizarFotoPerfil,
     alCambiar: widget.sesion?.asignarFotoPerfil,
   );
+  late final DosPasosRepo? _dosPasos =
+      widget.repositorioDosPasos ??
+      (widget.repositorioPerfil == null ? DosPasosRepoHttp(api: _api) : null);
 
   final _telefono = TextEditingController();
   final _domicilio = TextEditingController();
@@ -149,7 +160,18 @@ class _PerfilMovilViewState extends State<PerfilMovilView> {
         listenable: _modelo,
         builder: (context, _) => Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [_TarjetaMovil(child: _datosPersonales())],
+          children: [
+            _TarjetaMovil(child: _datosPersonales()),
+            if (_dosPasos case final repositorio?) ...[
+              const SizedBox(height: AppTheme.espacioMd),
+              _TarjetaMovil(
+                child: SeccionDosPasos(
+                  repositorio: repositorio,
+                  estiloTitulo: AppTheme.tituloSeccionMovil,
+                ),
+              ),
+            ],
+          ],
         ),
       ),
     );

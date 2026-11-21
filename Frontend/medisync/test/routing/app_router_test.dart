@@ -80,6 +80,7 @@ class _SesionRepoSpy implements SesionRepo {
   Future<Sesion> iniciarSesion({
     required String correo,
     required String clave,
+    String? codigo,
   }) => throw UnimplementedError();
 
   @override

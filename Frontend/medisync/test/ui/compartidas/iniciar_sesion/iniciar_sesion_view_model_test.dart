@@ -21,6 +21,7 @@ class _SesionRepoFake implements SesionRepo {
   Future<Sesion> iniciarSesion({
     required String correo,
     required String clave,
+    String? codigo,
   }) async {
     llamadas.add((correo, clave));
     final error = this.error;
@@ -238,4 +239,127 @@ void main() {
       expect(vm.banner, isNull);
     });
   });
+
+  group('IniciarSesionViewModel — verificación en dos pasos', () {
+    test('pide código → esperandoCodigo con el correo, sin banner', () async {
+      final repo = _RepoDosPasos();
+      final vm = IniciarSesionViewModel(repositorio: repo);
+      addTearDown(vm.dispose);
+
+      await vm.ingresar(correo: 'ana@dominio.com', clave: 'clave');
+
+      expect(vm.esperandoCodigo, isTrue);
+      expect(vm.correoDelCodigo, 'a***@dominio.com');
+      expect(vm.banner, isNull);
+      expect(vm.sesion, isNull);
+      expect(vm.estado, EstadoIniciarSesion.inactivo);
+    });
+
+    test('código correcto → repite las credenciales con el código y entra',
+        () async {
+      final repo = _RepoDosPasos();
+      final vm = IniciarSesionViewModel(repositorio: repo);
+      addTearDown(vm.dispose);
+      await vm.ingresar(correo: 'ana@dominio.com', clave: 'clave');
+
+      await vm.verificarCodigo(' 123456 ');
+
+      expect(repo.llamadas.last, ('ana@dominio.com', 'clave', '123456'));
+      expect(vm.sesion, isNotNull);
+      expect(vm.esperandoCodigo, isFalse);
+      expect(vm.estado, EstadoIniciarSesion.exito);
+    });
+
+    test('código con formato inválido → banner local, sin llamar', () async {
+      final repo = _RepoDosPasos();
+      final vm = IniciarSesionViewModel(repositorio: repo);
+      addTearDown(vm.dispose);
+      await vm.ingresar(correo: 'ana@dominio.com', clave: 'clave');
+
+      await vm.verificarCodigo('12a');
+
+      expect(vm.banner, TextosIniciarSesion.validacionCodigo);
+      expect(repo.llamadas, hasLength(1));
+      expect(vm.esperandoCodigo, isTrue);
+    });
+
+    test('código incorrecto → banner del backend y sigue en el paso',
+        () async {
+      final repo = _RepoDosPasos(
+        errorConCodigo: const ErrorDatosInvalidos('El código es incorrecto.'),
+      );
+      final vm = IniciarSesionViewModel(repositorio: repo);
+      addTearDown(vm.dispose);
+      await vm.ingresar(correo: 'ana@dominio.com', clave: 'clave');
+
+      await vm.verificarCodigo('999999');
+
+      expect(vm.banner, 'El código es incorrecto.');
+      expect(vm.esperandoCodigo, isTrue);
+      expect(vm.sesion, isNull);
+    });
+
+    test('reenviar → login sin código y aviso informativo', () async {
+      final repo = _RepoDosPasos();
+      final vm = IniciarSesionViewModel(repositorio: repo);
+      addTearDown(vm.dispose);
+      await vm.ingresar(correo: 'ana@dominio.com', clave: 'clave');
+
+      await vm.reenviarCodigo();
+
+      expect(repo.llamadas.last, ('ana@dominio.com', 'clave', null));
+      expect(vm.aviso, TextosIniciarSesion.codigoReenviado);
+      expect(vm.esperandoCodigo, isTrue);
+    });
+
+    test('volver → formulario otra vez, sin banner ni aviso', () async {
+      final repo = _RepoDosPasos();
+      final vm = IniciarSesionViewModel(repositorio: repo);
+      addTearDown(vm.dispose);
+      await vm.ingresar(correo: 'ana@dominio.com', clave: 'clave');
+      await vm.reenviarCodigo();
+
+      vm.volverAlFormulario();
+
+      expect(vm.esperandoCodigo, isFalse);
+      expect(vm.aviso, isNull);
+      // sin contraseña en memoria, reenviar ya no llama
+      await vm.reenviarCodigo();
+      expect(repo.llamadas, hasLength(2));
+    });
+  });
+}
+
+/// Fake con verificación en dos pasos: sin código pide uno; con código
+/// devuelve la sesión o [errorConCodigo].
+class _RepoDosPasos implements SesionRepo {
+  _RepoDosPasos({this.errorConCodigo});
+
+  final ApiError? errorConCodigo;
+  final List<(String, String, String?)> llamadas = [];
+
+  @override
+  Future<Sesion> iniciarSesion({
+    required String correo,
+    required String clave,
+    String? codigo,
+  }) async {
+    llamadas.add((correo, clave, codigo));
+    if (codigo == null) {
+      throw const CodigoVerificacionRequerido('a***@dominio.com');
+    }
+    final error = errorConCodigo;
+    if (error != null) throw error;
+    return const Sesion(
+      tokenAcceso: 'jwt',
+      tokenRefresco: null,
+      usuarioId: '42',
+      correo: 'ana@dominio.com',
+      nombreCompleto: 'Ana',
+      perfil: Perfil.PACIENTE,
+    );
+  }
+
+  @override
+  Future<void> cerrarSesion() async {}
 }

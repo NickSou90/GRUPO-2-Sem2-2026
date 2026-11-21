@@ -19,13 +19,25 @@ class SesionRepoHttp implements SesionRepo {
   Future<Sesion> iniciarSesion({
     required String correo,
     required String clave,
+    String? codigo,
   }) async {
-    try {
-      final respuesta = await _api.post(
-        '/api/auth/login',
-        sinToken: true,
-        cuerpo: {'email': correo, 'password': clave},
+    final respuesta = await _api.post(
+      '/api/auth/login',
+      sinToken: true,
+      cuerpo: {
+        'email': correo,
+        'password': clave,
+        'codigo': ?codigo,
+      },
+    );
+    // 202 de la verificación en dos pasos: el código salió por correo.
+    if (respuesta['requiereCodigo'] == true) {
+      final correoDestino = respuesta['correo'];
+      throw CodigoVerificacionRequerido(
+        correoDestino is String ? correoDestino : 'su correo',
       );
+    }
+    try {
       return Sesion.desdeJson(respuesta);
     } on ArgumentError {
       // SesionDTO malformado / perfil desconocido: la UI no lo ve tal cual.

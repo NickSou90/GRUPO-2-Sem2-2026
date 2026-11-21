@@ -49,6 +49,9 @@ class AuthServiceSesionAutenticadaTest {
     @Mock
     private SupabaseAuthIntegration supabaseAuthIntegration;
 
+    @Mock
+    private DosPasosService dosPasosService;
+
     @InjectMocks
     private AuthService authService;
 
@@ -99,6 +102,30 @@ class AuthServiceSesionAutenticadaTest {
 
         assertThrows(TokenInvalidoException.class,
                 () -> authService.sesionAutenticada(jwt(AUTH_ID.toString(), SESSION_ID.toString())));
+    }
+
+    @Test
+    void conVerificacionEnDosPasosUnaSesionSinCodigoNoAutentica() {
+        var medico = medico(true);
+        medico.setDosPasosActivo(true);
+        when(sesionAuthRepository.existe(SESSION_ID)).thenReturn(true);
+        when(usuarioRepository.buscarPorAuthId(AUTH_ID)).thenReturn(Optional.of(medico));
+        when(dosPasosService.sesionVerificada(SESSION_ID)).thenReturn(false);
+
+        TokenInvalidoException error = assertThrows(TokenInvalidoException.class,
+                () -> authService.sesionAutenticada(jwt(AUTH_ID.toString(), SESSION_ID.toString())));
+        assertThat(error.getMessage()).isEqualTo("La sesión no completó la verificación en dos pasos.");
+    }
+
+    @Test
+    void conVerificacionEnDosPasosLaSesionVerificadaAutentica() {
+        var medico = medico(true);
+        medico.setDosPasosActivo(true);
+        when(sesionAuthRepository.existe(SESSION_ID)).thenReturn(true);
+        when(usuarioRepository.buscarPorAuthId(AUTH_ID)).thenReturn(Optional.of(medico));
+        when(dosPasosService.sesionVerificada(SESSION_ID)).thenReturn(true);
+
+        assertThat(authService.sesionAutenticada(jwt(AUTH_ID.toString(), SESSION_ID.toString()))).isNotNull();
     }
 
     @Test

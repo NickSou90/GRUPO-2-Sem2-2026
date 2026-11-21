@@ -14,8 +14,7 @@ class IniciarSesionViewModel extends ChangeNotifier {
   IniciarSesionViewModel({
     required this.repositorio,
     this.perfilesPermitidos,
-    this.mensajePerfilNoPermitido =
-        TextosIniciarSesion.bannerPerfilNoPermitido,
+    this.mensajePerfilNoPermitido = TextosIniciarSesion.bannerPerfilNoPermitido,
     this.revocarSesionRechazada,
   });
 
@@ -35,10 +34,27 @@ class IniciarSesionViewModel extends ChangeNotifier {
   String? _banner; // mensaje EN ESPAÑOL (`detail` del backend o texto §5.1)
   Sesion? _sesion; // no-null tras el éxito → la vista guarda y navega
 
+  // ---- Verificación en dos pasos: el segundo llamado repite las credenciales,
+  // que quedan SOLO en memoria mientras dura el paso del código.
+  String? _correoIngresado;
+  String? _claveIngresada;
+  String? _correoDelCodigo; // no-null → la vista muestra el paso del código
+  String? _aviso; // informativo (p. ej. «código reenviado»)
+
   EstadoIniciarSesion get estado => _estado;
   bool get ingresando => _estado == EstadoIniciarSesion.ingresando;
   String? get banner => _banner;
   Sesion? get sesion => _sesion;
+
+  /// `true` mientras se espera el código enviado por correo.
+  bool get esperandoCodigo => _correoDelCodigo != null;
+
+  /// Correo (parcialmente oculto) al que se envió el código.
+  String? get correoDelCodigo => _correoDelCodigo;
+
+  String? get aviso => _aviso;
+
+  static final RegExp _patronCodigo = RegExp(r'^\d{6}$');
 
   /// El mock-up esconde la alerta en la interacción siguiente (chips o
   /// reescritura): los campos la invocan en `onChanged` y los chips al llenar.
@@ -61,14 +77,56 @@ class IniciarSesionViewModel extends ChangeNotifier {
       notifyListeners();
       return;
     }
+    _correoIngresado = correo;
+    _claveIngresada = clave;
+    await _solicitarSesion();
+  }
+
+  /// Segundo paso: repite el login con el código recibido por correo.
+  Future<void> verificarCodigo(String codigo) async {
+    final limpio = codigo.trim();
+    if (!_patronCodigo.hasMatch(limpio)) {
+      _banner = TextosIniciarSesion.validacionCodigo;
+      _aviso = null;
+      _estado = EstadoIniciarSesion.error;
+      notifyListeners();
+      return;
+    }
+    await _solicitarSesion(codigo: limpio);
+  }
+
+  /// Pide otro código: es el mismo login sin código (el backend manda uno
+  /// nuevo y el anterior deja de valer).
+  Future<void> reenviarCodigo() => _solicitarSesion(reenvio: true);
+
+  /// «Volver»: abandona el paso del código y olvida la contraseña.
+  void volverAlFormulario() {
+    _correoDelCodigo = null;
+    _claveIngresada = null;
+    _banner = null;
+    _aviso = null;
+    _estado = EstadoIniciarSesion.inactivo;
+    notifyListeners();
+  }
+
+  Future<void> _solicitarSesion({String? codigo, bool reenvio = false}) async {
+    final correo = _correoIngresado;
+    final clave = _claveIngresada;
+    if (correo == null || clave == null) return;
     // ---- 2. Estado ingresando (botón deshabilitado + spinner) -----------
     _estado = EstadoIniciarSesion.ingresando;
     _banner = null;
+    _aviso = null;
     notifyListeners();
     // ---- 3. Llamada al repositorio --------------------------------------
     try {
-      final sesion =
-          await repositorio.iniciarSesion(correo: correo, clave: clave);
+      final sesion = await repositorio.iniciarSesion(
+        correo: correo,
+        clave: clave,
+        codigo: codigo,
+      );
+      _correoDelCodigo = null;
+      _claveIngresada = null;
       final permitidos = perfilesPermitidos;
       if (permitidos != null && !permitidos.contains(sesion.perfil)) {
         // ---- 4b. Perfil no habilitado en esta pantalla (login móvil)
@@ -81,6 +139,11 @@ class IniciarSesionViewModel extends ChangeNotifier {
       _sesion = sesion;
       // ---- 4. Éxito (§8.2): la vista redirige según el perfil
       _estado = EstadoIniciarSesion.exito;
+    } on CodigoVerificacionRequerido catch (pedido) {
+      // ---- 4c. Verificación en dos pasos: el código salió por correo
+      _correoDelCodigo = pedido.correo;
+      _estado = EstadoIniciarSesion.inactivo;
+      if (reenvio) _aviso = TextosIniciarSesion.codigoReenviado;
     } on ApiError catch (error) {
       // ---- 5. Falla (§8.3): banner con el mensaje en español del backend
       _banner = error.mensajeDeBackend;

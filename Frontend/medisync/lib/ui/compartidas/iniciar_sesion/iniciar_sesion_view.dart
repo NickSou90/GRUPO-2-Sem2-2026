@@ -21,6 +21,7 @@ import '../recuperar_password/recuperar_password_view.dart';
 import 'componentes/banner_error_sesion.dart';
 import 'componentes/cabecera_login.dart';
 import 'componentes/enlaces_ayuda_login.dart';
+import 'componentes/paso_codigo_verificacion.dart';
 import 'iniciar_sesion_view_model.dart';
 import 'textos_iniciar_sesion.dart';
 
@@ -292,7 +293,50 @@ class _IniciarSesionViewState extends State<IniciarSesionView> {
   /// [AppTheme.camposVidrio]).
   Widget _formularioEmbebido() => Theme(
     data: AppTheme.camposVidrio(Theme.of(context)),
-    child: _formularioEmbebidoContenido(),
+    child: _modelo.esperandoCodigo
+        ? _pasoCodigo()
+        : _formularioEmbebidoContenido(),
+  );
+
+  /// Verificación en dos pasos: el código reemplaza al formulario en la
+  /// misma tarjeta (correo y contraseña quedan en el ViewModel).
+  Widget _pasoCodigo() => PasoCodigoVerificacion(
+    correo: _modelo.correoDelCodigo ?? '',
+    cargando: _modelo.ingresando,
+    banner: _modelo.banner,
+    aviso: _modelo.aviso,
+    onCambio: _modelo.descartarBanner,
+    onVerificar: _modelo.verificarCodigo,
+    onReenviar: _modelo.reenviarCodigo,
+    onVolver: _modelo.volverAlFormulario,
+  );
+
+  /// Pop-up en el paso del código: misma fila de título con la ✕.
+  Widget _tarjetaPopupCodigo() => Tarjeta(
+    padding: const EdgeInsets.all(AppTheme.espacioLg),
+    child: Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
+          children: [
+            const Expanded(
+              child: Text(
+                TextosIniciarSesion.tituloVentana,
+                style: AppTheme.tituloTarjetaModal,
+              ),
+            ),
+            IconButton(
+              tooltip: 'Cerrar',
+              icon: const Icon(Icons.close),
+              onPressed: _cerrar,
+            ),
+          ],
+        ),
+        const SizedBox(height: AppTheme.espacioMd),
+        _pasoCodigo(),
+      ],
+    ),
   );
 
   Widget _formularioEmbebidoContenido() => Form(
@@ -338,6 +382,7 @@ class _IniciarSesionViewState extends State<IniciarSesionView> {
       listenable: _modelo,
       builder: (context, _) {
         if (widget.embebida) return _tarjetaEmbebida();
+        if (_modelo.esperandoCodigo) return _tarjetaPopupCodigo();
         // Contenido de tarjeta sin Scaffold: el `SingleChildScrollView` y el
         // padding exterior son responsabilidad del `Dialog` de
         // [mostrarIniciarSesion] (§3.1 del plan).
