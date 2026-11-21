@@ -24,6 +24,7 @@ import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.never;
@@ -54,7 +55,7 @@ class AuthServicePasswordTest {
     @BeforeEach
     void setUp() {
         authService = new AuthService(usuarioRepository, sesionAuthRepository, supabaseAuthIntegration,
-                notificacionService, new EnlacesFront("https://front.medisync.uy/"));
+                notificacionService, new EnlacesFront("https://front.medisync.uy/"), mock(DosPasosService.class));
     }
 
     // ---------------------------------------------------------------- RF-03

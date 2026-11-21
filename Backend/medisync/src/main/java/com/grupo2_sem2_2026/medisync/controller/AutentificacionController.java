@@ -2,15 +2,21 @@ package com.grupo2_sem2_2026.medisync.controller;
 
 import com.grupo2_sem2_2026.medisync.dto.ActivarCuentaRequest;
 import com.grupo2_sem2_2026.medisync.dto.CambioPasswordRequest;
+import com.grupo2_sem2_2026.medisync.dto.CodigoDosPasosRequest;
+import com.grupo2_sem2_2026.medisync.dto.EstadoDosPasosDTO;
 import com.grupo2_sem2_2026.medisync.dto.LoginRequest;
+import com.grupo2_sem2_2026.medisync.dto.PasswordRequest;
 import com.grupo2_sem2_2026.medisync.dto.RecuperarPasswordRequest;
 import com.grupo2_sem2_2026.medisync.dto.ResetPasswordRequest;
+import com.grupo2_sem2_2026.medisync.dto.SegundoPasoRequeridoDTO;
 import com.grupo2_sem2_2026.medisync.dto.SesionDTO;
 import com.grupo2_sem2_2026.medisync.exception.DatosInvalidosException;
+import com.grupo2_sem2_2026.medisync.exception.SegundoPasoRequeridoException;
 import com.grupo2_sem2_2026.medisync.exception.TokenExpiradoException;
 import com.grupo2_sem2_2026.medisync.exception.TokenInvalidoException;
 import com.grupo2_sem2_2026.medisync.model.CanalAcceso;
 import com.grupo2_sem2_2026.medisync.service.AuthService;
+import com.grupo2_sem2_2026.medisync.service.DosPasosService;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
@@ -31,9 +37,11 @@ import org.springframework.web.bind.annotation.RestController;
 public class AutentificacionController {
 
     private final AuthService authService;
+    private final DosPasosService dosPasosService;
 
-    public AutentificacionController(AuthService authService) {
+    public AutentificacionController(AuthService authService, DosPasosService dosPasosService) {
         this.authService = authService;
+        this.dosPasosService = dosPasosService;
     }
 
     /**
@@ -42,6 +50,10 @@ public class AutentificacionController {
      * <p>El header opcional {@code X-Canal} ({@code WEB} o {@code MOVIL},
      * {@code WEB} por defecto) indica desde qué cliente se inicia sesión, para
      * el Flujo Alternativo D (perfiles internos desde la app móvil).</p>
+     *
+     * <p>Verificación en dos pasos: si la cuenta la tiene activa y el cuerpo no trae
+     * {@code codigo}, responde 202 {@code {requiereCodigo: true, correo}} y manda el
+     * código por correo; el cliente repite el login con el código.</p>
      */
     @PostMapping("/login")
     public ResponseEntity<SesionDTO> iniciarSesion(
@@ -116,6 +128,46 @@ public class AutentificacionController {
         return ResponseEntity.ok(sesion);
     }
 
+    /** GET /api/auth/dos-pasos — si el usuario autenticado tiene la verificación en dos pasos activa. */
+    @GetMapping("/dos-pasos")
+    public ResponseEntity<EstadoDosPasosDTO> estadoDosPasos(@AuthenticationPrincipal SesionDTO sesion) {
+        return ResponseEntity.ok(new EstadoDosPasosDTO(dosPasosService.estaActiva(sesion)));
+    }
+
+    /**
+     * POST /api/auth/dos-pasos/solicitar-activacion — paso 1 de la activación: con la
+     * contraseña correcta manda un código al correo. Responde 202 con el correo de destino
+     * parcialmente oculto.
+     */
+    @PostMapping("/dos-pasos/solicitar-activacion")
+    public ResponseEntity<SegundoPasoRequeridoDTO> solicitarActivacionDosPasos(
+            @AuthenticationPrincipal SesionDTO sesion,
+            @RequestBody(required = false) PasswordRequest request
+    ) {
+        String correo = dosPasosService.solicitarActivacion(sesion, request == null ? null : request.password());
+        return ResponseEntity.status(HttpStatus.ACCEPTED).body(new SegundoPasoRequeridoDTO(true, correo));
+    }
+
+    /** POST /api/auth/dos-pasos/activar — paso 2 de la activación: con el código correcto queda activa. */
+    @PostMapping("/dos-pasos/activar")
+    public ResponseEntity<Void> activarDosPasos(
+            @AuthenticationPrincipal SesionDTO sesion,
+            @RequestBody(required = false) CodigoDosPasosRequest request
+    ) {
+        dosPasosService.activar(sesion, request == null ? null : request.codigo());
+        return ResponseEntity.noContent().build();
+    }
+
+    /** POST /api/auth/dos-pasos/desactivar — desactiva la verificación confirmando la contraseña. */
+    @PostMapping("/dos-pasos/desactivar")
+    public ResponseEntity<Void> desactivarDosPasos(
+            @AuthenticationPrincipal SesionDTO sesion,
+            @RequestBody(required = false) PasswordRequest request
+    ) {
+        dosPasosService.desactivar(sesion, request == null ? null : request.password());
+        return ResponseEntity.noContent().build();
+    }
+
     private CanalAcceso canalDeAcceso(String canal) {
         if (canal == null || canal.isBlank()) {
             return CanalAcceso.WEB;
@@ -125,6 +177,13 @@ public class AutentificacionController {
         } catch (IllegalArgumentException canalDesconocido) {
             throw new DatosInvalidosException("El canal debe ser WEB o MOVIL.");
         }
+    }
+
+    /** El login con verificación en dos pasos espera el código: no es un error. */
+    @ExceptionHandler(SegundoPasoRequeridoException.class)
+    public ResponseEntity<SegundoPasoRequeridoDTO> handleSegundoPasoRequerido(SegundoPasoRequeridoException ex) {
+        return ResponseEntity.status(HttpStatus.ACCEPTED)
+                .body(new SegundoPasoRequeridoDTO(true, ex.getCorreoEnmascarado()));
     }
 
     @ExceptionHandler(TokenInvalidoException.class)

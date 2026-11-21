@@ -46,6 +46,7 @@ class _SesionRepoFalso implements SesionRepo {
   Future<Sesion> iniciarSesion({
     required String correo,
     required String clave,
+    String? codigo,
   }) async {
     llamadas++;
     await Future<void>.delayed(espera);

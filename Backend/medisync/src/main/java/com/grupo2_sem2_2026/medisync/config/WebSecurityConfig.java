@@ -163,6 +163,8 @@ public class WebSecurityConfig {
                 .requestMatchers(HttpMethod.GET, API_PREFIX + "/auth/session").authenticated()
                 .requestMatchers(HttpMethod.POST, API_PREFIX + "/auth/logout").authenticated()
                 .requestMatchers(HttpMethod.POST, API_PREFIX + "/auth/cambiar-password").authenticated()
+                // verificación en dos pasos (incluye GET /auth/dos-pasos): cada perfil, para sí mismo
+                .requestMatchers(API_PREFIX + "/auth/dos-pasos/**").authenticated()
                 .anyRequest().authenticated())
             .exceptionHandling(excepciones -> excepciones
                 .authenticationEntryPoint(WebSecurityConfig::responderNoAutenticado)

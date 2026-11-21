@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../data/repositories/dos_pasos_repo.dart';
 import '../../../data/repositories/foto_perfil_repo.dart';
 import '../../../data/repositories/foto_perfil_repo_http.dart';
 import '../../../data/repositories/perfil_repo.dart';
@@ -17,6 +18,7 @@ import '../../estilos/app_theme.dart';
 import '../iniciar_sesion/componentes/banner_error_sesion.dart';
 import 'componentes/foto_perfil_editable.dart';
 import 'componentes/preferencia_correo.dart';
+import 'componentes/seccion_dos_pasos.dart';
 import 'foto_perfil_view_model.dart';
 import 'perfil_view_model.dart';
 
@@ -44,12 +46,18 @@ class PerfilView extends StatefulWidget {
     this.sesion,
     this.repositorioPerfil,
     this.repositorioFoto,
+    this.repositorioDosPasos,
     this.seleccionarFoto = seleccionarFotoConFilePicker,
   });
 
   final SesionActual? sesion;
   final PerfilRepo? repositorioPerfil;
   final FotoPerfilRepo? repositorioFoto;
+
+  /// Sección «Seguridad» (verificación en dos pasos). Sin inyectar, usa el
+  /// repo HTTP real solo cuando tampoco se inyectó [repositorioPerfil] (la
+  /// app real); los tests que inyectan solo el perfil no la muestran.
+  final DosPasosRepo? repositorioDosPasos;
   final SeleccionarFotoPerfil seleccionarFoto;
 
   @override
@@ -70,6 +78,9 @@ class _PerfilViewState extends State<PerfilView> {
     alCargar: widget.sesion?.sincronizarFotoPerfil,
     alCambiar: widget.sesion?.asignarFotoPerfil,
   );
+  late final DosPasosRepo? _dosPasos =
+      widget.repositorioDosPasos ??
+      (widget.repositorioPerfil == null ? DosPasosRepoHttp(api: _api) : null);
 
   final _telefono = TextEditingController();
   final _domicilio = TextEditingController();
@@ -149,7 +160,13 @@ class _PerfilViewState extends State<PerfilView> {
         listenable: _modelo,
         builder: (context, _) => Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [Tarjeta(child: _datosPersonales())],
+          children: [
+            Tarjeta(child: _datosPersonales()),
+            if (_dosPasos case final repositorio?) ...[
+              const SizedBox(height: AppTheme.espacioLg),
+              Tarjeta(child: SeccionDosPasos(repositorio: repositorio)),
+            ],
+          ],
         ),
       ),
     );

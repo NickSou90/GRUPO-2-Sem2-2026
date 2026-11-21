@@ -31,4 +31,16 @@ abstract final class TextosIniciarSesion {
   static const bannerPerfilNoPermitido =
       'El uso de la aplicación móvil es exclusivo de los pacientes. '
       'Para ingresar con este usuario, use la versión web.';
+
+  // Verificación en dos pasos (paso del código).
+  static const tituloCodigo = 'Verificación en dos pasos';
+  static String explicacionCodigo(String correo) =>
+      'Enviamos un código de 6 dígitos a $correo. Vence en 10 minutos.';
+  static const etiquetaCodigo = 'Código';
+  static const accionVerificar = 'Verificar';
+  static const reenviarCodigo = 'Reenviar código';
+  static const volver = 'Volver';
+  static const validacionCodigo =
+      'Ingrese el código de 6 dígitos que le enviamos por correo.';
+  static const codigoReenviado = 'Le enviamos un código nuevo.';
 }
