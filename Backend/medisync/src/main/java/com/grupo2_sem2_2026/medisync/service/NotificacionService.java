@@ -143,6 +143,28 @@ public class NotificacionService {
     }
 
     /**
+     * Verificación en dos pasos — Correo con el código de 6 dígitos (inicio de sesión o
+     * confirmación al activarla). Es un correo de seguridad: no depende de la
+     * preferencia de avisos por correo y no deja aviso en la interfaz. Sale después del
+     * commit, cuando el código ya quedó guardado.
+     *
+     * @param paraActivar {@code true} si el código confirma la activación desde el perfil
+     */
+    public void enviarCodigoDosPasos(String email, String codigo, int minutosDeVigencia, boolean paraActivar) {
+        String asunto = paraActivar
+                ? "Código para activar la verificación en dos pasos - MediSync"
+                : "Código de inicio de sesión - MediSync";
+        String motivo = paraActivar
+                ? "Para activar la verificación en dos pasos en su cuenta de MediSync, ingrese este código:"
+                : "Para terminar de iniciar sesión en MediSync, ingrese este código:";
+        String contenidoHtml = "<p>" + motivo + "</p>"
+                + "<p style=\"font-size:24px;font-weight:bold;letter-spacing:4px\">" + escaparHtml(codigo) + "</p>"
+                + "<p>El código vence en " + minutosDeVigencia + " minutos y se puede usar una sola vez. "
+                + "Si no fue usted, ignore este correo y cambie su contraseña.</p>";
+        enviarTrasConfirmar(() -> envioExterno.enviarCorreo(email, asunto, contenidoHtml));
+    }
+
+    /**
      * RF-04 — Aviso en la interfaz de que se envió el enlace de recuperación al correo
      * (el enlace en sí va solo por correo). La solicitud llega sin sesión: escribe como
      * proceso del sistema.

@@ -1,0 +1,12 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.example.medisync",
+      "sha256_cert_fingerprints": [
+        "1B:52:04:BF:46:C1:F5:25:85:46:BD:43:F7:8E:B9:BF:6C:A1:16:C6:BF:D1:1F:F5:6B:39:A3:1D:9D:2A:EF:0D"
+      ]
+    }
+  }
+]

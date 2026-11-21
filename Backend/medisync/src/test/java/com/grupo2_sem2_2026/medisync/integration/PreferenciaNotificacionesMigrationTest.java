@@ -42,8 +42,8 @@ class PreferenciaNotificacionesMigrationTest {
 
             Flyway.configure().dataSource(datasource).load().migrate();
 
-            assertEquals("12", jdbc.queryForObject(
-                    "select version from flyway_schema_history order by installed_rank desc limit 1", String.class));
+            assertEquals(1, jdbc.queryForObject(
+                    "select count(*) from flyway_schema_history where version = '12' and success", Integer.class));
             assertTrue(preferencia(jdbc, existente));
             transaccion.executeWithoutResult(estado -> {
                 actor(jdbc);

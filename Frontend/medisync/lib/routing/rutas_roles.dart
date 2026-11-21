@@ -1108,11 +1108,13 @@ Future<void> _cerrarSesion(
 }) async {
   ApiError? error;
   if (sesion?.sesion != null) {
+    // Antes del logout: lo que necesita el token vigente (baja del push).
+    await sesion!.prepararCierre();
     try {
       final repo =
           repositorioSesion ??
           SesionRepoHttp(
-            api: ApiClient(tokenProvider: TokenProviderSesion(sesion!)),
+            api: ApiClient(tokenProvider: TokenProviderSesion(sesion)),
           );
       await repo.cerrarSesion();
     } on ApiError catch (e) {

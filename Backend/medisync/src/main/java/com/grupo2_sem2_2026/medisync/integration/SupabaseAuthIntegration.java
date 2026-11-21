@@ -22,6 +22,7 @@ import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 
 import java.net.URI;
+import java.util.Base64;
 import java.util.Map;
 import java.util.List;
 import java.util.Optional;
@@ -375,6 +376,30 @@ public class SupabaseAuthIntegration {
             }
         } catch (RestClientException exception) {
             log.warn("No fue posible eliminar la cuenta de Auth {}: {}", authId, exception.getMessage());
+        }
+    }
+
+    /**
+     * Id de la sesión de Supabase (claim {@code session_id}) de un access token que
+     * acaba de entregar Supabase o que ya verificó la cadena de seguridad. Solo lee el
+     * payload: no verifica la firma, así que no debe usarse con tokens de origen
+     * desconocido.
+     *
+     * @return el id, o {@code null} si el token no lo trae o no se puede leer
+     */
+    public UUID idDeSesion(String accessToken) {
+        if (accessToken == null) {
+            return null;
+        }
+        String[] partes = accessToken.split("\\.");
+        if (partes.length < 2) {
+            return null;
+        }
+        try {
+            byte[] payload = Base64.getUrlDecoder().decode(partes[1]);
+            return UUID.fromString(JSON_MAPPER.readTree(payload).path("session_id").stringValue(""));
+        } catch (IllegalArgumentException | JacksonException ilegible) {
+            return null;
         }
     }
 

@@ -1,15 +1,30 @@
-# Autenticación en dos pasos (2FA) — propuesta en pausa
+# Autenticación en dos pasos (2FA) — propuesta
 
-**Estado:** en pausa (18/11/2026). No se implementa por ahora.
+**Estado:** implementada (21/11/2026) con la opción B, código por correo. El detalle de
+la API y de los flujos está en [`docs/api/verificacion-dos-pasos.md`](../api/verificacion-dos-pasos.md).
 **Consigna recibida:** "Crear un autenticador en dos pasos, para web y móvil".
 
-## Por qué quedó en pausa
+## Decisiones tomadas (21/11/2026)
+
+1. **A quién aplica:** es opcional para todos los perfiles y cada usuario la activa desde su perfil.
+2. **Método:** código por correo (B). Se usa poco, sobre todo para mostrarla en la
+   defensa, así que el gasto de cuota de Resend es bajo, y no hace falta instalar ninguna app.
+3. **Activación:** pide la contraseña y además un código enviado al correo, para comprobar
+   que llega antes de exigirlo en el login. Desactivarla pide solo la contraseña.
+4. **Recuperación:** no hay un mecanismo propio. Quien pierde el correo tampoco puede
+   recuperar la contraseña, así que se resuelve con un administrador.
+5. **"Para web y móvil":** el paso del código existe en el login web y en el móvil.
+6. **No se puede saltar por Supabase:** las sesiones que completan el código quedan registradas
+   y, si la verificación está activa, un token de una sesión no registrada no autentica.
+
+El texto de abajo es la propuesta original del 18/11, que se conserva como referencia.
+
+## Por qué había quedado en pausa
 
 La opción más barata y sólida depende de un servicio externo: la MFA de Supabase Auth
 más una app autenticadora en el celular del usuario. No es una funcionalidad propia
 del sistema, y hacerla propia (por ejemplo, con códigos por correo) cuesta bastante
-más y gasta la cuota de Resend. Queda documentada para retomarla si el grupo o
-quien dio la consigna lo pide.
+más y gasta la cuota de Resend.
 
 ## Contexto actual
 
@@ -54,7 +69,7 @@ quien dio la consigna lo pide.
 - Paso extra en el login para ingresar el código de 6 dígitos.
 - Opción para desactivar el 2FA desde el perfil.
 
-## Decisiones pendientes con el grupo
+## Decisiones que estaban pendientes (resueltas arriba)
 
 1. **A quién aplica:** obligatorio para todos, obligatorio solo para perfiles internos
    (admin, funcionario, médico) y opcional para pacientes, u opcional para todos.
