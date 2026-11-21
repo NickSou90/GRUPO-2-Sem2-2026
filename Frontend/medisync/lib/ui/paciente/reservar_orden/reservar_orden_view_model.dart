@@ -398,7 +398,14 @@ class ReservarOrdenViewModel extends ChangeNotifier {
         fecha: horario.fecha,
         hora: horario.horaTransporte, // D-5: 'HH:mm:ss' del horario elegido
       );
-      final datosPaciente = await _repo.datosDelPaciente();
+      // Los datos del paciente son accesorios: si fallan, la reserva YA
+      // CREADA se muestra igual (sin el bloque), nunca como error de reserva.
+      DatosPacienteReserva? datosPaciente;
+      try {
+        datosPaciente = await _repo.datosDelPaciente();
+      } on ApiError catch (_) {
+        datosPaciente = null;
+      }
       final turno = _turnoPorId(horario.turnoId);
       _confirmacion = DatosConfirmacionReserva(
         reserva: reserva,

@@ -358,4 +358,23 @@ void main() {
       }
     });
   });
+
+  test('Nombres del detalle de la reserva: sin turno de contexto no caen a '
+      '«Consultorio ?» / «Especialidad #<id>»', () {
+    final vista = VistaReserva(
+      Reserva(
+        id: 5,
+        turnoId: 999, // turno ya no habilitado: no está en el contexto
+        fecha: DateTime(2026, 10, 1, 9),
+        numeroEnTurno: 2,
+        estado: EstadoReserva.EMITIDO,
+        especialidadId: 77,
+        nombreEspecialidad: 'Dermatología',
+        nombreConsultorio: 'Consultorio 4',
+      ),
+    );
+
+    expect(vista.especialidad, 'Dermatología');
+    expect(vista.consultorio, 'Consultorio 4');
+  });
 }

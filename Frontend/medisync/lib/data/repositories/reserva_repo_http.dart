@@ -231,15 +231,24 @@ class ReservaRepoHttp implements ReservaRepo {
   }
 
   @override
-  Future<DatosPacienteReserva?> datosDelPaciente() {
-    // 7.5 — el bloque de datos se mantiene OCULTO (cero llamadas HTTP). La
-    // sesión real del CU 1.1 ya habita (Sesion trae nombreCompleto/correo),
-    // PERO `DatosPacienteReserva` exige `cedula` (obligatoria, no-nullable) y
-    // la sesión NO la trae: alimentar nombre/correo parcial impondría
-    // INVENTAR la cédula (jamás). El día que el
-    // backend la sume a `SesionDTO` (etapa de sesión real D-FE4), acá se
-    // compone el `DatosPacienteReserva` desde la sesión.
-    return Future.value(null);
+  Future<DatosPacienteReserva?> datosDelPaciente() async {
+    // 7.5 — datos del paciente autenticado desde su perfil
+    // (`GET /api/usuarios/perfil`: nombre, apellido, email y cédula). Si el
+    // perfil no trae alguno de los tres datos se devuelve null (el ticket
+    // oculta el bloque): nunca se inventa una cédula ni un nombre.
+    final perfil = await _api.get('/api/usuarios/perfil');
+    String texto(String clave) {
+      final valor = perfil[clave];
+      return valor is String ? valor.trim() : '';
+    }
+
+    final nombre = [texto('nombre'), texto('apellido')]
+        .where((parte) => parte.isNotEmpty)
+        .join(' ');
+    final cedula = texto('cedula');
+    final correo = texto('email');
+    if (nombre.isEmpty || cedula.isEmpty || correo.isEmpty) return null;
+    return DatosPacienteReserva(nombre: nombre, cedula: cedula, correo: correo);
   }
 
   @override
@@ -348,6 +357,20 @@ class ReservaRepoHttp implements ReservaRepo {
               .where((parte) => parte.trim().isNotEmpty)
               .join(' ')
         : '';
+    final nombreEspecialidad = especialidad is Map<String, Object?>
+        ? switch (especialidad['nombre']) {
+            final String nombre when nombre.trim().isNotEmpty => nombre,
+            _ => null,
+          }
+        : null;
+    final consultorio = json['consultorio'];
+    // Misma convención de [_consultorioDe]: «Consultorio N» por número.
+    final nombreConsultorio = consultorio is Map<String, Object?>
+        ? switch (_intDe(consultorio['numero']) ?? _intDe(consultorio['id'])) {
+            final int numero => 'Consultorio $numero',
+            null => null,
+          }
+        : null;
     return Reserva(
       id: _intDe(json['id'])!,
       turnoId: _intDe(json['turnoId'])!,
@@ -360,6 +383,8 @@ class ReservaRepoHttp implements ReservaRepo {
       urlFotoMedico: medico is Map<String, Object?>
           ? urlFotoDe(medico['urlFoto'])
           : null,
+      nombreEspecialidad: nombreEspecialidad,
+      nombreConsultorio: nombreConsultorio,
     );
   }
 

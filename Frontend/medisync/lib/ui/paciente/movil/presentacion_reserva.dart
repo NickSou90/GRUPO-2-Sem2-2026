@@ -70,6 +70,7 @@ class VistaReserva {
   /// si no, del catálogo; último recurso «Especialidad `#<id>`» (sin
   /// inventar datos).
   String get especialidad =>
+      reserva.nombreEspecialidad ??
       turnoReservado?.nombreEspecialidad ??
       _nombreEspecialidadDeCatalogo() ??
       'Especialidad #${reserva.especialidadId ?? turnoReservado?.especialidadId ?? '?'}';
@@ -78,6 +79,7 @@ class VistaReserva {
   /// con el `ReferenciaConsultorio.nombre` ya resuelto por el repo); último
   /// recurso «Consultorio `<id>`».
   String get consultorio =>
+      reserva.nombreConsultorio ??
       turnoReservado?.nombreConsultorio ??
       _nombreConsultorioDeCatalogo() ??
       _consultorioFallback();
