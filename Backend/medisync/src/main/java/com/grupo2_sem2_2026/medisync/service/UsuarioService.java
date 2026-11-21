@@ -192,7 +192,8 @@ public class UsuarioService {
                 usuario.getTelefono(),
                 usuario.getDomicilio(),
                 genero,
-                usuario instanceof Paciente paciente ? paciente.isNotificacionesEmail() : null
+                usuario instanceof Paciente paciente ? paciente.isNotificacionesEmail() : null,
+                usuario.getDni()
         );
     }
 

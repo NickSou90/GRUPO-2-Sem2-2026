@@ -816,6 +816,14 @@ void main() {
             // E1: el server ya filtra los HABILITADO.
             return respuesta(200, pagina([turnoJson(11, estado: 'HABILITADO')]));
           }
+          if (peticion.url.path == '/api/usuarios/perfil') {
+            return respuesta(200, {
+              'nombre': 'Ana',
+              'apellido': 'Pérez',
+              'email': 'ana@example.uy',
+              'cedula': '12345678',
+            });
+          }
           if (peticion.url.path == '/api/reservas') {
             llamadasReservasGet++;
             peticionGetReservas = peticion;
@@ -874,15 +882,11 @@ void main() {
         expect(reserva.estado, EstadoReserva.RESERVADO);
         expect(await almacen.leer(claveCache), isNull);
 
-        // 3) datosDelPaciente: null SIN llamadas ni escrituras.
+        // 3) datosDelPaciente: delega al perfil (1 llamada), sin escrituras.
         final llamadasAntesDeDatos = llamadasTotales;
         final datos = await repo.datosDelPaciente();
-        expect(datos, isNull);
-        expect(
-          llamadasTotales,
-          llamadasAntesDeDatos,
-          reason: 'el stub de sesión no toca HTTP',
-        );
+        expect(datos?.cedula, '12345678');
+        expect(llamadasTotales, llamadasAntesDeDatos + 1);
         expect(await almacen.leer(claveCache), isNull);
 
         // 4) obtenerReservasPaciente: delega; el id NO viaja como query.

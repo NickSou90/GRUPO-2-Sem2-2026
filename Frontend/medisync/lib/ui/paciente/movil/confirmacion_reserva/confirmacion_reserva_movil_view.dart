@@ -31,8 +31,8 @@ import 'componentes/tarjeta_datos.dart';
 /// médico/especialidad/consultorio vía los nombres del paquete; con catálogo
 /// sin nombre cae a «Médico `#<id>`» / «Consultorio N», como la web): código
 /// `MS-<id>` (presentación, checklist E2E), estado vía
-/// `EstadoReserva.etiqueta`, y Datos del Paciente del repo (demo trae
-/// nombre/cédula/correo; sin datos → «Sin dato», como el mock).
+/// `EstadoReserva.etiqueta`, y Datos del Paciente del repo (sin datos el
+/// bloque se oculta, como en la web).
 class ConfirmacionReservaMovilView extends StatelessWidget {
   const ConfirmacionReservaMovilView({super.key, required this.datos});
 
@@ -73,8 +73,12 @@ class ConfirmacionReservaMovilView extends StatelessWidget {
         children: [
           _encabezado(),
           const SizedBox(height: AppTheme.espacioEntreSeccionesMovil),
-          _tarjetaDatosPaciente(),
-          const SizedBox(height: AppTheme.espacioEntreSeccionesMovil),
+          // Sin datos del paciente el bloque se oculta (como la web): tres
+          // «Sin dato» parecían un error de la reserva.
+          if (datos.datosPaciente case final paciente?) ...[
+            _tarjetaDatosPaciente(paciente),
+            const SizedBox(height: AppTheme.espacioEntreSeccionesMovil),
+          ],
           _tarjetaDetalles(estado),
           const SizedBox(height: AppTheme.espacioEntreSeccionesMovil),
           BannerMensaje(
@@ -115,26 +119,15 @@ class ConfirmacionReservaMovilView extends StatelessWidget {
   }
 
   /// Bloque «Datos del Paciente»: del repo (demo trae el triplete; con
-  /// HTTP `datosDelPaciente` vuelve null hasta la sesión real — «Sin dato»,
-  /// sin inventar).
-  Widget _tarjetaDatosPaciente() {
-    final paciente = datos.datosPaciente;
+  /// HTTP sale del perfil del paciente autenticado).
+  Widget _tarjetaDatosPaciente(DatosPacienteReserva paciente) {
     return TarjetaDatosMovil(
       icono: Icons.person,
       titulo: TextosReservaOrden.tituloDatosPaciente,
       items: [
-        ItemInformacion(
-          TextosReservaOrden.campoNombreCompleto,
-          paciente?.nombre ?? TextosReservaOrden.datoAusente,
-        ),
-        ItemInformacion(
-          TextosReservaOrden.campoCedula,
-          paciente?.cedula ?? TextosReservaOrden.datoAusente,
-        ),
-        ItemInformacion(
-          TextosReservaOrden.campoEmail,
-          paciente?.correo ?? TextosReservaOrden.datoAusente,
-        ),
+        ItemInformacion(TextosReservaOrden.campoNombreCompleto, paciente.nombre),
+        ItemInformacion(TextosReservaOrden.campoCedula, paciente.cedula),
+        ItemInformacion(TextosReservaOrden.campoEmail, paciente.correo),
       ],
     );
   }

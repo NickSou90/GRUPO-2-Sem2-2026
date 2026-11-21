@@ -520,7 +520,10 @@ class ReservarOrdenMovilViewModel extends ChangeNotifier {
         horaInicioTurno: horarioElegido.hora,
         // Nombres POR CONTEXTO del turno de la cascada (null → el ticket
         // cae a los fallbacks `#<id>`, igual que la web con HTTP).
-        nombreEspecialidad: turno?.nombreEspecialidad,
+        // Especialidad: nombre del turno o, con HTTP (el turno no lo trae),
+        // el del catálogo por id — antes quedaba «Especialidad #<id>».
+        nombreEspecialidad:
+            turno == null ? null : _nombreEspecialidadDe(turno),
         nombreMedico: turno?.nombreMedico ??
             (reserva.medicoId == null ? null : 'Médico #${reserva.medicoId}'),
         nombreConsultorio: turno == null
