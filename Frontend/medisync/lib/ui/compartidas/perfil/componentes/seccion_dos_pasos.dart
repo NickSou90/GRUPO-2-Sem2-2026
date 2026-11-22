@@ -8,8 +8,8 @@ import '../../../estilos/app_theme.dart';
 import '../../iniciar_sesion/componentes/banner_error_sesion.dart';
 import '../dos_pasos_view_model.dart';
 
-/// Sección «Seguridad» del perfil (web y móvil): interruptor de la
-/// verificación en dos pasos por correo. Activarla abre un diálogo que pide
+/// Verificación en dos pasos de la pantalla «Seguridad» (web y móvil):
+/// interruptor del código por correo. Activarla abre un diálogo que pide
 /// la contraseña y después el código enviado al correo; desactivarla pide
 /// solo la contraseña.
 class SeccionDosPasos extends StatefulWidget {
@@ -64,7 +64,7 @@ class _SeccionDosPasosState extends State<SeccionDosPasos> {
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text('Seguridad', style: widget.estiloTitulo),
+            Text('Verificación en dos pasos', style: widget.estiloTitulo),
             const SizedBox(height: AppTheme.espacioSm),
             Container(
               padding: const EdgeInsets.all(AppTheme.espacioMd),
@@ -80,7 +80,7 @@ class _SeccionDosPasosState extends State<SeccionDosPasos> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          'Verificación en dos pasos',
+                          'Código por correo',
                           style: AppTheme.etiquetaCampo,
                         ),
                         SizedBox(height: AppTheme.espacioXs),

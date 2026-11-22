@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../routing/ruta_app.dart';
 import '../../../data/services/sesion_actual.dart';
+import '../../compartidas/cuenta/seccion_cuenta.dart';
 import '../../componentes/panel/barra_panel.dart';
 import '../../estilos/app_theme.dart';
 
@@ -50,6 +51,18 @@ enum SeccionPaciente {
     RutaApp.pacientePerfil,
     descripcion: 'Consulte y actualice sus datos personales.',
     icono: Icons.person_outline,
+  ),
+  preferencias(
+    'Preferencias',
+    RutaApp.pacientePreferencias,
+    descripcion: 'Avisos, apariencia e idioma.',
+    icono: Icons.tune,
+  ),
+  seguridad(
+    'Seguridad',
+    RutaApp.pacienteSeguridad,
+    descripcion: 'Contraseña y verificación en dos pasos.',
+    icono: Icons.lock_outline,
   );
 
   const SeccionPaciente(
@@ -63,6 +76,19 @@ enum SeccionPaciente {
   final RutaApp ruta;
   final String descripcion;
   final IconData icono;
+
+  /// Pantalla del área de la cuenta (menú del usuario) que es esta sección,
+  /// o null si es una sección de la navegación principal.
+  SeccionCuenta? get cuenta => switch (this) {
+    SeccionPaciente.perfil => SeccionCuenta.perfil,
+    SeccionPaciente.preferencias => SeccionCuenta.preferencias,
+    SeccionPaciente.seguridad => SeccionCuenta.seguridad,
+    _ => null,
+  };
+
+  /// Sección de la pantalla [cuenta] del área de la cuenta.
+  static SeccionPaciente deCuenta(SeccionCuenta cuenta) =>
+      values.firstWhere((seccion) => seccion.cuenta == cuenta);
 }
 
 /// Barra superior del paciente en escritorio: misma barra que los paneles
@@ -74,7 +100,7 @@ class NavbarPaciente extends StatelessWidget implements PreferredSizeWidget {
     this.seccionActual = SeccionPaciente.inicio,
     this.onSeleccionar,
     this.nombreUsuario = nombrePorDefecto,
-    this.onVerPerfil,
+    this.onAbrirCuenta,
     this.onCerrarSesion,
     this.sesion,
   });
@@ -87,13 +113,13 @@ class NavbarPaciente extends StatelessWidget implements PreferredSizeWidget {
   final SeccionPaciente seccionActual;
   final ValueChanged<SeccionPaciente>? onSeleccionar;
   final String nombreUsuario;
-  final VoidCallback? onVerPerfil;
+  final ValueChanged<SeccionCuenta>? onAbrirCuenta;
   final VoidCallback? onCerrarSesion;
 
   /// Secciones de la navegación (el perfil va en el menú de la cuenta).
   static final _secciones = [
     for (final seccion in SeccionPaciente.values)
-      if (seccion != SeccionPaciente.perfil) seccion,
+      if (seccion.cuenta == null) seccion,
   ];
 
   /// Sesión del usuario: con ella la barra muestra su foto de perfil
@@ -136,7 +162,7 @@ class NavbarPaciente extends StatelessWidget implements PreferredSizeWidget {
     return BarraPanel(
       rotulo: rotulo,
       nombreUsuario: nombreUsuario,
-      onVerPerfil: onVerPerfil,
+      onAbrirCuenta: onAbrirCuenta,
       onCerrarSesion: onCerrarSesion,
       sesion: sesion,
       anchoOpcionesExtendidas: BarraPanel.anchoOpciones(context, [

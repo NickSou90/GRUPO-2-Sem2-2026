@@ -5,6 +5,11 @@ import 'package:medisync/data/repositories/reserva_repo_mock.dart';
 import 'package:medisync/routing/app_router.dart';
 import 'package:medisync/routing/ruta_app.dart';
 import 'package:medisync/routing/rutas_roles.dart';
+import 'package:go_router/go_router.dart';
+import 'package:medisync/ui/compartidas/cuenta/marco_cuenta.dart';
+import 'package:medisync/ui/compartidas/cuenta/preferencias_view.dart';
+import 'package:medisync/ui/compartidas/cuenta/seccion_cuenta.dart';
+import 'package:medisync/ui/compartidas/cuenta/seguridad_view.dart';
 import 'package:medisync/ui/compartidas/perfil/perfil_view.dart';
 import 'package:medisync/ui/componentes/pagina_contenido.dart';
 import 'package:medisync/ui/estilos/app_theme.dart';
@@ -54,9 +59,11 @@ void main() {
     (
       inicio: RutaApp.funcionario,
       perfil: RutaApp.funcionarioPerfil,
+      preferencias: RutaApp.funcionarioPreferencias,
+      seguridad: RutaApp.funcionarioSeguridad,
       secciones: [
         for (final seccion in SeccionFuncionario.values.where(
-          (item) => item != SeccionFuncionario.perfil,
+          (item) => item.cuenta == null,
         ))
           (texto: seccion.texto, ruta: seccion.ruta),
       ],
@@ -64,9 +71,11 @@ void main() {
     (
       inicio: RutaApp.medico,
       perfil: RutaApp.medicoPerfil,
+      preferencias: RutaApp.medicoPreferencias,
+      seguridad: RutaApp.medicoSeguridad,
       secciones: [
         for (final seccion in SeccionMedico.values.where(
-          (item) => item != SeccionMedico.perfil,
+          (item) => item.cuenta == null,
         ))
           (texto: seccion.texto, ruta: seccion.ruta),
       ],
@@ -111,8 +120,15 @@ void main() {
         await tester.pumpAndSettle();
         expect(router.routeInformationProvider.value.uri.path, rol.perfil.path);
         expect(find.byType(PerfilView), findsOneWidget);
-        await verificarCambiarPasswordEnMenu(tester);
+        await verificarMenuCuenta(tester);
         expect(find.byType(TextField), findsNothing);
+        await recorrerAreaCuenta(
+          tester,
+          router,
+          preferencias: rol.preferencias,
+          seguridad: rol.seguridad,
+          perfil: rol.perfil,
+        );
         await tocarCerrarSesion(tester);
         await tester.pumpAndSettle();
         expect(router.routeInformationProvider.value.uri.path, '/');
@@ -216,7 +232,14 @@ void main() {
         RutaApp.adminPerfil.path,
       );
       expect(find.byType(PerfilView), findsOneWidget);
-      await verificarCambiarPasswordEnMenu(tester);
+      await verificarMenuCuenta(tester);
+      await recorrerAreaCuenta(
+        tester,
+        router,
+        preferencias: RutaApp.adminPreferencias,
+        seguridad: RutaApp.adminSeguridad,
+        perfil: RutaApp.adminPerfil,
+      );
       expect(tester.takeException(), isNull);
     });
   }
@@ -288,4 +311,35 @@ void main() {
     expect(find.byType(Scaffold), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
+}
+
+/// Desde «Mi perfil»: abre «Seguridad» desde el menú de la cuenta, pasa a
+/// «Preferencias» y vuelve a «Mi perfil» con la navegación del área.
+Future<void> recorrerAreaCuenta(
+  WidgetTester tester,
+  GoRouter router, {
+  required RutaApp preferencias,
+  required RutaApp seguridad,
+  required RutaApp perfil,
+}) async {
+  String ruta() => router.routeInformationProvider.value.uri.path;
+
+  await tocarOpcionCuenta(tester, SeccionCuenta.seguridad);
+  await tester.pumpAndSettle();
+  expect(ruta(), seguridad.path);
+  expect(find.byType(SeguridadView), findsOneWidget);
+  expect(find.byKey(SeguridadView.claveCambiarPassword), findsOneWidget);
+
+  await tester.tap(
+    find.byKey(MarcoCuenta.claveOpcion(SeccionCuenta.preferencias)),
+  );
+  await tester.pumpAndSettle();
+  expect(ruta(), preferencias.path);
+  expect(find.byType(PreferenciasView), findsOneWidget);
+
+  await tester.tap(find.byKey(MarcoCuenta.claveOpcion(SeccionCuenta.perfil)));
+  await tester.pumpAndSettle();
+  expect(ruta(), perfil.path);
+  expect(find.byType(PerfilView), findsOneWidget);
+  expect(tester.takeException(), isNull);
 }

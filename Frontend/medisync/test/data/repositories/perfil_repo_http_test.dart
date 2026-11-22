@@ -81,7 +81,7 @@ void main() {
   });
 
   for (final habilitada in [false, true]) {
-    test('transporta y decodifica notificacionesEmail=$habilitada', () async {
+    test('guarda solo notificacionesEmail=$habilitada', () async {
       late http.Request recibida;
       final repo = _repo(
         MockClient((request) async {
@@ -90,17 +90,15 @@ void main() {
         }),
       );
 
-      final perfil = await repo.editar(
+      final perfil = await repo.editarNotificacionesEmail(
         usuarioId: '42',
-        telefono: '099',
-        domicilio: 'Calle 1',
-        notificacionesEmail: habilitada,
+        habilitadas: habilitada,
       );
 
-      expect(
-        (jsonDecode(recibida.body) as Map)['notificacionesEmail'],
-        habilitada,
-      );
+      // Solo la preferencia: el backend conserva el resto del perfil.
+      expect(recibida.method, 'PUT');
+      expect(recibida.url.path, endsWith('/api/usuarios/42'));
+      expect(jsonDecode(recibida.body), {'notificacionesEmail': habilitada});
       expect(perfil.notificacionesEmail, habilitada);
       expect((await repo.obtener()).notificacionesEmail, habilitada);
     });

@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../data/services/sesion_actual.dart';
-import '../../../routing/ruta_app.dart';
 import '../../componentes/panel/fondo_panel.dart';
 import '../../estilos/app_theme.dart';
 import 'navbar_funcionario.dart';
@@ -42,7 +41,9 @@ class FuncionarioShell extends StatelessWidget {
           seccionActual: seccionActual,
           nombreUsuario: _nombreUsuario,
           onSeleccionar: (seccion) => context.goNamed(seccion.ruta.name),
-          onVerPerfil: () => context.goNamed(RutaApp.funcionarioPerfil.name),
+          onAbrirCuenta: (cuenta) => context.goNamed(
+            SeccionFuncionario.deCuenta(cuenta).ruta.name,
+          ),
           onCerrarSesion: onCerrarSesion,
           sesion: sesion,
         ),

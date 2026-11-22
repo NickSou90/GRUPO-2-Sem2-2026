@@ -36,6 +36,14 @@ abstract final class AppTheme {
   static const radioInsignia = 16.0;
   static const radioTarjeta = 16.0;
   static const anchoContenido = 1168.0;
+
+  /// Ancho de la navegación lateral del área de la cuenta (Mi perfil,
+  /// Preferencias, Seguridad).
+  static const anchoMenuCuenta = 248.0;
+
+  /// Desde este ancho la navegación de la cuenta va a la izquierda; por
+  /// debajo (y en móvil) pasa arriba, en una fila desplazable.
+  static const anchoUmbralMenuCuentaLateral = 840.0;
   static const anchoFormulario = 420.0;
   static const anchoFormularioAmplio = 820.0;
   static const anchoTarjetaModal = 580.0;

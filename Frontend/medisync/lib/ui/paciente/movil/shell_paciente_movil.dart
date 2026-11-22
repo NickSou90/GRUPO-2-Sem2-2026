@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 
-import '../../../data/repositories/cuenta_repo.dart';
 import '../../../data/repositories/notificaciones_repo.dart';
 import '../../../data/services/sesion_actual.dart';
+import '../../compartidas/cuenta/seccion_cuenta.dart';
 import '../../componentes/panel/campana_notificaciones.dart';
 import '../../estilos/app_theme.dart';
 import '../../../routing/ruta_app.dart';
@@ -44,9 +44,8 @@ class ShellPacienteMovil extends StatelessWidget {
     this.subtitulo,
     this.floatingActionButton,
     this.sesion,
-    this.onVerPerfil,
+    this.onAbrirCuenta,
     this.onCerrarSesion,
-    this.repositorioCuenta,
     this.repositorioNotificaciones,
   });
 
@@ -74,14 +73,11 @@ class ShellPacienteMovil extends StatelessWidget {
 
   /// Con sesión, la cabecera muestra el avatar del usuario (foto o
   /// iniciales); tocarlo abre el menú de la cuenta ([MenuCuentaMovil]):
-  /// «Mi perfil» ([onVerPerfil]), «Cambiar contraseña» y «Cerrar sesión»
-  /// ([onCerrarSesion]).
+  /// «Mi perfil», «Preferencias» y «Seguridad» ([onAbrirCuenta]) y
+  /// «Cerrar sesión» ([onCerrarSesion]).
   final SesionActual? sesion;
-  final VoidCallback? onVerPerfil;
+  final ValueChanged<SeccionCuenta>? onAbrirCuenta;
   final VoidCallback? onCerrarSesion;
-
-  /// Para tests: repo de «Cambiar contraseña» del menú de la cuenta.
-  final CuentaRepo? repositorioCuenta;
 
   /// Para tests: repo de la campana de notificaciones de la cabecera; si
   /// no, la campana usa el HTTP con el JWT de [sesion].
@@ -145,9 +141,8 @@ class ShellPacienteMovil extends StatelessWidget {
                                   const SizedBox(width: AppTheme.espacioXs),
                                   MenuCuentaMovil(
                                     sesion: sesion,
-                                    onVerPerfil: onVerPerfil,
+                                    onAbrirCuenta: onAbrirCuenta,
                                     onCerrarSesion: onCerrarSesion,
-                                    repositorioCuenta: repositorioCuenta,
                                   ),
                                 ],
                               ),

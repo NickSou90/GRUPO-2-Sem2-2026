@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../routing/ruta_app.dart';
 import '../../../data/services/sesion_actual.dart';
+import '../../compartidas/cuenta/seccion_cuenta.dart';
 import '../../componentes/panel/barra_panel.dart';
 import '../../estilos/app_theme.dart';
 
@@ -53,6 +54,18 @@ enum SeccionFuncionario {
     descripcion: 'Información personal disponible.',
     icono: Icons.person_outline,
     ruta: RutaApp.funcionarioPerfil,
+  ),
+  preferencias(
+    texto: 'Preferencias',
+    descripcion: 'Avisos, apariencia e idioma.',
+    icono: Icons.tune,
+    ruta: RutaApp.funcionarioPreferencias,
+  ),
+  seguridad(
+    texto: 'Seguridad',
+    descripcion: 'Contraseña y verificación en dos pasos.',
+    icono: Icons.lock_outline,
+    ruta: RutaApp.funcionarioSeguridad,
   );
 
   const SeccionFuncionario({
@@ -66,6 +79,19 @@ enum SeccionFuncionario {
   final String descripcion;
   final IconData icono;
   final RutaApp ruta;
+
+  /// Pantalla del área de la cuenta (menú del usuario) que es esta sección,
+  /// o null si es una sección de la navegación principal.
+  SeccionCuenta? get cuenta => switch (this) {
+    SeccionFuncionario.perfil => SeccionCuenta.perfil,
+    SeccionFuncionario.preferencias => SeccionCuenta.preferencias,
+    SeccionFuncionario.seguridad => SeccionCuenta.seguridad,
+    _ => null,
+  };
+
+  /// Sección de la pantalla [cuenta] del área de la cuenta.
+  static SeccionFuncionario deCuenta(SeccionCuenta cuenta) =>
+      values.firstWhere((seccion) => seccion.cuenta == cuenta);
 }
 
 /// Barra superior del funcionario: misma barra que el panel del
@@ -76,7 +102,7 @@ class NavbarFuncionario extends StatelessWidget implements PreferredSizeWidget {
     this.seccionActual = SeccionFuncionario.inicio,
     this.onSeleccionar,
     this.nombreUsuario = 'Funcionario',
-    this.onVerPerfil,
+    this.onAbrirCuenta,
     this.onCerrarSesion,
     this.sesion,
   });
@@ -86,13 +112,13 @@ class NavbarFuncionario extends StatelessWidget implements PreferredSizeWidget {
   final SeccionFuncionario seccionActual;
   final ValueChanged<SeccionFuncionario>? onSeleccionar;
   final String nombreUsuario;
-  final VoidCallback? onVerPerfil;
+  final ValueChanged<SeccionCuenta>? onAbrirCuenta;
   final VoidCallback? onCerrarSesion;
 
   /// Secciones de la navegación (el perfil va en el menú de la cuenta).
   static final _secciones = [
     for (final seccion in SeccionFuncionario.values)
-      if (seccion != SeccionFuncionario.perfil) seccion,
+      if (seccion.cuenta == null) seccion,
   ];
 
   /// Sesión del usuario: con ella la barra muestra su foto de perfil
@@ -135,7 +161,7 @@ class NavbarFuncionario extends StatelessWidget implements PreferredSizeWidget {
     return BarraPanel(
       rotulo: rotulo,
       nombreUsuario: nombreUsuario,
-      onVerPerfil: onVerPerfil,
+      onAbrirCuenta: onAbrirCuenta,
       onCerrarSesion: onCerrarSesion,
       sesion: sesion,
       anchoOpcionesExtendidas: BarraPanel.anchoOpciones(context, [

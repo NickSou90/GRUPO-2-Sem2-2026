@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../routing/ruta_app.dart';
+import '../../compartidas/cuenta/seccion_cuenta.dart';
 
 enum SeccionAdmin {
   inicio(
@@ -71,6 +72,18 @@ enum SeccionAdmin {
     descripcion: 'Información personal disponible.',
     icono: Icons.person_outline,
     ruta: RutaApp.adminPerfil,
+  ),
+  preferencias(
+    texto: 'Preferencias',
+    descripcion: 'Avisos, apariencia e idioma.',
+    icono: Icons.tune,
+    ruta: RutaApp.adminPreferencias,
+  ),
+  seguridad(
+    texto: 'Seguridad',
+    descripcion: 'Contraseña y verificación en dos pasos.',
+    icono: Icons.lock_outline,
+    ruta: RutaApp.adminSeguridad,
   );
 
   const SeccionAdmin({
@@ -84,4 +97,17 @@ enum SeccionAdmin {
   final String descripcion;
   final IconData icono;
   final RutaApp ruta;
+
+  /// Pantalla del área de la cuenta (menú del usuario) que es esta sección,
+  /// o null si es una sección de la navegación principal.
+  SeccionCuenta? get cuenta => switch (this) {
+    SeccionAdmin.perfil => SeccionCuenta.perfil,
+    SeccionAdmin.preferencias => SeccionCuenta.preferencias,
+    SeccionAdmin.seguridad => SeccionCuenta.seguridad,
+    _ => null,
+  };
+
+  /// Sección de la pantalla [cuenta] del área de la cuenta.
+  static SeccionAdmin deCuenta(SeccionCuenta cuenta) =>
+      values.firstWhere((seccion) => seccion.cuenta == cuenta);
 }

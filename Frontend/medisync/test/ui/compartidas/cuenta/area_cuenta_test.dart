@@ -1,0 +1,342 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:medisync/data/repositories/cuenta_repo.dart';
+import 'package:medisync/data/repositories/dos_pasos_repo.dart';
+import 'package:medisync/data/repositories/perfil_repo.dart';
+import 'package:medisync/data/services/api_error.dart';
+import 'package:medisync/data/services/sesion_actual.dart';
+import 'package:medisync/domain/models/datos_perfil.dart';
+import 'package:medisync/domain/models/sesion.dart';
+import 'package:medisync/ui/compartidas/cuenta/marco_cuenta.dart';
+import 'package:medisync/ui/compartidas/cuenta/preferencias_view.dart';
+import 'package:medisync/ui/compartidas/cuenta/preferencias_view_model.dart';
+import 'package:medisync/ui/compartidas/cuenta/seccion_cuenta.dart';
+import 'package:medisync/ui/compartidas/cuenta/seguridad_view.dart';
+import 'package:medisync/ui/compartidas/perfil/cambiar_password_view.dart';
+import 'package:medisync/ui/compartidas/perfil/componentes/seccion_dos_pasos.dart';
+import 'package:medisync/ui/estilos/app_theme.dart';
+
+class _CuentaRepoFake implements CuentaRepo {
+  @override
+  Future<void> cambiarPassword({
+    required String claveActual,
+    required String claveNueva,
+  }) async {}
+
+  @override
+  Future<void> solicitarRecuperacion({required String correo}) =>
+      throw UnimplementedError();
+
+  @override
+  Future<void> restablecerPassword({
+    required String token,
+    required String claveNueva,
+  }) => throw UnimplementedError();
+
+  @override
+  Future<void> activarCuenta({
+    required String token,
+    required String claveNueva,
+  }) => throw UnimplementedError();
+}
+
+class _DosPasosRepoFake implements DosPasosRepo {
+  @override
+  Future<bool> estaActiva() async => false;
+
+  @override
+  Future<String> solicitarActivacion({required String clave}) =>
+      throw UnimplementedError();
+
+  @override
+  Future<void> activar({required String codigo}) => throw UnimplementedError();
+
+  @override
+  Future<void> desactivar({required String clave}) =>
+      throw UnimplementedError();
+}
+
+class _PerfilRepoFake implements PerfilRepo {
+  _PerfilRepoFake({this.errorAlGuardar});
+
+  final ApiError? errorAlGuardar;
+  bool habilitadas = true;
+  final guardados = <(String, bool)>[];
+
+  @override
+  Future<DatosPerfil> obtener() async => _perfil();
+
+  DatosPerfil _perfil() => DatosPerfil(
+    nombre: 'Ana',
+    apellido: 'Prueba',
+    email: 'ana@dominio.com',
+    notificacionesEmail: habilitadas,
+  );
+
+  @override
+  Future<DatosPerfil> editar({
+    required String usuarioId,
+    required String telefono,
+    required String domicilio,
+    Genero? genero,
+  }) => throw UnimplementedError();
+
+  @override
+  Future<DatosPerfil> editarNotificacionesEmail({
+    required String usuarioId,
+    required bool habilitadas,
+  }) async {
+    guardados.add((usuarioId, habilitadas));
+    if (errorAlGuardar != null) throw errorAlGuardar!;
+    this.habilitadas = habilitadas;
+    return _perfil();
+  }
+}
+
+SesionActual _sesion(Perfil perfil) => SesionActual()
+  ..guardar(
+    Sesion(
+      tokenAcceso: 'jwt',
+      tokenRefresco: null,
+      usuarioId: '42',
+      correo: 'ana@dominio.com',
+      nombreCompleto: 'Ana Prueba',
+      perfil: perfil,
+    ),
+  );
+
+Future<void> _montar(
+  WidgetTester tester,
+  Widget pantalla, {
+  double ancho = 1280,
+}) async {
+  await tester.binding.setSurfaceSize(Size(ancho, 900));
+  addTearDown(() => tester.binding.setSurfaceSize(null));
+  await tester.pumpWidget(
+    MaterialApp(
+      theme: AppTheme.claro,
+      home: Scaffold(body: pantalla),
+    ),
+  );
+  await tester.pumpAndSettle();
+}
+
+Widget _seguridad({bool movil = false}) => SeguridadView(
+  repositorioCuenta: _CuentaRepoFake(),
+  repositorioDosPasos: _DosPasosRepoFake(),
+  movil: movil,
+);
+
+void main() {
+  group('MarcoCuenta', () {
+    Widget marco(SeccionCuenta actual, List<SeccionCuenta> elegidas) =>
+        MarcoCuenta(
+          actual: actual,
+          onSeleccionar: elegidas.add,
+          child: const Text('contenido'),
+        );
+
+    testWidgets('en pantallas anchas la navegación va a la izquierda', (
+      tester,
+    ) async {
+      final elegidas = <SeccionCuenta>[];
+      await _montar(tester, marco(SeccionCuenta.perfil, elegidas));
+
+      final opcion = find.byKey(
+        MarcoCuenta.claveOpcion(SeccionCuenta.seguridad),
+      );
+      expect(find.byType(ChoiceChip), findsNothing);
+      expect(
+        tester.getTopLeft(opcion).dx,
+        lessThan(tester.getTopLeft(find.text('contenido')).dx),
+      );
+
+      await tester.tap(opcion);
+      // La pantalla actual no vuelve a navegar.
+      await tester.tap(
+        find.byKey(MarcoCuenta.claveOpcion(SeccionCuenta.perfil)),
+      );
+      expect(elegidas, [SeccionCuenta.seguridad]);
+    });
+
+    testWidgets('en pantallas angostas la navegación pasa arriba', (
+      tester,
+    ) async {
+      final elegidas = <SeccionCuenta>[];
+      await _montar(
+        tester,
+        marco(SeccionCuenta.seguridad, elegidas),
+        ancho: 320,
+      );
+
+      expect(find.byType(ChoiceChip), findsNWidgets(3));
+      final seleccionado = tester.widget<ChoiceChip>(
+        find.byKey(MarcoCuenta.claveOpcion(SeccionCuenta.seguridad)),
+      );
+      expect(seleccionado.selected, isTrue);
+      expect(
+        tester.getTopLeft(find.byType(ChoiceChip).first).dy,
+        lessThan(tester.getTopLeft(find.text('contenido')).dy),
+      );
+
+      await tester.tap(
+        find.byKey(MarcoCuenta.claveOpcion(SeccionCuenta.preferencias)),
+      );
+      expect(elegidas, [SeccionCuenta.preferencias]);
+      expect(tester.takeException(), isNull);
+    });
+  });
+
+  group('PreferenciasView', () {
+    const claveCorreo = Key('campo-perfil-notificaciones-email');
+
+    testWidgets('el paciente guarda los avisos por correo al tocar el '
+        'interruptor', (tester) async {
+      final sesion = _sesion(Perfil.PACIENTE);
+      addTearDown(sesion.dispose);
+      final repo = _PerfilRepoFake();
+      await _montar(
+        tester,
+        PreferenciasView(sesion: sesion, repositorioPerfil: repo),
+      );
+
+      expect(find.text('Notificaciones'), findsOneWidget);
+      expect(tester.widget<Switch>(find.byKey(claveCorreo)).value, isTrue);
+
+      await tester.tap(find.byKey(claveCorreo));
+      await tester.pumpAndSettle();
+      expect(repo.guardados, [('42', false)]);
+      expect(tester.widget<Switch>(find.byKey(claveCorreo)).value, isFalse);
+      expect(find.text(PreferenciasViewModel.textoGuardado), findsOneWidget);
+
+      await tester.tap(find.byKey(claveCorreo));
+      await tester.pumpAndSettle();
+      expect(repo.guardados.last, ('42', true));
+      expect(repo.habilitadas, isTrue);
+    });
+
+    testWidgets('si el guardado falla vuelve al valor anterior', (
+      tester,
+    ) async {
+      final sesion = _sesion(Perfil.PACIENTE);
+      addTearDown(sesion.dispose);
+      final repo = _PerfilRepoFake(
+        errorAlGuardar: const ErrorServidor('No se pudo guardar.'),
+      );
+      await _montar(
+        tester,
+        PreferenciasView(sesion: sesion, repositorioPerfil: repo),
+      );
+
+      await tester.tap(find.byKey(claveCorreo));
+      await tester.pumpAndSettle();
+      expect(tester.widget<Switch>(find.byKey(claveCorreo)).value, isTrue);
+      expect(find.text('No se pudo guardar.'), findsOneWidget);
+    });
+
+    for (final rol in [
+      Perfil.MEDICO,
+      Perfil.FUNCIONARIO,
+      Perfil.ADMINISTRADOR,
+    ]) {
+      testWidgets('no ofrece los avisos por correo a ${rol.name}', (
+        tester,
+      ) async {
+        final sesion = _sesion(rol);
+        addTearDown(sesion.dispose);
+        await _montar(
+          tester,
+          PreferenciasView(
+            sesion: sesion,
+            repositorioPerfil: _PerfilRepoFake(),
+          ),
+        );
+        expect(find.text('Notificaciones'), findsNothing);
+        expect(find.byKey(claveCorreo), findsNothing);
+        expect(find.byKey(PreferenciasView.claveModoOscuro), findsOneWidget);
+      });
+    }
+
+    testWidgets('muestra modo oscuro e idioma deshabilitados', (tester) async {
+      await _montar(tester, const PreferenciasView());
+
+      expect(find.text(PreferenciasView.titulo), findsOneWidget);
+      expect(find.text(PreferenciasView.avisoProximamente), findsOneWidget);
+      expect(find.text(PreferenciasView.textoProximamente), findsNWidgets(2));
+
+      final modoOscuro = tester.widget<Switch>(
+        find.byKey(PreferenciasView.claveModoOscuro),
+      );
+      expect(modoOscuro.value, isFalse);
+      expect(modoOscuro.onChanged, isNull);
+
+      expect(find.text('Español'), findsOneWidget);
+      final idioma = tester.widget<DropdownButton<IdiomaApp>>(
+        find.byType(DropdownButton<IdiomaApp>),
+      );
+      expect(idioma.onChanged, isNull);
+    });
+
+    testWidgets('en móvil no repite el título de la cabecera', (tester) async {
+      await _montar(tester, const PreferenciasView(movil: true), ancho: 360);
+      expect(find.text(PreferenciasView.titulo), findsNothing);
+      expect(find.byKey(PreferenciasView.claveModoOscuro), findsOneWidget);
+    });
+  });
+
+  group('SeguridadView', () {
+    testWidgets(
+      'reúne el cambio de contraseña y la verificación en dos pasos',
+      (tester) async {
+        await _montar(tester, _seguridad());
+
+        expect(find.text(SeguridadView.titulo), findsOneWidget);
+        expect(find.byType(SeccionDosPasos), findsOneWidget);
+
+        await tester.tap(find.byKey(SeguridadView.claveCambiarPassword));
+        await tester.pumpAndSettle();
+        expect(find.byType(Dialog), findsOneWidget);
+        expect(find.byType(CambiarPasswordView), findsOneWidget);
+      },
+    );
+
+    testWidgets('en móvil el formulario abre en una hoja inferior', (
+      tester,
+    ) async {
+      await _montar(tester, _seguridad(movil: true), ancho: 360);
+
+      expect(find.text(SeguridadView.titulo), findsNothing);
+      await tester.tap(find.byKey(SeguridadView.claveCambiarPassword));
+      await tester.pumpAndSettle();
+      expect(find.byType(BottomSheet), findsOneWidget);
+      expect(find.byType(CambiarPasswordView), findsOneWidget);
+    });
+  });
+
+  for (final ancho in [320.0, 420.0, 768.0, 1280.0]) {
+    for (final seccion in SeccionCuenta.values.where(
+      (seccion) => seccion != SeccionCuenta.perfil,
+    )) {
+      testWidgets(
+        '${seccion.name} en su marco sin overflow a ${ancho.toInt()}px',
+        (tester) async {
+          await _montar(
+            tester,
+            MarcoCuenta(
+              actual: seccion,
+              onSeleccionar: (_) {},
+              child: seccion == SeccionCuenta.preferencias
+                  ? PreferenciasView(
+                      sesion: _sesion(Perfil.PACIENTE),
+                      repositorioPerfil: _PerfilRepoFake(),
+                    )
+                  : _seguridad(),
+            ),
+            ancho: ancho,
+          );
+          expect(tester.takeException(), isNull);
+        },
+      );
+    }
+  }
+}

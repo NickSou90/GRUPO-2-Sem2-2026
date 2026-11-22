@@ -1,10 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:medisync/data/repositories/cuenta_repo.dart';
+import 'package:medisync/data/repositories/dos_pasos_repo.dart';
 import 'package:medisync/data/services/api_error.dart';
+import 'package:medisync/ui/compartidas/cuenta/seguridad_view.dart';
 import 'package:medisync/ui/compartidas/perfil/cambiar_password_view.dart';
 import 'package:medisync/ui/compartidas/perfil/cambiar_password_view_model.dart';
-import 'package:medisync/ui/componentes/panel/barra_panel.dart';
 import 'package:medisync/ui/estilos/app_theme.dart';
 
 class _CuentaRepoFake implements CuentaRepo {
@@ -39,9 +40,25 @@ class _CuentaRepoFake implements CuentaRepo {
   }) => throw UnimplementedError();
 }
 
-/// Barra del panel con el menú de la cuenta, donde vive «Cambiar
-/// contraseña».
-Future<void> _montarBarra(
+class _DosPasosRepoFake implements DosPasosRepo {
+  @override
+  Future<bool> estaActiva() async => false;
+
+  @override
+  Future<String> solicitarActivacion({required String clave}) =>
+      throw UnimplementedError();
+
+  @override
+  Future<void> activar({required String codigo}) => throw UnimplementedError();
+
+  @override
+  Future<void> desactivar({required String clave}) =>
+      throw UnimplementedError();
+}
+
+/// Pantalla «Seguridad», el único lugar desde donde se cambia la
+/// contraseña con la sesión iniciada.
+Future<void> _montarSeguridad(
   WidgetTester tester,
   CuentaRepo repo, {
   double ancho = 1280,
@@ -52,26 +69,19 @@ Future<void> _montarBarra(
     MaterialApp(
       theme: AppTheme.claro,
       home: Scaffold(
-        appBar: BarraPanel(
-          rotulo: 'Prueba - MediSync',
-          nombreUsuario: 'Ana Prueba',
-          opcionesExtendidas: const SizedBox.shrink(),
-          anchoOpcionesExtendidas: 0,
-          opcionesCompactas: const SizedBox.shrink(),
-          onVerPerfil: () {},
+        body: SeguridadView(
           repositorioCuenta: repo,
+          repositorioDosPasos: _DosPasosRepoFake(),
         ),
-        body: const SizedBox.shrink(),
       ),
     ),
   );
+  await tester.pumpAndSettle();
 }
 
-/// Abre el menú de la cuenta y elige «Cambiar contraseña».
+/// Toca «Cambiar contraseña» en la pantalla «Seguridad».
 Future<void> _abrirCambiarPassword(WidgetTester tester) async {
-  await tester.tap(find.byKey(BarraPanel.claveCuenta));
-  await tester.pumpAndSettle();
-  await tester.tap(find.byKey(BarraPanel.claveCambiarPassword));
+  await tester.tap(find.byKey(SeguridadView.claveCambiarPassword));
   await tester.pumpAndSettle();
 }
 
@@ -168,7 +178,7 @@ void main() {
         tester,
       ) async {
         final repo = _CuentaRepoFake();
-        await _montarBarra(tester, repo, ancho: ancho);
+        await _montarSeguridad(tester, repo, ancho: ancho);
 
         await _abrirCambiarPassword(tester);
         expect(find.text('Cambiar contraseña'), findsWidgets);
@@ -196,7 +206,7 @@ void main() {
 
     testWidgets('la validación preventiva no llama al backend', (tester) async {
       final repo = _CuentaRepoFake();
-      await _montarBarra(tester, repo);
+      await _montarSeguridad(tester, repo);
 
       await _abrirCambiarPassword(tester);
       await _completar(
@@ -227,7 +237,7 @@ void main() {
           400,
         ),
       );
-      await _montarBarra(tester, repo);
+      await _montarSeguridad(tester, repo);
 
       await _abrirCambiarPassword(tester);
       await _completar(
@@ -247,7 +257,7 @@ void main() {
 
     testWidgets('Cancelar cierra sin llamar al backend', (tester) async {
       final repo = _CuentaRepoFake();
-      await _montarBarra(tester, repo);
+      await _montarSeguridad(tester, repo);
 
       await _abrirCambiarPassword(tester);
       await tester.tap(find.text('Cancelar'));
