@@ -10,6 +10,7 @@ import 'package:medisync/ui/compartidas/cuenta/marco_cuenta.dart';
 import 'package:medisync/ui/compartidas/cuenta/preferencias_view.dart';
 import 'package:medisync/ui/compartidas/cuenta/seccion_cuenta.dart';
 import 'package:medisync/ui/compartidas/cuenta/seguridad_view.dart';
+import 'package:medisync/ui/compartidas/perfil/cambiar_password_view.dart';
 import 'package:medisync/ui/compartidas/perfil/perfil_view.dart';
 import 'package:medisync/ui/componentes/pagina_contenido.dart';
 import 'package:medisync/ui/estilos/app_theme.dart';
@@ -328,7 +329,7 @@ Future<void> recorrerAreaCuenta(
   await tester.pumpAndSettle();
   expect(ruta(), seguridad.path);
   expect(find.byType(SeguridadView), findsOneWidget);
-  expect(find.byKey(SeguridadView.claveCambiarPassword), findsOneWidget);
+  expect(find.byKey(CambiarPasswordView.claveConfirmar), findsOneWidget);
 
   await tester.tap(
     find.byKey(MarcoCuenta.claveOpcion(SeccionCuenta.preferencias)),

@@ -1,13 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:medisync/data/repositories/cuenta_repo.dart';
 import 'package:medisync/data/repositories/foto_perfil_repo.dart';
 import 'package:medisync/data/repositories/perfil_repo.dart';
 import 'package:medisync/data/services/api_error.dart';
 import 'package:medisync/data/services/sesion_actual.dart';
 import 'package:medisync/domain/models/datos_perfil.dart';
 import 'package:medisync/domain/models/sesion.dart';
-import 'package:medisync/ui/compartidas/perfil/cambiar_password_view.dart';
 import 'package:medisync/ui/compartidas/perfil/componentes/foto_perfil_editable.dart';
 import 'package:medisync/ui/compartidas/perfil/perfil_view_model.dart';
 import 'package:medisync/ui/estilos/app_theme.dart';
@@ -67,38 +65,6 @@ class _PerfilRepoFake implements PerfilRepo {
   }) => throw UnimplementedError();
 }
 
-class _CuentaRepoFake implements CuentaRepo {
-  _CuentaRepoFake({this.error});
-
-  final ApiError? error;
-  final cambios = <(String, String)>[];
-
-  @override
-  Future<void> cambiarPassword({
-    required String claveActual,
-    required String claveNueva,
-  }) async {
-    cambios.add((claveActual, claveNueva));
-    if (error != null) throw error!;
-  }
-
-  @override
-  Future<void> solicitarRecuperacion({required String correo}) =>
-      throw UnimplementedError();
-
-  @override
-  Future<void> restablecerPassword({
-    required String token,
-    required String claveNueva,
-  }) => throw UnimplementedError();
-
-  @override
-  Future<void> activarCuenta({
-    required String token,
-    required String claveNueva,
-  }) => throw UnimplementedError();
-}
-
 SesionActual _sesion() => SesionActual()
   ..guardar(
     const Sesion(
@@ -133,37 +99,6 @@ Future<void> _montar(
       ),
     ),
   );
-  await tester.pumpAndSettle();
-}
-
-/// Monta un botón que abre la hoja de RF-03 (la abre el menú del avatar de
-/// la cabecera; acá se prueba la hoja sola).
-Future<void> _montarHojaPassword(WidgetTester tester, CuentaRepo cuenta) async {
-  await tester.pumpWidget(
-    MaterialApp(
-      theme: AppTheme.claro,
-      home: Scaffold(
-        body: Builder(
-          builder: (context) => TextButton(
-            key: const Key('abrir-hoja-password'),
-            onPressed: () async {
-              final cambiada = await mostrarCambiarPasswordMovil(
-                context,
-                repositorio: cuenta,
-              );
-              if (cambiada && context.mounted) {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(content: Text(textoPasswordActualizada)),
-                );
-              }
-            },
-            child: const Text('Abrir'),
-          ),
-        ),
-      ),
-    ),
-  );
-  await tester.tap(find.byKey(const Key('abrir-hoja-password')));
   await tester.pumpAndSettle();
 }
 
@@ -296,47 +231,6 @@ void main() {
     );
 
     expect(find.text('Ana Prueba'), findsOneWidget);
-  });
-
-  testWidgets('RF-03: cambia la contraseña desde la hoja inferior', (
-    tester,
-  ) async {
-    final cuenta = _CuentaRepoFake();
-    await _montarHojaPassword(tester, cuenta);
-
-    expect(find.byType(BottomSheet), findsOneWidget);
-    expect(find.byType(CambiarPasswordView), findsOneWidget);
-
-    await tester.enterText(_campo('campo-password-actual'), 'vieja123');
-    await tester.enterText(_campo('campo-password-nueva'), 'nueva123');
-    await tester.enterText(_campo('campo-password-confirmacion'), 'nueva123');
-    await _tocar(
-      tester,
-      find.byKey(const Key('boton-confirmar-cambio-password')),
-    );
-
-    expect(cuenta.cambios.single, ('vieja123', 'nueva123'));
-    expect(find.byType(BottomSheet), findsNothing);
-    expect(find.text(textoPasswordActualizada), findsOneWidget);
-  });
-
-  testWidgets('RF-03: un error del backend queda en la hoja', (tester) async {
-    final cuenta = _CuentaRepoFake(
-      error: const ErrorDatosInvalidos('La contraseña actual es incorrecta.'),
-    );
-    await _montarHojaPassword(tester, cuenta);
-
-    await tester.enterText(_campo('campo-password-actual'), 'mala123');
-    await tester.enterText(_campo('campo-password-nueva'), 'nueva123');
-    await tester.enterText(_campo('campo-password-confirmacion'), 'nueva123');
-    await _tocar(
-      tester,
-      find.byKey(const Key('boton-confirmar-cambio-password')),
-    );
-
-    expect(find.text('La contraseña actual es incorrecta.'), findsOneWidget);
-    expect(find.byType(BottomSheet), findsOneWidget);
-    expect(find.text(textoPasswordActualizada), findsNothing);
   });
 
   for (final ancho in [320.0, 430.0]) {
