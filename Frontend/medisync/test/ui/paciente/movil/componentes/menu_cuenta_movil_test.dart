@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:medisync/data/services/sesion_actual.dart';
 import 'package:medisync/domain/models/sesion.dart';
 import 'package:medisync/ui/compartidas/cuenta/seccion_cuenta.dart';
+import 'package:medisync/ui/componentes/confirmar_cierre_sesion.dart';
 import 'package:medisync/ui/estilos/app_theme.dart';
 import 'package:medisync/ui/paciente/movil/componentes/menu_cuenta_movil.dart';
 
@@ -91,7 +92,8 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('«Cerrar sesión» llama a su callback', (tester) async {
+  testWidgets('«Cerrar sesión» pide confirmación y, al confirmar, llama a '
+      'su callback', (tester) async {
     final sesion = _sesionPaciente();
     addTearDown(sesion.dispose);
     final abiertas = <SeccionCuenta>[];
@@ -106,8 +108,32 @@ void main() {
     await _abrirMenu(tester);
     await tester.tap(find.byKey(MenuCuentaMovil.claveCerrarSesion));
     await tester.pumpAndSettle();
+    expect(find.text(ConfirmarCierreSesion.mensaje), findsOneWidget);
+    expect(cierres, 0);
+
+    await tester.tap(find.byKey(ConfirmarCierreSesion.claveConfirmar));
+    await tester.pumpAndSettle();
     expect(abiertas, isEmpty);
     expect(cierres, 1);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('«Cancelar» en la confirmación no cierra la sesión', (
+    tester,
+  ) async {
+    final sesion = _sesionPaciente();
+    addTearDown(sesion.dispose);
+    var cierres = 0;
+    await _montar(tester, sesion: sesion, onCerrarSesion: () => cierres++);
+
+    await _abrirMenu(tester);
+    await tester.tap(find.byKey(MenuCuentaMovil.claveCerrarSesion));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(ConfirmarCierreSesion.claveCancelar));
+    await tester.pumpAndSettle();
+
+    expect(cierres, 0);
+    expect(find.text(ConfirmarCierreSesion.mensaje), findsNothing);
     expect(tester.takeException(), isNull);
   });
 }

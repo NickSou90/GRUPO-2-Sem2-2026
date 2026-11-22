@@ -15,6 +15,8 @@ import 'package:medisync/ui/paciente/movil/perfil/perfil_movil_view.dart';
 import 'package:medisync/ui/compartidas/cuenta/marco_cuenta.dart';
 import 'package:medisync/ui/compartidas/cuenta/preferencias_view.dart';
 import 'package:medisync/ui/compartidas/cuenta/seccion_cuenta.dart';
+import 'package:medisync/ui/componentes/confirmar_cierre_sesion.dart';
+import 'package:medisync/ui/componentes/panel/barra_panel.dart';
 import 'package:medisync/ui/compartidas/cuenta/seguridad_view.dart';
 import 'package:medisync/ui/compartidas/novedades/novedades_view_model.dart';
 import 'package:medisync/ui/administrador/componentes_admin/navbar_admin.dart';
@@ -185,6 +187,45 @@ void main() {
       expect(sesion.sesion, isNull);
       expect(router.routeInformationProvider.value.uri.path, '/');
     });
+
+    testWidgets('Cancelar la confirmación no cierra la sesión para '
+        '${destino.titulo}', (tester) async {
+      final sesion = SesionActual()
+        ..guardar(
+          const Sesion(
+            tokenAcceso: 'token-de-prueba',
+            tokenRefresco: null,
+            usuarioId: 'usuario-1',
+            correo: 'usuario@medisync.test',
+            nombreCompleto: 'Usuario',
+            perfil: Perfil.PACIENTE,
+          ),
+        );
+      final repo = _SesionRepoSpy();
+      final router = crearAppRouter(
+        ubicacionInicial: destino.ruta.path,
+        sesion: sesion,
+        repositorioSesion: repo,
+      );
+      addTearDown(router.dispose);
+      addTearDown(sesion.dispose);
+      await tester.pumpWidget(MaterialApp.router(routerConfig: router));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byKey(BarraPanel.claveCuenta));
+      await tester.pumpAndSettle();
+      await tester.tap(
+        find.widgetWithText(MenuItemButton, BarraPanel.textoCerrarSesion),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text(ConfirmarCierreSesion.mensaje), findsOneWidget);
+      await tester.tap(find.byKey(ConfirmarCierreSesion.claveCancelar));
+      await tester.pumpAndSettle();
+
+      expect(repo.cierres, 0);
+      expect(sesion.sesion, isNotNull);
+      expect(router.routeInformationProvider.value.uri.path, destino.ruta.path);
+    });
   }
 
   testWidgets(
@@ -221,6 +262,10 @@ void main() {
       await tester.tap(find.byKey(MenuCuentaMovil.claveBoton));
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(MenuCuentaMovil.claveCerrarSesion));
+      await tester.pumpAndSettle();
+      // Primero pide confirmación.
+      expect(repo.cierres, 0);
+      await tester.tap(find.byKey(ConfirmarCierreSesion.claveConfirmar));
       await tester.pumpAndSettle();
 
       expect(repo.cierres, 1);

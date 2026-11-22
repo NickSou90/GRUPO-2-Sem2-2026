@@ -40,35 +40,48 @@ class MarcoCuenta extends StatelessWidget {
     );
   }
 
+  /// Mismo ancho máximo y margen que `PaginaContenido`: la navegación ocupa
+  /// la izquierda de ese ancho y la pantalla actual el resto, así los bordes
+  /// quedan alineados con los del resto de la web.
   Widget _lateral() => Align(
     alignment: Alignment.topCenter,
     child: ConstrainedBox(
-      constraints: const BoxConstraints(
-        maxWidth: AppTheme.anchoContenido + AppTheme.anchoMenuCuenta,
-      ),
+      constraints: const BoxConstraints(maxWidth: AppTheme.anchoContenido),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          SizedBox(
-            width: AppTheme.anchoMenuCuenta,
-            child: Padding(
-              padding: const EdgeInsets.only(
-                left: AppTheme.espacioLg,
-                top: AppTheme.espacioLg,
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  for (final seccion in SeccionCuenta.values) ...[
-                    _OpcionLateral(
-                      key: claveOpcion(seccion),
-                      seccion: seccion,
-                      seleccionada: seccion == actual,
-                      onTap: () => _seleccionar(seccion),
-                    ),
-                    const SizedBox(height: AppTheme.espacioXs),
-                  ],
-                ],
+          Padding(
+            padding: const EdgeInsets.only(
+              left: AppTheme.espacioLg,
+              top: AppTheme.espacioLg,
+            ),
+            child: SizedBox(
+              width: AppTheme.anchoMenuCuenta,
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  color: AppTheme.superficie,
+                  borderRadius: BorderRadius.circular(AppTheme.radioTarjeta),
+                  border: Border.all(color: AppTheme.borde),
+                  boxShadow: AppTheme.sombraTarjeta,
+                ),
+                child: Padding(
+                  padding: const EdgeInsets.all(AppTheme.espacioSm),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      for (final seccion in SeccionCuenta.values) ...[
+                        if (seccion != SeccionCuenta.values.first)
+                          const SizedBox(height: AppTheme.espacioXs),
+                        _OpcionLateral(
+                          key: claveOpcion(seccion),
+                          seccion: seccion,
+                          seleccionada: seccion == actual,
+                          onTap: () => _seleccionar(seccion),
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
               ),
             ),
           ),
@@ -110,8 +123,9 @@ class MarcoCuenta extends StatelessWidget {
   );
 }
 
-/// Opción de la navegación lateral: ícono y texto; la actual, en azul sobre
-/// fondo celeste.
+/// Opción de la navegación lateral: ícono (en su recuadro) y texto. La
+/// actual va en azul sobre fondo celeste, con una marca a la izquierda; las
+/// demás se resaltan al pasar el mouse.
 class _OpcionLateral extends StatelessWidget {
   const _OpcionLateral({
     super.key,
@@ -127,37 +141,71 @@ class _OpcionLateral extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final color = seleccionada ? AppTheme.primario : AppTheme.texto;
+    final forma = BorderRadius.circular(AppTheme.radio);
     return Semantics(
       selected: seleccionada,
       button: true,
       child: Material(
         color: seleccionada ? AppTheme.primarioSuave : Colors.transparent,
-        borderRadius: BorderRadius.circular(AppTheme.radioPildora),
+        borderRadius: forma,
+        clipBehavior: Clip.antiAlias,
         child: InkWell(
-          borderRadius: BorderRadius.circular(AppTheme.radioPildora),
           onTap: onTap,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(
-              horizontal: AppTheme.espacioMd,
-              vertical: AppTheme.espacioSm + AppTheme.espacioXs,
+          hoverColor: AppTheme.primarioSuave,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(
+              minHeight: AppTheme.altoOpcionMenuCuenta,
             ),
-            child: Row(
-              children: [
-                Icon(seccion.icono, size: 20, color: color),
-                const SizedBox(width: AppTheme.espacioSm + AppTheme.espacioXs),
-                Expanded(
-                  child: Text(
-                    seccion.texto,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style:
-                        (seleccionada
-                                ? AppTheme.textoNavegacionPublicaActiva
-                                : AppTheme.textoNavegacionAdmin)
-                            .copyWith(color: color),
+            // IntrinsicHeight: la marca acompaña el alto de la fila aunque el
+            // texto crezca.
+            child: IntrinsicHeight(
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  // Marca de la opción actual.
+                  ColoredBox(
+                    color: seleccionada
+                        ? AppTheme.primario
+                        : Colors.transparent,
+                    child: const SizedBox(width: AppTheme.anchoMarcaMenuCuenta),
                   ),
-                ),
-              ],
+                  const SizedBox(width: AppTheme.espacioSm),
+                  Center(
+                    child: Container(
+                      width: AppTheme.ladoIconoMenuCuenta,
+                      height: AppTheme.ladoIconoMenuCuenta,
+                      decoration: BoxDecoration(
+                        color: seleccionada
+                            ? AppTheme.superficie
+                            : AppTheme.fondoControl,
+                        borderRadius: BorderRadius.circular(
+                          AppTheme.radioCampo,
+                        ),
+                      ),
+                      child: Icon(seccion.icono, size: 18, color: color),
+                    ),
+                  ),
+                  const SizedBox(
+                    width: AppTheme.espacioSm + AppTheme.espacioXs,
+                  ),
+                  Expanded(
+                    child: Align(
+                      alignment: Alignment.centerLeft,
+                      child: Text(
+                        seccion.texto,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style:
+                            (seleccionada
+                                    ? AppTheme.textoNavegacionPublicaActiva
+                                    : AppTheme.textoNavegacionAdmin)
+                                .copyWith(color: color),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: AppTheme.espacioSm),
+                ],
+              ),
             ),
           ),
         ),
