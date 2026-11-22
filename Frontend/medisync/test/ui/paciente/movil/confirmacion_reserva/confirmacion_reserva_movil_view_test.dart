@@ -15,7 +15,10 @@ import 'package:medisync/ui/paciente/reservar_orden/reservar_orden_view_model.da
 /// del repo) y sus acciones. El ticket se arma desde la `Reserva` del 201 +
 /// contexto del wizard (turno → médico/especialidad/consultorio).
 void main() {
-  DatosConfirmacionReserva datosFija({int numero = 7}) =>
+  DatosConfirmacionReserva datosFija({
+    int numero = 7,
+    bool conPaciente = true,
+  }) =>
       DatosConfirmacionReserva(
         // Reserva del 201 (demo, id correlativo; el código del ticket es el
         // formato de presentación MS-<id>).
@@ -35,9 +38,9 @@ void main() {
         nombreEspecialidad: 'Terapia',
         nombreMedico: 'Dr. Orlando Fernández',
         nombreConsultorio: 'Consultorio 3',
-        // Datos del paciente del repo (demo → triplete completo; con HTTP
-        // sería null → «Sin dato»).
-        datosPaciente: DatosDemoReserva.pacienteDemo,
+        // Datos del paciente del repo (demo → triplete completo; null →
+        // el bloque se oculta).
+        datosPaciente: conPaciente ? DatosDemoReserva.pacienteDemo : null,
       );
 
   /// Router mínimo de prueba: la confirmación UNPACKS el `extra` como la
@@ -138,6 +141,16 @@ void main() {
       ),
       findsOneWidget,
     );
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Sin datos del paciente: el bloque se oculta (sin «Sin dato»)',
+      (tester) async {
+    await montar(tester, datos: datosFija(conPaciente: false));
+
+    expect(find.text('Datos del Paciente'), findsNothing);
+    expect(find.text('Sin dato'), findsNothing);
+    expect(find.text('Detalles de la Reserva'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 

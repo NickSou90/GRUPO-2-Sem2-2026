@@ -57,7 +57,7 @@ class PerfilControllerTest {
     @Test
     void unPacienteObtieneSuPerfilAunqueGetUsuariosSeaSoloDeGestion() throws Exception {
         when(usuarioService.obtenerPerfil(PACIENTE)).thenReturn(
-                new PerfilDTO("Ana", "Pérez", "ana@example.uy", "099123456", "Av. Brasil 123", Genero.FEMENINO, true));
+                new PerfilDTO("Ana", "Pérez", "ana@example.uy", "099123456", "Av. Brasil 123", Genero.FEMENINO, true, "12345678"));
 
         mockMvc.perform(get("/api/usuarios/perfil").with(authentication(sesion(PACIENTE, "PACIENTE"))))
                 .andExpect(status().isOk())
@@ -65,13 +65,14 @@ class PerfilControllerTest {
                 .andExpect(jsonPath("$.email").value("ana@example.uy"))
                 .andExpect(jsonPath("$.telefono").value("099123456"))
                 .andExpect(jsonPath("$.genero").value("FEMENINO"))
-                .andExpect(jsonPath("$.notificacionesEmail").value(true));
+                .andExpect(jsonPath("$.notificacionesEmail").value(true))
+                .andExpect(jsonPath("$.cedula").value("12345678"));
     }
 
     @Test
     void editarPerfilRecibeFalseSinConfundirloConCampoAusente() throws Exception {
         when(usuarioService.editarPerfil(eq(PACIENTE), eq(42L), any())).thenReturn(
-                new PerfilDTO("Ana", "Pérez", "ana@example.uy", null, null, null, false));
+                new PerfilDTO("Ana", "Pérez", "ana@example.uy", null, null, null, false, "12345678"));
 
         mockMvc.perform(put("/api/usuarios/42")
                         .with(authentication(sesion(PACIENTE, "PACIENTE")))
@@ -88,7 +89,7 @@ class PerfilControllerTest {
     @Test
     void unClienteAnteriorPuedeEditarSinEnviarLaPreferencia() throws Exception {
         when(usuarioService.editarPerfil(eq(PACIENTE), eq(42L), any())).thenReturn(
-                new PerfilDTO("Ana", "Pérez", "ana@example.uy", "099", null, null, false));
+                new PerfilDTO("Ana", "Pérez", "ana@example.uy", "099", null, null, false, "12345678"));
 
         mockMvc.perform(put("/api/usuarios/42")
                         .with(authentication(sesion(PACIENTE, "PACIENTE")))

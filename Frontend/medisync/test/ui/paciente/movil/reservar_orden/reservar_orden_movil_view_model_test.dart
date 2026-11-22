@@ -397,6 +397,37 @@ void main() {
     expect(vm.enviando, isFalse);
   });
 
+  test('Confirmar con turnos sin nombre de especialidad (HTTP): el paquete '
+      'lleva el nombre del catálogo, no «Especialidad #<id>»', () async {
+    // Con HTTP el turno solo trae `especialidadId`.
+    final sinNombre = [
+      for (final turno in seedBase().turnos)
+        TurnoReservable(
+          id: turno.id,
+          medicoId: turno.medicoId,
+          especialidadId: turno.especialidadId,
+          consultorioId: turno.consultorioId,
+          diaSemana: turno.diaSemana,
+          horaInicio: turno.horaInicio,
+          horaFin: turno.horaFin,
+          estado: turno.estado,
+          capacidadMaxima: turno.capacidadMaxima,
+          nombreMedico: turno.nombreMedico,
+          nombreConsultorio: turno.nombreConsultorio,
+        ),
+    ];
+    final vm = modelo(repositorio: repoMock(datos: seedCon(turnos: sinNombre)));
+    await vm.cargar();
+    await vm.elegirEspecialidad('Terapia');
+    await vm.elegirMedico(vm.medicos.first);
+    vm.elegirHorario(_horarioTerapia());
+
+    final datos = await vm.confirmarReserva();
+
+    expect(datos, isNotNull);
+    expect(datos!.nombreEspecialidad, 'Terapia');
+  });
+
   test('Doble envío protegido: mientras `enviando` el segundo envío no pasa',
       () async {
     final pendiente = Completer<Reserva>();
