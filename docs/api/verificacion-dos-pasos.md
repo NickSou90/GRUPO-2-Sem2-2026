@@ -1,6 +1,6 @@
 # API — Verificación en dos pasos (2FA por correo)
 
-Segundo factor **opcional** para cualquier perfil (paciente, médico, funcionario, administrador), en web y en móvil. Cada usuario lo activa o desactiva desde **Mi perfil → Seguridad**. Con la verificación activa, después de la contraseña el login pide un código de 6 dígitos que llega por correo (Resend).
+Segundo factor **opcional** para cualquier perfil (paciente, médico, funcionario, administrador), en web y en móvil. Cada usuario lo activa o desactiva desde la pantalla **Seguridad** (menú del usuario, arriba a la derecha), donde también está el cambio de contraseña. Con la verificación activa, después de la contraseña el login pide un código de 6 dígitos que llega por correo (Resend).
 
 Propuesta y decisiones: [`docs/propuestas/autenticacion-dos-pasos.md`](../propuestas/autenticacion-dos-pasos.md). Migración: `V13__verificacion_dos_pasos.sql`.
 

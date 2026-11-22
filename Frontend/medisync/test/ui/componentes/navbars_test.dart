@@ -133,7 +133,9 @@ void main() {
       } else {
         expect(
           find.byType(TextButton),
-          findsNWidgets(SeccionMedico.values.length - 1),
+          findsNWidgets(
+            SeccionMedico.values.where((s) => s.cuenta == null).length,
+          ),
         );
         final seleccion = tester.widget<Semantics>(
           find
@@ -205,7 +207,9 @@ void main() {
       } else {
         expect(
           find.byType(TextButton),
-          findsNWidgets(SeccionFuncionario.values.length - 1),
+          findsNWidgets(
+            SeccionFuncionario.values.where((s) => s.cuenta == null).length,
+          ),
         );
         final seleccion = tester.widget<Semantics>(
           find
@@ -276,7 +280,9 @@ void main() {
       } else {
         expect(
           find.byType(TextButton),
-          findsNWidgets(SeccionPaciente.values.length - 1),
+          findsNWidgets(
+            SeccionPaciente.values.where((s) => s.cuenta == null).length,
+          ),
         );
         final seleccion = tester.widget<Semantics>(
           find

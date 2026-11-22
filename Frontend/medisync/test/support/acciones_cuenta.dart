@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:medisync/ui/compartidas/cuenta/seccion_cuenta.dart';
 import 'package:medisync/ui/componentes/panel/barra_panel.dart';
 
 /// Abre el menú de la cuenta de los paneles (administrador, funcionario)
@@ -26,13 +27,28 @@ Future<void> tocarCerrarSesion(WidgetTester tester) async {
   }
 }
 
-/// Abre el menú de la cuenta, verifica que ofrece «Cambiar contraseña»
-/// (RF-03) y lo vuelve a cerrar.
-Future<void> verificarCambiarPasswordEnMenu(WidgetTester tester) async {
+/// Abre el menú de la cuenta, verifica que ofrece «Mi perfil»,
+/// «Preferencias» y «Seguridad» (y ya no «Cambiar contraseña», que vive en
+/// «Seguridad») y lo vuelve a cerrar.
+Future<void> verificarMenuCuenta(WidgetTester tester) async {
   expect(await _abrirMenuCuenta(tester), isTrue);
-  expect(find.byKey(BarraPanel.claveCambiarPassword), findsOneWidget);
+  for (final seccion in SeccionCuenta.values) {
+    expect(find.byKey(seccion.clave), findsOneWidget);
+  }
+  expect(find.text('Cambiar contraseña'), findsNothing);
   await tester.tap(find.byKey(BarraPanel.claveCuenta));
   await tester.pumpAndSettle();
+}
+
+/// Elige [seccion] en el menú de la cuenta de los paneles.
+Future<void> tocarOpcionCuenta(
+  WidgetTester tester,
+  SeccionCuenta seccion,
+) async {
+  expect(await _abrirMenuCuenta(tester), isTrue);
+  await tester.tap(find.byKey(seccion.clave));
+  // MenuItemButton ejecuta la acción en el frame siguiente.
+  await tester.pump();
 }
 
 /// Toca «Ver mi perfil» / «Mi perfil» en la barra de cualquier rol.

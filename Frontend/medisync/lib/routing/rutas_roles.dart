@@ -29,6 +29,10 @@ import '../ui/administrador/listado_usuarios/listado_usuarios_view.dart';
 import '../ui/administrador/navegacion/admin_shell.dart';
 import '../ui/administrador/navegacion/seccion_admin.dart';
 import '../ui/administrador/novedades/novedades_admin_view.dart';
+import '../ui/compartidas/cuenta/marco_cuenta.dart';
+import '../ui/compartidas/cuenta/preferencias_view.dart';
+import '../ui/compartidas/cuenta/seccion_cuenta.dart';
+import '../ui/compartidas/cuenta/seguridad_view.dart';
 import '../ui/compartidas/novedades/novedades_view_model.dart';
 import '../ui/compartidas/perfil/perfil_view.dart';
 import '../ui/componentes/acciones_usuario.dart';
@@ -105,13 +109,14 @@ ShellRoute crearRutasAdmin(
         name: seccion.ruta.name,
         pageBuilder: (context, state) => NoTransitionPage<void>(
           key: state.pageKey,
-          child: _vistaAdmin(seccion, novedades, sesion),
+          child: _vistaAdmin(context, seccion, novedades, sesion),
         ),
       ),
   ],
 );
 
 Widget _vistaAdmin(
+  BuildContext context,
   SeccionAdmin seccion,
   NovedadesViewModel novedades,
   SesionActual? sesion,
@@ -127,7 +132,14 @@ Widget _vistaAdmin(
   SeccionAdmin.listadoUsuarios => ListadoUsuariosView(sesion: sesion),
   SeccionAdmin.listadoConsultorios => ListadoConsultoriosView(sesion: sesion),
   SeccionAdmin.estadisticas => EstadisticasAdminView(sesion: sesion),
-  SeccionAdmin.perfil => PerfilView(sesion: sesion),
+  SeccionAdmin.perfil ||
+  SeccionAdmin.preferencias ||
+  SeccionAdmin.seguridad => _vistaCuenta(
+    context,
+    seccion.cuenta!,
+    ruta: (cuenta) => SeccionAdmin.deCuenta(cuenta).ruta,
+    sesion: sesion,
+  ),
   SeccionAdmin.novedades => NovedadesAdminView(modelo: novedades),
 };
 
@@ -196,6 +208,8 @@ SeccionPaciente? _seccionPacienteDe(RutaApp? destino) => switch (destino) {
   RutaApp.pacienteHistoriaClinica => SeccionPaciente.historiaClinica,
   RutaApp.pacienteReservasVigentes => SeccionPaciente.reservasVigentes,
   RutaApp.pacientePerfil => SeccionPaciente.perfil,
+  RutaApp.pacientePreferencias => SeccionPaciente.preferencias,
+  RutaApp.pacienteSeguridad => SeccionPaciente.seguridad,
   RutaApp.pacientePases => SeccionPaciente.pases,
   RutaApp.pacienteNovedades => SeccionPaciente.novedades,
   _ => null,
@@ -253,6 +267,10 @@ Widget seleccionarShellPaciente(
     // Encabezado de «Mi perfil» (RF-05 móvil): mismo título y subtítulo
     // que la página web; la vista no repite encabezado.
     final esPerfil = destinoFinal == RutaApp.pacientePerfil;
+    // Preferencias y Seguridad (área de la cuenta): mismo patrón que el
+    // perfil, el título va en la cabecera y la vista no lo repite.
+    final esPreferencias = destinoFinal == RutaApp.pacientePreferencias;
+    final esSeguridad = destinoFinal == RutaApp.pacienteSeguridad;
     // Encabezado de la pestaña «Reservas» (plan móvil 10, ETA 2): mismo
     // patrón que Historia/perfil — el shell repite el título y la vista
     // NO trae cabecera propia. También es el encabezado que se ve en el
@@ -317,6 +335,10 @@ Widget seleccionarShellPaciente(
           ? 'Historia Clínica'
           : esPerfil
           ? 'Mi perfil'
+          : esPreferencias
+          ? PreferenciasView.titulo
+          : esSeguridad
+          ? SeguridadView.titulo
           : esReservas
           ? 'Mis reservas'
           : esNovedades
@@ -328,6 +350,10 @@ Widget seleccionarShellPaciente(
           ? 'Consulte la información de sus consultas realizadas.'
           : esPerfil
           ? 'Consulte y actualice sus datos personales.'
+          : esPreferencias
+          ? PreferenciasView.descripcion
+          : esSeguridad
+          ? SeguridadView.descripcion
           : esReservas
           ? 'Gestione sus consultas agendadas y realizadas.'
           : esNovedades
@@ -336,8 +362,9 @@ Widget seleccionarShellPaciente(
           ? 'Pases a especialidades y cuándo vencen.'
           : null,
       sesion: sesion,
-      // Se apila sobre Inicio (como las pestañas): el back vuelve a Inicio.
-      onVerPerfil: () => irATabMovil(context, RutaApp.pacientePerfil),
+      // Se apilan sobre Inicio (como las pestañas): el back vuelve a Inicio.
+      onAbrirCuenta: (cuenta) =>
+          irATabMovil(context, SeccionPaciente.deCuenta(cuenta).ruta),
       // Mismo cierre real que la web (backend + `SesionActual.limpiar`); en
       // móvil se vuelve al login propio.
       onCerrarSesion: () => _cerrarSesion(
@@ -355,7 +382,8 @@ Widget seleccionarShellPaciente(
       seccionActual: seccionActual ?? SeccionPaciente.inicio,
       nombreUsuario: nombreParaBarra(sesion, NavbarPaciente.nombrePorDefecto),
       onSeleccionar: (seccion) => context.goNamed(seccion.ruta.name),
-      onVerPerfil: () => context.goNamed(RutaApp.pacientePerfil.name),
+      onAbrirCuenta: (cuenta) =>
+          context.goNamed(SeccionPaciente.deCuenta(cuenta).ruta.name),
       onCerrarSesion: () => _cerrarSesion(context, sesion, repositorioSesion),
       sesion: sesion,
     ),
@@ -493,10 +521,18 @@ Widget vistaDeSeccionPaciente(
     repositorio: consultasHistoria,
     pacienteId: pacienteId,
   ),
-  // RF-05/RF-03: móvil usa su vista de una columna (misma lógica que la
-  // web: `PerfilViewModel` + `CambiarPasswordView`).
-  SeccionPaciente.perfil when movil => PerfilMovilView(sesion: sesion),
-  SeccionPaciente.perfil => PerfilView(sesion: sesion),
+  // Área de la cuenta (menú del avatar): Mi perfil (RF-05), Preferencias y
+  // Seguridad (RF-03 + verificación en dos pasos). Móvil usa sus vistas de
+  // una columna y la navegación entre ellas va arriba.
+  SeccionPaciente.perfil ||
+  SeccionPaciente.preferencias ||
+  SeccionPaciente.seguridad => _vistaCuenta(
+    context,
+    seccion.cuenta!,
+    ruta: (cuenta) => SeccionPaciente.deCuenta(cuenta).ruta,
+    sesion: sesion,
+    movil: movil,
+  ),
   // RF-10 web (M4, plan web): `/paciente/reservas-vigentes` deja de caer
   // en `PaginaProvisional` en ESCRITORIO y monta la vista real con la
   // única instancia compartida del repo del shell y el paciente de la
@@ -512,6 +548,32 @@ Widget vistaDeSeccionPaciente(
   // (novedades-web, reservas-vigentes en móvil).
   _ => PaginaProvisional(titulo: seccion.texto),
 };
+
+/// Pantalla [cuenta] del área de la cuenta (Mi perfil, Preferencias o
+/// Seguridad) dentro de su marco, con la navegación entre las tres. [ruta]
+/// da la ruta de cada pantalla en el rol. En móvil (paciente) cada pantalla
+/// se apila sobre Inicio, como las pestañas.
+Widget _vistaCuenta(
+  BuildContext context,
+  SeccionCuenta cuenta, {
+  required RutaApp Function(SeccionCuenta cuenta) ruta,
+  SesionActual? sesion,
+  bool movil = false,
+}) => MarcoCuenta(
+  actual: cuenta,
+  onSeleccionar: (destino) => movil
+      ? irATabMovil(context, ruta(destino))
+      : context.goNamed(ruta(destino).name),
+  child: switch (cuenta) {
+    SeccionCuenta.perfil when movil => PerfilMovilView(sesion: sesion),
+    SeccionCuenta.perfil => PerfilView(sesion: sesion),
+    SeccionCuenta.preferencias => PreferenciasView(
+      sesion: sesion,
+      movil: movil,
+    ),
+    SeccionCuenta.seguridad => SeguridadView(sesion: sesion, movil: movil),
+  },
+);
 
 /// Repo HTTP de los pases del paciente con el JWT de [sesion].
 PasesPacienteRepo crearPasesPacienteRepo(SesionActual? sesion) =>
@@ -827,7 +889,14 @@ ShellRoute crearRutasFuncionario(
             modelo: novedades,
             sesion: sesion,
           ),
-          SeccionFuncionario.perfil => PerfilView(sesion: sesion),
+          SeccionFuncionario.perfil ||
+          SeccionFuncionario.preferencias ||
+          SeccionFuncionario.seguridad => _vistaCuenta(
+            context,
+            seccion.cuenta!,
+            ruta: (cuenta) => SeccionFuncionario.deCuenta(cuenta).ruta,
+            sesion: sesion,
+          ),
         },
       ),
   ],
@@ -871,7 +940,8 @@ ShellRoute crearRutasMedico(
                 orElse: () => SeccionMedico.inicio,
               ),
         onSeleccionar: (seccion) => context.goNamed(seccion.ruta.name),
-        onVerPerfil: () => context.goNamed(RutaApp.medicoPerfil.name),
+        onAbrirCuenta: (cuenta) =>
+            context.goNamed(SeccionMedico.deCuenta(cuenta).ruta.name),
         onCerrarSesion: () async {
           agenda.limpiar();
           await _cerrarSesion(context, sesion, repositorioSesion);
@@ -945,7 +1015,14 @@ ShellRoute crearRutasMedico(
               ),
             ),
             SeccionMedico.novedades => NovedadesMedicoView(modelo: novedades),
-            SeccionMedico.perfil => PerfilView(sesion: sesion),
+            SeccionMedico.perfil ||
+            SeccionMedico.preferencias ||
+            SeccionMedico.seguridad => _vistaCuenta(
+              context,
+              seccion.cuenta!,
+              ruta: (cuenta) => SeccionMedico.deCuenta(cuenta).ruta,
+              sesion: sesion,
+            ),
           },
           routes: switch (seccion) {
             SeccionMedico.otorgarPase => [

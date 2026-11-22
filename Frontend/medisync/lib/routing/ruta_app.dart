@@ -47,6 +47,8 @@ enum RutaApp {
   pacienteReservas('/paciente/reservas'),
 
   pacientePerfil('/paciente/perfil'),
+  pacientePreferencias('/paciente/preferencias'),
+  pacienteSeguridad('/paciente/seguridad'),
   pacienteNovedades('/paciente/novedades'),
 
   /// «Mis pases» del paciente (web y móvil): pases otorgados y su vencimiento.
@@ -61,6 +63,8 @@ enum RutaApp {
   funcionarioEmitirOrden('/funcionario/emitir-orden'),
   funcionarioNovedades('/funcionario/novedades'),
   funcionarioPerfil('/funcionario/perfil'),
+  funcionarioPreferencias('/funcionario/preferencias'),
+  funcionarioSeguridad('/funcionario/seguridad'),
 
   //medico
   medico('/medico'),
@@ -90,6 +94,8 @@ enum RutaApp {
   medicoHistoriaPaciente('/medico/historia-clinica/:pacienteId'),
   medicoNovedades('/medico/novedades'),
   medicoPerfil('/medico/perfil'),
+  medicoPreferencias('/medico/preferencias'),
+  medicoSeguridad('/medico/seguridad'),
 
   //administrador
   administrador('/administrador'),
@@ -102,7 +108,9 @@ enum RutaApp {
   adminListadoConsultorios('/administrador/listado-consultorios'),
   adminEstadisticas('/administrador/estadisticas'),
   adminNovedades('/administrador/novedades'),
-  adminPerfil('/administrador/perfil');
+  adminPerfil('/administrador/perfil'),
+  adminPreferencias('/administrador/preferencias'),
+  adminSeguridad('/administrador/seguridad');
 
   const RutaApp(this.path);
 

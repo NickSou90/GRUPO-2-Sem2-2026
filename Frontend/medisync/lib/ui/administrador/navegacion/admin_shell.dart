@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../data/services/sesion_actual.dart';
-import '../../../routing/ruta_app.dart';
 import '../../componentes/acciones_usuario.dart';
 import '../../componentes/panel/fondo_panel.dart';
 import '../../estilos/app_theme.dart';
@@ -34,7 +33,8 @@ class AdminShell extends StatelessWidget {
       appBar: NavbarAdmin(
         seccionActual: seccionActual,
         nombreUsuario: nombreParaBarra(sesion, nombrePorDefecto),
-        onVerPerfil: () => context.goNamed(RutaApp.adminPerfil.name),
+        onAbrirCuenta: (cuenta) =>
+            context.goNamed(SeccionAdmin.deCuenta(cuenta).ruta.name),
         onCerrarSesion: onCerrarSesion,
         sesion: sesion,
         onSeleccionar: (seccion) {

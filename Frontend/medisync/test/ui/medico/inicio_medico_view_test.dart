@@ -35,7 +35,7 @@ const _resumen = (
 /// en el menú de la cuenta).
 final _modulos = [
   for (final seccion in SeccionMedico.values)
-    if (seccion != SeccionMedico.inicio && seccion != SeccionMedico.perfil)
+    if (seccion != SeccionMedico.inicio && seccion.cuenta == null)
       seccion,
 ];
 
@@ -52,7 +52,7 @@ Future<void> _abrir(
       home: MarcoPanel(
         appBar: NavbarMedico(
           nombreUsuario: nombreParaBarra(sesion, NavbarMedico.nombrePorDefecto),
-          onVerPerfil: () {},
+          onAbrirCuenta: (_) {},
         ),
         child: const InicioMedicoView(repositorio: _ResumenFijo(_resumen)),
       ),
