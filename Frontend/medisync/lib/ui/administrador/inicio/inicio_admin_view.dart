@@ -69,6 +69,11 @@ const _modulos = <(SeccionAdmin, IconData, Color)>[
     AppTheme.verdeAzuladoModuloAdmin,
   ),
   (
+    SeccionAdmin.auditoria,
+    Icons.history_outlined,
+    AppTheme.azulModuloAdmin,
+  ),
+  (
     SeccionAdmin.novedades,
     Icons.campaign_outlined,
     AppTheme.azulMarinoModuloAdmin,

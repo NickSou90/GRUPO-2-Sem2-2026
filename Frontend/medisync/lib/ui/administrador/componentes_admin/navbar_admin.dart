@@ -106,6 +106,7 @@ class NavbarAdmin extends StatelessWidget implements PreferredSizeWidget {
         conIcono: !extendida,
       ),
       _opcion(SeccionAdmin.estadisticas, 'Estadísticas', conIcono: !extendida),
+      _opcion(SeccionAdmin.auditoria, 'Auditoría', conIcono: !extendida),
       _opcion(SeccionAdmin.novedades, 'Novedades', conIcono: !extendida),
     ];
   }

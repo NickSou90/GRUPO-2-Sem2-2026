@@ -9,11 +9,15 @@ class SeccionAdminView extends StatelessWidget {
     required this.seccion,
     this.contenido,
     this.mostrarEncabezado = true,
+    this.botonSubir = false,
   });
 
   final SeccionAdmin seccion;
   final Widget? contenido;
   final bool mostrarEncabezado;
+
+  /// Flecha «Volver arriba» al desplazarse (listados largos).
+  final bool botonSubir;
 
   @override
   Widget build(BuildContext context) {
@@ -21,6 +25,7 @@ class SeccionAdminView extends StatelessWidget {
       titulo: seccion.texto,
       descripcion: seccion.descripcion,
       mostrarEncabezado: mostrarEncabezado,
+      botonSubir: botonSubir,
       child:
           contenido ??
           const Text('Esta funcionalidad está pendiente de implementación.'),
