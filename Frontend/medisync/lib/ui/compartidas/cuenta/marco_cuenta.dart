@@ -33,66 +33,67 @@ class MarcoCuenta extends StatelessWidget {
     return LayoutBuilder(
       builder: (context, constraints) {
         if (constraints.maxWidth >= AppTheme.anchoUmbralMenuCuentaLateral) {
-          return _lateral();
+          return _lateral(constraints.maxWidth);
         }
         return _superior();
       },
     );
   }
 
-  /// Mismo ancho máximo y margen que `PaginaContenido`: la navegación ocupa
-  /// la izquierda de ese ancho y la pantalla actual el resto, así los bordes
-  /// quedan alineados con los del resto de la web.
-  Widget _lateral() => Align(
-    alignment: Alignment.topCenter,
-    child: ConstrainedBox(
-      constraints: const BoxConstraints(maxWidth: AppTheme.anchoContenido),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Padding(
-            padding: const EdgeInsets.only(
-              left: AppTheme.espacioLg,
-              top: AppTheme.espacioLg,
-            ),
-            child: SizedBox(
-              width: AppTheme.anchoMenuCuenta,
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  color: AppTheme.superficie,
-                  borderRadius: BorderRadius.circular(AppTheme.radioTarjeta),
-                  border: Border.all(color: AppTheme.borde),
-                  boxShadow: AppTheme.sombraTarjeta,
-                ),
-                child: Padding(
-                  padding: const EdgeInsets.all(AppTheme.espacioSm),
-                  child: Column(
-                    // Solo el alto de las opciones: la tarjeta no sigue
-                    // hasta el final de la página.
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      for (final seccion in SeccionCuenta.values) ...[
-                        if (seccion != SeccionCuenta.values.first)
-                          const SizedBox(height: AppTheme.espacioXs),
-                        _OpcionLateral(
-                          key: claveOpcion(seccion),
-                          seccion: seccion,
-                          seleccionada: seccion == actual,
-                          onTap: () => _seleccionar(seccion),
-                        ),
-                      ],
+  /// La pantalla actual queda centrada con el mismo ancho y margen que
+  /// `PaginaContenido` (alineada con el resto de la web) y la navegación va
+  /// a su izquierda, fuera de ese centrado. Si a la izquierda no entra la
+  /// navegación, el contenido se corre lo justo para no taparla.
+  Widget _lateral(double ancho) {
+    const reservado = AppTheme.espacioLg + AppTheme.anchoMenuCuenta;
+    final centrado = (ancho - AppTheme.anchoContenido) / 2;
+    final izquierda = centrado > reservado ? centrado : reservado;
+    final anchoPantalla = ancho - izquierda < AppTheme.anchoContenido
+        ? ancho - izquierda
+        : AppTheme.anchoContenido;
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        SizedBox(width: izquierda - AppTheme.anchoMenuCuenta),
+        Padding(
+          padding: const EdgeInsets.only(top: AppTheme.espacioLg),
+          child: SizedBox(
+            width: AppTheme.anchoMenuCuenta,
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                color: AppTheme.superficie,
+                borderRadius: BorderRadius.circular(AppTheme.radioTarjeta),
+                border: Border.all(color: AppTheme.borde),
+                boxShadow: AppTheme.sombraTarjeta,
+              ),
+              child: Padding(
+                padding: const EdgeInsets.all(AppTheme.espacioSm),
+                child: Column(
+                  // Solo el alto de las opciones: la tarjeta no sigue
+                  // hasta el final de la página.
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    for (final seccion in SeccionCuenta.values) ...[
+                      if (seccion != SeccionCuenta.values.first)
+                        const SizedBox(height: AppTheme.espacioXs),
+                      _OpcionLateral(
+                        key: claveOpcion(seccion),
+                        seccion: seccion,
+                        seleccionada: seccion == actual,
+                        onTap: () => _seleccionar(seccion),
+                      ),
                     ],
-                  ),
+                  ],
                 ),
               ),
             ),
           ),
-          Expanded(child: child),
-        ],
-      ),
-    ),
-  );
+        ),
+        SizedBox(width: anchoPantalla, child: child),
+      ],
+    );
+  }
 
   Widget _superior() => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,

@@ -160,35 +160,60 @@ void main() {
       expect(elegidas, [SeccionCuenta.seguridad]);
     });
 
-    testWidgets('en pantallas anchas ocupa el mismo ancho que el resto de '
-        'la web', (tester) async {
-      const ancho = 1600.0;
-      const claveContenido = Key('contenido-alineado');
-      await _montar(
-        tester,
-        MarcoCuenta(
-          actual: SeccionCuenta.perfil,
-          onSeleccionar: (_) {},
-          child: const PaginaContenido(
-            titulo: 'Mi perfil',
-            mostrarEncabezado: false,
-            child: SizedBox(key: claveContenido, height: 10),
-          ),
+    Future<void> montarAlineado(WidgetTester tester, double ancho) => _montar(
+      tester,
+      MarcoCuenta(
+        actual: SeccionCuenta.perfil,
+        onSeleccionar: (_) {},
+        child: const PaginaContenido(
+          titulo: 'Mi perfil',
+          mostrarEncabezado: false,
+          child: SizedBox(key: Key('contenido-alineado'), height: 10),
         ),
-        ancho: ancho,
-      );
+      ),
+      ancho: ancho,
+    );
+
+    Finder tarjetaNavegacion() => find.ancestor(
+      of: find.byKey(MarcoCuenta.claveOpcion(SeccionCuenta.perfil)),
+      matching: find.byWidgetPredicate(
+        (widget) =>
+            widget is SizedBox && widget.width == AppTheme.anchoMenuCuenta,
+      ),
+    );
+
+    testWidgets('en pantallas anchas el contenido queda centrado como el '
+        'resto de la web y la navegación a su izquierda', (tester) async {
+      const ancho = 1920.0;
+      await montarAlineado(tester, ancho);
 
       // Bordes del contenido de cualquier PaginaContenido a este ancho.
       const izquierda =
           (ancho - AppTheme.anchoContenido) / 2 + AppTheme.espacioLg;
       const derecha =
           (ancho + AppTheme.anchoContenido) / 2 - AppTheme.espacioLg;
-      final opcion = find.byKey(MarcoCuenta.claveOpcion(SeccionCuenta.perfil));
+      final contenido = find.byKey(const Key('contenido-alineado'));
+      expect(tester.getTopLeft(contenido).dx, izquierda);
+      expect(tester.getTopRight(contenido).dx, derecha);
+      // La navegación, fuera del centrado y pegada a su izquierda.
       expect(
-        tester.getTopLeft(opcion).dx,
-        izquierda + AppTheme.espacioSm, // margen interno de la tarjeta
+        tester.getTopRight(tarjetaNavegacion()).dx,
+        izquierda - AppTheme.espacioLg,
       );
-      expect(tester.getTopRight(find.byKey(claveContenido)).dx, derecha);
+    });
+
+    testWidgets('si a la izquierda no entra la navegación, el contenido se '
+        'corre sin taparla', (tester) async {
+      await montarAlineado(tester, 1280);
+
+      final contenido = find.byKey(const Key('contenido-alineado'));
+      expect(tester.getTopLeft(tarjetaNavegacion()).dx, AppTheme.espacioLg);
+      expect(
+        tester.getTopLeft(contenido).dx,
+        tester.getTopRight(tarjetaNavegacion()).dx + AppTheme.espacioLg,
+      );
+      expect(tester.getTopRight(contenido).dx, 1280 - AppTheme.espacioLg);
+      expect(tester.takeException(), isNull);
     });
 
     testWidgets('la tarjeta de la navegación solo enmarca las opciones', (
