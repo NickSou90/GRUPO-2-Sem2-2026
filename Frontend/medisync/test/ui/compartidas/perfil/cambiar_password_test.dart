@@ -81,7 +81,13 @@ Future<void> _montarSeguridad(
   await tester.pumpAndSettle();
 }
 
-/// Toca «Cambiar contraseña» debajo de los campos.
+/// Toca «Cambiar contraseña» para desplegar los campos.
+Future<void> _abrir(WidgetTester tester) async {
+  await tester.tap(find.byKey(CambiarPasswordView.claveAbrir));
+  await tester.pumpAndSettle();
+}
+
+/// Toca «Guardar» debajo de los campos.
 Future<void> _confirmar(WidgetTester tester) async {
   await tester.ensureVisible(find.byKey(CambiarPasswordView.claveConfirmar));
   await tester.tap(find.byKey(CambiarPasswordView.claveConfirmar));
@@ -104,6 +110,10 @@ Future<void> _completar(
   required String nueva,
   required String confirmacion,
 }) async {
+  // Despliega los campos si todavía están plegados.
+  if (find.byKey(CambiarPasswordView.claveAbrir).evaluate().isNotEmpty) {
+    await _abrir(tester);
+  }
   await tester.enterText(
     find.descendant(
       of: find.byKey(const Key('campo-password-actual')),
@@ -196,9 +206,17 @@ void main() {
         final repo = _CuentaRepoFake();
         await _montarSeguridad(tester, repo, ancho: ancho, movil: movil);
 
-        // Sin ventana emergente ni hoja inferior.
+        // Plegado: solo el botón, sin campos ni «Guardar».
+        expect(find.byKey(CambiarPasswordView.claveAbrir), findsOneWidget);
+        expect(find.byKey(const Key('campo-password-actual')), findsNothing);
+        expect(find.byKey(CambiarPasswordView.claveConfirmar), findsNothing);
+
+        // Se despliega ahí mismo, sin ventana emergente ni hoja inferior.
+        await _abrir(tester);
         expect(find.byType(Dialog), findsNothing);
         expect(find.byType(BottomSheet), findsNothing);
+        expect(find.byKey(CambiarPasswordView.claveAbrir), findsNothing);
+        expect(find.byKey(CambiarPasswordView.claveConfirmar), findsOneWidget);
 
         await _completar(
           tester,
@@ -210,11 +228,9 @@ void main() {
 
         expect(repo.llamadas, [('vieja1', 'nueva12')]);
         expect(find.text(textoPasswordActualizada), findsOneWidget);
-        // Los campos quedan vacíos y el formulario sigue disponible.
-        expect(_texto(tester, 'campo-password-actual'), isEmpty);
-        expect(_texto(tester, 'campo-password-nueva'), isEmpty);
-        expect(_texto(tester, 'campo-password-confirmacion'), isEmpty);
-        expect(find.byType(CambiarPasswordView), findsOneWidget);
+        // Se vuelve a plegar.
+        expect(find.byKey(const Key('campo-password-actual')), findsNothing);
+        expect(find.byKey(CambiarPasswordView.claveAbrir), findsOneWidget);
         expect(tester.takeException(), isNull);
       });
     }
@@ -285,6 +301,38 @@ void main() {
 
       expect(find.text('La contraseña actual es incorrecta.'), findsOneWidget);
       expect(find.text(textoPasswordActualizada), findsNothing);
+    });
+
+    testWidgets('«Cancelar» pliega los campos y descarta lo escrito', (
+      tester,
+    ) async {
+      final repo = _CuentaRepoFake();
+      await _montarSeguridad(tester, repo);
+
+      await _completar(
+        tester,
+        actual: 'vieja1',
+        nueva: 'nueva12',
+        confirmacion: 'otra123',
+      );
+      await _confirmar(tester);
+      expect(
+        find.text('La confirmación no coincide con la nueva contraseña.'),
+        findsOneWidget,
+      );
+
+      await tester.tap(find.byKey(CambiarPasswordView.claveCancelar));
+      await tester.pumpAndSettle();
+      expect(repo.llamadas, isEmpty);
+      expect(find.byKey(CambiarPasswordView.claveConfirmar), findsNothing);
+
+      // Al volver a abrir, los campos y el error ya no están.
+      await _abrir(tester);
+      expect(_texto(tester, 'campo-password-actual'), isEmpty);
+      expect(
+        find.text('La confirmación no coincide con la nueva contraseña.'),
+        findsNothing,
+      );
     });
   });
 }
