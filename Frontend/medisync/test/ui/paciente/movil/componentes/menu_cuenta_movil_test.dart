@@ -1,36 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:medisync/data/repositories/cuenta_repo.dart';
 import 'package:medisync/data/services/sesion_actual.dart';
 import 'package:medisync/domain/models/sesion.dart';
-import 'package:medisync/ui/compartidas/perfil/cambiar_password_view.dart';
+import 'package:medisync/ui/compartidas/cuenta/seccion_cuenta.dart';
+import 'package:medisync/ui/componentes/confirmar_cierre_sesion.dart';
 import 'package:medisync/ui/estilos/app_theme.dart';
 import 'package:medisync/ui/paciente/movil/componentes/menu_cuenta_movil.dart';
-
-class _CuentaRepoFake implements CuentaRepo {
-  @override
-  Future<void> cambiarPassword({
-    required String claveActual,
-    required String claveNueva,
-  }) async {}
-
-  @override
-  Future<void> solicitarRecuperacion({required String correo}) =>
-      throw UnimplementedError();
-
-  @override
-  Future<void> restablecerPassword({
-    required String token,
-    required String claveNueva,
-  }) => throw UnimplementedError();
-
-  @override
-  Future<void> activarCuenta({
-    required String token,
-    required String claveNueva,
-  }) => throw UnimplementedError();
-}
 
 SesionActual _sesionPaciente() => SesionActual()
   ..guardar(
@@ -47,7 +23,7 @@ SesionActual _sesionPaciente() => SesionActual()
 Future<void> _montar(
   WidgetTester tester, {
   required SesionActual sesion,
-  VoidCallback? onVerPerfil,
+  ValueChanged<SeccionCuenta>? onAbrirCuenta,
   VoidCallback? onCerrarSesion,
 }) async {
   await tester.pumpWidget(
@@ -58,9 +34,8 @@ Future<void> _montar(
           actions: [
             MenuCuentaMovil(
               sesion: sesion,
-              onVerPerfil: onVerPerfil,
+              onAbrirCuenta: onAbrirCuenta,
               onCerrarSesion: onCerrarSesion,
-              repositorioCuenta: _CuentaRepoFake(),
             ),
           ],
         ),
@@ -76,7 +51,7 @@ Future<void> _abrirMenu(WidgetTester tester) async {
 }
 
 void main() {
-  testWidgets('El avatar abre el menú con las 3 opciones de la web', (
+  testWidgets('El avatar abre el menú con las mismas opciones que la web', (
     tester,
   ) async {
     final sesion = _sesionPaciente();
@@ -87,50 +62,78 @@ void main() {
     await _abrirMenu(tester);
 
     expect(find.text('Mi perfil'), findsOneWidget);
-    expect(find.text('Cambiar contraseña'), findsOneWidget);
+    expect(find.text('Preferencias'), findsOneWidget);
+    expect(find.text('Seguridad'), findsOneWidget);
     expect(find.text('Cerrar sesión'), findsOneWidget);
+    // El cambio de contraseña vive en «Seguridad», ya no en el menú.
+    expect(find.text('Cambiar contraseña'), findsNothing);
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('«Mi perfil» y «Cerrar sesión» llaman a sus callbacks', (
-    tester,
-  ) async {
+  testWidgets('cada opción de la cuenta abre su pantalla', (tester) async {
     final sesion = _sesionPaciente();
     addTearDown(sesion.dispose);
-    var perfiles = 0;
+    final abiertas = <SeccionCuenta>[];
     var cierres = 0;
     await _montar(
       tester,
       sesion: sesion,
-      onVerPerfil: () => perfiles++,
+      onAbrirCuenta: abiertas.add,
+      onCerrarSesion: () => cierres++,
+    );
+
+    for (final seccion in SeccionCuenta.values) {
+      await _abrirMenu(tester);
+      await tester.tap(find.byKey(seccion.clave));
+      await tester.pumpAndSettle();
+    }
+    expect(abiertas, SeccionCuenta.values);
+    expect(cierres, 0);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('«Cerrar sesión» pide confirmación y, al confirmar, llama a '
+      'su callback', (tester) async {
+    final sesion = _sesionPaciente();
+    addTearDown(sesion.dispose);
+    final abiertas = <SeccionCuenta>[];
+    var cierres = 0;
+    await _montar(
+      tester,
+      sesion: sesion,
+      onAbrirCuenta: abiertas.add,
       onCerrarSesion: () => cierres++,
     );
 
     await _abrirMenu(tester);
-    await tester.tap(find.byKey(MenuCuentaMovil.claveVerPerfil));
-    await tester.pumpAndSettle();
-    expect((perfiles, cierres), (1, 0));
-
-    await _abrirMenu(tester);
     await tester.tap(find.byKey(MenuCuentaMovil.claveCerrarSesion));
     await tester.pumpAndSettle();
-    expect((perfiles, cierres), (1, 1));
+    expect(find.text(ConfirmarCierreSesion.mensaje), findsOneWidget);
+    expect(cierres, 0);
+
+    await tester.tap(find.byKey(ConfirmarCierreSesion.claveConfirmar));
+    await tester.pumpAndSettle();
+    expect(abiertas, isEmpty);
+    expect(cierres, 1);
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('«Cambiar contraseña» abre el formulario en una hoja inferior', (
+  testWidgets('«Cancelar» en la confirmación no cierra la sesión', (
     tester,
   ) async {
     final sesion = _sesionPaciente();
     addTearDown(sesion.dispose);
-    await _montar(tester, sesion: sesion);
+    var cierres = 0;
+    await _montar(tester, sesion: sesion, onCerrarSesion: () => cierres++);
 
     await _abrirMenu(tester);
-    await tester.tap(find.byKey(MenuCuentaMovil.claveCambiarPassword));
+    await tester.tap(find.byKey(MenuCuentaMovil.claveCerrarSesion));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(ConfirmarCierreSesion.claveCancelar));
     await tester.pumpAndSettle();
 
-    expect(find.byType(BottomSheet), findsOneWidget);
-    expect(find.byType(CambiarPasswordView), findsOneWidget);
+    expect(cierres, 0);
+    expect(find.text(ConfirmarCierreSesion.mensaje), findsNothing);
     expect(tester.takeException(), isNull);
   });
 }

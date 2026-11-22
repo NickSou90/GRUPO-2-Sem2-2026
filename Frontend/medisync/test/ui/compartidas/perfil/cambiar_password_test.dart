@@ -1,10 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:medisync/data/repositories/cuenta_repo.dart';
+import 'package:medisync/data/repositories/dos_pasos_repo.dart';
 import 'package:medisync/data/services/api_error.dart';
+import 'package:medisync/ui/compartidas/cuenta/seguridad_view.dart';
 import 'package:medisync/ui/compartidas/perfil/cambiar_password_view.dart';
 import 'package:medisync/ui/compartidas/perfil/cambiar_password_view_model.dart';
-import 'package:medisync/ui/componentes/panel/barra_panel.dart';
 import 'package:medisync/ui/estilos/app_theme.dart';
 
 class _CuentaRepoFake implements CuentaRepo {
@@ -39,12 +40,29 @@ class _CuentaRepoFake implements CuentaRepo {
   }) => throw UnimplementedError();
 }
 
-/// Barra del panel con el menú de la cuenta, donde vive «Cambiar
-/// contraseña».
-Future<void> _montarBarra(
+class _DosPasosRepoFake implements DosPasosRepo {
+  @override
+  Future<bool> estaActiva() async => false;
+
+  @override
+  Future<String> solicitarActivacion({required String clave}) =>
+      throw UnimplementedError();
+
+  @override
+  Future<void> activar({required String codigo}) => throw UnimplementedError();
+
+  @override
+  Future<void> desactivar({required String clave}) =>
+      throw UnimplementedError();
+}
+
+/// Pantalla «Seguridad», el único lugar desde donde se cambia la
+/// contraseña con la sesión iniciada.
+Future<void> _montarSeguridad(
   WidgetTester tester,
   CuentaRepo repo, {
   double ancho = 1280,
+  bool movil = false,
 }) async {
   await tester.binding.setSurfaceSize(Size(ancho, 900));
   addTearDown(() => tester.binding.setSurfaceSize(null));
@@ -52,28 +70,33 @@ Future<void> _montarBarra(
     MaterialApp(
       theme: AppTheme.claro,
       home: Scaffold(
-        appBar: BarraPanel(
-          rotulo: 'Prueba - MediSync',
-          nombreUsuario: 'Ana Prueba',
-          opcionesExtendidas: const SizedBox.shrink(),
-          anchoOpcionesExtendidas: 0,
-          opcionesCompactas: const SizedBox.shrink(),
-          onVerPerfil: () {},
+        body: SeguridadView(
           repositorioCuenta: repo,
+          repositorioDosPasos: _DosPasosRepoFake(),
+          movil: movil,
         ),
-        body: const SizedBox.shrink(),
       ),
     ),
   );
+  await tester.pumpAndSettle();
 }
 
-/// Abre el menú de la cuenta y elige «Cambiar contraseña».
-Future<void> _abrirCambiarPassword(WidgetTester tester) async {
-  await tester.tap(find.byKey(BarraPanel.claveCuenta));
-  await tester.pumpAndSettle();
-  await tester.tap(find.byKey(BarraPanel.claveCambiarPassword));
+/// Toca «Cambiar contraseña» debajo de los campos.
+Future<void> _confirmar(WidgetTester tester) async {
+  await tester.ensureVisible(find.byKey(CambiarPasswordView.claveConfirmar));
+  await tester.tap(find.byKey(CambiarPasswordView.claveConfirmar));
   await tester.pumpAndSettle();
 }
+
+String _texto(WidgetTester tester, String clave) => tester
+    .widget<TextField>(
+      find.descendant(
+        of: find.byKey(Key(clave)),
+        matching: find.byType(TextField),
+      ),
+    )
+    .controller!
+    .text;
 
 Future<void> _completar(
   WidgetTester tester, {
@@ -162,16 +185,20 @@ void main() {
     });
   });
 
-  group('Menú de la cuenta — Cambiar contraseña (RF-03)', () {
-    for (final ancho in [320.0, 1280.0]) {
-      testWidgets('cambia la contraseña y confirma ($ancho px)', (
-        tester,
-      ) async {
+  group('Seguridad — Cambiar contraseña (RF-03)', () {
+    for (final (ancho, movil) in [
+      (320.0, true),
+      (320.0, false),
+      (1280.0, false),
+    ]) {
+      testWidgets('los campos están en la pantalla y cambia la contraseña '
+          '($ancho px${movil ? ', móvil' : ''})', (tester) async {
         final repo = _CuentaRepoFake();
-        await _montarBarra(tester, repo, ancho: ancho);
+        await _montarSeguridad(tester, repo, ancho: ancho, movil: movil);
 
-        await _abrirCambiarPassword(tester);
-        expect(find.text('Cambiar contraseña'), findsWidgets);
+        // Sin ventana emergente ni hoja inferior.
+        expect(find.byType(Dialog), findsNothing);
+        expect(find.byType(BottomSheet), findsNothing);
 
         await _completar(
           tester,
@@ -179,43 +206,62 @@ void main() {
           nueva: 'nueva12',
           confirmacion: 'nueva12',
         );
-        await tester.ensureVisible(
-          find.byKey(const Key('boton-confirmar-cambio-password')),
-        );
-        await tester.tap(
-          find.byKey(const Key('boton-confirmar-cambio-password')),
-        );
-        await tester.pumpAndSettle();
+        await _confirmar(tester);
 
         expect(repo.llamadas, [('vieja1', 'nueva12')]);
-        expect(find.byType(CambiarPasswordView), findsNothing);
         expect(find.text(textoPasswordActualizada), findsOneWidget);
+        // Los campos quedan vacíos y el formulario sigue disponible.
+        expect(_texto(tester, 'campo-password-actual'), isEmpty);
+        expect(_texto(tester, 'campo-password-nueva'), isEmpty);
+        expect(_texto(tester, 'campo-password-confirmacion'), isEmpty);
+        expect(find.byType(CambiarPasswordView), findsOneWidget);
         expect(tester.takeException(), isNull);
       });
     }
 
+    testWidgets('se puede cambiar otra vez sin salir de la pantalla', (
+      tester,
+    ) async {
+      final repo = _CuentaRepoFake();
+      await _montarSeguridad(tester, repo);
+
+      await _completar(
+        tester,
+        actual: 'vieja1',
+        nueva: 'nueva12',
+        confirmacion: 'nueva12',
+      );
+      await _confirmar(tester);
+      await _completar(
+        tester,
+        actual: 'nueva12',
+        nueva: 'otra123',
+        confirmacion: 'otra123',
+      );
+      await _confirmar(tester);
+
+      expect(repo.llamadas, [('vieja1', 'nueva12'), ('nueva12', 'otra123')]);
+    });
+
     testWidgets('la validación preventiva no llama al backend', (tester) async {
       final repo = _CuentaRepoFake();
-      await _montarBarra(tester, repo);
+      await _montarSeguridad(tester, repo);
 
-      await _abrirCambiarPassword(tester);
       await _completar(
         tester,
         actual: 'vieja1',
         nueva: 'nueva12',
         confirmacion: 'otra123',
       );
-      await tester.tap(
-        find.byKey(const Key('boton-confirmar-cambio-password')),
-      );
-      await tester.pumpAndSettle();
+      await _confirmar(tester);
 
       expect(repo.llamadas, isEmpty);
       expect(
         find.text('La confirmación no coincide con la nueva contraseña.'),
         findsOneWidget,
       );
-      expect(find.byType(CambiarPasswordView), findsOneWidget);
+      // Los datos quedan para corregirlos.
+      expect(_texto(tester, 'campo-password-actual'), 'vieja1');
     });
 
     testWidgets('muestra el mensaje del backend si la actual es incorrecta', (
@@ -227,34 +273,17 @@ void main() {
           400,
         ),
       );
-      await _montarBarra(tester, repo);
+      await _montarSeguridad(tester, repo);
 
-      await _abrirCambiarPassword(tester);
       await _completar(
         tester,
         actual: 'mala12',
         nueva: 'nueva12',
         confirmacion: 'nueva12',
       );
-      await tester.tap(
-        find.byKey(const Key('boton-confirmar-cambio-password')),
-      );
-      await tester.pumpAndSettle();
+      await _confirmar(tester);
 
       expect(find.text('La contraseña actual es incorrecta.'), findsOneWidget);
-      expect(find.byType(CambiarPasswordView), findsOneWidget);
-    });
-
-    testWidgets('Cancelar cierra sin llamar al backend', (tester) async {
-      final repo = _CuentaRepoFake();
-      await _montarBarra(tester, repo);
-
-      await _abrirCambiarPassword(tester);
-      await tester.tap(find.text('Cancelar'));
-      await tester.pumpAndSettle();
-
-      expect(repo.llamadas, isEmpty);
-      expect(find.byType(CambiarPasswordView), findsNothing);
       expect(find.text(textoPasswordActualizada), findsNothing);
     });
   });

@@ -85,7 +85,7 @@ Future<void> _montar(
           opcionesExtendidas: const SizedBox.shrink(),
           anchoOpcionesExtendidas: 0,
           opcionesCompactas: const SizedBox.shrink(),
-          onVerPerfil: () {},
+          onAbrirCuenta: (_) {},
           repositorioNotificaciones: repositorio,
         ),
         body: const SizedBox.shrink(),

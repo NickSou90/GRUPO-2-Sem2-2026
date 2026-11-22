@@ -12,6 +12,14 @@ abstract interface class PerfilRepo {
     required String telefono,
     required String domicilio,
     Genero? genero,
-    bool? notificacionesEmail,
+  });
+
+  /// PUT /api/usuarios/{usuarioId} solo con `notificacionesEmail`: guarda la
+  /// preferencia de avisos por correo del paciente sin tocar el resto del
+  /// perfil (el backend conserva los campos ausentes). Devuelve el perfil
+  /// actualizado.
+  Future<DatosPerfil> editarNotificacionesEmail({
+    required String usuarioId,
+    required bool habilitadas,
   });
 }

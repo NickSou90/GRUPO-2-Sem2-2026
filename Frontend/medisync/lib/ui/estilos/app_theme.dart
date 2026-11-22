@@ -36,7 +36,25 @@ abstract final class AppTheme {
   static const radioInsignia = 16.0;
   static const radioTarjeta = 16.0;
   static const anchoContenido = 1168.0;
+
+  /// Ancho de la navegación lateral del área de la cuenta (Mi perfil,
+  /// Preferencias, Seguridad).
+  static const anchoMenuCuenta = 248.0;
+
+  /// Opciones de esa navegación: alto, recuadro del ícono y grosor de la
+  /// marca de la opción actual.
+  static const altoOpcionMenuCuenta = 48.0;
+  static const ladoIconoMenuCuenta = 32.0;
+  static const anchoMarcaMenuCuenta = 3.0;
+
+  /// Desde este ancho la navegación de la cuenta va a la izquierda; por
+  /// debajo (y en móvil) pasa arriba, en una fila desplazable.
+  static const anchoUmbralMenuCuentaLateral = 840.0;
   static const anchoFormulario = 420.0;
+
+  /// Ancho máximo del formulario de cambio de contraseña en «Seguridad».
+  static const anchoFormularioPassword = 520.0;
+
   static const anchoFormularioAmplio = 820.0;
   static const anchoTarjetaModal = 580.0;
   static const anchoNavegacionExtendida = 800.0;
@@ -1318,10 +1336,7 @@ abstract final class AppTheme {
   static const iconoTamanoBorrarNotificacion = 18.0;
 
   /// Aviso de que no se pudo borrar una notificación.
-  static const textoErrorNotificacion = TextStyle(
-    fontSize: 13,
-    color: peligro,
-  );
+  static const textoErrorNotificacion = TextStyle(fontSize: 13, color: peligro);
 
   // ─── Pases en el selector de especialidad (RN-02) ────────────────────────
 

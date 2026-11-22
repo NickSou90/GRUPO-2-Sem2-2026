@@ -1,13 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:medisync/data/repositories/cuenta_repo.dart';
 import 'package:medisync/data/repositories/foto_perfil_repo.dart';
 import 'package:medisync/data/repositories/perfil_repo.dart';
 import 'package:medisync/data/services/api_error.dart';
 import 'package:medisync/data/services/sesion_actual.dart';
 import 'package:medisync/domain/models/datos_perfil.dart';
 import 'package:medisync/domain/models/sesion.dart';
-import 'package:medisync/ui/compartidas/perfil/cambiar_password_view.dart';
 import 'package:medisync/ui/compartidas/perfil/componentes/foto_perfil_editable.dart';
 import 'package:medisync/ui/compartidas/perfil/perfil_view_model.dart';
 import 'package:medisync/ui/estilos/app_theme.dart';
@@ -32,7 +30,6 @@ class _PerfilRepoFake implements PerfilRepo {
   final ApiError? errorAlEditar;
   final ediciones = <(String, String, String, Genero?)>[];
   DatosPerfil actual = _perfilInicial;
-  bool? ultimaPreferencia;
 
   @override
   Future<DatosPerfil> obtener() async {
@@ -46,10 +43,8 @@ class _PerfilRepoFake implements PerfilRepo {
     required String telefono,
     required String domicilio,
     Genero? genero,
-    bool? notificacionesEmail,
   }) async {
     ediciones.add((usuarioId, telefono, domicilio, genero));
-    ultimaPreferencia = notificacionesEmail;
     if (errorAlEditar != null) throw errorAlEditar!;
     actual = DatosPerfil(
       nombre: actual.nombre,
@@ -58,41 +53,15 @@ class _PerfilRepoFake implements PerfilRepo {
       telefono: telefono,
       domicilio: domicilio,
       genero: genero ?? actual.genero,
-      notificacionesEmail: notificacionesEmail ?? actual.notificacionesEmail,
+      notificacionesEmail: actual.notificacionesEmail,
     );
     return actual;
   }
-}
-
-class _CuentaRepoFake implements CuentaRepo {
-  _CuentaRepoFake({this.error});
-
-  final ApiError? error;
-  final cambios = <(String, String)>[];
 
   @override
-  Future<void> cambiarPassword({
-    required String claveActual,
-    required String claveNueva,
-  }) async {
-    cambios.add((claveActual, claveNueva));
-    if (error != null) throw error!;
-  }
-
-  @override
-  Future<void> solicitarRecuperacion({required String correo}) =>
-      throw UnimplementedError();
-
-  @override
-  Future<void> restablecerPassword({
-    required String token,
-    required String claveNueva,
-  }) => throw UnimplementedError();
-
-  @override
-  Future<void> activarCuenta({
-    required String token,
-    required String claveNueva,
+  Future<DatosPerfil> editarNotificacionesEmail({
+    required String usuarioId,
+    required bool habilitadas,
   }) => throw UnimplementedError();
 }
 
@@ -133,37 +102,6 @@ Future<void> _montar(
   await tester.pumpAndSettle();
 }
 
-/// Monta un botón que abre la hoja de RF-03 (la abre el menú del avatar de
-/// la cabecera; acá se prueba la hoja sola).
-Future<void> _montarHojaPassword(WidgetTester tester, CuentaRepo cuenta) async {
-  await tester.pumpWidget(
-    MaterialApp(
-      theme: AppTheme.claro,
-      home: Scaffold(
-        body: Builder(
-          builder: (context) => TextButton(
-            key: const Key('abrir-hoja-password'),
-            onPressed: () async {
-              final cambiada = await mostrarCambiarPasswordMovil(
-                context,
-                repositorio: cuenta,
-              );
-              if (cambiada && context.mounted) {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(content: Text(textoPasswordActualizada)),
-                );
-              }
-            },
-            child: const Text('Abrir'),
-          ),
-        ),
-      ),
-    ),
-  );
-  await tester.tap(find.byKey(const Key('abrir-hoja-password')));
-  await tester.pumpAndSettle();
-}
-
 Finder _campo(String clave) => find.descendant(
   of: find.byKey(Key(clave)),
   matching: find.byType(EditableText),
@@ -177,64 +115,16 @@ Future<void> _tocar(WidgetTester tester, Finder objetivo) async {
 }
 
 void main() {
-  for (final ancho in [320.0, 430.0]) {
-    testWidgets('guarda y recupera la preferencia de correo ($ancho px)', (
-      tester,
-    ) async {
-      final repo = _PerfilRepoFake();
-      const clave = Key('campo-perfil-notificaciones-email');
-      await _montar(tester, perfil: repo, ancho: ancho);
-      expect(tester.widget<Switch>(find.byKey(clave)).value, isTrue);
-      expect(tester.widget<Switch>(find.byKey(clave)).onChanged, isNull);
-      expect(find.text('Activadas'), findsNothing);
-      expect(find.text('Desactivadas'), findsNothing);
-      await _tocar(tester, find.byKey(clave));
-      expect(tester.widget<Switch>(find.byKey(clave)).value, isTrue);
-      expect(repo.ediciones, isEmpty);
-      await _tocar(
-        tester,
-        find.byKey(const Key('boton-modificar-perfil-movil')),
-      );
-      expect(tester.widget<Switch>(find.byKey(clave)).value, isTrue);
-      expect(tester.widget<Switch>(find.byKey(clave)).onChanged, isNotNull);
-      await _tocar(tester, find.byKey(clave));
-      expect(repo.ediciones, isEmpty);
-      await _tocar(tester, find.byKey(const Key('boton-guardar-perfil-movil')));
-      expect(repo.ultimaPreferencia, isFalse);
-      expect(tester.widget<Switch>(find.byKey(clave)).value, isFalse);
-      expect(tester.widget<Switch>(find.byKey(clave)).onChanged, isNull);
-      expect(tester.takeException(), isNull);
-
-      await tester.pumpWidget(const SizedBox.shrink());
-      await _montar(tester, perfil: repo, ancho: ancho);
-      expect(tester.widget<Switch>(find.byKey(clave)).value, isFalse);
-      expect(tester.widget<Switch>(find.byKey(clave)).onChanged, isNull);
-      await _tocar(
-        tester,
-        find.byKey(const Key('boton-modificar-perfil-movil')),
-      );
-      expect(tester.widget<Switch>(find.byKey(clave)).value, isFalse);
-      await _tocar(tester, find.byKey(clave));
-      await _tocar(tester, find.byKey(const Key('boton-guardar-perfil-movil')));
-      expect(repo.actual.notificacionesEmail, isTrue);
-      expect(tester.takeException(), isNull);
-    });
-  }
-
-  testWidgets('Cancelar restaura el interruptor sin llamar al backend', (
+  testWidgets('la preferencia de correo ya no está en «Mi perfil»', (
     tester,
   ) async {
     final repo = _PerfilRepoFake();
     const clave = Key('campo-perfil-notificaciones-email');
     await _montar(tester, perfil: repo);
+    expect(find.byKey(clave), findsNothing);
     await _tocar(tester, find.byKey(const Key('boton-modificar-perfil-movil')));
-    await _tocar(tester, find.byKey(clave));
-    await _tocar(tester, find.byKey(const Key('boton-cancelar-perfil-movil')));
-    expect(repo.ediciones, isEmpty);
-    expect(tester.widget<Switch>(find.byKey(clave)).value, isTrue);
-    expect(tester.widget<Switch>(find.byKey(clave)).onChanged, isNull);
-    await _tocar(tester, find.byKey(const Key('boton-modificar-perfil-movil')));
-    expect(tester.widget<Switch>(find.byKey(clave)).value, isTrue);
+    expect(find.byKey(clave), findsNothing);
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('muestra los datos de la cuenta y de contacto en solo lectura', (
@@ -249,8 +139,8 @@ void main() {
     expect(find.text('099111222'), findsOneWidget);
     expect(find.text('Femenino'), findsOneWidget);
     expect(find.text('Calle 1'), findsOneWidget);
-    // Como en la web, el cambio de contraseña no está en «Mi perfil» (vive
-    // en el menú del avatar de la cabecera).
+    // Como en la web, el cambio de contraseña y la verificación en dos
+    // pasos no están en «Mi perfil» (viven en la pantalla «Seguridad»).
     expect(find.text('Seguridad'), findsNothing);
     expect(find.text('Cambiar contraseña'), findsNothing);
     // Hasta «Modificar información» no hay campos editables.
@@ -341,47 +231,6 @@ void main() {
     );
 
     expect(find.text('Ana Prueba'), findsOneWidget);
-  });
-
-  testWidgets('RF-03: cambia la contraseña desde la hoja inferior', (
-    tester,
-  ) async {
-    final cuenta = _CuentaRepoFake();
-    await _montarHojaPassword(tester, cuenta);
-
-    expect(find.byType(BottomSheet), findsOneWidget);
-    expect(find.byType(CambiarPasswordView), findsOneWidget);
-
-    await tester.enterText(_campo('campo-password-actual'), 'vieja123');
-    await tester.enterText(_campo('campo-password-nueva'), 'nueva123');
-    await tester.enterText(_campo('campo-password-confirmacion'), 'nueva123');
-    await _tocar(
-      tester,
-      find.byKey(const Key('boton-confirmar-cambio-password')),
-    );
-
-    expect(cuenta.cambios.single, ('vieja123', 'nueva123'));
-    expect(find.byType(BottomSheet), findsNothing);
-    expect(find.text(textoPasswordActualizada), findsOneWidget);
-  });
-
-  testWidgets('RF-03: un error del backend queda en la hoja', (tester) async {
-    final cuenta = _CuentaRepoFake(
-      error: const ErrorDatosInvalidos('La contraseña actual es incorrecta.'),
-    );
-    await _montarHojaPassword(tester, cuenta);
-
-    await tester.enterText(_campo('campo-password-actual'), 'mala123');
-    await tester.enterText(_campo('campo-password-nueva'), 'nueva123');
-    await tester.enterText(_campo('campo-password-confirmacion'), 'nueva123');
-    await _tocar(
-      tester,
-      find.byKey(const Key('boton-confirmar-cambio-password')),
-    );
-
-    expect(find.text('La contraseña actual es incorrecta.'), findsOneWidget);
-    expect(find.byType(BottomSheet), findsOneWidget);
-    expect(find.text(textoPasswordActualizada), findsNothing);
   });
 
   for (final ancho in [320.0, 430.0]) {

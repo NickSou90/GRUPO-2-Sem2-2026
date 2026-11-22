@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 
-import '../../../data/repositories/dos_pasos_repo.dart';
 import '../../../data/repositories/foto_perfil_repo.dart';
 import '../../../data/repositories/foto_perfil_repo_http.dart';
 import '../../../data/repositories/perfil_repo.dart';
@@ -17,8 +16,6 @@ import '../../componentes/tarjeta.dart';
 import '../../estilos/app_theme.dart';
 import '../iniciar_sesion/componentes/banner_error_sesion.dart';
 import 'componentes/foto_perfil_editable.dart';
-import 'componentes/preferencia_correo.dart';
-import 'componentes/seccion_dos_pasos.dart';
 import 'foto_perfil_view_model.dart';
 import 'perfil_view_model.dart';
 
@@ -36,8 +33,8 @@ String textoPerfil(Perfil perfil) => switch (perfil) {
 ///
 /// RF-05: muestra los datos personales (GET /api/usuarios/perfil) y permite
 /// editar teléfono, domicilio y género (PUT /api/usuarios/{id}).
-/// RF-03 («Cambiar contraseña») está en el menú de la cuenta de la barra
-/// ([BarraPanel]), no en esta pantalla.
+/// RF-03 («Cambiar contraseña») y la verificación en dos pasos están en la
+/// pantalla «Seguridad» del área de la cuenta.
 /// Los repos inyectados son para tests; si no, se usan los HTTP reales con el
 /// JWT de [sesion].
 class PerfilView extends StatefulWidget {
@@ -46,18 +43,12 @@ class PerfilView extends StatefulWidget {
     this.sesion,
     this.repositorioPerfil,
     this.repositorioFoto,
-    this.repositorioDosPasos,
     this.seleccionarFoto = seleccionarFotoConFilePicker,
   });
 
   final SesionActual? sesion;
   final PerfilRepo? repositorioPerfil;
   final FotoPerfilRepo? repositorioFoto;
-
-  /// Sección «Seguridad» (verificación en dos pasos). Sin inyectar, usa el
-  /// repo HTTP real solo cuando tampoco se inyectó [repositorioPerfil] (la
-  /// app real); los tests que inyectan solo el perfil no la muestran.
-  final DosPasosRepo? repositorioDosPasos;
   final SeleccionarFotoPerfil seleccionarFoto;
 
   @override
@@ -78,16 +69,10 @@ class _PerfilViewState extends State<PerfilView> {
     alCargar: widget.sesion?.sincronizarFotoPerfil,
     alCambiar: widget.sesion?.asignarFotoPerfil,
   );
-  late final DosPasosRepo? _dosPasos =
-      widget.repositorioDosPasos ??
-      (widget.repositorioPerfil == null ? DosPasosRepoHttp(api: _api) : null);
 
   final _telefono = TextEditingController();
   final _domicilio = TextEditingController();
   Genero? _genero;
-  bool? _notificacionesEmail;
-
-  bool get _esPaciente => widget.sesion?.sesion?.perfil == Perfil.PACIENTE;
 
   /// Cambia al recargar o descartar: recrea el desplegable de género, cuyo
   /// `initialValue` solo se lee al construirse.
@@ -116,7 +101,6 @@ class _PerfilViewState extends State<PerfilView> {
       _telefono.text = perfil.telefono ?? '';
       _domicilio.text = perfil.domicilio ?? '';
       _genero = perfil.genero;
-      _notificacionesEmail = perfil.notificacionesEmail;
       _revision++;
     });
   }
@@ -144,7 +128,6 @@ class _PerfilViewState extends State<PerfilView> {
       telefono: _telefono.text,
       domicilio: _domicilio.text,
       genero: _genero,
-      notificacionesEmail: _esPaciente ? _notificacionesEmail : null,
     );
     if (!guardado) return;
     _sincronizarCampos();
@@ -158,16 +141,7 @@ class _PerfilViewState extends State<PerfilView> {
       descripcion: 'Consulte y actualice sus datos personales.',
       child: ListenableBuilder(
         listenable: _modelo,
-        builder: (context, _) => Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Tarjeta(child: _datosPersonales()),
-            if (_dosPasos case final repositorio?) ...[
-              const SizedBox(height: AppTheme.espacioLg),
-              Tarjeta(child: SeccionDosPasos(repositorio: repositorio)),
-            ],
-          ],
-        ),
+        builder: (context, _) => Tarjeta(child: _datosPersonales()),
       ),
     );
   }
@@ -260,10 +234,6 @@ class _PerfilViewState extends State<PerfilView> {
         ]),
         const SizedBox(height: AppTheme.espacioMd),
         _DatoFijo(etiqueta: 'Domicilio', valor: valor(perfil.domicilio)),
-        if (_esPaciente && perfil.notificacionesEmail != null) ...[
-          const SizedBox(height: AppTheme.espacioMd),
-          PreferenciaCorreo(habilitada: perfil.notificacionesEmail!),
-        ],
         const SizedBox(height: AppTheme.espacioLg),
         Align(
           alignment: AlignmentDirectional.centerEnd,
@@ -342,19 +312,6 @@ class _PerfilViewState extends State<PerfilView> {
             ),
           ),
         ),
-        if (_esPaciente && _notificacionesEmail != null) ...[
-          const SizedBox(height: AppTheme.espacioMd),
-          PreferenciaCorreo(
-            habilitada: _notificacionesEmail!,
-            editando: true,
-            onChanged: deshabilitado
-                ? null
-                : (valor) {
-                    _modelo.descartarMensajes();
-                    setState(() => _notificacionesEmail = valor);
-                  },
-          ),
-        ],
         const SizedBox(height: AppTheme.espacioLg),
         Align(
           alignment: AlignmentDirectional.centerEnd,

@@ -44,7 +44,12 @@ class _PerfilRepoFake implements PerfilRepo {
     required String telefono,
     required String domicilio,
     Genero? genero,
-    bool? notificacionesEmail,
+  }) => throw UnimplementedError();
+
+  @override
+  Future<DatosPerfil> editarNotificacionesEmail({
+    required String usuarioId,
+    required bool habilitadas,
   }) => throw UnimplementedError();
 }
 
@@ -492,7 +497,7 @@ void main() {
 
       // Tocar cada sección del navbar navega a su RutaApp.
       for (final seccion in SeccionPaciente.values.where(
-        (item) => item != SeccionPaciente.perfil,
+        (item) => item.cuenta == null,
       )) {
         if (seccion != SeccionPaciente.inicio) {
           final opcion = find.widgetWithText(TextButton, seccion.texto);

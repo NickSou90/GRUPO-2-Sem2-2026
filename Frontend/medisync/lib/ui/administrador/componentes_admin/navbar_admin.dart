@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../data/services/sesion_actual.dart';
+import '../../compartidas/cuenta/seccion_cuenta.dart';
 import '../../componentes/panel/barra_panel.dart';
 import '../../estilos/app_theme.dart';
 import '../navegacion/seccion_admin.dart';
@@ -20,7 +21,7 @@ class NavbarAdmin extends StatelessWidget implements PreferredSizeWidget {
     this.onSeleccionar,
     this.nombreUsuario = 'Administrador',
     this.onCerrarSesion,
-    this.onVerPerfil,
+    this.onAbrirCuenta,
     this.sesion,
   });
 
@@ -33,7 +34,7 @@ class NavbarAdmin extends StatelessWidget implements PreferredSizeWidget {
   final ValueChanged<SeccionAdmin>? onSeleccionar;
   final String nombreUsuario;
   final VoidCallback? onCerrarSesion;
-  final VoidCallback? onVerPerfil;
+  final ValueChanged<SeccionCuenta>? onAbrirCuenta;
 
   /// Sesión del usuario: con ella el avatar muestra su foto de perfil
   /// (o sus iniciales); sin sesión, el ícono genérico de persona.
@@ -116,7 +117,7 @@ class NavbarAdmin extends StatelessWidget implements PreferredSizeWidget {
     return BarraPanel(
       rotulo: rotulo,
       nombreUsuario: nombreUsuario,
-      onVerPerfil: onVerPerfil,
+      onAbrirCuenta: onAbrirCuenta,
       onCerrarSesion: onCerrarSesion,
       sesion: sesion,
       anchoOpcionesExtendidas: BarraPanel.anchoOpciones(

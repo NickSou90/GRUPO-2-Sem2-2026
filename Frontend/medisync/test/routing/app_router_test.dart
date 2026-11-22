@@ -11,6 +11,13 @@ import 'package:medisync/data/services/sesion_actual.dart';
 import 'package:medisync/domain/models/sesion.dart';
 import 'package:medisync/routing/app_router.dart';
 import 'package:medisync/routing/ruta_app.dart';
+import 'package:medisync/ui/paciente/movil/perfil/perfil_movil_view.dart';
+import 'package:medisync/ui/compartidas/cuenta/marco_cuenta.dart';
+import 'package:medisync/ui/compartidas/cuenta/preferencias_view.dart';
+import 'package:medisync/ui/compartidas/cuenta/seccion_cuenta.dart';
+import 'package:medisync/ui/componentes/confirmar_cierre_sesion.dart';
+import 'package:medisync/ui/componentes/panel/barra_panel.dart';
+import 'package:medisync/ui/compartidas/cuenta/seguridad_view.dart';
 import 'package:medisync/ui/compartidas/novedades/novedades_view_model.dart';
 import 'package:medisync/ui/administrador/componentes_admin/navbar_admin.dart';
 import 'package:medisync/ui/medico/componentes/navbar_medico.dart';
@@ -180,6 +187,45 @@ void main() {
       expect(sesion.sesion, isNull);
       expect(router.routeInformationProvider.value.uri.path, '/');
     });
+
+    testWidgets('Cancelar la confirmación no cierra la sesión para '
+        '${destino.titulo}', (tester) async {
+      final sesion = SesionActual()
+        ..guardar(
+          const Sesion(
+            tokenAcceso: 'token-de-prueba',
+            tokenRefresco: null,
+            usuarioId: 'usuario-1',
+            correo: 'usuario@medisync.test',
+            nombreCompleto: 'Usuario',
+            perfil: Perfil.PACIENTE,
+          ),
+        );
+      final repo = _SesionRepoSpy();
+      final router = crearAppRouter(
+        ubicacionInicial: destino.ruta.path,
+        sesion: sesion,
+        repositorioSesion: repo,
+      );
+      addTearDown(router.dispose);
+      addTearDown(sesion.dispose);
+      await tester.pumpWidget(MaterialApp.router(routerConfig: router));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byKey(BarraPanel.claveCuenta));
+      await tester.pumpAndSettle();
+      await tester.tap(
+        find.widgetWithText(MenuItemButton, BarraPanel.textoCerrarSesion),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text(ConfirmarCierreSesion.mensaje), findsOneWidget);
+      await tester.tap(find.byKey(ConfirmarCierreSesion.claveCancelar));
+      await tester.pumpAndSettle();
+
+      expect(repo.cierres, 0);
+      expect(sesion.sesion, isNotNull);
+      expect(router.routeInformationProvider.value.uri.path, destino.ruta.path);
+    });
   }
 
   testWidgets(
@@ -217,6 +263,10 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(MenuCuentaMovil.claveCerrarSesion));
       await tester.pumpAndSettle();
+      // Primero pide confirmación.
+      expect(repo.cierres, 0);
+      await tester.tap(find.byKey(ConfirmarCierreSesion.claveConfirmar));
+      await tester.pumpAndSettle();
 
       expect(repo.cierres, 1);
       expect(sesion.sesion, isNull);
@@ -224,6 +274,68 @@ void main() {
         router.routeInformationProvider.value.uri.path,
         RutaApp.iniciarSesion.path,
       );
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
+    'Móvil: el avatar abre Seguridad y la fila de arriba cambia de pantalla',
+    (tester) async {
+      final sesion = SesionActual()
+        ..guardar(
+          const Sesion(
+            tokenAcceso: 'token-de-prueba',
+            tokenRefresco: null,
+            usuarioId: 'usuario-1',
+            correo: 'usuario@medisync.test',
+            nombreCompleto: 'Usuario Paciente',
+            perfil: Perfil.PACIENTE,
+          ),
+        );
+      final novedades = _novedadesVacias();
+      final router = crearAppRouter(
+        ubicacionInicial: RutaApp.paciente.path,
+        sesion: sesion,
+        novedades: novedades,
+        repositorioSesion: _SesionRepoSpy(),
+        repositorioReservas: ReservaRepoMock(),
+      );
+      addTearDown(router.dispose);
+      addTearDown(sesion.dispose);
+      addTearDown(novedades.dispose);
+      await tester.pumpWidget(MaterialApp.router(routerConfig: router));
+      await tester.pumpAndSettle();
+
+      // En móvil las pantallas de la cuenta se apilan sobre Inicio (como
+      // las pestañas), así que la URL no cambia: se verifica la pantalla.
+      await tester.tap(find.byKey(MenuCuentaMovil.claveBoton));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(SeccionCuenta.seguridad.clave));
+      await tester.pumpAndSettle();
+      expect(find.byType(SeguridadView), findsOneWidget);
+      // El título va en la cabecera del shell (y en la opción de arriba),
+      // no repetido dentro de la vista.
+      expect(find.text(SeguridadView.titulo), findsNWidgets(2));
+      expect(
+        find.descendant(
+          of: find.byType(SeguridadView),
+          matching: find.text(SeguridadView.titulo),
+        ),
+        findsNothing,
+      );
+
+      await tester.tap(
+        find.byKey(MarcoCuenta.claveOpcion(SeccionCuenta.preferencias)),
+      );
+      await tester.pumpAndSettle();
+      expect(find.byType(PreferenciasView), findsOneWidget);
+
+      await tester.tap(
+        find.byKey(MarcoCuenta.claveOpcion(SeccionCuenta.perfil)),
+      );
+      await tester.pumpAndSettle();
+      expect(find.byType(PerfilMovilView), findsOneWidget);
+      expect(find.byType(PreferenciasView), findsNothing);
       expect(tester.takeException(), isNull);
     },
   );

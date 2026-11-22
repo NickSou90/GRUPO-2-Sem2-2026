@@ -1,7 +1,5 @@
 import 'package:flutter/material.dart';
 
-import '../../../../data/repositories/cuenta_repo.dart';
-import '../../../../data/repositories/dos_pasos_repo.dart';
 import '../../../../data/repositories/foto_perfil_repo.dart';
 import '../../../../data/repositories/foto_perfil_repo_http.dart';
 import '../../../../data/repositories/perfil_repo.dart';
@@ -11,10 +9,7 @@ import '../../../../data/services/sesion_actual.dart';
 import '../../../../domain/models/datos_perfil.dart';
 import '../../../../domain/models/sesion.dart';
 import '../../../compartidas/iniciar_sesion/componentes/banner_error_sesion.dart';
-import '../../../compartidas/perfil/cambiar_password_view.dart';
 import '../../../compartidas/perfil/componentes/foto_perfil_editable.dart';
-import '../../../compartidas/perfil/componentes/preferencia_correo.dart';
-import '../../../compartidas/perfil/componentes/seccion_dos_pasos.dart';
 import '../../../compartidas/perfil/foto_perfil_view_model.dart';
 import '../../../compartidas/perfil/perfil_view.dart'
     show textoPerfil, textoSinEspecificar;
@@ -28,8 +23,8 @@ import '../../../estilos/app_theme.dart';
 ///
 /// Misma lógica que la web (`PerfilView`): REUSA `PerfilViewModel` (GET
 /// /api/usuarios/perfil y PUT /api/usuarios/{id}). Como en la web, el
-/// cambio de contraseña (RF-03) no está acá sino en el menú de la cuenta
-/// ([mostrarCambiarPasswordMovil]). Solo cambia la presentación: una columna, tarjetas
+/// cambio de contraseña (RF-03) y la verificación en dos pasos están en la
+/// pantalla «Seguridad». Solo cambia la presentación: una columna, tarjetas
 /// a ancho completo y botones de 48px. El título vive en la cabecera del
 /// shell móvil, así que la vista no repite encabezado.
 ///
@@ -41,18 +36,12 @@ class PerfilMovilView extends StatefulWidget {
     this.sesion,
     this.repositorioPerfil,
     this.repositorioFoto,
-    this.repositorioDosPasos,
     this.seleccionarFoto = seleccionarFotoConFilePicker,
   });
 
   final SesionActual? sesion;
   final PerfilRepo? repositorioPerfil;
   final FotoPerfilRepo? repositorioFoto;
-
-  /// Sección «Seguridad» (verificación en dos pasos). Sin inyectar, usa el
-  /// repo HTTP real solo cuando tampoco se inyectó [repositorioPerfil] (la
-  /// app real); los tests que inyectan solo el perfil no la muestran.
-  final DosPasosRepo? repositorioDosPasos;
   final SeleccionarFotoPerfil seleccionarFoto;
 
   @override
@@ -73,16 +62,10 @@ class _PerfilMovilViewState extends State<PerfilMovilView> {
     alCargar: widget.sesion?.sincronizarFotoPerfil,
     alCambiar: widget.sesion?.asignarFotoPerfil,
   );
-  late final DosPasosRepo? _dosPasos =
-      widget.repositorioDosPasos ??
-      (widget.repositorioPerfil == null ? DosPasosRepoHttp(api: _api) : null);
 
   final _telefono = TextEditingController();
   final _domicilio = TextEditingController();
   Genero? _genero;
-  bool? _notificacionesEmail;
-
-  bool get _esPaciente => widget.sesion?.sesion?.perfil == Perfil.PACIENTE;
 
   /// Recrea el desplegable de género (su `initialValue` solo se lee al
   /// construirse) cada vez que se resincronizan los campos.
@@ -115,7 +98,6 @@ class _PerfilMovilViewState extends State<PerfilMovilView> {
       _telefono.text = perfil.telefono ?? '';
       _domicilio.text = perfil.domicilio ?? '';
       _genero = perfil.genero;
-      _notificacionesEmail = perfil.notificacionesEmail;
       _revision++;
     });
   }
@@ -139,7 +121,6 @@ class _PerfilMovilViewState extends State<PerfilMovilView> {
       telefono: _telefono.text,
       domicilio: _domicilio.text,
       genero: _genero,
-      notificacionesEmail: _esPaciente ? _notificacionesEmail : null,
     );
     if (!guardado) return;
     _sincronizarCampos();
@@ -158,21 +139,7 @@ class _PerfilMovilViewState extends State<PerfilMovilView> {
       ),
       child: ListenableBuilder(
         listenable: _modelo,
-        builder: (context, _) => Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            _TarjetaMovil(child: _datosPersonales()),
-            if (_dosPasos case final repositorio?) ...[
-              const SizedBox(height: AppTheme.espacioMd),
-              _TarjetaMovil(
-                child: SeccionDosPasos(
-                  repositorio: repositorio,
-                  estiloTitulo: AppTheme.tituloSeccionMovil,
-                ),
-              ),
-            ],
-          ],
-        ),
+        builder: (context, _) => _TarjetaMovil(child: _datosPersonales()),
       ),
     );
   }
@@ -302,10 +269,6 @@ class _PerfilMovilViewState extends State<PerfilMovilView> {
           _DatoFijo(etiqueta: 'Género', valor: valor(perfil.genero?.texto)),
           _DatoFijo(etiqueta: 'Domicilio', valor: valor(perfil.domicilio)),
         ]),
-        if (_esPaciente && perfil.notificacionesEmail != null) ...[
-          const SizedBox(height: AppTheme.espacioMd),
-          PreferenciaCorreo(habilitada: perfil.notificacionesEmail!),
-        ],
         const SizedBox(height: AppTheme.espacioLg),
         _BotonAnchoCompleto(
           child: BotonSecundario(
@@ -388,19 +351,6 @@ class _PerfilMovilViewState extends State<PerfilMovilView> {
             ),
           ),
         ),
-        if (_esPaciente && _notificacionesEmail != null) ...[
-          const SizedBox(height: AppTheme.espacioMd),
-          PreferenciaCorreo(
-            habilitada: _notificacionesEmail!,
-            editando: true,
-            onChanged: deshabilitado
-                ? null
-                : (valor) {
-                    _modelo.descartarMensajes();
-                    setState(() => _notificacionesEmail = valor);
-                  },
-          ),
-        ],
         const SizedBox(height: AppTheme.espacioLg),
         _BotonAnchoCompleto(
           child: BotonPrincipal(
@@ -434,39 +384,6 @@ class _PerfilMovilViewState extends State<PerfilMovilView> {
       ],
     ],
   );
-}
-
-/// RF-03 en móvil — abre `CambiarPasswordView` (el mismo formulario de la
-/// web) en una hoja inferior que acompaña al teclado. Devuelve `true` si la
-/// contraseña se cambió (el llamador muestra la confirmación).
-Future<bool> mostrarCambiarPasswordMovil(
-  BuildContext context, {
-  required CuentaRepo repositorio,
-}) async {
-  final cambiada = await showModalBottomSheet<bool>(
-    context: context,
-    isScrollControlled: true,
-    useSafeArea: true,
-    showDragHandle: true,
-    backgroundColor: AppTheme.superficie,
-    shape: const RoundedRectangleBorder(
-      borderRadius: BorderRadius.vertical(
-        top: Radius.circular(AppTheme.radioTarjeta),
-      ),
-    ),
-    builder: (hojaContext) => Padding(
-      padding: EdgeInsets.only(
-        bottom: MediaQuery.viewInsetsOf(hojaContext).bottom,
-      ),
-      child: SingleChildScrollView(
-        child: CambiarPasswordView(
-          repositorio: repositorio,
-          onCerrar: (exito) => Navigator.of(hojaContext).pop(exito),
-        ),
-      ),
-    ),
-  );
-  return cambiada ?? false;
 }
 
 /// Tarjeta blanca del contenido móvil (borde + radio + sombra de la casa).

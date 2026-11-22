@@ -1,14 +1,12 @@
 import 'package:flutter/material.dart';
 
-import '../../../data/repositories/cuenta_repo.dart';
-import '../../../data/repositories/cuenta_repo_http.dart';
 import '../../../data/repositories/notificaciones_repo.dart';
-import '../../../data/services/api_client.dart';
 import '../../../data/services/sesion_actual.dart';
-import '../../compartidas/perfil/cambiar_password_view.dart';
+import '../../compartidas/cuenta/seccion_cuenta.dart';
 import '../../estilos/app_theme.dart';
 import '../acciones_usuario.dart';
 import '../avatar_usuario.dart';
+import '../confirmar_cierre_sesion.dart';
 import '../barra_navegacion.dart';
 import 'campana_notificaciones.dart';
 
@@ -16,8 +14,9 @@ import 'campana_notificaciones.dart';
 ///
 /// Arriba, centrado, el [rotulo] (p. ej. «Administrador - MediSync»). Debajo,
 /// el logo a la izquierda (centrado en el alto completo de la barra), la
-/// navegación centrada y la cuenta («nombre ▾», con «Mi perfil» y «Cerrar
-/// sesión») a la derecha. Unas ondas celestes tenues decoran el fondo.
+/// navegación centrada y la cuenta («nombre ▾», con «Mi perfil»,
+/// «Preferencias», «Seguridad» y «Cerrar sesión») a la derecha. Unas ondas
+/// celestes tenues decoran el fondo.
 ///
 /// Cada rol arma su navegación: [opcionesExtendidas] cuando entra completa
 /// (necesita [anchoOpcionesExtendidas]) y [opcionesCompactas] (el menú
@@ -30,18 +29,15 @@ class BarraPanel extends StatelessWidget implements PreferredSizeWidget {
     required this.opcionesExtendidas,
     required this.anchoOpcionesExtendidas,
     required this.opcionesCompactas,
-    this.onVerPerfil,
+    this.onAbrirCuenta,
     this.onCerrarSesion,
     this.sesion,
-    this.repositorioCuenta,
     this.repositorioNotificaciones,
   });
 
   static const textoMiPerfil = 'Mi perfil';
-  static const textoCambiarPassword = 'Cambiar contraseña';
   static const textoCerrarSesion = 'Cerrar sesión';
   static const claveCuenta = ValueKey('panel-menu-cuenta');
-  static const claveCambiarPassword = ValueKey('panel-cambiar-password');
 
   /// Ancho que necesitan las opciones con [textos], medido con el estilo de
   /// la opción activa (el más ancho) y el padding de [estiloOpcion].
@@ -88,16 +84,15 @@ class BarraPanel extends StatelessWidget implements PreferredSizeWidget {
   final Widget opcionesExtendidas;
   final double anchoOpcionesExtendidas;
   final Widget opcionesCompactas;
-  final VoidCallback? onVerPerfil;
+
+  /// Abre una pantalla del área de la cuenta (Mi perfil, Preferencias o
+  /// Seguridad) elegida en el menú.
+  final ValueChanged<SeccionCuenta>? onAbrirCuenta;
   final VoidCallback? onCerrarSesion;
 
   /// Sesión del usuario: con ella el avatar de la cuenta muestra su foto de
   /// perfil (o sus iniciales); sin sesión (tests), el ícono de persona.
   final SesionActual? sesion;
-
-  /// Para tests; si no, «Cambiar contraseña» usa el repo HTTP con el JWT de
-  /// [sesion].
-  final CuentaRepo? repositorioCuenta;
 
   /// Para tests; si no, la campana usa el repo HTTP con el JWT de [sesion].
   final NotificacionesRepo? repositorioNotificaciones;
@@ -122,10 +117,8 @@ class BarraPanel extends StatelessWidget implements PreferredSizeWidget {
 
   Widget _cuenta(double anchoMaximoNombre, {required bool angosta}) =>
       _CuentaPanel(
-        onVerPerfil: onVerPerfil,
+        onAbrirCuenta: onAbrirCuenta,
         onCerrarSesion: onCerrarSesion,
-        sesion: sesion,
-        repositorioCuenta: repositorioCuenta,
         // En pantallas angostas no entra ensanchado: el menú se alinea por
         // el borde derecho.
         ensanchar: !angosta,
@@ -304,7 +297,7 @@ class BarraPanel extends StatelessWidget implements PreferredSizeWidget {
 }
 
 /// Cuenta de la barra: el bloque (foto + nombre ▾) que abre el menú con
-/// «Mi perfil», «Cambiar contraseña» y «Cerrar sesión». El menú queda
+/// «Mi perfil», «Preferencias», «Seguridad» y «Cerrar sesión». El menú queda
 /// alineado con el bloque: mismos bordes y mismo ancho (en pantallas anchas
 /// el bloque toma el ancho natural del menú). Si aun así el bloque queda
 /// más angosto (pantallas chicas), el menú crece hacia la izquierda y
@@ -313,10 +306,8 @@ class _CuentaPanel extends StatefulWidget {
   const _CuentaPanel({
     required this.identidad,
     required this.ensanchar,
-    required this.onVerPerfil,
+    required this.onAbrirCuenta,
     required this.onCerrarSesion,
-    required this.sesion,
-    required this.repositorioCuenta,
   });
 
   /// Foto + nombre; el bloque le agrega la flecha ▾.
@@ -325,10 +316,8 @@ class _CuentaPanel extends StatefulWidget {
   /// Si el bloque toma el ancho natural del menú (pantallas anchas): así el
   /// menú coincide con él en ambos bordes.
   final bool ensanchar;
-  final VoidCallback? onVerPerfil;
+  final ValueChanged<SeccionCuenta>? onAbrirCuenta;
   final VoidCallback? onCerrarSesion;
-  final SesionActual? sesion;
-  final CuentaRepo? repositorioCuenta;
 
   @override
   State<_CuentaPanel> createState() => _CuentaPanelState();
@@ -392,25 +381,6 @@ class _CuentaPanelState extends State<_CuentaPanel> {
     });
   }
 
-  /// RF-03: abre el cambio de contraseña (el mismo pop-up que tenía «Mi
-  /// perfil») y, si se cambió, lo confirma con un aviso.
-  Future<void> _cambiarPassword() async {
-    final repositorio =
-        widget.repositorioCuenta ??
-        CuentaRepoHttp(
-          api: ApiClient(
-            tokenProvider: TokenProviderSesion(widget.sesion ?? SesionActual()),
-          ),
-        );
-    final cambiada = await mostrarCambiarPassword(
-      context,
-      repositorio: repositorio,
-    );
-    if (!cambiada || !mounted) return;
-    ScaffoldMessenger.maybeOf(context)
-        ?.showSnackBar(const SnackBar(content: Text(textoPasswordActualizada)));
-  }
-
   /// Ancho de lo que identifica [clave], medido en el overlay donde se
   /// dibuja el menú. El panel está ampliado ([EscalaPanel]) pero ese overlay
   /// puede no estarlo (con go_router es el del navegador raíz): el ancho
@@ -431,20 +401,28 @@ class _CuentaPanelState extends State<_CuentaPanel> {
   /// Opciones del menú. Con [medir] arma la copia invisible (sin claves ni
   /// acciones) que sirve para conocer el ancho natural del menú.
   List<Widget> _opciones({bool medir = false}) => [
+    for (final seccion in SeccionCuenta.values)
+      // La primera opción sirve también para medir el ancho del menú.
+      KeyedSubtree(
+        key: !medir && seccion == SeccionCuenta.perfil ? _claveOpcion : null,
+        child: MenuItemButton(
+          key: medir ? null : seccion.clave,
+          onPressed: medir
+              ? () {}
+              : widget.onAbrirCuenta == null
+              ? null
+              : () => widget.onAbrirCuenta!(seccion),
+          leadingIcon: Icon(seccion.icono, size: 20),
+          child: Text(seccion.texto),
+        ),
+      ),
     MenuItemButton(
-      key: medir ? null : _claveOpcion,
-      onPressed: medir ? () {} : widget.onVerPerfil,
-      leadingIcon: const Icon(Icons.account_circle_outlined, size: 20),
-      child: const Text(BarraPanel.textoMiPerfil),
-    ),
-    MenuItemButton(
-      key: medir ? null : BarraPanel.claveCambiarPassword,
-      onPressed: medir ? () {} : _cambiarPassword,
-      leadingIcon: const Icon(Icons.lock_reset, size: 20),
-      child: const Text(BarraPanel.textoCambiarPassword),
-    ),
-    MenuItemButton(
-      onPressed: medir ? () {} : widget.onCerrarSesion,
+      onPressed: medir
+          ? () {}
+          : widget.onCerrarSesion == null
+          ? null
+          : () =>
+                ConfirmarCierreSesion.preguntar(context, widget.onCerrarSesion),
       leadingIcon: const Icon(Icons.logout, size: 20),
       child: const Text(BarraPanel.textoCerrarSesion),
     ),
