@@ -1232,6 +1232,58 @@ abstract final class AppTheme {
   static const anchoMinimoConFotoLista = 300.0;
   static const radioAvatarListaChico = 14.0;
 
+  /// Flecha «Volver arriba» de las páginas largas: aparece tras bajar esta
+  /// distancia y sube con esta duración.
+  static const desplazamientoBotonSubir = 400.0;
+  static const duracionVolverArriba = Duration(milliseconds: 300);
+
+  // ─── Registro de auditoría del administrador ───────────────────────────
+  /// Avatar del autor en la cabecera de su grupo (48px).
+  static const radioAvatarAuditoria = 24.0;
+
+  /// Columna fija de la hora de cada acción.
+  static const anchoHoraAuditoria = 60.0;
+
+  /// Ancho desde el que cada acción va en una sola fila (acción | objeto |
+  /// campos modificados); por debajo se apila.
+  static const anchoFilaAuditoria = 720.0;
+
+  static const textoDiaAuditoria = TextStyle(
+    fontSize: 19,
+    fontWeight: FontWeight.w700,
+    color: texto,
+  );
+  static const textoAutorAuditoria = TextStyle(
+    fontSize: 18,
+    fontWeight: FontWeight.w600,
+    color: texto,
+  );
+  static const textoDatoAutorAuditoria = TextStyle(
+    fontSize: 15,
+    color: textoSecundario,
+  );
+  static const textoHoraAuditoria = TextStyle(
+    fontSize: 16,
+    fontWeight: FontWeight.w700,
+    color: primario,
+    fontFeatures: [FontFeature.tabularFigures()],
+  );
+  static const textoAccionAuditoria = TextStyle(
+    fontSize: 16,
+    fontWeight: FontWeight.w600,
+    color: texto,
+  );
+  static const textoObjetoAuditoria = TextStyle(
+    fontSize: 15,
+    color: textoSecundario,
+  );
+  static const textoCambioAuditoria = TextStyle(fontSize: 14, color: texto);
+  static const textoInsigniaAuditoria = TextStyle(
+    fontSize: 13,
+    fontWeight: FontWeight.w600,
+    color: primario,
+  );
+
   /// Iniciales del avatar de las barras (el tamaño se ajusta al radio).
   static const textoInicialesBarra = TextStyle(
     fontWeight: FontWeight.w700,

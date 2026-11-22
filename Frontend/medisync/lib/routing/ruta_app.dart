@@ -107,6 +107,7 @@ enum RutaApp {
   adminListadoUsuarios('/administrador/listado-usuarios'),
   adminListadoConsultorios('/administrador/listado-consultorios'),
   adminEstadisticas('/administrador/estadisticas'),
+  adminAuditoria('/administrador/auditoria'),
   adminNovedades('/administrador/novedades'),
   adminPerfil('/administrador/perfil'),
   adminPreferencias('/administrador/preferencias'),

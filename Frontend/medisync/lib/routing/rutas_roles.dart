@@ -21,6 +21,7 @@ import '../ui/administrador/alta_consultorios/alta_consultorios_view.dart';
 import '../ui/administrador/alta_especialidades/alta_especialidades_view.dart';
 import '../ui/administrador/alta_pacientes/alta_pacientes_view.dart';
 import '../ui/administrador/alta_usuarios/alta_usuarios_view.dart';
+import '../ui/administrador/auditoria/auditoria_view.dart';
 import '../ui/administrador/estadisticas/estadisticas_admin_view.dart';
 import '../ui/administrador/inicio/inicio_admin_view.dart';
 import '../ui/administrador/listado_consultorios/listado_consultorios_view.dart';
@@ -132,6 +133,7 @@ Widget _vistaAdmin(
   SeccionAdmin.listadoUsuarios => ListadoUsuariosView(sesion: sesion),
   SeccionAdmin.listadoConsultorios => ListadoConsultoriosView(sesion: sesion),
   SeccionAdmin.estadisticas => EstadisticasAdminView(sesion: sesion),
+  SeccionAdmin.auditoria => AuditoriaView(sesion: sesion),
   SeccionAdmin.perfil ||
   SeccionAdmin.preferencias ||
   SeccionAdmin.seguridad => _vistaCuenta(
