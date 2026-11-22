@@ -31,6 +31,7 @@ import tools.jackson.databind.json.JsonMapper;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.util.List;
+import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.ArgumentMatchers.any;
@@ -91,6 +92,23 @@ class AuditoriaControllerTest {
     }
 
     @Test
+    void laRutaInternaDeLaFotoNoSeEnviaAlCliente() throws Exception {
+        AuditoriaDTO registro = new AuditoriaDTO(9L, OffsetDateTime.parse("2026-11-07T16:00:00-03:00"),
+                "public", "especialidad", OperacionAuditoria.INSERT, null, TipoActor.USUARIO, 12L, "Ana Pérez",
+                null, null, null, "12345678", Perfil.MEDICO, "https://firmada/12",
+                "Especialidad Cardiología", Map.of("usuario:3", "Juan Pérez (CI 1)"), null, null, "12/foto.jpg");
+        when(auditoriaService.listarAuditoria(any(), any())).thenReturn(new PageImpl<>(List.of(registro)));
+
+        mockMvc.perform(get("/api/auditoria").with(authentication(sesion(Perfil.ADMINISTRADOR))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.contenido[0].actorUrlFoto").value("https://firmada/12"))
+                .andExpect(jsonPath("$.contenido[0].actorPerfil").value("MEDICO"))
+                .andExpect(jsonPath("$.contenido[0].actorRutaFoto").doesNotExist())
+                .andExpect(jsonPath("$.contenido[0].objeto").value("Especialidad Cardiología"))
+                .andExpect(jsonPath("$.contenido[0].referencias['usuario:3']").value("Juan Pérez (CI 1)"));
+    }
+
+    @Test
     void losParametrosLlegaranAlServicioComoFiltroYPagina() throws Exception {
         when(auditoriaService.listarAuditoria(any(), any())).thenReturn(new PageImpl<>(List.of()));
 
@@ -108,6 +126,28 @@ class AuditoriaControllerTest {
         assertEquals(new AuditoriaFiltro("usuario", OperacionAuditoria.DELETE, 3L, TipoActor.USUARIO, 8L,
                 LocalDate.of(2026, 11, 1), LocalDate.of(2026, 11, 30), DireccionOrden.ASC), filtro.getValue());
         assertEquals(PageRequest.of(2, 50), pagina.getValue());
+    }
+
+    @Test
+    void usuarioYPerfilLleganAlFiltro() throws Exception {
+        when(auditoriaService.listarAuditoria(any(), any())).thenReturn(new PageImpl<>(List.of()));
+
+        mockMvc.perform(get("/api/auditoria").param("usuario", "pérez").param("perfil", "MEDICO")
+                        .with(authentication(sesion(Perfil.ADMINISTRADOR))))
+                .andExpect(status().isOk());
+
+        ArgumentCaptor<AuditoriaFiltro> filtro = ArgumentCaptor.forClass(AuditoriaFiltro.class);
+        verify(auditoriaService).listarAuditoria(filtro.capture(), any());
+        assertEquals("pérez", filtro.getValue().usuario());
+        assertEquals(Perfil.MEDICO, filtro.getValue().perfil());
+    }
+
+    @Test
+    void unPerfilDesconocidoDevuelve400() throws Exception {
+        mockMvc.perform(get("/api/auditoria").param("perfil", "ROBOT")
+                        .with(authentication(sesion(Perfil.ADMINISTRADOR))))
+                .andExpect(status().isBadRequest());
+        verifyNoInteractions(auditoriaService);
     }
 
     @Test

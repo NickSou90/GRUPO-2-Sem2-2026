@@ -61,6 +61,13 @@ enum SeccionAdmin {
     icono: Icons.bar_chart_outlined,
     ruta: RutaApp.adminEstadisticas,
   ),
+  auditoria(
+    texto: 'Registro de Auditoría',
+    descripcion:
+        'Consulte las acciones de los usuarios y filtre por fecha, usuario y tipo de usuario.',
+    icono: Icons.history_outlined,
+    ruta: RutaApp.adminAuditoria,
+  ),
   novedades(
     texto: 'Ver novedades',
     descripcion: 'Consulte los avisos y novedades de la institución.',

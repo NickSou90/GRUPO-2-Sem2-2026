@@ -4,6 +4,7 @@ import com.grupo2_sem2_2026.medisync.dto.AuditoriaDTO;
 import com.grupo2_sem2_2026.medisync.dto.AuditoriaFiltro;
 import com.grupo2_sem2_2026.medisync.dto.PagedResponse;
 import com.grupo2_sem2_2026.medisync.model.OperacionAuditoria;
+import com.grupo2_sem2_2026.medisync.model.Perfil;
 import com.grupo2_sem2_2026.medisync.model.TipoActor;
 import com.grupo2_sem2_2026.medisync.service.AuditoriaService;
 import java.time.LocalDate;
@@ -31,14 +32,17 @@ public class AuditoriaController {
     /**
      * GET /api/auditoria — registros de auditoría paginados, lo más reciente primero. Filtros
      * opcionales: tabla, operacion (INSERT/UPDATE/DELETE), usuarioId (actor), tipoActor
-     * (USUARIO/SISTEMA), filaId (requiere tabla), desde y hasta (fechas ISO inclusivas) y orden
-     * (ASC/DESC) por fecha de registro.
+     * (USUARIO/SISTEMA), filaId (requiere tabla), desde y hasta (fechas ISO inclusivas), orden
+     * (ASC/DESC) por fecha de registro, usuario (texto: nombre, apellido o cédula del actor) y
+     * perfil (tipo de usuario del actor).
      */
     @GetMapping
     public PagedResponse<AuditoriaDTO> listarAuditoria(
             @RequestParam(required = false) String tabla,
             @RequestParam(required = false) OperacionAuditoria operacion,
             @RequestParam(required = false) Long usuarioId,
+            @RequestParam(required = false) String usuario,
+            @RequestParam(required = false) Perfil perfil,
             @RequestParam(required = false) TipoActor tipoActor,
             @RequestParam(required = false) Long filaId,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate desde,
@@ -49,7 +53,7 @@ public class AuditoriaController {
     ) {
         Page<AuditoriaDTO> resultado = auditoriaService.listarAuditoria(
                 new AuditoriaFiltro(tabla, operacion, usuarioId, tipoActor, filaId, desde, hasta,
-                        ParametrosListado.direccion(orden)),
+                        ParametrosListado.direccion(orden), usuario, perfil),
                 ParametrosListado.paginacion(pagina, tamano)
         );
         return new PagedResponse<>(
