@@ -191,6 +191,29 @@ void main() {
       expect(tester.getTopRight(find.byKey(claveContenido)).dx, derecha);
     });
 
+    testWidgets('la tarjeta de la navegación solo enmarca las opciones', (
+      tester,
+    ) async {
+      await _montar(tester, marco(SeccionCuenta.perfil, []));
+
+      final tarjeta = find.ancestor(
+        of: find.byKey(MarcoCuenta.claveOpcion(SeccionCuenta.perfil)),
+        matching: find.byWidgetPredicate(
+          (widget) =>
+              widget is SizedBox && widget.width == AppTheme.anchoMenuCuenta,
+        ),
+      );
+      final ultima = find.byKey(
+        MarcoCuenta.claveOpcion(SeccionCuenta.values.last),
+      );
+      // Termina justo debajo de la última opción (margen interno), no al
+      // final de la pantalla.
+      expect(
+        tester.getBottomLeft(tarjeta).dy,
+        tester.getBottomLeft(ultima).dy + AppTheme.espacioSm,
+      );
+    });
+
     testWidgets('en pantallas angostas la navegación pasa arriba', (
       tester,
     ) async {
@@ -324,24 +347,21 @@ void main() {
 
         expect(find.text(SeguridadView.titulo), findsOneWidget);
         expect(find.byType(SeccionDosPasos), findsOneWidget);
-
-        await tester.tap(find.byKey(SeguridadView.claveCambiarPassword));
-        await tester.pumpAndSettle();
-        expect(find.byType(Dialog), findsOneWidget);
+        // Los campos están en la pantalla, sin ventana emergente.
         expect(find.byType(CambiarPasswordView), findsOneWidget);
+        expect(find.byKey(const Key('campo-password-actual')), findsOneWidget);
+        expect(find.byType(Dialog), findsNothing);
       },
     );
 
-    testWidgets('en móvil el formulario abre en una hoja inferior', (
+    testWidgets('en móvil el formulario también está en la pantalla', (
       tester,
     ) async {
       await _montar(tester, _seguridad(movil: true), ancho: 360);
 
       expect(find.text(SeguridadView.titulo), findsNothing);
-      await tester.tap(find.byKey(SeguridadView.claveCambiarPassword));
-      await tester.pumpAndSettle();
-      expect(find.byType(BottomSheet), findsOneWidget);
       expect(find.byType(CambiarPasswordView), findsOneWidget);
+      expect(find.byType(BottomSheet), findsNothing);
     });
   });
 

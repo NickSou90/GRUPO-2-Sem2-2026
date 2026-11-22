@@ -67,6 +67,9 @@ class MarcoCuenta extends StatelessWidget {
                 child: Padding(
                   padding: const EdgeInsets.all(AppTheme.espacioSm),
                   child: Column(
+                    // Solo el alto de las opciones: la tarjeta no sigue
+                    // hasta el final de la página.
+                    mainAxisSize: MainAxisSize.min,
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       for (final seccion in SeccionCuenta.values) ...[

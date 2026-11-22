@@ -5,11 +5,8 @@ import '../../../data/repositories/cuenta_repo_http.dart';
 import '../../../data/repositories/dos_pasos_repo.dart';
 import '../../../data/services/api_client.dart';
 import '../../../data/services/sesion_actual.dart';
-import '../../componentes/campo_clave.dart';
 import '../../componentes/pagina_contenido.dart';
 import '../../estilos/app_theme.dart';
-import '../../paciente/movil/perfil/perfil_movil_view.dart'
-    show mostrarCambiarPasswordMovil;
 import '../perfil/cambiar_password_view.dart';
 import '../perfil/componentes/seccion_dos_pasos.dart';
 import 'tarjeta_cuenta.dart';
@@ -32,14 +29,13 @@ class SeguridadView extends StatefulWidget {
   static const titulo = 'Seguridad';
   static const descripcion =
       'Administre su contraseña y la verificación en dos pasos.';
-  static const claveCambiarPassword = Key('boton-cambiar-password');
 
   final SesionActual? sesion;
   final CuentaRepo? repositorioCuenta;
   final DosPasosRepo? repositorioDosPasos;
 
-  /// En móvil el título vive en la cabecera del shell, las tarjetas usan el
-  /// estilo móvil y el formulario de contraseña abre en una hoja inferior.
+  /// En móvil el título vive en la cabecera del shell y las tarjetas usan el
+  /// estilo móvil.
   final bool movil;
 
   @override
@@ -55,11 +51,7 @@ class _SeguridadViewState extends State<SeguridadView> {
   late final DosPasosRepo _dosPasos =
       widget.repositorioDosPasos ?? DosPasosRepoHttp(api: _api);
 
-  Future<void> _cambiarPassword() async {
-    final cambiada = widget.movil
-        ? await mostrarCambiarPasswordMovil(context, repositorio: _cuenta)
-        : await mostrarCambiarPassword(context, repositorio: _cuenta);
-    if (!cambiada || !mounted) return;
+  void _avisarPasswordCambiada() {
     ScaffoldMessenger.maybeOf(context)
         ?.showSnackBar(const SnackBar(content: Text(textoPasswordActualizada)));
   }
@@ -84,23 +76,15 @@ class _SeguridadViewState extends State<SeguridadView> {
                 const SizedBox(height: AppTheme.espacioSm),
                 const Text(
                   'Use una contraseña que no use en otros sitios y no la '
-                  'comparta con nadie.',
+                  'comparta con nadie. Al cambiarla se cierran las demás '
+                  'sesiones abiertas de su cuenta.',
                   style: AppTheme.textoAyudaCampo,
                 ),
-                const SizedBox(height: AppTheme.espacioMd),
-                Align(
-                  alignment: movil
-                      ? AlignmentDirectional.center
-                      : AlignmentDirectional.centerStart,
-                  child: SizedBox(
-                    width: movil ? double.infinity : null,
-                    child: BotonSecundario(
-                      key: SeguridadView.claveCambiarPassword,
-                      texto: 'Cambiar contraseña',
-                      icono: Icons.lock_reset,
-                      onPressed: _cambiarPassword,
-                    ),
-                  ),
+                SizedBox(height: separacion),
+                CambiarPasswordView(
+                  repositorio: _cuenta,
+                  movil: movil,
+                  onCambiada: _avisarPasswordCambiada,
                 ),
               ],
             ),

@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 
-import '../../../../data/repositories/cuenta_repo.dart';
 import '../../../../data/repositories/foto_perfil_repo.dart';
 import '../../../../data/repositories/foto_perfil_repo_http.dart';
 import '../../../../data/repositories/perfil_repo.dart';
@@ -10,7 +9,6 @@ import '../../../../data/services/sesion_actual.dart';
 import '../../../../domain/models/datos_perfil.dart';
 import '../../../../domain/models/sesion.dart';
 import '../../../compartidas/iniciar_sesion/componentes/banner_error_sesion.dart';
-import '../../../compartidas/perfil/cambiar_password_view.dart';
 import '../../../compartidas/perfil/componentes/foto_perfil_editable.dart';
 import '../../../compartidas/perfil/foto_perfil_view_model.dart';
 import '../../../compartidas/perfil/perfil_view.dart'
@@ -386,39 +384,6 @@ class _PerfilMovilViewState extends State<PerfilMovilView> {
       ],
     ],
   );
-}
-
-/// RF-03 en móvil — abre `CambiarPasswordView` (el mismo formulario de la
-/// web) en una hoja inferior que acompaña al teclado. Devuelve `true` si la
-/// contraseña se cambió (el llamador muestra la confirmación).
-Future<bool> mostrarCambiarPasswordMovil(
-  BuildContext context, {
-  required CuentaRepo repositorio,
-}) async {
-  final cambiada = await showModalBottomSheet<bool>(
-    context: context,
-    isScrollControlled: true,
-    useSafeArea: true,
-    showDragHandle: true,
-    backgroundColor: AppTheme.superficie,
-    shape: const RoundedRectangleBorder(
-      borderRadius: BorderRadius.vertical(
-        top: Radius.circular(AppTheme.radioTarjeta),
-      ),
-    ),
-    builder: (hojaContext) => Padding(
-      padding: EdgeInsets.only(
-        bottom: MediaQuery.viewInsetsOf(hojaContext).bottom,
-      ),
-      child: SingleChildScrollView(
-        child: CambiarPasswordView(
-          repositorio: repositorio,
-          onCerrar: (exito) => Navigator.of(hojaContext).pop(exito),
-        ),
-      ),
-    ),
-  );
-  return cambiada ?? false;
 }
 
 /// Tarjeta blanca del contenido móvil (borde + radio + sombra de la casa).
