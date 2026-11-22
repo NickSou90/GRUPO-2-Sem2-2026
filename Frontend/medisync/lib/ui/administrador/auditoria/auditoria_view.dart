@@ -1,0 +1,562 @@
+import 'package:flutter/material.dart';
+
+import '../../../data/repositories/auditoria_repo.dart';
+import '../../../data/services/sesion_actual.dart';
+import '../../../domain/agrupacion_auditoria.dart';
+import '../../../domain/descripcion_auditoria.dart';
+import '../../../domain/models/registro_auditoria.dart';
+import '../../componentes/avatar_usuario.dart';
+import '../../componentes/tarjeta.dart';
+import '../../estilos/app_theme.dart';
+import '../componentes_admin/seccion_admin_view.dart';
+import '../navegacion/seccion_admin.dart';
+import 'auditoria_view_model.dart';
+
+/// Registro de auditoría del administrador: las acciones que hicieron los
+/// usuarios (altas, modificaciones y bajas), filtrables por fecha, usuario
+/// y tipo de usuario.
+class AuditoriaView extends StatefulWidget {
+  const AuditoriaView({super.key, this.repositorio, this.sesion, this.modelo});
+
+  final AuditoriaRepository? repositorio;
+  final SesionActual? sesion;
+
+  /// Inyección para tests; por defecto se crea con [repositorio].
+  final AuditoriaViewModel? modelo;
+
+  @override
+  State<AuditoriaView> createState() => _AuditoriaViewState();
+}
+
+class _AuditoriaViewState extends State<AuditoriaView> {
+  late final AuditoriaViewModel _modelo;
+  late final bool _modeloPropio;
+  final _usuarioController = TextEditingController();
+
+  @override
+  void initState() {
+    super.initState();
+    _modeloPropio = widget.modelo == null;
+    _modelo =
+        widget.modelo ??
+        AuditoriaViewModel(
+          repositorio:
+              widget.repositorio ??
+              crearAuditoriaRepository(sesion: widget.sesion),
+        );
+    _modelo.cargar();
+  }
+
+  @override
+  void dispose() {
+    _usuarioController.dispose();
+    if (_modeloPropio) _modelo.dispose();
+    super.dispose();
+  }
+
+  Future<void> _elegirFecha({required bool desde}) async {
+    final filtro = _modelo.filtro;
+    final hoy = DateUtils.dateOnly(DateTime.now());
+    final actual = desde ? filtro.desde : filtro.hasta;
+    final elegida = await showDatePicker(
+      context: context,
+      initialDate: actual ?? hoy,
+      firstDate: DateTime(hoy.year - 10),
+      lastDate: hoy,
+      helpText: desde ? 'Desde el día' : 'Hasta el día',
+      cancelText: 'Cancelar',
+      confirmText: 'Aceptar',
+    );
+    if (elegida == null) return;
+    desde ? _modelo.elegirDesde(elegida) : _modelo.elegirHasta(elegida);
+  }
+
+  void _limpiar() {
+    _usuarioController.clear();
+    _modelo.limpiarFiltros();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return SeccionAdminView(
+      seccion: SeccionAdmin.auditoria,
+      mostrarEncabezado: false,
+      botonSubir: true,
+      contenido: ListenableBuilder(
+        listenable: _modelo,
+        builder: (context, _) => Tarjeta(
+          padding: const EdgeInsets.all(AppTheme.espacioLg),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(
+                SeccionAdmin.auditoria.texto,
+                style: Theme.of(context).textTheme.headlineMedium,
+              ),
+              const SizedBox(height: AppTheme.espacioXs),
+              const Text(
+                'Acciones de los usuarios sobre el sistema: altas, '
+                'modificaciones y bajas, de la más reciente a la más antigua.',
+                style: AppTheme.descripcionPagina,
+              ),
+              const SizedBox(height: AppTheme.espacioLg),
+              _filtros(),
+              ..._resultados(),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _filtros() {
+    final filtro = _modelo.filtro;
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final buscador = TextField(
+          key: const ValueKey('filtro-auditoria-usuario'),
+          controller: _usuarioController,
+          decoration: const InputDecoration(
+            labelText: 'Usuario',
+            hintText: 'Nombre, apellido o cédula',
+            prefixIcon: Icon(Icons.search),
+          ),
+          onChanged: _modelo.cambiarUsuario,
+        );
+        final tipo = DropdownButtonFormField<String>(
+          key: const ValueKey('filtro-auditoria-tipo'),
+          isExpanded: true,
+          initialValue: filtro.tipo?.name ?? 'todos',
+          decoration: const InputDecoration(labelText: 'Tipo de usuario'),
+          items: [
+            const DropdownMenuItem(value: 'todos', child: Text('Todos')),
+            for (final opcion in TipoUsuarioAuditoria.values)
+              DropdownMenuItem(value: opcion.name, child: Text(opcion.texto)),
+          ],
+          onChanged: (valor) => _modelo.elegirTipo(
+            valor == null || valor == 'todos'
+                ? null
+                : TipoUsuarioAuditoria.values.byName(valor),
+          ),
+        );
+        final desde = _CampoFecha(
+          key: const ValueKey('filtro-auditoria-desde'),
+          etiqueta: 'Desde',
+          fecha: filtro.desde,
+          onElegir: () => _elegirFecha(desde: true),
+          onQuitar: () => _modelo.elegirDesde(null),
+        );
+        final hasta = _CampoFecha(
+          key: const ValueKey('filtro-auditoria-hasta'),
+          etiqueta: 'Hasta',
+          fecha: filtro.hasta,
+          onElegir: () => _elegirFecha(desde: false),
+          onQuitar: () => _modelo.elegirHasta(null),
+        );
+        final limpiar = Align(
+          alignment: Alignment.centerLeft,
+          child: TextButton(
+            key: const ValueKey('auditoria-limpiar-filtros'),
+            onPressed: filtro.vacio ? null : _limpiar,
+            child: const Text('Limpiar filtros'),
+          ),
+        );
+
+        if (constraints.maxWidth < 760) {
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              buscador,
+              const SizedBox(height: AppTheme.espacioMd),
+              tipo,
+              const SizedBox(height: AppTheme.espacioMd),
+              desde,
+              const SizedBox(height: AppTheme.espacioMd),
+              hasta,
+              limpiar,
+            ],
+          );
+        }
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(flex: 3, child: buscador),
+                const SizedBox(width: AppTheme.espacioMd),
+                Expanded(flex: 2, child: tipo),
+              ],
+            ),
+            const SizedBox(height: AppTheme.espacioMd),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(child: desde),
+                const SizedBox(width: AppTheme.espacioMd),
+                Expanded(child: hasta),
+              ],
+            ),
+            limpiar,
+          ],
+        );
+      },
+    );
+  }
+
+  List<Widget> _resultados() {
+    final modelo = _modelo;
+    final error = modelo.error;
+    return [
+      if (error != null) ...[
+        const SizedBox(height: AppTheme.espacioSm),
+        _AvisoError(texto: error),
+        if (modelo.registros.isEmpty) ...[
+          const SizedBox(height: AppTheme.espacioMd),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: OutlinedButton.icon(
+              onPressed: modelo.cargando ? null : modelo.cargar,
+              icon: const Icon(Icons.refresh),
+              label: const Text('Reintentar'),
+            ),
+          ),
+        ],
+      ],
+      if (modelo.cargando) ...[
+        const SizedBox(height: AppTheme.espacioMd),
+        const LinearProgressIndicator(),
+      ],
+      if (!modelo.cargando && (error == null || modelo.registros.isNotEmpty)) ...[
+        const SizedBox(height: AppTheme.espacioMd),
+        Text(
+          '${modelo.total} '
+          '${modelo.total == 1 ? 'acción registrada' : 'acciones registradas'}',
+          style: AppTheme.textoAyudaCampo,
+        ),
+        const SizedBox(height: AppTheme.espacioSm),
+        if (modelo.registros.isEmpty)
+          Tarjeta(
+            padding: const EdgeInsets.all(AppTheme.espacioMd),
+            child: Text(
+              modelo.filtro.vacio
+                  ? 'Todavía no hay acciones registradas.'
+                  : 'No hay acciones que coincidan con los filtros.',
+            ),
+          ),
+        for (final dia in agruparAuditoria(modelo.registros)) ...[
+          const SizedBox(height: AppTheme.espacioLg),
+          Wrap(
+            key: ValueKey('auditoria-dia-${_dia(dia.dia)}'),
+            spacing: AppTheme.espacioSm,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              Text(tituloDiaAuditoria(dia.dia), style: AppTheme.textoDiaAuditoria),
+              Text(
+                _cantidad(dia.personas.fold(0, (suma, p) => suma + p.registros.length)),
+                style: AppTheme.textoDatoAutorAuditoria,
+              ),
+            ],
+          ),
+          for (final persona in dia.personas) ...[
+            const SizedBox(height: AppTheme.espacioSm),
+            _TarjetaPersona(grupo: persona),
+          ],
+        ],
+        if (modelo.hayMas) ...[
+          const SizedBox(height: AppTheme.espacioMd),
+          Center(
+            child: modelo.cargandoMas
+                ? const CircularProgressIndicator()
+                : OutlinedButton(
+                    key: const ValueKey('auditoria-cargar-mas'),
+                    onPressed: modelo.cargarMas,
+                    child: const Text('Cargar más'),
+                  ),
+          ),
+        ],
+      ],
+    ];
+  }
+}
+
+/// Selector de un día con su botón para quitarlo.
+class _CampoFecha extends StatelessWidget {
+  const _CampoFecha({
+    super.key,
+    required this.etiqueta,
+    required this.fecha,
+    required this.onElegir,
+    required this.onQuitar,
+  });
+
+  final String etiqueta;
+  final DateTime? fecha;
+  final VoidCallback onElegir;
+  final VoidCallback onQuitar;
+
+  @override
+  Widget build(BuildContext context) {
+    final valor = fecha;
+    return InkWell(
+      onTap: onElegir,
+      borderRadius: BorderRadius.circular(AppTheme.radioCampo),
+      child: InputDecorator(
+        decoration: InputDecoration(
+          labelText: etiqueta,
+          prefixIcon: const Icon(Icons.calendar_today_outlined),
+          suffixIcon: valor == null
+              ? null
+              : IconButton(
+                  tooltip: 'Quitar fecha «$etiqueta»',
+                  icon: const Icon(Icons.close),
+                  onPressed: onQuitar,
+                ),
+        ),
+        child: Text(
+          valor == null ? 'Cualquier día' : _dia(valor),
+          style: valor == null ? AppTheme.textoAyudaCampo : null,
+        ),
+      ),
+    );
+  }
+}
+
+/// Las acciones de una persona en un día: cabecera con el autor y una fila
+/// por acción con su hora.
+class _TarjetaPersona extends StatelessWidget {
+  const _TarjetaPersona({required this.grupo});
+
+  final GrupoPersonaAuditoria grupo;
+
+  @override
+  Widget build(BuildContext context) {
+    final autor = grupo.autor;
+    final nombre = autorAuditoria(autor);
+    final perfil = autor.esSistema ? 'Sistema' : autor.actorPerfil?.texto;
+    final cedula = autor.actorCedula;
+
+    return Tarjeta(
+      padding: const EdgeInsets.all(AppTheme.espacioMd),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          // Cabecera: foto + nombre, con CI, tipo y cantidad en la misma línea.
+          Row(
+            children: [
+              if (autor.esSistema)
+                Container(
+                  width: AppTheme.radioAvatarAuditoria * 2,
+                  height: AppTheme.radioAvatarAuditoria * 2,
+                  decoration: const BoxDecoration(
+                    color: AppTheme.primarioSuave,
+                    shape: BoxShape.circle,
+                  ),
+                  child: const Icon(Icons.settings_outlined, color: AppTheme.primario),
+                )
+              else
+                AvatarPersona(
+                  key: ValueKey('avatar-auditoria-${grupo.clave}'),
+                  url: autor.actorUrlFoto,
+                  nombre: autor.actorNombre ?? '',
+                  radio: AppTheme.radioAvatarAuditoria,
+                ),
+              const SizedBox(width: AppTheme.espacioMd),
+              Expanded(
+                child: Wrap(
+                  spacing: AppTheme.espacioMd,
+                  runSpacing: AppTheme.espacioXs,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    Text(nombre, style: AppTheme.textoAutorAuditoria),
+                    if (cedula != null)
+                      Text('CI $cedula', style: AppTheme.textoDatoAutorAuditoria),
+                    if (perfil != null) _Insignia(texto: perfil),
+                    Text(
+                      _cantidad(grupo.registros.length),
+                      style: AppTheme.textoDatoAutorAuditoria,
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: AppTheme.espacioSm),
+          for (final registro in grupo.registros) ...[
+            const Divider(height: 1),
+            _FilaRegistro(
+              key: ValueKey('registro-auditoria-${registro.id}'),
+              registro: registro,
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+/// Una acción. En pantallas anchas va en una sola fila con columnas
+/// alineadas (hora | acción | objeto | campos modificados); en angostas se
+/// apila debajo de la hora.
+class _FilaRegistro extends StatelessWidget {
+  const _FilaRegistro({super.key, required this.registro});
+
+  final RegistroAuditoria registro;
+
+  @override
+  Widget build(BuildContext context) {
+    final (icono, color) = switch (registro.operacion) {
+      OperacionAuditoria.alta => (Icons.add_circle_outline, AppTheme.exito),
+      OperacionAuditoria.modificacion => (Icons.edit_outlined, AppTheme.primario),
+      OperacionAuditoria.baja => (Icons.remove_circle_outline, AppTheme.peligro),
+    };
+    final cambios = cambiosAuditoria(registro);
+    final hora = SizedBox(
+      width: AppTheme.anchoHoraAuditoria,
+      child: Text(horaAuditoria(registro.fecha), style: AppTheme.textoHoraAuditoria),
+    );
+    final accion = Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Icon(icono, color: color, size: 22),
+        const SizedBox(width: AppTheme.espacioSm),
+        Expanded(
+          child: Text(accionAuditoria(registro), style: AppTheme.textoAccionAuditoria),
+        ),
+      ],
+    );
+    final textoObjeto = objetoAuditoria(registro);
+    final objeto = textoObjeto == null
+        ? const SizedBox.shrink()
+        : Text(textoObjeto, style: AppTheme.textoObjetoAuditoria);
+    final listaCambios = Wrap(
+      spacing: AppTheme.espacioSm,
+      runSpacing: AppTheme.espacioXs,
+      children: [for (final cambio in cambios) _Cambio(cambio: cambio)],
+    );
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: AppTheme.espacioSm + 2),
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          if (constraints.maxWidth >= AppTheme.anchoFilaAuditoria) {
+            return Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                hora,
+                Expanded(flex: 3, child: accion),
+                const SizedBox(width: AppTheme.espacioMd),
+                Expanded(flex: 5, child: objeto),
+                const SizedBox(width: AppTheme.espacioMd),
+                Expanded(flex: 5, child: listaCambios),
+              ],
+            );
+          }
+          return Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              hora,
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    accion,
+                    if (textoObjeto != null) ...[
+                      const SizedBox(height: AppTheme.espacioXs),
+                      objeto,
+                    ],
+                    if (cambios.isNotEmpty) ...[
+                      const SizedBox(height: AppTheme.espacioSm),
+                      listaCambios,
+                    ],
+                  ],
+                ),
+              ),
+            ],
+          );
+        },
+      ),
+    );
+  }
+}
+
+/// Campo modificado: «Estado: RESERVADO → CANCELADO».
+class _Cambio extends StatelessWidget {
+  const _Cambio({required this.cambio});
+
+  final CambioAuditoria cambio;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppTheme.espacioSm,
+        vertical: AppTheme.espacioXs,
+      ),
+      decoration: BoxDecoration(
+        color: AppTheme.fondoCaja,
+        border: Border.all(color: AppTheme.borde),
+        borderRadius: BorderRadius.circular(AppTheme.radioCampo),
+      ),
+      child: Text.rich(
+        TextSpan(
+          style: AppTheme.textoCambioAuditoria,
+          children: [
+            TextSpan(
+              text: '${cambio.campo}: ',
+              style: const TextStyle(fontWeight: FontWeight.w600),
+            ),
+            TextSpan(text: '${cambio.antes} → ${cambio.despues}'),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _Insignia extends StatelessWidget {
+  const _Insignia({required this.texto});
+
+  final String texto;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppTheme.espacioSm + 2,
+        vertical: AppTheme.espacioXs,
+      ),
+      decoration: BoxDecoration(
+        color: AppTheme.primarioSuave,
+        borderRadius: BorderRadius.circular(AppTheme.radioInsignia),
+      ),
+      child: Text(texto, style: AppTheme.textoInsigniaAuditoria),
+    );
+  }
+}
+
+String _cantidad(int cantidad) => cantidad == 1 ? '1 acción' : '$cantidad acciones';
+
+class _AvisoError extends StatelessWidget {
+  const _AvisoError({required this.texto});
+
+  final String texto;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(AppTheme.espacioMd),
+      decoration: BoxDecoration(
+        color: AppTheme.peligro.withValues(alpha: 0.16),
+        border: Border.all(color: AppTheme.peligro.withValues(alpha: 0.25)),
+        borderRadius: BorderRadius.circular(AppTheme.radio),
+      ),
+      child: Text(texto, style: const TextStyle(color: AppTheme.texto)),
+    );
+  }
+}
+
+String _dos(int valor) => valor.toString().padLeft(2, '0');
+
+String _dia(DateTime fecha) =>
+    '${_dos(fecha.day)}/${_dos(fecha.month)}/${fecha.year}';
