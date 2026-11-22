@@ -372,8 +372,11 @@ void main() {
 
         expect(find.text(SeguridadView.titulo), findsOneWidget);
         expect(find.byType(SeccionDosPasos), findsOneWidget);
-        // Los campos están en la pantalla, sin ventana emergente.
-        expect(find.byType(CambiarPasswordView), findsOneWidget);
+        // «Cambiar contraseña» despliega los campos ahí mismo, sin
+        // ventana emergente.
+        expect(find.byKey(const Key('campo-password-actual')), findsNothing);
+        await tester.tap(find.byKey(CambiarPasswordView.claveAbrir));
+        await tester.pumpAndSettle();
         expect(find.byKey(const Key('campo-password-actual')), findsOneWidget);
         expect(find.byType(Dialog), findsNothing);
       },
@@ -385,7 +388,9 @@ void main() {
       await _montar(tester, _seguridad(movil: true), ancho: 360);
 
       expect(find.text(SeguridadView.titulo), findsNothing);
-      expect(find.byType(CambiarPasswordView), findsOneWidget);
+      await tester.tap(find.byKey(CambiarPasswordView.claveAbrir));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('campo-password-actual')), findsOneWidget);
       expect(find.byType(BottomSheet), findsNothing);
     });
   });

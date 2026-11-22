@@ -329,7 +329,7 @@ Future<void> recorrerAreaCuenta(
   await tester.pumpAndSettle();
   expect(ruta(), seguridad.path);
   expect(find.byType(SeguridadView), findsOneWidget);
-  expect(find.byKey(CambiarPasswordView.claveConfirmar), findsOneWidget);
+  expect(find.byKey(CambiarPasswordView.claveAbrir), findsOneWidget);
 
   await tester.tap(
     find.byKey(MarcoCuenta.claveOpcion(SeccionCuenta.preferencias)),
