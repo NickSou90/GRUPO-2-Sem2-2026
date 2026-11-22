@@ -6,6 +6,7 @@ import '../../compartidas/cuenta/seccion_cuenta.dart';
 import '../../estilos/app_theme.dart';
 import '../acciones_usuario.dart';
 import '../avatar_usuario.dart';
+import '../confirmar_cierre_sesion.dart';
 import '../barra_navegacion.dart';
 import 'campana_notificaciones.dart';
 
@@ -416,7 +417,12 @@ class _CuentaPanelState extends State<_CuentaPanel> {
         ),
       ),
     MenuItemButton(
-      onPressed: medir ? () {} : widget.onCerrarSesion,
+      onPressed: medir
+          ? () {}
+          : widget.onCerrarSesion == null
+          ? null
+          : () =>
+                ConfirmarCierreSesion.preguntar(context, widget.onCerrarSesion),
       leadingIcon: const Icon(Icons.logout, size: 20),
       child: const Text(BarraPanel.textoCerrarSesion),
     ),

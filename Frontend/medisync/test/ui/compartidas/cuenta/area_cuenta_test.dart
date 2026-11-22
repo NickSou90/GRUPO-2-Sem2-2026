@@ -14,6 +14,7 @@ import 'package:medisync/ui/compartidas/cuenta/seccion_cuenta.dart';
 import 'package:medisync/ui/compartidas/cuenta/seguridad_view.dart';
 import 'package:medisync/ui/compartidas/perfil/cambiar_password_view.dart';
 import 'package:medisync/ui/compartidas/perfil/componentes/seccion_dos_pasos.dart';
+import 'package:medisync/ui/componentes/pagina_contenido.dart';
 import 'package:medisync/ui/estilos/app_theme.dart';
 
 class _CuentaRepoFake implements CuentaRepo {
@@ -157,6 +158,37 @@ void main() {
         find.byKey(MarcoCuenta.claveOpcion(SeccionCuenta.perfil)),
       );
       expect(elegidas, [SeccionCuenta.seguridad]);
+    });
+
+    testWidgets('en pantallas anchas ocupa el mismo ancho que el resto de '
+        'la web', (tester) async {
+      const ancho = 1600.0;
+      const claveContenido = Key('contenido-alineado');
+      await _montar(
+        tester,
+        MarcoCuenta(
+          actual: SeccionCuenta.perfil,
+          onSeleccionar: (_) {},
+          child: const PaginaContenido(
+            titulo: 'Mi perfil',
+            mostrarEncabezado: false,
+            child: SizedBox(key: claveContenido, height: 10),
+          ),
+        ),
+        ancho: ancho,
+      );
+
+      // Bordes del contenido de cualquier PaginaContenido a este ancho.
+      const izquierda =
+          (ancho - AppTheme.anchoContenido) / 2 + AppTheme.espacioLg;
+      const derecha =
+          (ancho + AppTheme.anchoContenido) / 2 - AppTheme.espacioLg;
+      final opcion = find.byKey(MarcoCuenta.claveOpcion(SeccionCuenta.perfil));
+      expect(
+        tester.getTopLeft(opcion).dx,
+        izquierda + AppTheme.espacioSm, // margen interno de la tarjeta
+      );
+      expect(tester.getTopRight(find.byKey(claveContenido)).dx, derecha);
     });
 
     testWidgets('en pantallas angostas la navegación pasa arriba', (

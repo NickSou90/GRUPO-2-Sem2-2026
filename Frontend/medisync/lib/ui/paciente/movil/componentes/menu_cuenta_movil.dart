@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../../data/services/sesion_actual.dart';
 import '../../../compartidas/cuenta/seccion_cuenta.dart';
 import '../../../componentes/avatar_usuario.dart';
+import '../../../componentes/confirmar_cierre_sesion.dart';
 import '../../../componentes/panel/barra_panel.dart';
 import '../../../estilos/app_theme.dart';
 
@@ -10,6 +11,7 @@ import '../../../estilos/app_theme.dart';
 /// de la barra web ([BarraPanel]): «Mi perfil», «Preferencias», «Seguridad»
 /// y «Cerrar sesión». Las tres primeras abren su pantalla
 /// ([onAbrirCuenta]); el cambio de contraseña vive en «Seguridad».
+/// «Cerrar sesión» pide confirmación antes ([ConfirmarCierreSesion]).
 class MenuCuentaMovil extends StatelessWidget {
   const MenuCuentaMovil({
     super.key,
@@ -55,7 +57,9 @@ class MenuCuentaMovil extends StatelessWidget {
         // Sin valor: no abre ninguna pantalla de la cuenta.
         PopupMenuItem<SeccionCuenta>(
           key: claveCerrarSesion,
-          onTap: onCerrarSesion,
+          onTap: onCerrarSesion == null
+              ? null
+              : () => ConfirmarCierreSesion.preguntar(context, onCerrarSesion),
           child: _fila(Icons.logout, BarraPanel.textoCerrarSesion),
         ),
       ],

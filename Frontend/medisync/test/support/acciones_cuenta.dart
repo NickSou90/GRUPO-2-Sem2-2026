@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:medisync/ui/compartidas/cuenta/seccion_cuenta.dart';
+import 'package:medisync/ui/componentes/confirmar_cierre_sesion.dart';
 import 'package:medisync/ui/componentes/panel/barra_panel.dart';
 
 /// Abre el menú de la cuenta de los paneles (administrador, funcionario)
@@ -14,13 +15,15 @@ Future<bool> _abrirMenuCuenta(WidgetTester tester) async {
   return true;
 }
 
-/// Toca «Cerrar sesión» en la barra de cualquier rol.
+/// Toca «Cerrar sesión» en la barra de cualquier rol y lo confirma en el
+/// diálogo.
 Future<void> tocarCerrarSesion(WidgetTester tester) async {
   if (await _abrirMenuCuenta(tester)) {
     await tester.tap(
       find.widgetWithText(MenuItemButton, BarraPanel.textoCerrarSesion),
     );
-    // MenuItemButton ejecuta la acción en el frame siguiente.
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(ConfirmarCierreSesion.claveConfirmar));
     await tester.pump();
   } else {
     await tester.tap(find.byTooltip('Cerrar sesión'));
