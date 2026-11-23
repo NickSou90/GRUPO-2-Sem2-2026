@@ -33,4 +33,12 @@ public class Paciente extends Usuario {
     /** Preferencia para correos de avisos automáticos; no incluye correos de acceso a la cuenta. */
     @Column(name = "notificaciones_email", nullable = false)
     private boolean notificacionesEmail = true;
+
+    /** Inició sesión al menos una vez desde la web (estadística de uso de canales). */
+    @Column(name = "usa_web", nullable = false)
+    private boolean usaWeb;
+
+    /** Inició sesión al menos una vez desde la app móvil (estadística de uso de canales). */
+    @Column(name = "usa_movil", nullable = false)
+    private boolean usaMovil;
 }

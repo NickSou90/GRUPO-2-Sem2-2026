@@ -12,6 +12,7 @@ import com.grupo2_sem2_2026.medisync.dto.SegundoPasoRequeridoDTO;
 import com.grupo2_sem2_2026.medisync.exception.SegundoPasoRequeridoException;
 import com.grupo2_sem2_2026.medisync.service.AuthService;
 import com.grupo2_sem2_2026.medisync.service.DosPasosService;
+import com.grupo2_sem2_2026.medisync.service.UsoCanalService;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
@@ -22,6 +23,7 @@ import org.springframework.http.HttpStatus;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
@@ -39,6 +41,9 @@ class AutentificacionControllerTest {
 
     @Mock
     private DosPasosService dosPasosService;
+
+    @Mock
+    private UsoCanalService usoCanalService;
 
     @InjectMocks
     private AutentificacionController autentificacionController;
@@ -61,6 +66,36 @@ class AutentificacionControllerTest {
 
         assertEquals(SESION, response.getBody());
         verify(authService).iniciarSesion(CREDENCIALES, CanalAcceso.MOVIL);
+    }
+
+    @Test
+    void loginDePacienteRegistraElCanalUsado() {
+        when(authService.iniciarSesion(CREDENCIALES, CanalAcceso.MOVIL)).thenReturn(SESION);
+
+        autentificacionController.iniciarSesion(CREDENCIALES, "MOVIL");
+
+        verify(usoCanalService).registrarAcceso(42L, CanalAcceso.MOVIL);
+    }
+
+    @Test
+    void loginDeOtroPerfilNoRegistraCanal() {
+        SesionDTO admin = new SesionDTO("jwt", "r", "7", "a@medisync.uy", "Admin", Perfil.ADMINISTRADOR);
+        when(authService.iniciarSesion(CREDENCIALES, CanalAcceso.WEB)).thenReturn(admin);
+
+        autentificacionController.iniciarSesion(CREDENCIALES, null);
+
+        verifyNoInteractions(usoCanalService);
+    }
+
+    @Test
+    void siFallaElRegistroDelCanalElLoginIgualResponde() {
+        when(authService.iniciarSesion(CREDENCIALES, CanalAcceso.WEB)).thenReturn(SESION);
+        doThrow(new IllegalStateException("base caída")).when(usoCanalService).registrarAcceso(42L, CanalAcceso.WEB);
+
+        var response = autentificacionController.iniciarSesion(CREDENCIALES, "WEB");
+
+        assertEquals(HttpStatus.OK, response.getStatusCode());
+        assertEquals(SESION, response.getBody());
     }
 
     @Test

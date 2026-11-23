@@ -15,8 +15,12 @@ import com.grupo2_sem2_2026.medisync.exception.SegundoPasoRequeridoException;
 import com.grupo2_sem2_2026.medisync.exception.TokenExpiradoException;
 import com.grupo2_sem2_2026.medisync.exception.TokenInvalidoException;
 import com.grupo2_sem2_2026.medisync.model.CanalAcceso;
+import com.grupo2_sem2_2026.medisync.model.Perfil;
 import com.grupo2_sem2_2026.medisync.service.AuthService;
 import com.grupo2_sem2_2026.medisync.service.DosPasosService;
+import com.grupo2_sem2_2026.medisync.service.UsoCanalService;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
@@ -36,12 +40,17 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping("/api/auth")
 public class AutentificacionController {
 
+    private static final Logger log = LoggerFactory.getLogger(AutentificacionController.class);
+
     private final AuthService authService;
     private final DosPasosService dosPasosService;
+    private final UsoCanalService usoCanalService;
 
-    public AutentificacionController(AuthService authService, DosPasosService dosPasosService) {
+    public AutentificacionController(AuthService authService, DosPasosService dosPasosService,
+                                     UsoCanalService usoCanalService) {
         this.authService = authService;
         this.dosPasosService = dosPasosService;
+        this.usoCanalService = usoCanalService;
     }
 
     /**
@@ -54,13 +63,30 @@ public class AutentificacionController {
      * <p>Verificación en dos pasos: si la cuenta la tiene activa y el cuerpo no trae
      * {@code codigo}, responde 202 {@code {requiereCodigo: true, correo}} y manda el
      * código por correo; el cliente repite el login con el código.</p>
+     *
+     * <p>Si quien entra es un paciente, se registra el canal para la estadística de uso
+     * de canales del administrador; si ese registro falla, el login no se ve afectado.</p>
      */
     @PostMapping("/login")
     public ResponseEntity<SesionDTO> iniciarSesion(
             @RequestBody LoginRequest request,
             @RequestHeader(value = "X-Canal", required = false) String canal
     ) {
-        return ResponseEntity.ok(authService.iniciarSesion(request, canalDeAcceso(canal)));
+        CanalAcceso canalAcceso = canalDeAcceso(canal);
+        SesionDTO sesion = authService.iniciarSesion(request, canalAcceso);
+        registrarCanal(sesion, canalAcceso);
+        return ResponseEntity.ok(sesion);
+    }
+
+    private void registrarCanal(SesionDTO sesion, CanalAcceso canal) {
+        if (sesion == null || sesion.perfil() != Perfil.PACIENTE) {
+            return;
+        }
+        try {
+            usoCanalService.registrarAcceso(Long.valueOf(sesion.usuarioId()), canal);
+        } catch (RuntimeException falla) {
+            log.warn("No se registró el canal {} del paciente {}: {}", canal, sesion.usuarioId(), falla.getMessage());
+        }
     }
 
     /**
