@@ -189,6 +189,18 @@ class BarraPanel extends StatelessWidget implements PreferredSizeWidget {
                     anchoOpcionesExtendidas +
                     (anchoCuenta > anchoLogo ? anchoCuenta - anchoLogo : 0);
                 final extendida = requerido <= constraints.maxWidth;
+                final cuenta = Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    // Campana de notificaciones pegada a la izquierda de la
+                    // cuenta.
+                    CampanaNotificaciones(
+                      sesion: sesion,
+                      repositorio: repositorioNotificaciones,
+                    ),
+                    _cuenta(anchoMaximoNombre, angosta: angosta),
+                  ],
+                );
 
                 final barra = Column(
                   children: [
@@ -213,52 +225,39 @@ class BarraPanel extends StatelessWidget implements PreferredSizeWidget {
                     Expanded(
                       child: Padding(
                         padding: EdgeInsets.symmetric(horizontal: margen),
-                        child: Row(
-                          children: [
-                            // Lugar del logo: se dibuja aparte (ver abajo)
-                            // para centrarlo en el alto completo de la barra.
-                            SizedBox(width: anchoLogo),
-                            Expanded(
-                              child: extendida
-                                  // Red de seguridad: si la medición queda
-                                  // corta, se achica en vez de desbordar.
-                                  ? Center(
-                                      child: FittedBox(
-                                        fit: BoxFit.scaleDown,
-                                        child: opcionesExtendidas,
-                                      ),
-                                    )
-                                  : const SizedBox.shrink(),
-                            ),
-                            if (!extendida) opcionesCompactas,
-                            // La cuenta ocupa al menos lo mismo que el logo:
-                            // así la navegación queda centrada en la barra.
-                            ConstrainedBox(
-                              constraints: BoxConstraints(
-                                minWidth: extendida ? anchoLogo : 0,
-                              ),
-                              child: Align(
-                                widthFactor: 1,
-                                alignment: Alignment.centerRight,
-                                // Campana de notificaciones pegada a la
-                                // izquierda de la cuenta.
-                                child: Row(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    CampanaNotificaciones(
-                                      sesion: sesion,
-                                      repositorio: repositorioNotificaciones,
+                        child: extendida
+                            // Navegación centrada en la barra, con la cuenta
+                            // medida de verdad (el bloque puede ensancharse
+                            // hasta el ancho de su menú).
+                            ? CustomMultiChildLayout(
+                                delegate: _NavegacionCentrada(anchoLogo),
+                                children: [
+                                  LayoutId(
+                                    id: _ParteBarra.navegacion,
+                                    // Red de seguridad: si la medición queda
+                                    // corta, se achica en vez de desbordar.
+                                    child: FittedBox(
+                                      fit: BoxFit.scaleDown,
+                                      child: opcionesExtendidas,
                                     ),
-                                    _cuenta(
-                                      anchoMaximoNombre,
-                                      angosta: angosta,
-                                    ),
-                                  ],
-                                ),
+                                  ),
+                                  LayoutId(
+                                    id: _ParteBarra.cuenta,
+                                    child: cuenta,
+                                  ),
+                                ],
+                              )
+                            : Row(
+                                children: [
+                                  // Lugar del logo: se dibuja aparte (ver
+                                  // abajo) para centrarlo en el alto completo
+                                  // de la barra.
+                                  SizedBox(width: anchoLogo),
+                                  const Spacer(),
+                                  opcionesCompactas,
+                                  cuenta,
+                                ],
                               ),
-                            ),
-                          ],
-                        ),
                       ),
                     ),
                   ],
@@ -294,6 +293,50 @@ class BarraPanel extends StatelessWidget implements PreferredSizeWidget {
       ),
     );
   }
+}
+
+enum _ParteBarra { navegacion, cuenta }
+
+/// Fila de la barra extendida: la cuenta a la derecha y la navegación
+/// centrada respecto de toda la fila (no del espacio entre el logo y la
+/// cuenta, que es más ancha). Si centrada pisaría el logo o la cuenta, se
+/// corre lo justo para no hacerlo.
+class _NavegacionCentrada extends MultiChildLayoutDelegate {
+  _NavegacionCentrada(this.anchoLogo);
+
+  final double anchoLogo;
+
+  @override
+  void performLayout(Size size) {
+    final cuenta = layoutChild(_ParteBarra.cuenta, BoxConstraints.loose(size));
+    positionChild(
+      _ParteBarra.cuenta,
+      Offset(size.width - cuenta.width, (size.height - cuenta.height) / 2),
+    );
+    // Lugar libre entre el logo y la cuenta.
+    final inicio = anchoLogo;
+    final fin = size.width - cuenta.width;
+    final libre = fin - inicio;
+    final navegacion = layoutChild(
+      _ParteBarra.navegacion,
+      BoxConstraints.loose(Size(libre > 0 ? libre : 0, size.height)),
+    );
+    final centrada = (size.width - navegacion.width) / 2;
+    final ultima = fin - navegacion.width;
+    final x = centrada < inicio
+        ? inicio
+        : centrada > ultima
+        ? (ultima < inicio ? inicio : ultima)
+        : centrada;
+    positionChild(
+      _ParteBarra.navegacion,
+      Offset(x, (size.height - navegacion.height) / 2),
+    );
+  }
+
+  @override
+  bool shouldRelayout(_NavegacionCentrada oldDelegate) =>
+      oldDelegate.anchoLogo != anchoLogo;
 }
 
 /// Cuenta de la barra: el bloque (foto + nombre ▾) que abre el menú con

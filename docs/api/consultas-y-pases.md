@@ -21,11 +21,18 @@ apto para mostrar al usuario.
   "pases": [
     { "especialidadId": 2, "mesesVigencia": 1 },
     { "especialidadId": 5, "mesesVigencia": 3 }
-  ]
+  ],
+  "enfermedades": { "agregar": ["Hipertensión"], "quitar": [] },
+  "alergias": { "agregar": [], "quitar": ["Penicilina"] }
 }
 ```
 
-Obligatorios: todos menos `otrosDatos` y `pases`. Cada texto admite hasta 5000 caracteres.
+Obligatorios: todos menos `otrosDatos`, `pases`, `enfermedades` y `alergias`. Cada texto admite hasta 5000 caracteres.
+
+`enfermedades` y `alergias` (opcionales): cambios a esas listas del paciente, que se aplican en la misma
+transacción que la consulta (si la consulta no se registra, no cambian). Agregar una que ya está o quitar una
+que no está no hace nada; no se distinguen mayúsculas. Cada nombre: no vacío, hasta 200 caracteres; hasta 100
+nombres por lista.
 
 `pases` (opcional): pases que se otorgan junto con la consulta, en la misma transacción (si alguno es inválido
 no se guarda nada). Cada especialidad debe requerir pase y no puede repetirse. `mesesVigencia` es obligatorio,

@@ -1,6 +1,8 @@
 package com.grupo2_sem2_2026.medisync.service;
 
 import com.grupo2_sem2_2026.medisync.dto.AgregarPasesRequest;
+import com.grupo2_sem2_2026.medisync.dto.AntecedentesPacienteDTO;
+import com.grupo2_sem2_2026.medisync.dto.CambiosAntecedentesRequest;
 import com.grupo2_sem2_2026.medisync.dto.ConsultaDTO;
 import com.grupo2_sem2_2026.medisync.dto.ConsultaDetalleDTO;
 import com.grupo2_sem2_2026.medisync.dto.ConsultaRealizadaDTO;
@@ -23,6 +25,7 @@ import com.grupo2_sem2_2026.medisync.exception.PacienteInexistenteException;
 import com.grupo2_sem2_2026.medisync.exception.ReservaInexistenteException;
 import com.grupo2_sem2_2026.medisync.exception.ReservaNoPermitidaException;
 import com.grupo2_sem2_2026.medisync.integration.SupabaseStorageIntegration;
+import com.grupo2_sem2_2026.medisync.model.AntecedentePaciente;
 import com.grupo2_sem2_2026.medisync.model.Consulta;
 import com.grupo2_sem2_2026.medisync.model.DireccionOrden;
 import com.grupo2_sem2_2026.medisync.model.Especialidad;
@@ -31,7 +34,9 @@ import com.grupo2_sem2_2026.medisync.model.Medico;
 import com.grupo2_sem2_2026.medisync.model.Paciente;
 import com.grupo2_sem2_2026.medisync.model.Perfil;
 import com.grupo2_sem2_2026.medisync.model.ReservaOrden;
+import com.grupo2_sem2_2026.medisync.model.TipoAntecedente;
 import com.grupo2_sem2_2026.medisync.model.Usuario;
+import com.grupo2_sem2_2026.medisync.repository.AntecedentePacienteRepository;
 import com.grupo2_sem2_2026.medisync.repository.ConsultaRepository;
 import com.grupo2_sem2_2026.medisync.repository.ReservaRepository;
 import com.grupo2_sem2_2026.medisync.repository.UsuarioRepository;
@@ -46,8 +51,12 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.time.ZoneId;
+import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 
@@ -71,6 +80,7 @@ public class HistoriaClinicaService {
     private final SupabaseStorageIntegration storage;
     private final PaseRepository paseRepository;
     private final OtorgadorDePases otorgadorDePases;
+    private final AntecedentePacienteRepository antecedenteRepository;
 
     /** Reloj de "ahora" en Montevideo; reemplazable solo desde los tests. */
     private Clock reloj = Clock.system(ZONA_MONTEVIDEO);
@@ -82,7 +92,8 @@ public class HistoriaClinicaService {
             NotificacionService notificacionService,
             SupabaseStorageIntegration storage,
             PaseRepository paseRepository,
-            OtorgadorDePases otorgadorDePases
+            OtorgadorDePases otorgadorDePases,
+            AntecedentePacienteRepository antecedenteRepository
     ) {
         this.usuarioRepository = usuarioRepository;
         this.reservaRepository = reservaRepository;
@@ -91,6 +102,7 @@ public class HistoriaClinicaService {
         this.storage = storage;
         this.paseRepository = paseRepository;
         this.otorgadorDePases = otorgadorDePases;
+        this.antecedenteRepository = antecedenteRepository;
     }
 
     void setReloj(Clock reloj) {
@@ -102,7 +114,9 @@ public class HistoriaClinicaService {
      * guarda la consulta anclada a la reserva del request (idReserva) y dispara
      * la notificación de disponibilidad (3 canales, vía NotificacionService). Si el request
      * trae pases, se otorgan en la misma transacción, anclados a la consulta (ver
-     * {@link OtorgadorDePases#otorgar}): si alguno es inválido no se guarda nada.
+     * {@link OtorgadorDePases#otorgar}): si alguno es inválido no se guarda nada. Los
+     * cambios en las enfermedades y alergias del paciente también se aplican en esta
+     * transacción: sin consulta registrada no cambian.
      *
      * @throws AccesoNoAutorizadoException el médico del token no es el de la reserva
      * @throws VigenciaPaseInvalidaException algún pase tiene una vigencia inválida (RN-01)
@@ -163,6 +177,7 @@ public class HistoriaClinicaService {
         consulta.setInstruccionesSeguimiento(request.instruccionesSeguimiento().trim());
         consulta.setOtrosDatos(vacioANull(request.otrosDatos()));
         Consulta guardada = consultaRepository.save(consulta);
+        aplicarCambiosAntecedentes(paciente, request.enfermedades(), request.alergias());
 
         notificacionService.notificarConsultaDisponible(paciente.getId(), guardada.getId());
         if (!pases.isEmpty()) {
@@ -342,6 +357,131 @@ public class HistoriaClinicaService {
                     "Cada campo de la consulta admite como máximo " + LARGO_MAXIMO_TEXTO + " caracteres."
             );
         }
+        validarCambiosAntecedentes(request.enfermedades());
+        validarCambiosAntecedentes(request.alergias());
+    }
+
+    /** Cada lista de cambios admite hasta {@value #MAXIMO_CAMBIOS_ANTECEDENTES} nombres. */
+    private static final int MAXIMO_CAMBIOS_ANTECEDENTES = 100;
+
+    private static void validarCambiosAntecedentes(CambiosAntecedentesRequest cambios) {
+        if (cambios == null) {
+            return;
+        }
+        for (List<String> nombres : Arrays.asList(cambios.agregar(), cambios.quitar())) {
+            if (nombres == null) {
+                continue;
+            }
+            if (nombres.size() > MAXIMO_CAMBIOS_ANTECEDENTES) {
+                throw new DatosInvalidosException("Demasiados cambios en las enfermedades o alergias del paciente.");
+            }
+            for (String nombre : nombres) {
+                if (estaVacio(nombre)) {
+                    throw new DatosInvalidosException("El nombre de una enfermedad o alergia no puede estar vacío.");
+                }
+                if (nombre.trim().length() > AntecedentePaciente.LARGO_MAXIMO_NOMBRE) {
+                    throw new DatosInvalidosException("El nombre de una enfermedad o alergia admite como máximo "
+                            + AntecedentePaciente.LARGO_MAXIMO_NOMBRE + " caracteres.");
+                }
+            }
+        }
+    }
+
+    /**
+     * Agrega y quita enfermedades y alergias del paciente. Agregar una que ya tiene o
+     * quitar una que no tiene no hace nada (sin distinguir mayúsculas).
+     */
+    private void aplicarCambiosAntecedentes(Paciente paciente, CambiosAntecedentesRequest enfermedades,
+                                            CambiosAntecedentesRequest alergias) {
+        if (sinCambios(enfermedades) && sinCambios(alergias)) {
+            return;
+        }
+        List<AntecedentePaciente> actuales = antecedenteRepository.findByPacienteId(paciente.getId());
+        aplicarCambios(paciente, TipoAntecedente.ENFERMEDAD, enfermedades, actuales);
+        aplicarCambios(paciente, TipoAntecedente.ALERGIA, alergias, actuales);
+    }
+
+    private void aplicarCambios(Paciente paciente, TipoAntecedente tipo, CambiosAntecedentesRequest cambios,
+                                List<AntecedentePaciente> actuales) {
+        if (sinCambios(cambios)) {
+            return;
+        }
+        Map<String, AntecedentePaciente> porClave = new LinkedHashMap<>();
+        for (AntecedentePaciente antecedente : actuales) {
+            if (antecedente.getTipo() == tipo) {
+                porClave.put(clave(antecedente.getNombre()), antecedente);
+            }
+        }
+        if (cambios.quitar() != null) {
+            List<AntecedentePaciente> aQuitar = new ArrayList<>();
+            for (String nombre : cambios.quitar()) {
+                AntecedentePaciente existente = porClave.remove(clave(nombre));
+                if (existente != null) {
+                    aQuitar.add(existente);
+                }
+            }
+            antecedenteRepository.deleteAll(aQuitar);
+            // el índice único (lower(nombre)) exige borrar antes de volver a insertar
+            antecedenteRepository.flush();
+        }
+        if (cambios.agregar() != null) {
+            List<AntecedentePaciente> nuevos = new ArrayList<>();
+            for (String nombre : cambios.agregar()) {
+                String limpio = nombre.trim();
+                if (porClave.containsKey(clave(limpio))) {
+                    continue;
+                }
+                AntecedentePaciente nuevo = new AntecedentePaciente();
+                nuevo.setPaciente(paciente);
+                nuevo.setTipo(tipo);
+                nuevo.setNombre(limpio);
+                porClave.put(clave(limpio), nuevo);
+                nuevos.add(nuevo);
+            }
+            antecedenteRepository.saveAll(nuevos);
+        }
+    }
+
+    private static boolean sinCambios(CambiosAntecedentesRequest cambios) {
+        return cambios == null
+                || (cambios.agregar() == null || cambios.agregar().isEmpty())
+                && (cambios.quitar() == null || cambios.quitar().isEmpty());
+    }
+
+    private static String clave(String nombre) {
+        return nombre.trim().toLowerCase(Locale.ROOT);
+    }
+
+    /**
+     * Enfermedades y alergias de un paciente que hizo alguna reserva (no cancelada) con
+     * el médico autenticado (mismo acceso que su historia clínica, RF-14).
+     *
+     * @throws AccesoNoAutorizadoException la sesión no es de un médico activo
+     * @throws DatosInvalidosException     falta el paciente
+     * @throws AccessDeniedException       el paciente no es de este médico
+     */
+    @Transactional(readOnly = true)
+    public AntecedentesPacienteDTO obtenerAntecedentes(SesionDTO sesion, Long pacienteId) {
+        Medico medico = medicoDeLaSesion(sesion);
+        if (pacienteId == null) {
+            throw new DatosInvalidosException("El identificador del paciente es obligatorio.");
+        }
+        if (!puedeVerHistoria(medico, pacienteId)) {
+            throw new AccessDeniedException("Solo puede consultar la historia clínica de sus pacientes.");
+        }
+        List<AntecedentePaciente> antecedentes = antecedenteRepository.findByPacienteId(pacienteId);
+        return new AntecedentesPacienteDTO(
+                nombresDe(antecedentes, TipoAntecedente.ENFERMEDAD),
+                nombresDe(antecedentes, TipoAntecedente.ALERGIA)
+        );
+    }
+
+    private static List<String> nombresDe(List<AntecedentePaciente> antecedentes, TipoAntecedente tipo) {
+        return antecedentes.stream()
+                .filter(antecedente -> antecedente.getTipo() == tipo)
+                .map(AntecedentePaciente::getNombre)
+                .sorted(String.CASE_INSENSITIVE_ORDER)
+                .toList();
     }
 
     private static boolean excede(String texto) {

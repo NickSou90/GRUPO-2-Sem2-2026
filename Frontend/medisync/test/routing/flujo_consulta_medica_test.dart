@@ -7,6 +7,7 @@ import 'package:http/testing.dart';
 import 'package:medisync/data/repositories/agenda_medica_repo.dart';
 import 'package:medisync/data/repositories/consulta_repo.dart';
 import 'package:medisync/data/repositories/historia_clinica_medico_repo.dart';
+import 'package:medisync/domain/models/antecedentes_paciente.dart';
 import 'package:medisync/domain/models/consulta_clinica.dart';
 import 'package:medisync/ui/medico/componentes/navbar_medico.dart';
 import 'package:medisync/ui/medico/historia_clinica/historia_clinica_paciente_view.dart';
@@ -36,6 +37,7 @@ List<ReservaOrden> emitidasDePrueba({DateTime? fecha}) => [
     hora: '09:00',
     paciente: 'Paciente de prueba A',
     cedulaPaciente: '12345678',
+    urlFotoPaciente: 'https://fotos.test/paciente-a.jpg',
     especialidad: 'Clínica médica',
     especialidadId: 3,
     consultorio: 'Consultorio 3',
@@ -95,8 +97,16 @@ class HistoriaFalsa implements HistoriaClinicaMedicoRepository {
     diagnostico: 'Migraña crónica',
     tratamiento: 'Analgésicos',
     instrucciones: 'Control en un mes',
+    otrosDatos: 'Trae estudios previos',
     traeHora: false,
   );
+
+  @override
+  Future<AntecedentesPaciente> antecedentes(int pacienteId) async =>
+      const AntecedentesPaciente(
+        enfermedades: ['Asma'],
+        alergias: ['Penicilina'],
+      );
 }
 
 AgendaMedica agendaDePrueba({
@@ -338,20 +348,21 @@ void main() {
           [for (final pase in cuerpo['pases'] as List) pase['mesesVigencia']],
           [1, 11],
         );
+        // Registrada: vuelve al inicio del panel y el mensaje se ve ahí.
+        expect(
+          router.routeInformationProvider.value.uri.path,
+          RutaApp.medico.path,
+        );
+        expect(find.byType(RegistrarConsultaMedicaView), findsNothing);
         expect(
           find.text('Consulta médica #42 registrada con éxito con 2 pases.'),
           findsOneWidget,
         );
-        expect(find.text('Consulta registrada'), findsOneWidget);
-        // Confirmada: los pases quedan otorgados y no se agregan más.
-        expect(find.byKey(const Key('agregar-pase')), findsNothing);
-        expect(find.textContaining('· Otorgado'), findsNWidgets(2));
+        // Ya no está pendiente de consulta.
+        expect(agenda.buscarParaConsulta(101), isNull);
 
-        await pulsar(tester, find.text('Volver a Crear Consulta'));
-        expect(
-          router.routeInformationProvider.value.uri.path,
-          RutaApp.medicoCrearConsulta.path,
-        );
+        router.goNamed(RutaApp.medicoCrearConsulta.name);
+        await tester.pumpAndSettle();
         await pulsar(tester, find.text('Paciente de prueba B'));
         expect(find.text('Cédula: 87654321'), findsOneWidget);
         expect(find.text('Dato clínico 0'), findsNothing);
@@ -438,6 +449,19 @@ void main() {
         );
         expect(find.byType(HistoriaClinicaPacienteView), findsOneWidget);
         expect(find.text('Paciente de prueba A'), findsOneWidget);
+        // La foto de la reserva llega a la historia.
+        expect(
+          tester
+              .widget<HistoriaClinicaPacienteView>(
+                find.byType(HistoriaClinicaPacienteView),
+              )
+              .urlFotoPaciente,
+          'https://fotos.test/paciente-a.jpg',
+        );
+        expect(
+          find.byKey(const Key('avatar-paciente-historia')),
+          findsOneWidget,
+        );
         expect(historia.pedidos, [7]);
         expect(
           tester.widget<NavbarMedico>(find.byType(NavbarMedico)).seccionActual,
@@ -448,6 +472,9 @@ void main() {
         await pulsar(tester, find.textContaining('Neurología'));
         expect(find.text('Dolor de cabeza frecuente'), findsOneWidget);
         expect(find.text('Control en un mes'), findsOneWidget);
+        // Las observaciones opcionales también se ven en la historia.
+        expect(find.text('Otros datos u observaciones'), findsOneWidget);
+        expect(find.text('Trae estudios previos'), findsOneWidget);
 
         await pulsar(tester, find.text('Volver'));
         expect(
@@ -455,23 +482,293 @@ void main() {
           RutaApp.medicoCrearConsulta.path,
         );
 
-        // Desde el formulario: al volver el borrador sigue ahí.
+        // En el formulario la historia ya no se abre aparte: está a la
+        // derecha (o al final, desplegable, en pantallas angostas).
         await pulsar(tester, find.text('Paciente de prueba A'));
         final motivo = find.byType(TextFormField).first;
         await tester.ensureVisible(motivo);
         await tester.enterText(motivo, 'Borrador sin guardar');
-        await pulsar(tester, find.byKey(const Key('contexto-ver-historia')));
-        expect(find.byType(HistoriaClinicaPacienteView), findsOneWidget);
-        await pulsar(tester, find.text('Volver'));
+        expect(find.byKey(const Key('contexto-ver-historia')), findsNothing);
+        final apilada = find
+            .byKey(const Key('consulta-ver-historia'))
+            .evaluate()
+            .isNotEmpty;
+        expect(apilada, ancho < AppTheme.anchoConsultaTresColumnas);
+        if (apilada) {
+          expect(find.textContaining('Otra Médica'), findsNothing);
+          await pulsar(tester, find.byKey(const Key('consulta-ver-historia')));
+        }
+        expect(find.textContaining('Otra Médica'), findsOneWidget);
+        await pulsar(tester, find.textContaining('1/9/2026 · Neurología'));
+        expect(find.text('Dolor de cabeza frecuente'), findsOneWidget);
         expect(
           router.routeInformationProvider.value.uri.path,
           '/medico/crear-consulta/101',
         );
+        expect(find.byType(HistoriaClinicaPacienteView), findsNothing);
         expect(find.text('Borrador sin guardar'), findsOneWidget);
         expect(tester.takeException(), isNull);
       },
     );
   }
+
+  for (final ancho in [420.0, 1280.0]) {
+    testWidgets(
+      'Enfermedades y alergias: se editan con confirmación y se guardan '
+      'solo al confirmar la consulta, en $ancho',
+      (tester) async {
+        await tester.binding.setSurfaceSize(Size(ancho, 900));
+        addTearDown(() => tester.binding.setSurfaceSize(null));
+        final solicitudes = <http.Request>[];
+        final cliente = MockClient((request) async {
+          solicitudes.add(request);
+          return http.Response(
+            jsonEncode({
+              'id': 42,
+              'pacienteId': 7,
+              'medicoId': 1,
+              'especialidadId': 3,
+              'fecha': '2026-10-26',
+              ...jsonDecode(request.body) as Map<String, dynamic>,
+            }),
+            201,
+          );
+        });
+        addTearDown(cliente.close);
+        final agenda = agendaDePrueba(
+          api: ApiClient(
+            tokenProvider: const TokenProviderFijo('token-prueba'),
+            cliente: cliente,
+          ),
+        )..paraConsulta = emitidasDePrueba();
+        addTearDown(agenda.seleccion.dispose);
+        final router = crearAppRouter(
+          ubicacionInicial: '/medico/crear-consulta/101',
+          agendaMedica: agenda,
+        );
+        addTearDown(router.dispose);
+        await tester.pumpWidget(
+          MaterialApp.router(theme: AppTheme.claro, routerConfig: router),
+        );
+        await tester.pumpAndSettle();
+
+        expect(find.text('Asma'), findsOneWidget);
+        expect(find.text('Penicilina'), findsOneWidget);
+        const hipertension = ValueKey('antecedente-enfermedad-Hipertensión');
+
+        // Agregar pide confirmación; cancelar no cambia nada.
+        await tester.enterText(
+          find.byKey(const ValueKey('antecedente-campo-enfermedad')),
+          'Hipertensión',
+        );
+        await pulsar(
+          tester,
+          find.byKey(const ValueKey('antecedente-agregar-enfermedad')),
+        );
+        expect(find.byType(AlertDialog), findsOneWidget);
+        await pulsar(tester, find.byKey(const Key('antecedente-cancelar')));
+        expect(find.byKey(hipertension), findsNothing);
+        await pulsar(
+          tester,
+          find.byKey(const ValueKey('antecedente-agregar-enfermedad')),
+        );
+        await pulsar(tester, find.byKey(const Key('antecedente-confirmar')));
+        expect(find.byKey(hipertension), findsOneWidget);
+        expect(find.text('Se agrega al confirmar la consulta'), findsOneWidget);
+
+        // Una que ya está no se repite (sin distinguir mayúsculas).
+        await tester.enterText(
+          find.byKey(const ValueKey('antecedente-campo-enfermedad')),
+          'asma',
+        );
+        await pulsar(
+          tester,
+          find.byKey(const ValueKey('antecedente-agregar-enfermedad')),
+        );
+        expect(find.byType(AlertDialog), findsNothing);
+        expect(find.text('Ya está en la lista.'), findsOneWidget);
+
+        // Quitar también pide confirmación.
+        await pulsar(
+          tester,
+          find.descendant(
+            of: find.byKey(const ValueKey('antecedente-alergia-Penicilina')),
+            matching: find.byTooltip('Quitar'),
+          ),
+        );
+        await pulsar(tester, find.byKey(const Key('antecedente-confirmar')));
+        expect(find.text('Se quita al confirmar la consulta'), findsOneWidget);
+        expect(agenda.borrador(101).enfermedades.agregar, ['Hipertensión']);
+        expect(agenda.borrador(101).alergias.quitar, ['Penicilina']);
+        // Nada se guardó todavía.
+        expect(solicitudes, isEmpty);
+
+        for (var i = 0; i < 4; i++) {
+          final campo = find.byType(TextFormField).at(i);
+          await tester.ensureVisible(campo);
+          await tester.enterText(campo, 'Dato clínico $i');
+        }
+        await pulsar(
+          tester,
+          find.widgetWithText(FilledButton, 'Confirmar y registrar consulta'),
+        );
+
+        // Los cambios viajan con la consulta, en una sola llamada.
+        expect(solicitudes, hasLength(1));
+        final cuerpo = jsonDecode(solicitudes.single.body) as Map;
+        expect(cuerpo['enfermedades'], {
+          'agregar': ['Hipertensión'],
+          'quitar': <String>[],
+        });
+        expect(cuerpo['alergias'], {
+          'agregar': <String>[],
+          'quitar': ['Penicilina'],
+        });
+        // Registrada: al inicio del panel, con el mensaje de éxito.
+        expect(
+          router.routeInformationProvider.value.uri.path,
+          RutaApp.medico.path,
+        );
+        expect(
+          find.text('Consulta médica #42 registrada con éxito.'),
+          findsOneWidget,
+        );
+        expect(agenda.borrador(101).consultaRegistrada?.id, 42);
+        expect(tester.takeException(), isNull);
+      },
+    );
+  }
+
+  testWidgets(
+    'En pantalla angosta el encabezado de la consulta queda fijo al desplazar',
+    (tester) async {
+      await tester.binding.setSurfaceSize(const Size(420, 800));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      final agenda = agendaDePrueba()..paraConsulta = emitidasDePrueba();
+      final router = crearAppRouter(
+        ubicacionInicial: '/medico/crear-consulta/101',
+        agendaMedica: agenda,
+      );
+      addTearDown(router.dispose);
+      await tester.pumpWidget(
+        MaterialApp.router(theme: AppTheme.claro, routerConfig: router),
+      );
+      await tester.pumpAndSettle();
+
+      final volver = tester.getTopLeft(find.text('Volver a Crear Consulta'));
+      final cedula = tester.getTopLeft(find.text('Cédula: 12345678'));
+      final titulo = tester.getTopLeft(
+        find.text('Registrar datos de consulta médica'),
+      );
+      await tester.drag(
+        find.text('Registrar datos de consulta médica'),
+        const Offset(0, -400),
+      );
+      await tester.pumpAndSettle();
+      // El contenido se movió, el encabezado no.
+      expect(
+        tester.getTopLeft(find.text('Registrar datos de consulta médica')).dy,
+        lessThan(titulo.dy),
+      );
+      expect(tester.getTopLeft(find.text('Volver a Crear Consulta')), volver);
+      expect(tester.getTopLeft(find.text('Cédula: 12345678')), cedula);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
+    'En pantalla ancha las tres columnas se desplazan por separado y la '
+    'historia se expande',
+    (tester) async {
+      await tester.binding.setSurfaceSize(const Size(1400, 700));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      final agenda = agendaDePrueba()..paraConsulta = emitidasDePrueba();
+      final router = crearAppRouter(
+        ubicacionInicial: '/medico/crear-consulta/101',
+        agendaMedica: agenda,
+      );
+      addTearDown(router.dispose);
+      await tester.pumpWidget(
+        MaterialApp.router(theme: AppTheme.claro, routerConfig: router),
+      );
+      await tester.pumpAndSettle();
+
+      final columnas = [
+        'consulta-columna-antecedentes',
+        'consulta-columna-formulario',
+        'consulta-columna-historia',
+      ];
+      for (final columna in columnas) {
+        expect(find.byKey(Key(columna)), findsOneWidget);
+      }
+      // Las enfermedades a la izquierda del formulario; la historia a la
+      // derecha.
+      final x = [
+        for (final columna in columnas)
+          tester.getTopLeft(find.byKey(Key(columna))).dx,
+      ];
+      expect(x[0], lessThan(x[1]));
+      expect(x[1], lessThan(x[2]));
+
+      // El encabezado (Volver y datos de la consulta) va a lo ancho, encima
+      // de las tres columnas.
+      final encabezado = find.byKey(const Key('consulta-encabezado-fijo'));
+      expect(
+        tester.getBottomLeft(encabezado).dy,
+        lessThanOrEqualTo(
+          tester
+              .getTopLeft(find.byKey(const Key('consulta-columna-formulario')))
+              .dy,
+        ),
+      );
+      // Los datos (paciente, consulta, especialidad) quedan centrados
+      // respecto de toda la franja, no del espacio a la derecha de «Volver».
+      final datos = find.descendant(
+        of: encabezado,
+        matching: find.byType(Wrap),
+      );
+      expect(
+        tester.getCenter(datos).dx,
+        moreOrLessEquals(tester.getCenter(encabezado).dx, epsilon: 1),
+      );
+      final volver = tester.getTopLeft(find.text('Volver a Crear Consulta'));
+
+      // Desplazar el formulario no mueve las otras columnas ni el encabezado.
+      final enfermedades = tester.getTopLeft(find.text('Enfermedades')).dy;
+      await tester.drag(
+        find.byKey(const Key('consulta-columna-formulario')),
+        const Offset(0, -300),
+      );
+      await tester.pumpAndSettle();
+      expect(tester.getTopLeft(find.text('Enfermedades')).dy, enfermedades);
+      expect(tester.getTopLeft(find.text('Volver a Crear Consulta')), volver);
+
+      final antes = tester
+          .getSize(find.byKey(const Key('consulta-columna-historia')))
+          .width;
+      await pulsar(tester, find.byKey(const Key('consulta-expandir-historia')));
+      final expandida = tester
+          .getSize(find.byKey(const Key('consulta-columna-historia')))
+          .width;
+      expect(expandida, greaterThan(antes));
+      expect(
+        expandida,
+        greaterThan(
+          tester
+              .getSize(find.byKey(const Key('consulta-columna-formulario')))
+              .width,
+        ),
+      );
+      await pulsar(tester, find.byKey(const Key('consulta-expandir-historia')));
+      expect(
+        tester
+            .getSize(find.byKey(const Key('consulta-columna-historia')))
+            .width,
+        antes,
+      );
+      expect(tester.takeException(), isNull);
+    },
+  );
 
   testWidgets('La historia clínica se abre desde Mis turnos', (tester) async {
     await tester.binding.setSurfaceSize(const Size(1280, 900));

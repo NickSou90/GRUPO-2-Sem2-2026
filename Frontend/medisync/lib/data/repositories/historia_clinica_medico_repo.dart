@@ -1,3 +1,4 @@
+import '../../domain/models/antecedentes_paciente.dart';
 import '../../domain/models/consulta_clinica.dart';
 import '../services/api_client.dart';
 
@@ -11,6 +12,10 @@ abstract interface class HistoriaClinicaMedicoRepository {
 
   /// `GET /api/consultas/{id}`: motivo, tratamiento y seguimiento.
   Future<ConsultaClinica> detalle(String consultaId);
+
+  /// `GET /api/historia-clinica/pacientes/{id}/antecedentes`: enfermedades y
+  /// alergias del paciente.
+  Future<AntecedentesPaciente> antecedentes(int pacienteId);
 }
 
 class HistoriaClinicaMedicoRepositoryHttp
@@ -59,5 +64,13 @@ class HistoriaClinicaMedicoRepositoryHttp
       '/api/consultas/${Uri.encodeComponent(consultaId)}',
     );
     return ConsultaClinica.desdeConsultaDetalleDto(respuesta);
+  }
+
+  @override
+  Future<AntecedentesPaciente> antecedentes(int pacienteId) async {
+    final respuesta = await api.get(
+      '/api/historia-clinica/pacientes/$pacienteId/antecedentes',
+    );
+    return AntecedentesPaciente.desdeJson(respuesta);
   }
 }

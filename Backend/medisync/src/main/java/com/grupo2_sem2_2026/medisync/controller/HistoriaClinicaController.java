@@ -1,6 +1,7 @@
 package com.grupo2_sem2_2026.medisync.controller;
 
 import com.grupo2_sem2_2026.medisync.dto.AgregarPasesRequest;
+import com.grupo2_sem2_2026.medisync.dto.AntecedentesPacienteDTO;
 import com.grupo2_sem2_2026.medisync.dto.ConsultaRealizadaDTO;
 import com.grupo2_sem2_2026.medisync.dto.ConsultaResumenDTO;
 import com.grupo2_sem2_2026.medisync.dto.PaseDeConsultaDTO;
@@ -146,6 +147,18 @@ public class HistoriaClinicaController {
         return new PagedResponse<>(
                 resultado.getContent(), resultado.getNumber(), resultado.getSize(), resultado.getTotalElements()
         );
+    }
+
+    /**
+     * Enfermedades y alergias de un paciente que el médico autenticado atendió o tiene
+     * agendado (mismo acceso que su historia clínica).
+     */
+    @GetMapping("/api/historia-clinica/pacientes/{pacienteId}/antecedentes")
+    public AntecedentesPacienteDTO obtenerAntecedentesDePaciente(
+            @AuthenticationPrincipal SesionDTO sesion,
+            @PathVariable Long pacienteId
+    ) {
+        return historiaClinicaService.obtenerAntecedentes(sesion, pacienteId);
     }
 
     /** RF-13 y RF-14: detalle de una consulta, para su paciente o para un médico habilitado. */

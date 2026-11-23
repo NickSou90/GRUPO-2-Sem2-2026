@@ -1,10 +1,12 @@
 package com.grupo2_sem2_2026.medisync.repository;
 
+import com.grupo2_sem2_2026.medisync.model.AntecedentePaciente;
 import com.grupo2_sem2_2026.medisync.model.Consulta;
 import com.grupo2_sem2_2026.medisync.model.EstadoReserva;
 import com.grupo2_sem2_2026.medisync.model.Notificacion;
 import com.grupo2_sem2_2026.medisync.model.Perfil;
 import com.grupo2_sem2_2026.medisync.model.ReservaOrden;
+import com.grupo2_sem2_2026.medisync.model.TipoAntecedente;
 import com.grupo2_sem2_2026.medisync.model.TurnoSemanal;
 import org.hibernate.Hibernate;
 import org.junit.jupiter.api.BeforeEach;
@@ -78,6 +80,8 @@ class PostgresIntegrationTest {
     private NotificacionRepository notificacionRepository;
     @Autowired
     private PaseRepository paseRepository;
+    @Autowired
+    private AntecedentePacienteRepository antecedenteRepository;
 
     private long pacienteA;
     private long pacienteB;
@@ -532,6 +536,37 @@ class PostgresIntegrationTest {
         assertTrue(usuarioRepository.existsByEmail("PENDIENTE@TEST.LOCAL"));
         assertFalse(usuarioRepository.existsByEmail("otro@test.local"));
         assertTrue(usuarioRepository.existsByEmailEnOtroUsuario("pendiente@test.local", -1L));
+    }
+
+    @Test
+    void lasEnfermedadesYAlergiasNoSeRepitenSinDistinguirMayusculasYSeBorranConElPaciente() {
+        // paciente sin reservas: se puede borrar físicamente
+        long paciente = nuevoPaciente("39900099", "antecedentes");
+        AntecedentePaciente asma = new AntecedentePaciente();
+        asma.setPaciente(usuarioRepository.buscarPacientePorCi("39900099").orElseThrow());
+        asma.setTipo(TipoAntecedente.ENFERMEDAD);
+        asma.setNombre("Asma");
+        antecedenteRepository.saveAndFlush(asma);
+        // el mismo nombre como alergia sí puede estar
+        jdbc.update("insert into antecedente_paciente (id_paciente, tipo, nombre) values (?, 'ALERGIA', 'asma')",
+                paciente);
+
+        assertEquals(2, antecedenteRepository.findByPacienteId(paciente).size());
+        assertTrue(antecedenteRepository.findByPacienteId(pacienteB).isEmpty());
+        assertEquals(1, jdbc.queryForObject(
+                "select count(*) from auditoria where tabla = 'antecedente_paciente' and operacion = 'INSERT'"
+                        + " and fila_id ->> 'id' = ?", Integer.class, asma.getId().toString()));
+
+        jdbc.update("delete from usuario where id = ?", paciente);
+        assertEquals(0, jdbc.queryForObject(
+                "select count(*) from antecedente_paciente where id_paciente = ?", Integer.class, paciente));
+
+        // al final: tras el error, la transacción del test queda abortada
+        jdbc.update("insert into antecedente_paciente (id_paciente, tipo, nombre) values (?, 'ENFERMEDAD', 'Asma')",
+                pacienteA);
+        assertThrows(DataIntegrityViolationException.class, () -> jdbc.update(
+                "insert into antecedente_paciente (id_paciente, tipo, nombre) values (?, 'ENFERMEDAD', 'ASMA')",
+                pacienteA));
     }
 
     // ---------------------------------------------------------------- auxiliares

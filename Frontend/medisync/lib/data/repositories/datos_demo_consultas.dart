@@ -117,6 +117,7 @@ List<ConsultaClinica> consultasDemo({DateTime Function()? ahora}) {
         diagnostico: consulta.diagnostico,
         tratamiento: consulta.tratamiento,
         instrucciones: consulta.instrucciones,
+        otrosDatos: consulta.otrosDatos,
       ),
   ];
 }

@@ -66,6 +66,23 @@ Admite los mismos parámetros opcionales que `/api/historia-clinica/mia`: `espec
 | 401 | Sin token, token inválido o médico inactivo |
 | 403 | Otro perfil, o el paciente no es de este médico (también si el paciente no existe) |
 
+## GET /api/historia-clinica/pacientes/{pacienteId}/antecedentes
+
+Perfil: **MEDICO**, con la misma regla de acceso que la historia clínica. Devuelve las enfermedades y
+alergias del paciente, cada lista en orden alfabético. Se modifican solo al registrar una consulta (ver
+`enfermedades` y `alergias` en `POST /api/consultas`).
+
+**200 OK**
+
+```json
+{ "enfermedades": ["Asma", "Hipertensión"], "alergias": ["Penicilina"] }
+```
+
+| Código | Cuándo |
+|---|---|
+| 401 | Sin token, token inválido o médico inactivo |
+| 403 | Otro perfil, o el paciente no es de este médico |
+
 ## GET /api/consultas/{id}
 
 Perfiles: **PACIENTE** (sus consultas) y **MEDICO** (consultas de sus pacientes, con la misma regla de arriba).
