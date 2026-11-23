@@ -2,6 +2,7 @@ package com.grupo2_sem2_2026.medisync.controller;
 
 import com.grupo2_sem2_2026.medisync.config.WebSecurityConfig;
 import com.grupo2_sem2_2026.medisync.dto.AgregarPasesRequest;
+import com.grupo2_sem2_2026.medisync.dto.AntecedentesPacienteDTO;
 import com.grupo2_sem2_2026.medisync.dto.ConsultaRealizadaDTO;
 import com.grupo2_sem2_2026.medisync.dto.ConsultaResumenDTO;
 import com.grupo2_sem2_2026.medisync.dto.EspecialidadDTO;
@@ -101,6 +102,31 @@ class HistoriaClinicaDelMedicoControllerTest {
     void sinTokenResponde401YOtroPerfilResponde403() throws Exception {
         mockMvc.perform(get("/api/historia-clinica/pacientes/42")).andExpect(status().isUnauthorized());
         mockMvc.perform(get("/api/historia-clinica/pacientes/42").with(authentication(sesion(PACIENTE, "PACIENTE"))))
+                .andExpect(status().isForbidden());
+
+        verifyNoInteractions(historiaClinicaService);
+    }
+
+    @Test
+    void elMedicoVeLasEnfermedadesYAlergiasDelPaciente() throws Exception {
+        when(historiaClinicaService.obtenerAntecedentes(any(), eq(42L))).thenReturn(
+                new AntecedentesPacienteDTO(List.of("Asma"), List.of("Penicilina", "Polen")));
+
+        mockMvc.perform(get("/api/historia-clinica/pacientes/42/antecedentes")
+                        .with(authentication(sesion(MEDICO, "MEDICO"))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.enfermedades[0]").value("Asma"))
+                .andExpect(jsonPath("$.alergias[1]").value("Polen"));
+
+        verify(historiaClinicaService).obtenerAntecedentes(eq(MEDICO), eq(42L));
+    }
+
+    @Test
+    void lasEnfermedadesYAlergiasSonSoloParaElMedico() throws Exception {
+        mockMvc.perform(get("/api/historia-clinica/pacientes/42/antecedentes"))
+                .andExpect(status().isUnauthorized());
+        mockMvc.perform(get("/api/historia-clinica/pacientes/42/antecedentes")
+                        .with(authentication(sesion(PACIENTE, "PACIENTE"))))
                 .andExpect(status().isForbidden());
 
         verifyNoInteractions(historiaClinicaService);

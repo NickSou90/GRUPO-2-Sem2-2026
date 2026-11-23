@@ -138,6 +138,7 @@ public class WebSecurityConfig {
                 // historia clínica
                 .requestMatchers(HttpMethod.GET, API_PREFIX + "/historia-clinica/mia").hasRole("PACIENTE")
                 .requestMatchers(HttpMethod.GET, API_PREFIX + "/historia-clinica/pacientes/*").hasRole("MEDICO")
+                .requestMatchers(HttpMethod.GET, API_PREFIX + "/historia-clinica/pacientes/*/antecedentes").hasRole("MEDICO")
                 // anuncios
                 .requestMatchers(HttpMethod.GET, API_PREFIX + "/anuncios").permitAll()
                 // RF-19: solo el funcionario publica (la tabla anuncio exige un funcionario como autor)

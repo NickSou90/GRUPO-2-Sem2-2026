@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:medisync/data/repositories/consulta_repo.dart';
 import 'package:medisync/data/services/api_error.dart';
+import 'package:medisync/domain/models/antecedentes_paciente.dart';
 import 'package:medisync/domain/models/consulta.dart';
 import 'package:medisync/domain/models/pase_consulta.dart';
 import 'package:medisync/ui/estilos/app_theme.dart';
@@ -27,6 +28,8 @@ class _FakeConsultaRepo implements ConsultaRepository {
     required String instruccionesSeguimiento,
     String? otrosDatos,
     List<PaseSolicitado> pases = const [],
+    CambiosAntecedentes? enfermedades,
+    CambiosAntecedentes? alergias,
   }) async {
     llamadas.add({
       'pases': pases,

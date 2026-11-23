@@ -1365,4 +1365,46 @@ abstract final class AppTheme {
   /// (morado: distinto del rojo «sin cupos» y del gris «sin turno»).
   static const fondoDiaSinPase = Color(0xFFEDE9FE);
   static const textoDiaSinPase = Color(0xFF6D28D9);
+
+  // ─── Enfermedades y alergias del paciente (médico) ─────────────────────
+
+  /// Columna de enfermedades y alergias, a la izquierda de la historia
+  /// clínica y del formulario de la consulta.
+  static const anchoPanelAntecedentes = 280.0;
+
+  /// Columna de la historia clínica a la derecha del formulario de la
+  /// consulta (sin expandir; expandida ocupa más que el formulario).
+  static const anchoPanelHistoriaConsulta = 380.0;
+
+  /// Ancho desde el que la consulta va en tres columnas con desplazamiento
+  /// propio (enfermedades y alergias | formulario | historia); por debajo se
+  /// apila todo en una sola columna.
+  static const anchoConsultaTresColumnas = 1100.0;
+
+  /// Ancho desde el que la historia clínica muestra las enfermedades y
+  /// alergias a su izquierda; por debajo van arriba.
+  static const anchoHistoriaDosColumnas = 840.0;
+
+  /// Foto del paciente junto a su nombre en la historia clínica (64px).
+  static const radioAvatarHistoriaPaciente = 32.0;
+
+  /// Encabezado fijo de la consulta: lugar reservado para «Volver a Crear
+  /// Consulta» a cada lado de los datos (así quedan centrados en la franja),
+  /// y ancho desde el que todo va en una sola línea.
+  static const anchoBotonVolverConsulta = 240.0;
+  static const anchoEncabezadoConsultaEnLinea = 900.0;
+
+  /// Enfermedad o alergia agregada que todavía no se guardó (se guarda al
+  /// confirmar la consulta).
+  static const textoAntecedentePendiente = TextStyle(
+    fontStyle: FontStyle.italic,
+    fontWeight: FontWeight.w600,
+    color: primario,
+  );
+
+  /// Enfermedad o alergia que se quita al confirmar la consulta (tachada).
+  static const textoAntecedenteQuitado = TextStyle(
+    decoration: TextDecoration.lineThrough,
+    color: textoSecundario,
+  );
 }

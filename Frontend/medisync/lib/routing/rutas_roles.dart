@@ -980,6 +980,9 @@ ShellRoute crearRutasMedico(
             pacienteId: pacienteId,
             nombrePaciente: query['nombre'],
             cedulaPaciente: query['cedula'],
+            urlFotoPaciente: state.extra is String
+                ? state.extra as String
+                : null,
             repositorio:
                 agenda.repositorioHistoria ??
                 HistoriaClinicaMedicoRepositoryHttp(api),
@@ -1094,13 +1097,29 @@ ShellRoute crearRutasMedico(
                         ? agenda.especialidades
                         : null,
                     repositorioEspecialidades: agenda.repositorioEspecialidades,
-                    onVerHistoria: reserva.pacienteId == null
-                        ? null
-                        : () => _abrirHistoriaPaciente(
-                            context,
-                            reserva,
-                            _desdeCrearConsulta,
-                          ),
+                    // Enfermedades, alergias e historia clínica del paciente
+                    // a los lados del formulario.
+                    repositorioHistoria:
+                        agenda.repositorioHistoria ??
+                        HistoriaClinicaMedicoRepositoryHttp(api),
+                    // Registrada: al inicio del panel, con el mensaje de
+                    // éxito; la reserva ya no está pendiente de consulta.
+                    onRegistrada: (mensaje) {
+                      final avisos = ScaffoldMessenger.of(context);
+                      agenda.paraConsulta = [
+                        for (final pendiente in agenda.paraConsulta)
+                          if (pendiente.id != reserva.id) pendiente,
+                      ];
+                      context.goNamed(RutaApp.medico.name);
+                      avisos.showSnackBar(
+                        SnackBar(
+                          key: const Key('consulta-registrada-aviso'),
+                          content: Text(mensaje),
+                          backgroundColor: AppTheme.exito,
+                          behavior: SnackBarBehavior.floating,
+                        ),
+                      );
+                    },
                   );
                 },
                 routes: [
@@ -1144,8 +1163,8 @@ const _desdeCrearConsulta = 'crear-consulta';
 
 /// Abre la historia clínica del paciente de [reserva]. En la URL viajan el
 /// nombre y la cédula (encabezado), [desde] (sección marcada en la barra) y
-/// `volver`, la pantalla actual, para regresar ahí (p. ej. al formulario, cuyo
-/// borrador queda en la agenda).
+/// `volver`, la pantalla actual, para regresar ahí. El formulario de la
+/// consulta no la abre: la muestra a su derecha.
 void _abrirHistoriaPaciente(
   BuildContext context,
   ReservaOrden reserva,
@@ -1162,6 +1181,9 @@ void _abrirHistoriaPaciente(
       'desde': desde,
       'volver': GoRouterState.of(context).uri.path,
     },
+    // La foto es una URL firmada que vence: no va en la URL. Si se recarga
+    // la página se pierde y se muestran las iniciales.
+    extra: reserva.urlFotoPaciente,
   );
 }
 
