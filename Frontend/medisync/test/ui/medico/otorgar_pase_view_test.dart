@@ -211,8 +211,9 @@ void main() {
           find.text('Clínica médica · Renovación de especialidad'),
           findsOneWidget,
         );
-        await tester.enterText(find.byKey(const Key('pase-meses')), '6');
         await pulsar(tester, find.byKey(const Key('pase-agregar')));
+        await tester.enterText(find.byKey(const Key('pase-meses')), '6');
+        await pulsar(tester, find.byKey(const Key('pase-confirmar-vigencia')));
         expect(find.byKey(const ValueKey('pase-pendiente-3')), findsOneWidget);
         expect(pedidosPases, isEmpty);
 
@@ -512,8 +513,9 @@ void main() {
 
       await pulsar(tester, find.byKey(const Key('agregar-pase')));
       await pulsar(tester, find.byKey(const ValueKey('pase-especialidad-4')));
-      await pulsar(tester, find.byKey(const Key('pase-meses-mas')));
       await pulsar(tester, find.byKey(const Key('pase-agregar')));
+      await pulsar(tester, find.byKey(const Key('pase-meses-mas')));
+      await pulsar(tester, find.byKey(const Key('pase-confirmar-vigencia')));
       await pulsar(
         tester,
         find.widgetWithText(FilledButton, 'Confirmar pases'),
