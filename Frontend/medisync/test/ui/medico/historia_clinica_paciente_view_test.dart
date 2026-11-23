@@ -8,6 +8,7 @@ import 'package:medisync/data/repositories/historia_clinica_medico_repo.dart';
 import 'package:medisync/data/services/api_client.dart';
 import 'package:medisync/data/services/api_error.dart';
 import 'package:medisync/data/services/token_provider.dart';
+import 'package:medisync/domain/models/antecedentes_paciente.dart';
 import 'package:medisync/domain/models/consulta_clinica.dart';
 import 'package:medisync/ui/estilos/app_theme.dart';
 import 'package:medisync/ui/medico/historia_clinica/historia_clinica_paciente_view.dart';
@@ -35,6 +36,13 @@ class _HistoriaConFallas implements HistoriaClinicaMedicoRepository {
   @override
   Future<ConsultaClinica> detalle(String consultaId) async =>
       throw const ErrorNoEncontrado('La consulta no existe.', 404);
+
+  @override
+  Future<AntecedentesPaciente> antecedentes(int pacienteId) async =>
+      const AntecedentesPaciente(
+        enfermedades: ['Asma', 'Diabetes tipo 2'],
+        alergias: ['Penicilina'],
+      );
 }
 
 Future<void> _montar(
@@ -100,6 +108,68 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('La consulta no existe.'), findsOneWidget);
     expect(tester.takeException(), isNull);
+  });
+
+  for (final ancho in [320.0, 1280.0]) {
+    testWidgets(
+      'Muestra las enfermedades y alergias, sin editarlas, en $ancho',
+      (tester) async {
+        await tester.binding.setSurfaceSize(Size(ancho, 900));
+        addTearDown(() => tester.binding.setSurfaceSize(null));
+        await _montar(tester, _HistoriaConFallas(consultas: const []));
+        await tester.pumpAndSettle();
+
+        // Foto (o iniciales) del paciente junto a su nombre.
+        expect(
+          find.byKey(const Key('avatar-paciente-historia')),
+          findsOneWidget,
+        );
+        expect(find.text('AP'), findsOneWidget);
+        expect(find.text('Enfermedades'), findsOneWidget);
+        expect(find.text('Asma'), findsOneWidget);
+        expect(find.text('Diabetes tipo 2'), findsOneWidget);
+        expect(find.text('Alergias'), findsOneWidget);
+        expect(find.text('Penicilina'), findsOneWidget);
+        // Solo lectura: sin campo para agregar ni botón para quitar.
+        expect(find.byType(TextField), findsNothing);
+        expect(find.byTooltip('Quitar'), findsNothing);
+        // En pantalla ancha van a la izquierda de la historia.
+        final izquierda = tester.getTopLeft(find.text('Enfermedades')).dx;
+        final historia = tester
+            .getTopLeft(find.text(HistoriaClinicaPacienteView.textoVacio))
+            .dx;
+        if (ancho >= AppTheme.anchoHistoriaDosColumnas) {
+          expect(izquierda, lessThan(historia));
+        }
+        expect(tester.takeException(), isNull);
+      },
+    );
+  }
+
+  test('El repo HTTP pide las enfermedades y alergias del paciente', () async {
+    final cliente = MockClient((request) async {
+      expect(
+        request.url.path,
+        '/api/historia-clinica/pacientes/42/antecedentes',
+      );
+      return http.Response(
+        jsonEncode({
+          'enfermedades': ['Asma'],
+          'alergias': ['Penicilina', 'Polen'],
+        }),
+        200,
+        headers: _json,
+      );
+    });
+    addTearDown(cliente.close);
+    final repo = HistoriaClinicaMedicoRepositoryHttp(
+      ApiClient(tokenProvider: const TokenProviderFijo('t'), cliente: cliente),
+    );
+
+    final antecedentes = await repo.antecedentes(42);
+
+    expect(antecedentes.enfermedades, ['Asma']);
+    expect(antecedentes.alergias, ['Penicilina', 'Polen']);
   });
 
   test('El repo HTTP recorre todas las páginas de la historia', () async {

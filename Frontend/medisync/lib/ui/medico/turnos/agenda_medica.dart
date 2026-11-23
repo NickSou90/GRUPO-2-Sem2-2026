@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 
 import '../../../domain/models/agenda.dart';
+import '../../../domain/models/antecedentes_paciente.dart';
 import '../../../domain/models/catalogos.dart';
 import '../../../domain/models/consulta.dart';
 import '../../../domain/models/pase_consulta.dart';
@@ -181,4 +182,14 @@ class BorradorConsulta {
 
   /// Pases agregados al formulario; se otorgan al confirmar la consulta.
   List<PaseSolicitado> pases = [];
+
+  /// Enfermedades y alergias agregadas o quitadas en el formulario; se
+  /// guardan al confirmar la consulta.
+  final enfermedades = CambiosAntecedentes();
+  final alergias = CambiosAntecedentes();
+
+  CambiosAntecedentes cambios(TipoAntecedente tipo) => switch (tipo) {
+    TipoAntecedente.enfermedad => enfermedades,
+    TipoAntecedente.alergia => alergias,
+  };
 }

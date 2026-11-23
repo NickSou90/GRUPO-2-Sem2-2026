@@ -213,15 +213,18 @@ void main() {
         expect(llamadasConsulta.last['pases'], [
           {'especialidadId': 4, 'mesesVigencia': 1},
         ]);
+        // Registrada: al inicio del panel, con el mensaje de éxito.
+        expect(router.routeInformationProvider.value.uri.path, '/medico');
         expect(
-          tester
-              .widget<FilledButton>(
-                find.widgetWithText(FilledButton, 'Consulta registrada'),
-              )
-              .onPressed,
-          isNull,
+          find.text('Consulta médica #42 registrada con éxito con 1 pase.'),
+          findsOneWidget,
         );
         expect(agenda.borrador(102).consultaRegistrada, isNull);
+        // El aviso dice «… con 1 pase»: se cierra para contar los de abajo.
+        tester
+            .state<ScaffoldMessengerState>(find.byType(ScaffoldMessenger).first)
+            .removeCurrentSnackBar();
+        await tester.pumpAndSettle();
 
         // «Otorgar pase»: la consulta aparece con su pase y se le agrega otro.
         await abrirOtorgarPase(tester);

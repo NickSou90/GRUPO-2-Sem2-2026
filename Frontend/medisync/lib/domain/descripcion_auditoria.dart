@@ -309,6 +309,11 @@ const _acciones = <String, (String, String, String)>{
     'Modificó una imagen de un anuncio',
     'Quitó una imagen de un anuncio',
   ),
+  'antecedente_paciente': (
+    'Agregó una enfermedad o alergia a un paciente',
+    'Modificó una enfermedad o alergia de un paciente',
+    'Quitó una enfermedad o alergia de un paciente',
+  ),
 };
 
 /// Nombre del objeto afectado por tabla.
@@ -327,4 +332,5 @@ const _objetos = <String, String>{
   'turno_semanal': 'Turno',
   'anuncio': 'Anuncio',
   'anuncio_imagen': 'Imagen de anuncio',
+  'antecedente_paciente': 'Enfermedad o alergia',
 };

@@ -8,6 +8,7 @@ import 'package:medisync/ui/compartidas/iniciar_sesion/iniciar_sesion_view.dart'
 import 'package:medisync/ui/paciente/registrarse/registro_view.dart';
 import 'package:medisync/ui/compartidas/inicio/inicio_view.dart';
 import 'package:medisync/ui/componentes/boton_degradado.dart';
+import 'package:medisync/ui/componentes/panel/barra_panel.dart';
 import 'package:medisync/ui/estilos/app_theme.dart';
 import 'package:medisync/ui/administrador/componentes_admin/navbar_admin.dart';
 import 'package:medisync/ui/medico/componentes/navbar_medico.dart';
@@ -92,6 +93,42 @@ void main() {
       expect(cerroSesion, isTrue);
       expect(tester.takeException(), isNull);
     });
+  }
+
+  // En los tests la fuente es más ancha: a 1280 la barra ya va compacta.
+  for (final ancho in [1600.0, 1920.0]) {
+    testWidgets(
+      'La navegación del panel queda centrada en la barra en $ancho, aunque '
+      'la cuenta sea más ancha que el logo',
+      (tester) async {
+        await tester.binding.setSurfaceSize(Size(ancho, 800));
+        addTearDown(() => tester.binding.setSurfaceSize(null));
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: AppTheme.claro,
+            home: Scaffold(
+              appBar: NavbarMedico(
+                nombreUsuario: 'Medico Prueba',
+                onSeleccionar: (_) {},
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+        final izquierda = tester.getTopLeft(find.text('Inicio')).dx;
+        final derecha = tester.getTopRight(find.text('Novedades')).dx;
+        expect(
+          (izquierda + derecha) / 2,
+          moreOrLessEquals(ancho / 2, epsilon: 2),
+        );
+        // Sin pisar la cuenta.
+        expect(
+          derecha,
+          lessThan(tester.getTopLeft(find.byKey(BarraPanel.claveCuenta)).dx),
+        );
+        expect(tester.takeException(), isNull);
+      },
+    );
   }
 
   for (final ancho in [320.0, 1280.0]) {

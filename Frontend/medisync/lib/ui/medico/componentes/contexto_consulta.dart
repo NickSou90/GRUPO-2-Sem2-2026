@@ -5,67 +5,160 @@ import '../../componentes/avatar_usuario.dart';
 import '../../componentes/tarjeta.dart';
 import '../../estilos/app_theme.dart';
 
+/// Encabezado de la consulta: paciente, número, cédula, fecha y especialidad
+/// en una franja a lo ancho (se acomoda en varias líneas si no entra). Con
+/// [onVolver] lleva al principio el botón para volver a «Crear Consulta».
 class ContextoConsulta extends StatelessWidget {
   const ContextoConsulta({
     super.key,
     required this.reserva,
-    this.onVerHistoria,
+    this.onVolver,
+    this.mostrarVolver = false,
   });
 
   final ReservaOrden reserva;
 
-  /// Abre la historia clínica del paciente; null → sin el botón.
-  final VoidCallback? onVerHistoria;
+  /// Vuelve a «Crear Consulta»; null con [mostrarVolver] → botón deshabilitado
+  /// (p. ej. mientras se guarda).
+  final VoidCallback? onVolver;
+  final bool mostrarVolver;
 
   @override
-  Widget build(BuildContext context) => Tarjeta(
-    padding: const EdgeInsets.all(AppTheme.espacioMd),
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      spacing: AppTheme.espacioXs,
+  Widget build(BuildContext context) {
+    final fecha =
+        '${reserva.fecha.day}/${reserva.fecha.month}/${reserva.fecha.year}'
+        '${reserva.hora == null ? '' : ' · ${reserva.hora}'}';
+    final datos = Wrap(
+      alignment: WrapAlignment.center,
+      spacing: AppTheme.espacioLg,
+      runSpacing: AppTheme.espacioSm,
+      crossAxisAlignment: WrapCrossAlignment.center,
       children: [
-        Text(
-          'Consulta · número ${reserva.numero}',
-          style: AppTheme.tituloSeccion,
-        ),
-        if (reserva.paciente != null)
-          Row(
-            children: [
+        // Paciente: nombre y, debajo, la cédula.
+        Row(
+          mainAxisSize: MainAxisSize.min,
+          spacing: AppTheme.espacioSm,
+          children: [
+            if (reserva.paciente != null)
               AvatarPersona(
                 key: const Key('avatar-paciente-consulta'),
                 url: reserva.urlFotoPaciente,
                 nombre: reserva.paciente!,
                 radio: AppTheme.radioAvatarLista,
               ),
-              const SizedBox(width: AppTheme.espacioSm),
-              Expanded(
-                child: Text(reserva.paciente!, style: AppTheme.etiquetaCampo),
+            Flexible(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  if (reserva.paciente != null)
+                    Text(reserva.paciente!, style: AppTheme.etiquetaCampo),
+                  if (reserva.cedulaPaciente != null)
+                    Text(
+                      'Cédula: ${reserva.cedulaPaciente}',
+                      style: AppTheme.textoAyudaCampo,
+                    ),
+                ],
               ),
-            ],
-          ),
-        if (reserva.cedulaPaciente != null)
-          Text(
-            'Cédula: ${reserva.cedulaPaciente}',
-            style: AppTheme.textoAyudaCampo,
-          ),
-        Text(
-          '${reserva.fecha.day}/${reserva.fecha.month}/${reserva.fecha.year}'
-          '${reserva.hora == null ? '' : ' · ${reserva.hora}'}',
-          style: AppTheme.textoAyudaCampo,
+            ),
+          ],
+        ),
+        // Consulta: número y, debajo, fecha y hora.
+        Row(
+          mainAxisSize: MainAxisSize.min,
+          spacing: AppTheme.espacioSm,
+          children: [
+            const Icon(Icons.event_outlined, color: AppTheme.primario),
+            Flexible(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Consulta · número ${reserva.numero}',
+                    style: AppTheme.etiquetaCampo,
+                  ),
+                  Text(fecha, style: AppTheme.textoAyudaCampo),
+                ],
+              ),
+            ),
+          ],
         ),
         if (reserva.especialidad != null)
-          Text(reserva.especialidad!, style: AppTheme.textoAyudaCampo),
-        if (onVerHistoria case final verHistoria?)
-          Align(
-            alignment: Alignment.centerLeft,
-            child: TextButton.icon(
-              key: const Key('contexto-ver-historia'),
-              onPressed: verHistoria,
-              icon: const Icon(Icons.history_edu),
-              label: const Text('Ver historia clínica'),
-            ),
-          ),
+          _Dato(Icons.medical_services_outlined, reserva.especialidad!),
       ],
-    ),
+    );
+    final volver = TextButton.icon(
+      onPressed: onVolver,
+      icon: const Icon(Icons.arrow_back),
+      label: const Text('Volver a Crear Consulta'),
+    );
+    return Tarjeta(
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppTheme.espacioMd,
+        vertical: AppTheme.espacioSm,
+      ),
+      child: !mostrarVolver
+          ? Center(child: datos)
+          : LayoutBuilder(
+              // «Volver» a la izquierda y los datos centrados respecto de toda
+              // la franja: a cada lado de los datos se reserva el ancho del
+              // botón, así quedan en el centro y nunca se superponen. Si no
+              // entran, «Volver» va arriba.
+              builder: (context, espacio) =>
+                  espacio.maxWidth < AppTheme.anchoEncabezadoConsultaEnLinea
+                  ? Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      spacing: AppTheme.espacioXs,
+                      children: [
+                        Align(alignment: Alignment.centerLeft, child: volver),
+                        Center(child: datos),
+                      ],
+                    )
+                  : Stack(
+                      children: [
+                        Padding(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal:
+                                AppTheme.anchoBotonVolverConsulta +
+                                AppTheme.espacioMd,
+                          ),
+                          child: Center(child: datos),
+                        ),
+                        Positioned(
+                          left: 0,
+                          top: 0,
+                          bottom: 0,
+                          width: AppTheme.anchoBotonVolverConsulta,
+                          child: Align(
+                            alignment: Alignment.centerLeft,
+                            child: FittedBox(
+                              fit: BoxFit.scaleDown,
+                              alignment: Alignment.centerLeft,
+                              child: volver,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+            ),
+    );
+  }
+}
+
+class _Dato extends StatelessWidget {
+  const _Dato(this.icono, this.texto);
+
+  final IconData icono;
+  final String texto;
+
+  @override
+  Widget build(BuildContext context) => Row(
+    mainAxisSize: MainAxisSize.min,
+    spacing: AppTheme.espacioXs,
+    children: [
+      Icon(icono, color: AppTheme.primario),
+      Flexible(child: Text(texto, style: AppTheme.textoAyudaCampo)),
+    ],
   );
 }

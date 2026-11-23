@@ -85,4 +85,10 @@ List<DetalleClinico> detallesClinicosDe(ConsultaClinica consulta) => [
     Icons.repeat,
     consulta.instrucciones,
   ),
+  // Campo opcional del formulario: solo aparece si el médico lo completó.
+  DetalleClinico(
+    'Otros datos u observaciones',
+    Icons.notes,
+    consulta.otrosDatos,
+  ),
 ];
