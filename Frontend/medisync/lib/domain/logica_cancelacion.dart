@@ -16,6 +16,9 @@ const String motivoCancelarFueraDePlazo =
 const String motivoCancelarYaCancelada = 'La reserva ya fue cancelada.';
 const String motivoCancelarOrdenEmitida =
     'La orden ya fue emitida y no puede cancelarse.';
+/// `detail` exacto del backend (ReservaNoCancelableException de una EXPIRADO).
+const String motivoCancelarExpirada =
+    'La reserva expiró por falta de presentación en término y no puede cancelarse.';
 const String motivoCancelarConsultaPasada =
     'La consulta ya se realizó y no se puede cancelar.';
 
@@ -30,6 +33,9 @@ const String motivoCancelarConsultaPasada =
   }
   if (reserva.estado == EstadoReserva.EMITIDO) {
     return (permitida: false, motivo: motivoCancelarOrdenEmitida);
+  }
+  if (reserva.estado == EstadoReserva.EXPIRADO) {
+    return (permitida: false, motivo: motivoCancelarExpirada);
   }
   final antelacion = reserva.fecha.difference(instante);
   if (antelacion.isNegative) {

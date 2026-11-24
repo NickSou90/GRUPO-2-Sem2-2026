@@ -2,7 +2,7 @@
 //
 // Reserva de orden (CU 2.2). Contrato del backend `ReservaDTO` mergeado en
 // `main` (ReservaController, PR #18): el estado viaja con nombres EXACTOS.
-// `EstadoReserva` backend: {RESERVADO, CANCELADO, EMITIDO} — las etiquetas de
+// `EstadoReserva` backend: {RESERVADO, CANCELADO, EMITIDO, EXPIRADO} — las etiquetas de
 // presentación («Confirmada»...) se exponen vía `etiqueta`. Mapeo único.
 class Reserva {
   const Reserva({
@@ -61,7 +61,9 @@ class Reserva {
 enum EstadoReserva {
   RESERVADO('Confirmada'),
   CANCELADO('Cancelada'),
-  EMITIDO('Emitida');
+  EMITIDO('Emitida'),
+  /// RN-15: no se presentó en ventanilla en plazo; el backend la expira solo.
+  EXPIRADO('Expirada');
 
   const EstadoReserva(this.etiqueta);
   final String etiqueta; // presentación es-UY (badge del mock); transporte = name
@@ -70,6 +72,7 @@ enum EstadoReserva {
         'RESERVADO' => RESERVADO,
         'CANCELADO' => CANCELADO,
         'EMITIDO' => EMITIDO,
+        'EXPIRADO' => EXPIRADO,
         _ => throw ArgumentError('EstadoReserva no reconocido: $valor'),
       };
 }

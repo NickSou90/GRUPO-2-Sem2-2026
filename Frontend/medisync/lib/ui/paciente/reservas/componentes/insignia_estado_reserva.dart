@@ -19,6 +19,7 @@ class InsigniaEstadoReserva extends StatelessWidget {
       EstadoReserva.RESERVADO => (AppTheme.fondoInsigniaExito, AppTheme.exito),
       EstadoReserva.CANCELADO => (AppTheme.peligroSuave, AppTheme.peligro),
       EstadoReserva.EMITIDO => (AppTheme.primarioSuave, AppTheme.primario),
+      EstadoReserva.EXPIRADO => (AppTheme.fondoControl, AppTheme.textoSecundario),
     };
     return Container(
       padding: AppTheme.paddingInsigniaContador,

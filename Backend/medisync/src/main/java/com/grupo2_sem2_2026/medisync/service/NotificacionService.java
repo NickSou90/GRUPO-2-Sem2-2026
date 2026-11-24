@@ -59,6 +59,7 @@ public class NotificacionService {
     static final String TITULO_RECORDATORIO = "Recordatorio de consulta";
     static final String TITULO_CONSULTA = "Nueva consulta en su historia clínica";
     static final String TITULO_PASE = "Nuevo pase otorgado";
+    static final String TITULO_SANCION_INASISTENCIA = "Reserva expirada por inasistencia";
     static final String TITULO_PASE_POR_VENCER = "Pase por vencer";
     /** Días de anticipación del aviso de vencimiento de un pase (igual que el aviso del inicio). */
     static final int DIAS_AVISO_VENCIMIENTO_PASE = 7;
@@ -214,6 +215,43 @@ public class NotificacionService {
                         + " con " + medico.getNombre() + " " + medico.getApellido()
                         + " el " + reserva.getFecha().format(FORMATO_FECHA)
                         + " a las " + reserva.getHora().format(FORMATO_HORA) + ".");
+    }
+
+    /**
+     * RN-15 — Aviso al paciente de que su reserva expiró por no presentarse en término y de la
+     * sanción aplicada. Se llama dentro de la transacción de la expiración: el aviso se guarda
+     * sin reserva de origen (no cuenta como recordatorio) y el correo sale tras el commit.
+     * Solo avisa a pacientes activos; el correo, si tiene uno cargado y no apagó los avisos por correo.
+     */
+    public void notificarSancionPorInasistencia(ReservaOrden reserva, boolean paseConsumido) {
+        Paciente paciente = reserva.getPaciente();
+        if (paciente == null || !paciente.isActivo()) {
+            return;
+        }
+        Medico medico = reserva.getTurno().getMedico();
+        String mensaje = "Su reserva de " + reserva.getTurno().getEspecialidad().getNombre()
+                + " con " + medico.getNombre() + " " + medico.getApellido()
+                + " del " + reserva.getFecha().format(FORMATO_FECHA)
+                + " a las " + reserva.getHora().format(FORMATO_HORA)
+                + " expiró porque no se presentó al menos 15 minutos antes de la consulta."
+                + (paseConsumido
+                        ? " Como sanción por no asistir sin cancelar en plazo, el pase utilizado fue consumido y se perdió."
+                        : "");
+        guardarAviso(paciente, TITULO_SANCION_INASISTENCIA, mensaje);
+
+        // Como el resto de los avisos: el correo respeta la preferencia del paciente;
+        // la bandeja y el push salen siempre.
+        String correo = paciente.getCorreo();
+        boolean tieneCorreo = correo != null && !correo.isBlank() && paciente.isNotificacionesEmail();
+        String contenidoHtml = "<p>" + escaparHtml(mensaje) + "</p>";
+        enviarTrasConfirmar(() -> {
+            if (tieneCorreo) {
+                envioExterno.enviarCorreo(correo, TITULO_SANCION_INASISTENCIA, contenidoHtml);
+            }
+            tokenFcmService.tokensDe(paciente.getId()).forEach(token ->
+                    envioExterno.enviarPush(new DestinatarioDTO(correo, token, paciente.getId()),
+                            TITULO_SANCION_INASISTENCIA, mensaje));
+        });
     }
 
     /** Interfaz — Notificaciones del usuario autenticado (cualquier perfil), primero las más recientes. */

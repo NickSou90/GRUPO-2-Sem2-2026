@@ -71,19 +71,21 @@ void main() {
   group('EstadoReserva · transporte exacto + etiquetas de presentación', () {
     test('nombres EXACTOS del backend (transporte = name)', () {
       expect(EstadoReserva.values.map((e) => e.name),
-          ['RESERVADO', 'CANCELADO', 'EMITIDO']);
+          ['RESERVADO', 'CANCELADO', 'EMITIDO', 'EXPIRADO']);
     });
 
-    test('mapeo único desdeJson acepta los tres valores del contrato', () {
+    test('mapeo único desdeJson acepta los cuatro valores del contrato', () {
       expect(EstadoReserva.desdeJson('RESERVADO'), EstadoReserva.RESERVADO);
       expect(EstadoReserva.desdeJson('CANCELADO'), EstadoReserva.CANCELADO);
       expect(EstadoReserva.desdeJson('EMITIDO'), EstadoReserva.EMITIDO);
+      expect(EstadoReserva.desdeJson('EXPIRADO'), EstadoReserva.EXPIRADO);
     });
 
     test('etiquetas de presentación es-UY (badge del mock)', () {
       expect(EstadoReserva.RESERVADO.etiqueta, 'Confirmada');
       expect(EstadoReserva.CANCELADO.etiqueta, 'Cancelada');
       expect(EstadoReserva.EMITIDO.etiqueta, 'Emitida');
+      expect(EstadoReserva.EXPIRADO.etiqueta, 'Expirada');
     });
 
     test('desdeJson con valor desconocido lanza ArgumentError', () {

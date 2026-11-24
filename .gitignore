@@ -104,3 +104,7 @@ app.*.map.json
 
 CLAUDE.md
 .claude/
+
+# Credenciales de la cuenta de servicio de Firebase (push FCM): nunca se versionan
+firebase-credentials*.json
+*-firebase-adminsdk-*.json

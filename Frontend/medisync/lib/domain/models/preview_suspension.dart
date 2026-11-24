@@ -9,11 +9,12 @@
 import 'turno.dart';
 import 'url_foto.dart';
 
-/// `EstadoReserva` backend: {RESERVADO, CANCELADO, EMITIDO}.
+/// `EstadoReserva` backend: {RESERVADO, CANCELADO, EMITIDO, EXPIRADO}.
 enum EstadoReserva {
   RESERVADO('Reservado'),
   CANCELADO('Cancelado'),
-  EMITIDO('Emitido');
+  EMITIDO('Emitido'),
+  EXPIRADO('Expirado');
 
   const EstadoReserva(this.etiqueta);
 
