@@ -22,8 +22,9 @@ enum Genero {
 }
 
 /// RF-05 — datos del perfil propio, espejo del record `PerfilDTO` del
-/// backend: `{ nombre, apellido, email, telefono, domicilio, genero }`.
-/// Solo [telefono], [domicilio] y [genero] son editables.
+/// backend, incluida la preferencia de correo de los pacientes.
+///
+/// [telefono], [domicilio], [genero] y [notificacionesEmail] son editables.
 @immutable
 class DatosPerfil {
   const DatosPerfil({
@@ -33,6 +34,7 @@ class DatosPerfil {
     this.telefono,
     this.domicilio,
     this.genero,
+    this.notificacionesEmail,
   });
 
   /// Largos de las columnas del backend (`UsuarioService`).
@@ -45,6 +47,9 @@ class DatosPerfil {
   final String? telefono;
   final String? domicilio;
   final Genero? genero;
+
+  /// Preferencia de correo; `null` si no aplica o el servidor no la informa.
+  final bool? notificacionesEmail;
 
   /// Lanza `ArgumentError` si faltan los datos esenciales; el repo lo
   /// traduce a `ApiError` (la UI nunca ve `ArgumentError`).
@@ -62,6 +67,11 @@ class DatosPerfil {
       return valor is String ? valor : null;
     }
 
+    final notificacionesEmail = json['notificacionesEmail'];
+    if (notificacionesEmail != null && notificacionesEmail is! bool) {
+      throw ArgumentError('La preferencia de correo del perfil no es válida.');
+    }
+
     return DatosPerfil(
       nombre: texto('nombre'),
       apellido: texto('apellido'),
@@ -69,6 +79,7 @@ class DatosPerfil {
       telefono: opcional('telefono'),
       domicilio: opcional('domicilio'),
       genero: Genero.desdeNombre(json['genero']),
+      notificacionesEmail: notificacionesEmail as bool?,
     );
   }
 }

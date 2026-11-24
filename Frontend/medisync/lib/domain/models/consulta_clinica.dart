@@ -18,6 +18,7 @@ class ConsultaClinica {
     this.diagnostico,
     this.tratamiento,
     this.instrucciones,
+    this.otrosDatos,
     this.traeHora = true,
     this.urlFotoMedico,
   });
@@ -52,6 +53,11 @@ class ConsultaClinica {
   /// "Instrucciones de seguimiento" (null o vacío → ítem oculto en el detalle).
   final String? instrucciones;
 
+  /// "Otros datos u observaciones": el campo opcional del formulario de la
+  /// consulta (null o vacío → ítem oculto en el detalle). Solo lo trae el
+  /// detalle (RF-13).
+  final String? otrosDatos;
+
   /// ¿La [fecha] trae HORA REAL de la consulta? (plan Móvil 7 §5.2).
   ///
   /// El backend de RF-12/RF-13 envía `LocalDate` («yyyy-MM-dd», part-date
@@ -65,7 +71,13 @@ class ConsultaClinica {
   /// true si al menos un campo clínico trae contenido: la tarjeta muestra
   /// el colapsable "Ver detalles clínicos" (mockup: `tieneCamposCompletos`).
   bool get tieneDetallesClinicos {
-    final campos = [motivo, diagnostico, tratamiento, instrucciones];
+    final campos = [
+      motivo,
+      diagnostico,
+      tratamiento,
+      instrucciones,
+      otrosDatos,
+    ];
     return campos.any((campo) => campo != null && campo.trim().isNotEmpty);
   }
 
@@ -105,6 +117,7 @@ class ConsultaClinica {
       diagnostico: campoClinico('diagnostico'),
       tratamiento: campoClinico('tratamiento'),
       instrucciones: campoClinico('instrucciones'),
+      otrosDatos: campoClinico('otrosDatos'),
       // Tolerante (§5.2 M1): si el JSON manda el flag lo respeta; si no,
       // hora real (default demo). El mapeo HTTP usa las fábricas de
       // abajo, que lo setean SIEMPRE `false`.
@@ -197,8 +210,8 @@ class ConsultaClinica {
   ///   directa); nada → «Médico».
   /// - `especialidad`: shape nested (`EspecialidadDTO{…, nombre, …}`) →
   ///   `nombre`; plano tolerado; nada → «Consulta Médica».
-  /// - `otrosDatos`: llega pero se DESCARTA (fuera del mockup — deuda
-  ///   §8.5 del plan).
+  /// - `otrosDatos` → `otrosDatos` (las observaciones opcionales del
+  ///   formulario; tolerante a null/vacío).
   /// - `reservaId`: NO mapea (fuera del modelo).
   static ConsultaClinica desdeConsultaDetalleDto(Map<String, Object?> json) {
     final id = _idDelDto(json['id']);
@@ -251,10 +264,8 @@ class ConsultaClinica {
       diagnostico: campoClinico(json['diagnostico']),
       tratamiento: campoClinico(json['tratamientoIndicado']),
       instrucciones: campoClinico(json['instruccionesSeguimiento']),
-      // otrosDatos (§8.5) y reservaId NO se mapean: fuera del modelo.
-      // TODO(plan móvil 7 §8.5): si el producto pide otrosDatos en el tile,
-      // se agrega como ítem condicional n.º 5 (ItemDetalleClinico ya es
-      // genérica).
+      otrosDatos: campoClinico(json['otrosDatos']),
+      // reservaId NO se mapea: fuera del modelo.
       traeHora: false,
       urlFotoMedico: json['medico'] is Map<String, Object?>
           ? urlFotoDe((json['medico'] as Map<String, Object?>)['urlFoto'])

@@ -2,8 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 
+import 'package:medisync/data/repositories/pase_repo.dart';
 import 'package:medisync/data/repositories/reserva_repo_mock.dart';
 import 'package:medisync/data/repositories/perfil_repo.dart';
+import 'package:medisync/domain/models/pase_paciente.dart';
 import 'package:medisync/routing/app_router.dart';
 import 'package:medisync/routing/rutas_roles.dart';
 import 'package:medisync/routing/ruta_app.dart';
@@ -18,10 +20,12 @@ import 'package:medisync/ui/paciente/inicio/inicio_paciente_view.dart';
 import 'package:medisync/ui/paciente/movil/componentes/barra_navegacion_inferior.dart';
 import 'package:medisync/ui/paciente/movil/inicio/inicio_paciente_movil_view.dart';
 import 'package:medisync/ui/paciente/movil/inicio/inicio_paciente_movil_view_model.dart';
+import 'package:medisync/ui/paciente/movil/novedades/novedades_movil_view.dart';
 import 'package:medisync/ui/paciente/movil/plataforma_cliente.dart';
 import 'package:medisync/ui/paciente/movil/reservar_orden/reservar_orden_movil_view.dart';
 import 'package:medisync/ui/paciente/movil/reservas/reservas_movil_view.dart';
 import 'package:medisync/ui/paciente/movil/shell_paciente_movil.dart';
+import 'package:medisync/ui/paciente/pases/mis_pases_view.dart';
 
 /// Fake del `PerfilRepo` para el PerfilView fusionado (fase HTTP): el VM
 /// llama a `obtener()` al montar, así el marcador de perfil renderiza datos
@@ -41,6 +45,12 @@ class _PerfilRepoFake implements PerfilRepo {
     required String domicilio,
     Genero? genero,
   }) => throw UnimplementedError();
+
+  @override
+  Future<DatosPerfil> editarNotificacionesEmail({
+    required String usuarioId,
+    required bool habilitadas,
+  }) => throw UnimplementedError();
 }
 
 /// Test del selector de shell en la ruta del paciente (plan móvil 0 §5.2/M3).
@@ -52,13 +62,29 @@ class _PerfilRepoFake implements PerfilRepo {
 /// Escritorio con la navegación del paciente completa en la barra. La fuente
 /// de los tests dibuja cada letra tan ancha como su tamaño, así que los
 /// textos ocupan bastante más que en la app: a 1280 px la barra (con la
-/// campana de notificaciones) ya pasa al menú hamburguesa.
-const _tamanoEscritorio = Size(1440, 800);
+/// campana de notificaciones) ya pasa al menú hamburguesa, y con «Mis pases»
+/// (5 secciones) tampoco entra a 1440 px.
+const _tamanoEscritorio = Size(1680, 800);
+
+/// Un pase vigente fijo para «Mis pases».
+class _PasesFalsos implements PasesPacienteRepo {
+  const _PasesFalsos();
+
+  @override
+  Future<List<PasePaciente>> listarMisPases() async => [
+    PasePaciente(
+      id: 1,
+      especialidadId: 3,
+      especialidad: 'Cardiología',
+      fechaVencimiento: DateTime(2099, 12, 31),
+      estado: PasePaciente.habilitado,
+      vigente: true,
+    ),
+  ];
+}
 
 void main() {
-  Widget appPrueba(
-    Widget Function(BuildContext context) armar,
-  ) => MaterialApp(
+  Widget appPrueba(Widget Function(BuildContext context) armar) => MaterialApp(
     theme: AppTheme.claro,
     home: Builder(builder: (context) => armar(context)),
   );
@@ -184,19 +210,65 @@ void main() {
       expect(find.text('PORTAL DEL PACIENTE'), findsOneWidget);
       expect(find.text('Hola, Romina'), findsOneWidget);
       // Secciones del portal (los datos vienen de los seeds demo).
-      expect(find.text('¿Qué necesitás hacer?'), findsOneWidget);
+      expect(find.text('¿Qué necesita hacer?'), findsOneWidget);
       expect(find.text('Mis reservas'), findsOneWidget);
       expect(find.text('Historia clínica'), findsOneWidget);
-      expect(find.text('Cerrar sesión'), findsOneWidget);
-      await tester.ensureVisible(find.text('CONSULTA AGENDADA'));
-      expect(find.text('Consultorio 3 · Orden MS-74921 · Número 7'),
-          findsOneWidget);
-      await tester.ensureVisible(
-        find.text('Nuevo horario de atención en recepción'),
+      // «Mi perfil» y «Cerrar sesión» ya no están en el portal (viven en el
+      // menú del avatar de la cabecera); «Perfil» ya no es pestaña.
+      expect(find.text('Mi perfil'), findsNothing);
+      expect(find.text('Cerrar sesión'), findsNothing);
+      expect(find.text('Perfil'), findsNothing);
+      // Resumen con los 4 indicadores de la web.
+      expect(find.text('Su resumen'), findsOneWidget);
+      expect(find.byKey(const Key('indicador-cant-pases')), findsOneWidget);
+      expect(
+        find.byKey(const Key('indicador-consultas-realizadas')),
+        findsOneWidget,
       );
+      await tester.ensureVisible(find.text('CONSULTA AGENDADA'));
+      expect(
+        find.text('Consultorio 3 · Orden MS-74921 · Número 7'),
+        findsOneWidget,
+      );
+      // Las novedades no van en el inicio (tienen su pestaña y acceso).
+      expect(find.text('Novedades de la institución'), findsNothing);
+      expect(find.text('Nuevo horario de atención en recepción'), findsNothing);
       expect(tester.takeException(), isNull);
     },
   );
+
+  testWidgets('«Mis pases» del portal abre la lista con su cabecera', (
+    tester,
+  ) async {
+    final modelo = NovedadesViewModel();
+    addTearDown(modelo.dispose);
+    final router = crearAppRouter(
+      ubicacionInicial: RutaApp.paciente.path,
+      novedades: modelo,
+      repositorioReservas: ReservaRepoMock(),
+      repositorioPases: const _PasesFalsos(),
+    );
+    addTearDown(router.dispose);
+    await tester.pumpWidget(
+      MaterialApp.router(theme: AppTheme.claro, routerConfig: router),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.ensureVisible(find.text('Mis pases'));
+    await tester.tap(find.text('Mis pases'));
+    await tester.pumpAndSettle();
+
+    expect(
+      router.routerDelegate.currentConfiguration.last.route.name,
+      RutaApp.pacientePases.name,
+    );
+    expect(find.byType(MisPasesView), findsOneWidget);
+    // Cabecera del shell móvil con el título de la pantalla.
+    expect(find.text('Mis pases'), findsOneWidget);
+    expect(find.text('Cardiología'), findsOneWidget);
+    expect(find.text('Vence el 31/12/2099'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
 
   testWidgets('La tab Novedades navega y marca su destino', (tester) async {
     final modelo = NovedadesViewModel();
@@ -225,8 +297,9 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    // La pantalla de novedades del paciente sigue provisional (plan 3).
-    expect(find.byType(PaginaProvisional), findsOneWidget);
+    // La pestaña monta la cartelera real del paciente (RF-06).
+    expect(find.byType(NovedadesMovilView), findsOneWidget);
+    expect(find.byType(PaginaProvisional), findsNothing);
     // La pestaña marcada quedó en Novedades (texto primario + negrita) y
     // la de Inicio volvió a inactiva.
     expect(
@@ -274,14 +347,16 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      expect(router.routeInformationProvider.value.uri.path,
-          RutaApp.pacienteReservas.path);
+      expect(
+        router.routeInformationProvider.value.uri.path,
+        RutaApp.pacienteReservas.path,
+      );
       expect(find.byType(ReservasMovilView), findsOneWidget);
       // Cabecera del shell (mismo patrón que Historia): título «Mis
       // reservas» + subtítulo; la vista NO repite encabezado.
       expect(find.text('Mis reservas'), findsOneWidget);
       expect(
-        find.text('Gestioná tus consultas agendadas y realizadas.'),
+        find.text('Gestione sus consultas agendadas y realizadas.'),
         findsOneWidget,
       );
       // El cuerpo es el panel (solapas de siempre, key del mockup).
@@ -328,8 +403,10 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      expect(router.routeInformationProvider.value.uri.path,
-          RutaApp.pacienteReservarOrden.path);
+      expect(
+        router.routeInformationProvider.value.uri.path,
+        RutaApp.pacienteReservarOrden.path,
+      );
       // El wizard sigue vivo en su ruta (el deep-link de la confirmación y
       // los resets dependen de ella).
       expect(find.byType(ReservarOrdenMovilView), findsOneWidget);
@@ -359,9 +436,9 @@ void main() {
   // sección del navbar navega a su RutaApp, que "Ver mi perfil" llega a
   // perfil y que el deep-link `/paciente` monta el shell desktop.
 
-/// Router de prueba con el shell de escritorio del paciente: replica el
-/// contorno de `crearRutasPaciente` con `movil: false` fijo.
-GoRouter routerPacienteEscritorio() => GoRouter(
+  /// Router de prueba con el shell de escritorio del paciente: replica el
+  /// contorno de `crearRutasPaciente` con `movil: false` fijo.
+  GoRouter routerPacienteEscritorio() => GoRouter(
     initialLocation: RutaApp.paciente.path,
     routes: [
       ShellRoute(
@@ -420,7 +497,7 @@ GoRouter routerPacienteEscritorio() => GoRouter(
 
       // Tocar cada sección del navbar navega a su RutaApp.
       for (final seccion in SeccionPaciente.values.where(
-        (item) => item != SeccionPaciente.perfil,
+        (item) => item.cuenta == null,
       )) {
         if (seccion != SeccionPaciente.inicio) {
           final opcion = find.widgetWithText(TextButton, seccion.texto);

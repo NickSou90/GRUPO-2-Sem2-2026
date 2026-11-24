@@ -8,7 +8,9 @@ enum EstadoCargaPerfil { cargando, listo, error }
 
 /// RF-05 — Ver y editar los datos personales del perfil propio.
 ///
-/// Carga el perfil con GET y guarda teléfono, domicilio y género con PUT.
+/// Carga y guarda los datos del perfil. La preferencia de avisos por correo
+/// del paciente se guarda aparte, desde «Preferencias».
+///
 /// Mismo patrón de la casa: validación preventiva → `guardando` → repo →
 /// banner con el `detail` en español del backend (RNF-09).
 class PerfilViewModel extends ChangeNotifier {

@@ -457,7 +457,7 @@ class _AltaUsuariosViewState extends State<AltaUsuariosView> {
             controller: _emailController,
             keyboardType: TextInputType.emailAddress,
             decoration: const InputDecoration(
-              hintText: 'nombre@medisync.uy',
+              hintText: 'nombre@matute.uk',
               hintStyle: TextStyle(color: AppTheme.textoAtenuado, fontSize: 14),
               filled: true,
               fillColor: AppTheme.superficie,
@@ -474,14 +474,14 @@ class _AltaUsuariosViewState extends State<AltaUsuariosView> {
                 return 'El correo es obligatorio';
               }
               if (!v.contains('@')) {
-                return 'Ingresá un correo válido';
+                return 'Ingrese un correo válido';
               }
               return null;
             },
           ),
           const SizedBox(height: AppTheme.espacioXs),
           const Text(
-            'Debe pertenecer al dominio institucional (@medisync.uy).',
+            'Debe pertenecer al dominio institucional (@matute.uk).',
             style: AppTheme.textoAyudaCampo,
           ),
           const SizedBox(height: AppTheme.espacioLg - 4),
@@ -503,7 +503,7 @@ class _AltaUsuariosViewState extends State<AltaUsuariosView> {
           ),
           const SizedBox(height: AppTheme.espacioSm),
           const Text(
-            'Define el rol y los permisos del nuevo usuario dentro del sistema.',
+            'Defina el rol y los permisos del nuevo usuario dentro del sistema.',
             style: AppTheme.textoAyudaCampo,
           ),
           const SizedBox(height: AppTheme.espacioSm + 4),
@@ -746,7 +746,7 @@ class _AltaUsuariosViewState extends State<AltaUsuariosView> {
                     ),
                     const SizedBox(height: AppTheme.espacioXs + 2),
                     const Text(
-                      'Registra médicos, funcionarios y administradores en el sistema',
+                      'Registre médicos, funcionarios y administradores en el sistema',
                       textAlign: TextAlign.center,
                       style: AppTheme.subtituloTarjetaModal,
                     ),

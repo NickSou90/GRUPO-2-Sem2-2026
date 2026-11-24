@@ -39,7 +39,7 @@ import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 @DirtiesContext(classMode = DirtiesContext.ClassMode.AFTER_CLASS) // libera el pool: Supabase limita las conexiones
 class ConsultaPaseConcurrenciaIntegrationTest {
 
-    private static final LocalDate FECHA = LocalDate.now(ZoneId.of("America/Montevideo")).minusDays(3);
+    private static final LocalDate FECHA = LocalDate.now(ZoneId.of("America/Montevideo")); // la consulta es del mismo día
 
     @Autowired
     private HistoriaClinicaService historiaClinicaService;
@@ -80,7 +80,7 @@ class ConsultaPaseConcurrenciaIntegrationTest {
                     .forEach(r -> assertInstanceOf(ConsultaYaRealizadaException.class, r));
             assertEquals(1, contar("select count(*) from public.consulta where id_reserva = ?", reservaId));
 
-            OtorgarPaseRequest pase = new OtorgarPaseRequest("10000004", especialidadParaPase, FECHA.plusDays(60));
+            OtorgarPaseRequest pase = new OtorgarPaseRequest("10000004", especialidadParaPase, 2);
             List<Object> resultadoPases = enParalelo(
                     () -> reservaService.otorgarPase(sesion, pase),
                     () -> reservaService.otorgarPase(sesion, pase));

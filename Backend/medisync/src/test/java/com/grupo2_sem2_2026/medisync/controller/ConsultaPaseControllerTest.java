@@ -2,7 +2,9 @@ package com.grupo2_sem2_2026.medisync.controller;
 
 import com.grupo2_sem2_2026.medisync.config.WebSecurityConfig;
 import com.grupo2_sem2_2026.medisync.dto.ConsultaDTO;
+import com.grupo2_sem2_2026.medisync.dto.EspecialidadDTO;
 import com.grupo2_sem2_2026.medisync.dto.PaseDTO;
+import com.grupo2_sem2_2026.medisync.dto.PasePacienteDTO;
 import com.grupo2_sem2_2026.medisync.dto.SesionDTO;
 import com.grupo2_sem2_2026.medisync.exception.ConsultaInexistenteException;
 import com.grupo2_sem2_2026.medisync.exception.ConsultaYaRealizadaException;
@@ -36,6 +38,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.authentication;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -49,7 +52,7 @@ class ConsultaPaseControllerTest {
             {"cedulaPaciente":"12345678","idReserva":70,"motivoConsulta":"Dolor","diagnostico":"Migraña",
              "tratamientoIndicado":"Reposo","instruccionesSeguimiento":"Control en 15 días"}""";
     private static final String PASE_JSON = """
-            {"cedulaPaciente":"12345678","especialidadId":3,"fechaVencimiento":"2026-12-31"}""";
+            {"cedulaPaciente":"12345678","especialidadId":3,"mesesVigencia":2}""";
 
     @Autowired
     private MockMvc mockMvc;
@@ -88,6 +91,32 @@ class ConsultaPaseControllerTest {
                 .andExpect(jsonPath("$.id").value(88))
                 .andExpect(jsonPath("$.estado").value("HABILITADO"))
                 .andExpect(jsonPath("$.fechaVencimiento").value("2026-12-31"));
+    }
+
+    @Test
+    void elPacienteListaSusPasesConVigenciaYEspecialidad() throws Exception {
+        when(reservaService.listarPasesDelPaciente(any())).thenReturn(List.of(new PasePacienteDTO(
+                88L, new EspecialidadDTO(3L, "Cardiología", null, true), LocalDate.of(2026, 12, 31),
+                EstadoPase.HABILITADO, true, "Ana Pérez")));
+
+        mockMvc.perform(get("/api/pases").with(authentication(autenticacion(Perfil.PACIENTE))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].id").value(88))
+                .andExpect(jsonPath("$[0].especialidad.nombre").value("Cardiología"))
+                .andExpect(jsonPath("$[0].fechaVencimiento").value("2026-12-31"))
+                .andExpect(jsonPath("$[0].estado").value("HABILITADO"))
+                .andExpect(jsonPath("$[0].vigente").value(true))
+                .andExpect(jsonPath("$[0].medico").value("Ana Pérez"));
+
+        verify(reservaService).listarPasesDelPaciente(any(SesionDTO.class));
+    }
+
+    @Test
+    void listarPasesEsSoloDelPaciente() throws Exception {
+        mockMvc.perform(get("/api/pases").with(authentication(autenticacion(Perfil.MEDICO))))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(get("/api/pases")).andExpect(status().isUnauthorized());
+        verifyNoInteractions(reservaService);
     }
 
     @Test

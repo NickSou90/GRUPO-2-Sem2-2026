@@ -7,6 +7,7 @@ import '../../../data/repositories/turno_repo_http.dart';
 import '../../../data/services/api_client.dart';
 import '../../../data/services/api_error.dart';
 import '../../../data/services/sesion_actual.dart';
+import '../../../domain/busqueda_texto.dart';
 import '../../../domain/models/catalogos.dart';
 import '../../../domain/models/agenda.dart' as lectura;
 import 'agenda_medica.dart';
@@ -21,16 +22,18 @@ class TurnosAsignadosView extends StatefulWidget {
     super.key,
     this.sesion,
     this.agenda,
-    this.onSeleccionarReserva,
     this.repositorio,
     this.repositorioEspecialidades,
+    this.onVerHistoria,
   });
 
   final SesionActual? sesion;
   final AgendaMedica? agenda;
-  final ValueChanged<lectura.ReservaOrden>? onSeleccionarReserva;
   final TurnoRepo? repositorio;
   final EspecialidadRepository? repositorioEspecialidades;
+
+  /// Abre la historia clínica del paciente de una reserva; null → sin botón.
+  final ValueChanged<lectura.ReservaOrden>? onVerHistoria;
 
   @override
   State<TurnosAsignadosView> createState() => _TurnosAsignadosViewState();
@@ -235,7 +238,7 @@ class _TurnosAsignadosViewState extends State<TurnosAsignadosView> {
     final maximo = int.tryParse(_maximoController.text);
     if ((_minimoController.text.isNotEmpty && minimo == null) ||
         (_maximoController.text.isNotEmpty && maximo == null)) {
-      setState(() => _errorFiltro = 'Ingresá cantidades de consultas válidas.');
+      setState(() => _errorFiltro = 'Ingrese cantidades de reservas válidas.');
       return;
     }
     if (minimo != null && maximo != null && minimo > maximo) {
@@ -263,9 +266,8 @@ class _TurnosAsignadosViewState extends State<TurnosAsignadosView> {
   Widget build(BuildContext context) {
     final especialidadesFiltradas = _especialidades
         .where(
-          (especialidad) => especialidad.nombre.toLowerCase().contains(
-            _busquedaEspecialidad.trim().toLowerCase(),
-          ),
+          (especialidad) =>
+              contieneBusqueda(especialidad.nombre, _busquedaEspecialidad),
         )
         .toList(growable: false);
 
@@ -285,9 +287,7 @@ class _TurnosAsignadosViewState extends State<TurnosAsignadosView> {
             maximoConsultas: _maximoAplicado,
             consultasDisponibles: _consultasDisponibles,
             cargandoConsultas: _cargandoTurnos || _cargandoPacientes,
-            onSeleccionarReserva: _consultasDisponibles
-                ? widget.onSeleccionarReserva
-                : null,
+            onVerHistoria: widget.onVerHistoria,
           ),
           const SizedBox(height: AppTheme.espacioLg),
           _construirSeccionEspecialidades(especialidadesFiltradas),
@@ -300,10 +300,10 @@ class _TurnosAsignadosViewState extends State<TurnosAsignadosView> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const Text('Consultas por día', style: AppTheme.etiquetaCampo),
+        const Text('Reservas por día', style: AppTheme.etiquetaCampo),
         const SizedBox(height: AppTheme.espacioXs),
         const Text(
-          'Suma las consultas de todos los turnos del día en la semana seleccionada.',
+          'Suma las reservas de todos los turnos del día en la semana seleccionada.',
           style: AppTheme.textoAyudaCampo,
         ),
         const SizedBox(height: AppTheme.espacioMd),
@@ -311,19 +311,19 @@ class _TurnosAsignadosViewState extends State<TurnosAsignadosView> {
           builder: (context, constraints) {
             final campos = [
               Expanded(
-                child: _campoCantidad(_minimoController, 'Mínimo de consultas'),
+                child: _campoCantidad(_minimoController, 'Mínimo de reservas'),
               ),
               const SizedBox(width: AppTheme.espacioMd),
               Expanded(
-                child: _campoCantidad(_maximoController, 'Máximo de consultas'),
+                child: _campoCantidad(_maximoController, 'Máximo de reservas'),
               ),
             ];
             return constraints.maxWidth < AppTheme.anchoMovil
                 ? Column(
                     children: [
-                      _campoCantidad(_minimoController, 'Mínimo de consultas'),
+                      _campoCantidad(_minimoController, 'Mínimo de reservas'),
                       const SizedBox(height: AppTheme.espacioSm),
-                      _campoCantidad(_maximoController, 'Máximo de consultas'),
+                      _campoCantidad(_maximoController, 'Máximo de reservas'),
                     ],
                   )
                 : Row(children: campos);
@@ -354,13 +354,13 @@ class _TurnosAsignadosViewState extends State<TurnosAsignadosView> {
             const Text('Filtros aplicados:', style: AppTheme.textoAyudaCampo),
             if (_minimoAplicado == null && _maximoAplicado == null)
               const Text(
-                'Sin filtros de consultas',
+                'Sin filtros de reservas',
                 style: AppTheme.textoAyudaCampo,
               ),
             if (_minimoAplicado != null)
-              Chip(label: Text('Mínimo: $_minimoAplicado consultas/día')),
+              Chip(label: Text('Mínimo: $_minimoAplicado reservas/día')),
             if (_maximoAplicado != null)
-              Chip(label: Text('Máximo: $_maximoAplicado consultas/día')),
+              Chip(label: Text('Máximo: $_maximoAplicado reservas/día')),
           ],
         ),
         if (_errorFiltro != null) ...[
@@ -453,7 +453,7 @@ class _TurnosAsignadosViewState extends State<TurnosAsignadosView> {
     return [
       const SizedBox(height: AppTheme.espacioXs),
       const Text(
-        'Buscá por nombre y consultá si se requiere pase previo.',
+        'Busque por nombre y consulte si se requiere pase previo.',
         style: AppTheme.descripcionPagina,
       ),
       const SizedBox(height: AppTheme.espacioMd),

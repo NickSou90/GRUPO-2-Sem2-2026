@@ -329,7 +329,7 @@ class _AltaEspecialidadesViewState extends State<AltaEspecialidadesView> {
                       ),
                       SizedBox(height: AppTheme.espacioXs),
                       Text(
-                        'Indica si el paciente necesita una orden o derivación previa para solicitar turno.',
+                        'Indique si el paciente necesita una orden o derivación previa para solicitar turno.',
                         style: AppTheme.textoAyudaCampo,
                       ),
                     ],
@@ -475,7 +475,7 @@ class _AltaEspecialidadesViewState extends State<AltaEspecialidadesView> {
                     ),
                     const SizedBox(height: AppTheme.espacioXs + 2),
                     const Text(
-                      'Selecciona el método de registro para incorporar nuevas especialidades',
+                      'Seleccione el método de registro para incorporar nuevas especialidades',
                       textAlign: TextAlign.center,
                       style: AppTheme.subtituloTarjetaModal,
                     ),

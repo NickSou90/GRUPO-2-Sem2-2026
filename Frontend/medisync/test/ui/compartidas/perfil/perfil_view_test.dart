@@ -22,6 +22,7 @@ const _perfilInicial = DatosPerfil(
   telefono: '099111222',
   domicilio: 'Calle 1',
   genero: Genero.FEMENINO,
+  notificacionesEmail: true,
 );
 
 class _PerfilRepoFake implements PerfilRepo {
@@ -54,27 +55,35 @@ class _PerfilRepoFake implements PerfilRepo {
       telefono: telefono,
       domicilio: domicilio,
       genero: genero ?? actual.genero,
+      notificacionesEmail: actual.notificacionesEmail,
     );
     return actual;
   }
+
+  @override
+  Future<DatosPerfil> editarNotificacionesEmail({
+    required String usuarioId,
+    required bool habilitadas,
+  }) => throw UnimplementedError();
 }
 
-SesionActual _sesion() => SesionActual()
-  ..guardar(
-    const Sesion(
-      tokenAcceso: 'jwt',
-      tokenRefresco: null,
-      usuarioId: '42',
-      correo: 'ana@dominio.com',
-      nombreCompleto: 'Ana Prueba',
-      perfil: Perfil.PACIENTE,
-    ),
-  );
+SesionActual _sesion({Perfil perfil = Perfil.PACIENTE}) =>
+    SesionActual()..guardar(
+      Sesion(
+        tokenAcceso: 'jwt',
+        tokenRefresco: null,
+        usuarioId: '42',
+        correo: 'ana@dominio.com',
+        nombreCompleto: 'Ana Prueba',
+        perfil: perfil,
+      ),
+    );
 
 Future<void> _montar(
   WidgetTester tester,
   PerfilRepo repo, {
   double ancho = 1280,
+  Perfil rol = Perfil.PACIENTE,
   FotoPerfilRepo? foto,
   SeleccionarFotoPerfil? seleccionar,
 }) async {
@@ -85,7 +94,7 @@ Future<void> _montar(
       theme: AppTheme.claro,
       home: Scaffold(
         body: PerfilView(
-          sesion: _sesion(),
+          sesion: _sesion(perfil: rol),
           repositorioPerfil: repo,
           repositorioFoto: foto ?? FotoPerfilRepoFake(),
           seleccionarFoto: seleccionar ?? () async => null,
@@ -148,6 +157,27 @@ void main() {
   }
 
   group('Mi perfil (RF-05)', () {
+    testWidgets('la preferencia de correo ya no está en «Mi perfil»', (
+      tester,
+    ) async {
+      final repo = _PerfilRepoFake();
+      await _montar(tester, repo);
+      expect(
+        find.byKey(const Key('campo-perfil-notificaciones-email')),
+        findsNothing,
+      );
+      await modificar(tester);
+      expect(
+        find.byKey(const Key('campo-perfil-notificaciones-email')),
+        findsNothing,
+      );
+      await tester.ensureVisible(find.byKey(const Key('boton-guardar-perfil')));
+      await tester.tap(find.byKey(const Key('boton-guardar-perfil')));
+      await tester.pumpAndSettle();
+      expect(repo.ediciones, hasLength(1));
+      expect(repo.actual.notificacionesEmail, isTrue);
+    });
+
     testWidgets('por defecto muestra los datos compactos, sin formulario', (
       tester,
     ) async {

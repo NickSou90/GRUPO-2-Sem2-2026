@@ -36,7 +36,25 @@ abstract final class AppTheme {
   static const radioInsignia = 16.0;
   static const radioTarjeta = 16.0;
   static const anchoContenido = 1168.0;
+
+  /// Ancho de la navegación lateral del área de la cuenta (Mi perfil,
+  /// Preferencias, Seguridad).
+  static const anchoMenuCuenta = 248.0;
+
+  /// Opciones de esa navegación: alto, recuadro del ícono y grosor de la
+  /// marca de la opción actual.
+  static const altoOpcionMenuCuenta = 48.0;
+  static const ladoIconoMenuCuenta = 32.0;
+  static const anchoMarcaMenuCuenta = 3.0;
+
+  /// Desde este ancho la navegación de la cuenta va a la izquierda; por
+  /// debajo (y en móvil) pasa arriba, en una fila desplazable.
+  static const anchoUmbralMenuCuentaLateral = 840.0;
   static const anchoFormulario = 420.0;
+
+  /// Ancho máximo del formulario de cambio de contraseña en «Seguridad».
+  static const anchoFormularioPassword = 520.0;
+
   static const anchoFormularioAmplio = 820.0;
   static const anchoTarjetaModal = 580.0;
   static const anchoNavegacionExtendida = 800.0;
@@ -828,7 +846,7 @@ abstract final class AppTheme {
     ),
   );
 
-  /// Pie «¿Todavía no tienes cuenta? Registrate» del login. La altura de
+  /// Pie «¿Todavía no tiene cuenta? Registrate» del login. La altura de
   /// línea es fija para que la frase y el enlace queden parejos.
   static const textoPieRegistro = TextStyle(
     fontSize: 14,
@@ -1214,6 +1232,58 @@ abstract final class AppTheme {
   static const anchoMinimoConFotoLista = 300.0;
   static const radioAvatarListaChico = 14.0;
 
+  /// Flecha «Volver arriba» de las páginas largas: aparece tras bajar esta
+  /// distancia y sube con esta duración.
+  static const desplazamientoBotonSubir = 400.0;
+  static const duracionVolverArriba = Duration(milliseconds: 300);
+
+  // ─── Registro de auditoría del administrador ───────────────────────────
+  /// Avatar del autor en la cabecera de su grupo (48px).
+  static const radioAvatarAuditoria = 24.0;
+
+  /// Columna fija de la hora de cada acción.
+  static const anchoHoraAuditoria = 60.0;
+
+  /// Ancho desde el que cada acción va en una sola fila (acción | objeto |
+  /// campos modificados); por debajo se apila.
+  static const anchoFilaAuditoria = 720.0;
+
+  static const textoDiaAuditoria = TextStyle(
+    fontSize: 19,
+    fontWeight: FontWeight.w700,
+    color: texto,
+  );
+  static const textoAutorAuditoria = TextStyle(
+    fontSize: 18,
+    fontWeight: FontWeight.w600,
+    color: texto,
+  );
+  static const textoDatoAutorAuditoria = TextStyle(
+    fontSize: 15,
+    color: textoSecundario,
+  );
+  static const textoHoraAuditoria = TextStyle(
+    fontSize: 16,
+    fontWeight: FontWeight.w700,
+    color: primario,
+    fontFeatures: [FontFeature.tabularFigures()],
+  );
+  static const textoAccionAuditoria = TextStyle(
+    fontSize: 16,
+    fontWeight: FontWeight.w600,
+    color: texto,
+  );
+  static const textoObjetoAuditoria = TextStyle(
+    fontSize: 15,
+    color: textoSecundario,
+  );
+  static const textoCambioAuditoria = TextStyle(fontSize: 14, color: texto);
+  static const textoInsigniaAuditoria = TextStyle(
+    fontSize: 13,
+    fontWeight: FontWeight.w600,
+    color: primario,
+  );
+
   /// Iniciales del avatar de las barras (el tamaño se ajusta al radio).
   static const textoInicialesBarra = TextStyle(
     fontWeight: FontWeight.w700,
@@ -1266,8 +1336,75 @@ abstract final class AppTheme {
   static const iconoTamanoBorrarNotificacion = 18.0;
 
   /// Aviso de que no se pudo borrar una notificación.
-  static const textoErrorNotificacion = TextStyle(
-    fontSize: 13,
-    color: peligro,
+  static const textoErrorNotificacion = TextStyle(fontSize: 13, color: peligro);
+
+  // ─── Pases en el selector de especialidad (RN-02) ────────────────────────
+
+  /// Ámbar oscuro: la especialidad exige pase y el paciente no tiene uno
+  /// que le sirva (advierte sin alarmar como el rojo de error).
+  static const colorRequierePase = Color(0xFFB45309);
+
+  /// Marca « · requiere pase» de la opción (cursiva, ámbar).
+  static const textoMarcaRequierePase = TextStyle(
+    fontStyle: FontStyle.italic,
+    fontWeight: FontWeight.w500,
+    color: colorRequierePase,
+  );
+
+  /// Marca « · tiene pase» de la opción (cursiva, verde de éxito).
+  static const textoMarcaTienePase = TextStyle(
+    fontStyle: FontStyle.italic,
+    fontWeight: FontWeight.w600,
+    color: exito,
+  );
+
+  /// Ícono delante de las opciones que exigen pase.
+  static const iconoTamanoMarcaPase = 18.0;
+
+  /// Día del calendario con cupo pero sin pase válido para esa fecha
+  /// (morado: distinto del rojo «sin cupos» y del gris «sin turno»).
+  static const fondoDiaSinPase = Color(0xFFEDE9FE);
+  static const textoDiaSinPase = Color(0xFF6D28D9);
+
+  // ─── Enfermedades y alergias del paciente (médico) ─────────────────────
+
+  /// Columna de enfermedades y alergias, a la izquierda de la historia
+  /// clínica y del formulario de la consulta.
+  static const anchoPanelAntecedentes = 280.0;
+
+  /// Columna de la historia clínica a la derecha del formulario de la
+  /// consulta (sin expandir; expandida ocupa más que el formulario).
+  static const anchoPanelHistoriaConsulta = 380.0;
+
+  /// Ancho desde el que la consulta va en tres columnas con desplazamiento
+  /// propio (enfermedades y alergias | formulario | historia); por debajo se
+  /// apila todo en una sola columna.
+  static const anchoConsultaTresColumnas = 1100.0;
+
+  /// Ancho desde el que la historia clínica muestra las enfermedades y
+  /// alergias a su izquierda; por debajo van arriba.
+  static const anchoHistoriaDosColumnas = 840.0;
+
+  /// Foto del paciente junto a su nombre en la historia clínica (64px).
+  static const radioAvatarHistoriaPaciente = 32.0;
+
+  /// Encabezado fijo de la consulta: lugar reservado para «Volver a Crear
+  /// Consulta» a cada lado de los datos (así quedan centrados en la franja),
+  /// y ancho desde el que todo va en una sola línea.
+  static const anchoBotonVolverConsulta = 240.0;
+  static const anchoEncabezadoConsultaEnLinea = 900.0;
+
+  /// Enfermedad o alergia agregada que todavía no se guardó (se guarda al
+  /// confirmar la consulta).
+  static const textoAntecedentePendiente = TextStyle(
+    fontStyle: FontStyle.italic,
+    fontWeight: FontWeight.w600,
+    color: primario,
+  );
+
+  /// Enfermedad o alergia que se quita al confirmar la consulta (tachada).
+  static const textoAntecedenteQuitado = TextStyle(
+    decoration: TextDecoration.lineThrough,
+    color: textoSecundario,
   );
 }

@@ -1,3 +1,4 @@
+import '../../domain/models/estadisticas_porcentajes.dart';
 import '../../domain/models/reserva_por_mes.dart';
 import '../services/api_client.dart';
 import '../services/sesion_actual.dart';
@@ -7,6 +8,21 @@ abstract interface class EstadisticasRepository {
     required DateTime desde,
     required DateTime hasta,
   });
+
+  /// Reservas canceladas frente al total, entre dos fechas (inclusive).
+  Future<ReservasCanceladas> reservasCanceladas({
+    required DateTime desde,
+    required DateTime hasta,
+  });
+
+  /// Cupos reservados frente a los ofrecidos, entre dos fechas (inclusive).
+  Future<OcupacionCupos> ocupacionCupos({
+    required DateTime desde,
+    required DateTime hasta,
+  });
+
+  /// Pacientes que usan la web, la app móvil, las dos o ninguna.
+  Future<UsoCanales> usoCanales();
 }
 
 class EstadisticasRepositoryHttp implements EstadisticasRepository {
@@ -72,6 +88,50 @@ class EstadisticasRepositoryHttp implements EstadisticasRepository {
     }
     return List.unmodifiable(resultados);
   }
+
+  @override
+  Future<ReservasCanceladas> reservasCanceladas({
+    required DateTime desde,
+    required DateTime hasta,
+  }) async => ReservasCanceladas.fromJson(
+    await _api.get(
+      '/api/estadisticas/reservas-canceladas',
+      query: _consultaPeriodo(desde, hasta),
+    ),
+  );
+
+  @override
+  Future<OcupacionCupos> ocupacionCupos({
+    required DateTime desde,
+    required DateTime hasta,
+  }) async => OcupacionCupos.fromJson(
+    await _api.get(
+      '/api/estadisticas/ocupacion-cupos',
+      query: _consultaPeriodo(desde, hasta),
+    ),
+  );
+
+  @override
+  Future<UsoCanales> usoCanales() async =>
+      UsoCanales.fromJson(await _api.get('/api/estadisticas/uso-canales'));
+
+  static Map<String, String> _consultaPeriodo(DateTime desde, DateTime hasta) {
+    final inicio = DateTime(desde.year, desde.month, desde.day);
+    final fin = DateTime(hasta.year, hasta.month, hasta.day);
+    if (desde.year < _anioMinimo ||
+        hasta.year > _anioMaximo ||
+        inicio.isAfter(fin)) {
+      throw const FormatException(
+        'El período debe ser válido y estar entre los años 2000 y 2100.',
+      );
+    }
+    return {'desde': _fechaIso(inicio), 'hasta': _fechaIso(fin)};
+  }
+
+  static String _fechaIso(DateTime fecha) =>
+      '${fecha.year.toString().padLeft(4, '0')}-'
+      '${fecha.month.toString().padLeft(2, '0')}-'
+      '${fecha.day.toString().padLeft(2, '0')}';
 }
 
 /// Usa el JWT de la sesión actual; no se incluyen tokens fijos en la app.

@@ -5,6 +5,12 @@ import 'package:medisync/data/repositories/reserva_repo_mock.dart';
 import 'package:medisync/routing/app_router.dart';
 import 'package:medisync/routing/ruta_app.dart';
 import 'package:medisync/routing/rutas_roles.dart';
+import 'package:go_router/go_router.dart';
+import 'package:medisync/ui/compartidas/cuenta/marco_cuenta.dart';
+import 'package:medisync/ui/compartidas/cuenta/preferencias_view.dart';
+import 'package:medisync/ui/compartidas/cuenta/seccion_cuenta.dart';
+import 'package:medisync/ui/compartidas/cuenta/seguridad_view.dart';
+import 'package:medisync/ui/compartidas/perfil/cambiar_password_view.dart';
 import 'package:medisync/ui/compartidas/perfil/perfil_view.dart';
 import 'package:medisync/ui/componentes/pagina_contenido.dart';
 import 'package:medisync/ui/estilos/app_theme.dart';
@@ -12,6 +18,7 @@ import 'package:medisync/ui/funcionario/componentes/navbar_funcionario.dart';
 import 'package:medisync/ui/medico/componentes/navbar_medico.dart';
 import 'package:medisync/ui/medico/turnos/listado_turnos_view.dart';
 import 'package:medisync/ui/paciente/movil/historia_clinica/historia_clinica_movil_view.dart';
+import 'package:medisync/ui/paciente/movil/novedades/novedades_movil_view.dart';
 import 'package:medisync/ui/paciente/movil/reservas/reservas_movil_view.dart';
 import 'package:medisync/ui/paciente/movil/shell_paciente_movil.dart';
 
@@ -30,7 +37,6 @@ void main() {
           body: vistaHistoriaClinicaPaciente(
             movil: false,
             repositorio: ConsultasRepoMock(),
-            repositorioReservas: ReservaRepoMock(),
           ),
         ),
       ),
@@ -40,6 +46,9 @@ void main() {
     expect(find.text('Historia clínica'), findsOneWidget);
     expect(find.text('Buscar consultas'), findsOneWidget);
     expect(find.text('Especialidad del médico'), findsOneWidget);
+    // Historia clínica muestra SOLO consultas: el historial de reservas
+    // vive en la pestaña «Reservas».
+    expect(find.text('Historial de reservas'), findsNothing);
     expect(
       find.text('Esta funcionalidad está pendiente de implementación.'),
       findsNothing,
@@ -51,9 +60,11 @@ void main() {
     (
       inicio: RutaApp.funcionario,
       perfil: RutaApp.funcionarioPerfil,
+      preferencias: RutaApp.funcionarioPreferencias,
+      seguridad: RutaApp.funcionarioSeguridad,
       secciones: [
         for (final seccion in SeccionFuncionario.values.where(
-          (item) => item != SeccionFuncionario.perfil,
+          (item) => item.cuenta == null,
         ))
           (texto: seccion.texto, ruta: seccion.ruta),
       ],
@@ -61,9 +72,11 @@ void main() {
     (
       inicio: RutaApp.medico,
       perfil: RutaApp.medicoPerfil,
+      preferencias: RutaApp.medicoPreferencias,
+      seguridad: RutaApp.medicoSeguridad,
       secciones: [
         for (final seccion in SeccionMedico.values.where(
-          (item) => item != SeccionMedico.perfil,
+          (item) => item.cuenta == null,
         ))
           (texto: seccion.texto, ruta: seccion.ruta),
       ],
@@ -108,8 +121,15 @@ void main() {
         await tester.pumpAndSettle();
         expect(router.routeInformationProvider.value.uri.path, rol.perfil.path);
         expect(find.byType(PerfilView), findsOneWidget);
-        await verificarCambiarPasswordEnMenu(tester);
+        await verificarMenuCuenta(tester);
         expect(find.byType(TextField), findsNothing);
+        await recorrerAreaCuenta(
+          tester,
+          router,
+          preferencias: rol.preferencias,
+          seguridad: rol.seguridad,
+          perfil: rol.perfil,
+        );
         await tocarCerrarSesion(tester);
         await tester.pumpAndSettle();
         expect(router.routeInformationProvider.value.uri.path, '/');
@@ -165,19 +185,22 @@ void main() {
           router.routerDelegate.currentConfiguration.last.route.name,
           destino.name,
         );
-          switch (destino) {
-            case RutaApp.pacienteReservas:
-              // Plan móvil 10 (ETA 2): la pestaña nueva monta el listado
-              // real «Reservas» (ReservasMovilView, no provisional).
-              expect(find.byType(ReservasMovilView), findsOneWidget);
-              expect(find.byType(PaginaProvisional), findsNothing);
-            case RutaApp.pacienteHistoriaClinica:
-              // RF-12/13: la ruta monta la pantalla real de Historia Clínica.
-              expect(find.byType(HistoriaClinicaMovilView), findsOneWidget);
-              expect(find.byType(PaginaProvisional), findsNothing);
+        switch (destino) {
+          case RutaApp.pacienteReservas:
+            // Plan móvil 10 (ETA 2): la pestaña nueva monta el listado
+            // real «Reservas» (ReservasMovilView, no provisional).
+            expect(find.byType(ReservasMovilView), findsOneWidget);
+            expect(find.byType(PaginaProvisional), findsNothing);
+          case RutaApp.pacienteHistoriaClinica:
+            // RF-12/13: la ruta monta la pantalla real de Historia Clínica.
+            expect(find.byType(HistoriaClinicaMovilView), findsOneWidget);
+            expect(find.byType(PaginaProvisional), findsNothing);
+          case RutaApp.pacienteNovedades:
+            // RF-06: la cartelera real del paciente.
+            expect(find.byType(NovedadesMovilView), findsOneWidget);
+            expect(find.byType(PaginaProvisional), findsNothing);
           default:
-            // Las restantes siguen provisionales (plan 1–3).
-            expect(find.byType(PaginaProvisional), findsOneWidget);
+            fail('Destino sin verificar: $destino');
         }
         expect(find.text('Página no encontrada'), findsNothing);
         expect(tester.takeException(), isNull);
@@ -210,22 +233,34 @@ void main() {
         RutaApp.adminPerfil.path,
       );
       expect(find.byType(PerfilView), findsOneWidget);
-      await verificarCambiarPasswordEnMenu(tester);
+      await verificarMenuCuenta(tester);
+      await recorrerAreaCuenta(
+        tester,
+        router,
+        preferencias: RutaApp.adminPreferencias,
+        seguridad: RutaApp.adminSeguridad,
+        perfil: RutaApp.adminPerfil,
+      );
       expect(tester.takeException(), isNull);
     });
   }
 
   // Rutas que, abiertas directamente (sin contexto), redirigen a propósito:
-  // - registrar-consulta: ruta vieja, ahora vive dentro de «Mis turnos».
-  // - consultas del turno / consulta / pase: el path literal trae
-  //   `:turnoId`/`:reservaId` (no son ids válidos) → vuelven a «Mis turnos».
+  // - registrar-consulta y consultas del turno: rutas viejas → «Mis turnos».
+  // - consulta / pase: el path literal trae `:reservaId` (no es un id de la
+  //   lista de «Crear Consulta») → vuelven a «Crear Consulta».
+  // - pases de una consulta: el path literal trae `:consultaId` (no es una
+  //   consulta de la lista de «Otorgar pase») → vuelve a «Otorgar pase».
   // - reserva-confirmada: sin los datos de la reserva recién hecha (el
   //   `extra`), el cliente móvil vuelve al wizard (los tests corren como móvil).
   final redireccionesEsperadas = <RutaApp, String>{
     RutaApp.medicoRegistrarConsulta: RutaApp.medicoTurnos.path,
     RutaApp.medicoConsultasTurno: RutaApp.medicoTurnos.path,
-    RutaApp.medicoConsulta: RutaApp.medicoTurnos.path,
-    RutaApp.medicoPaseConsulta: RutaApp.medicoTurnos.path,
+    RutaApp.medicoConsulta: RutaApp.medicoCrearConsulta.path,
+    RutaApp.medicoPaseConsulta: RutaApp.medicoCrearConsulta.path,
+    RutaApp.medicoPasesConsulta: RutaApp.medicoOtorgarPase.path,
+    // `:pacienteId` literal no es un id → vuelve a «Mis turnos».
+    RutaApp.medicoHistoriaPaciente: RutaApp.medicoTurnos.path,
     RutaApp.pacienteReservaConfirmada: RutaApp.pacienteReservarOrden.path,
   };
 
@@ -271,10 +306,41 @@ void main() {
       ),
       findsOneWidget,
     );
-    expect(find.text('Consultas del día'), findsOneWidget);
+    expect(find.text('Reservas de ese día'), findsOneWidget);
     expect(find.byType(NavbarMedico), findsOneWidget);
     expect(find.text('Mis turnos'), findsWidgets);
     expect(find.byType(Scaffold), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
+}
+
+/// Desde «Mi perfil»: abre «Seguridad» desde el menú de la cuenta, pasa a
+/// «Preferencias» y vuelve a «Mi perfil» con la navegación del área.
+Future<void> recorrerAreaCuenta(
+  WidgetTester tester,
+  GoRouter router, {
+  required RutaApp preferencias,
+  required RutaApp seguridad,
+  required RutaApp perfil,
+}) async {
+  String ruta() => router.routeInformationProvider.value.uri.path;
+
+  await tocarOpcionCuenta(tester, SeccionCuenta.seguridad);
+  await tester.pumpAndSettle();
+  expect(ruta(), seguridad.path);
+  expect(find.byType(SeguridadView), findsOneWidget);
+  expect(find.byKey(CambiarPasswordView.claveAbrir), findsOneWidget);
+
+  await tester.tap(
+    find.byKey(MarcoCuenta.claveOpcion(SeccionCuenta.preferencias)),
+  );
+  await tester.pumpAndSettle();
+  expect(ruta(), preferencias.path);
+  expect(find.byType(PreferenciasView), findsOneWidget);
+
+  await tester.tap(find.byKey(MarcoCuenta.claveOpcion(SeccionCuenta.perfil)));
+  await tester.pumpAndSettle();
+  expect(ruta(), perfil.path);
+  expect(find.byType(PerfilView), findsOneWidget);
+  expect(tester.takeException(), isNull);
 }

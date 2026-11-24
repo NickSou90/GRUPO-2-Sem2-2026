@@ -231,6 +231,7 @@ void main() {
           diagnostico: '',
           tratamientoIndicado: '   ',
           instruccionesSeguimiento: null,
+          otrosDatos: ' ',
         ),
       );
 
@@ -238,23 +239,32 @@ void main() {
       expect(consulta.diagnostico, isNull);
       expect(consulta.tratamiento, isNull);
       expect(consulta.instrucciones, isNull);
+      expect(consulta.otrosDatos, isNull);
       expect(consulta.tieneDetallesClinicos, isFalse);
     });
 
-    test('otrosDatos y reservaId presentes NO aparecen en el modelo '
-        '(descarte §8.5) — el parse apenas los ignora', () {
+    test('otrosDatos (observaciones opcionales) se mapea; reservaId no', () {
       final consulta = ConsultaClinica.desdeConsultaDetalleDto(
-        detalleJson(otrosDatos: 'Dato visible solo en backend.', reservaId: 99),
+        detalleJson(otrosDatos: '  Paciente fumador.  ', reservaId: 99),
       );
 
+      expect(consulta.otrosDatos, 'Paciente fumador.');
       expect(consulta.motivo, 'Consulta de seguimiento.');
       expect(consulta.id, '101'); // el reservaId no tapó al id
-      // El modelo no tiene getter/miembro que lo exponga; y el parse
-      // NO falla ni altera el resto del mapeo (descarte silencioso).
-      expect(
-        consulta.toString(),
-        isNot(contains('Dato visible solo en backend.')),
+    });
+
+    test('solo con otrosDatos la consulta tiene detalles clínicos', () {
+      final consulta = ConsultaClinica.desdeConsultaDetalleDto(
+        detalleJson(
+          motivoConsulta: null,
+          diagnostico: null,
+          tratamientoIndicado: null,
+          instruccionesSeguimiento: null,
+          otrosDatos: 'Trae estudios previos.',
+        ),
       );
+
+      expect(consulta.tieneDetallesClinicos, isTrue);
     });
 
     test('fecha/id faltantes → ArgumentError (igual criterio que desdeJson)', () {
@@ -282,6 +292,7 @@ void main() {
           diagnostico: null,
           tratamientoIndicado: null,
           instruccionesSeguimiento: null,
+          otrosDatos: null,
         ),
       );
 

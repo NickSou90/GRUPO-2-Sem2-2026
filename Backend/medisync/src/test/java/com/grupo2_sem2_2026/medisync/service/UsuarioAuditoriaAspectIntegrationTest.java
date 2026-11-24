@@ -126,6 +126,8 @@ class UsuarioAuditoriaAspectIntegrationTest {
     private EnlacesFront enlacesFront;
     @MockitoBean
     private SesionAuthRepository sesionAuthRepository;
+    @MockitoBean
+    private DosPasosService dosPasosService;
 
     private long actor;
 

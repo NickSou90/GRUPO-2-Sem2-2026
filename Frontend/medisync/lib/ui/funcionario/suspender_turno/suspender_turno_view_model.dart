@@ -20,6 +20,7 @@ import 'package:flutter/foundation.dart';
 
 import '../../../data/repositories/turno_repo.dart';
 import '../../../data/services/api_error.dart';
+import '../../../domain/busqueda_texto.dart';
 import '../../../domain/models/preview_suspension.dart';
 import '../../../domain/models/turno.dart';
 
@@ -80,28 +81,6 @@ String formatearFechaTurno(String fecha) {
     return fecha;
   }
   return '$dia de ${_mesesDelAnio[mes - 1]} de ${partes[0]}';
-}
-
-/// Diacríticos del español (el JS del mock descompone NFD y borra los
-/// combining marks; el mapa cubre el alfabeto de los datos del dominio).
-const Map<String, String> _sinDiacriticos = {
-  'á': 'a',
-  'é': 'e',
-  'í': 'i',
-  'ó': 'o',
-  'ú': 'u',
-  'ü': 'u',
-  'ñ': 'n',
-};
-
-/// Réplica de `normalizarBusquedaNombre` del mock-up: `trim` + minúsculas +
-/// sin diacríticos + espacios colapsados a uno.
-String _normalizarBusqueda(String texto) {
-  final buffer = StringBuffer();
-  for (final caracter in texto.trim().toLowerCase().split('')) {
-    buffer.write(_sinDiacriticos[caracter] ?? caracter);
-  }
-  return buffer.toString().replaceAll(RegExp(r'\s+'), ' ');
 }
 
 class SuspenderTurnoViewModel extends ChangeNotifier {
@@ -255,7 +234,7 @@ class SuspenderTurnoViewModel extends ChangeNotifier {
   /// Turnos visibles: combina búsqueda por médico/especialidad con filtros
   /// locales de día de la semana y estado.
   List<Turno> get turnosFiltrados {
-    final busqueda = _normalizarBusqueda(_consulta);
+    final busqueda = normalizarBusqueda(_consulta);
     return _turnos.where((turno) {
       if (_diaFiltro != null && turno.diaSemana != _diaFiltro) {
         return false;
@@ -266,8 +245,8 @@ class SuspenderTurnoViewModel extends ChangeNotifier {
       if (busqueda.isEmpty) {
         return true;
       }
-      final medico = _normalizarBusqueda(nombreMedicoDe(turno));
-      final especialidad = _normalizarBusqueda(textoEspecialidadDe(turno));
+      final medico = normalizarBusqueda(nombreMedicoDe(turno));
+      final especialidad = normalizarBusqueda(textoEspecialidadDe(turno));
       return medico.contains(busqueda) || especialidad.contains(busqueda);
     }).toList();
   }

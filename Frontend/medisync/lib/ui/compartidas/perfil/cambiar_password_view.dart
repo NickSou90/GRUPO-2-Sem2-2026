@@ -7,49 +7,34 @@ import '../../estilos/app_theme.dart';
 import '../iniciar_sesion/componentes/banner_error_sesion.dart';
 import 'cambiar_password_view_model.dart';
 
-/// Mensaje que muestra el perfil tras un cambio exitoso.
+/// Mensaje que muestra «Seguridad» tras un cambio exitoso.
 const textoPasswordActualizada = 'La contraseña se actualizó correctamente.';
 
-/// RF-03 — abre el cambio de contraseña como pop-up. Devuelve `true` si la
-/// contraseña se cambió (el llamador muestra la confirmación).
-Future<bool> mostrarCambiarPassword(
-  BuildContext context, {
-  required CuentaRepo repositorio,
-}) async {
-  final cambiada = await showDialog<bool>(
-    context: context,
-    builder: (dialogContext) => Dialog(
-      insetPadding: const EdgeInsets.all(AppTheme.espacioMd),
-      constraints: const BoxConstraints(maxWidth: AppTheme.anchoTarjetaModal),
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(AppTheme.radioTarjeta),
-      ),
-      backgroundColor: AppTheme.superficie,
-      child: SingleChildScrollView(
-        child: CambiarPasswordView(
-          repositorio: repositorio,
-          onCerrar: (exito) => Navigator.of(dialogContext).pop(exito),
-        ),
-      ),
-    ),
-  );
-  return cambiada ?? false;
-}
-
-/// RF-03 — formulario de cambio de contraseña (contraseña actual, nueva y
-/// confirmación). Sin `Scaffold`: se monta dentro del `Dialog` de
-/// [mostrarCambiarPassword].
+/// RF-03 — cambio de contraseña integrado en la tarjeta «Contraseña» de
+/// «Seguridad». Empieza con un botón «Cambiar contraseña» que despliega ahí
+/// mismo los campos (actual, nueva y confirmación) con «Cancelar» y
+/// «Guardar». Tras un cambio exitoso se vuelve a plegar y avisa con
+/// [onCambiada].
 class CambiarPasswordView extends StatefulWidget {
   const CambiarPasswordView({
     super.key,
     required this.repositorio,
-    required this.onCerrar,
+    this.onCambiada,
+    this.movil = false,
   });
+
+  static const claveAbrir = Key('boton-cambiar-password');
+  static const claveConfirmar = Key('boton-confirmar-cambio-password');
+  static const claveCancelar = Key('boton-cancelar-cambio-password');
 
   final CuentaRepo repositorio;
 
-  /// Se invoca con `true` tras el éxito y con `false` al cancelar.
-  final ValueChanged<bool> onCerrar;
+  /// Se invoca cuando la contraseña se cambió (el llamador muestra la
+  /// confirmación).
+  final VoidCallback? onCambiada;
+
+  /// En móvil los campos y los botones ocupan todo el ancho.
+  final bool movil;
 
   @override
   State<CambiarPasswordView> createState() => _CambiarPasswordViewState();
@@ -64,8 +49,25 @@ class _CambiarPasswordViewState extends State<CambiarPasswordView> {
   final _nueva = TextEditingController();
   final _confirmacion = TextEditingController();
 
+  /// Si los campos están desplegados.
+  bool _abierto = false;
+
   void _alCambiarModelo() {
-    if (_modelo.exito) widget.onCerrar(true);
+    if (!_modelo.exito) return;
+    _cerrar();
+    widget.onCambiada?.call();
+  }
+
+  void _abrir() => setState(() => _abierto = true);
+
+  /// Pliega el formulario y descarta lo escrito y el mensaje de error.
+  void _cerrar() {
+    for (final campo in [_actual, _nueva, _confirmacion]) {
+      campo.clear();
+    }
+    FocusScope.of(context).unfocus();
+    _modelo.reiniciar();
+    setState(() => _abierto = false);
   }
 
   @override
@@ -90,92 +92,98 @@ class _CambiarPasswordViewState extends State<CambiarPasswordView> {
 
   @override
   Widget build(BuildContext context) {
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final relleno = constraints.maxWidth < 420
-            ? AppTheme.espacioMd
-            : AppTheme.espacioXl;
-        return Padding(
-          padding: EdgeInsets.all(relleno),
-          child: ListenableBuilder(
-            listenable: _modelo,
-            builder: (context, _) => AutofillGroup(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  const Text(
-                    'Cambiar contraseña',
-                    textAlign: TextAlign.center,
-                    style: AppTheme.tituloTarjetaModal,
-                  ),
-                  const SizedBox(height: AppTheme.espacioSm),
-                  const Text(
-                    'Ingrese su contraseña actual y la nueva contraseña. '
-                    'Las demás sesiones abiertas de su cuenta se cerrarán.',
-                    textAlign: TextAlign.center,
-                    style: AppTheme.subtituloTarjetaModal,
-                  ),
-                  const SizedBox(height: AppTheme.espacioLg),
-                  if (_modelo.banner != null) ...[
-                    BannerErrorSesion(mensaje: _modelo.banner!),
-                    const SizedBox(height: AppTheme.espacioMd),
-                  ],
-                  CampoClave(
-                    key: const Key('campo-password-actual'),
-                    etiqueta: 'Contraseña actual',
-                    placeholder: 'Ingrese su contraseña actual',
-                    controller: _actual,
-                    habilitado: !_modelo.enviando,
-                    autofillHints: const [AutofillHints.password],
-                    onChanged: (_) => _modelo.descartarBanner(),
-                  ),
-                  const SizedBox(height: AppTheme.espacioMd),
-                  CampoClave(
-                    key: const Key('campo-password-nueva'),
-                    etiqueta: 'Nueva contraseña',
-                    placeholder: 'Ingrese la nueva contraseña',
-                    ayuda:
-                        'Mínimo ${CambiarPasswordViewModel.largoMinimo} '
-                        'caracteres, distinta de la actual.',
-                    controller: _nueva,
-                    habilitado: !_modelo.enviando,
-                    autofillHints: const [AutofillHints.newPassword],
-                    onChanged: (_) => _modelo.descartarBanner(),
-                  ),
-                  const SizedBox(height: AppTheme.espacioMd),
-                  CampoClave(
-                    key: const Key('campo-password-confirmacion'),
-                    etiqueta: 'Confirmar nueva contraseña',
-                    placeholder: 'Repita la nueva contraseña',
-                    controller: _confirmacion,
-                    habilitado: !_modelo.enviando,
-                    autofillHints: const [AutofillHints.newPassword],
-                    onChanged: (_) => _modelo.descartarBanner(),
-                    onSubmitted: (_) => _enviar(),
-                  ),
-                  const SizedBox(height: AppTheme.espacioLg),
-                  AccionesFormulario(
-                    secundaria: BotonSecundario(
-                      texto: 'Cancelar',
-                      onPressed: _modelo.enviando
-                          ? null
-                          : () => widget.onCerrar(false),
-                    ),
-                    principal: BotonPrincipal(
-                      key: const Key('boton-confirmar-cambio-password'),
-                      texto: 'Cambiar contraseña',
-                      icono: Icons.check,
-                      cargando: _modelo.enviando,
-                      onPressed: _enviar,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        );
-      },
+    final contenido = AnimatedSize(
+      duration: const Duration(milliseconds: 200),
+      alignment: AlignmentDirectional.topStart,
+      child: _abierto ? _formulario() : _botonAbrir(),
+    );
+    if (widget.movil) return contenido;
+    // En web los campos no se estiran a todo el ancho de la tarjeta.
+    return Align(
+      alignment: AlignmentDirectional.centerStart,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(
+          maxWidth: AppTheme.anchoFormularioPassword,
+        ),
+        child: contenido,
+      ),
     );
   }
+
+  Widget _botonAbrir() => Align(
+    alignment: AlignmentDirectional.centerStart,
+    child: SizedBox(
+      width: widget.movil ? double.infinity : null,
+      child: BotonSecundario(
+        key: CambiarPasswordView.claveAbrir,
+        texto: 'Cambiar contraseña',
+        icono: Icons.lock_reset,
+        onPressed: _abrir,
+      ),
+    ),
+  );
+
+  Widget _formulario() => ListenableBuilder(
+    listenable: _modelo,
+    builder: (context, _) => AutofillGroup(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (_modelo.banner != null) ...[
+            BannerErrorSesion(mensaje: _modelo.banner!),
+            const SizedBox(height: AppTheme.espacioMd),
+          ],
+          CampoClave(
+            key: const Key('campo-password-actual'),
+            etiqueta: 'Contraseña actual',
+            placeholder: 'Ingrese su contraseña actual',
+            controller: _actual,
+            habilitado: !_modelo.enviando,
+            autofillHints: const [AutofillHints.password],
+            onChanged: (_) => _modelo.descartarBanner(),
+          ),
+          const SizedBox(height: AppTheme.espacioMd),
+          CampoClave(
+            key: const Key('campo-password-nueva'),
+            etiqueta: 'Nueva contraseña',
+            placeholder: 'Ingrese la nueva contraseña',
+            ayuda:
+                'Mínimo ${CambiarPasswordViewModel.largoMinimo} '
+                'caracteres, distinta de la actual.',
+            controller: _nueva,
+            habilitado: !_modelo.enviando,
+            autofillHints: const [AutofillHints.newPassword],
+            onChanged: (_) => _modelo.descartarBanner(),
+          ),
+          const SizedBox(height: AppTheme.espacioMd),
+          CampoClave(
+            key: const Key('campo-password-confirmacion'),
+            etiqueta: 'Confirmar nueva contraseña',
+            placeholder: 'Repita la nueva contraseña',
+            controller: _confirmacion,
+            habilitado: !_modelo.enviando,
+            autofillHints: const [AutofillHints.newPassword],
+            onChanged: (_) => _modelo.descartarBanner(),
+            onSubmitted: (_) => _enviar(),
+          ),
+          const SizedBox(height: AppTheme.espacioLg),
+          AccionesFormulario(
+            secundaria: BotonSecundario(
+              key: CambiarPasswordView.claveCancelar,
+              texto: 'Cancelar',
+              onPressed: _modelo.enviando ? null : _cerrar,
+            ),
+            principal: BotonPrincipal(
+              key: CambiarPasswordView.claveConfirmar,
+              texto: 'Guardar',
+              icono: Icons.check,
+              cargando: _modelo.enviando,
+              onPressed: _enviar,
+            ),
+          ),
+        ],
+      ),
+    ),
+  );
 }

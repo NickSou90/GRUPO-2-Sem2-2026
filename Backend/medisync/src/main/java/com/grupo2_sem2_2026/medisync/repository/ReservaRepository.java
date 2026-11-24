@@ -54,6 +54,29 @@ public interface ReservaRepository
     @Query("select t from TurnoSemanal t where t.id = :turnoId")
     Optional<TurnoSemanal> bloquearTurnoParaReserva(@Param("turnoId") Long turnoId);
 
+    /**
+     * CU 5.1 — Reservas a las que el médico puede cargarle la consulta: de sus turnos,
+     * con la orden EMITIDA, del día {@code hoy} (la consulta se registra el mismo día) y
+     * sin consulta registrada (las mismas condiciones que valida el registro).
+     */
+    @Query("""
+            select r
+            from ReservaOrden r
+            join fetch r.paciente
+            join fetch r.turno t
+            join fetch t.especialidad
+            join fetch t.consultorio
+            where t.medico.id = :medicoId
+              and r.estado = com.grupo2_sem2_2026.medisync.model.EstadoReserva.EMITIDO
+              and r.fecha = :hoy
+              and not exists (select c.id from Consulta c where c.reserva = r)
+            order by r.hora, r.numero
+            """)
+    List<ReservaOrden> buscarEmitidasSinConsultaDelMedico(
+            @Param("medicoId") Long medicoId,
+            @Param("hoy") LocalDate hoy
+    );
+
     /** CU 5.1: bloquea la reserva para que dos registros simultáneos no dupliquen su consulta. */
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select r from ReservaOrden r where r.id = :reservaId")
@@ -274,23 +297,20 @@ public interface ReservaRepository
     List<Object[]> contarReservasActivasPorTurno(@Param("turnoIds") List<Long> turnoIds);
 
     /**
-     * RF-14: el paciente es de este médico si lo atendió (orden emitida en uno de sus turnos)
-     * o lo tiene agendado (reserva vigente desde {@code hoy}). Una reserva vencida sin
-     * emitir no cuenta: el paciente no se presentó.
+     * RF-14: el paciente es de este médico si hizo alguna reserva en uno de sus turnos, de
+     * cualquier fecha y emitida o no (las que ve en «Mis turnos» y «Crear Consulta»). Las
+     * canceladas no cuentan.
      */
     @Query("""
             select case when count(r) > 0 then true else false end
             from ReservaOrden r
             where r.paciente.id = :pacienteId
               and r.turno.medico.id = :medicoId
-              and (r.estado = com.grupo2_sem2_2026.medisync.model.EstadoReserva.EMITIDO
-                   or (r.estado = com.grupo2_sem2_2026.medisync.model.EstadoReserva.RESERVADO
-                       and r.fecha >= :hoy))
+              and r.estado <> com.grupo2_sem2_2026.medisync.model.EstadoReserva.CANCELADO
             """)
-    boolean medicoAtendioOTieneAgendado(
+    boolean pacienteReservoConMedico(
             @Param("medicoId") Long medicoId,
-            @Param("pacienteId") Long pacienteId,
-            @Param("hoy") LocalDate hoy
+            @Param("pacienteId") Long pacienteId
     );
 
     /** Reservas no canceladas asociadas al turno. */
@@ -317,6 +337,39 @@ public interface ReservaRepository
             order by extract(month from r.fecha)
             """)
     List<Object[]> contarReservasPorMes(
+            @Param("desde") LocalDate desde,
+            @Param("hasta") LocalDate hasta
+    );
+
+    /**
+     * Estadística de cancelaciones: reservas con fecha entre {@code desde} y {@code hasta}
+     * (inclusive), en una sola fila {@code [total (todos los estados), canceladas]}.
+     */
+    @Query("""
+            select count(r),
+                   coalesce(sum(case when r.estado = com.grupo2_sem2_2026.medisync.model.EstadoReserva.CANCELADO
+                                     then 1 else 0 end), 0)
+            from ReservaOrden r
+            where r.fecha between :desde and :hasta
+            """)
+    List<Object[]> contarReservasYCanceladas(
+            @Param("desde") LocalDate desde,
+            @Param("hasta") LocalDate hasta
+    );
+
+    /**
+     * Estadística de ocupación de cupos: reservas no canceladas por turno con fecha entre
+     * {@code desde} y {@code hasta} (inclusive). Filas {@code [turnoId, cantidad]}; los turnos
+     * sin reservas no aparecen.
+     */
+    @Query("""
+            select r.turno.id, count(r)
+            from ReservaOrden r
+            where r.fecha between :desde and :hasta
+              and r.estado <> com.grupo2_sem2_2026.medisync.model.EstadoReserva.CANCELADO
+            group by r.turno.id
+            """)
+    List<Object[]> contarActivasPorTurnoEntreFechas(
             @Param("desde") LocalDate desde,
             @Param("hasta") LocalDate hasta
     );

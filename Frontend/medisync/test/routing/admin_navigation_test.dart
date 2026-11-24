@@ -26,6 +26,7 @@ const _modulos = [
   (titulo: 'Listado de Usuarios', ruta: RutaApp.adminListadoUsuarios),
   (titulo: 'Listado de Consultorios', ruta: RutaApp.adminListadoConsultorios),
   (titulo: 'Estadísticas', ruta: RutaApp.adminEstadisticas),
+  (titulo: 'Registro de Auditoría', ruta: RutaApp.adminAuditoria),
   (titulo: 'Ver novedades', ruta: RutaApp.adminNovedades),
 ];
 

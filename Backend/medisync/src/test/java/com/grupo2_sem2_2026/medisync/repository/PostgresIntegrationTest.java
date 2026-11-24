@@ -1,10 +1,12 @@
 package com.grupo2_sem2_2026.medisync.repository;
 
+import com.grupo2_sem2_2026.medisync.model.AntecedentePaciente;
 import com.grupo2_sem2_2026.medisync.model.Consulta;
 import com.grupo2_sem2_2026.medisync.model.EstadoReserva;
 import com.grupo2_sem2_2026.medisync.model.Notificacion;
 import com.grupo2_sem2_2026.medisync.model.Perfil;
 import com.grupo2_sem2_2026.medisync.model.ReservaOrden;
+import com.grupo2_sem2_2026.medisync.model.TipoAntecedente;
 import com.grupo2_sem2_2026.medisync.model.TurnoSemanal;
 import org.hibernate.Hibernate;
 import org.junit.jupiter.api.BeforeEach;
@@ -76,6 +78,10 @@ class PostgresIntegrationTest {
     private TurnoRepository turnoRepository;
     @Autowired
     private NotificacionRepository notificacionRepository;
+    @Autowired
+    private PaseRepository paseRepository;
+    @Autowired
+    private AntecedentePacienteRepository antecedenteRepository;
 
     private long pacienteA;
     private long pacienteB;
@@ -246,20 +252,18 @@ class PostgresIntegrationTest {
     }
 
     @Test
-    void elMedicoAccedeSoloAPacientesAtendidosOAgendados() {
+    void elMedicoAccedeALosPacientesQueReservaronConElSalvoCanceladas() {
         long medico = jdbc.queryForObject(
                 "select id_medico from turno_semanal where id = ?", Long.class, turno("LUNES"));
-        long funcionario = jdbc.queryForObject("select id from funcionario limit 1", Long.class);
 
-        // agendado: reserva vigente en la fecha de referencia o después
-        assertTrue(reservaRepository.medicoAtendioOTieneAgendado(medico, pacienteA, NOV_09));
-        // reservas vencidas sin emitir y la cancelada no cuentan
-        assertFalse(reservaRepository.medicoAtendioOTieneAgendado(medico, pacienteA, NOV_16));
-        assertFalse(reservaRepository.medicoAtendioOTieneAgendado(-1L, pacienteA, NOV_02));
+        // cualquier reserva no cancelada, de cualquier fecha y emitida o no
+        assertTrue(reservaRepository.pacienteReservoConMedico(medico, pacienteA));
+        assertTrue(reservaRepository.pacienteReservoConMedico(medico, pacienteB));
+        assertFalse(reservaRepository.pacienteReservoConMedico(-1L, pacienteA));
 
-        // atendido: la orden emitida da acceso aunque la fecha ya pasó
-        jdbc.update("update reserva_orden set estado = 'EMITIDO', id_funcionario = ? where id = ?", funcionario, r02);
-        assertTrue(reservaRepository.medicoAtendioOTieneAgendado(medico, pacienteA, NOV_16));
+        // con todas sus reservas canceladas deja de ser su paciente
+        jdbc.update("update reserva_orden set estado = 'CANCELADO' where id_paciente = ?", pacienteB);
+        assertFalse(reservaRepository.pacienteReservoConMedico(medico, pacienteB));
     }
 
     @Test
@@ -270,6 +274,73 @@ class PostgresIntegrationTest {
         assertEquals(pacienteB, detalle.getReserva().getPaciente().getId());
         assertEquals("Medicina General", detalle.getReserva().getTurno().getEspecialidad().getNombre());
         assertTrue(consultaRepository.buscarDetalle(-1L).isEmpty());
+    }
+
+    // ---------------------------------------------------------------- CU 5.2 «Otorgar pase»
+
+    @Test
+    void consultasRealizadasDelMedicoFiltranPorPacienteYPorDia() {
+        long medico = jdbc.queryForObject(
+                "select id_medico from turno_semanal where id = ?", Long.class, turno("LUNES"));
+
+        // de la más reciente a la más vieja; en el mismo día y hora, la última registrada primero
+        assertEquals(List.of(consultaR09, consultaR04, consultaDeB, consultaR02), realizadas(medico, null, null));
+        // por nombre (sin distinguir mayúsculas) o por cédula, completa o en parte
+        assertEquals(List.of(consultaDeB), realizadas(medico, "Paciente B", null));
+        assertEquals(List.of(consultaDeB), realizadas(medico, "399.000-02", null));
+        assertEquals(List.of(consultaR09, consultaR04, consultaR02), realizadas(medico, "00001", null));
+        assertEquals(4, realizadas(medico, "paciente", null).size());
+        // los comodines de LIKE se buscan literalmente
+        assertEquals(List.of(), realizadas(medico, "%", null));
+        // por día, y combinados
+        assertEquals(List.of(consultaDeB, consultaR02), realizadas(medico, null, NOV_02));
+        assertEquals(List.of(consultaR02), realizadas(medico, "paciente a", NOV_02));
+        // solo las del médico
+        assertEquals(List.of(), realizadas(-1L, null, null));
+    }
+
+    @Test
+    void crearConsultaListaSoloLasEmitidasDelDiaSinConsulta() {
+        long medico = jdbc.queryForObject(
+                "select id_medico from turno_semanal where id = ?", Long.class, turno("LUNES"));
+        long funcionario = jdbc.queryForObject("select id from funcionario limit 1", Long.class);
+        long delDia = reserva(pacienteB, turno("LUNES"), NOV_09, 2, "RESERVADO");
+        long anterior = reserva(pacienteB, turno("LUNES"), NOV_02, 3, "RESERVADO");
+        jdbc.update("update reserva_orden set estado = 'EMITIDO', id_funcionario = ? where id in (?, ?, ?)",
+                funcionario, delDia, anterior, r09);
+
+        // r09 ya tiene consulta y la del 2/11 es de otro día: solo queda la del día
+        assertEquals(List.of(delDia), reservaRepository.buscarEmitidasSinConsultaDelMedico(medico, NOV_09)
+                .stream().map(ReservaOrden::getId).toList());
+    }
+
+    @Test
+    void unaConsultaPuedeOriginarVariosPases() {
+        long pase1 = pase(consultaR02, especialidadCardiologia);
+        long pase2 = pase(consultaR02, especialidadGeneral);
+        pase(consultaR04, especialidadCardiologia);
+
+        assertEquals(List.of(pase1, pase2), paseRepository.buscarDeConsulta(consultaR02).stream()
+                .map(com.grupo2_sem2_2026.medisync.model.Pase::getId).toList());
+        List<Object[]> cantidades = paseRepository.contarPorConsulta(List.of(consultaR02, consultaR09));
+        assertEquals(1, cantidades.size());
+        assertEquals(consultaR02, cantidades.get(0)[0]);
+        assertEquals(2L, ((Number) cantidades.get(0)[1]).longValue());
+    }
+
+    private List<Long> realizadas(long medico, String paciente, LocalDate dia) {
+        return consultaRepository.buscarRealizadasDelMedico(medico, paciente, dia,
+                        PageRequest.of(0, 50, orden(Sort.Direction.DESC, "reserva.fecha", "reserva.hora", "id")))
+                .map(Consulta::getId).getContent();
+    }
+
+    private long pase(long consulta, long especialidad) {
+        return jdbc.queryForObject("""
+                insert into pase (fecha_validez, id_consulta, id_paciente, id_especialidad)
+                select date '2027-01-31', c.id, r.id_paciente, ? from consulta c
+                join reserva_orden r on r.id = c.id_reserva where c.id = ?
+                returning id
+                """, Long.class, especialidad, consulta);
     }
 
     // ---------------------------------------------------------------- RF-18
@@ -465,6 +536,37 @@ class PostgresIntegrationTest {
         assertTrue(usuarioRepository.existsByEmail("PENDIENTE@TEST.LOCAL"));
         assertFalse(usuarioRepository.existsByEmail("otro@test.local"));
         assertTrue(usuarioRepository.existsByEmailEnOtroUsuario("pendiente@test.local", -1L));
+    }
+
+    @Test
+    void lasEnfermedadesYAlergiasNoSeRepitenSinDistinguirMayusculasYSeBorranConElPaciente() {
+        // paciente sin reservas: se puede borrar físicamente
+        long paciente = nuevoPaciente("39900099", "antecedentes");
+        AntecedentePaciente asma = new AntecedentePaciente();
+        asma.setPaciente(usuarioRepository.buscarPacientePorCi("39900099").orElseThrow());
+        asma.setTipo(TipoAntecedente.ENFERMEDAD);
+        asma.setNombre("Asma");
+        antecedenteRepository.saveAndFlush(asma);
+        // el mismo nombre como alergia sí puede estar
+        jdbc.update("insert into antecedente_paciente (id_paciente, tipo, nombre) values (?, 'ALERGIA', 'asma')",
+                paciente);
+
+        assertEquals(2, antecedenteRepository.findByPacienteId(paciente).size());
+        assertTrue(antecedenteRepository.findByPacienteId(pacienteB).isEmpty());
+        assertEquals(1, jdbc.queryForObject(
+                "select count(*) from auditoria where tabla = 'antecedente_paciente' and operacion = 'INSERT'"
+                        + " and fila_id ->> 'id' = ?", Integer.class, asma.getId().toString()));
+
+        jdbc.update("delete from usuario where id = ?", paciente);
+        assertEquals(0, jdbc.queryForObject(
+                "select count(*) from antecedente_paciente where id_paciente = ?", Integer.class, paciente));
+
+        // al final: tras el error, la transacción del test queda abortada
+        jdbc.update("insert into antecedente_paciente (id_paciente, tipo, nombre) values (?, 'ENFERMEDAD', 'Asma')",
+                pacienteA);
+        assertThrows(DataIntegrityViolationException.class, () -> jdbc.update(
+                "insert into antecedente_paciente (id_paciente, tipo, nombre) values (?, 'ENFERMEDAD', 'ASMA')",
+                pacienteA));
     }
 
     // ---------------------------------------------------------------- auxiliares

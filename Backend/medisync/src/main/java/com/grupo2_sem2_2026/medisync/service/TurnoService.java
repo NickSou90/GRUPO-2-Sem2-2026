@@ -327,7 +327,7 @@ public class TurnoService {
         List<Long> ids = turnoIds == null ? List.of()
                 : turnoIds.stream().filter(Objects::nonNull).distinct().toList();
         if (ids.isEmpty()) {
-            throw new DatosInvalidosException("Indicá al menos un turno.");
+            throw new DatosInvalidosException("Indique al menos un turno.");
         }
         if (ids.size() > MAX_TURNOS_AGENDA) {
             throw new DatosInvalidosException(

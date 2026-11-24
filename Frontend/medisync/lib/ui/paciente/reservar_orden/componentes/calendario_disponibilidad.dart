@@ -1,7 +1,7 @@
 // Calendario mensual de disponibilidad de «Reservar Orden» (paciente web):
-// los días con horarios libres se pintan en verde y son seleccionables; los
-// días de atención con todo reservado, en rojo; el resto queda en gris. Solo
-// los verdes se pueden elegir. Arranca en el mes del día elegido (o
+// los días con cupos disponibles se pintan en verde y son seleccionables;
+// los días de atención sin cupos (todo reservado), en rojo; los días sin
+// turno, en gris. Solo los verdes se pueden elegir. Arranca en el mes del día elegido (o
 // del primer día disponible) y solo navega entre los meses con agenda.
 import 'package:flutter/material.dart';
 
@@ -16,7 +16,15 @@ class CalendarioDisponibilidad extends StatefulWidget {
     required this.diaElegido,
     required this.onElegirDia,
     this.diasCompletos = const {},
+    this.sinPaseValido,
   });
+
+  /// RN-02: si la especialidad exige pase, dice qué días con cupo NO tienen
+  /// un pase válido del paciente (vencido antes, en uso o sin pase). Esos
+  /// días se pintan de morado y no se pueden elegir. null = no aplica.
+  final bool Function(DateTime fecha)? sinPaseValido;
+
+  static const textoSinPaseValido = 'No hay pase válido para este turno';
 
   /// Días con al menos un horario libre (los demás se muestran en gris).
   final List<DiaDisponible> dias;
@@ -63,20 +71,20 @@ class _CalendarioDisponibilidadState extends State<CalendarioDisponibilidad> {
   static DateTime _inicioDeMes(DateTime fecha) =>
       DateTime(fecha.year, fecha.month);
 
-  DateTime get _primerMes => widget.dias.isEmpty
+  /// Fechas con atención (libres o completas): definen el rango de meses.
+  Iterable<DateTime> get _fechasConAtencion =>
+      widget.dias.map((dia) => dia.fecha).followedBy(widget.diasCompletos);
+
+  DateTime get _primerMes => _fechasConAtencion.isEmpty
       ? _inicioDeMes(DateTime.now())
       : _inicioDeMes(
-          widget.dias
-              .map((dia) => dia.fecha)
-              .reduce((a, b) => a.isBefore(b) ? a : b),
+          _fechasConAtencion.reduce((a, b) => a.isBefore(b) ? a : b),
         );
 
-  DateTime get _ultimoMes => widget.dias.isEmpty
+  DateTime get _ultimoMes => _fechasConAtencion.isEmpty
       ? _inicioDeMes(DateTime.now())
       : _inicioDeMes(
-          widget.dias
-              .map((dia) => dia.fecha)
-              .reduce((a, b) => a.isAfter(b) ? a : b),
+          _fechasConAtencion.reduce((a, b) => a.isAfter(b) ? a : b),
         );
 
   DateTime _mesInicial() {
@@ -173,26 +181,33 @@ class _CalendarioDisponibilidadState extends State<CalendarioDisponibilidad> {
               ],
             ),
           const SizedBox(height: AppTheme.espacioSm),
-          const Wrap(
+          Wrap(
             alignment: WrapAlignment.center,
             spacing: AppTheme.espacioMd,
             runSpacing: AppTheme.espacioXs,
             children: [
-              _Referencia(
+              const _Referencia(
                 color: AppTheme.fondoDiaDisponible,
                 borde: AppTheme.textoDiaDisponible,
-                texto: 'Con disponibilidad',
+                texto: 'Con cupos disponibles',
               ),
-              _Referencia(
+              const _Referencia(
                 color: AppTheme.fondoDiaCompleto,
                 borde: AppTheme.textoDiaCompleto,
-                texto: 'Sin turnos libres',
+                texto: 'Sin cupos disponibles',
               ),
-              _Referencia(
+              const _Referencia(
                 color: AppTheme.fondoDiaSinDisponibilidad,
                 borde: AppTheme.borde,
-                texto: 'Sin disponibilidad',
+                texto: 'Sin turno',
               ),
+              if (widget.sinPaseValido != null)
+                const _Referencia(
+                  key: ValueKey('leyenda-sin-pase'),
+                  color: AppTheme.fondoDiaSinPase,
+                  borde: AppTheme.textoDiaSinPase,
+                  texto: CalendarioDisponibilidad.textoSinPaseValido,
+                ),
             ],
           ),
         ],
@@ -201,16 +216,23 @@ class _CalendarioDisponibilidadState extends State<CalendarioDisponibilidad> {
   }
 
   Widget _celdaDia(DateTime fecha) {
-    final disponible = _disponibleEn(fecha);
+    final conCupo = _disponibleEn(fecha);
+    // RN-02: con cupo pero sin pase válido para esa fecha → morado y no
+    // seleccionable (el paciente ve por qué no lo deja).
+    final sinPase = conCupo != null && (widget.sinPaseValido?.call(fecha) ?? false);
+    final disponible = sinPase ? null : conCupo;
     final elegido = widget.diaElegido != null &&
         ReservarOrdenViewModel.mismoDia(widget.diaElegido!, fecha);
-    final completo = disponible == null &&
+    final completo = conCupo == null &&
         widget.diasCompletos.any(
           (dia) => ReservarOrdenViewModel.mismoDia(dia, fecha),
         );
     final Color fondo;
     final Color texto;
-    if (completo) {
+    if (sinPase) {
+      fondo = AppTheme.fondoDiaSinPase;
+      texto = AppTheme.textoDiaSinPase;
+    } else if (completo) {
       fondo = AppTheme.fondoDiaCompleto;
       texto = AppTheme.textoDiaCompleto;
     } else if (disponible == null) {
@@ -227,10 +249,12 @@ class _CalendarioDisponibilidadState extends State<CalendarioDisponibilidad> {
       button: disponible != null,
       selected: elegido,
       enabled: disponible != null,
-      label: completo
-          ? '${fecha.day}, sin turnos libres'
+      label: sinPase
+          ? '${fecha.day}, ${CalendarioDisponibilidad.textoSinPaseValido.toLowerCase()}'
+          : completo
+          ? '${fecha.day}, sin cupos disponibles'
           : disponible == null
-          ? '${fecha.day}, sin disponibilidad'
+          ? '${fecha.day}, sin turno'
           : '${fecha.day}, ${disponible.total} '
               '${disponible.total == 1 ? 'horario' : 'horarios'}',
       excludeSemantics: true,
@@ -261,6 +285,7 @@ class _CalendarioDisponibilidadState extends State<CalendarioDisponibilidad> {
 /// Ítem de la leyenda del calendario (muestra de color + texto).
 class _Referencia extends StatelessWidget {
   const _Referencia({
+    super.key,
     required this.color,
     required this.borde,
     required this.texto,

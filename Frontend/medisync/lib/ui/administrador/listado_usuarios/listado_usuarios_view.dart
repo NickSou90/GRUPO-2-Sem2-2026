@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../data/repositories/usuario_repo.dart';
 import '../../../data/services/api_error.dart';
 import '../../../data/services/sesion_actual.dart';
+import '../../../domain/busqueda_texto.dart';
 import '../../../domain/models/catalogos.dart';
 import '../../componentes/avatar_usuario.dart';
 import '../../componentes/tarjeta.dart';
@@ -35,11 +36,13 @@ class _ListadoUsuariosViewState extends State<ListadoUsuariosView> {
 
   final _busquedaNombreController = TextEditingController();
   final _busquedaCedulaController = TextEditingController();
+  final _busquedaCorreoController = TextEditingController();
   List<Usuario> _usuarios = const [];
   final _bajasEnCurso = <int>{};
   String? _mensaje;
   String _busquedaNombre = '';
   String _busquedaCedula = '';
+  String _busquedaCorreo = '';
   String? _genero;
   Perfil? _perfil;
   String _ordenCampo = 'apellido';
@@ -62,6 +65,7 @@ class _ListadoUsuariosViewState extends State<ListadoUsuariosView> {
   void dispose() {
     _busquedaNombreController.dispose();
     _busquedaCedulaController.dispose();
+    _busquedaCorreoController.dispose();
     super.dispose();
   }
 
@@ -88,9 +92,11 @@ class _ListadoUsuariosViewState extends State<ListadoUsuariosView> {
   void _limpiarFiltros() {
     _busquedaNombreController.clear();
     _busquedaCedulaController.clear();
+    _busquedaCorreoController.clear();
     setState(() {
       _busquedaNombre = '';
       _busquedaCedula = '';
+      _busquedaCorreo = '';
       _genero = null;
       _perfil = null;
     });
@@ -112,7 +118,7 @@ class _ListadoUsuariosViewState extends State<ListadoUsuariosView> {
       builder: (context) => AlertDialog(
         title: const Text('Confirmar baja'),
         content: Text(
-          '¿Querés dar de baja a ${_nombreCompleto(usuario)}?, '
+          '¿Desea dar de baja a ${_nombreCompleto(usuario)}?, '
           'si tiene historial la cuenta se desactiva y se conservan sus datos; '
           'si no tiene historial, se elimina el registro y sus datos '
           'asociados.',
@@ -158,16 +164,13 @@ class _ListadoUsuariosViewState extends State<ListadoUsuariosView> {
 
   @override
   Widget build(BuildContext context) {
-    final consultaNombre = _busquedaNombre.trim().toLowerCase();
-    final consultaCedula = _busquedaCedula.trim().toLowerCase();
     final resultados =
         _usuarios
             .where(
               (usuario) =>
-                  _nombreCompleto(usuario)
-                      .toLowerCase()
-                      .contains(consultaNombre) &&
-                  usuario.cedula.toLowerCase().contains(consultaCedula) &&
+                  contieneBusqueda(_nombreCompleto(usuario), _busquedaNombre) &&
+                  contieneBusqueda(usuario.cedula, _busquedaCedula) &&
+                  contieneBusqueda(usuario.email, _busquedaCorreo) &&
                   (_genero == null ||
                       (_genero == _sinGenero
                           ? usuario.genero == null || usuario.genero!.isEmpty
@@ -177,22 +180,22 @@ class _ListadoUsuariosViewState extends State<ListadoUsuariosView> {
             .toList()
           ..sort((a, b) {
             final comparacion = switch (_ordenCampo) {
-              'nombre' => a.nombre.toLowerCase().compareTo(
-                b.nombre.toLowerCase(),
-              ),
+              'nombre' => compararSinTildes(a.nombre, b.nombre),
               'cedula' => a.cedula.compareTo(b.cedula),
+              'correo' => compararSinTildes(a.email, b.email),
               'genero' => _etiquetaGenero(
                 a.genero,
               ).compareTo(_etiquetaGenero(b.genero)),
               'perfil' => a.perfil.texto.compareTo(b.perfil.texto),
-              _ => a.apellido.toLowerCase().compareTo(b.apellido.toLowerCase()),
+              _ => compararSinTildes(a.apellido, b.apellido),
             };
             if (comparacion != 0) {
               return _ordenAscendente ? comparacion : -comparacion;
             }
-            final porNombre = _nombreCompleto(a)
-                .toLowerCase()
-                .compareTo(_nombreCompleto(b).toLowerCase());
+            final porNombre = compararSinTildes(
+              _nombreCompleto(a),
+              _nombreCompleto(b),
+            );
             if (porNombre != 0) return porNombre;
             return a.id.compareTo(b.id);
           });
@@ -211,7 +214,7 @@ class _ListadoUsuariosViewState extends State<ListadoUsuariosView> {
             ),
             const SizedBox(height: AppTheme.espacioXs),
             const Text(
-              'Consulta y organiza usuarios por género, nombre, cédula y tipo.',
+              'Consulta y organiza usuarios por género, nombre, cédula, correo y tipo.',
               style: AppTheme.descripcionPagina,
             ),
             const SizedBox(height: AppTheme.espacioLg),
@@ -289,6 +292,18 @@ class _ListadoUsuariosViewState extends State<ListadoUsuariosView> {
               },
             ),
             const SizedBox(height: AppTheme.espacioMd),
+            TextField(
+              key: const ValueKey('filtro-usuario-correo'),
+              controller: _busquedaCorreoController,
+              decoration: const InputDecoration(
+                labelText: 'Buscar por correo',
+                hintText: 'Correo electrónico',
+                prefixIcon: Icon(Icons.alternate_email),
+              ),
+              keyboardType: TextInputType.emailAddress,
+              onChanged: (valor) => setState(() => _busquedaCorreo = valor),
+            ),
+            const SizedBox(height: AppTheme.espacioMd),
             DropdownButtonFormField<String>(
               key: const ValueKey('filtro-usuario-perfil'),
               isExpanded: true,
@@ -326,6 +341,7 @@ class _ListadoUsuariosViewState extends State<ListadoUsuariosView> {
                     ),
                     DropdownMenuItem(value: 'nombre', child: Text('Nombre')),
                     DropdownMenuItem(value: 'cedula', child: Text('Cédula')),
+                    DropdownMenuItem(value: 'correo', child: Text('Correo')),
                     DropdownMenuItem(value: 'genero', child: Text('Género')),
                     DropdownMenuItem(value: 'perfil', child: Text('Tipo')),
                   ],
@@ -373,6 +389,7 @@ class _ListadoUsuariosViewState extends State<ListadoUsuariosView> {
                 onPressed:
                     _busquedaNombre.isEmpty &&
                         _busquedaCedula.isEmpty &&
+                        _busquedaCorreo.isEmpty &&
                         _genero == null &&
                         _perfil == null
                     ? null
@@ -445,6 +462,11 @@ class _ListadoUsuariosViewState extends State<ListadoUsuariosView> {
                             const SizedBox(height: AppTheme.espacioXs),
                             Text('ID ${usuario.id} · CI ${usuario.cedula}'),
                             Text(
+                              usuario.email,
+                              key: ValueKey('correo-usuario-${usuario.id}'),
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                            Text(
                               '${usuario.perfil.texto} · ${_etiquetaGenero(usuario.genero)}',
                             ),
                             if (usuario.estado != null) ...[
@@ -460,7 +482,7 @@ class _ListadoUsuariosViewState extends State<ListadoUsuariosView> {
                       const SizedBox(width: AppTheme.espacioSm),
                       Tooltip(
                         message: _esUsuarioActual(usuario)
-                            ? 'No podés dar de baja tu propia cuenta'
+                            ? 'No puede dar de baja su propia cuenta'
                             : 'Dar de baja a ${_nombreCompleto(usuario)}',
                         child: IconButton(
                           key: ValueKey('dar-baja-usuario-${usuario.id}'),

@@ -8,6 +8,7 @@ import 'package:medisync/ui/compartidas/iniciar_sesion/iniciar_sesion_view.dart'
 import 'package:medisync/ui/paciente/registrarse/registro_view.dart';
 import 'package:medisync/ui/compartidas/inicio/inicio_view.dart';
 import 'package:medisync/ui/componentes/boton_degradado.dart';
+import 'package:medisync/ui/componentes/panel/barra_panel.dart';
 import 'package:medisync/ui/estilos/app_theme.dart';
 import 'package:medisync/ui/administrador/componentes_admin/navbar_admin.dart';
 import 'package:medisync/ui/medico/componentes/navbar_medico.dart';
@@ -94,6 +95,42 @@ void main() {
     });
   }
 
+  // En los tests la fuente es más ancha: a 1280 la barra ya va compacta.
+  for (final ancho in [1600.0, 1920.0]) {
+    testWidgets(
+      'La navegación del panel queda centrada en la barra en $ancho, aunque '
+      'la cuenta sea más ancha que el logo',
+      (tester) async {
+        await tester.binding.setSurfaceSize(Size(ancho, 800));
+        addTearDown(() => tester.binding.setSurfaceSize(null));
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: AppTheme.claro,
+            home: Scaffold(
+              appBar: NavbarMedico(
+                nombreUsuario: 'Medico Prueba',
+                onSeleccionar: (_) {},
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+        final izquierda = tester.getTopLeft(find.text('Inicio')).dx;
+        final derecha = tester.getTopRight(find.text('Novedades')).dx;
+        expect(
+          (izquierda + derecha) / 2,
+          moreOrLessEquals(ancho / 2, epsilon: 2),
+        );
+        // Sin pisar la cuenta.
+        expect(
+          derecha,
+          lessThan(tester.getTopLeft(find.byKey(BarraPanel.claveCuenta)).dx),
+        );
+        expect(tester.takeException(), isNull);
+      },
+    );
+  }
+
   for (final ancho in [320.0, 1280.0]) {
     testWidgets('NavbarMedico selecciona y navega en $ancho', (tester) async {
       await tester.binding.setSurfaceSize(Size(ancho, 800));
@@ -122,6 +159,7 @@ void main() {
         expect(opciones.map((opcion) => (opcion.child! as Text).data), [
           'Inicio',
           'Mis turnos',
+          'Crear Consulta',
           'Otorgar pase',
           'Novedades',
         ]);
@@ -132,7 +170,9 @@ void main() {
       } else {
         expect(
           find.byType(TextButton),
-          findsNWidgets(SeccionMedico.values.length - 1),
+          findsNWidgets(
+            SeccionMedico.values.where((s) => s.cuenta == null).length,
+          ),
         );
         final seleccion = tester.widget<Semantics>(
           find
@@ -204,7 +244,9 @@ void main() {
       } else {
         expect(
           find.byType(TextButton),
-          findsNWidgets(SeccionFuncionario.values.length - 1),
+          findsNWidgets(
+            SeccionFuncionario.values.where((s) => s.cuenta == null).length,
+          ),
         );
         final seleccion = tester.widget<Semantics>(
           find
@@ -265,6 +307,8 @@ void main() {
           'Reservar orden',
           'Historia clínica',
           'Reservas',
+          'Mis pases',
+          'Novedades',
         ]);
         expect(opciones.where((opcion) => opcion.checked).single.value, 2);
         await tester.tap(
@@ -273,7 +317,9 @@ void main() {
       } else {
         expect(
           find.byType(TextButton),
-          findsNWidgets(SeccionPaciente.values.length - 1),
+          findsNWidgets(
+            SeccionPaciente.values.where((s) => s.cuenta == null).length,
+          ),
         );
         final seleccion = tester.widget<Semantics>(
           find
@@ -335,8 +381,8 @@ void main() {
       await tester.ensureVisible(find.text('Ingresar'));
       await tester.tap(find.text('Ingresar'));
       await tester.pumpAndSettle();
-      expect(find.text('Ingresá un correo válido.'), findsOneWidget);
-      expect(find.text('Ingresá una contraseña.'), findsOneWidget);
+      expect(find.text('Ingrese un correo válido.'), findsOneWidget);
+      expect(find.text('Ingrese una contraseña.'), findsOneWidget);
       expect(router.routeInformationProvider.value.uri.path, '/');
 
       // La contraseña se puede mostrar y volver a ocultar.
@@ -369,9 +415,9 @@ void main() {
       expect(find.text('Registrarse'), findsNothing);
 
       Future<void> abrirRegistro() async {
-        await tester.ensureVisible(find.text('Registrate'));
+        await tester.ensureVisible(find.text('Regístrese'));
         await tester.pumpAndSettle();
-        await tester.tap(find.text('Registrate'));
+        await tester.tap(find.text('Regístrese'));
         await tester.pumpAndSettle();
       }
 
@@ -752,7 +798,7 @@ void main() {
   });
 
   // «Registrate»: se nota al pasar el mouse (manito y subrayado) y está a
-  // la misma altura que «¿Todavía no tienes cuenta?».
+  // la misma altura que «¿Todavía no tiene cuenta?».
   testWidgets('«Registrate» reacciona al mouse y está alineado', (
     tester,
   ) async {
@@ -763,7 +809,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    final enlace = find.text('Registrate');
+    final enlace = find.text('Regístrese');
     TextDecoration? decoracion() =>
         tester.widget<Text>(enlace).style!.decoration;
     expect(decoracion(), TextDecoration.none);
@@ -790,7 +836,7 @@ void main() {
       find.byWidgetPredicate(
         (widget) =>
             widget is RichText &&
-            widget.text.toPlainText().startsWith('¿Todavía no tienes cuenta?'),
+            widget.text.toPlainText().startsWith('¿Todavía no tiene cuenta?'),
       ),
     );
     final spans = <WidgetSpan>[];
@@ -807,7 +853,7 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  // «¿Olvidaste tu contraseña?» se comporta igual que «Registrate» y los
+  // «¿Olvidó su contraseña?» se comporta igual que «Registrate» y los
   // textos de la tarjeta usan colores más vivos / contrastados.
   testWidgets('Login del inicio: enlaces vivos y tarjeta más ancha', (
     tester,
@@ -819,7 +865,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    final olvide = find.text('¿Olvidaste tu contraseña?');
+    final olvide = find.text('¿Olvidó su contraseña?');
     Text texto(Finder finder) => tester.widget<Text>(finder);
     // Ya no es un botón con fondo gris al pasar el mouse: es un enlace.
     expect(
@@ -846,14 +892,14 @@ void main() {
     // oscuro y las etiquetas / íconos de los campos también oscuros.
     expect(texto(olvide).style!.color, AppTheme.publicoTealVivo);
     expect(
-      texto(find.text('Registrate')).style!.color,
+      texto(find.text('Regístrese')).style!.color,
       AppTheme.publicoTealVivo,
     );
     final pie = tester.widget<RichText>(
       find.byWidgetPredicate(
         (widget) =>
             widget is RichText &&
-            widget.text.toPlainText().startsWith('¿Todavía no tienes cuenta?'),
+            widget.text.toPlainText().startsWith('¿Todavía no tiene cuenta?'),
       ),
     );
     // `Text.rich` envuelve la frase en un span con el estilo por defecto;

@@ -24,7 +24,7 @@ void main() {
               'cedula': '34567890',
               'nombre': 'Martín',
               'apellido': 'Pérez',
-              'email': 'mperez@medisync.uy',
+              'email': 'mperez@matute.uk',
               'perfil': 'MEDICO',
               'especialidadId': 3,
             }),
@@ -39,7 +39,7 @@ void main() {
         cedula: '34567890',
         nombre: 'Martín',
         apellido: 'Pérez',
-        email: 'mperez@medisync.uy',
+        email: 'mperez@matute.uk',
         especialidadId: 3,
       );
 
@@ -50,7 +50,7 @@ void main() {
         'cedula': '34567890',
         'nombre': 'Martín',
         'apellido': 'Pérez',
-        'email': 'mperez@medisync.uy',
+        'email': 'mperez@matute.uk',
         'especialidadId': 3,
       });
       expect(usuario.id, 7);
@@ -72,7 +72,7 @@ void main() {
             'cedula': '12345678',
             'nombre': 'Laura',
             'apellido': 'Gómez',
-            'email': 'lgomez@medisync.uy',
+            'email': 'lgomez@matute.uk',
             'perfil': 'FUNCIONARIO',
           }),
           201,
@@ -86,7 +86,7 @@ void main() {
       cedula: '12345678',
       nombre: 'Laura',
       apellido: 'Gómez',
-      email: 'lgomez@medisync.uy',
+      email: 'lgomez@matute.uk',
     );
 
     expect(solicitud.method, 'POST');

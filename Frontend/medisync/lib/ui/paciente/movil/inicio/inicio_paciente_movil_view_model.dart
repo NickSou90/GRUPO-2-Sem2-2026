@@ -14,23 +14,22 @@ import '../presentacion_reserva.dart';
 /// Estado del portal móvil del paciente (plan móvil 0 §5.4/§5.6, M1.4 del
 /// plan Móvil 4):
 ///
-  /// - Reservas: lectura unificada `obtenerReservasPaciente` (RF-10) del
-  ///   `ReservaRepo` por constructor — sin inyección el fallback es la
-  ///   fábrica `crearReservaRepo()` (único punto de composición del repo:
-  ///   HTTP decorado con el cache del catálogo — plan-movil-7). Del
-  ///   historial el portal solo necesita las PRÓXIMAS (corte F4: fecha de
-  ///   hoy o posterior con estado RESERVADO, asc por fecha — el más
-  ///   cercano primero es la «próxima consulta»). DESDE EL PLAN MÓVIL 10
-  ///   (ETA 4) el portal ya NO pre-segmenta pasadas: la hoja modal murió
-  ///   (§4.3 del plan) y quien muestra el historial completo es la
-  ///   pestaña «Reservas» con SU VM autónomo
-  ///   (`MisReservasMovilViewModel.autonomo`), que corre SU propio corte
-  ///   F4 sobre el mismo repo — cero pre-cálculo heredado.
+/// - Reservas: lectura unificada `obtenerReservasPaciente` (RF-10) del
+///   `ReservaRepo` por constructor — sin inyección el fallback es la
+///   fábrica `crearReservaRepo()` (único punto de composición del repo:
+///   HTTP decorado con el cache del catálogo — plan-movil-7). Del
+///   historial el portal solo necesita las PRÓXIMAS (corte F4: fecha de
+///   hoy o posterior con estado RESERVADO, asc por fecha — el más
+///   cercano primero es la «próxima consulta»). DESDE EL PLAN MÓVIL 10
+///   (ETA 4) el portal ya NO pre-segmenta pasadas: la hoja modal murió
+///   (§4.3 del plan) y quien muestra el historial completo es la
+///   pestaña «Reservas» con SU VM autónomo
+///   (`MisReservasMovilViewModel.autonomo`), que corre SU propio corte
+///   F4 sobre el mismo repo — cero pre-cálculo heredado.
 /// - Novedades: reusa el `NovedadesViewModel` COMPARTIDO de la app (no hay
-///   repo nuevo de novedades). Con el modelo vacío (arranque mock, antes de
-///   que gestión de avisos cargue datos) cae a las semillas demo de
-///   `datos_demo_paciente.dart`; queda sincronizado con los cambios del
-///   modelo vía listener.
+///   repo nuevo de novedades) y queda sincronizado con sus cambios vía
+///   listener. Sin datos reales no inventa novedades (lista vacía). El
+///   portal móvil ya no las muestra (viven en la pestaña «Novedades»).
 /// - Paciente: [pacienteId] llega por constructor desde el shell (RN-08,
 ///   fase de conexión): con sesión real es el `usuarioId` de la sesión; en
 ///   modo HTTP el backend lo IGNORA (el GET /api/reservas resuelve al
@@ -102,7 +101,8 @@ class InicioPacienteMovilViewModel extends ChangeNotifier {
   /// Los getters `reservasProximas`/`reservasPasadas` VUELVEN a ser
   /// públicos porque ahora tienen un consumidor real fuera de la hoja:
   /// los indicadores del panel de escritorio (rama Frontend).
-  VistaReserva? get proximaConsulta => _proximas.isEmpty ? null : _proximas.first;
+  VistaReserva? get proximaConsulta =>
+      _proximas.isEmpty ? null : _proximas.first;
 
   /// Turnos de la agenda ya cargados por la carga del portal (LECTURA
   /// pública del contexto de nombres — RF-10, plan Móvil 5 §4.2): antes era
@@ -120,23 +120,20 @@ class InicioPacienteMovilViewModel extends ChangeNotifier {
   CatalogoReserva? get catalogo => _catalogo;
 
   /// Vista de presentación con el contexto ya cargado (portal).
-  VistaReserva vistaDe(Reserva reserva) => VistaReserva(
-        reserva,
-        turnos: _turnos,
-        catalogo: _catalogo,
-      );
+  VistaReserva vistaDe(Reserva reserva) =>
+      VistaReserva(reserva, turnos: _turnos, catalogo: _catalogo);
 
-  /// Las 2 novedades más recientes del modelo compartido; con el modelo
-  /// vacío usa las semillas demo para que el portal muestre contenido.
+  /// Las 2 novedades más recientes del modelo compartido. Sin modelo o con
+  /// la cartelera vacía la lista queda vacía: el portal muestra su estado
+  /// vacío o de error en vez de novedades inventadas.
   List<Anuncio> get novedadesRecientes {
     final delModelo = _modeloNovedades?.novedades ?? const <Anuncio>[];
-    final origen = delModelo.isNotEmpty ? delModelo : novedadesDemo;
-    final ordenadas =
-        [...origen]..sort((a, b) {
-          // más reciente primero; empate: id mayor primero (lo último creado).
-          final porFecha = b.fechaPublicacion.compareTo(a.fechaPublicacion);
-          return porFecha != 0 ? porFecha : b.id.compareTo(a.id);
-        });
+    final ordenadas = [...delModelo]
+      ..sort((a, b) {
+        // más reciente primero; empate: id mayor primero (lo último creado).
+        final porFecha = b.fechaPublicacion.compareTo(a.fechaPublicacion);
+        return porFecha != 0 ? porFecha : b.id.compareTo(a.id);
+      });
     return List.unmodifiable(ordenadas.take(2));
   }
 

@@ -10,6 +10,7 @@ import com.grupo2_sem2_2026.medisync.exception.ConsultaInexistenteException;
 import com.grupo2_sem2_2026.medisync.exception.ConsultaYaRealizadaException;
 import com.grupo2_sem2_2026.medisync.exception.ConsultorioDuplicadoException;
 import com.grupo2_sem2_2026.medisync.exception.CorreoFueraDeDominioException;
+import com.grupo2_sem2_2026.medisync.exception.CodigoDosPasosInvalidoException;
 import com.grupo2_sem2_2026.medisync.exception.CredencialesInvalidasException;
 import com.grupo2_sem2_2026.medisync.exception.CuentaDadaDeBajaException;
 import com.grupo2_sem2_2026.medisync.exception.CuentaNoActivadaException;
@@ -26,6 +27,7 @@ import com.grupo2_sem2_2026.medisync.exception.OrdenInexistenteException;
 import com.grupo2_sem2_2026.medisync.exception.PacienteDuplicadoException;
 import com.grupo2_sem2_2026.medisync.exception.PacienteInexistenteException;
 import com.grupo2_sem2_2026.medisync.exception.PacienteNoEnPadronException;
+import com.grupo2_sem2_2026.medisync.exception.PaseFueraDePlazoException;
 import com.grupo2_sem2_2026.medisync.exception.PaseRequeridoException;
 import com.grupo2_sem2_2026.medisync.exception.PasswordActualIncorrectaException;
 import com.grupo2_sem2_2026.medisync.exception.PresentacionFueraDePlazoException;
@@ -94,6 +96,7 @@ public class GlobalExceptionHandler {
         CuentaYaRegistradaException.class,
         EspecialidadDuplicadaException.class,
         PacienteDuplicadoException.class,
+        PaseFueraDePlazoException.class,
         PaseRequeridoException.class,
         PresentacionFueraDePlazoException.class,
         ReservaNoCancelableException.class,
@@ -260,7 +263,14 @@ public class GlobalExceptionHandler {
             "Cada archivo puede pesar hasta 50 MB y el envío completo hasta 100 MB.", request);
     }
 
-    /** 429 Demasiadas solicitudes: límite de mensajes del formulario de contacto. */
+    /** 400 Código de verificación en dos pasos incorrecto, vencido o sin intentos. */
+    @ExceptionHandler(CodigoDosPasosInvalidoException.class)
+    public ProblemDetail codigoDosPasosInvalido(CodigoDosPasosInvalidoException e, HttpServletRequest request) {
+        log.warn("{}: {}", e.getClass().getSimpleName(), e.getMessage());
+        return problema(HttpStatus.BAD_REQUEST, "Código inválido", e, request);
+    }
+
+    /** 429 Demasiadas solicitudes: límite del formulario de contacto o de códigos de verificación. */
     @ExceptionHandler(DemasiadosMensajesException.class)
     public ProblemDetail demasiadasSolicitudes(DemasiadosMensajesException e, HttpServletRequest request) {
         log.warn("{}: {}", e.getClass().getSimpleName(), e.getMessage());

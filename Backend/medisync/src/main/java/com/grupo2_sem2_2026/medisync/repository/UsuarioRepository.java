@@ -126,9 +126,16 @@ public interface UsuarioRepository extends JpaRepository<Usuario, Long>, JpaSpec
     @Query(value = "select count(*) from reserva_orden where id_paciente = :id", nativeQuery = true)
     long contarReservasDelPaciente(@Param("id") Long pacienteId);
 
+    /**
+     * Notificaciones del usuario en cualquier perfil (RF-34): desde V7 el destinatario de una
+     * notificación es {@code coalesce(id_usuario, id_paciente)} y el servicio siempre setea
+     * {@code id_usuario} (médicos, funcionarios y administradores reciben avisos que cuelgan
+     * solo de esa columna), así que hay que borrar por ambas columnas para que la FK
+     * {@code notificacion_id_usuario_fkey} no bloquee el {@code delete from usuario}.
+     */
     @Modifying(flushAutomatically = true, clearAutomatically = true)
-    @Query(value = "delete from notificacion where id_paciente = :id", nativeQuery = true)
-    void eliminarNotificacionesDelPaciente(@Param("id") Long pacienteId);
+    @Query(value = "delete from notificacion where id_paciente = :id or id_usuario = :id", nativeQuery = true)
+    void eliminarNotificacionesDelUsuario(@Param("id") Long usuarioId);
 
     /**
      * Carga el usuario bloqueando su fila: serializa los cambios concurrentes de su
@@ -137,4 +144,31 @@ public interface UsuarioRepository extends JpaRepository<Usuario, Long>, JpaSpec
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select u from Usuario u where u.id = :id")
     Optional<Usuario> findByIdParaActualizar(@Param("id") Long id);
+
+    /**
+     * Marca que el paciente usó la web. Solo escribe la primera vez (false → true): los
+     * logins siguientes no tocan la fila ni generan auditoría. Devuelve las filas cambiadas.
+     */
+    @Modifying
+    @Query(value = "update public.paciente set usa_web = true where id = :id and not usa_web", nativeQuery = true)
+    int marcarUsoWeb(@Param("id") Long pacienteId);
+
+    /** Igual que {@link #marcarUsoWeb(Long)}, para la app móvil. */
+    @Modifying
+    @Query(value = "update public.paciente set usa_movil = true where id = :id and not usa_movil", nativeQuery = true)
+    int marcarUsoMovil(@Param("id") Long pacienteId);
+
+    /**
+     * Estadística de uso de canales: todos los pacientes (también los que no activaron su
+     * cuenta o están inactivos, igual que el listado de usuarios) en una sola fila
+     * {@code [total, soloWeb, soloMovil, ambas]} (los que no usan ninguna son el resto).
+     */
+    @Query("""
+            select count(p),
+                   coalesce(sum(case when p.usaWeb = true and p.usaMovil = false then 1 else 0 end), 0),
+                   coalesce(sum(case when p.usaWeb = false and p.usaMovil = true then 1 else 0 end), 0),
+                   coalesce(sum(case when p.usaWeb = true and p.usaMovil = true then 1 else 0 end), 0)
+            from Paciente p
+            """)
+    List<Object[]> contarUsoDeCanales();
 }

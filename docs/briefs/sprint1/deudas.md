@@ -361,7 +361,7 @@ es la documentación viva. Si el grupo alinea una divergencia, se hace en UN PR 
     administrador: solo en el backend, nunca en el front ni en el repo. Supabase la rechaza si la
     llamada parece de un navegador (por ejemplo `Invoke-RestMethod` de PowerShell 5.1 sin `-UserAgent`).
   - `FRONT_URL` (base de los enlaces `/restablecer-password` y `/activar-cuenta`; por defecto
-    `http://localhost:3000`) y `DOMINIO_INSTITUCIONAL` (RN-07; por defecto `medisync.uy`).
+    `http://localhost:3000`) y `DOMINIO_INSTITUCIONAL` (RN-07; por defecto `matute.uk`).
   - El bucket de Storage `anuncios`, **público**, con límite de 5 MB y tipos `image/jpeg`,
     `image/png` e `image/webp`. Se crea a mano en el panel: no va en Flyway porque el esquema
     `storage` es de Supabase.
@@ -396,8 +396,8 @@ es la documentación viva. Si el grupo alinea una divergencia, se hace en UN PR 
 ## D-026 — Correo (Resend) y push (FCM) del backend (cerrada — backend, 2026-11-15)
 
 - **Fecha**: 2026-10-30. **Origen**: RF-04 y RF-27.
-- **Estado**: cerrada para el backend el 2026-11-15. El canal FCM está implementado en la rama
-  `backend-fcm-push`; PR pendiente. `ResendIntegration` envía por la API REST de Resend cuando hay
+- **Estado**: cerrada para el backend el 2026-11-15. El canal FCM está en `main` desde el
+  2026-11-17 (PR #89, migración `V9__tokens_fcm`). `ResendIntegration` envía por la API REST de Resend cuando hay
   `RESEND_API_KEY` (clave cargada en Render desde el 2026-11-05); sin clave conserva el modo mock.
   Los envíos externos corren después del commit, en un hilo secundario y con reintento.
 - **Cierre backend FCM (2026-11-15)**: `token_fcm` persiste tokens por paciente; `POST` y `DELETE`
@@ -417,14 +417,17 @@ es la documentación viva. Si el grupo alinea una divergencia, se hace en UN PR 
   `tokenActivacion` y `passwordNueva`) ni `/restablecer-password?token=` (RF-04: llama a
   `POST /api/auth/restablecer-password` con `tokenRecuperacion` y `passwordNueva`). Esas pantallas
   siguen pendientes y no forman parte del cierre FCM.
-- **Pendiente — brief de la app móvil**: el backend provee `POST/DELETE /api/notificaciones/dispositivos`;
-  la app Flutter debe obtener el token con `FirebaseMessaging.instance.getToken()`, registrarlo al
-  iniciar sesión y darlo de baja al cerrar sesión. El brief móvil sigue abierto.
+- **App móvil (2026-11-20)**: la app Android ya registra el token de push. `NotificacionesPush`
+  pide el permiso, obtiene el token con `getToken()`, lo registra cuando inicia sesión un PACIENTE,
+  lo vuelve a registrar si Firebase lo renueva y lo da de baja al cerrar la sesión, antes del logout.
+  Con la app abierta, el push se muestra como aviso dentro de la app. En la web no hay push. La app
+  usa el proyecto Firebase `grupo2-sem2-2026` (`android/app/google-services.json`). Falta la prueba
+  E2E en un celular.
 - **Coordinación pendiente de entorno**: confirmar/configurar las credenciales de la service account
   en Render mediante `FIREBASE_CREDENTIALS_JSON` (en local se admite `FIREBASE_CREDENTIALS_PATH`)
   y asegurar que el proyecto Firebase de la app (`google-services.json`) sea el mismo que usa el
   backend. Las credenciales no se guardan en el repositorio.
-- **Ojo**: el dominio institucional (`DOMINIO_INSTITUCIONAL`, por defecto `medisync.uy`) tiene que
+- **Ojo**: el dominio institucional (`DOMINIO_INSTITUCIONAL`, por defecto `matute.uk`) tiene que
   recibir correo para que llegue la activación de usuarios internos; con la clave cargada, los
   recordatorios (RF-35) salen a los correos de los pacientes de la base. Correos inexistentes
   rebotan y Resend puede suspender la cuenta por rebotes.
@@ -432,10 +435,12 @@ es la documentación viva. Si el grupo alinea una divergencia, se hace en UN PR 
   escribían en el log. La lógica de recuperación y activación por correo estaba completa, pero sin
   envío real; el cuerpo del correo local (con enlaces) puede verse con
   `logging.level.com.grupo2_sem2_2026.medisync.integration.ResendIntegration=DEBUG`, nunca en Render.
-- **Criterio de cierre backend**: integración FCM, persistencia y endpoints documentados en la rama
-  `backend-fcm-push` (PR pendiente); Resend real con su clave y prueba de activación ya registradas.
-  La prueba móvil punta a punta, la coordinación de credenciales/proyecto Firebase y las pantallas
-  frontend de activación/recuperación permanecen como pendientes externos o de sus briefs propios.
+- **Criterio de cierre backend**: integración FCM, persistencia y endpoints documentados, en `main`
+  desde el PR #89; Resend real con su clave y prueba de activación ya registradas. Las pantallas
+  frontend de recuperación (`/restablecer-password`, PR #74) y de activación (`/activar-cuenta`,
+  PR #102) ya están en `main`. La integración de push en la app móvil, la coordinación de
+  credenciales/proyecto Firebase y la prueba móvil punta a punta permanecen como pendientes
+  externos o de sus briefs propios.
 
 ## D-027 — Formulario de contacto público sin límite por IP ni captcha (abierta — Daniel, 2026-11-16)
 

@@ -5,6 +5,7 @@ import '../../../data/repositories/turno_repo.dart';
 import '../../../data/services/sesion_actual.dart';
 import '../../../domain/models/agenda.dart';
 import '../../../domain/models/turno.dart' show DiaSemana;
+import '../../componentes/mostrar_al_aparecer.dart';
 import '../../componentes/tarjeta.dart';
 import '../../estilos/app_theme.dart';
 import 'agenda_medica.dart';
@@ -28,8 +29,13 @@ class ListadoTurnosView extends StatefulWidget {
     this.turnos = const [],
     this.reservas = const [],
     this.seleccion,
-    this.onSeleccionarReserva,
+    this.onVerHistoria,
   });
+
+  static const tituloSemana = 'Turnos de la semana';
+
+  /// Abre la historia clínica del paciente de una reserva; null → sin botón.
+  final ValueChanged<ReservaOrden>? onVerHistoria;
 
   final SesionActual? sesion;
   final AgendaMedica? agenda;
@@ -45,7 +51,6 @@ class ListadoTurnosView extends StatefulWidget {
   final List<TurnoSemanal> turnos;
   final List<ReservaOrden> reservas;
   final SeleccionAgendaMedica? seleccion;
-  final ValueChanged<ReservaOrden>? onSeleccionarReserva;
 
   @override
   State<ListadoTurnosView> createState() => _ListadoTurnosViewState();
@@ -84,8 +89,8 @@ class _ListadoTurnosViewState extends State<ListadoTurnosView> {
       cancelText: 'Cancelar',
       confirmText: 'Aceptar',
       fieldLabelText: 'Fecha de la semana',
-      errorFormatText: 'Ingresá una fecha válida.',
-      errorInvalidText: 'Seleccioná una fecha disponible.',
+      errorFormatText: 'Ingrese una fecha válida.',
+      errorInvalidText: 'Seleccione una fecha disponible.',
     );
     if (mounted && elegida != null) _seleccion.cambiarSemana(elegida);
   }
@@ -150,17 +155,20 @@ class _ListadoTurnosViewState extends State<ListadoTurnosView> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: AppTheme.espacioMd,
       children: [
-        const Text('Días con turnos', style: AppTheme.tituloSeccion),
+        const Text(
+          ListadoTurnosView.tituloSemana,
+          style: AppTheme.tituloSeccion,
+        ),
         if (!widget.consultasDisponibles)
           Text(
-            widget.cargandoConsultas ? 'Cargando consultas de la semana…' : 'No se pueden calcular las consultas de la semana. Reintentá la carga.',
+            widget.cargandoConsultas ? 'Cargando las reservas de la semana…' : 'No se pueden calcular las reservas de la semana. Reintente la carga.',
           )
         else if (dias.isEmpty && hayDiasConTurnos)
           const Text(
-            'No hay días que cumplan el rango de consultas en esta semana.',
+            'No hay días que cumplan el rango de reservas en esta semana.',
           )
         else if (dias.isEmpty)
-          const Text('No tenés turnos habilitados para esta semana.')
+          const Text('No tiene turnos habilitados para esta semana.')
         else
           ConstrainedBox(
             constraints: const BoxConstraints(
@@ -196,7 +204,8 @@ class _ListadoTurnosViewState extends State<ListadoTurnosView> {
                     style: AppTheme.etiquetaCampo,
                   ),
                   subtitle: Text(
-                    '${turnosDia.length} turnos · $cantidad consultas',
+                    '${turnosDia.length} ${turnosDia.length == 1 ? 'turno' : 'turnos'}'
+                    ' · $cantidad ${cantidad == 1 ? 'reserva' : 'reservas'}',
                     style: AppTheme.textoAyudaCampo,
                   ),
                   trailing: seleccionado
@@ -220,10 +229,10 @@ class _ListadoTurnosViewState extends State<ListadoTurnosView> {
               widget.reservas.isEmpty
       ? TurnosAsignadosView(
           agenda: widget.agenda,
-          onSeleccionarReserva: widget.onSeleccionarReserva,
           sesion: widget.sesion,
           repositorio: widget.repositorio,
           repositorioEspecialidades: widget.repositorioEspecialidades,
+          onVerHistoria: widget.onVerHistoria,
         )
       : AnimatedBuilder(
           animation: _seleccion,
@@ -295,7 +304,9 @@ class _ListadoTurnosViewState extends State<ListadoTurnosView> {
                               style: AppTheme.tituloPagina,
                             ),
                           const Text(
-                            'Elegí un día para revisar todas sus consultas y registrar la atención.',
+                            'Elija un día para ver quién reservó en cada '
+                            'turno. Las consultas se cargan desde «Crear '
+                            'Consulta».',
                             style: AppTheme.descripcionPagina,
                           ),
                           _selectorSemana(
@@ -311,18 +322,25 @@ class _ListadoTurnosViewState extends State<ListadoTurnosView> {
                                 consultasPorDia,
                                 hayDiasConTurnos: diasConTurnos.isNotEmpty,
                               );
-                              final derecha = ConsultasDiaView(
-                                fecha: seleccionado,
-                                turnos: turnos
-                                    .where(
-                                      (t) =>
-                                          seleccionado != null &&
-                                          _correspondeAlDia(t, seleccionado),
-                                    )
-                                    .toList(),
-                                reservas: widget.reservas,
-                                onSeleccionarReserva:
-                                    widget.onSeleccionarReserva,
+                              // Al elegir un día se lleva a la vista su
+                              // detalle (en pantallas angostas queda debajo
+                              // de la lista); no al entrar con uno ya elegido.
+                              final derecha = MostrarAlAparecer(
+                                clave: seleccionado,
+                                alAparecer: false,
+                                activo: seleccionado != null,
+                                child: ConsultasDiaView(
+                                  fecha: seleccionado,
+                                  turnos: turnos
+                                      .where(
+                                        (t) =>
+                                            seleccionado != null &&
+                                            _correspondeAlDia(t, seleccionado),
+                                      )
+                                      .toList(),
+                                  reservas: widget.reservas,
+                                  onVerHistoria: widget.onVerHistoria,
+                                ),
                               );
                               return paneles.maxWidth <
                                       AppTheme.anchoAgendaDosPaneles

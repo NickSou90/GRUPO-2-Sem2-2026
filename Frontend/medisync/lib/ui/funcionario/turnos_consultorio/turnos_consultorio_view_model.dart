@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 
 import '../../../data/repositories/turno_repo.dart';
 import '../../../data/services/api_error.dart';
+import '../../../domain/busqueda_texto.dart';
 import '../../../domain/models/turno.dart';
 
 class TurnosConsultorioViewModel extends ChangeNotifier {
@@ -29,17 +30,17 @@ class TurnosConsultorioViewModel extends ChangeNotifier {
   bool get buscando => _buscando;
   List<Referencia> get consultorios => _consultorios;
   List<Referencia> get consultoriosFiltrados {
-    final nombre = _nombreConsultorio.trim().toLowerCase();
+    final nombre = _nombreConsultorio;
     return _consultorios
         .where((consultorio) {
           final nombreGenerado = consultorio.numero == null
               ? ''
               : 'consultorio ${consultorio.numero}';
           final coincideNombre =
-              nombre.isEmpty ||
-              consultorio.texto.toLowerCase().contains(nombre) ||
-              nombreGenerado.contains(nombre) ||
-              (consultorio.ubicacion?.toLowerCase().contains(nombre) ?? false);
+              nombre.trim().isEmpty ||
+              contieneBusqueda(consultorio.texto, nombre) ||
+              contieneBusqueda(nombreGenerado, nombre) ||
+              contieneBusqueda(consultorio.ubicacion ?? '', nombre);
           return coincideNombre &&
               (_pisoConsultorio == null ||
                   consultorio.piso == _pisoConsultorio);

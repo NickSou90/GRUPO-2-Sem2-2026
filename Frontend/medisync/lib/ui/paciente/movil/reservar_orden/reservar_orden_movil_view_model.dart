@@ -67,6 +67,8 @@ class ReservarOrdenMovilViewModel extends ChangeNotifier {
   List<MedicoAgenda> _medicos = const [];
   MedicoAgenda? _medico;
   List<DiaDisponible> _dias = const [];
+  Set<DateTime> _diasCompletos = const {};
+  DateTime? _diaElegido; // día marcado en el calendario (medianoche local)
   HorarioDisponible? _horario;
   bool _disposed = false;
 
@@ -103,6 +105,27 @@ class ReservarOrdenMovilViewModel extends ChangeNotifier {
 
   /// Fechas con horas del médico elegido (vacío: sin disponibilidad).
   List<DiaDisponible> get dias => _dias;
+
+  /// Fechas de atención del médico con todos los horarios reservados
+  /// (calendario en rojo). Excluye fechas con lugar en otro de sus turnos.
+  Set<DateTime> get diasCompletos => _diasCompletos;
+
+  /// Día marcado en el calendario (null: ninguno).
+  DateTime? get diaElegido => _diaElegido;
+
+  /// Día elegido con sus horarios; null sin elección o si el día dejó de
+  /// tener lugar (p. ej. tras recargar por un 409).
+  DiaDisponible? get diaSeleccionado {
+    final elegido = _diaElegido;
+    if (elegido == null) return null;
+    for (final dia in _dias) {
+      if (_mismoDia(dia.fecha, elegido)) return dia;
+    }
+    return null;
+  }
+
+  static bool _mismoDia(DateTime a, DateTime b) =>
+      a.year == b.year && a.month == b.month && a.day == b.day;
 
   HorarioDisponible? get horario => _horario;
 
@@ -156,6 +179,30 @@ class ReservarOrdenMovilViewModel extends ChangeNotifier {
     return 'Especialidad #$especialidadId';
   }
 
+  /// Especialidad del catálogo que corresponde al nombre [nombre] del menú
+  /// (con su id y si requiere pase); null si no se puede resolver.
+  ReferenciaEspecialidad? referenciaDe(String nombre) {
+    for (final turno in _turnos) {
+      if (_nombreEspecialidadDe(turno) != nombre) continue;
+      for (final especialidad in _catalogo?.especialidades ?? const []) {
+        if (especialidad.id == turno.especialidadId) return especialidad;
+      }
+    }
+    return null;
+  }
+
+  /// La especialidad elegida con su flag de pase (aviso de pase del wizard).
+  ReferenciaEspecialidad? get especialidadElegida {
+    final nombre = _especialidad;
+    return nombre == null ? null : referenciaDe(nombre);
+  }
+
+  /// Nombres del menú cuyas especialidades exigen pase previo (RN-02).
+  Set<String> get especialidadesConPase => {
+    for (final nombre in _especialidades)
+      if (referenciaDe(nombre)?.requierePase ?? false) nombre,
+  };
+
   TurnoReservable? _turnoDe(int turnoId) {
     for (final turno in _turnos) {
       if (turno.id == turnoId) return turno;
@@ -182,6 +229,8 @@ class ReservarOrdenMovilViewModel extends ChangeNotifier {
     _medico = null;
     _horario = null;
     _dias = const [];
+    _diasCompletos = const {};
+    _diaElegido = null;
     _medicos = const [];
     _mensajeError = null;
     _notificar();
@@ -194,11 +243,19 @@ class ReservarOrdenMovilViewModel extends ChangeNotifier {
   Future<void> elegirMedico(MedicoAgenda medico) async {
     _medico = medico;
     _horario = null;
+    _diaElegido = null;
     _mensajeError = null;
     await _recargarHorarios();
   }
 
-  /// Paso 3: elige el horario; cualquier error previo desaparece.
+  /// Paso 3a: marca un día del calendario para listar sus horarios.
+  void elegirDia(DateTime fecha) {
+    _diaElegido = DateTime(fecha.year, fecha.month, fecha.day);
+    _mensajeError = null;
+    _notificar();
+  }
+
+  /// Paso 3b: elige el horario; cualquier error previo desaparece.
   void elegirHorario(HorarioDisponible horario) {
     _horario = horario;
     _mensajeError = null;
@@ -287,10 +344,12 @@ class ReservarOrdenMovilViewModel extends ChangeNotifier {
     _cargandoDisponibilidad = true;
     _notificar();
     List<DiaDisponible>? dias;
+    Set<DateTime>? completos;
     String? mensajeError;
     try {
       final agendas = await _repositorio.agendasDeTurnos(medico.turnos);
       dias = _diasDeTurnos(medico.turnos, agendas);
+      completos = _diasCompletosDe(medico.turnos, agendas, dias);
     } on ApiError catch (error) {
       mensajeError = error.mensajeDeBackend;
     }
@@ -305,9 +364,28 @@ class ReservarOrdenMovilViewModel extends ChangeNotifier {
       _mensajeError = mensajeError;
     } else {
       _dias = dias ?? const [];
+      _diasCompletos = completos ?? const {};
     }
     _cargandoDisponibilidad = false;
     _notificar();
+  }
+
+  /// Fechas completas de las [agendas] que NO tienen lugar en ningún otro
+  /// turno del médico ([dias] ya unidos).
+  Set<DateTime> _diasCompletosDe(
+    List<TurnoReservable> turnos,
+    Map<int, List<DiaDisponible>> agendas,
+    List<DiaDisponible> dias,
+  ) {
+    final completos = <DateTime>{};
+    for (final turno in turnos) {
+      for (final dia in agendas[turno.id] ?? const <DiaDisponible>[]) {
+        if (!dia.completo) continue;
+        final fecha = DateTime(dia.fecha.year, dia.fecha.month, dia.fecha.day);
+        if (!dias.any((d) => _mismoDia(d.fecha, fecha))) completos.add(fecha);
+      }
+    }
+    return Set.unmodifiable(completos);
   }
 
   /// Fechas del médico unidas de todos sus turnos — grupos por consultorio
@@ -442,7 +520,10 @@ class ReservarOrdenMovilViewModel extends ChangeNotifier {
         horaInicioTurno: horarioElegido.hora,
         // Nombres POR CONTEXTO del turno de la cascada (null → el ticket
         // cae a los fallbacks `#<id>`, igual que la web con HTTP).
-        nombreEspecialidad: turno?.nombreEspecialidad,
+        // Especialidad: nombre del turno o, con HTTP (el turno no lo trae),
+        // el del catálogo por id — antes quedaba «Especialidad #<id>».
+        nombreEspecialidad:
+            turno == null ? null : _nombreEspecialidadDe(turno),
         nombreMedico: turno?.nombreMedico ??
             (reserva.medicoId == null ? null : 'Médico #${reserva.medicoId}'),
         nombreConsultorio: turno == null

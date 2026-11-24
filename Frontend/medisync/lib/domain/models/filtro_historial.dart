@@ -18,6 +18,17 @@ extension OrdenHistorialTransporte on OrdenHistorial {
   String get transporte => this == OrdenHistorial.ascendente ? 'ASC' : 'DESC';
 }
 
+/// Criterio de orden del listado de reservas (pestaña «Reservas», web y
+/// móvil). La DIRECCIÓN (asc/desc) es [OrdenHistorial]; el criterio decide
+/// QUÉ se compara:
+/// - [creacion] — «Creadas recientemente»: el momento en que se HIZO la
+///   reserva. La base no guarda una fecha de creación, pero el `id` es
+///   identity autoincremental, así que su orden ES el orden de creación.
+///   Se ordena en el cliente (el repo ya drena todas las páginas).
+/// - [fecha] — «Por fecha»: la fecha en que se REALIZA la consulta
+///   reservada (el orden del backend: `fecha, hora, id`).
+enum CriterioOrdenReservas { creacion, fecha }
+
 /// Filtros RF-10 — `desde`/`hasta` INCLUSIVOS sobre la FECHA de la reserva
 /// (comparación por parte-date; la hora de la franja NO filtra).
 typedef FiltroHistorialReservas = ({

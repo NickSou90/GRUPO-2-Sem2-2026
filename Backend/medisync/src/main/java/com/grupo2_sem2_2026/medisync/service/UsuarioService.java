@@ -32,6 +32,7 @@ import com.grupo2_sem2_2026.medisync.model.Paciente;
 import com.grupo2_sem2_2026.medisync.model.Perfil;
 import com.grupo2_sem2_2026.medisync.model.TipoBaja;
 import com.grupo2_sem2_2026.medisync.model.Usuario;
+import com.grupo2_sem2_2026.medisync.repository.BusquedaTexto;
 import com.grupo2_sem2_2026.medisync.repository.EspecialidadRepository;
 import com.grupo2_sem2_2026.medisync.repository.UsuarioRepository;
 import jakarta.persistence.criteria.Predicate;
@@ -70,7 +71,7 @@ public class UsuarioService {
 
     private static final Pattern CI_PATTERN = Pattern.compile("\\d{7,8}");
     /** RN-07 — dominio de los correos institucionales si no se define DOMINIO_INSTITUCIONAL. */
-    private static final String DOMINIO_INSTITUCIONAL_POR_DEFECTO = "medisync.uy";
+    private static final String DOMINIO_INSTITUCIONAL_POR_DEFECTO = "matute.uk";
     private static final int LARGO_MAXIMO_TELEFONO = 30;
     private static final int LARGO_MAXIMO_DOMICILIO = 255;
 
@@ -82,7 +83,7 @@ public class UsuarioService {
     private final CsvImportService csvImportService;
     private final ProcesadorUsuariosCsv procesadorUsuariosCsv;
     private final EnlacesFront enlacesFront;
-    /** Sufijo que exige RN-07, con la arroba (por ejemplo {@code @medisync.uy}). */
+    /** Sufijo que exige RN-07, con la arroba (por ejemplo {@code @matute.uk}). */
     private final String dominioInstitucional;
 
     public UsuarioService(
@@ -145,6 +146,10 @@ public class UsuarioService {
                     "El domicilio no puede superar los " + LARGO_MAXIMO_DOMICILIO + " caracteres.");
         }
 
+        if (request.notificacionesEmail() != null && !(usuario instanceof Paciente)) {
+            throw new DatosInvalidosException("La preferencia de notificaciones solo corresponde a pacientes.");
+        }
+
         if (telefono != null) {
             usuario.setTelefono(telefono);
         }
@@ -153,6 +158,9 @@ public class UsuarioService {
         }
         if (request.genero() != null) {
             usuario.setGenero(request.genero().name());
+        }
+        if (usuario instanceof Paciente paciente && request.notificacionesEmail() != null) {
+            paciente.setNotificacionesEmail(request.notificacionesEmail());
         }
         return aPerfilDTO(usuarioRepository.save(usuario));
     }
@@ -183,7 +191,9 @@ public class UsuarioService {
                 usuario.getCorreo(),
                 usuario.getTelefono(),
                 usuario.getDomicilio(),
-                genero
+                genero,
+                usuario instanceof Paciente paciente ? paciente.isNotificacionesEmail() : null,
+                usuario.getDni()
         );
     }
 
@@ -473,15 +483,20 @@ public class UsuarioService {
             List<Predicate> predicates = new ArrayList<>();
 
             if (filtro != null) {
+                // Coincidencia parcial sin distinguir mayúsculas ni tildes
                 if (filtro.nombre() != null && !filtro.nombre().isBlank()) {
-                    String pattern = "%" + filtro.nombre().trim().toLowerCase() + "%";
+                    String nombre = filtro.nombre().trim();
                     predicates.add(cb.or(
-                            cb.like(cb.lower(root.get("nombre")), pattern),
-                            cb.like(cb.lower(root.get("apellido")), pattern)
+                            BusquedaTexto.contiene(cb, root.get("nombre"), nombre),
+                            BusquedaTexto.contiene(cb, root.get("apellido"), nombre)
                     ));
                 }
                 if (filtro.cedula() != null && !filtro.cedula().isBlank()) {
                     predicates.add(cb.equal(root.get("dni"), filtro.cedula().trim()));
+                }
+                // Igual que el filtro por nombre
+                if (filtro.correo() != null && !filtro.correo().isBlank()) {
+                    predicates.add(BusquedaTexto.contiene(cb, root.get("correo"), filtro.correo().trim()));
                 }
                 if (filtro.genero() != null) {
                     predicates.add(cb.equal(root.get("genero"), filtro.genero().name()));
@@ -550,8 +565,8 @@ public class UsuarioService {
      * reservas; médico con turnos reservados; funcionario que creó turnos o emitió órdenes) la
      * baja es lógica: {@code activo = false}, que impide iniciar sesión y usar el token, y no se
      * borra nada. Si no, la baja es física: se elimina el registro, lo que cuelga solo de él
-     * (paciente: notificaciones; médico: turnos sin reservas; funcionario: anuncios) y su cuenta
-     * de Supabase Auth.
+     * (notificaciones en cualquier perfil; médico: turnos sin reservas; funcionario: anuncios)
+     * y su cuenta de Supabase Auth.
      */
     @Transactional
     public TipoBaja darBajaUsuario(Long usuarioId) {
@@ -569,11 +584,14 @@ public class UsuarioService {
             return TipoBaja.LOGICA;
         }
 
+        // las notificaciones cuelgan del usuario en cualquier perfil (V7: destinatario
+        // = coalesce(id_usuario, id_paciente)), así que se borran siempre en la baja física
+        usuarioRepository.eliminarNotificacionesDelUsuario(usuarioId);
+
         switch (perfil) {
-            case PACIENTE -> usuarioRepository.eliminarNotificacionesDelPaciente(usuarioId);
             case MEDICO -> usuarioRepository.eliminarTurnosDelMedico(usuarioId);
             case FUNCIONARIO -> usuarioRepository.eliminarAnunciosDelFuncionario(usuarioId);
-            default -> { /* el administrador no tiene datos asociados */ }
+            default -> { /* el administrador no tiene otros datos asociados */ }
         }
 
         // find fresco: los borrados nativos limpiaron el contexto de persistencia

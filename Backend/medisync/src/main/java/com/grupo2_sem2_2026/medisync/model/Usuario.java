@@ -79,6 +79,10 @@ public class Usuario {
     @Column(name = "ruta_foto_perfil")
     private String rutaFotoPerfil;
 
+    /** Verificación en dos pasos por correo (V13): opcional, la activa el propio usuario. */
+    @Column(name = "dos_pasos_activo", nullable = false)
+    private boolean dosPasosActivo = false;
+
     @Enumerated(EnumType.STRING)
     @Column(name = "tipo", nullable = false, columnDefinition = "character varying")
     private Perfil tipo;

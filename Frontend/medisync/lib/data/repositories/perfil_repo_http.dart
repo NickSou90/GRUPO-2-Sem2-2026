@@ -35,6 +35,18 @@ class PerfilRepoHttp implements PerfilRepo {
     return _decodificar(respuesta);
   }
 
+  @override
+  Future<DatosPerfil> editarNotificacionesEmail({
+    required String usuarioId,
+    required bool habilitadas,
+  }) async {
+    final respuesta = await _api.put(
+      '/api/usuarios/${Uri.encodeComponent(usuarioId)}',
+      cuerpo: {'notificacionesEmail': habilitadas},
+    );
+    return _decodificar(respuesta);
+  }
+
   DatosPerfil _decodificar(Map<String, Object?> json) {
     try {
       return DatosPerfil.desdeJson(json);

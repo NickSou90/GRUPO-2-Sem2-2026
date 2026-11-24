@@ -7,6 +7,7 @@ import com.grupo2_sem2_2026.medisync.exception.AccesoNoAutorizadoException;
 import com.grupo2_sem2_2026.medisync.exception.ConsultaInexistenteException;
 import com.grupo2_sem2_2026.medisync.exception.DatosInvalidosException;
 import com.grupo2_sem2_2026.medisync.exception.PacienteInexistenteException;
+import com.grupo2_sem2_2026.medisync.exception.PaseFueraDePlazoException;
 import com.grupo2_sem2_2026.medisync.exception.VigenciaPaseInvalidaException;
 import com.grupo2_sem2_2026.medisync.model.Consulta;
 import com.grupo2_sem2_2026.medisync.model.Especialidad;
@@ -15,6 +16,7 @@ import com.grupo2_sem2_2026.medisync.model.Medico;
 import com.grupo2_sem2_2026.medisync.model.Paciente;
 import com.grupo2_sem2_2026.medisync.model.Pase;
 import com.grupo2_sem2_2026.medisync.model.Perfil;
+import com.grupo2_sem2_2026.medisync.model.ReservaOrden;
 import com.grupo2_sem2_2026.medisync.repository.ConsultaRepository;
 import com.grupo2_sem2_2026.medisync.repository.EspecialidadRepository;
 import com.grupo2_sem2_2026.medisync.repository.PaseRepository;
@@ -81,9 +83,8 @@ class OtorgarPaseTest {
 
     @Test
     void creaPaseAncladoALaUltimaConsultaYNotifica() {
-        Consulta consulta = new Consulta();
-        consulta.setId(500L);
-        LocalDate vence = HOY.plusDays(30);
+        Consulta consulta = consultaDel(HOY.minusDays(2));
+        LocalDate vence = HOY.plusMonths(1);
         when(usuarioRepository.bloquearPacientePorCi("12345678")).thenReturn(Optional.of(paciente));
         when(especialidadRepository.findById(3L)).thenReturn(Optional.of(especialidad));
         when(paseRepository.buscarPaseHabilitado(42L, 3L, HOY)).thenReturn(Optional.empty());
@@ -95,7 +96,7 @@ class OtorgarPaseTest {
             return pase;
         });
 
-        PaseDTO dto = service.otorgarPase(sesion(), new OtorgarPaseRequest("12345678", 3L, vence));
+        PaseDTO dto = service.otorgarPase(sesion(), new OtorgarPaseRequest("12345678", 3L, 1));
 
         ArgumentCaptor<Pase> captor = ArgumentCaptor.forClass(Pase.class);
         verify(paseRepository).save(captor.capture());
@@ -110,13 +111,13 @@ class OtorgarPaseTest {
         existente.setId(60L);
         existente.setEstado(EstadoPase.HABILITADO);
         existente.setFechaValidez(HOY.plusDays(5));
-        LocalDate vence = HOY.plusDays(200);
+        LocalDate vence = HOY.plusMonths(6);
         when(usuarioRepository.bloquearPacientePorCi("12345678")).thenReturn(Optional.of(paciente));
         when(especialidadRepository.findById(3L)).thenReturn(Optional.of(especialidad));
         when(paseRepository.buscarPaseHabilitado(42L, 3L, HOY)).thenReturn(Optional.of(existente));
         when(paseRepository.save(existente)).thenReturn(existente);
 
-        PaseDTO dto = service.otorgarPase(sesion(), new OtorgarPaseRequest("12345678", 3L, vence));
+        PaseDTO dto = service.otorgarPase(sesion(), new OtorgarPaseRequest("12345678", 3L, 6));
 
         assertEquals(60L, dto.id());
         assertEquals(vence, dto.fechaVencimiento());
@@ -129,7 +130,7 @@ class OtorgarPaseTest {
         when(usuarioRepository.bloquearPacientePorCi("999")).thenReturn(Optional.empty());
 
         assertThrows(PacienteInexistenteException.class, () -> service.otorgarPase(
-                sesion(), new OtorgarPaseRequest("999", 3L, HOY.plusDays(10))));
+                sesion(), new OtorgarPaseRequest("999", 3L, 1)));
         verify(paseRepository, never()).save(any());
     }
 
@@ -139,27 +140,26 @@ class OtorgarPaseTest {
         when(especialidadRepository.findById(3L)).thenReturn(Optional.empty());
 
         assertThrows(DatosInvalidosException.class, () -> service.otorgarPase(
-                sesion(), new OtorgarPaseRequest("12345678", 3L, HOY.plusDays(10))));
+                sesion(), new OtorgarPaseRequest("12345678", 3L, 1)));
     }
 
     @Test
-    void aplicaLaReglaDeVigenciaDe365Dias() {
+    void aplicaLaReglaDeVigenciaDe1A12Meses() {
         when(usuarioRepository.bloquearPacientePorCi("12345678")).thenReturn(Optional.of(paciente));
         when(especialidadRepository.findById(3L)).thenReturn(Optional.of(especialidad));
 
         assertThrows(VigenciaPaseInvalidaException.class, () -> service.otorgarPase(
-                sesion(), new OtorgarPaseRequest("12345678", 3L, HOY.plusDays(366))));
+                sesion(), new OtorgarPaseRequest("12345678", 3L, 13)));
         assertThrows(VigenciaPaseInvalidaException.class, () -> service.otorgarPase(
-                sesion(), new OtorgarPaseRequest("12345678", 3L, HOY.minusDays(1))));
+                sesion(), new OtorgarPaseRequest("12345678", 3L, 0)));
         assertThrows(VigenciaPaseInvalidaException.class, () -> service.otorgarPase(
                 sesion(), new OtorgarPaseRequest("12345678", 3L, null)));
         verify(paseRepository, never()).save(any());
     }
 
     @Test
-    void aceptaElLimiteExactoDe365Dias() {
-        Consulta consulta = new Consulta();
-        consulta.setId(500L);
+    void aceptaElLimiteExactoDe12Meses() {
+        Consulta consulta = consultaDel(HOY.minusDays(2));
         when(usuarioRepository.bloquearPacientePorCi("12345678")).thenReturn(Optional.of(paciente));
         when(especialidadRepository.findById(3L)).thenReturn(Optional.of(especialidad));
         when(paseRepository.buscarPaseHabilitado(42L, 3L, HOY)).thenReturn(Optional.empty());
@@ -167,9 +167,9 @@ class OtorgarPaseTest {
                 .thenReturn(List.of(consulta));
         when(paseRepository.save(any(Pase.class))).thenAnswer(inv -> inv.getArgument(0));
 
-        PaseDTO dto = service.otorgarPase(sesion(), new OtorgarPaseRequest("12345678", 3L, HOY.plusDays(365)));
+        PaseDTO dto = service.otorgarPase(sesion(), new OtorgarPaseRequest("12345678", 3L, 12));
 
-        assertEquals(HOY.plusDays(365), dto.fechaVencimiento());
+        assertEquals(HOY.plusMonths(12), dto.fechaVencimiento());
     }
 
     @Test
@@ -181,18 +181,40 @@ class OtorgarPaseTest {
                 .thenReturn(List.of());
 
         assertThrows(ConsultaInexistenteException.class, () -> service.otorgarPase(
-                sesion(), new OtorgarPaseRequest("12345678", 3L, HOY.plusDays(10))));
+                sesion(), new OtorgarPaseRequest("12345678", 3L, 1)));
         verify(paseRepository, never()).save(any());
+    }
+
+    @Test
+    void noAnclaPasesAUnaConsultaDeHaceMasDeSieteDias() {
+        when(usuarioRepository.bloquearPacientePorCi("12345678")).thenReturn(Optional.of(paciente));
+        when(especialidadRepository.findById(3L)).thenReturn(Optional.of(especialidad));
+        when(paseRepository.buscarPaseHabilitado(42L, 3L, HOY)).thenReturn(Optional.empty());
+        when(consultaRepository.buscarSinPaseDelMedico(eq(42L), eq(9L), any(Pageable.class)))
+                .thenReturn(List.of(consultaDel(HOY.minusDays(8))));
+
+        assertThrows(PaseFueraDePlazoException.class, () -> service.otorgarPase(
+                sesion(), new OtorgarPaseRequest("12345678", 3L, 1)));
+        verify(paseRepository, never()).save(any());
+    }
+
+    private static Consulta consultaDel(LocalDate fecha) {
+        ReservaOrden reserva = new ReservaOrden();
+        reserva.setFecha(fecha);
+        Consulta consulta = new Consulta();
+        consulta.setId(500L);
+        consulta.setReserva(reserva);
+        return consulta;
     }
 
     @Test
     void rechazaDatosFaltantesYPerfilNoMedico() {
         assertThrows(DatosInvalidosException.class, () -> service.otorgarPase(
-                sesion(), new OtorgarPaseRequest(" ", 3L, HOY.plusDays(10))));
+                sesion(), new OtorgarPaseRequest(" ", 3L, 1)));
         assertThrows(DatosInvalidosException.class, () -> service.otorgarPase(sesion(), null));
         SesionDTO paciente = new SesionDTO("t", "r", "42", "p@x.uy", "P", Perfil.PACIENTE);
         assertThrows(AccesoNoAutorizadoException.class, () -> service.otorgarPase(
-                paciente, new OtorgarPaseRequest("12345678", 3L, HOY.plusDays(10))));
+                paciente, new OtorgarPaseRequest("12345678", 3L, 1)));
     }
 
     private static SesionDTO sesion() {

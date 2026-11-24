@@ -489,7 +489,7 @@ void main() {
     test('400 PROPAGA el ApiError tal cual (RNF-09)', () async {
       final repo = repoCon(
         MockClient((p) async => detalleDe(
-            400, 'Datos de turno inválidos', 'Indicá al menos un turno.')),
+            400, 'Datos de turno inválidos', 'Indique al menos un turno.')),
         ahora: () => ahoraFija,
       );
 
@@ -497,7 +497,7 @@ void main() {
         () => repo.agendasDeTurnos([turno(11)]),
         ErrorDatosInvalidos,
       );
-      expect(error.mensajeDeBackend, 'Indicá al menos un turno.');
+      expect(error.mensajeDeBackend, 'Indique al menos un turno.');
     });
 
     test('horariosDeTurno delega en la agenda de un solo turno', () async {
@@ -584,6 +584,9 @@ void main() {
       expect(uri.queryParameters['tamano'], '100');
       expect(uri.queryParameters, {'pagina': '0', 'tamano': '100'});
       expect(reservas, hasLength(1));
+      // Nombres del detalle: no dependen de que el turno siga habilitado.
+      expect(reservas.single.nombreEspecialidad, 'Especialidad 4');
+      expect(reservas.single.nombreConsultorio, 'Consultorio 3');
     });
 
     test('totalElementos=120 agota 2 páginas (pagina=0 y 1) y acumula el '
@@ -1020,21 +1023,44 @@ void main() {
   });
 
   group('ReservaRepoHttp · datosDelPaciente (§7.5)', () {
-    test('devuelve null SIN hacer ninguna llamada HTTP', () async {
-      var llamadas = 0;
+    test('compone nombre, cédula y correo desde GET /api/usuarios/perfil',
+        () async {
+      http.Request? peticion;
       final repo = repoCon(
         MockClient((p) async {
-          llamadas += 1;
-          return respuesta(200, pagina(<Map<String, Object?>>[]));
+          peticion = p;
+          return respuesta(200, {
+            'nombre': 'Ana',
+            'apellido': 'Pérez',
+            'email': 'ana@example.uy',
+            'cedula': '12345678',
+            'telefono': null,
+          });
         }),
         ahora: () => ahoraFija,
       );
 
       final datos = await repo.datosDelPaciente();
 
-      expect(datos, isNull);
-      expect(llamadas, 0, reason: 'CERO llamadas: el stub de sesión no '
-          'alimenta datos del paciente todavía.');
+      expect(peticion!.method, 'GET');
+      expect(peticion!.url.path, '/api/usuarios/perfil');
+      expect(datos, isNotNull);
+      expect(datos!.nombre, 'Ana Pérez');
+      expect(datos.cedula, '12345678');
+      expect(datos.correo, 'ana@example.uy');
+    });
+
+    test('perfil sin cédula → null (no se inventa el dato)', () async {
+      final repo = repoCon(
+        MockClient((p) async => respuesta(200, {
+              'nombre': 'Ana',
+              'apellido': 'Pérez',
+              'email': 'ana@example.uy',
+            })),
+        ahora: () => ahoraFija,
+      );
+
+      expect(await repo.datosDelPaciente(), isNull);
     });
   });
 }

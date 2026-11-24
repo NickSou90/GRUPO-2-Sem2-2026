@@ -1,7 +1,10 @@
 package com.grupo2_sem2_2026.medisync.controller;
 
 import com.grupo2_sem2_2026.medisync.config.WebSecurityConfig;
+import com.grupo2_sem2_2026.medisync.dto.OcupacionCuposDTO;
+import com.grupo2_sem2_2026.medisync.dto.ReservasCanceladasDTO;
 import com.grupo2_sem2_2026.medisync.dto.ReservasMesDTO;
+import com.grupo2_sem2_2026.medisync.dto.UsoCanalesDTO;
 import com.grupo2_sem2_2026.medisync.dto.SesionDTO;
 import com.grupo2_sem2_2026.medisync.exception.DatosInvalidosException;
 import com.grupo2_sem2_2026.medisync.global.GlobalExceptionHandler;
@@ -19,6 +22,7 @@ import org.springframework.security.oauth2.jwt.JwtDecoder;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
+import java.time.LocalDate;
 import java.time.Month;
 import java.util.List;
 
@@ -95,5 +99,67 @@ class EstadisticasControllerTest {
     void sinTokenRecibe401() throws Exception {
         mockMvc.perform(get("/api/estadisticas/reservas-por-mes"))
                 .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void administradorObtieneLasReservasCanceladasDelPeriodo() throws Exception {
+        when(estadisticasService.reservasCanceladas(LocalDate.of(2026, 1, 1), LocalDate.of(2026, 3, 31)))
+                .thenReturn(new ReservasCanceladasDTO(20, 5));
+
+        mockMvc.perform(get("/api/estadisticas/reservas-canceladas")
+                        .param("desde", "2026-01-01").param("hasta", "2026-03-31")
+                        .with(authentication(sesion(Perfil.ADMINISTRADOR))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalReservas").value(20))
+                .andExpect(jsonPath("$.canceladas").value(5));
+    }
+
+    @Test
+    void reservasCanceladasSinFechasDevuelve400() throws Exception {
+        mockMvc.perform(get("/api/estadisticas/reservas-canceladas")
+                        .with(authentication(sesion(Perfil.ADMINISTRADOR))))
+                .andExpect(status().isBadRequest());
+
+        verifyNoInteractions(estadisticasService);
+    }
+
+    @Test
+    void administradorObtieneLaOcupacionDeCupos() throws Exception {
+        when(estadisticasService.ocupacionCupos(LocalDate.of(2026, 1, 1), LocalDate.of(2026, 1, 31)))
+                .thenReturn(new OcupacionCuposDTO(100, 40));
+
+        mockMvc.perform(get("/api/estadisticas/ocupacion-cupos")
+                        .param("desde", "2026-01-01").param("hasta", "2026-01-31")
+                        .with(authentication(sesion(Perfil.ADMINISTRADOR))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.cuposOfrecidos").value(100))
+                .andExpect(jsonPath("$.cuposReservados").value(40));
+    }
+
+    @Test
+    void administradorObtieneElUsoDeCanales() throws Exception {
+        when(estadisticasService.usoCanales()).thenReturn(new UsoCanalesDTO(10, 3, 2, 4, 1));
+
+        mockMvc.perform(get("/api/estadisticas/uso-canales")
+                        .with(authentication(sesion(Perfil.ADMINISTRADOR))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalPacientes").value(10))
+                .andExpect(jsonPath("$.soloWeb").value(3))
+                .andExpect(jsonPath("$.soloMovil").value(2))
+                .andExpect(jsonPath("$.ambas").value(4))
+                .andExpect(jsonPath("$.ninguna").value(1));
+    }
+
+    @Test
+    void otrosRolesNoVenLasNuevasEstadisticas() throws Exception {
+        mockMvc.perform(get("/api/estadisticas/uso-canales")
+                        .with(authentication(sesion(Perfil.PACIENTE))))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(get("/api/estadisticas/ocupacion-cupos")
+                        .param("desde", "2026-01-01").param("hasta", "2026-01-31")
+                        .with(authentication(sesion(Perfil.MEDICO))))
+                .andExpect(status().isForbidden());
+
+        verifyNoInteractions(estadisticasService);
     }
 }

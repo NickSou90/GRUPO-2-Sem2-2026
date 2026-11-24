@@ -25,6 +25,13 @@ public interface NotificacionRepository extends JpaRepository<Notificacion, Long
      */
     boolean existsByReservaId(Long reservaId);
 
+    /**
+     * Aviso de pase por vencer ya enviado: misma consulta de origen del pase, mismo
+     * título y mismo mensaje (el mensaje incluye la fecha de vencimiento, así que un
+     * pase renovado vuelve a avisarse con su nueva fecha).
+     */
+    boolean existsByConsultaIdAndTituloAndMensaje(Long consultaId, String titulo, String mensaje);
+
     /** Notificaciones visibles del usuario (cualquier perfil), primero las más recientes. */
     @Query(value = """
             select * from public.notificacion

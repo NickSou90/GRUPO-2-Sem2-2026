@@ -16,6 +16,7 @@
 //     «Consultorio `<id>`» (doc-comment del `ReservaRepoHttp` y del web CU 2.2).
 import '../../../../domain/models/catalogo_reserva.dart';
 import '../../../../domain/models/disponibilidad.dart';
+import '../../../../domain/models/filtro_historial.dart';
 import '../../../../domain/models/reserva.dart';
 
 /// Vista de presentación de una `Reserva` para las pantallas móviles
@@ -69,6 +70,7 @@ class VistaReserva {
   /// si no, del catálogo; último recurso «Especialidad `#<id>`» (sin
   /// inventar datos).
   String get especialidad =>
+      reserva.nombreEspecialidad ??
       turnoReservado?.nombreEspecialidad ??
       _nombreEspecialidadDeCatalogo() ??
       'Especialidad #${reserva.especialidadId ?? turnoReservado?.especialidadId ?? '?'}';
@@ -77,6 +79,7 @@ class VistaReserva {
   /// con el `ReferenciaConsultorio.nombre` ya resuelto por el repo); último
   /// recurso «Consultorio `<id>`».
   String get consultorio =>
+      reserva.nombreConsultorio ??
       turnoReservado?.nombreConsultorio ??
       _nombreConsultorioDeCatalogo() ??
       _consultorioFallback();
@@ -123,6 +126,66 @@ class VistaReserva {
     final id = turnoReservado?.consultorioId;
     return id == null ? 'Consultorio ?' : 'Consultorio $id';
   }
+}
+
+/// Ordena [vistas] según el criterio de la pestaña «Reservas» (web y
+/// móvil) en la [direccion] pedida. Devuelve una lista NUEVA (no muta la
+/// entrada):
+/// - [CriterioOrdenReservas.creacion]: por `id` (identity autoincremental ⇒
+///   orden de creación de la reserva).
+/// - [CriterioOrdenReservas.fecha]: por fecha de la consulta; a igual
+///   fecha desempata el `id` (el cliente no tiene la hora de la franja).
+List<VistaReserva> ordenarReservas(
+  Iterable<VistaReserva> vistas, {
+  required CriterioOrdenReservas criterio,
+  required OrdenHistorial direccion,
+}) {
+  int comparar(VistaReserva a, VistaReserva b) {
+    final porId = a.reserva.id.compareTo(b.reserva.id);
+    if (criterio == CriterioOrdenReservas.creacion) return porId;
+    final porFecha = a.reserva.fecha.compareTo(b.reserva.fecha);
+    return porFecha != 0 ? porFecha : porId;
+  }
+
+  final signo = direccion == OrdenHistorial.ascendente ? 1 : -1;
+  return [...vistas]..sort((a, b) => signo * comparar(a, b));
+}
+
+/// Filtra [vistas] en el CLIENTE con los mismos criterios que el backend
+/// aplica en `GET /api/reservas` (RF-10): especialidad del médico y rango
+/// `desde`/`hasta` INCLUSIVO por parte-date. El campo `orden` del filtro NO
+/// se usa acá (ordenar es trabajo de [ordenarReservas]). `null` ⇒ todo.
+List<VistaReserva> filtrarReservas(
+  Iterable<VistaReserva> vistas,
+  FiltroHistorialReservas? filtros,
+) {
+  if (filtros == null) return [...vistas];
+  DateTime? soloFecha(DateTime? valor) =>
+      valor == null ? null : DateTime(valor.year, valor.month, valor.day);
+  final desde = soloFecha(filtros.desde);
+  final hasta = soloFecha(filtros.hasta);
+  return [
+    for (final vista in vistas)
+      if (_cumpleFiltro(vista, filtros.especialidadId, desde, hasta)) vista,
+  ];
+}
+
+bool _cumpleFiltro(
+  VistaReserva vista,
+  int? especialidadId,
+  DateTime? desde,
+  DateTime? hasta,
+) {
+  if (especialidadId != null) {
+    final propia =
+        vista.reserva.especialidadId ?? vista.turnoReservado?.especialidadId;
+    if (propia != especialidadId) return false;
+  }
+  final fecha = vista.reserva.fecha;
+  final dia = DateTime(fecha.year, fecha.month, fecha.day);
+  if (desde != null && dia.isBefore(desde)) return false;
+  if (hasta != null && dia.isAfter(hasta)) return false;
+  return true;
 }
 
 /// Segmentación F4 + mapeo a `VistaReserva` por contexto (§5.2 del plan

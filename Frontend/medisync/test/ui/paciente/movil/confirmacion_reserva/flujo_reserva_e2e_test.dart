@@ -18,6 +18,7 @@ import 'package:medisync/ui/paciente/movil/reservar_orden/componentes/fechas_es.
 import 'package:medisync/ui/paciente/movil/reservar_orden/reservar_orden_movil_view.dart';
 import 'package:medisync/ui/paciente/movil/reservar_orden/textos_reserva_orden.dart';
 import 'package:medisync/ui/paciente/movil/reservas/reservas_movil_view.dart';
+import 'package:medisync/ui/paciente/reservar_orden/componentes/calendario_disponibilidad.dart';
 import 'package:medisync/ui/paciente/reservar_orden/reservar_orden_view_model.dart';
 
 /// Reloj fijo compartido por TODO el test (repo, semillas demo, portal,
@@ -38,12 +39,28 @@ int paginasVisiblesDelShell(GoRouter router) => router
     .matches
     .length;
 
-/// Etiqueta del acordeón de fechas del wizard (`AcordeonHorariosMovil`):
+/// Titular del panel del día elegido (`PanelHorariosDiaMovil`):
 /// «Miércoles 18 de noviembre · 12 horarios».
 String _etiquetaDia(DiaDisponible dia) =>
     '${nombreDiaSemana(dia.fecha)} ${fechaLargaSinAnio(dia.fecha)} · '
     '${dia.total}'
     '${dia.total == 1 ? TextosReservaOrden.sufijoDiaSingular : TextosReservaOrden.sufijoDiaPlural}';
+
+/// Toca el día [fecha] del calendario de disponibilidad, avanzando de mes
+/// si hace falta.
+Future<void> tocarDiaCalendario(WidgetTester tester, DateTime fecha) async {
+  final celda = find.byKey(CalendarioDisponibilidad.claveDia(fecha));
+  for (var i = 0; i < 12 && celda.evaluate().isEmpty; i++) {
+    final siguiente = find.byKey(CalendarioDisponibilidad.claveMesSiguiente);
+    await tester.ensureVisible(siguiente);
+    await tester.tap(siguiente);
+    await tester.pumpAndSettle();
+  }
+  await tester.ensureVisible(celda);
+  await tester.pumpAndSettle();
+  await tester.tap(celda);
+  await tester.pumpAndSettle();
+}
 
 bool _mismaFecha(DateTime a, DateTime b) =>
     a.year == b.year && a.month == b.month && a.day == b.day;
@@ -265,9 +282,8 @@ void main() {
       (dia) => dia.total == turnoTerapia.capacidadMaxima,
     );
     final etiquetaDiaElegido = _etiquetaDia(diaElegido);
-    await tester.ensureVisible(find.text(etiquetaDiaElegido));
-    await tester.tap(find.text(etiquetaDiaElegido));
-    await tester.pumpAndSettle();
+    await tocarDiaCalendario(tester, diaElegido.fecha);
+    expect(find.text(etiquetaDiaElegido), findsOneWidget);
     await tester.ensureVisible(find.text('09:00'));
     await tester.tap(find.text('09:00'));
     await tester.pumpAndSettle();
@@ -335,7 +351,7 @@ void main() {
     expect(find.text('Horarios disponibles'), findsNothing);
     // El portal sigue vivo DEBAJO (la base del reset; offstage).
     expect(
-      find.text('¿Qué necesitás hacer?', skipOffstage: false),
+      find.text('¿Qué necesita hacer?', skipOffstage: false),
       findsOneWidget,
     );
 
@@ -364,6 +380,7 @@ void main() {
     final diaTrasAlta = diasTrasAlta.firstWhere(
       (dia) => _mismaFecha(dia.fecha, diaElegido.fecha),
     );
+    await tocarDiaCalendario(tester, diaElegido.fecha);
     expect(find.text(_etiquetaDia(diaTrasAlta)), findsOneWidget);
     expect(find.text(etiquetaDiaElegido), findsNothing);
 

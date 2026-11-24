@@ -1,12 +1,15 @@
 import 'package:flutter/material.dart';
 
+import '../../../data/repositories/notificaciones_repo.dart';
 import '../../../data/services/sesion_actual.dart';
-import '../../componentes/avatar_usuario.dart';
+import '../../compartidas/cuenta/seccion_cuenta.dart';
+import '../../componentes/panel/campana_notificaciones.dart';
 import '../../estilos/app_theme.dart';
 import '../../../routing/ruta_app.dart';
 import '../componentes/navbar_paciente.dart';
 import 'componentes/barra_navegacion_inferior.dart';
 import 'componentes/cabecera_movil.dart';
+import 'componentes/menu_cuenta_movil.dart';
 
 /// Shell del rol Paciente en móvil (`.msmov-frame`, F2): Scaffold con la
 /// cabecera compacta arriba, el contenido de la ruta en el medio y la
@@ -41,7 +44,9 @@ class ShellPacienteMovil extends StatelessWidget {
     this.subtitulo,
     this.floatingActionButton,
     this.sesion,
-    this.onVerPerfil,
+    this.onAbrirCuenta,
+    this.onCerrarSesion,
+    this.repositorioNotificaciones,
   });
 
   /// Contenido de la ruta activa (el `child` del ShellRoute).
@@ -67,9 +72,16 @@ class ShellPacienteMovil extends StatelessWidget {
   final Widget? floatingActionButton;
 
   /// Con sesión, la cabecera muestra el avatar del usuario (foto o
-  /// iniciales); tocarlo llama a [onVerPerfil].
+  /// iniciales); tocarlo abre el menú de la cuenta ([MenuCuentaMovil]):
+  /// «Mi perfil», «Preferencias» y «Seguridad» ([onAbrirCuenta]) y
+  /// «Cerrar sesión» ([onCerrarSesion]).
   final SesionActual? sesion;
-  final VoidCallback? onVerPerfil;
+  final ValueChanged<SeccionCuenta>? onAbrirCuenta;
+  final VoidCallback? onCerrarSesion;
+
+  /// Para tests: repo de la campana de notificaciones de la cabecera; si
+  /// no, la campana usa el HTTP con el JWT de [sesion].
+  final NotificacionesRepo? repositorioNotificaciones;
 
   @override
   Widget build(BuildContext context) {
@@ -118,14 +130,21 @@ class ShellPacienteMovil extends StatelessWidget {
                         subtitulo: subtitulo,
                         accion: sesion == null
                             ? null
-                            : Tooltip(
-                                message: 'Ver mi perfil',
-                                child: InkWell(
-                                  key: const Key('avatar-cabecera-movil'),
-                                  customBorder: const CircleBorder(),
-                                  onTap: onVerPerfil,
-                                  child: AvatarUsuario(sesion: sesion),
-                                ),
+                            : Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  // Misma campana que la barra web.
+                                  CampanaNotificaciones(
+                                    sesion: sesion,
+                                    repositorio: repositorioNotificaciones,
+                                  ),
+                                  const SizedBox(width: AppTheme.espacioXs),
+                                  MenuCuentaMovil(
+                                    sesion: sesion,
+                                    onAbrirCuenta: onAbrirCuenta,
+                                    onCerrarSesion: onCerrarSesion,
+                                  ),
+                                ],
                               ),
                       ),
                     ),

@@ -23,9 +23,9 @@ class CampanaNotificaciones extends StatefulWidget {
   static const clave = ValueKey('panel-notificaciones');
   static const claveIndicadorNoLeidas = ValueKey('notificaciones-no-leidas');
   static const textoTitulo = 'Notificaciones';
-  static const textoVacio = 'No tienes notificaciones.';
+  static const textoVacio = 'No tiene notificaciones.';
   static const textoError = 'No se pudieron cargar las notificaciones.';
-  static const textoErrorBorrar = 'No se pudo borrar. Inténtalo de nuevo.';
+  static const textoErrorBorrar = 'No se pudo borrar. Inténtelo de nuevo.';
   static const textoBorrarTodas = 'Borrar todas';
   static const textoConfirmarBorrarTodas = '¿Borrar todas?';
   static const textoBorrarUna = 'Borrar notificación';

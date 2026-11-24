@@ -33,8 +33,8 @@ String textoPerfil(Perfil perfil) => switch (perfil) {
 ///
 /// RF-05: muestra los datos personales (GET /api/usuarios/perfil) y permite
 /// editar teléfono, domicilio y género (PUT /api/usuarios/{id}).
-/// RF-03 («Cambiar contraseña») está en el menú de la cuenta de la barra
-/// ([BarraPanel]), no en esta pantalla.
+/// RF-03 («Cambiar contraseña») y la verificación en dos pasos están en la
+/// pantalla «Seguridad» del área de la cuenta.
 /// Los repos inyectados son para tests; si no, se usan los HTTP reales con el
 /// JWT de [sesion].
 class PerfilView extends StatefulWidget {
@@ -138,13 +138,10 @@ class _PerfilViewState extends State<PerfilView> {
   Widget build(BuildContext context) {
     return PaginaContenido(
       titulo: 'Mi perfil',
-      descripcion: 'Consultá y actualizá tus datos personales.',
+      descripcion: 'Consulte y actualice sus datos personales.',
       child: ListenableBuilder(
         listenable: _modelo,
-        builder: (context, _) => Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [Tarjeta(child: _datosPersonales())],
-        ),
+        builder: (context, _) => Tarjeta(child: _datosPersonales()),
       ),
     );
   }
@@ -280,7 +277,7 @@ class _PerfilViewState extends State<PerfilView> {
               key: ValueKey('campo-perfil-genero-$_revision'),
               initialValue: _genero,
               isExpanded: true,
-              hint: const Text('Seleccioná una opción'),
+              hint: const Text('Seleccione una opción'),
               decoration: const InputDecoration(
                 prefixIcon: Icon(Icons.person_outline),
               ),

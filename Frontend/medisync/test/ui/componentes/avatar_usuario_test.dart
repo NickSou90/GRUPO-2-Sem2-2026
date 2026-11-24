@@ -119,9 +119,9 @@ void main() {
         _sesion()..asignarFotoPerfil('https://storage.test/a.png');
 
     final barras = <String, Widget Function(SesionActual, VoidCallback)>{
-      'médico': (s, ver) => NavbarMedico(sesion: s, onVerPerfil: ver),
-      'paciente': (s, ver) => NavbarPaciente(sesion: s, onVerPerfil: ver),
-      'funcionario': (s, ver) => NavbarFuncionario(sesion: s, onVerPerfil: ver),
+      'médico': (s, ver) => NavbarMedico(sesion: s, onAbrirCuenta: (_) => ver()),
+      'paciente': (s, ver) => NavbarPaciente(sesion: s, onAbrirCuenta: (_) => ver()),
+      'funcionario': (s, ver) => NavbarFuncionario(sesion: s, onAbrirCuenta: (_) => ver()),
     };
 
     // Barra de los paneles (BarraPanel): la foto va en la cuenta y tocarla
@@ -182,7 +182,7 @@ void main() {
     }
 
     testWidgets('sin sesión la barra sigue mostrando el rol', (tester) async {
-      await _montar(tester, NavbarMedico(onVerPerfil: () {}));
+      await _montar(tester, NavbarMedico(onAbrirCuenta: (_) {}));
       expect(find.text('Médico'), findsOneWidget);
     });
 
@@ -192,7 +192,7 @@ void main() {
       var abiertas = 0;
       await _montar(
         tester,
-        NavbarAdmin(sesion: conFoto(), onVerPerfil: () => abiertas++),
+        NavbarAdmin(sesion: conFoto(), onAbrirCuenta: (_) => abiertas++),
       );
 
       expect(find.byKey(const Key('imagen-avatar-usuario')), findsOneWidget);
@@ -213,9 +213,9 @@ void main() {
     });
 
     for (final MapEntry(key: rol, value: barra) in {
-      'médico': NavbarMedico(onVerPerfil: () {}),
-      'paciente': NavbarPaciente(onVerPerfil: () {}),
-      'funcionario': NavbarFuncionario(onVerPerfil: () {}),
+      'médico': NavbarMedico(onAbrirCuenta: (_) {}),
+      'paciente': NavbarPaciente(onAbrirCuenta: (_) {}),
+      'funcionario': NavbarFuncionario(onAbrirCuenta: (_) {}),
     }.entries) {
       testWidgets('$rol sin sesión muestra el ícono genérico', (tester) async {
         await _montar(tester, barra);

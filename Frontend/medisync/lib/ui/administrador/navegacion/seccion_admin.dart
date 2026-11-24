@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../routing/ruta_app.dart';
+import '../../compartidas/cuenta/seccion_cuenta.dart';
 
 enum SeccionAdmin {
   inicio(
@@ -11,7 +12,7 @@ enum SeccionAdmin {
   ),
   altaConsultorios(
     texto: 'Alta de Consultorios',
-    descripcion: 'Registrá un consultorio indicando su número y el piso en el que se encuentra.',
+    descripcion: 'Registre un consultorio indicando su número y el piso en el que se encuentra.',
     icono: Icons.meeting_room_outlined,
     ruta: RutaApp.adminAltaConsultorios,
   ),
@@ -30,7 +31,7 @@ enum SeccionAdmin {
   ),
   altaUsuarios(
     texto: 'Alta de Usuarios',
-    descripcion: 'Crea cuentas para administradores, funcionarios y médicos.',
+    descripcion: 'Cree cuentas para administradores, funcionarios y médicos.',
     icono: Icons.group_outlined,
     ruta: RutaApp.adminAltaUsuarios,
   ),
@@ -49,7 +50,7 @@ enum SeccionAdmin {
   ),
   listadoConsultorios(
     texto: 'Listado de Consultorios',
-    descripcion: 'Consultá los consultorios por piso, ID y número, y ordená los resultados.',
+    descripcion: 'Consulte los consultorios por piso, ID y número, y ordene los resultados.',
     icono: Icons.meeting_room_outlined,
     ruta: RutaApp.adminListadoConsultorios,
   ),
@@ -60,9 +61,16 @@ enum SeccionAdmin {
     icono: Icons.bar_chart_outlined,
     ruta: RutaApp.adminEstadisticas,
   ),
+  auditoria(
+    texto: 'Registro de Auditoría',
+    descripcion:
+        'Consulte las acciones de los usuarios y filtre por fecha, usuario y tipo de usuario.',
+    icono: Icons.history_outlined,
+    ruta: RutaApp.adminAuditoria,
+  ),
   novedades(
     texto: 'Ver novedades',
-    descripcion: 'Consultá los avisos y novedades de la institución.',
+    descripcion: 'Consulte los avisos y novedades de la institución.',
     icono: Icons.campaign_outlined,
     ruta: RutaApp.adminNovedades,
   ),
@@ -71,6 +79,18 @@ enum SeccionAdmin {
     descripcion: 'Información personal disponible.',
     icono: Icons.person_outline,
     ruta: RutaApp.adminPerfil,
+  ),
+  preferencias(
+    texto: 'Preferencias',
+    descripcion: 'Avisos, apariencia e idioma.',
+    icono: Icons.tune,
+    ruta: RutaApp.adminPreferencias,
+  ),
+  seguridad(
+    texto: 'Seguridad',
+    descripcion: 'Contraseña y verificación en dos pasos.',
+    icono: Icons.lock_outline,
+    ruta: RutaApp.adminSeguridad,
   );
 
   const SeccionAdmin({
@@ -84,4 +104,17 @@ enum SeccionAdmin {
   final String descripcion;
   final IconData icono;
   final RutaApp ruta;
+
+  /// Pantalla del área de la cuenta (menú del usuario) que es esta sección,
+  /// o null si es una sección de la navegación principal.
+  SeccionCuenta? get cuenta => switch (this) {
+    SeccionAdmin.perfil => SeccionCuenta.perfil,
+    SeccionAdmin.preferencias => SeccionCuenta.preferencias,
+    SeccionAdmin.seguridad => SeccionCuenta.seguridad,
+    _ => null,
+  };
+
+  /// Sección de la pantalla [cuenta] del área de la cuenta.
+  static SeccionAdmin deCuenta(SeccionCuenta cuenta) =>
+      values.firstWhere((seccion) => seccion.cuenta == cuenta);
 }

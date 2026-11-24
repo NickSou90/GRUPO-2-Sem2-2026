@@ -18,6 +18,35 @@ final class FiltrosDeHistoriaClinica {
         return (consulta, query, cb) -> cb.equal(consulta.get("reserva").get("paciente").get("id"), pacienteId);
     }
 
+    static Specification<Consulta> delMedico(Long medicoId) {
+        return (consulta, query, cb) ->
+                cb.equal(consulta.get("reserva").get("turno").get("medico").get("id"), medicoId);
+    }
+
+    static Specification<Consulta> delDia(LocalDate dia) {
+        return (consulta, query, cb) -> cb.equal(consulta.get("reserva").<LocalDate>get("fecha"), dia);
+    }
+
+    /**
+     * El paciente coincide con el texto: su nombre completo lo contiene (sin distinguir
+     * mayúsculas ni tildes) o, si el texto trae dígitos, su cédula los contiene.
+     */
+    static Specification<Consulta> pacienteCoincide(String texto) {
+        String recortado = texto.trim();
+        String digitos = recortado.replaceAll("[^0-9]", "");
+        return (consulta, query, cb) -> {
+            var paciente = consulta.get("reserva").get("paciente");
+            var nombreCompleto = cb.concat(
+                    cb.concat(cb.coalesce(paciente.<String>get("nombre"), ""), " "),
+                    cb.coalesce(paciente.<String>get("apellido"), ""));
+            var porNombre = BusquedaTexto.contiene(cb, nombreCompleto, recortado);
+            if (digitos.isEmpty()) {
+                return porNombre;
+            }
+            return cb.or(porNombre, cb.like(paciente.<String>get("dni"), "%" + digitos + "%"));
+        };
+    }
+
     static Specification<Consulta> deEspecialidad(Long especialidadId) {
         return (consulta, query, cb) ->
                 cb.equal(consulta.get("reserva").get("turno").get("especialidad").get("id"), especialidadId);

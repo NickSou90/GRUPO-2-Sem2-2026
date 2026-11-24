@@ -1,12 +1,25 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../../../../data/repositories/datos_demo_paciente.dart';
+import '../../../../data/repositories/pase_repo.dart';
 import '../../../../data/repositories/reserva_repo.dart';
+import '../../../../data/services/api_client.dart';
+import '../../../../data/services/sesion_actual.dart';
+import '../../../../domain/models/disponibilidad.dart';
+import '../../../../domain/models/pase_paciente.dart';
+import '../../../../routing/navegacion_movil.dart';
+import '../../../../routing/ruta_app.dart';
 import '../../../componentes/banner_mensaje.dart';
+import '../../../componentes/mostrar_al_aparecer.dart';
 import '../../../estilos/app_theme.dart';
+import '../../componentes/aviso_pase_reserva.dart';
+import '../../pases/mis_pases_view_model.dart';
+import '../../reservar_orden/componentes/calendario_disponibilidad.dart';
 import '../../reservar_orden/reservar_orden_view_model.dart';
 import '../presentacion_reserva.dart';
-import 'componentes/acordeon_horarios_movil.dart';
+import 'componentes/panel_horarios_dia_movil.dart';
 import 'componentes/selector_especialidad_movil.dart';
 import 'componentes/tarjeta_medico_movil.dart';
 import 'componentes/resumen_seleccion_movil.dart';
@@ -17,7 +30,8 @@ import 'textos_reserva_orden.dart';
 /// Wizard «Reservar Orden» móvil (plan móvil 2 §2, M2/M3 — mockup
 /// `Paciente/movil/Reservar_Orden`): dropdown de especialidad, tarjetas de
 /// médico ordenadas por su próximo disponible (check en la seleccionada),
-/// acordeones por fecha con chips de hora agrupados por consultorio, resumen
+/// calendario de disponibilidad (verde / rojo completo / gris) y, al elegir
+/// un día, sus chips de hora agrupados por consultorio, resumen
 /// de la elección y botón «Confirmar Reserva» protegido contra doble envío.
 ///
 /// - Estado: `ReservarOrdenMovilViewModel` (ChangeNotifier) cargado en
@@ -39,10 +53,16 @@ class ReservarOrdenMovilView extends StatefulWidget {
     this.repositorio,
     this.pacienteId,
     this.alConfirmar,
+    this.repositorioPases,
   });
 
   /// Repo de la cascada (M1.4); null → mock demo (fallback).
   final ReservaRepo? repositorio;
+
+  /// Pases del paciente para el aviso de pase de la especialidad elegida;
+  /// el shell pasa el suyo. null → HTTP sin sesión: el aviso queda en
+  /// «requiere pase» sin afirmar si lo tiene.
+  final PasesPacienteRepo? repositorioPases;
 
   /// Paciente en sesión (RN-08); null → identidad demo (`pacienteDemoId`).
   final String? pacienteId;
@@ -52,13 +72,15 @@ class ReservarOrdenMovilView extends StatefulWidget {
   final void Function(DatosConfirmacionReserva datos)? alConfirmar;
 
   @override
-  State<ReservarOrdenMovilView> createState() =>
-      _ReservarOrdenMovilViewState();
+  State<ReservarOrdenMovilView> createState() => _ReservarOrdenMovilViewState();
 }
 
 class _ReservarOrdenMovilViewState extends State<ReservarOrdenMovilView> {
   late final ReservarOrdenMovilViewModel _modelo;
   DatosConfirmacionReserva? _reservaExitosa;
+
+  /// Ancla de los horarios del día: al tocar un día la pantalla baja hasta acá.
+  final _claveHorariosDia = GlobalKey();
 
   @override
   void initState() {
@@ -69,16 +91,57 @@ class _ReservarOrdenMovilViewState extends State<ReservarOrdenMovilView> {
     );
     _modelo.addListener(_refrescar);
     _modelo.cargar();
+    _pases.addListener(_refrescar);
+    _pases.cargar();
+  }
+
+  /// Pases del paciente (aviso de pase de la especialidad elegida).
+  late final MisPasesViewModel _pases = MisPasesViewModel(
+    widget.repositorioPases ??
+        PasesPacienteRepoHttp(
+          ApiClient(tokenProvider: TokenProviderSesion(SesionActual())),
+        ),
+  );
+
+  /// Aviso de pase de la especialidad elegida, para el día elegido (o hoy).
+  AvisoPase? get _avisoPase {
+    final elegida = _modelo.especialidadElegida;
+    if (elegida == null) return null;
+    return evaluarPaseParaReserva(
+      requierePase: elegida.requierePase,
+      especialidadId: elegida.id,
+      pases: _pases.pases,
+      fecha: _modelo.diaElegido ?? DateTime.now(),
+    );
   }
 
   @override
   void dispose() {
     _modelo.removeListener(_refrescar);
     _modelo.dispose();
+    _pases.removeListener(_refrescar);
+    _pases.dispose();
     super.dispose();
   }
 
   void _refrescar() => setState(() {});
+
+  void _elegirDia(DiaDisponible dia) {
+    _modelo.elegirDia(dia.fecha);
+    // Tras el rebuild el panel ya existe: la pantalla baja hasta dejarlo
+    // arriba (o hasta el final si no hay más contenido debajo).
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final contexto = _claveHorariosDia.currentContext;
+      if (contexto == null || !contexto.mounted) return;
+      unawaited(
+        Scrollable.ensureVisible(
+          contexto,
+          duration: const Duration(milliseconds: 400),
+          curve: Curves.easeInOut,
+        ),
+      );
+    });
+  }
 
   Future<void> _confirmar() async {
     // Fix review F5: el banner de éxito del fallback no puede convivir con
@@ -136,13 +199,50 @@ class _ReservarOrdenMovilViewState extends State<ReservarOrdenMovilView> {
               opciones: modelo.especialidades,
               valor: especialidad,
               seleccionar: modelo.elegirEspecialidad,
+              conPase: modelo.especialidadesConPase,
+              conPaseVigente: {
+                for (final nombre in modelo.especialidadesConPase)
+                  if (modelo.referenciaDe(nombre) case final ref?
+                      when tienePaseVigentePara(_pases.pases, ref.id))
+                    nombre,
+              },
             ),
-            if (especialidad != null) _seccionMedicos(modelo),
-            if (medico != null) _seccionHorarios(modelo),
-            if (horario != null)
+            // RN-02: si la especialidad exige pase y si el paciente tiene
+            // uno que sirva para el día elegido.
+            if (_avisoPase case final aviso?)
               Padding(
-                padding: const EdgeInsets.only(top: AppTheme.espacioMd),
-                child: ResumenSeleccionMovil(fecha: horario.fechaHora),
+                padding: const EdgeInsets.only(top: AppTheme.espacioSm),
+                child: AvisoPaseReserva(
+                  aviso: aviso,
+                  // Apila «Mis pases» sobre el wizard: el back vuelve con
+                  // la selección intacta.
+                  onVerPases: () => abrirPantallaMovil(
+                    context,
+                    RutaApp.pacientePases,
+                    apilar: true,
+                  ),
+                ),
+              ),
+            // Cada paso que se habilita se lleva a la vista: los médicos al
+            // elegir la especialidad, el calendario al elegir el médico (y de
+            // nuevo cuando termina de cargar) y el resumen al elegir horario.
+            if (especialidad != null)
+              MostrarAlAparecer(
+                clave: especialidad,
+                child: _seccionMedicos(modelo),
+              ),
+            if (medico != null)
+              MostrarAlAparecer(
+                clave: (medico.id, modelo.cargandoDisponibilidad),
+                child: _seccionHorarios(modelo),
+              ),
+            if (horario != null)
+              MostrarAlAparecer(
+                clave: horario.fechaHora,
+                child: Padding(
+                  padding: const EdgeInsets.only(top: AppTheme.espacioMd),
+                  child: ResumenSeleccionMovil(fecha: horario.fechaHora),
+                ),
               ),
             Padding(
               padding: const EdgeInsets.only(
@@ -151,7 +251,11 @@ class _ReservarOrdenMovilViewState extends State<ReservarOrdenMovilView> {
               child: FilledButton(
                 // Protección de doble envío del mockup: deshabilitado
                 // mientras viaja el alta (`enviando`, §5).
-                onPressed: modelo.enviando ? null : _confirmar,
+                // Sin pase válido la reserva rebotaría (RN-02): el aviso
+                // de arriba explica por qué.
+                onPressed: modelo.enviando || avisoBloqueaReserva(_avisoPase)
+                    ? null
+                    : _confirmar,
                 child: const Text(TextosReservaOrden.botonConfirmar),
               ),
             ),
@@ -169,7 +273,10 @@ class _ReservarOrdenMovilViewState extends State<ReservarOrdenMovilView> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const Text(TextosReservaOrden.etiquetaMedico, style: AppTheme.etiquetaCampo),
+          const Text(
+            TextosReservaOrden.etiquetaMedico,
+            style: AppTheme.etiquetaCampo,
+          ),
           const SizedBox(height: AppTheme.espacioSm),
           for (final (indice, medico) in modelo.medicos.indexed)
             Padding(
@@ -189,8 +296,8 @@ class _ReservarOrdenMovilViewState extends State<ReservarOrdenMovilView> {
   }
 
   /// Sección Horarios (paso 3 del mockup): badge de selección junto al
-  /// título, acordeones por fecha (asc) y el aviso del médico sin
-  /// disponibilidad en las próximas cuatro semanas.
+  /// título, calendario de disponibilidad con los horarios del día elegido
+  /// y el aviso del médico sin disponibilidad en las próximas semanas.
   Widget _seccionHorarios(ReservarOrdenMovilViewModel modelo) {
     final horario = modelo.horario;
     return Padding(
@@ -215,8 +322,9 @@ class _ReservarOrdenMovilViewState extends State<ReservarOrdenMovilView> {
                     ),
                     decoration: BoxDecoration(
                       color: AppTheme.primarioSuave,
-                      borderRadius:
-                          BorderRadius.circular(AppTheme.radioInsignia),
+                      borderRadius: BorderRadius.circular(
+                        AppTheme.radioInsignia,
+                      ),
                     ),
                     child: Text(
                       // `formatearReservaTurno` del mockup: «5 de noviembre
@@ -240,24 +348,41 @@ class _ReservarOrdenMovilViewState extends State<ReservarOrdenMovilView> {
                 ),
               ),
             )
-          else if (modelo.dias.isEmpty)
+          else if (modelo.dias.isEmpty && modelo.diasCompletos.isEmpty)
             Text(
               TextosReservaOrden.sinHorariosDelMedico,
               style: AppTheme.subtituloCabeceraMovil,
             )
-          else
-            for (final (indice, dia) in modelo.dias.indexed)
-              Padding(
-                padding: EdgeInsets.only(
-                  bottom: indice < modelo.dias.length - 1 ? 8 : 0,
+          else ...[
+            CalendarioDisponibilidad(
+              dias: modelo.dias,
+              diasCompletos: modelo.diasCompletos,
+              diaElegido: modelo.diaElegido,
+              onElegirDia: _elegirDia,
+              // Días sin pase válido en morado (RN-02).
+              sinPaseValido: switch (modelo.especialidadElegida) {
+                final elegida? => diasSinPaseValido(
+                  requierePase: elegida.requierePase,
+                  especialidadId: elegida.id,
+                  pases: _pases.pases,
                 ),
-                child: AcordeonHorariosMovil(
-                  key: ValueKey('acordeon-${dia.fecha.millisecondsSinceEpoch}'),
-                  dia: dia,
-                  horarioElegido: modelo.horario,
-                  seleccionar: modelo.elegirHorario,
-                ),
+                null => null,
+              },
+            ),
+            const SizedBox(height: AppTheme.espacioMd),
+            if (modelo.diaSeleccionado case final dia?)
+              PanelHorariosDiaMovil(
+                key: _claveHorariosDia,
+                dia: dia,
+                horarioElegido: modelo.horario,
+                seleccionar: modelo.elegirHorario,
+              )
+            else
+              const Text(
+                TextosReservaOrden.elegirDiaCalendario,
+                style: AppTheme.subtituloCabeceraMovil,
               ),
+          ],
         ],
       ),
     );

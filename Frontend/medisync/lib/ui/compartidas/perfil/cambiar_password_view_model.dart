@@ -28,6 +28,14 @@ class CambiarPasswordViewModel extends ChangeNotifier {
   bool get exito => _estado == EstadoCambioPassword.exito;
   String? get banner => _banner;
 
+  /// Vuelve al estado inicial tras un cambio exitoso, para poder cambiarla
+  /// otra vez desde el mismo formulario.
+  void reiniciar() {
+    _estado = EstadoCambioPassword.inactivo;
+    _banner = null;
+    notifyListeners();
+  }
+
   void descartarBanner() {
     if (_banner == null) return;
     _banner = null;

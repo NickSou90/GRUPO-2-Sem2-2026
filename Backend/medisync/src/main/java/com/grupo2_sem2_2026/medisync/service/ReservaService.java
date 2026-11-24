@@ -7,6 +7,7 @@ import com.grupo2_sem2_2026.medisync.dto.FiltroReservasPaciente;
 import com.grupo2_sem2_2026.medisync.dto.OrdenDTO;
 import com.grupo2_sem2_2026.medisync.dto.OtorgarPaseRequest;
 import com.grupo2_sem2_2026.medisync.dto.PaseDTO;
+import com.grupo2_sem2_2026.medisync.dto.PasePacienteDTO;
 import com.grupo2_sem2_2026.medisync.dto.ReservaDTO;
 import com.grupo2_sem2_2026.medisync.dto.ReservaDetalleDTO;
 import com.grupo2_sem2_2026.medisync.dto.ReservaParaEmisionDTO;
@@ -22,6 +23,7 @@ import com.grupo2_sem2_2026.medisync.exception.OrdenFechaInvalidaException;
 import com.grupo2_sem2_2026.medisync.exception.OrdenInexistenteException;
 import com.grupo2_sem2_2026.medisync.exception.PaseRequeridoException;
 import com.grupo2_sem2_2026.medisync.exception.PacienteInexistenteException;
+import com.grupo2_sem2_2026.medisync.exception.PaseFueraDePlazoException;
 import com.grupo2_sem2_2026.medisync.exception.PresentacionFueraDePlazoException;
 import com.grupo2_sem2_2026.medisync.exception.ReservaNoCancelableException;
 import com.grupo2_sem2_2026.medisync.exception.ReservaNoPermitidaException;
@@ -65,6 +67,7 @@ import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.time.ZoneId;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 
 /**
@@ -636,9 +639,6 @@ public class ReservaService {
         );
     }
 
-    /** RN-01: vigencia máxima de un pase. */
-    private static final int VIGENCIA_MAXIMA_PASE_DIAS = 365;
-
     /**
      * RF-17 — CU 5.2 Otorgar Pase (crítico): otorga un pase a otra especialidad
      * o renueva el de la propia. Si el paciente ya tiene un pase habilitado y
@@ -646,7 +646,7 @@ public class ReservaService {
      * lugar de crear un segundo; si no, se crea uno anclado a la consulta más
      * reciente del paciente con el médico que aún no originó un pase.
      *
-     * @throws VigenciaPaseInvalidaException RN-01 — vencimiento obligatorio, máx. 365 días
+     * @throws VigenciaPaseInvalidaException RN-01 — vigencia obligatoria, de 1 a 12 meses
      * @throws PacienteInexistenteException  Flujo Alt. 2 — cédula sin paciente asociado
      * @throws DatosInvalidosException       Flujo Alt. 1 — datos faltantes o especialidad inexistente
      * @throws ConsultaInexistenteException  el paciente no tiene consulta con el médico para anclar el pase
@@ -669,7 +669,7 @@ public class ReservaService {
         Especialidad especialidad = especialidadRepository.findById(request.especialidadId())
                 .orElseThrow(() -> new DatosInvalidosException("La especialidad indicada no existe."));
         LocalDate hoy = LocalDate.now(reloj);
-        validarVencimiento(request.fechaVencimiento(), hoy);
+        LocalDate vencimiento = OtorgadorDePases.calcularVencimiento(request.mesesVigencia(), hoy);
 
         Pase pase = paseRepository.buscarPaseHabilitado(paciente.getId(), especialidad.getId(), hoy)
                 .orElse(null);
@@ -680,13 +680,17 @@ public class ReservaService {
                     .orElseThrow(() -> new ConsultaInexistenteException(
                             "Para otorgar un pase el paciente debe tener una consulta registrada con usted."
                     ));
+            if (!OtorgadorDePases.admitePases(consulta.getReserva().getFecha(), hoy)) {
+                throw new PaseFueraDePlazoException("Solo se pueden otorgar pases hasta "
+                        + OtorgadorDePases.DIAS_PARA_OTORGAR_PASES + " días después de la consulta.");
+            }
             pase = new Pase();
             pase.setPaciente(paciente);
             pase.setEspecialidad(especialidad);
             pase.setConsulta(consulta);
             pase.setEstado(EstadoPase.HABILITADO);
         }
-        pase.setFechaValidez(request.fechaVencimiento());
+        pase.setFechaValidez(vencimiento);
         Pase guardado = paseRepository.save(pase);
 
         notificacionService.notificarPaseOtorgado(paciente.getId(), guardado.getId());
@@ -694,19 +698,67 @@ public class ReservaService {
                 guardado.getFechaValidez(), guardado.getEstado());
     }
 
-    /** RN-01: la fecha es obligatoria, no puede ser pasada ni superar los 365 días desde hoy. */
-    private void validarVencimiento(LocalDate fechaVencimiento, LocalDate hoy) {
-        if (fechaVencimiento == null) {
-            throw new VigenciaPaseInvalidaException("La fecha de vencimiento del pase es obligatoria.");
+    /**
+     * Pases del paciente de la sesión, para que sepa con cuáles puede reservar
+     * (RN-02). Orden: primero los que sirven hoy (el que vence antes primero),
+     * después los que están en uso por una reserva, los vencidos y por último
+     * los ya consumidos (estos dos, del más reciente al más viejo).
+     *
+     * @throws org.springframework.security.access.AccessDeniedException la sesión no es de un paciente
+     * @throws AccesoNoAutorizadoException el paciente no existe o no está activo
+     */
+    @Transactional(readOnly = true)
+    public List<PasePacienteDTO> listarPasesDelPaciente(SesionDTO sesion) {
+        Paciente paciente = PacienteDeSesion.resolver(sesion, usuarioRepository, "consultar sus pases");
+        LocalDate hoy = LocalDate.now(reloj);
+        return paseRepository.buscarDelPaciente(paciente.getId()).stream()
+                .map(pase -> convertirPaseDelPaciente(pase, hoy))
+                .sorted(Comparator
+                        .comparingInt(ReservaService::grupoDelPase)
+                        .thenComparing((a, b) -> grupoDelPase(a) == 0
+                                ? a.fechaVencimiento().compareTo(b.fechaVencimiento())
+                                : b.fechaVencimiento().compareTo(a.fechaVencimiento()))
+                        .thenComparing(PasePacienteDTO::id))
+                .toList();
+    }
+
+    /** 0 vigente, 1 en uso, 2 vencido, 3 consumido (orden de la lista). */
+    private static int grupoDelPase(PasePacienteDTO pase) {
+        return switch (pase.estado()) {
+            case HABILITADO -> pase.vigente() ? 0 : 2;
+            case EN_USO -> 1;
+            case CONSUMIDO -> 3;
+        };
+    }
+
+    private static PasePacienteDTO convertirPaseDelPaciente(Pase pase, LocalDate hoy) {
+        Especialidad especialidad = pase.getEspecialidad();
+        boolean vigente = pase.getEstado() == EstadoPase.HABILITADO
+                && !pase.getFechaValidez().isBefore(hoy);
+        return new PasePacienteDTO(
+                pase.getId(),
+                new EspecialidadDTO(especialidad.getId(), especialidad.getNombre(),
+                        especialidad.getDescripcion(), especialidad.isRequierePase()),
+                pase.getFechaValidez(),
+                pase.getEstado(),
+                vigente,
+                medicoQueOtorgo(pase)
+        );
+    }
+
+    /** El médico de la consulta que originó el pase; {@code null} si falta algún eslabón. */
+    private static String medicoQueOtorgo(Pase pase) {
+        Consulta consulta = pase.getConsulta();
+        if (consulta == null || consulta.getReserva() == null || consulta.getReserva().getTurno() == null) {
+            return null;
         }
-        if (fechaVencimiento.isBefore(hoy)) {
-            throw new VigenciaPaseInvalidaException("La fecha de vencimiento no puede ser anterior a hoy.");
+        Medico medico = consulta.getReserva().getTurno().getMedico();
+        if (medico == null) {
+            return null;
         }
-        if (fechaVencimiento.isAfter(hoy.plusDays(VIGENCIA_MAXIMA_PASE_DIAS))) {
-            throw new VigenciaPaseInvalidaException(
-                    "La fecha de vencimiento no puede superar los " + VIGENCIA_MAXIMA_PASE_DIAS + " días."
-            );
-        }
+        String nombre = ((medico.getNombre() == null ? "" : medico.getNombre()) + " "
+                + (medico.getApellido() == null ? "" : medico.getApellido())).trim();
+        return nombre.isEmpty() ? null : nombre;
     }
 
     private Medico medicoDeLaSesion(SesionDTO sesion) {

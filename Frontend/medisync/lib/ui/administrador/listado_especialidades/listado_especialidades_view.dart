@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import '../../../data/repositories/especialidad_repo.dart';
 import '../../../data/services/api_error.dart';
 import '../../../data/services/sesion_actual.dart';
+import '../../../domain/busqueda_texto.dart';
 import '../../../domain/models/catalogos.dart';
 import '../../../routing/ruta_app.dart';
 import '../../componentes/tarjeta.dart';
@@ -86,7 +87,7 @@ class _ListadoEspecialidadesViewState extends State<ListadoEspecialidadesView> {
       builder: (context) => AlertDialog(
         title: const Text('Confirmar cambio'),
         content: Text(
-          '¿Querés ${requierePase ? 'activar' : 'desactivar'} el pase previo '
+          '¿Desea ${requierePase ? 'activar' : 'desactivar'} el pase previo '
           'para ${especialidad.nombre}? Este cambio solo se aplica a nuevas '
           'reservas.',
         ),
@@ -145,11 +146,10 @@ class _ListadoEspecialidadesViewState extends State<ListadoEspecialidadesView> {
 
   @override
   Widget build(BuildContext context) {
-    final consulta = _busqueda.trim().toLowerCase();
     final resultados = _especialidades
         .where(
           (especialidad) =>
-              especialidad.nombre.toLowerCase().contains(consulta) &&
+              contieneBusqueda(especialidad.nombre, _busqueda) &&
               (_filtroPase == null || especialidad.requierePase == _filtroPase),
         )
         .toList()
@@ -160,16 +160,12 @@ class _ListadoEspecialidadesViewState extends State<ListadoEspecialidadesView> {
           );
           if (porPase != 0) return _ordenAscendente ? porPase : -porPase;
         } else {
-          final porNombre = a.nombre.toLowerCase().compareTo(
-            b.nombre.toLowerCase(),
-          );
+          final porNombre = compararSinTildes(a.nombre, b.nombre);
           if (porNombre != 0) {
             return _ordenAscendente ? porNombre : -porNombre;
           }
         }
-        final porNombre = a.nombre.toLowerCase().compareTo(
-          b.nombre.toLowerCase(),
-        );
+        final porNombre = compararSinTildes(a.nombre, b.nombre);
         return porNombre != 0 ? porNombre : a.id.compareTo(b.id);
       });
 
@@ -261,7 +257,7 @@ class _ListadoEspecialidadesViewState extends State<ListadoEspecialidadesView> {
                 final busqueda = TextField(
                   decoration: const InputDecoration(
                     labelText: 'Buscar por nombre',
-                    hintText: 'Escribe el nombre de una especialidad...',
+                    hintText: 'Escriba el nombre de una especialidad...',
                     prefixIcon: Icon(Icons.search),
                   ),
                   onChanged: (valor) => setState(() => _busqueda = valor),

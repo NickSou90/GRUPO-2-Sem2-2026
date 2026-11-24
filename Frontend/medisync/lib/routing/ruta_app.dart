@@ -27,6 +27,10 @@ enum RutaApp {
   // RF-04 paso 2 (pública): abre el enlace del correo de recuperación
   restablecerPassword('/restablecer-password'),
 
+  // RF-27 (pública): abre el enlace del correo de activación de una cuenta
+  // interna (CU 3.3, cierre)
+  activarCuenta('/activar-cuenta'),
+
   //paciente
   paciente('/paciente'),
   pacienteReservarOrden('/paciente/reservar-orden'),
@@ -43,7 +47,12 @@ enum RutaApp {
   pacienteReservas('/paciente/reservas'),
 
   pacientePerfil('/paciente/perfil'),
+  pacientePreferencias('/paciente/preferencias'),
+  pacienteSeguridad('/paciente/seguridad'),
   pacienteNovedades('/paciente/novedades'),
+
+  /// «Mis pases» del paciente (web y móvil): pases otorgados y su vencimiento.
+  pacientePases('/paciente/pases'),
 
   //funcionario
   funcionario('/funcionario'),
@@ -54,17 +63,39 @@ enum RutaApp {
   funcionarioEmitirOrden('/funcionario/emitir-orden'),
   funcionarioNovedades('/funcionario/novedades'),
   funcionarioPerfil('/funcionario/perfil'),
+  funcionarioPreferencias('/funcionario/preferencias'),
+  funcionarioSeguridad('/funcionario/seguridad'),
 
   //medico
   medico('/medico'),
   medicoRegistrarConsulta('/medico/registrar-consulta'),
   medicoOtorgarPase('/medico/otorgar-pase'),
   medicoTurnos('/medico/turnos'),
+
+  /// Ruta anterior (las consultas se abrían desde «Mis turnos»): redirige a
+  /// «Mis turnos».
   medicoConsultasTurno('/medico/turnos/:turnoId/consultas'),
-  medicoConsulta('/medico/turnos/:turnoId/consultas/:reservaId'),
-  medicoPaseConsulta('/medico/turnos/:turnoId/consultas/:reservaId/pase'),
+
+  /// «Crear Consulta»: reservas emitidas sin consulta.
+  medicoCrearConsulta('/medico/crear-consulta'),
+
+  /// Formulario de la consulta de una reserva elegida en «Crear Consulta».
+  medicoConsulta('/medico/crear-consulta/:reservaId'),
+
+  /// Ruta anterior (el pase se otorgaba aparte de la consulta): redirige al
+  /// formulario, que ahora tiene su sección de pases.
+  medicoPaseConsulta('/medico/crear-consulta/:reservaId/pase'),
+
+  /// Consulta elegida en «Otorgar pase»: sus datos y sus pases.
+  medicoPasesConsulta('/medico/otorgar-pase/:consultaId'),
+
+  /// Historia clínica de un paciente que reservó con el médico (desde «Mis
+  /// turnos» o «Crear Consulta»). Query: `nombre`, `cedula` y `desde`.
+  medicoHistoriaPaciente('/medico/historia-clinica/:pacienteId'),
   medicoNovedades('/medico/novedades'),
   medicoPerfil('/medico/perfil'),
+  medicoPreferencias('/medico/preferencias'),
+  medicoSeguridad('/medico/seguridad'),
 
   //administrador
   administrador('/administrador'),
@@ -76,8 +107,11 @@ enum RutaApp {
   adminListadoUsuarios('/administrador/listado-usuarios'),
   adminListadoConsultorios('/administrador/listado-consultorios'),
   adminEstadisticas('/administrador/estadisticas'),
+  adminAuditoria('/administrador/auditoria'),
   adminNovedades('/administrador/novedades'),
-  adminPerfil('/administrador/perfil');
+  adminPerfil('/administrador/perfil'),
+  adminPreferencias('/administrador/preferencias'),
+  adminSeguridad('/administrador/seguridad');
 
   const RutaApp(this.path);
 

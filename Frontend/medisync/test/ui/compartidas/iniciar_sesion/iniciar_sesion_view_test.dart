@@ -23,6 +23,7 @@ class _SesionRepoFijo implements SesionRepo {
   Future<Sesion> iniciarSesion({
     required String correo,
     required String clave,
+    String? codigo,
   }) async => _sesionDeRespuesta;
 
   @override
@@ -42,6 +43,7 @@ class _SesionRepoFalso implements SesionRepo {
   Future<Sesion> iniciarSesion({
     required String correo,
     required String clave,
+    String? codigo,
   }) async {
     await Future<void>.delayed(espera);
     final error = this.error;
@@ -134,7 +136,7 @@ void main() {
       expect(find.byType(Image), findsOneWidget);
       expect(find.text('Bienvenido'), findsOneWidget);
       expect(
-        find.text('Ingresa tus datos para iniciar sesión'),
+        find.text('Ingrese sus datos para iniciar sesión'),
         findsOneWidget,
       );
       // Los accesos rápidos de prueba del mock-up se quitaron (0d9e18b).
@@ -142,8 +144,8 @@ void main() {
       expect(find.byType(TextFormField), findsNWidgets(2));
       expect(find.text('Email'), findsOneWidget);
       expect(find.text('Contraseña'), findsOneWidget);
-      expect(find.text('¿Olvidaste tu contraseña?'), findsOneWidget);
-      expect(find.text('Registrate'), findsOneWidget);
+      expect(find.text('¿Olvidó su contraseña?'), findsOneWidget);
+      expect(find.text('Regístrese'), findsOneWidget);
       final boton = _botonDe(tester);
       expect(boton, isNotNull);
       expect(boton!.onPressed, isNotNull);
@@ -160,8 +162,8 @@ void main() {
         await tester.tap(find.text('Iniciar Sesión'));
         await tester.pumpAndSettle();
 
-        expect(find.text('Ingresá un correo válido.'), findsOneWidget);
-        expect(find.text('Ingresá una contraseña.'), findsOneWidget);
+        expect(find.text('Ingrese un correo válido.'), findsOneWidget);
+        expect(find.text('Ingrese una contraseña.'), findsOneWidget);
         // El VM NUNCA se invocó: ni banner ni spinner de cargando.
         expect(find.byType(BannerErrorSesion), findsNothing);
         expect(find.byType(CircularProgressIndicator), findsNothing);
@@ -400,6 +402,52 @@ void main() {
       }
     },
   );
+
+  group('IniciarSesionView · verificación en dos pasos', () {
+    // El éxito (guardar y navegar) lo cubren los tests del ViewModel: acá
+    // no hay router. Se prueba el paso del código con un código rechazado.
+    testWidgets('pide el código en la misma ventana y muestra el rechazo',
+        (tester) async {
+      final repo = _RepoConCodigo();
+      await _pumpEnDialogo(tester, repositorio: repo);
+
+      await tester.enterText(find.byType(TextFormField).first, 'ana@prueba.com');
+      await tester.enterText(find.byType(TextFormField).at(1), 'clave');
+      await tester.ensureVisible(find.text('Iniciar Sesión'));
+      await tester.tap(find.text('Iniciar Sesión'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Verificación en dos pasos'), findsOneWidget);
+      expect(find.textContaining('a***@prueba.com'), findsOneWidget);
+      expect(find.byType(TextFormField), findsNothing);
+
+      await tester.enterText(
+        find.byKey(const ValueKey('campo-codigo-verificacion')),
+        '123456',
+      );
+      await tester.tap(find.byKey(const ValueKey('boton-verificar-codigo')));
+      await tester.pumpAndSettle();
+
+      expect(repo.codigos, [null, '123456']);
+      expect(find.text('El código es incorrecto.'), findsOneWidget);
+      expect(find.text('Verificación en dos pasos'), findsOneWidget);
+    });
+
+    testWidgets('«Volver» regresa al formulario', (tester) async {
+      await _pumpEnDialogo(tester, repositorio: _RepoConCodigo());
+
+      await tester.enterText(find.byType(TextFormField).first, 'ana@prueba.com');
+      await tester.enterText(find.byType(TextFormField).at(1), 'clave');
+      await tester.ensureVisible(find.text('Iniciar Sesión'));
+      await tester.tap(find.text('Iniciar Sesión'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('boton-volver-login')));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(TextFormField), findsNWidgets(2));
+      expect(find.text('Verificación en dos pasos'), findsNothing);
+    });
+  });
 }
 
 GoRouter _routerConDialogo({SesionActual? sesion, SesionRepo? repositorio}) =>
@@ -424,3 +472,24 @@ GoRouter _routerConDialogo({SesionActual? sesion, SesionRepo? repositorio}) =>
           ),
       ],
     );
+
+/// Sin código responde «falta el código»; con código, lo rechaza.
+class _RepoConCodigo implements SesionRepo {
+  final codigos = <String?>[];
+
+  @override
+  Future<Sesion> iniciarSesion({
+    required String correo,
+    required String clave,
+    String? codigo,
+  }) async {
+    codigos.add(codigo);
+    if (codigo == null) {
+      throw const CodigoVerificacionRequerido('a***@prueba.com');
+    }
+    throw const ErrorDatosInvalidos('El código es incorrecto.');
+  }
+
+  @override
+  Future<void> cerrarSesion() async {}
+}

@@ -26,8 +26,8 @@ public interface ConsultaRepository extends JpaRepository<Consulta, Long>, JpaSp
     boolean existsByReservaId(Long reservaId);
 
     /**
-     * CU 5.2: consultas del paciente atendidas por el médico que todavía no
-     * originaron un pase (un pase por consulta), la más reciente primero.
+     * CU 5.2 (POST /api/pases): consultas del paciente atendidas por el médico
+     * que todavía no originaron un pase, la más reciente primero.
      */
     @Query("""
             select c
@@ -65,9 +65,27 @@ public interface ConsultaRepository extends JpaRepository<Consulta, Long>, JpaSp
         return findAll(filtros, pageable);
     }
 
-    /** Trae de una vez lo que muestra la historia (evita una consulta por consulta médica). */
+    /**
+     * CU 5.2 — «Otorgar pase»: consultas registradas por el médico, filtradas por paciente
+     * (nombre o cédula, ver {@link FiltrosDeHistoriaClinica#pacienteCoincide}) y por día. Los
+     * filtros en {@code null} o vacíos no se aplican. El orden lo define el {@link Pageable}.
+     */
+    default Page<Consulta> buscarRealizadasDelMedico(Long medicoId, String paciente, LocalDate dia,
+                                                     Pageable pageable) {
+        Specification<Consulta> filtros = FiltrosDeHistoriaClinica.delMedico(medicoId);
+        if (paciente != null && !paciente.isBlank()) {
+            filtros = filtros.and(FiltrosDeHistoriaClinica.pacienteCoincide(paciente));
+        }
+        if (dia != null) {
+            filtros = filtros.and(FiltrosDeHistoriaClinica.delDia(dia));
+        }
+        return findAll(filtros, pageable);
+    }
+
+    /** Trae de una vez lo que muestran la historia y las consultas realizadas (evita una consulta por fila). */
     @Override
-    @EntityGraph(attributePaths = {"reserva", "reserva.turno", "reserva.turno.medico", "reserva.turno.especialidad"})
+    @EntityGraph(attributePaths = {"reserva", "reserva.paciente", "reserva.turno", "reserva.turno.medico",
+            "reserva.turno.especialidad"})
     Page<Consulta> findAll(Specification<Consulta> spec, Pageable pageable);
 
     /**

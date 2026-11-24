@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
+import 'package:medisync/data/repositories/sesion_repo.dart';
 import 'package:medisync/data/repositories/sesion_repo_http.dart';
 import 'package:medisync/data/services/api_client.dart';
 import 'package:medisync/data/services/api_error.dart';
@@ -35,15 +36,17 @@ http.Response detalleDe(int status, String titulo, String detalle) =>
       'status': status,
     });
 
-SesionRepoHttp repoCon(http.Client clienteHttp) => SesionRepoHttp(
-  api: ApiClient(
-    // Token VACÍO a propósito: POST /api/auth/login es PÚBLICA, el repo
-    // no debe exigir ni emitir token (§6.3).
-    tokenProvider: const TokenProviderFijo(''),
-    baseUrl: _urlBase,
-    cliente: clienteHttp,
-  ),
-);
+SesionRepoHttp repoCon(http.Client clienteHttp, {bool clienteMovil = false}) =>
+    SesionRepoHttp(
+      clienteMovil: clienteMovil,
+      api: ApiClient(
+        // Token VACÍO a propósito: POST /api/auth/login es PÚBLICA, el repo
+        // no debe exigir ni emitir token (§6.3).
+        tokenProvider: const TokenProviderFijo(''),
+        baseUrl: _urlBase,
+        cliente: clienteHttp,
+      ),
+    );
 
 Future<ApiError> falloEsperado(
   Future<Object?> Function() accion,
@@ -97,6 +100,25 @@ void main() {
         );
       },
     );
+
+    test('desde la app móvil manda X-Canal: MOVIL', () async {
+      late http.Request capturada;
+      final repo = repoCon(
+        MockClient((p) async {
+          capturada = p;
+          return respuestaJson(200, _sesionValida);
+        }),
+        clienteMovil: true,
+      );
+
+      await repo.iniciarSesion(
+        correo: 'juan.perez@dominio.com',
+        clave: 'clave-123-ABC',
+      );
+
+      expect(capturada.headers['X-Canal'], 'MOVIL');
+      expect(capturada.headers.containsKey('Authorization'), isFalse);
+    });
   });
 
   test('cerrarSesion usa POST autenticado /api/auth/logout', () async {
@@ -256,5 +278,82 @@ void main() {
         );
       },
     );
+  });
+
+  group('SesionRepoHttp · verificación en dos pasos', () {
+    test(
+      '202 requiereCodigo → CodigoVerificacionRequerido con el correo',
+      () async {
+        late http.Request capturada;
+        final repo = repoCon(
+          MockClient((p) async {
+            capturada = p;
+            return respuestaJson(202, {
+              'requiereCodigo': true,
+              'correo': 'j***@dominio.com',
+            });
+          }),
+        );
+
+        await expectLater(
+          repo.iniciarSesion(correo: 'juan@dominio.com', clave: 'clave'),
+          throwsA(
+            isA<CodigoVerificacionRequerido>().having(
+              (e) => e.correo,
+              'correo',
+              'j***@dominio.com',
+            ),
+          ),
+        );
+        expect(jsonDecode(capturada.body), {
+          'email': 'juan@dominio.com',
+          'password': 'clave',
+        });
+      },
+    );
+
+    test('con código lo manda en el cuerpo y devuelve la sesión', () async {
+      late http.Request capturada;
+      final repo = repoCon(
+        MockClient((p) async {
+          capturada = p;
+          return respuestaJson(200, _sesionValida);
+        }),
+      );
+
+      final sesion = await repo.iniciarSesion(
+        correo: 'juan@dominio.com',
+        clave: 'clave',
+        codigo: '123456',
+      );
+
+      expect(sesion.tokenAcceso, 'jwt-acceso-de-prueba');
+      expect((jsonDecode(capturada.body) as Map)['codigo'], '123456');
+    });
+
+    test('código incorrecto (400) sube como ApiError con el detail', () async {
+      final repo = repoCon(
+        MockClient(
+          (p) async => detalleDe(
+            400,
+            'Código inválido',
+            'El código es incorrecto. Le quedan 4 intentos.',
+          ),
+        ),
+      );
+
+      final error = await falloEsperado(
+        () => repo.iniciarSesion(
+          correo: 'juan@dominio.com',
+          clave: 'clave',
+          codigo: '000000',
+        ),
+        ErrorDatosInvalidos,
+      );
+      expect(
+        error.mensajeDeBackend,
+        'El código es incorrecto. Le quedan 4 intentos.',
+      );
+    });
   });
 }

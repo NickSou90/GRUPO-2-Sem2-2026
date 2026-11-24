@@ -144,7 +144,7 @@ void main() {
       // Contrato fijado por rutas_paciente_movil_test: el portal queda
       // abierto en modo demo (el guard exige sesión REAL inyectada).
       expect(router.routeInformationProvider.value.uri.path, '/paciente');
-      expect(find.text('¿Qué necesitás hacer?'), findsOneWidget);
+      expect(find.text('¿Qué necesita hacer?'), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
 
@@ -226,7 +226,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(router.routeInformationProvider.value.uri.path, '/paciente');
-      expect(find.text('¿Qué necesitás hacer?'), findsOneWidget);
+      expect(find.text('¿Qué necesita hacer?'), findsOneWidget);
       expect(find.text('Bienvenido'), findsNothing);
       expect(tester.takeException(), isNull);
     });
@@ -283,7 +283,7 @@ void main() {
         MaterialApp.router(theme: AppTheme.claro, routerConfig: router),
       );
       await tester.pumpAndSettle();
-      expect(find.text('¿Qué necesitás hacer?'), findsOneWidget);
+      expect(find.text('¿Qué necesita hacer?'), findsOneWidget);
 
       // "Cerrar sesión" del portal (tile, M3) conduce acá sin ser botado
       // por el guard: el login está FUERA del shell.

@@ -459,7 +459,7 @@ class NotificacionServiceTest {
         assertEquals(medico, aviso.getUsuario());
         assertNull(aviso.getPaciente());
         assertEquals("Recuperación de contraseña", aviso.getTitulo());
-        assertTrue(aviso.getMensaje().contains("Te enviamos a tu correo"));
+        assertTrue(aviso.getMensaje().contains("Le enviamos a su correo"));
         assertFalse(aviso.getMensaje().contains("http"));
         verifyNoInteractions(resendIntegration, firebaseIntegration);
     }
@@ -500,6 +500,76 @@ class NotificacionServiceTest {
         verify(resendIntegration).enviarCorreo(eq("marta@x.uy"), anyString(), anyString(), anyString());
     }
 
+    @Test
+    void consultaConCorreoDesactivadoConservaLaBandejaYElPush() {
+        Paciente paciente = paciente();
+        paciente.setNotificacionesEmail(false);
+        Consulta consulta = new Consulta();
+        when(usuarioRepository.findById(42L)).thenReturn(Optional.of(paciente));
+        when(consultaRepository.findById(500L)).thenReturn(Optional.of(consulta));
+        when(tokenFcmService.tokensDe(42L)).thenReturn(List.of("tok-telefono", "tok-tablet"));
+
+        notificacionService.notificarConsultaDisponible(42L, 500L);
+
+        verifyNoInteractions(resendIntegration);
+        verify(notificacionRepository).save(any(Notificacion.class));
+        verify(firebaseIntegration).enviarPush(eq(new DestinatarioDTO("ana@mail.uy", "tok-telefono", 42L)),
+                eq("Nueva consulta en su historia clínica"), anyString());
+        verify(firebaseIntegration).enviarPush(eq(new DestinatarioDTO("ana@mail.uy", "tok-tablet", 42L)),
+                eq("Nueva consulta en su historia clínica"), anyString());
+    }
+
+    @Test
+    void paseConCorreoDesactivadoConservaLaBandejaYElPush() {
+        Paciente paciente = paciente();
+        paciente.setNotificacionesEmail(false);
+        Especialidad especialidad = new Especialidad();
+        especialidad.setNombre("Cardiología");
+        Pase pase = new Pase();
+        pase.setEspecialidad(especialidad);
+        pase.setConsulta(new Consulta());
+        pase.setFechaValidez(LocalDate.of(2027, 3, 5));
+        when(usuarioRepository.findById(42L)).thenReturn(Optional.of(paciente));
+        when(paseRepository.findById(88L)).thenReturn(Optional.of(pase));
+        when(tokenFcmService.tokensDe(42L)).thenReturn(List.of("tok-1"));
+
+        notificacionService.notificarPaseOtorgado(42L, 88L);
+
+        verifyNoInteractions(resendIntegration);
+        verify(notificacionRepository).save(any(Notificacion.class));
+        verify(firebaseIntegration).enviarPush(any(), eq("Nuevo pase otorgado"), anyString());
+    }
+
+    @Test
+    void recordatorioConCorreoDesactivadoGuardaLaReservaParaNoRepetirlo() {
+        ReservaOrden reserva = reserva(7L, LocalDate.of(2026, 11, 4), LocalTime.of(9, 30), EstadoReserva.RESERVADO);
+        reserva.getPaciente().setNotificacionesEmail(false);
+        when(reservaRepository.bloquearReservaParaRecordatorio(7L)).thenReturn(Optional.of(reserva));
+        when(tokenFcmService.tokensDe(42L)).thenReturn(List.of("tok-1"));
+
+        notificacionService.notificarRecordatorio(7L);
+
+        ArgumentCaptor<Notificacion> captor = ArgumentCaptor.forClass(Notificacion.class);
+        verify(notificacionRepository).save(captor.capture());
+        assertEquals(reserva, captor.getValue().getReserva());
+        verifyNoInteractions(resendIntegration);
+        verify(firebaseIntegration).enviarPush(any(), eq("Recordatorio de consulta"), anyString());
+    }
+
+    @Test
+    void preferenciaDesactivadaNoBloqueaCorreosDeCuenta() {
+        Paciente paciente = paciente();
+        paciente.setNotificacionesEmail(false);
+        when(usuarioRepository.buscarPorCorreo("ana@mail.uy")).thenReturn(Optional.of(paciente));
+
+        notificacionService.enviarCorreoActivacion("ana@mail.uy", "https://front/activar?token=t");
+        notificacionService.enviarCorreoRecuperacion("ana@mail.uy", "https://front/restablecer-password?token=t");
+        notificacionService.avisarRecuperacionEnviada("ana@mail.uy");
+
+        verify(resendIntegration, times(2)).enviarCorreo(eq("ana@mail.uy"), anyString(), anyString(), anyString());
+        assertFalse(paciente.isNotificacionesEmail());
+    }
+
     private static ReservaOrden reserva(Long id, LocalDate fecha, LocalTime hora, EstadoReserva estado) {
         Medico medico = new Medico();
         medico.setNombre("Marta");
@@ -524,5 +594,88 @@ class NotificacionServiceTest {
         paciente.setId(42L);
         paciente.setCorreo("ana@mail.uy");
         return paciente;
+    }
+
+    // --- Aviso de pase por vencer ---------------------------------------------------
+
+    private static final LocalDate HOY_PASES = LocalDate.of(2026, 11, 18);
+
+    private void relojEn(LocalDate dia) {
+        notificacionService.setReloj(Clock.fixed(dia.atTime(9, 0).atZone(MONTEVIDEO).toInstant(), MONTEVIDEO));
+    }
+
+    private static Pase pasePorVencer(com.grupo2_sem2_2026.medisync.model.EstadoPase estado, LocalDate vence) {
+        Especialidad cardiologia = new Especialidad();
+        cardiologia.setNombre("Cardiología");
+        Consulta consulta = new Consulta();
+        consulta.setId(500L);
+        Pase pase = new Pase();
+        pase.setId(88L);
+        pase.setEstado(estado);
+        pase.setFechaValidez(vence);
+        pase.setEspecialidad(cardiologia);
+        pase.setConsulta(consulta);
+        pase.setPaciente(paciente());
+        return pase;
+    }
+
+    @Test
+    void buscarPasesPorVencer_usaLaVentanaDeSieteDiasDesdeHoy() {
+        relojEn(HOY_PASES);
+        when(paseRepository.buscarHabilitadosQueVencenEntre(HOY_PASES, HOY_PASES.plusDays(7)))
+                .thenReturn(List.of(88L));
+
+        assertEquals(List.of(88L), notificacionService.buscarPasesPorVencer());
+    }
+
+    @Test
+    void notificarPasePorVencer_avisaPorLosTresCanalesConLaFechaDeVencimiento() {
+        relojEn(HOY_PASES);
+        Pase pase = pasePorVencer(com.grupo2_sem2_2026.medisync.model.EstadoPase.HABILITADO, HOY_PASES.plusDays(5));
+        when(paseRepository.bloquearPorId(88L)).thenReturn(Optional.of(pase));
+        String mensaje = NotificacionService.mensajePasePorVencer(pase);
+
+        notificacionService.notificarPasePorVencer(88L);
+
+        ArgumentCaptor<Notificacion> captor = ArgumentCaptor.forClass(Notificacion.class);
+        verify(notificacionRepository).save(captor.capture());
+        assertEquals(NotificacionService.TITULO_PASE_POR_VENCER, captor.getValue().getTitulo());
+        assertEquals(mensaje, captor.getValue().getMensaje());
+        assertTrue(mensaje.contains("Cardiología"));
+        assertTrue(mensaje.contains("23/11/2026"));
+        assertEquals(500L, captor.getValue().getConsulta().getId());
+        verify(resendIntegration).enviarCorreo(eq("ana@mail.uy"), eq(NotificacionService.TITULO_PASE_POR_VENCER),
+                anyString(), anyString());
+    }
+
+    @Test
+    void notificarPasePorVencer_noRepiteElAvisoDelMismoVencimiento() {
+        relojEn(HOY_PASES);
+        Pase pase = pasePorVencer(com.grupo2_sem2_2026.medisync.model.EstadoPase.HABILITADO, HOY_PASES.plusDays(5));
+        when(paseRepository.bloquearPorId(88L)).thenReturn(Optional.of(pase));
+        when(notificacionRepository.existsByConsultaIdAndTituloAndMensaje(
+                500L, NotificacionService.TITULO_PASE_POR_VENCER, NotificacionService.mensajePasePorVencer(pase)))
+                .thenReturn(true);
+
+        notificacionService.notificarPasePorVencer(88L);
+
+        verify(notificacionRepository, never()).save(any());
+        verifyNoInteractions(resendIntegration, firebaseIntegration);
+    }
+
+    @Test
+    void notificarPasePorVencer_noAvisaSiYaSeUsoOSeRenovoFueraDeLaVentana() {
+        relojEn(HOY_PASES);
+        when(paseRepository.bloquearPorId(1L)).thenReturn(Optional.of(
+                pasePorVencer(com.grupo2_sem2_2026.medisync.model.EstadoPase.EN_USO, HOY_PASES.plusDays(2))));
+        when(paseRepository.bloquearPorId(2L)).thenReturn(Optional.of(
+                pasePorVencer(com.grupo2_sem2_2026.medisync.model.EstadoPase.HABILITADO, HOY_PASES.plusDays(60))));
+        when(paseRepository.bloquearPorId(3L)).thenReturn(Optional.empty());
+
+        notificacionService.notificarPasePorVencer(1L);
+        notificacionService.notificarPasePorVencer(2L);
+        notificacionService.notificarPasePorVencer(3L);
+
+        verify(notificacionRepository, never()).save(any());
     }
 }

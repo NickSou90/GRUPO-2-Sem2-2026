@@ -1,7 +1,5 @@
 import 'package:flutter/material.dart';
 
-import '../../../../data/repositories/cuenta_repo.dart';
-import '../../../../data/repositories/cuenta_repo_http.dart';
 import '../../../../data/repositories/foto_perfil_repo.dart';
 import '../../../../data/repositories/foto_perfil_repo_http.dart';
 import '../../../../data/repositories/perfil_repo.dart';
@@ -11,7 +9,6 @@ import '../../../../data/services/sesion_actual.dart';
 import '../../../../domain/models/datos_perfil.dart';
 import '../../../../domain/models/sesion.dart';
 import '../../../compartidas/iniciar_sesion/componentes/banner_error_sesion.dart';
-import '../../../compartidas/perfil/cambiar_password_view.dart';
 import '../../../compartidas/perfil/componentes/foto_perfil_editable.dart';
 import '../../../compartidas/perfil/foto_perfil_view_model.dart';
 import '../../../compartidas/perfil/perfil_view.dart'
@@ -22,12 +19,12 @@ import '../../../componentes/boton_principal.dart';
 import '../../../componentes/campo_clave.dart';
 import '../../../estilos/app_theme.dart';
 
-/// RF-05 + RF-03 en móvil — «Mi perfil» del paciente (pestaña «Perfil»).
+/// RF-05 en móvil — «Mi perfil» del paciente (desde el menú del avatar).
 ///
 /// Misma lógica que la web (`PerfilView`): REUSA `PerfilViewModel` (GET
-/// /api/usuarios/perfil y PUT /api/usuarios/{id}) y, para RF-03, el
-/// formulario `CambiarPasswordView` en una hoja inferior en lugar del
-/// pop-up de escritorio. Solo cambia la presentación: una columna, tarjetas
+/// /api/usuarios/perfil y PUT /api/usuarios/{id}). Como en la web, el
+/// cambio de contraseña (RF-03) y la verificación en dos pasos están en la
+/// pantalla «Seguridad». Solo cambia la presentación: una columna, tarjetas
 /// a ancho completo y botones de 48px. El título vive en la cabecera del
 /// shell móvil, así que la vista no repite encabezado.
 ///
@@ -38,14 +35,12 @@ class PerfilMovilView extends StatefulWidget {
     super.key,
     this.sesion,
     this.repositorioPerfil,
-    this.repositorioCuenta,
     this.repositorioFoto,
     this.seleccionarFoto = seleccionarFotoConFilePicker,
   });
 
   final SesionActual? sesion;
   final PerfilRepo? repositorioPerfil;
-  final CuentaRepo? repositorioCuenta;
   final FotoPerfilRepo? repositorioFoto;
   final SeleccionarFotoPerfil seleccionarFoto;
 
@@ -132,17 +127,6 @@ class _PerfilMovilViewState extends State<PerfilMovilView> {
     if (mounted) setState(() => _editando = false);
   }
 
-  Future<void> _cambiarPassword() async {
-    final cambiada = await mostrarCambiarPasswordMovil(
-      context,
-      repositorio: widget.repositorioCuenta ?? CuentaRepoHttp(api: _api),
-    );
-    if (!cambiada || !mounted) return;
-    ScaffoldMessenger.maybeOf(context)?.showSnackBar(
-      const SnackBar(content: Text(textoPasswordActualizada)),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     return SingleChildScrollView(
@@ -155,14 +139,7 @@ class _PerfilMovilViewState extends State<PerfilMovilView> {
       ),
       child: ListenableBuilder(
         listenable: _modelo,
-        builder: (context, _) => Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            _TarjetaMovil(child: _datosPersonales()),
-            const SizedBox(height: AppTheme.espacioEntreSeccionesMovil),
-            _TarjetaMovil(child: _seguridad()),
-          ],
-        ),
+        builder: (context, _) => _TarjetaMovil(child: _datosPersonales()),
       ),
     );
   }
@@ -337,7 +314,7 @@ class _PerfilMovilViewState extends State<PerfilMovilView> {
             key: ValueKey('campo-perfil-genero-movil-$_revision'),
             initialValue: _genero,
             isExpanded: true,
-            hint: const Text('Seleccioná una opción'),
+            hint: const Text('Seleccione una opción'),
             decoration: const InputDecoration(
               prefixIcon: Icon(Icons.person_outline),
             ),
@@ -396,27 +373,6 @@ class _PerfilMovilViewState extends State<PerfilMovilView> {
     );
   }
 
-  Widget _seguridad() => Column(
-    crossAxisAlignment: CrossAxisAlignment.stretch,
-    children: [
-      const Text('Seguridad', style: AppTheme.tituloSeccionMovil),
-      const SizedBox(height: AppTheme.espacioXs),
-      const Text(
-        'Actualizá la contraseña con la que iniciás sesión.',
-        style: AppTheme.textoAyudaCampo,
-      ),
-      const SizedBox(height: AppTheme.espacioMd),
-      _BotonAnchoCompleto(
-        child: BotonSecundario(
-          key: const Key('boton-cambiar-password-movil'),
-          texto: 'Cambiar contraseña',
-          icono: Icons.lock_reset,
-          onPressed: _cambiarPassword,
-        ),
-      ),
-    ],
-  );
-
   /// Una columna con separación uniforme (sin grilla: el frame móvil es
   /// angosto y así nunca desborda en 320px).
   Widget _apilar(List<Widget> hijos) => Column(
@@ -428,39 +384,6 @@ class _PerfilMovilViewState extends State<PerfilMovilView> {
       ],
     ],
   );
-}
-
-/// RF-03 en móvil — abre `CambiarPasswordView` (el mismo formulario de la
-/// web) en una hoja inferior que acompaña al teclado. Devuelve `true` si la
-/// contraseña se cambió (el llamador muestra la confirmación).
-Future<bool> mostrarCambiarPasswordMovil(
-  BuildContext context, {
-  required CuentaRepo repositorio,
-}) async {
-  final cambiada = await showModalBottomSheet<bool>(
-    context: context,
-    isScrollControlled: true,
-    useSafeArea: true,
-    showDragHandle: true,
-    backgroundColor: AppTheme.superficie,
-    shape: const RoundedRectangleBorder(
-      borderRadius: BorderRadius.vertical(
-        top: Radius.circular(AppTheme.radioTarjeta),
-      ),
-    ),
-    builder: (hojaContext) => Padding(
-      padding: EdgeInsets.only(
-        bottom: MediaQuery.viewInsetsOf(hojaContext).bottom,
-      ),
-      child: SingleChildScrollView(
-        child: CambiarPasswordView(
-          repositorio: repositorio,
-          onCerrar: (exito) => Navigator.of(hojaContext).pop(exito),
-        ),
-      ),
-    ),
-  );
-  return cambiada ?? false;
 }
 
 /// Tarjeta blanca del contenido móvil (borde + radio + sombra de la casa).

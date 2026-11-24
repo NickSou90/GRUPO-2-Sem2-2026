@@ -66,7 +66,8 @@ class ApiClient {
     Duration? timeoutArchivos,
     EstadoServidor? estadoServidor,
   }) : _estadoServidor =
-           estadoServidor ?? (cliente == null ? EstadoServidor.instancia : null),
+           estadoServidor ??
+           (cliente == null ? EstadoServidor.instancia : null),
        _timeoutArchivos = timeoutArchivos ?? const Duration(minutes: 2),
        _cliente = cliente ?? http.Client(),
        _baseUrl =
@@ -101,6 +102,22 @@ class ApiClient {
     final respuesta = await _ejecutar(
       () => _cliente.get(_uri(ruta, query), headers: encabezados),
     );
+    return _lista(respuesta);
+  }
+
+  /// POST con body JSON cuya respuesta es un arreglo (p. ej.
+  /// `POST /api/consultas/{id}/pases`). Mismos errores que [post].
+  Future<List<Object?>> postList(String ruta, {Object? cuerpo}) async {
+    final respuesta = await _ejecutar(() async {
+      final peticion = http.Request('POST', _uri(ruta));
+      peticion.headers.addAll(await _headersJson());
+      peticion.body = jsonEncode(cuerpo);
+      return http.Response.fromStream(await _cliente.send(peticion));
+    });
+    return _lista(respuesta);
+  }
+
+  List<Object?> _lista(http.Response respuesta) {
     if (respuesta.statusCode < 200 || respuesta.statusCode >= 300) {
       _decodificado(respuesta);
     }
@@ -125,11 +142,19 @@ class ApiClient {
   /// suspensión espera la string `"TEMPORAL"`).
   /// [sinToken] SOLO rutas PÚBLICAS (p. ej. CU 1.1 login): no exige token y
   /// no envía el header `Authorization`.
+  /// [encabezados] se agregan a los de siempre (p. ej. `X-Canal` del login).
   Future<Map<String, Object?>> post(
     String ruta, {
     Object? cuerpo,
     bool sinToken = false,
-  }) => _enviar('POST', ruta, cuerpo, sinToken: sinToken);
+    Map<String, String>? encabezados,
+  }) => _enviar(
+    'POST',
+    ruta,
+    cuerpo,
+    sinToken: sinToken,
+    encabezados: encabezados,
+  );
 
   /// POST multipart/form-data con un CSV en la parte [nombreCampo].
   Future<Map<String, Object?>> postMultipart(
@@ -174,11 +199,20 @@ class ApiClient {
 
   /// DELETE; la respuesta esperable es vacía. Un estado de error se lanza
   /// como [ApiError], igual que en el resto de los métodos.
-  Future<void> delete(String ruta) async {
-    final encabezados = await _headers();
-    final respuesta = await _ejecutar(
-      () => _cliente.delete(_uri(ruta), headers: encabezados),
-    );
+  ///
+  /// [cuerpo] opcional: se manda como JSON (p. ej. la baja del token de
+  /// push, `DELETE /api/notificaciones/dispositivos {token}`).
+  Future<void> delete(String ruta, {Object? cuerpo}) async {
+    final respuesta = await _ejecutar(() async {
+      if (cuerpo == null) {
+        return _cliente.delete(_uri(ruta), headers: await _headers());
+      }
+      return _cliente.delete(
+        _uri(ruta),
+        headers: await _headersJson(),
+        body: jsonEncode(cuerpo),
+      );
+    });
     _decodificado(respuesta);
   }
 
@@ -219,10 +253,12 @@ class ApiClient {
     String ruta,
     Object? cuerpo, {
     bool sinToken = false,
+    Map<String, String>? encabezados,
   }) async {
     final respuesta = await _ejecutar(() async {
       final peticion = http.Request(metodo, _uri(ruta));
       peticion.headers.addAll(await _headersJson(sinToken: sinToken));
+      if (encabezados != null) peticion.headers.addAll(encabezados);
       peticion.body = jsonEncode(cuerpo);
       return http.Response.fromStream(await _cliente.send(peticion));
     });

@@ -28,6 +28,7 @@ import 'package:medisync/domain/models/filtro_historial.dart';
 import 'package:medisync/domain/models/reserva.dart';
 import 'package:medisync/domain/models/turno.dart';
 import 'package:medisync/ui/componentes/banner_mensaje.dart';
+import 'package:medisync/ui/paciente/componentes/selector_orden_reservas.dart';
 import 'package:medisync/ui/paciente/movil/reservar_orden/componentes/fechas_es.dart';
 import 'package:medisync/ui/paciente/reservas/componentes/barra_filtros_reservas.dart';
 import 'package:medisync/ui/paciente/reservas/reservas_view.dart';
@@ -325,7 +326,7 @@ void main() {
     expect(find.text('Reservas'), findsOneWidget);
     expect(
       find.text(
-        'Todo el historial de tus consultas ordenadas '
+        'Todo el historial de sus consultas ordenadas '
         'por fecha, con filtros de especialidad y orden.',
       ),
       findsOneWidget,
@@ -424,7 +425,7 @@ void main() {
     final repo = RepoFalso(reservas: historialDePrueba());
     await _pump(tester, repo);
 
-    await tester.tap(find.byKey(BarraFiltrosReservas.claveOrdenRecientes));
+    await tester.tap(find.byKey(SelectorOrdenReservas.claveDireccion));
     await tester.pumpAndSettle();
 
     expect(repo.ultimosFiltros?.orden, OrdenHistorial.descendente);
@@ -453,7 +454,7 @@ void main() {
   testWidgets('Próximas vacía: mensaje propio de la pestaña', (tester) async {
     final repo = RepoFalso(reservas: []);
     await _pump(tester, repo);
-    expect(find.text('Todavía no tenés reservas próximas.'), findsOneWidget);
+    expect(find.text('Todavía no tiene reservas próximas.'), findsOneWidget);
   });
 
   testWidgets('Pasadas vacía: mensaje propio de la pestaña', (tester) async {
@@ -597,8 +598,8 @@ void main() {
     // Estado «cargando» sin lista previa: bloque centrado con spinner y
     // copy de contexto; ni el estado vacío (mentiría la verdad) ni datos.
     expect(find.byType(CircularProgressIndicator), findsOneWidget);
-    expect(find.text('Buscando tus reservas…'), findsOneWidget);
-    expect(find.text('Todavía no tenés reservas próximas.'), findsNothing);
+    expect(find.text('Buscando sus reservas…'), findsOneWidget);
+    expect(find.text('Todavía no tiene reservas próximas.'), findsNothing);
     expect(find.text('No hay reservas pasadas todavía.'), findsNothing);
     expect(find.text('No hay reservas en el rango seleccionado.'),
         findsNothing);
@@ -612,8 +613,8 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byType(CircularProgressIndicator), findsNothing);
-    expect(find.text('Buscando tus reservas…'), findsNothing);
-    expect(find.text('Todavía no tenés reservas próximas.'), findsNothing);
+    expect(find.text('Buscando sus reservas…'), findsNothing);
+    expect(find.text('Todavía no tiene reservas próximas.'), findsNothing);
     expect(find.byKey(const ValueKey('reserva-MS-8')), findsOneWidget);
     expect(find.text('2 reservas'), findsOneWidget);
     expect(tester.takeException(), isNull);
@@ -644,9 +645,9 @@ void main() {
     await tester.pump();
 
     expect(find.byType(CircularProgressIndicator), findsOneWidget);
-    expect(find.text('Buscando tus reservas…'), findsOneWidget);
+    expect(find.text('Buscando sus reservas…'), findsOneWidget);
     // Los tres estados vacíos JAMÁS en ese primer frame:
-    expect(find.text('Todavía no tenés reservas próximas.'), findsNothing);
+    expect(find.text('Todavía no tiene reservas próximas.'), findsNothing);
     expect(find.text('No hay reservas pasadas todavía.'), findsNothing);
     expect(find.text('No hay reservas en el rango seleccionado.'),
         findsNothing);
@@ -663,7 +664,7 @@ void main() {
     historialEnVuelo.complete(historialDePrueba().take(2).toList());
     await tester.pumpAndSettle();
 
-    expect(find.text('Buscando tus reservas…'), findsNothing);
+    expect(find.text('Buscando sus reservas…'), findsNothing);
     expect(find.byType(CircularProgressIndicator), findsNothing);
     expect(find.byKey(const ValueKey('reserva-MS-8')), findsOneWidget);
     expect(find.text('2 reservas'), findsOneWidget);
@@ -681,7 +682,7 @@ void main() {
     // centrado, la lista previa queda en pantalla + barra fina de refresco.
     final pendiente = Completer<List<Reserva>>();
     repo.consultaPendiente = pendiente;
-    await tester.tap(find.byKey(BarraFiltrosReservas.claveOrdenRecientes));
+    await tester.tap(find.byKey(SelectorOrdenReservas.claveDireccion));
     await tester.pump(); // sin `pumpAndSettle`: el spinner sigue girando
 
     expect(repo.llamadas, 2, reason: 'el filtro reconsulta como hoy');
@@ -689,7 +690,7 @@ void main() {
         reason: 'la lista previa NO se descarta (D4)');
     expect(find.byType(LinearProgressIndicator), findsOneWidget,
         reason: 'la barra fina queda como señal de refresco');
-    expect(find.text('Buscando tus reservas…'), findsNothing,
+    expect(find.text('Buscando sus reservas…'), findsNothing,
         reason: 'sin bloque de carga duplicado: no tapa la lista');
     expect(tester.takeException(), isNull);
 

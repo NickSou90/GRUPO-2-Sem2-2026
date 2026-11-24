@@ -27,8 +27,9 @@ import 'package:medisync/domain/models/filtro_historial.dart';
 import 'package:medisync/domain/models/reserva.dart';
 import 'package:medisync/domain/models/turno.dart';
 import 'package:medisync/ui/estilos/app_theme.dart';
-import 'package:medisync/ui/paciente/movil/inicio/filtros_pasadas.dart';
+import 'package:medisync/ui/paciente/componentes/selector_orden_reservas.dart';
 import 'package:medisync/ui/paciente/movil/presentacion_reserva.dart';
+import 'package:medisync/ui/paciente/movil/reservas/filtros_reservas_movil.dart';
 import 'package:medisync/ui/paciente/movil/reservas/panel_reservas.dart';
 
 /// Reserva de prueba con fecha/hora exactas del plan móvil 0, presentada
@@ -400,7 +401,7 @@ void main() {
       await tester.pumpAndSettle();
 
       // Dropdown de especialidad: «Todas» vigente → Cardiología (id 3).
-      await tester.tap(find.byKey(FiltrosPasadas.claveEspecialidad));
+      await tester.tap(find.byKey(FiltrosReservasMovil.claveEspecialidad));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Cardiología').last);
       await tester.pumpAndSettle();
@@ -451,12 +452,13 @@ void main() {
       await tester.tap(find.text('Pasadas'));
       await tester.pumpAndSettle();
 
-      await tester.tap(find.byKey(FiltrosPasadas.claveOrdenAntiguas));
+      await tester.tap(find.byKey(SelectorOrdenReservas.claveDireccion));
       await tester.pumpAndSettle();
 
       expect(repo.llamadas, 1);
       expect(repo.ultimosFiltros!.orden, OrdenHistorial.ascendente);
-      // «Más antiguas primero»: el orden ENTRA del repo y NO se re-ordena.
+      // Dirección ascendente «Por fecha»: el orden ENTRA del repo y NO se
+      // re-ordena.
       expect(ordenEnArbol(tester), [
         'Consultorio 3 · Orden MS-8 · Número 1',
         'Consultorio 3 · Orden MS-6 · Número 1',
@@ -481,7 +483,7 @@ void main() {
       await tester.tap(find.text('Pasadas'));
       await tester.pumpAndSettle();
 
-      await tester.tap(find.byKey(FiltrosPasadas.claveRangoFechas));
+      await tester.tap(find.byKey(FiltrosReservasMovil.claveRangoFechas));
       await tester.pumpAndSettle();
       // helpText del plan (§6 M3).
       expect(find.text('Rango de la consulta'), findsOneWidget);
@@ -552,7 +554,7 @@ void main() {
       await tester.tap(find.text('Pasadas'));
       await tester.pumpAndSettle();
 
-      await tester.tap(find.byKey(FiltrosPasadas.claveEspecialidad));
+      await tester.tap(find.byKey(FiltrosReservasMovil.claveEspecialidad));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Cardiología').last);
       await tester.pumpAndSettle();
@@ -562,7 +564,7 @@ void main() {
         findsOneWidget,
       );
 
-      await tester.tap(find.byKey(FiltrosPasadas.claveLimpiar));
+      await tester.tap(find.byKey(FiltrosReservasMovil.claveLimpiar));
       await tester.pumpAndSettle();
 
       expect(repo.llamadas, 1); // NINGUNA consulta extra (§7.1)
@@ -588,7 +590,7 @@ void main() {
       await tester.tap(find.text('Pasadas'));
       await tester.pumpAndSettle();
 
-      await tester.tap(find.byKey(FiltrosPasadas.claveEspecialidad));
+      await tester.tap(find.byKey(FiltrosReservasMovil.claveEspecialidad));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Cardiología').last);
       await tester.pumpAndSettle();
@@ -596,7 +598,7 @@ void main() {
       // Estado vacío DIFERENCIADO (con filtros activos).
       expect(find.text('No hay reservas con esos filtros.'), findsOneWidget);
       expect(
-        find.text('No tenés consultas pasadas todavía.'),
+        find.text('No tiene consultas pasadas todavía.'),
         findsNothing,
       );
 
@@ -608,7 +610,7 @@ void main() {
       expect(repo.llamadas, 1); // limpiar NO consulta
       // Sin filtros: texto del historial y semilla de vuelta.
       expect(
-        find.text('No tenés consultas pasadas todavía.'),
+        find.text('No tiene consultas pasadas todavía.'),
         findsNothing, // hay semilla: NO es estado vacío
       );
       expect(
@@ -627,7 +629,7 @@ void main() {
       await tester.tap(find.text('Pasadas'));
       await tester.pumpAndSettle();
       expect(
-        find.text('No tenés consultas pasadas todavía.'),
+        find.text('No tiene consultas pasadas todavía.'),
         findsOneWidget,
       );
       expect(find.text('No hay reservas con esos filtros.'), findsNothing);
@@ -651,7 +653,7 @@ void main() {
       await tester.pumpAndSettle();
 
       // Consulta exitosa: lista vigente.
-      await tester.tap(find.byKey(FiltrosPasadas.claveEspecialidad));
+      await tester.tap(find.byKey(FiltrosReservasMovil.claveEspecialidad));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Cardiología').last);
       await tester.pumpAndSettle();
@@ -665,7 +667,7 @@ void main() {
       repo
         ..rechazo = const ErrorSesion('Tu sesión expiró. Ingresá de nuevo.', 401)
         ..resultado = [pasada(999, DateTime(2030, 2, 20, 9))];
-      await tester.tap(find.byKey(FiltrosPasadas.claveOrdenAntiguas));
+      await tester.tap(find.byKey(SelectorOrdenReservas.claveDireccion));
       await tester.pumpAndSettle();
       expect(repo.llamadas, 2);
       expect(
@@ -717,7 +719,7 @@ void main() {
       await tester.tap(find.text('Pasadas'));
       await tester.pumpAndSettle();
 
-      await tester.tap(find.byKey(FiltrosPasadas.claveOrdenRecientes));
+      await tester.tap(find.byKey(SelectorOrdenReservas.claveDireccion));
       await tester.pumpAndSettle();
       expect(repo.llamadas, 1);
       expect(
@@ -757,8 +759,79 @@ void main() {
         ],
       );
       expect(find.text('CONSULTA AGENDADA'), findsNWidgets(2));
-      // En Próximas NO hay barra de filtros (es propia de «Pasadas»).
-      expect(find.byKey(FiltrosPasadas.claveBarra), findsNothing);
+      // Próximas TAMBIÉN tiene su barra de filtros (local).
+      expect(find.byKey(FiltrosReservasMovil.claveBarra), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
+    'Solapa Próximas: criterio «Creadas recientemente» y dirección '
+    'reordenan EN EL CLIENTE (cero consultas) y «Limpiar» vuelve al default',
+    (tester) async {
+      await tester.binding.setSurfaceSize(const Size(430, 1400));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      final repo = _RepoFalso();
+      // Ids que NO siguen el orden por fecha (6/11, 8/11, 10/11).
+      await montar(
+        tester,
+        reservas: [
+          vistaSemilla(74923, 11, 6, 10),
+          vistaSemilla(74921, 11, 8, 10),
+          vistaSemilla(74922, 11, 10, 10),
+        ],
+        repositorio: repo,
+      );
+      await tester.pumpAndSettle();
+      List<String> codigos() => [
+        for (final linea in ordenEnArbol(tester))
+          RegExp(r'MS-\d+').firstMatch(linea)!.group(0)!,
+      ];
+
+      // Default: «Por fecha» ascendente.
+      expect(find.byKey(FiltrosReservasMovil.claveBarra), findsOneWidget);
+      expect(codigos(), ['MS-74923', 'MS-74921', 'MS-74922']);
+
+      await tester.tap(find.byKey(SelectorOrdenReservas.claveCreadas));
+      await tester.pumpAndSettle();
+      expect(codigos(), ['MS-74921', 'MS-74922', 'MS-74923']);
+
+      await tester.tap(find.byKey(SelectorOrdenReservas.claveDireccion));
+      await tester.pumpAndSettle();
+      expect(codigos(), ['MS-74923', 'MS-74922', 'MS-74921']);
+      expect(find.byTooltip('Orden descendente'), findsOneWidget);
+
+      await tester.tap(find.byKey(FiltrosReservasMovil.claveLimpiar));
+      await tester.pumpAndSettle();
+      expect(codigos(), ['MS-74923', 'MS-74921', 'MS-74922']);
+
+      expect(repo.llamadas, 0, reason: 'Próximas filtra y ordena localmente');
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
+    'Solapa Próximas: filtro sin resultados muestra el vacío filtrado con «Limpiar filtros»',
+    (tester) async {
+      await tester.binding.setSurfaceSize(const Size(320, 900));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      await montar(
+        tester,
+        reservas: [vistaSemilla(74921, 11, 6, 10)],
+      );
+      await tester.pumpAndSettle();
+
+      // Especialidad que ninguna próxima tiene (la semilla es la 1).
+      await tester.tap(find.byKey(FiltrosReservasMovil.claveEspecialidad));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Cardiología').last);
+      await tester.pumpAndSettle();
+
+      expect(find.text('No hay reservas con esos filtros.'), findsOneWidget);
+      await tester.tap(find.byKey(const Key('filtros-proximas-limpiar-vacio')));
+      await tester.pumpAndSettle();
+      expect(find.text('No hay reservas con esos filtros.'), findsNothing);
+      expect(ordenEnArbol(tester), hasLength(1));
       expect(tester.takeException(), isNull);
     },
   );
@@ -788,7 +861,7 @@ void main() {
       // (obtenerReservasPaciente, RF-10) — sin inyección NO hay semillas
       // demo de pasadas: estado vacío con el texto del mockup.
       expect(
-        find.text('No tenés consultas pasadas todavía.'),
+        find.text('No tiene consultas pasadas todavía.'),
         findsOneWidget,
       );
       expect(tester.takeException(), isNull);
@@ -815,14 +888,14 @@ void main() {
       await tester.pumpAndSettle();
 
       // Barra presente, con el botón de rango y el limpiar (deshabilitado).
-      expect(find.byKey(FiltrosPasadas.claveBarra), findsOneWidget);
+      expect(find.byKey(FiltrosReservasMovil.claveBarra), findsOneWidget);
       expect(
-        find.byKey(FiltrosPasadas.claveRangoFechas),
+        find.byKey(FiltrosReservasMovil.claveRangoFechas),
         findsOneWidget,
       );
       // Elegir especialidad + orden: la lista filtrada y limpiar habilitado
       // conviven sin overflow a 320px.
-      await tester.tap(find.byKey(FiltrosPasadas.claveEspecialidad));
+      await tester.tap(find.byKey(FiltrosReservasMovil.claveEspecialidad));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Oftalmología').last);
       await tester.pumpAndSettle();
@@ -831,7 +904,7 @@ void main() {
         find.text('Consultorio 5 · Orden MS-300 · Número 1'),
         findsOneWidget,
       );
-      expect(find.byKey(FiltrosPasadas.claveLimpiar), findsOneWidget);
+      expect(find.byKey(FiltrosReservasMovil.claveLimpiar), findsOneWidget);
       expect(tester.takeException(), isNull);
     },
   );

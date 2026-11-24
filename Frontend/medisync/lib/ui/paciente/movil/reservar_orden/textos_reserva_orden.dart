@@ -21,6 +21,10 @@ abstract final class TextosReservaOrden {
   static const etiquetaHorariosDisponibles = 'Horarios disponibles';
   static const sufijoDiaPlural = ' horarios';
   static const sufijoDiaSingular = ' horario';
+  /// Indicación bajo el calendario mientras no hay día elegido.
+  static const elegirDiaCalendario =
+      'Elija un día en verde para ver sus horarios.';
+
   static const sinHorariosDelMedico =
       'No hay horarios disponibles para este médico '
       'en las próximas cuatro semanas.';
@@ -29,7 +33,7 @@ abstract final class TextosReservaOrden {
   static const etiquetaResumen = 'Fecha y horario elegidos';
   static const botonConfirmar = 'Confirmar Reserva';
   static const mensajeSinSeleccion =
-      'Seleccioná especialidad, médico y horario para confirmar la reserva.';
+      'Seleccione especialidad, médico y horario para confirmar la reserva.';
 
   /// Banner de éxito temporal de la vista (fallback sin pantalla de M4).
   static String bannerExitoFallback(String codigoReserva) =>
@@ -42,7 +46,7 @@ abstract final class TextosReservaOrden {
 
   static const confirmacionTitulo = '¡Reserva Confirmada!';
   static const confirmacionSubtitulo =
-      'Tu consulta médica fue agendada correctamente.';
+      'Su consulta médica fue agendada correctamente.';
   static const semanticsReservaConfirmada = 'Reserva confirmada';
 
   /// Prefijo del badge de código (`script.js`: `'#' + reserva.id`).
@@ -67,7 +71,7 @@ abstract final class TextosReservaOrden {
 
   /// Nota informativa de ventanilla del mockup (alert-info, 15 minutos).
   static String notaVentanilla(String codigoReserva) =>
-      'Guardá el código #$codigoReserva y presentalo en ventanilla '
+      'Guarde el código #$codigoReserva y preséntelo en ventanilla '
       'al menos 15 minutos antes de la consulta.';
 
   // Acciones.

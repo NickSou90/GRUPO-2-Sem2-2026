@@ -7,75 +7,82 @@ import '../../componentes/tarjeta.dart';
 import '../../estilos/app_theme.dart';
 import 'agenda_medica.dart';
 
+/// «Reservas de ese día» de «Mis turnos»: quién reservó en cada turno del
+/// día elegido, agrupado por turno (franja, especialidad y consultorio).
+/// Es solo de lectura: las consultas se cargan desde «Crear Consulta».
 class ConsultasDiaView extends StatelessWidget {
   const ConsultasDiaView({
     super.key,
     required this.fecha,
     required this.turnos,
     required this.reservas,
-    this.onSeleccionarReserva,
+    this.onVerHistoria,
   });
 
   final DateTime? fecha;
   final List<TurnoSemanal> turnos;
   final List<ReservaOrden> reservas;
-  final ValueChanged<ReservaOrden>? onSeleccionarReserva;
+
+  /// Abre la historia clínica del paciente de la reserva; null → sin botón.
+  final ValueChanged<ReservaOrden>? onVerHistoria;
+
+  static const titulo = 'Reservas de ese día';
+
+  static int _porHoraYNumero(ReservaOrden a, ReservaOrden b) {
+    final horaA = a.hora;
+    final horaB = b.hora;
+    if (horaA == null && horaB != null) return 1;
+    if (horaA != null && horaB == null) return -1;
+    final hora = (horaA ?? '').compareTo(horaB ?? '');
+    return hora != 0 ? hora : a.numero.compareTo(b.numero);
+  }
 
   @override
   Widget build(BuildContext context) {
-    final porId = {for (final turno in turnos) turno.id: turno};
-    final consultas =
-        reservas
-            .where(
-              (r) =>
-                  fecha != null &&
-                  porId.containsKey(r.turnoId) &&
-                  DateUtilsAgenda.mismoDia(r.fecha, fecha!),
-            )
-            .toList()
-          ..sort((a, b) {
-            final horaA = a.hora;
-            final horaB = b.hora;
-            if (horaA == null && horaB != null) return 1;
-            if (horaA != null && horaB == null) return -1;
-            final hora = (horaA ?? '').compareTo(horaB ?? '');
-            if (hora != 0) return hora;
-            final franja = porId[a.turnoId]!.horaInicio.compareTo(
-              porId[b.turnoId]!.horaInicio,
-            );
-            if (franja != 0) return franja;
-            final numero = a.numero.compareTo(b.numero);
-            return numero != 0 ? numero : a.turnoId.compareTo(b.turnoId);
-          });
+    final dia = fecha;
+    final turnosDelDia = [...turnos]
+      ..sort((a, b) => a.horaInicio.compareTo(b.horaInicio));
+    final porTurno = <int, List<ReservaOrden>>{
+      for (final turno in turnosDelDia)
+        turno.id: [
+          for (final reserva in reservas)
+            if (dia != null &&
+                reserva.turnoId == turno.id &&
+                DateUtilsAgenda.mismoDia(reserva.fecha, dia))
+              reserva,
+        ]..sort(_porHoraYNumero),
+    };
+    final total = porTurno.values.fold<int>(0, (suma, l) => suma + l.length);
+
     return Tarjeta(
       padding: const EdgeInsets.all(AppTheme.espacioMd),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         spacing: AppTheme.espacioMd,
         children: [
-          const Text('Consultas del día', style: AppTheme.tituloSeccion),
-          if (fecha == null)
+          const Text(titulo, style: AppTheme.tituloSeccion),
+          if (dia == null)
             const Text(
-              'Seleccioná un día para ver todas sus consultas.',
+              'Seleccione un día para ver quién reservó en cada turno.',
               style: AppTheme.descripcionPagina,
             )
           else ...[
             Text(
-              '${DiaSemana.values[fecha!.weekday - 1].etiqueta} ${DateUtilsAgenda.fechaCorta(fecha!)}',
+              '${DiaSemana.values[dia.weekday - 1].etiqueta} '
+              '${DateUtilsAgenda.fechaCorta(dia)}',
               style: AppTheme.descripcionPagina,
             ),
             Text(
-              '${consultas.length} consultas para este día',
+              '$total ${total == 1 ? 'reserva' : 'reservas'} para este día',
               style: AppTheme.textoAyudaCampo,
             ),
             const Divider(),
-            if (consultas.isEmpty)
-              const Text('No hay consultas para el día seleccionado.')
+            if (turnosDelDia.isEmpty)
+              const Text('No tiene turnos este día.')
             else
               LayoutBuilder(
                 // En paneles muy angostos (teléfonos de 320px) se omite la
-                // foto: el nombre del paciente tiene prioridad y, con el
-                // avatar, se partiría en más líneas.
+                // foto: el nombre del paciente tiene prioridad.
                 builder: (context, restricciones) {
                   final conFoto =
                       restricciones.maxWidth >=
@@ -84,51 +91,21 @@ class ConsultasDiaView extends StatelessWidget {
                     constraints: const BoxConstraints(
                       maxHeight: AppTheme.altoPanelAgenda,
                     ),
-                    child: ListView.separated(
-                      key: ValueKey(fecha),
+                    child: ListView(
+                      key: ValueKey(dia),
                       shrinkWrap: true,
                       primary: false,
-                      itemCount: consultas.length,
-                      separatorBuilder: (_, _) => const Divider(),
-                      itemBuilder: (context, index) {
-                        final reserva = consultas[index];
-                        final turno = porId[reserva.turnoId]!;
-                        final puedeAbrir =
-                            reserva.id != null && onSeleccionarReserva != null;
-                        return ListTile(
-                          contentPadding: EdgeInsets.zero,
-                          leading: conFoto
-                              ? AvatarPersona(
-                                  key: ValueKey(
-                                    'avatar-paciente-${reserva.id}',
-                                  ),
-                                  url: reserva.urlFotoPaciente,
-                                  nombre: reserva.paciente ?? '',
-                                  radio: AppTheme.radioAvatarLista,
-                                )
-                              : null,
-                          title: Text(
-                            reserva.paciente ??
-                                'Paciente sin nombre disponible',
-                            style: AppTheme.etiquetaCampo,
+                      children: [
+                        for (final (i, turno) in turnosDelDia.indexed) ...[
+                          if (i > 0) const Divider(height: AppTheme.espacioLg),
+                          _GrupoTurno(
+                            turno: turno,
+                            reservas: porTurno[turno.id]!,
+                            conFoto: conFoto,
+                            onVerHistoria: onVerHistoria,
                           ),
-                          subtitle: Text(
-                            [
-                              reserva.hora ?? 'Horario no informado',
-                              'Reserva ${reserva.numero}',
-                              reserva.especialidad ?? turno.especialidad,
-                              reserva.consultorio ?? turno.consultorio,
-                            ].whereType<String>().join(' · '),
-                            style: AppTheme.textoAyudaCampo,
-                          ),
-                          trailing: puedeAbrir
-                              ? const Icon(Icons.chevron_right)
-                              : null,
-                          onTap: puedeAbrir
-                              ? () => onSeleccionarReserva!(reserva)
-                              : null,
-                        );
-                      },
+                        ],
+                      ],
                     ),
                   );
                 },
@@ -138,4 +115,134 @@ class ConsultasDiaView extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Un turno del día con sus reservas; cada una puede abrir la historia
+/// clínica de su paciente.
+class _GrupoTurno extends StatelessWidget {
+  const _GrupoTurno({
+    required this.turno,
+    required this.reservas,
+    required this.conFoto,
+    this.onVerHistoria,
+  });
+
+  final TurnoSemanal turno;
+  final List<ReservaOrden> reservas;
+  final bool conFoto;
+  final ValueChanged<ReservaOrden>? onVerHistoria;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      key: ValueKey('grupo-turno-${turno.id}'),
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
+          children: [
+            const Icon(Icons.schedule, size: 18, color: AppTheme.primario),
+            const SizedBox(width: AppTheme.espacioXs),
+            Expanded(
+              child: Text(
+                [
+                  'Turno ${turno.horaInicio}–${turno.horaFin}',
+                  turno.especialidad,
+                  turno.consultorio,
+                ].whereType<String>().join(' · '),
+                style: AppTheme.etiquetaCampo,
+              ),
+            ),
+            Text(
+              '${reservas.length}',
+              style: AppTheme.textoAyudaCampo,
+              semanticsLabel:
+                  '${reservas.length} '
+                  '${reservas.length == 1 ? 'reserva' : 'reservas'}',
+            ),
+          ],
+        ),
+        if (reservas.isEmpty)
+          const Padding(
+            padding: EdgeInsets.only(top: AppTheme.espacioXs),
+            child: Text(
+              'Nadie reservó en este turno.',
+              style: AppTheme.textoAyudaCampo,
+            ),
+          )
+        else
+          for (final reserva in reservas)
+            ListTile(
+              key: ValueKey('reserva-dia-${reserva.id}'),
+              contentPadding: EdgeInsets.zero,
+              dense: true,
+              leading: conFoto
+                  ? AvatarPersona(
+                      key: ValueKey('avatar-paciente-${reserva.id}'),
+                      url: reserva.urlFotoPaciente,
+                      nombre: reserva.paciente ?? '',
+                      radio: AppTheme.radioAvatarLista,
+                    )
+                  : null,
+              title: Text(
+                reserva.paciente ?? 'Paciente sin nombre disponible',
+                style: AppTheme.etiquetaCampo,
+              ),
+              subtitle: Text(
+                [
+                  reserva.hora ?? 'Horario no informado',
+                  'Número ${reserva.numero}',
+                  if (reserva.cedulaPaciente case final ci?) 'CI $ci',
+                ].join(' · '),
+                style: AppTheme.textoAyudaCampo,
+              ),
+              trailing: _acciones(reserva),
+            ),
+      ],
+    );
+  }
+}
+
+extension on _GrupoTurno {
+  /// Estado de la reserva y, si se puede, el acceso a la historia clínica.
+  Widget? _acciones(ReservaOrden reserva) {
+    final verHistoria = onVerHistoria;
+    final insignia = reserva.estado == null
+        ? null
+        : _InsigniaEstado(emitida: reserva.emitida);
+    if (verHistoria == null || reserva.pacienteId == null) return insignia;
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        ?insignia,
+        IconButton(
+          key: ValueKey('historia-paciente-${reserva.id}'),
+          tooltip: 'Ver historia clínica',
+          onPressed: () => verHistoria(reserva),
+          icon: const Icon(Icons.history_edu, color: AppTheme.primario),
+        ),
+      ],
+    );
+  }
+}
+
+/// «Orden emitida» / «Reservada».
+class _InsigniaEstado extends StatelessWidget {
+  const _InsigniaEstado({required this.emitida});
+
+  final bool emitida;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: AppTheme.paddingInsigniaContador,
+    decoration: BoxDecoration(
+      color: emitida ? AppTheme.primarioSuave : AppTheme.fondoInsigniaExito,
+      borderRadius: BorderRadius.circular(AppTheme.radioInsignia),
+    ),
+    child: Text(
+      emitida ? 'Orden emitida' : 'Reservada',
+      style: AppTheme.textoEtiquetaEstado.copyWith(
+        color: emitida ? AppTheme.primario : AppTheme.exito,
+      ),
+    ),
+  );
 }

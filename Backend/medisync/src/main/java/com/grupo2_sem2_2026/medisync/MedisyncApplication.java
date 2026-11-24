@@ -6,7 +6,7 @@ import org.springframework.scheduling.annotation.EnableScheduling;
 
 /**
  * Habilita el scheduling requerido por los jobs @Scheduled declarados en dia 0
- * (NotificacionService.procesarRecordatoriosPendientes y BackupService.ejecutarBackupDiario)
+ * (RecordatoriosProgramados, recordatorio de RF-35)
  * — decision C13 / RNF-10.
  */
 @EnableScheduling

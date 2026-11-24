@@ -1,10 +1,14 @@
 import 'package:flutter/foundation.dart';
 
 import '../../../domain/models/agenda.dart';
+import '../../../domain/models/antecedentes_paciente.dart';
 import '../../../domain/models/catalogos.dart';
 import '../../../domain/models/consulta.dart';
+import '../../../domain/models/pase_consulta.dart';
 import '../../../data/repositories/agenda_medica_repo.dart';
 import '../../../data/repositories/consulta_repo.dart';
+import '../../../data/repositories/especialidad_repo.dart';
+import '../../../data/repositories/historia_clinica_medico_repo.dart';
 import '../../../data/repositories/pase_repo.dart';
 
 class AgendaMedica {
@@ -16,8 +20,61 @@ class AgendaMedica {
     this.repositorio,
     this.repositorioConsultas,
     this.repositorioPases,
+    this.repositorioParaConsulta,
+    this.repositorioRealizadas,
+    this.repositorioEspecialidades,
+    this.repositorioHistoria,
     SeleccionAgendaMedica? seleccion,
   }) : seleccion = seleccion ?? SeleccionAgendaMedica();
+
+  /// Historia clínica de los pacientes del médico; null → la real (HTTP).
+  final HistoriaClinicaMedicoRepository? repositorioHistoria;
+
+  /// «Otorgar pase»: de dónde salen las consultas que registró el médico.
+  final ConsultasRealizadasRepository? repositorioRealizadas;
+
+  /// Especialidades para elegir a cuál va un pase; null → la fábrica real.
+  final EspecialidadRepository? repositorioEspecialidades;
+
+  /// Última lista de «Otorgar pase» con su filtro (la ruta del detalle busca
+  /// acá la consulta elegida y al volver se conserva la búsqueda).
+  List<ConsultaRealizada> realizadas = const [];
+  int totalRealizadas = 0;
+  String busquedaRealizadas = '';
+  DateTime? fechaRealizadas;
+
+  /// La consulta [consultaId] de «Otorgar pase»; null si no está en la lista.
+  ConsultaRealizada? buscarRealizada(int? consultaId) {
+    if (consultaId == null) return null;
+    for (final consulta in realizadas) {
+      if (consulta.consultaId == consultaId) return consulta;
+    }
+    return null;
+  }
+
+  /// Reemplaza en la lista la consulta con el mismo id (p. ej. con más pases).
+  void actualizarRealizada(ConsultaRealizada consulta) {
+    realizadas = [
+      for (final actual in realizadas)
+        actual.consultaId == consulta.consultaId ? consulta : actual,
+    ];
+  }
+
+  /// «Crear consulta»: de dónde salen las reservas emitidas sin consulta.
+  final ReservasParaConsultaRepository? repositorioParaConsulta;
+
+  /// Última lista de «Crear consulta» (la ruta del formulario busca acá la
+  /// reserva elegida).
+  List<ReservaOrden> paraConsulta = const [];
+
+  /// La reserva [reservaId] de «Crear consulta»; null si no está en la lista.
+  ReservaOrden? buscarParaConsulta(int? reservaId) {
+    if (reservaId == null) return null;
+    for (final reserva in paraConsulta) {
+      if (reserva.id == reservaId) return reserva;
+    }
+    return null;
+  }
 
   int? medicoId;
   List<TurnoSemanal> turnos;
@@ -59,6 +116,11 @@ class AgendaMedica {
     turnos = const [];
     reservas = const [];
     especialidades = const [];
+    paraConsulta = const [];
+    realizadas = const [];
+    totalRealizadas = 0;
+    busquedaRealizadas = '';
+    fechaRealizadas = null;
   }
 }
 
@@ -117,8 +179,17 @@ class BorradorConsulta {
   String seguimiento = '';
   String otrosDatos = '';
   Consulta? consultaRegistrada;
-  int? especialidadPaseId;
-  String? tipoPase;
-  DateTime? vencimientoPase;
-  int? paseId;
+
+  /// Pases agregados al formulario; se otorgan al confirmar la consulta.
+  List<PaseSolicitado> pases = [];
+
+  /// Enfermedades y alergias agregadas o quitadas en el formulario; se
+  /// guardan al confirmar la consulta.
+  final enfermedades = CambiosAntecedentes();
+  final alergias = CambiosAntecedentes();
+
+  CambiosAntecedentes cambios(TipoAntecedente tipo) => switch (tipo) {
+    TipoAntecedente.enfermedad => enfermedades,
+    TipoAntecedente.alergia => alergias,
+  };
 }

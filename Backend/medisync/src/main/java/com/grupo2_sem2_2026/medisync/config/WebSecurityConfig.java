@@ -130,17 +130,22 @@ public class WebSecurityConfig {
                 .requestMatchers(HttpMethod.GET, API_PREFIX + "/turnos").authenticated()
                 // consultas — acceso por pertenencia (service) para GET /{id}
                 .requestMatchers(HttpMethod.POST, API_PREFIX + "/consultas").hasRole("MEDICO")
+                // antes de /consultas/*: si no, esa regla (que admite PACIENTE) la atraparía
+                .requestMatchers(HttpMethod.GET, API_PREFIX + "/consultas/pendientes").hasRole("MEDICO")
+                .requestMatchers(HttpMethod.GET, API_PREFIX + "/consultas/realizadas").hasRole("MEDICO")
+                .requestMatchers(API_PREFIX + "/consultas/*/pases").hasRole("MEDICO")
                 .requestMatchers(HttpMethod.GET, API_PREFIX + "/consultas/*").hasAnyRole("MEDICO", "PACIENTE")
                 // historia clínica
                 .requestMatchers(HttpMethod.GET, API_PREFIX + "/historia-clinica/mia").hasRole("PACIENTE")
                 .requestMatchers(HttpMethod.GET, API_PREFIX + "/historia-clinica/pacientes/*").hasRole("MEDICO")
+                .requestMatchers(HttpMethod.GET, API_PREFIX + "/historia-clinica/pacientes/*/antecedentes").hasRole("MEDICO")
                 // anuncios
                 .requestMatchers(HttpMethod.GET, API_PREFIX + "/anuncios").permitAll()
                 // RF-19: solo el funcionario publica (la tabla anuncio exige un funcionario como autor)
                 .requestMatchers(HttpMethod.POST, API_PREFIX + "/anuncios").hasRole("FUNCIONARIO")
                 .requestMatchers(HttpMethod.PUT, API_PREFIX + "/anuncios/*").hasRole("FUNCIONARIO")
                 .requestMatchers(HttpMethod.DELETE, API_PREFIX + "/anuncios/*").hasRole("FUNCIONARIO")
-                // estadísticas, altas masivas por CSV, notificaciones y backups
+                // estadísticas, altas masivas por CSV y notificaciones
                 .requestMatchers(HttpMethod.GET, API_PREFIX + "/estadisticas/**").hasRole("ADMINISTRADOR")
                 // listado de auditoría (V5): quién cambió qué; solo el administrador
                 .requestMatchers(API_PREFIX + "/auditoria/**").hasRole("ADMINISTRADOR")
@@ -155,12 +160,12 @@ public class WebSecurityConfig {
                 .requestMatchers(HttpMethod.POST, API_PREFIX + "/notificaciones/leidas").authenticated()
                 .requestMatchers(HttpMethod.DELETE, API_PREFIX + "/notificaciones").authenticated()
                 .requestMatchers(HttpMethod.DELETE, API_PREFIX + "/notificaciones/*").authenticated()
-                .requestMatchers(HttpMethod.GET, API_PREFIX + "/backups").hasRole("ADMINISTRADOR")
-                .requestMatchers(HttpMethod.POST, API_PREFIX + "/backups").hasRole("ADMINISTRADOR")
                 // auth restantes — session es el bootstrap del frontend
                 .requestMatchers(HttpMethod.GET, API_PREFIX + "/auth/session").authenticated()
                 .requestMatchers(HttpMethod.POST, API_PREFIX + "/auth/logout").authenticated()
                 .requestMatchers(HttpMethod.POST, API_PREFIX + "/auth/cambiar-password").authenticated()
+                // verificación en dos pasos (incluye GET /auth/dos-pasos): cada perfil, para sí mismo
+                .requestMatchers(API_PREFIX + "/auth/dos-pasos/**").authenticated()
                 .anyRequest().authenticated())
             .exceptionHandling(excepciones -> excepciones
                 .authenticationEntryPoint(WebSecurityConfig::responderNoAutenticado)

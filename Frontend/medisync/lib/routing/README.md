@@ -148,6 +148,7 @@ enum RutaApp {
   adminListadoEspecialidades('/administrador/listado-especialidades'),
   adminListadoUsuarios('/administrador/listado-usuarios'),
   adminEstadisticas('/administrador/estadisticas'),
+  adminAuditoria('/administrador/auditoria'),
   adminNovedades('/administrador/novedades');
 
   const RutaApp(this.path);
