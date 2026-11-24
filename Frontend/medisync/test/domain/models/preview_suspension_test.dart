@@ -103,6 +103,7 @@ void main() {
       expect(EstadoReserva.desdeJson('RESERVADO').etiqueta, 'Reservado');
       expect(EstadoReserva.desdeJson('CANCELADO').etiqueta, 'Cancelado');
       expect(EstadoReserva.desdeJson('EMITIDO').etiqueta, 'Emitido');
+      expect(EstadoReserva.desdeJson('EXPIRADO').etiqueta, 'Expirado');
     });
 
     test('valor desconocido → ArgumentError con el mensaje exacto', () {

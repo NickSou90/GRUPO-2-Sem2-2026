@@ -570,6 +570,76 @@ class NotificacionServiceTest {
         assertFalse(paciente.isNotificacionesEmail());
     }
 
+    // --- Sanción por inasistencia (RN-15) -------------------------------------------
+
+    @Test
+    void sancionPorInasistencia_guardaAvisoYEnviaCorreoYPushConPerdidaDelPase() {
+        ReservaOrden reserva = reserva(7L, LocalDate.of(2026, 11, 4), LocalTime.of(9, 30), EstadoReserva.EXPIRADO);
+        when(tokenFcmService.tokensDe(42L)).thenReturn(List.of("tok-1"));
+
+        notificacionService.notificarSancionPorInasistencia(reserva, true);
+
+        ArgumentCaptor<Notificacion> captor = ArgumentCaptor.forClass(Notificacion.class);
+        verify(notificacionRepository).save(captor.capture());
+        Notificacion aviso = captor.getValue();
+        assertEquals(NotificacionService.TITULO_SANCION_INASISTENCIA, aviso.getTitulo());
+        assertNull(aviso.getReserva()); // no debe contar como recordatorio de 48 h
+        assertTrue(aviso.getMensaje().contains("04/11/2026"));
+        assertTrue(aviso.getMensaje().contains("09:30"));
+        assertTrue(aviso.getMensaje().contains("el pase utilizado fue consumido"));
+        verify(resendIntegration).enviarCorreo(eq("ana@mail.uy"),
+                eq(NotificacionService.TITULO_SANCION_INASISTENCIA), anyString(), anyString());
+        verify(firebaseIntegration).enviarPush(eq(new DestinatarioDTO("ana@mail.uy", "tok-1", 42L)),
+                eq(NotificacionService.TITULO_SANCION_INASISTENCIA), anyString());
+    }
+
+    @Test
+    void sancionPorInasistencia_sinPaseNoMencionaPerdidaDelPase() {
+        ReservaOrden reserva = reserva(7L, LocalDate.of(2026, 11, 4), LocalTime.of(9, 30), EstadoReserva.EXPIRADO);
+
+        notificacionService.notificarSancionPorInasistencia(reserva, false);
+
+        ArgumentCaptor<Notificacion> captor = ArgumentCaptor.forClass(Notificacion.class);
+        verify(notificacionRepository).save(captor.capture());
+        assertFalse(captor.getValue().getMensaje().contains("pase"));
+    }
+
+    @Test
+    void sancionPorInasistencia_conAvisosPorCorreoApagadosSoloGuardaAvisoYEnviaPush() {
+        ReservaOrden reserva = reserva(7L, LocalDate.of(2026, 11, 4), LocalTime.of(9, 30), EstadoReserva.EXPIRADO);
+        reserva.getPaciente().setNotificacionesEmail(false);
+        when(tokenFcmService.tokensDe(42L)).thenReturn(List.of("tok-1"));
+
+        notificacionService.notificarSancionPorInasistencia(reserva, true);
+
+        verify(notificacionRepository).save(any(Notificacion.class));
+        verifyNoInteractions(resendIntegration);
+        verify(firebaseIntegration).enviarPush(eq(new DestinatarioDTO("ana@mail.uy", "tok-1", 42L)), anyString(), anyString());
+    }
+
+    @Test
+    void sancionPorInasistencia_sinCorreoIgualGuardaAvisoYEnviaPush() {
+        ReservaOrden reserva = reserva(7L, LocalDate.of(2026, 11, 4), LocalTime.of(9, 30), EstadoReserva.EXPIRADO);
+        reserva.getPaciente().setCorreo(null);
+        when(tokenFcmService.tokensDe(42L)).thenReturn(List.of("tok-1"));
+
+        notificacionService.notificarSancionPorInasistencia(reserva, true);
+
+        verify(notificacionRepository).save(any(Notificacion.class));
+        verifyNoInteractions(resendIntegration);
+        verify(firebaseIntegration).enviarPush(eq(new DestinatarioDTO(null, "tok-1", 42L)), anyString(), anyString());
+    }
+
+    @Test
+    void sancionPorInasistencia_pacienteInactivoNoRecibeNada() {
+        ReservaOrden reserva = reserva(7L, LocalDate.of(2026, 11, 4), LocalTime.of(9, 30), EstadoReserva.EXPIRADO);
+        reserva.getPaciente().setActivo(false);
+
+        notificacionService.notificarSancionPorInasistencia(reserva, true);
+
+        verifyNoInteractions(notificacionRepository, resendIntegration, firebaseIntegration);
+    }
+
     private static ReservaOrden reserva(Long id, LocalDate fecha, LocalTime hora, EstadoReserva estado) {
         Medico medico = new Medico();
         medico.setNombre("Marta");

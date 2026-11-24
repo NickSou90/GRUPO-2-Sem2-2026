@@ -221,7 +221,7 @@ public class NotificacionService {
      * RN-15 — Aviso al paciente de que su reserva expiró por no presentarse en término y de la
      * sanción aplicada. Se llama dentro de la transacción de la expiración: el aviso se guarda
      * sin reserva de origen (no cuenta como recordatorio) y el correo sale tras el commit.
-     * Solo avisa a pacientes activos con correo.
+     * Solo avisa a pacientes activos; el correo, si tiene uno cargado y no apagó los avisos por correo.
      */
     public void notificarSancionPorInasistencia(ReservaOrden reserva, boolean paseConsumido) {
         Paciente paciente = reserva.getPaciente();
@@ -239,13 +239,15 @@ public class NotificacionService {
                         : "");
         guardarAviso(paciente, TITULO_SANCION_INASISTENCIA, mensaje);
 
+        // Como el resto de los avisos: el correo respeta la preferencia del paciente;
+        // la bandeja y el push salen siempre.
         String correo = paciente.getCorreo();
-        if (correo == null || correo.isBlank()) {
-            return;
-        }
+        boolean tieneCorreo = correo != null && !correo.isBlank() && paciente.isNotificacionesEmail();
         String contenidoHtml = "<p>" + escaparHtml(mensaje) + "</p>";
         enviarTrasConfirmar(() -> {
-            envioExterno.enviarCorreo(correo, TITULO_SANCION_INASISTENCIA, contenidoHtml);
+            if (tieneCorreo) {
+                envioExterno.enviarCorreo(correo, TITULO_SANCION_INASISTENCIA, contenidoHtml);
+            }
             tokenFcmService.tokensDe(paciente.getId()).forEach(token ->
                     envioExterno.enviarPush(new DestinatarioDTO(correo, token, paciente.getId()),
                             TITULO_SANCION_INASISTENCIA, mensaje));
