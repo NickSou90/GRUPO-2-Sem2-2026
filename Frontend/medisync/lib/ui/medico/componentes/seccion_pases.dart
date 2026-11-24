@@ -14,8 +14,9 @@ import '../turnos/agenda_medica.dart' show DateUtilsAgenda;
 /// Pases de una consulta (CU 5.1 y CU 5.2): muestra los ya otorgados y los
 /// agregados sin confirmar, y debajo la opción «Agregar pase». Al elegirla
 /// lista las especialidades que requieren pase; la de la consulta queda como
-/// renovación y las demás como derivación. Cada pase lleva su vigencia en
-/// meses (1 a 12); el backend calcula el vencimiento.
+/// renovación y las demás como derivación. Con «Agregar a la lista» se abre
+/// una ventana para indicar la vigencia del pase en meses (1 a 12); el
+/// backend calcula el vencimiento.
 ///
 /// Los pases sin confirmar los guarda quien la usa ([pendientes] /
 /// [onCambiar]); esta sección solo los edita.
@@ -81,7 +82,6 @@ class _SeccionPasesState extends State<SeccionPases> {
   bool _abierto = false;
   final _busqueda = TextEditingController();
   Especialidad? _seleccionada;
-  final _meses = TextEditingController();
   String? _errorPanel;
 
   DateTime get _hoy => DateUtils.dateOnly(widget.hoy ?? DateTime.now());
@@ -95,7 +95,6 @@ class _SeccionPasesState extends State<SeccionPases> {
   @override
   void dispose() {
     _busqueda.dispose();
-    _meses.dispose();
     super.dispose();
   }
 
@@ -129,7 +128,6 @@ class _SeccionPasesState extends State<SeccionPases> {
       _seleccionada = null;
       _errorPanel = null;
       _busqueda.clear();
-      _meses.clear();
     });
     if (_especialidades == null && !_cargando) _cargar();
   }
@@ -138,7 +136,6 @@ class _SeccionPasesState extends State<SeccionPases> {
     _abierto = false;
     _seleccionada = null;
     _errorPanel = null;
-    _meses.clear();
   });
 
   TipoPase _tipo(Especialidad especialidad) => TipoPase.para(
@@ -164,51 +161,31 @@ class _SeccionPasesState extends State<SeccionPases> {
     });
   }
 
-  /// Meses escritos en el campo; null si está vacío.
-  int? get _mesesElegidos => int.tryParse(_meses.text);
-
-  bool _mesesValidos(int? meses) =>
-      meses != null &&
-      meses >= mesesVigenciaMinimaPase &&
-      meses <= mesesVigenciaMaximaPase;
-
-  /// Botones +/–: suma o resta un mes sin salir de 1 a 12; con el campo
-  /// vacío arranca en el mínimo.
-  void _sumarMeses(int delta) {
-    final actual = _mesesElegidos;
-    final nuevo = actual == null
-        ? mesesVigenciaMinimaPase
-        : (actual + delta).clamp(
-            mesesVigenciaMinimaPase,
-            mesesVigenciaMaximaPase,
-          );
-    setState(() {
-      _meses.text = '$nuevo';
-      _errorPanel = null;
-    });
-  }
-
-  void _agregar() {
+  /// Pide la vigencia en una ventana emergente y, si se confirma, suma el
+  /// pase a la lista.
+  Future<void> _agregar() async {
     final especialidad = _seleccionada;
-    final meses = _mesesElegidos;
     if (especialidad == null) {
       setState(() => _errorPanel = 'Seleccione la especialidad del pase.');
       return;
     }
-    if (meses == null) {
-      setState(() => _errorPanel = SeccionPases.textoSinVigencia);
-      return;
-    }
-    if (!_mesesValidos(meses)) {
-      setState(() => _errorPanel = SeccionPases.textoVigenciaFueraDeRango);
-      return;
-    }
+    setState(() => _errorPanel = null);
+    final tipo = _tipo(especialidad);
+    final meses = await showDialog<int>(
+      context: context,
+      builder: (_) => _DialogoVigenciaPase(
+        especialidad: especialidad,
+        tipo: tipo,
+        hoy: _hoy,
+      ),
+    );
+    if (meses == null || !mounted || !widget.habilitado) return;
     widget.onCambiar([
       ...widget.pendientes,
       PaseSolicitado(
         especialidad: especialidad,
         mesesVigencia: meses,
-        tipo: _tipo(especialidad),
+        tipo: tipo,
         hoy: _hoy,
       ),
     ]);
@@ -306,7 +283,6 @@ class _SeccionPasesState extends State<SeccionPases> {
               key: const Key('pase-tipo-elegido'),
               style: AppTheme.etiquetaCampo,
             ),
-            _campoMeses(),
           ],
           if (_errorPanel != null)
             Text(_errorPanel!, style: AppTheme.textoErrorCampo),
@@ -344,69 +320,6 @@ class _SeccionPasesState extends State<SeccionPases> {
       ),
     ),
   );
-
-  /// Vigencia en meses: botones +/– y el número editable en el medio.
-  Widget _campoMeses() {
-    final meses = _mesesElegidos;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      spacing: AppTheme.espacioXs,
-      children: [
-        const Text(
-          'Vigencia ($mesesVigenciaMinimaPase a $mesesVigenciaMaximaPase '
-          'meses)',
-          style: AppTheme.etiquetaCampo,
-        ),
-        Row(
-          mainAxisSize: MainAxisSize.min,
-          spacing: AppTheme.espacioXs,
-          children: [
-            IconButton.outlined(
-              key: const Key('pase-meses-menos'),
-              tooltip: 'Un mes menos',
-              onPressed: meses != null && meses > mesesVigenciaMinimaPase
-                  ? () => _sumarMeses(-1)
-                  : null,
-              icon: const Icon(Icons.remove),
-            ),
-            SizedBox(
-              width: 72,
-              child: TextField(
-                key: const Key('pase-meses'),
-                controller: _meses,
-                textAlign: TextAlign.center,
-                keyboardType: TextInputType.number,
-                inputFormatters: [
-                  FilteringTextInputFormatter.digitsOnly,
-                  LengthLimitingTextInputFormatter(2),
-                ],
-                onChanged: (_) => setState(() => _errorPanel = null),
-                decoration: const InputDecoration(
-                  hintText: 'Meses',
-                  isDense: true,
-                ),
-              ),
-            ),
-            IconButton.outlined(
-              key: const Key('pase-meses-mas'),
-              tooltip: 'Un mes más',
-              onPressed: meses == null || meses < mesesVigenciaMaximaPase
-                  ? () => _sumarMeses(1)
-                  : null,
-              icon: const Icon(Icons.add),
-            ),
-          ],
-        ),
-        if (_mesesValidos(meses))
-          Text(
-            'Vence el '
-            '${DateUtilsAgenda.fechaCorta(vencimientoPorMeses(_hoy, meses!))}',
-            key: const Key('pase-vence-el'),
-            style: AppTheme.textoAyudaCampo,
-          ),
-      ],
-    );
-  }
 
   List<Widget> _listaEspecialidades() {
     if (_cargando) return const [LinearProgressIndicator()];
@@ -491,6 +404,207 @@ class _SeccionPasesState extends State<SeccionPases> {
               ),
       ),
     ];
+  }
+}
+
+/// Ventana emergente para la vigencia del pase: botones +/– y el número
+/// editable en el medio. Devuelve los meses elegidos, o null si se cancela.
+class _DialogoVigenciaPase extends StatefulWidget {
+  const _DialogoVigenciaPase({
+    required this.especialidad,
+    required this.tipo,
+    required this.hoy,
+  });
+
+  final Especialidad especialidad;
+  final TipoPase tipo;
+  final DateTime hoy;
+
+  @override
+  State<_DialogoVigenciaPase> createState() => _DialogoVigenciaPaseState();
+}
+
+class _DialogoVigenciaPaseState extends State<_DialogoVigenciaPase> {
+  final _meses = TextEditingController();
+  String? _error;
+
+  @override
+  void dispose() {
+    _meses.dispose();
+    super.dispose();
+  }
+
+  /// Meses escritos en el campo; null si está vacío.
+  int? get _mesesElegidos => int.tryParse(_meses.text);
+
+  bool _mesesValidos(int? meses) =>
+      meses != null &&
+      meses >= mesesVigenciaMinimaPase &&
+      meses <= mesesVigenciaMaximaPase;
+
+  /// Botones +/–: suma o resta un mes sin salir de 1 a 12; con el campo
+  /// vacío arranca en el mínimo.
+  void _sumarMeses(int delta) {
+    final actual = _mesesElegidos;
+    final nuevo = actual == null
+        ? mesesVigenciaMinimaPase
+        : (actual + delta).clamp(
+            mesesVigenciaMinimaPase,
+            mesesVigenciaMaximaPase,
+          );
+    setState(() {
+      _meses.text = '$nuevo';
+      _error = null;
+    });
+  }
+
+  void _confirmar() {
+    final meses = _mesesElegidos;
+    if (meses == null) {
+      setState(() => _error = SeccionPases.textoSinVigencia);
+      return;
+    }
+    if (!_mesesValidos(meses)) {
+      setState(() => _error = SeccionPases.textoVigenciaFueraDeRango);
+      return;
+    }
+    Navigator.of(context).pop(meses);
+  }
+
+  @override
+  Widget build(BuildContext context) => AlertDialog(
+    key: const Key('pase-dialogo-vigencia'),
+    title: const Text('Vigencia del pase', textAlign: TextAlign.center),
+    content: ConstrainedBox(
+      constraints: const BoxConstraints(maxWidth: 420),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.center,
+        spacing: AppTheme.espacioSm,
+        children: [
+          Text(
+            widget.especialidad.nombre,
+            textAlign: TextAlign.center,
+            style: AppTheme.etiquetaCampo,
+          ),
+          Text(
+            widget.tipo.titulo,
+            textAlign: TextAlign.center,
+            style: AppTheme.textoAyudaCampo,
+          ),
+          const SizedBox(height: AppTheme.espacioXs),
+          _campoMeses(),
+          if (_error != null)
+            Text(
+              _error!,
+              textAlign: TextAlign.center,
+              style: AppTheme.textoErrorCampo,
+            ),
+        ],
+      ),
+    ),
+    actionsAlignment: MainAxisAlignment.center,
+    actions: [
+      OutlinedButton(
+        key: const Key('pase-vigencia-cancelar'),
+        onPressed: () => Navigator.of(context).pop(),
+        child: const Text('Cancelar'),
+      ),
+      FilledButton.icon(
+        key: const Key('pase-confirmar-vigencia'),
+        onPressed: _confirmar,
+        icon: const Icon(Icons.add_task),
+        label: const Text('Agregar'),
+      ),
+    ],
+  );
+
+  /// Botones +/–: fondo blanco con contorno e ícono azules; en gris cuando
+  /// no se pueden usar (el – en 1 mes o con el campo vacío, el + en 12).
+  static final _estiloBotonMeses = ButtonStyle(
+    backgroundColor: WidgetStateProperty.resolveWith(
+      (estados) => estados.contains(WidgetState.disabled)
+          ? AppTheme.fondoControl
+          : AppTheme.superficie,
+    ),
+    foregroundColor: WidgetStateProperty.resolveWith(
+      (estados) => estados.contains(WidgetState.disabled)
+          ? AppTheme.textoDeshabilitado
+          : AppTheme.primario,
+    ),
+    side: WidgetStateProperty.resolveWith(
+      (estados) => BorderSide(
+        color: estados.contains(WidgetState.disabled)
+            ? AppTheme.bordeDeshabilitado
+            : AppTheme.primario,
+      ),
+    ),
+  );
+
+  /// Vigencia en meses: botones +/– y el número editable en el medio.
+  Widget _campoMeses() {
+    final meses = _mesesElegidos;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.center,
+      spacing: AppTheme.espacioXs,
+      children: [
+        const Text(
+          'Vigencia ($mesesVigenciaMinimaPase a $mesesVigenciaMaximaPase '
+          'meses)',
+          textAlign: TextAlign.center,
+          style: AppTheme.etiquetaCampo,
+        ),
+        Row(
+          mainAxisSize: MainAxisSize.min,
+          spacing: AppTheme.espacioXs,
+          children: [
+            IconButton.outlined(
+              key: const Key('pase-meses-menos'),
+              tooltip: 'Un mes menos',
+              style: _estiloBotonMeses,
+              onPressed: meses != null && meses > mesesVigenciaMinimaPase
+                  ? () => _sumarMeses(-1)
+                  : null,
+              icon: const Icon(Icons.remove),
+            ),
+            SizedBox(
+              width: 88,
+              child: TextField(
+                key: const Key('pase-meses'),
+                controller: _meses,
+                textAlign: TextAlign.center,
+                keyboardType: TextInputType.number,
+                inputFormatters: [
+                  FilteringTextInputFormatter.digitsOnly,
+                  LengthLimitingTextInputFormatter(2),
+                ],
+                onChanged: (_) => setState(() => _error = null),
+                decoration: const InputDecoration(
+                  hintText: 'Meses',
+                  isDense: true,
+                ),
+              ),
+            ),
+            IconButton.outlined(
+              key: const Key('pase-meses-mas'),
+              tooltip: 'Un mes más',
+              style: _estiloBotonMeses,
+              onPressed: meses == null || meses < mesesVigenciaMaximaPase
+                  ? () => _sumarMeses(1)
+                  : null,
+              icon: const Icon(Icons.add),
+            ),
+          ],
+        ),
+        if (_mesesValidos(meses))
+          Text(
+            'Vence el '
+            '${DateUtilsAgenda.fechaCorta(vencimientoPorMeses(widget.hoy, meses!))}',
+            key: const Key('pase-vence-el'),
+            style: AppTheme.textoAyudaCampo,
+          ),
+      ],
+    );
   }
 }
 

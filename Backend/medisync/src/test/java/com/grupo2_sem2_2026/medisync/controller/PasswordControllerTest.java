@@ -9,6 +9,7 @@ import com.grupo2_sem2_2026.medisync.exception.TokenInvalidoException;
 import com.grupo2_sem2_2026.medisync.model.Perfil;
 import com.grupo2_sem2_2026.medisync.service.AuthService;
 import com.grupo2_sem2_2026.medisync.service.DosPasosService;
+import com.grupo2_sem2_2026.medisync.service.UsoCanalService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
@@ -47,6 +48,8 @@ class PasswordControllerTest {
     private AuthService authService;
     @MockitoBean
     private DosPasosService dosPasosService;
+    @MockitoBean
+    private UsoCanalService usoCanalService;
     @MockitoBean
     private JwtDecoder supabaseJwtDecoder;
 

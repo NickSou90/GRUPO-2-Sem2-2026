@@ -142,11 +142,19 @@ class ApiClient {
   /// suspensión espera la string `"TEMPORAL"`).
   /// [sinToken] SOLO rutas PÚBLICAS (p. ej. CU 1.1 login): no exige token y
   /// no envía el header `Authorization`.
+  /// [encabezados] se agregan a los de siempre (p. ej. `X-Canal` del login).
   Future<Map<String, Object?>> post(
     String ruta, {
     Object? cuerpo,
     bool sinToken = false,
-  }) => _enviar('POST', ruta, cuerpo, sinToken: sinToken);
+    Map<String, String>? encabezados,
+  }) => _enviar(
+    'POST',
+    ruta,
+    cuerpo,
+    sinToken: sinToken,
+    encabezados: encabezados,
+  );
 
   /// POST multipart/form-data con un CSV en la parte [nombreCampo].
   Future<Map<String, Object?>> postMultipart(
@@ -245,10 +253,12 @@ class ApiClient {
     String ruta,
     Object? cuerpo, {
     bool sinToken = false,
+    Map<String, String>? encabezados,
   }) async {
     final respuesta = await _ejecutar(() async {
       final peticion = http.Request(metodo, _uri(ruta));
       peticion.headers.addAll(await _headersJson(sinToken: sinToken));
+      if (encabezados != null) peticion.headers.addAll(encabezados);
       peticion.body = jsonEncode(cuerpo);
       return http.Response.fromStream(await _cliente.send(peticion));
     });

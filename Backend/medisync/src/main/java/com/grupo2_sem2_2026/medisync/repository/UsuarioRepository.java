@@ -144,4 +144,31 @@ public interface UsuarioRepository extends JpaRepository<Usuario, Long>, JpaSpec
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select u from Usuario u where u.id = :id")
     Optional<Usuario> findByIdParaActualizar(@Param("id") Long id);
+
+    /**
+     * Marca que el paciente usó la web. Solo escribe la primera vez (false → true): los
+     * logins siguientes no tocan la fila ni generan auditoría. Devuelve las filas cambiadas.
+     */
+    @Modifying
+    @Query(value = "update public.paciente set usa_web = true where id = :id and not usa_web", nativeQuery = true)
+    int marcarUsoWeb(@Param("id") Long pacienteId);
+
+    /** Igual que {@link #marcarUsoWeb(Long)}, para la app móvil. */
+    @Modifying
+    @Query(value = "update public.paciente set usa_movil = true where id = :id and not usa_movil", nativeQuery = true)
+    int marcarUsoMovil(@Param("id") Long pacienteId);
+
+    /**
+     * Estadística de uso de canales: todos los pacientes (también los que no activaron su
+     * cuenta o están inactivos, igual que el listado de usuarios) en una sola fila
+     * {@code [total, soloWeb, soloMovil, ambas]} (los que no usan ninguna son el resto).
+     */
+    @Query("""
+            select count(p),
+                   coalesce(sum(case when p.usaWeb = true and p.usaMovil = false then 1 else 0 end), 0),
+                   coalesce(sum(case when p.usaWeb = false and p.usaMovil = true then 1 else 0 end), 0),
+                   coalesce(sum(case when p.usaWeb = true and p.usaMovil = true then 1 else 0 end), 0)
+            from Paciente p
+            """)
+    List<Object[]> contarUsoDeCanales();
 }

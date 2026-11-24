@@ -3,11 +3,13 @@ import 'package:flutter/material.dart';
 import '../../../data/repositories/estadisticas_repo.dart';
 import '../../../data/services/api_error.dart';
 import '../../../data/services/sesion_actual.dart';
+import '../../../domain/models/estadisticas_porcentajes.dart';
 import '../../../domain/models/reserva_por_mes.dart';
 import '../../componentes/tarjeta.dart';
 import '../../estilos/app_theme.dart';
 import '../componentes_admin/seccion_admin_view.dart';
 import '../navegacion/seccion_admin.dart';
+import 'grafico_torta.dart';
 
 class EstadisticasAdminView extends StatefulWidget {
   const EstadisticasAdminView({
@@ -54,6 +56,12 @@ class _EstadisticasAdminViewState extends State<EstadisticasAdminView> {
   bool _cargando = true;
   String? _error;
 
+  ReservasCanceladas? _canceladas;
+  OcupacionCupos? _cupos;
+  UsoCanales? _usoCanales;
+  bool _cargandoPorcentajes = true;
+  String? _errorPorcentajes;
+
   bool get _periodoValido =>
       DateTime(
         _anioInicio,
@@ -86,6 +94,7 @@ class _EstadisticasAdminViewState extends State<EstadisticasAdminView> {
       _cargando = true;
       _error = null;
     });
+    _cargarPorcentajes(solicitud);
     try {
       final reservas = await _repo.reservasPorPeriodo(
         desde: DateTime(_anioInicio, _mesInicio),
@@ -104,6 +113,43 @@ class _EstadisticasAdminViewState extends State<EstadisticasAdminView> {
     } finally {
       if (mounted && solicitud == _idSolicitud) {
         setState(() => _cargando = false);
+      }
+    }
+  }
+
+  /// Estadísticas en porcentaje (gráficos de torta) del mismo período, del
+  /// primer día del mes inicial al último día del mes final. El uso de
+  /// canales no depende del período.
+  Future<void> _cargarPorcentajes(int solicitud) async {
+    setState(() {
+      _cargandoPorcentajes = true;
+      _errorPorcentajes = null;
+    });
+    final desde = DateTime(_anioInicio, _mesInicio);
+    final hasta = DateTime(_anioFin, _mesFin + 1, 0);
+    try {
+      final resultados = await Future.wait<Object>([
+        _repo.reservasCanceladas(desde: desde, hasta: hasta),
+        _repo.ocupacionCupos(desde: desde, hasta: hasta),
+        _repo.usoCanales(),
+      ]);
+      if (!mounted || solicitud != _idSolicitud) return;
+      setState(() {
+        _canceladas = resultados[0] as ReservasCanceladas;
+        _cupos = resultados[1] as OcupacionCupos;
+        _usoCanales = resultados[2] as UsoCanales;
+      });
+    } on ApiError catch (error) {
+      if (mounted && solicitud == _idSolicitud) {
+        setState(() => _errorPorcentajes = error.mensajeDeBackend);
+      }
+    } on FormatException catch (error) {
+      if (mounted && solicitud == _idSolicitud) {
+        setState(() => _errorPorcentajes = error.message);
+      }
+    } finally {
+      if (mounted && solicitud == _idSolicitud) {
+        setState(() => _cargandoPorcentajes = false);
       }
     }
   }
@@ -219,6 +265,8 @@ class _EstadisticasAdminViewState extends State<EstadisticasAdminView> {
                 ),
               ),
               const SizedBox(height: AppTheme.espacioLg),
+              _seccionPorcentajes(),
+              const SizedBox(height: AppTheme.espacioLg),
               Text('Reservas por mes', style: AppTheme.tituloSeccion),
               const SizedBox(height: AppTheme.espacioMd),
               if (_reservas.isEmpty)
@@ -237,6 +285,114 @@ class _EstadisticasAdminViewState extends State<EstadisticasAdminView> {
           ],
         ),
       ),
+    );
+  }
+
+  Widget _seccionPorcentajes() {
+    final canceladas = _canceladas;
+    final cupos = _cupos;
+    final uso = _usoCanales;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text('Porcentajes', style: AppTheme.tituloSeccion),
+        const SizedBox(height: AppTheme.espacioMd),
+        if (_cargandoPorcentajes)
+          const LinearProgressIndicator()
+        else if (_errorPorcentajes != null)
+          _AvisoEstadisticas(texto: _errorPorcentajes!, esError: true)
+        else if (canceladas != null && cupos != null && uso != null)
+          LayoutBuilder(
+            builder: (context, constraints) {
+              final tarjetas = [
+                TarjetaGraficoTorta(
+                  key: const ValueKey('torta-reservas-canceladas'),
+                  titulo: 'Reservas',
+                  textoSinDatos: 'No hay reservas en el período.',
+                  porciones: [
+                    PorcionTorta(
+                      etiqueta: 'Canceladas',
+                      valor: canceladas.canceladas,
+                      color: ColoresTorta.naranja,
+                    ),
+                    PorcionTorta(
+                      etiqueta: 'No canceladas',
+                      valor: canceladas.noCanceladas,
+                      color: ColoresTorta.azul,
+                    ),
+                  ],
+                ),
+                TarjetaGraficoTorta(
+                  key: const ValueKey('torta-ocupacion-cupos'),
+                  titulo: 'Cupos',
+                  textoSinDatos:
+                      'Los turnos no ofrecieron cupos en el período.',
+                  porciones: [
+                    PorcionTorta(
+                      etiqueta: 'Reservados',
+                      valor: cupos.cuposReservados,
+                      color: ColoresTorta.azul,
+                    ),
+                    PorcionTorta(
+                      etiqueta: 'Libres',
+                      valor: cupos.cuposLibres,
+                      color: ColoresTorta.naranja,
+                    ),
+                  ],
+                ),
+                TarjetaGraficoTorta(
+                  key: const ValueKey('torta-uso-canales'),
+                  titulo: 'Plataformas usadas por pacientes',
+                  textoSinDatos: 'No hay pacientes.',
+                  porciones: [
+                    PorcionTorta(
+                      etiqueta: 'Solo web',
+                      valor: uso.soloWeb,
+                      color: ColoresTorta.azul,
+                    ),
+                    PorcionTorta(
+                      etiqueta: 'Solo app móvil',
+                      valor: uso.soloMovil,
+                      color: ColoresTorta.naranja,
+                    ),
+                    PorcionTorta(
+                      etiqueta: 'Web y app móvil',
+                      valor: uso.ambas,
+                      color: ColoresTorta.verdeAgua,
+                    ),
+                    PorcionTorta(
+                      etiqueta: 'No usan',
+                      valor: uso.ninguna,
+                      color: ColoresTorta.amarillo,
+                    ),
+                  ],
+                ),
+              ];
+              if (constraints.maxWidth < 900) {
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    for (var i = 0; i < tarjetas.length; i++) ...[
+                      if (i > 0) const SizedBox(height: AppTheme.espacioMd),
+                      tarjetas[i],
+                    ],
+                  ],
+                );
+              }
+              return IntrinsicHeight(
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    for (var i = 0; i < tarjetas.length; i++) ...[
+                      if (i > 0) const SizedBox(width: AppTheme.espacioMd),
+                      Expanded(child: tarjetas[i]),
+                    ],
+                  ],
+                ),
+              );
+            },
+          ),
+      ],
     );
   }
 

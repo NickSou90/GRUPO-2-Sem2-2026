@@ -185,15 +185,17 @@ AgendaMedica agendaDePrueba({
 );
 
 /// Agrega un pase desde la sección del formulario: abre «Agregar pase»,
-/// elige la especialidad y 1 mes de vigencia (botón +) y lo suma a la lista.
+/// elige la especialidad, «Agregar a la lista» abre la ventana de vigencia,
+/// elige 1 mes (botón +) y lo suma a la lista.
 Future<void> agregarPase(WidgetTester tester, int especialidadId) async {
   await pulsar(tester, find.byKey(const Key('agregar-pase')));
   await pulsar(
     tester,
     find.byKey(ValueKey('pase-especialidad-$especialidadId')),
   );
-  await pulsar(tester, find.byKey(const Key('pase-meses-mas')));
   await pulsar(tester, find.byKey(const Key('pase-agregar')));
+  await pulsar(tester, find.byKey(const Key('pase-meses-mas')));
+  await pulsar(tester, find.byKey(const Key('pase-confirmar-vigencia')));
 }
 
 Future<void> pulsar(WidgetTester tester, Finder finder) async {
@@ -300,11 +302,20 @@ void main() {
           find.text('Neurología · Derivación a otra especialidad'),
           findsOneWidget,
         );
+        // «Agregar a la lista» abre la ventana de vigencia.
         await pulsar(tester, find.byKey(const Key('pase-agregar')));
+        expect(find.byKey(const Key('pase-dialogo-vigencia')), findsOneWidget);
+        // Cancelar la ventana no agrega el pase y deja la selección.
+        await pulsar(tester, find.byKey(const Key('pase-vigencia-cancelar')));
+        expect(find.byKey(const Key('pase-dialogo-vigencia')), findsNothing);
+        expect(find.byKey(const ValueKey('pase-pendiente-4')), findsNothing);
+        expect(find.byKey(const Key('pase-tipo-elegido')), findsOneWidget);
+        await pulsar(tester, find.byKey(const Key('pase-agregar')));
+        await pulsar(tester, find.byKey(const Key('pase-confirmar-vigencia')));
         expect(find.text(SeccionPases.textoSinVigencia), findsOneWidget);
         // Fuera de 1 a 12 no se agrega.
         await tester.enterText(find.byKey(const Key('pase-meses')), '15');
-        await pulsar(tester, find.byKey(const Key('pase-agregar')));
+        await pulsar(tester, find.byKey(const Key('pase-confirmar-vigencia')));
         expect(
           find.text(SeccionPases.textoVigenciaFueraDeRango),
           findsOneWidget,
@@ -326,7 +337,8 @@ void main() {
           ),
           findsOneWidget,
         );
-        await pulsar(tester, find.byKey(const Key('pase-agregar')));
+        await pulsar(tester, find.byKey(const Key('pase-confirmar-vigencia')));
+        expect(find.byKey(const Key('pase-dialogo-vigencia')), findsNothing);
         expect(find.byKey(const ValueKey('pase-pendiente-4')), findsOneWidget);
         expect(agenda.borrador(101).pases, hasLength(2));
         expect(solicitudes, isEmpty);

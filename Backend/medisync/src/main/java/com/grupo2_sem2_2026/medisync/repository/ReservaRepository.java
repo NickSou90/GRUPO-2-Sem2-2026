@@ -310,4 +310,37 @@ public interface ReservaRepository
             @Param("desde") LocalDate desde,
             @Param("hasta") LocalDate hasta
     );
+
+    /**
+     * Estadística de cancelaciones: reservas con fecha entre {@code desde} y {@code hasta}
+     * (inclusive), en una sola fila {@code [total (todos los estados), canceladas]}.
+     */
+    @Query("""
+            select count(r),
+                   coalesce(sum(case when r.estado = com.grupo2_sem2_2026.medisync.model.EstadoReserva.CANCELADO
+                                     then 1 else 0 end), 0)
+            from ReservaOrden r
+            where r.fecha between :desde and :hasta
+            """)
+    List<Object[]> contarReservasYCanceladas(
+            @Param("desde") LocalDate desde,
+            @Param("hasta") LocalDate hasta
+    );
+
+    /**
+     * Estadística de ocupación de cupos: reservas no canceladas por turno con fecha entre
+     * {@code desde} y {@code hasta} (inclusive). Filas {@code [turnoId, cantidad]}; los turnos
+     * sin reservas no aparecen.
+     */
+    @Query("""
+            select r.turno.id, count(r)
+            from ReservaOrden r
+            where r.fecha between :desde and :hasta
+              and r.estado <> com.grupo2_sem2_2026.medisync.model.EstadoReserva.CANCELADO
+            group by r.turno.id
+            """)
+    List<Object[]> contarActivasPorTurnoEntreFechas(
+            @Param("desde") LocalDate desde,
+            @Param("hasta") LocalDate hasta
+    );
 }

@@ -59,4 +59,87 @@ void main() {
       throwsFormatException,
     );
   });
+
+  group('porcentajes', () {
+    ApiClient apiQueResponde(
+      Object contenido,
+      void Function(http.Request) inspeccionar,
+    ) => ApiClient(
+      tokenProvider: const TokenProviderFijo('jwt-de-prueba'),
+      baseUrl: 'http://backend.local',
+      cliente: MockClient((request) async {
+        inspeccionar(request);
+        return http.Response(
+          jsonEncode(contenido),
+          200,
+          headers: {'content-type': 'application/json'},
+        );
+      }),
+    );
+
+    test('reservas canceladas manda el período en formato ISO', () async {
+      late http.Request pedida;
+      final api = apiQueResponde({
+        'totalReservas': 20,
+        'canceladas': 5,
+      }, (request) => pedida = request);
+
+      final resultado = await EstadisticasRepositoryHttp(api)
+          .reservasCanceladas(
+            desde: DateTime(2026, 1),
+            hasta: DateTime(2026, 2, 28),
+          );
+
+      expect(pedida.url.path, '/api/estadisticas/reservas-canceladas');
+      expect(pedida.url.queryParameters, {
+        'desde': '2026-01-01',
+        'hasta': '2026-02-28',
+      });
+      expect(resultado.canceladas, 5);
+      expect(resultado.noCanceladas, 15);
+    });
+
+    test('ocupación de cupos rechaza más reservados que ofrecidos', () async {
+      final api = apiQueResponde({
+        'cuposOfrecidos': 10,
+        'cuposReservados': 11,
+      }, (_) {});
+
+      await expectLater(
+        EstadisticasRepositoryHttp(api).ocupacionCupos(
+          desde: DateTime(2026, 1),
+          hasta: DateTime(2026, 1, 31),
+        ),
+        throwsFormatException,
+      );
+    });
+
+    test('uso de canales valida que las categorías sumen el total', () async {
+      final api = apiQueResponde(
+        {
+          'totalPacientes': 10,
+          'soloWeb': 3,
+          'soloMovil': 2,
+          'ambas': 4,
+          'ninguna': 1,
+        },
+        (request) => expect(request.url.path, '/api/estadisticas/uso-canales'),
+      );
+
+      final uso = await EstadisticasRepositoryHttp(api).usoCanales();
+      expect(uso.ambas, 4);
+
+      final inconsistente = apiQueResponde({
+        'totalPacientes': 10,
+        'soloWeb': 3,
+        'soloMovil': 2,
+        'ambas': 4,
+        'ninguna': 0,
+      }, (_) {});
+      await expectLater(
+        EstadisticasRepositoryHttp(inconsistente).usoCanales(),
+        throwsFormatException,
+      );
+    });
+  });
 }
