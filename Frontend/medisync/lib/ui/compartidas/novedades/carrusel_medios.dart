@@ -430,7 +430,7 @@ class _BotonVideo extends StatelessWidget {
     onPressed: onPressed,
     style: IconButton.styleFrom(
       backgroundColor: AppTheme.fondoFlechaCarrusel,
-      foregroundColor: AppTheme.paleta(context).texto,
+      foregroundColor: AppTheme.texto,
     ),
     icon: Icon(icono),
   );
@@ -459,7 +459,7 @@ class _Flecha extends StatelessWidget {
         onPressed: onPressed,
         style: IconButton.styleFrom(
           backgroundColor: AppTheme.fondoFlechaCarrusel,
-          foregroundColor: AppTheme.paleta(context).texto,
+          foregroundColor: AppTheme.texto,
         ),
         icon: Icon(icono),
       ),

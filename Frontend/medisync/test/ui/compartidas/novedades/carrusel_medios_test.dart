@@ -107,7 +107,11 @@ const _ancho = 400.0;
 void main() {
   /// Abre el carrusel en una tarjeta de [_ancho] px. Cada archivo es una foto
   /// `(ancho, alto)` o un [_VideoFalso].
-  Future<void> abrir(WidgetTester tester, List<Object> archivos) async {
+  Future<void> abrir(
+    WidgetTester tester,
+    List<Object> archivos, {
+    ThemeData? tema,
+  }) async {
     final imagenes = <String, ui.Image>{};
     final videos = <String, _VideoFalso>{};
     final medios = <MedioAnuncio>[];
@@ -136,7 +140,7 @@ void main() {
 
     await tester.pumpWidget(
       MaterialApp(
-        theme: AppTheme.claro,
+        theme: tema ?? AppTheme.claro,
         home: Scaffold(
           body: Center(
             child: SizedBox(
@@ -158,6 +162,41 @@ void main() {
       tester.getSize(find.byType(PageView)).height;
 
   group('fotos', () {
+    testWidgets('los controles contrastan con sus fondos en tema oscuro', (
+      tester,
+    ) async {
+      await abrir(tester, [
+        _VideoFalso(),
+        (800, 400),
+        (500, 500),
+      ], tema: AppTheme.temaInicio(oscuro: true));
+
+      IconButton boton(String tooltip) => tester.widget<IconButton>(
+        find
+            .ancestor(
+              of: find.byTooltip(tooltip),
+              matching: find.byType(IconButton),
+            )
+            .first,
+      );
+
+      for (final tooltip in [
+        'Imagen anterior',
+        'Imagen siguiente',
+        'Pausar video',
+        'Activar sonido',
+      ]) {
+        expect(
+          boton(tooltip).style!.foregroundColor!.resolve({}),
+          AppTheme.texto,
+        );
+        expect(
+          boton(tooltip).style!.backgroundColor!.resolve({}),
+          AppTheme.fondoFlechaCarrusel,
+        );
+      }
+    });
+
     testWidgets(
       'una sola foto: sin flechas ni puntos y alto según su proporción',
       (tester) async {

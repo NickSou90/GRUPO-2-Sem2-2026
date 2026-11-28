@@ -567,6 +567,7 @@ abstract final class AppTheme {
     if (color == peligro) return Theme.of(context).colorScheme.error;
     if (color == exito) return Theme.of(context).colorScheme.tertiary;
     if (color == informacion) return colores.acentoPublicoBrillante;
+    if (color == publicoTealOscuro) return colores.acentoPublicoBrillante;
     if (color == verdeAzuladoModuloAdmin) {
       return colores.acentoPublicoBrillante;
     }

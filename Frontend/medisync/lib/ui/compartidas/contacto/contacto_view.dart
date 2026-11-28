@@ -144,7 +144,10 @@ class _ContactoViewState extends State<ContactoView> {
                                   constraints: const BoxConstraints(
                                     maxWidth: AppTheme.anchoFormularioContacto,
                                   ),
-                                  child: _formularioContacto(compacta),
+                                  child: _formularioContacto(
+                                    context,
+                                    compacta,
+                                  ),
                                 ),
                               ),
                             ],
@@ -162,7 +165,7 @@ class _ContactoViewState extends State<ContactoView> {
     );
   }
 
-  Widget _formularioContacto(bool compacta) {
+  Widget _formularioContacto(BuildContext context, bool compacta) {
     final boton = FilledButton(
       key: const ValueKey('contacto-enviar'),
       onPressed: _enviando ? null : _enviar,
@@ -191,9 +194,12 @@ class _ContactoViewState extends State<ContactoView> {
         children: [
           Text(
             TextosContacto.titulo,
-            style: compacta
-                ? AppTheme.tituloContactoCompacto
-                : AppTheme.tituloContacto,
+            style: AppTheme.estiloConPaleta(
+              context,
+              compacta
+                  ? AppTheme.tituloContactoCompacto
+                  : AppTheme.tituloContacto,
+            ),
           ),
           const SizedBox(height: AppTheme.espacioSm),
           const Text(
@@ -331,19 +337,28 @@ class _DatoContacto extends StatelessWidget {
           Icon(
             icono,
             size: AppTheme.iconoTamanoInfoContacto,
-            color: AppTheme.publicoTealOscuro,
+            color: AppTheme.colorConPaleta(
+              context,
+              AppTheme.publicoTealOscuro,
+            ),
           ),
           const SizedBox(height: AppTheme.espacioSm),
           Text(
             rotulo,
             textAlign: TextAlign.center,
-            style: AppTheme.rotuloInfoContacto,
+            style: AppTheme.estiloConPaleta(
+              context,
+              AppTheme.rotuloInfoContacto,
+            ),
           ),
           const SizedBox(height: AppTheme.espacioSm),
           SelectableText(
             valor,
             textAlign: TextAlign.center,
-            style: AppTheme.valorInfoContacto,
+            style: AppTheme.estiloConPaleta(
+              context,
+              AppTheme.valorInfoContacto,
+            ),
           ),
         ],
       ),
