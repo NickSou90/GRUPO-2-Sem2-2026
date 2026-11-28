@@ -263,31 +263,46 @@ class _IniciarSesionViewState extends State<IniciarSesionView> {
 
   /// Tarjeta fija del hero de la pantalla pública: «de vidrio» (blanco
   /// translúcido con el fondo desenfocado detrás), como en el mockup.
-  Widget _tarjetaEmbebida() => DecoratedBox(
-    decoration: BoxDecoration(
-      borderRadius: BorderRadius.circular(AppTheme.radioTarjeta),
-      boxShadow: AppTheme.sombraTarjetaElevada,
-    ),
-    child: ClipRRect(
-      borderRadius: BorderRadius.circular(AppTheme.radioTarjeta),
-      child: BackdropFilter(
-        filter: ImageFilter.blur(
-          sigmaX: AppTheme.desenfoqueTarjetaVidrio,
-          sigmaY: AppTheme.desenfoqueTarjetaVidrio,
-        ),
-        child: Container(
-          key: const ValueKey('tarjeta-login-vidrio'),
-          decoration: BoxDecoration(
-            gradient: AppTheme.degradadoTarjetaVidrio,
-            borderRadius: BorderRadius.circular(AppTheme.radioTarjeta),
-            border: Border.all(color: AppTheme.bordeTarjetaVidrio),
+  Widget _tarjetaEmbebida() {
+    final paleta = AppTheme.paleta(context);
+    final oscuro = Theme.of(context).brightness == Brightness.dark;
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(AppTheme.radioTarjeta),
+        boxShadow: AppTheme.sombraTarjetaElevada,
+      ),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(AppTheme.radioTarjeta),
+        child: BackdropFilter(
+          filter: ImageFilter.blur(
+            sigmaX: AppTheme.desenfoqueTarjetaVidrio,
+            sigmaY: AppTheme.desenfoqueTarjetaVidrio,
           ),
-          padding: const EdgeInsets.all(AppTheme.espacioLg),
-          child: _formularioEmbebido(),
+          child: Container(
+            key: const ValueKey('tarjeta-login-vidrio'),
+            decoration: BoxDecoration(
+              gradient: oscuro
+                  ? LinearGradient(
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                      colors: [
+                        paleta.fondoVidrio,
+                        paleta.superficieElevada,
+                      ],
+                    )
+                  : AppTheme.degradadoTarjetaVidrio,
+              borderRadius: BorderRadius.circular(AppTheme.radioTarjeta),
+              border: Border.all(
+                color: oscuro ? paleta.bordeVidrio : AppTheme.bordeTarjetaVidrio,
+              ),
+            ),
+            padding: const EdgeInsets.all(AppTheme.espacioLg),
+            child: _formularioEmbebido(),
+          ),
         ),
       ),
-    ),
-  );
+    );
+  }
 
   /// Sobre el vidrio, textos e íconos más contrastados (ver
   /// [AppTheme.camposVidrio]).
@@ -345,9 +360,11 @@ class _IniciarSesionViewState extends State<IniciarSesionView> {
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const Text(
+        Text(
           TextosIniciarSesion.tituloTarjeta,
-          style: AppTheme.tituloTarjetaModal,
+          style: AppTheme.tituloTarjetaModal.copyWith(
+            color: AppTheme.paleta(context).texto,
+          ),
           textAlign: TextAlign.center,
         ),
         if (_modelo.banner != null) ...[
@@ -367,8 +384,8 @@ class _IniciarSesionViewState extends State<IniciarSesionView> {
         const SizedBox(height: AppTheme.espacioXs),
         EnlacesAyudaLogin(
           centrado: true,
-          colorEnlaces: AppTheme.publicoTealVivo,
-          colorTexto: AppTheme.texto,
+          colorEnlaces: AppTheme.paleta(context).acentoPublicoBrillante,
+          colorTexto: AppTheme.paleta(context).texto,
           onOlvidePassword: _olvidePassword,
           onRegistrarse: _registrarse,
         ),

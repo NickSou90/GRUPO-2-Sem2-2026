@@ -11,6 +11,7 @@ import '../componentes/navbar_publica.dart';
 import '../iniciar_sesion/iniciar_sesion_view.dart';
 import '../novedades/grilla_novedades.dart';
 import '../novedades/novedades_view_model.dart';
+import '../../estilos/tema_inicio.dart';
 import 'textos_inicio.dart';
 
 /// Pantalla pública (antes de iniciar sesión): hero con la presentación del
@@ -83,35 +84,37 @@ class _InicioViewState extends State<InicioView> {
   Widget build(BuildContext context) {
     // En pantallas más anchas que el diseño la página se amplía entera, así
     // se ve con las mismas proporciones del mockup en cualquier resolución.
-    return EscalaProporcional(
-      anchoDiseno: AppTheme.anchoDisenoPublico,
-      escalaMaxima: AppTheme.escalaMaximaPublica,
-      child: Theme(
-        data: AppTheme.publico,
-        child: Scaffold(
-          backgroundColor: AppTheme.superficie,
-          appBar: NavbarPublica(
-            onSeleccionar: _irA,
-            onContacto: widget.onContacto,
-          ),
-          body: SafeArea(
-            child: SingleChildScrollView(
-              controller: _desplazamiento,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  _Hero(
-                    login: IniciarSesionView(
-                      embebida: true,
-                      sesion: widget.sesion,
-                      repositorio: widget.repositorioSesion,
+    return TemaInicioLocal(
+      publico: true,
+      child: EscalaProporcional(
+        anchoDiseno: AppTheme.anchoDisenoPublico,
+        escalaMaxima: AppTheme.escalaMaximaPublica,
+        child: Builder(
+          builder: (context) => Scaffold(
+            backgroundColor: AppTheme.paleta(context).superficie,
+            appBar: NavbarPublica(
+              onSeleccionar: _irA,
+              onContacto: widget.onContacto,
+            ),
+            body: SafeArea(
+              child: SingleChildScrollView(
+                controller: _desplazamiento,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    _Hero(
+                      login: IniciarSesionView(
+                        embebida: true,
+                        sesion: widget.sesion,
+                        repositorio: widget.repositorioSesion,
+                      ),
                     ),
-                  ),
-                  _SeccionNovedades(
-                    key: _claveNovedades,
-                    modelo: widget.novedades,
-                  ),
-                ],
+                    _SeccionNovedades(
+                      key: _claveNovedades,
+                      modelo: widget.novedades,
+                    ),
+                  ],
+                ),
               ),
             ),
           ),
@@ -152,9 +155,10 @@ class _Hero extends StatelessWidget {
           ancho * AppTheme.inicioDecorativoHero,
           bordeTarjeta - AppTheme.asomaDecorativoHero,
         );
+        final paleta = AppTheme.paleta(context);
 
         return ColoredBox(
-          color: AppTheme.fondo,
+          color: paleta.fondo,
           child: Stack(
             children: [
               if (dosColumnas)
@@ -163,9 +167,9 @@ class _Hero extends StatelessWidget {
                   right: 0,
                   bottom: 0,
                   left: inicioBloque,
-                  child: const DecoratedBox(
+                  child: DecoratedBox(
                     decoration: BoxDecoration(
-                      color: AppTheme.fondoDecorativoHero,
+                      color: paleta.fondoHero,
                       borderRadius: BorderRadius.only(
                         bottomLeft: Radius.circular(
                           AppTheme.radioDecorativoHero,
@@ -242,10 +246,16 @@ class _Presentacion extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final paleta = AppTheme.paleta(context);
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
+        Align(
+          alignment: Alignment.centerRight,
+          child: const SelectorTemaInicio(),
+        ),
+        const SizedBox(height: AppTheme.espacioSm),
         Wrap(
           spacing: AppTheme.espacioSm,
           runSpacing: AppTheme.espacioSm,
@@ -257,7 +267,8 @@ class _Presentacion extends StatelessWidget {
         const SizedBox(height: AppTheme.espacioMd),
         Text(
           TextosInicio.titulo,
-          style: compacta ? AppTheme.tituloHeroCompacto : AppTheme.tituloHero,
+          style: (compacta ? AppTheme.tituloHeroCompacto : AppTheme.tituloHero)
+              .copyWith(color: paleta.texto),
         ),
         const SizedBox(height: AppTheme.espacioMd),
         Text(
@@ -279,15 +290,16 @@ class _Descriptor extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final paleta = AppTheme.paleta(context);
     return Container(
       padding: const EdgeInsets.symmetric(
         horizontal: AppTheme.espacioSm + AppTheme.espacioXs,
         vertical: AppTheme.espacioXs + 2,
       ),
       decoration: BoxDecoration(
-        color: AppTheme.publicoTealSuave,
+        color: paleta.acentoPublicoSuave,
         borderRadius: BorderRadius.circular(AppTheme.radioPildora),
-        border: Border.all(color: AppTheme.publicoTeal),
+        border: Border.all(color: paleta.acentoPublico),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -295,13 +307,13 @@ class _Descriptor extends StatelessWidget {
           Icon(
             icono,
             size: AppTheme.iconoTamanoChipHero,
-            color: AppTheme.publicoTealOscuro,
+            color: paleta.acentoPublicoOscuro,
           ),
           const SizedBox(width: AppTheme.espacioXs + 2),
           Flexible(
             child: Text(
               texto,
-              style: AppTheme.textoChipHero,
+              style: AppTheme.textoChipHero.copyWith(color: paleta.texto),
               overflow: TextOverflow.ellipsis,
             ),
           ),
@@ -324,12 +336,13 @@ class _SeccionNovedades extends StatelessWidget {
   Widget build(BuildContext context) {
     return LayoutBuilder(
       builder: (context, constraints) {
+        final paleta = AppTheme.paleta(context);
         final margen = constraints.maxWidth < AppTheme.anchoTarjetaCompacta
             ? AppTheme.espacioMd
             : AppTheme.espacioLg;
         // Fondo punteado de borde a borde, como el de los paneles.
         return CustomPaint(
-          painter: const PuntosFondo(),
+          painter: PuntosFondo(color: paleta.puntoFondo),
           child: Center(
             child: SizedBox(
               width: AppTheme.anchoContenidoPublico(constraints.maxWidth),
@@ -343,14 +356,16 @@ class _SeccionNovedades extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    const Text(
+                    Text(
                       TextosInicio.antetituloNovedades,
-                      style: AppTheme.antetituloSeccion,
+                      style: AppTheme.antetituloSeccion.copyWith(
+                        color: paleta.acentoPublicoOscuro,
+                      ),
                     ),
                     const SizedBox(height: AppTheme.espacioXs),
-                    const Text(
+                    Text(
                       TextosInicio.tituloNovedades,
-                      style: AppTheme.tituloPagina,
+                      style: AppTheme.tituloPagina.copyWith(color: paleta.texto),
                     ),
                     const SizedBox(height: AppTheme.espacioLg),
                     GrillaNovedades(

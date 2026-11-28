@@ -39,6 +39,7 @@ import '../ui/compartidas/perfil/perfil_view.dart';
 import '../ui/componentes/acciones_usuario.dart';
 import '../ui/componentes/pagina_contenido.dart';
 import '../ui/estilos/app_theme.dart';
+import '../ui/estilos/tema_inicio.dart';
 import '../ui/componentes/panel/fondo_panel.dart';
 import '../ui/funcionario/alta_turno/alta_turno_view.dart';
 import '../ui/funcionario/emitir_orden/emitir_orden_view.dart';
@@ -322,7 +323,7 @@ Widget seleccionarShellPaciente(
         ),
       );
     }
-    return ShellPacienteMovil(
+    final shell = ShellPacienteMovil(
       destinosTab: _destinosTabPaciente,
       seccionActual: seccion ?? SeccionPaciente.inicio,
       // destinoFinal prevalece sobre la sección (rutas sin sección,
@@ -377,9 +378,10 @@ Widget seleccionarShellPaciente(
       ),
       child: child,
     );
+    return esPortal ? TemaInicioLocal(child: shell) : shell;
   }
   // Escritorio: mismo marco que los paneles de administrador y funcionario.
-  return MarcoPanel(
+  final marco = MarcoPanel(
     appBar: NavbarPaciente(
       seccionActual: seccionActual ?? SeccionPaciente.inicio,
       nombreUsuario: nombreParaBarra(sesion, NavbarPaciente.nombrePorDefecto),
@@ -391,6 +393,9 @@ Widget seleccionarShellPaciente(
     ),
     child: child,
   );
+  return seccionActual == SeccionPaciente.inicio
+      ? TemaInicioLocal(child: marco)
+      : marco;
 }
 
 /// Vista de INICIO del paciente por plataforma (plan móvil 0 §5.2). Se
@@ -502,10 +507,7 @@ Widget vistaDeSeccionPaciente(
     sesion: sesion,
     repositorioPases: pases,
     alCrearReserva: () async {
-      await Future.wait([
-        modeloReservas.refrescar(),
-        modeloPortal.refrescar(),
-      ]);
+      await Future.wait([modeloReservas.refrescar(), modeloPortal.refrescar()]);
     },
   ),
   // Novedades (RF-06): en móvil la pestaña con la cartelera completa; en

@@ -1,0 +1,119 @@
+import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import 'app_theme.dart';
+
+class TemaInicioController extends ChangeNotifier {
+  static const clavePreferencia = 'medisync.tema.inicios.oscuro';
+
+  bool _oscuro = false;
+  Future<SharedPreferences>? _preferencias;
+  Future<void>? _carga;
+
+  bool get oscuro => _oscuro;
+
+  Future<SharedPreferences> get _preferenciasLocales =>
+      _preferencias ??= SharedPreferences.getInstance();
+
+  Future<void> cargar() => _carga ??= _cargar();
+
+  Future<void> _cargar() async {
+    final preferencias = await _preferenciasLocales;
+    _oscuro = preferencias.getBool(clavePreferencia) ?? false;
+    notifyListeners();
+  }
+
+  Future<void> alternar() async {
+    await cargar();
+    final nuevoValor = !_oscuro;
+    final guardado = await (await _preferenciasLocales).setBool(
+      clavePreferencia,
+      nuevoValor,
+    );
+    if (!guardado) {
+      throw Exception('No se pudo guardar la preferencia del tema.');
+    }
+    _oscuro = nuevoValor;
+    notifyListeners();
+  }
+}
+
+class TemaInicioScope extends InheritedNotifier<TemaInicioController> {
+  const TemaInicioScope({
+    super.key,
+    required TemaInicioController controller,
+    required super.child,
+  }) : super(notifier: controller);
+
+  static TemaInicioController? maybeOf(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<TemaInicioScope>()?.notifier;
+}
+
+class TemaInicioLocal extends StatelessWidget {
+  const TemaInicioLocal({
+    super.key,
+    required this.child,
+    this.publico = false,
+  });
+
+  final Widget child;
+  final bool publico;
+
+  @override
+  Widget build(BuildContext context) {
+    final controlador = TemaInicioScope.maybeOf(context);
+    return Theme(
+      data: AppTheme.temaInicio(
+        oscuro: controlador?.oscuro ?? false,
+        publico: publico,
+      ),
+      child: child,
+    );
+  }
+}
+
+class SelectorTemaInicio extends StatelessWidget {
+  const SelectorTemaInicio({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final controlador = TemaInicioScope.maybeOf(context);
+    final paleta = AppTheme.paleta(context);
+    final oscuro = controlador?.oscuro ?? false;
+    return Tooltip(
+      message: oscuro ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro',
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(
+            'Modo oscuro',
+            style: TextStyle(color: paleta.textoSecundario),
+          ),
+          Switch(
+            key: const ValueKey('selector-tema-inicio'),
+            value: oscuro,
+            onChanged: controlador == null
+                ? null
+                : (_) => _alternar(context, controlador),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _alternar(
+    BuildContext context,
+    TemaInicioController controlador,
+  ) async {
+    try {
+      await controlador.alternar();
+    } on Exception {
+      if (!context.mounted) return;
+      ScaffoldMessenger.maybeOf(context)
+        ?..hideCurrentSnackBar()
+        ..showSnackBar(
+          const SnackBar(content: Text('No se pudo guardar el modo de color.')),
+        );
+    }
+  }
+}

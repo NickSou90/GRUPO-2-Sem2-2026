@@ -52,8 +52,9 @@ class BarraNavegacionInferior extends StatelessWidget
 
   @override
   Widget build(BuildContext context) {
+    final paleta = AppTheme.paleta(context);
     return Material(
-      color: AppTheme.superficie,
+      color: paleta.superficie,
       // Column(min) da un ALTO determinado por su contenido (~64px + inset
       // inferior): como hijo DIRECTO del slot de la barra del Scaffold, una
       // Row con Expanded se medía SIN tope vertical y el
@@ -64,8 +65,8 @@ class BarraNavegacionInferior extends StatelessWidget
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Container(
-            decoration: const BoxDecoration(
-              border: Border(top: BorderSide(color: AppTheme.borde)),
+            decoration: BoxDecoration(
+              border: Border(top: BorderSide(color: paleta.borde)),
             ),
             child: SafeArea(
               top: false,
@@ -102,6 +103,7 @@ class _PestanaTabbar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final paleta = AppTheme.paleta(context);
     void onTap() {
       final seleccionar = onSeleccionar;
       if (seleccionar != null) {
@@ -140,7 +142,7 @@ class _PestanaTabbar extends StatelessWidget {
                 Icon(
                   destino.icono,
                   size: AppTheme.iconoTamanoTab,
-                  color: activa ? AppTheme.primario : AppTheme.textoSecundario,
+                  color: activa ? paleta.primario : paleta.textoSecundario,
                 ),
                 const SizedBox(height: 3),
                 Text(
@@ -148,8 +150,12 @@ class _PestanaTabbar extends StatelessWidget {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: activa
-                      ? AppTheme.textoTabMovilActiva
-                      : AppTheme.textoTabMovilInactiva,
+                      ? AppTheme.textoTabMovilActiva.copyWith(
+                          color: paleta.primario,
+                        )
+                      : AppTheme.textoTabMovilInactiva.copyWith(
+                          color: paleta.textoSecundario,
+                        ),
                 ),
               ],
             ),

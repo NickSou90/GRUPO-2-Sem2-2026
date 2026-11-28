@@ -87,21 +87,22 @@ class ShellPacienteMovil extends StatelessWidget {
   Widget build(BuildContext context) {
     final anchoPantalla = MediaQuery.sizeOf(context).width;
     final conBordes = anchoPantalla >= AppTheme.anchoUmbralFrameMovil;
+    final paleta = AppTheme.paleta(context);
     return Container(
-      color: AppTheme.fondo,
+      color: paleta.fondo,
       child: Center(
         child: ConstrainedBox(
           constraints: BoxConstraints(maxWidth: AppTheme.anchoFrameMovil),
           child: DecoratedBox(
             decoration: BoxDecoration(
               border: conBordes
-                  ? const Border(
+                  ? Border(
                       left: BorderSide(
-                        color: AppTheme.borde,
+                        color: paleta.borde,
                         width: AppTheme.grosorBordeFrame,
                       ),
                       right: BorderSide(
-                        color: AppTheme.borde,
+                        color: paleta.borde,
                         width: AppTheme.grosorBordeFrame,
                       ),
                     )
@@ -116,7 +117,7 @@ class ShellPacienteMovil extends StatelessWidget {
                     )
                   : EdgeInsets.zero,
               child: Scaffold(
-                backgroundColor: AppTheme.fondo,
+                backgroundColor: paleta.fondo,
                 resizeToAvoidBottomInset: true,
                 floatingActionButton: floatingActionButton,
                 body: Column(

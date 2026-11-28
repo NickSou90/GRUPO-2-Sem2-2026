@@ -1,5 +1,168 @@
 import 'package:flutter/material.dart';
 
+@immutable
+class PaletaInicio extends ThemeExtension<PaletaInicio> {
+  const PaletaInicio({
+    required this.fondo,
+    required this.superficie,
+    required this.superficieElevada,
+    required this.borde,
+    required this.texto,
+    required this.textoSecundario,
+    required this.primario,
+    required this.primarioSuave,
+    required this.fondoControl,
+    required this.fondoCaja,
+    required this.textoAtenuado,
+    required this.acentoPublico,
+    required this.acentoPublicoOscuro,
+    required this.acentoPublicoBrillante,
+    required this.acentoPublicoSuave,
+    required this.fondoHero,
+    required this.puntoFondo,
+    required this.fondoVidrio,
+    required this.bordeVidrio,
+  });
+
+  static const clara = PaletaInicio(
+    fondo: Color(0xFFF5F8FB),
+    superficie: Color(0xFFFFFFFF),
+    superficieElevada: Color(0xFFFFFFFF),
+    borde: Color(0xFFDCE5EF),
+    texto: Color(0xFF19314F),
+    textoSecundario: Color(0xFF607797),
+    primario: Color(0xFF1764BE),
+    primarioSuave: Color(0xFFEDF3FB),
+    fondoControl: Color(0xFFF1F5F9),
+    fondoCaja: Color(0xFFF8FAFC),
+    textoAtenuado: Color(0xFF94A3B8),
+    acentoPublico: Color(0xFF2FA39A),
+    acentoPublicoOscuro: Color(0xFF1B7F78),
+    acentoPublicoBrillante: Color(0xFF0B9488),
+    acentoPublicoSuave: Color(0xFFE3F4F4),
+    fondoHero: Color(0xFF1E3A5F),
+    puntoFondo: Color(0xFFD5DFEA),
+    fondoVidrio: Color(0xD9FFFFFF),
+    bordeVidrio: Color(0xCCFFFFFF),
+  );
+
+  static const oscura = PaletaInicio(
+    fondo: Color(0xFF0D1522),
+    superficie: Color(0xFF141F30),
+    superficieElevada: Color(0xFF1A293D),
+    borde: Color(0xFF2D3C50),
+    texto: Color(0xFFEAF1F8),
+    textoSecundario: Color(0xFFB1BED0),
+    primario: Color(0xFF8AB4F8),
+    primarioSuave: Color(0xFF20334D),
+    fondoControl: Color(0xFF1B2A3C),
+    fondoCaja: Color(0xFF111D2D),
+    textoAtenuado: Color(0xFF8EA0B5),
+    acentoPublico: Color(0xFF56C8BF),
+    acentoPublicoOscuro: Color(0xFF73D9CF),
+    acentoPublicoBrillante: Color(0xFF73D9CF),
+    acentoPublicoSuave: Color(0xFF1C3A3C),
+    fondoHero: Color(0xFF101B2B),
+    puntoFondo: Color(0xFF29394D),
+    fondoVidrio: Color(0xE61A293D),
+    bordeVidrio: Color(0x805B7189),
+  );
+
+  final Color fondo;
+  final Color superficie;
+  final Color superficieElevada;
+  final Color borde;
+  final Color texto;
+  final Color textoSecundario;
+  final Color primario;
+  final Color primarioSuave;
+  final Color fondoControl;
+  final Color fondoCaja;
+  final Color textoAtenuado;
+  final Color acentoPublico;
+  final Color acentoPublicoOscuro;
+  final Color acentoPublicoBrillante;
+  final Color acentoPublicoSuave;
+  final Color fondoHero;
+  final Color puntoFondo;
+  final Color fondoVidrio;
+  final Color bordeVidrio;
+
+  @override
+  PaletaInicio copyWith({
+    Color? fondo,
+    Color? superficie,
+    Color? superficieElevada,
+    Color? borde,
+    Color? texto,
+    Color? textoSecundario,
+    Color? primario,
+    Color? primarioSuave,
+    Color? fondoControl,
+    Color? fondoCaja,
+    Color? textoAtenuado,
+    Color? acentoPublico,
+    Color? acentoPublicoOscuro,
+    Color? acentoPublicoBrillante,
+    Color? acentoPublicoSuave,
+    Color? fondoHero,
+    Color? puntoFondo,
+    Color? fondoVidrio,
+    Color? bordeVidrio,
+  }) => PaletaInicio(
+    fondo: fondo ?? this.fondo,
+    superficie: superficie ?? this.superficie,
+    superficieElevada: superficieElevada ?? this.superficieElevada,
+    borde: borde ?? this.borde,
+    texto: texto ?? this.texto,
+    textoSecundario: textoSecundario ?? this.textoSecundario,
+    primario: primario ?? this.primario,
+    primarioSuave: primarioSuave ?? this.primarioSuave,
+    fondoControl: fondoControl ?? this.fondoControl,
+    fondoCaja: fondoCaja ?? this.fondoCaja,
+    textoAtenuado: textoAtenuado ?? this.textoAtenuado,
+    acentoPublico: acentoPublico ?? this.acentoPublico,
+    acentoPublicoOscuro: acentoPublicoOscuro ?? this.acentoPublicoOscuro,
+    acentoPublicoBrillante:
+        acentoPublicoBrillante ?? this.acentoPublicoBrillante,
+    acentoPublicoSuave: acentoPublicoSuave ?? this.acentoPublicoSuave,
+    fondoHero: fondoHero ?? this.fondoHero,
+    puntoFondo: puntoFondo ?? this.puntoFondo,
+    fondoVidrio: fondoVidrio ?? this.fondoVidrio,
+    bordeVidrio: bordeVidrio ?? this.bordeVidrio,
+  );
+
+  @override
+  PaletaInicio lerp(covariant PaletaInicio? other, double t) {
+    if (other == null) return this;
+    return PaletaInicio(
+      fondo: Color.lerp(fondo, other.fondo, t)!,
+      superficie: Color.lerp(superficie, other.superficie, t)!,
+      superficieElevada:
+          Color.lerp(superficieElevada, other.superficieElevada, t)!,
+      borde: Color.lerp(borde, other.borde, t)!,
+      texto: Color.lerp(texto, other.texto, t)!,
+      textoSecundario: Color.lerp(textoSecundario, other.textoSecundario, t)!,
+      primario: Color.lerp(primario, other.primario, t)!,
+      primarioSuave: Color.lerp(primarioSuave, other.primarioSuave, t)!,
+      fondoControl: Color.lerp(fondoControl, other.fondoControl, t)!,
+      fondoCaja: Color.lerp(fondoCaja, other.fondoCaja, t)!,
+      textoAtenuado: Color.lerp(textoAtenuado, other.textoAtenuado, t)!,
+      acentoPublico: Color.lerp(acentoPublico, other.acentoPublico, t)!,
+      acentoPublicoOscuro:
+          Color.lerp(acentoPublicoOscuro, other.acentoPublicoOscuro, t)!,
+      acentoPublicoBrillante:
+          Color.lerp(acentoPublicoBrillante, other.acentoPublicoBrillante, t)!,
+      acentoPublicoSuave:
+          Color.lerp(acentoPublicoSuave, other.acentoPublicoSuave, t)!,
+      fondoHero: Color.lerp(fondoHero, other.fondoHero, t)!,
+      puntoFondo: Color.lerp(puntoFondo, other.puntoFondo, t)!,
+      fondoVidrio: Color.lerp(fondoVidrio, other.fondoVidrio, t)!,
+      bordeVidrio: Color.lerp(bordeVidrio, other.bordeVidrio, t)!,
+    );
+  }
+}
+
 abstract final class AppTheme {
   static const transparente = Colors.transparent;
   // Valores compartidos, tomados de src/styles.css del mockup.
@@ -387,6 +550,182 @@ abstract final class AppTheme {
         ),
       ),
       dividerTheme: const DividerThemeData(color: borde, thickness: 1),
+      extensions: const <ThemeExtension<dynamic>>[PaletaInicio.clara],
+    );
+  }
+
+  static PaletaInicio paleta(BuildContext context) =>
+      Theme.of(context).extension<PaletaInicio>() ?? PaletaInicio.clara;
+
+  static ThemeData temaInicio({required bool oscuro, bool publico = false}) {
+    if (!oscuro) return publico ? AppTheme.publico : AppTheme.claro;
+
+    final paleta = PaletaInicio.oscura;
+    final base = _temaOscuro;
+    if (!publico) return base;
+
+    final esquema = base.colorScheme.copyWith(
+      primary: paleta.acentoPublicoOscuro,
+      onPrimary: paleta.fondo,
+      primaryContainer: paleta.acentoPublicoSuave,
+      onPrimaryContainer: paleta.texto,
+      secondary: paleta.acentoPublico,
+    );
+    return base.copyWith(
+      colorScheme: esquema,
+      inputDecorationTheme: base.inputDecorationTheme.copyWith(
+        focusedBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(radioCampo),
+          borderSide: BorderSide(color: paleta.acentoPublicoOscuro, width: 2),
+        ),
+        floatingLabelStyle: TextStyle(
+          color: paleta.acentoPublicoBrillante,
+          fontWeight: FontWeight.w600,
+        ),
+      ),
+      filledButtonTheme: FilledButtonThemeData(
+        style: FilledButton.styleFrom(
+          backgroundColor: paleta.acentoPublicoOscuro,
+          foregroundColor: paleta.fondo,
+        ).merge(base.filledButtonTheme.style),
+      ),
+      textButtonTheme: TextButtonThemeData(
+        style: TextButton.styleFrom(
+          foregroundColor: paleta.acentoPublicoOscuro,
+        ).merge(base.textButtonTheme.style),
+      ),
+    );
+  }
+
+  static ThemeData get _temaOscuro {
+    final paleta = PaletaInicio.oscura;
+    final colores = ColorScheme.fromSeed(
+      seedColor: paleta.primario,
+      brightness: Brightness.dark,
+    ).copyWith(
+      primary: paleta.primario,
+      onPrimary: Color(0xFF0D1522),
+      primaryContainer: paleta.primarioSuave,
+      onPrimaryContainer: paleta.texto,
+      secondary: paleta.acentoPublico,
+      surface: paleta.superficie,
+      onSurface: paleta.texto,
+      onSurfaceVariant: paleta.textoSecundario,
+      outline: paleta.borde,
+      outlineVariant: paleta.borde,
+    );
+    final base = ThemeData(useMaterial3: true, colorScheme: colores);
+    final forma = RoundedRectangleBorder(
+      borderRadius: BorderRadius.circular(radio),
+    );
+    final formaCampo = RoundedRectangleBorder(
+      borderRadius: BorderRadius.circular(radioCampo),
+    );
+    final bordeCampo = OutlineInputBorder(
+      borderRadius: BorderRadius.circular(radioCampo),
+      borderSide: BorderSide(color: paleta.borde),
+    );
+    return base.copyWith(
+      scaffoldBackgroundColor: paleta.fondo,
+      textTheme: base.textTheme.copyWith(
+        headlineLarge: TextStyle(
+          fontSize: 32,
+          fontWeight: FontWeight.w700,
+          color: paleta.texto,
+          letterSpacing: -0.8,
+        ),
+        headlineMedium: TextStyle(
+          fontSize: 26,
+          fontWeight: FontWeight.w700,
+          color: paleta.texto,
+          letterSpacing: -0.5,
+        ),
+        titleLarge: TextStyle(
+          fontSize: 18,
+          fontWeight: FontWeight.w600,
+          color: paleta.texto,
+        ),
+        titleMedium: TextStyle(
+          fontSize: 16,
+          fontWeight: FontWeight.w600,
+          color: paleta.texto,
+        ),
+        bodyLarge: TextStyle(fontSize: 16, color: paleta.texto, height: 1.6),
+        bodyMedium: TextStyle(
+          fontSize: 14,
+          color: paleta.textoSecundario,
+          height: 1.6,
+        ),
+        labelLarge: TextStyle(
+          fontSize: 14,
+          fontWeight: FontWeight.w600,
+          color: paleta.texto,
+        ),
+      ),
+      appBarTheme: AppBarTheme(
+        backgroundColor: paleta.superficie,
+        foregroundColor: paleta.texto,
+        surfaceTintColor: Colors.transparent,
+        elevation: 0,
+        scrolledUnderElevation: 0,
+        centerTitle: false,
+      ),
+      cardTheme: CardThemeData(
+        color: paleta.superficie,
+        elevation: 0,
+        margin: EdgeInsets.zero,
+        shape: forma.copyWith(side: BorderSide(color: paleta.borde)),
+      ),
+      inputDecorationTheme: InputDecorationTheme(
+        filled: true,
+        fillColor: paleta.superficieElevada,
+        hintStyle: TextStyle(color: paleta.textoSecundario, fontSize: 14),
+        border: bordeCampo,
+        enabledBorder: bordeCampo,
+        focusedBorder: bordeCampo.copyWith(
+          borderSide: BorderSide(color: paleta.primario, width: 2),
+        ),
+        contentPadding: const EdgeInsets.all(espacioMd),
+      ),
+      filledButtonTheme: FilledButtonThemeData(
+        style: FilledButton.styleFrom(
+          backgroundColor: paleta.primario,
+          foregroundColor: const Color(0xFF0D1522),
+          minimumSize: const Size(48, 48),
+          padding: const EdgeInsets.symmetric(
+            horizontal: espacioLg,
+            vertical: espacioMd,
+          ),
+          shape: formaCampo,
+        ),
+      ),
+      outlinedButtonTheme: OutlinedButtonThemeData(
+        style: OutlinedButton.styleFrom(
+          foregroundColor: paleta.textoSecundario,
+          minimumSize: const Size(48, 48),
+          side: BorderSide(color: paleta.borde),
+          padding: const EdgeInsets.symmetric(
+            horizontal: espacioMd,
+            vertical: espacioMd,
+          ),
+          shape: formaCampo,
+        ),
+      ),
+      textButtonTheme: TextButtonThemeData(
+        style: TextButton.styleFrom(minimumSize: const Size(48, 48), shape: forma),
+      ),
+      dialogTheme: DialogThemeData(backgroundColor: paleta.superficie),
+      popupMenuTheme: PopupMenuThemeData(
+        color: paleta.superficie,
+        surfaceTintColor: Colors.transparent,
+        elevation: 0,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(radioCampo),
+          side: BorderSide(color: paleta.borde),
+        ),
+      ),
+      dividerTheme: DividerThemeData(color: paleta.borde, thickness: 1),
+      extensions: const <ThemeExtension<dynamic>>[PaletaInicio.oscura],
     );
   }
 
@@ -833,18 +1172,21 @@ abstract final class AppTheme {
   /// Campos de la tarjeta de login de vidrio: etiquetas, textos de ayuda e
   /// íconos en el texto oscuro (en vez del secundario) y la etiqueta en
   /// teal vivo al escribir, para que se lean bien sobre el fondo translúcido.
-  static ThemeData camposVidrio(ThemeData base) => base.copyWith(
-    inputDecorationTheme: base.inputDecorationTheme.copyWith(
-      labelStyle: const TextStyle(color: texto, fontSize: 15),
-      hintStyle: const TextStyle(color: texto, fontSize: 14),
-      floatingLabelStyle: const TextStyle(
-        color: publicoTealVivo,
-        fontWeight: FontWeight.w600,
+  static ThemeData camposVidrio(ThemeData base) {
+    final paleta = base.extension<PaletaInicio>() ?? PaletaInicio.clara;
+    return base.copyWith(
+      inputDecorationTheme: base.inputDecorationTheme.copyWith(
+        labelStyle: TextStyle(color: paleta.texto, fontSize: 15),
+        hintStyle: TextStyle(color: paleta.texto, fontSize: 14),
+        floatingLabelStyle: TextStyle(
+          color: paleta.acentoPublicoBrillante,
+          fontWeight: FontWeight.w600,
+        ),
+        prefixIconColor: paleta.texto,
+        suffixIconColor: paleta.texto,
       ),
-      prefixIconColor: texto,
-      suffixIconColor: texto,
-    ),
-  );
+    );
+  }
 
   /// Pie «¿Todavía no tiene cuenta? Registrate» del login. La altura de
   /// línea es fija para que la frase y el enlace queden parejos.

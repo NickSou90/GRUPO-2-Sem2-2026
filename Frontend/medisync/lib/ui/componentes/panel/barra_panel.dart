@@ -62,17 +62,22 @@ class BarraPanel extends StatelessWidget implements PreferredSizeWidget {
 
   /// Estilo de un botón de navegación (texto oscuro; el activo en azul
   /// sobre fondo celeste).
-  static ButtonStyle estiloOpcion(bool seleccionada) {
+  static ButtonStyle estiloOpcion(
+    bool seleccionada, {
+    PaletaInicio paleta = PaletaInicio.clara,
+  }) {
     return TextButton.styleFrom(
       minimumSize: const Size(48, 44),
-      foregroundColor: seleccionada ? AppTheme.primario : AppTheme.texto,
-      backgroundColor: seleccionada ? AppTheme.primarioSuave : null,
+      foregroundColor: seleccionada ? paleta.primario : paleta.texto,
+      backgroundColor: seleccionada ? paleta.primarioSuave : null,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(AppTheme.radio),
       ),
-      textStyle: seleccionada
-          ? AppTheme.textoNavegacionPublicaActiva
-          : AppTheme.textoNavegacionAdmin,
+      textStyle:
+          (seleccionada
+                  ? AppTheme.textoNavegacionPublicaActiva
+                  : AppTheme.textoNavegacionAdmin)
+              .copyWith(color: seleccionada ? paleta.primario : paleta.texto),
     );
   }
 
@@ -115,55 +120,76 @@ class BarraPanel extends StatelessWidget implements PreferredSizeWidget {
   @override
   Size get preferredSize => const Size.fromHeight(AppTheme.altoBarraAdmin);
 
-  Widget _cuenta(double anchoMaximoNombre, {required bool angosta}) =>
-      _CuentaPanel(
-        onAbrirCuenta: onAbrirCuenta,
-        onCerrarSesion: onCerrarSesion,
-        // En pantallas angostas no entra ensanchado: el menú se alinea por
-        // el borde derecho.
-        ensanchar: !angosta,
-        identidad: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            // Foto de perfil de la sesión (o sus iniciales; sin
-            // sesión, el ícono de persona), con el borde de la barra.
-            DecoratedBox(
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                border: Border.all(color: AppTheme.bordeBotonSecundario),
-              ),
-              child: AvatarUsuario(
-                sesion: sesion,
-                radio: AppTheme.ladoIconoIndicadorAdmin / 2,
-              ),
-            ),
-            const SizedBox(width: AppTheme.espacioSm),
-            ConstrainedBox(
-              constraints: BoxConstraints(maxWidth: anchoMaximoNombre),
-              child: Text(
-                _nombre,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: AppTheme.textoNavegacionAdmin,
-              ),
-            ),
-          ],
+  Widget _cuenta(
+    BuildContext context,
+    double anchoMaximoNombre, {
+    required bool angosta,
+  }) => _CuentaPanel(
+    onAbrirCuenta: onAbrirCuenta,
+    onCerrarSesion: onCerrarSesion,
+    // En pantallas angostas no entra ensanchado: el menú se alinea por
+    // el borde derecho.
+    ensanchar: !angosta,
+    identidad: Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        // Foto de perfil de la sesión (o sus iniciales; sin
+        // sesión, el ícono de persona), con el borde de la barra.
+        DecoratedBox(
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            border: Border.all(color: AppTheme.paleta(context).borde),
+          ),
+          child: AvatarUsuario(
+            sesion: sesion,
+            radio: AppTheme.ladoIconoIndicadorAdmin / 2,
+          ),
         ),
-      );
+        const SizedBox(width: AppTheme.espacioSm),
+        ConstrainedBox(
+          constraints: BoxConstraints(maxWidth: anchoMaximoNombre),
+          child: Text(
+            _nombre,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: AppTheme.textoNavegacionAdmin.copyWith(
+              color: AppTheme.paleta(context).texto,
+            ),
+          ),
+        ),
+      ],
+    ),
+  );
 
   @override
   Widget build(BuildContext context) {
+    final paleta = AppTheme.paleta(context);
+    final oscuro = Theme.of(context).brightness == Brightness.dark;
+    final logo = Image.asset(
+      BarraNavegacion.rutaLogo,
+      key: const ValueKey('medisync-logo'),
+      height: AppTheme.altoBarraAdmin - AppTheme.espacioSm * 2,
+      fit: BoxFit.contain,
+      semanticLabel: 'MediSync',
+    );
     return Material(
-      color: AppTheme.superficie,
+      color: paleta.superficie,
       child: SafeArea(
         bottom: false,
         child: Container(
           height: AppTheme.altoBarraAdmin,
-          decoration: const BoxDecoration(
-            border: Border(bottom: BorderSide(color: AppTheme.borde)),
+          decoration: BoxDecoration(
+            border: Border(bottom: BorderSide(color: paleta.borde)),
           ),
           child: CustomPaint(
-            painter: const _OndasBarraPanel(),
+            painter: _OndasBarraPanel(
+              fondo: Theme.of(context).brightness == Brightness.dark
+                  ? paleta.primarioSuave
+                  : AppTheme.ondaBarraAdmin,
+              fondoSuave: Theme.of(context).brightness == Brightness.dark
+                  ? paleta.fondoHero
+                  : AppTheme.ondaBarraAdminSuave,
+            ),
             child: LayoutBuilder(
               builder: (context, constraints) {
                 final angosta = constraints.maxWidth < AppTheme.anchoMovil;
@@ -198,7 +224,7 @@ class BarraPanel extends StatelessWidget implements PreferredSizeWidget {
                       sesion: sesion,
                       repositorio: repositorioNotificaciones,
                     ),
-                    _cuenta(anchoMaximoNombre, angosta: angosta),
+                    _cuenta(context, anchoMaximoNombre, angosta: angosta),
                   ],
                 );
 
@@ -216,7 +242,9 @@ class BarraPanel extends StatelessWidget implements PreferredSizeWidget {
                             child: Text(
                               rotulo,
                               maxLines: 1,
-                              style: AppTheme.rotuloBarraAdmin,
+                              style: AppTheme.rotuloBarraAdmin.copyWith(
+                                color: paleta.texto,
+                              ),
                             ),
                           ),
                         ),
@@ -274,14 +302,15 @@ class BarraPanel extends StatelessWidget implements PreferredSizeWidget {
                       bottom: 0,
                       width: anchoLogo,
                       child: Center(
-                        child: Image.asset(
-                          BarraNavegacion.rutaLogo,
-                          key: const ValueKey('medisync-logo'),
-                          height:
-                              AppTheme.altoBarraAdmin - AppTheme.espacioSm * 2,
-                          fit: BoxFit.contain,
-                          semanticLabel: 'MediSync',
-                        ),
+                        child: oscuro
+                            ? ColorFiltered(
+                                colorFilter: ColorFilter.mode(
+                                  paleta.texto,
+                                  BlendMode.srcIn,
+                                ),
+                                child: logo,
+                              )
+                            : logo,
                       ),
                     ),
                   ],
@@ -485,10 +514,10 @@ class _CuentaPanelState extends State<_CuentaPanel> {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               widget.identidad,
-              const Icon(
+              Icon(
                 Icons.keyboard_arrow_down,
                 size: 20,
-                color: AppTheme.texto,
+                color: AppTheme.paleta(context).texto,
               ),
             ],
           ),
@@ -542,7 +571,10 @@ class _CuentaPanelState extends State<_CuentaPanel> {
 /// Ondas celestes tenues de la barra: una detrás del logo (arriba a la
 /// izquierda) y otra que baja desde arriba a la derecha.
 class _OndasBarraPanel extends CustomPainter {
-  const _OndasBarraPanel();
+  const _OndasBarraPanel({required this.fondo, required this.fondoSuave});
+
+  final Color fondo;
+  final Color fondoSuave;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -561,7 +593,7 @@ class _OndasBarraPanel extends CustomPainter {
         alto * 0.80,
       )
       ..close();
-    canvas.drawPath(izquierda, Paint()..color = AppTheme.ondaBarraAdmin);
+    canvas.drawPath(izquierda, Paint()..color = fondo);
 
     final izquierdaSuave = Path()
       ..moveTo(ancho * 0.30, 0)
@@ -577,10 +609,7 @@ class _OndasBarraPanel extends CustomPainter {
         0,
       )
       ..close();
-    canvas.drawPath(
-      izquierdaSuave,
-      Paint()..color = AppTheme.ondaBarraAdminSuave,
-    );
+    canvas.drawPath(izquierdaSuave, Paint()..color = fondoSuave);
 
     final derecha = Path()
       ..moveTo(ancho * 0.62, 0)
@@ -594,9 +623,10 @@ class _OndasBarraPanel extends CustomPainter {
       )
       ..cubicTo(ancho * 0.93, alto * 0.37, ancho * 0.97, alto * 0.15, ancho, 0)
       ..close();
-    canvas.drawPath(derecha, Paint()..color = AppTheme.ondaBarraAdminSuave);
+    canvas.drawPath(derecha, Paint()..color = fondoSuave);
   }
 
   @override
-  bool shouldRepaint(covariant _OndasBarraPanel oldDelegate) => false;
+  bool shouldRepaint(covariant _OndasBarraPanel oldDelegate) =>
+      fondo != oldDelegate.fondo || fondoSuave != oldDelegate.fondoSuave;
 }

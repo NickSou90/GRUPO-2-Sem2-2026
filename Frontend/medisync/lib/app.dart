@@ -5,6 +5,7 @@ import 'data/services/sesion_actual.dart';
 import 'routing/app_router.dart';
 import 'ui/componentes/aviso_conexion_servidor.dart';
 import 'ui/estilos/app_theme.dart';
+import 'ui/estilos/tema_inicio.dart';
 import 'ui/compartidas/novedades/novedades_view_model.dart';
 
 class MediSyncApp extends StatefulWidget {
@@ -26,6 +27,9 @@ class MediSyncApp extends StatefulWidget {
 class _MediSyncAppState extends State<MediSyncApp> {
   final _sesion = SesionActual();
   final _mensajero = GlobalKey<ScaffoldMessengerState>();
+  final _temaInicio = TemaInicioController();
+  late final _cargaTemaInicio = _temaInicio.cargar();
+  bool _avisoErrorTemaMostrado = false;
 
   /// Registra el token de push al iniciar sesión un paciente y lo da de
   /// baja al cerrarla (RF-35). Con la app abierta, el push se muestra como
@@ -70,6 +74,7 @@ class _MediSyncAppState extends State<MediSyncApp> {
     _push?.dispose();
     _router.dispose();
     _novedades.dispose();
+    _temaInicio.dispose();
     _sesion.dispose();
     super.dispose();
   }
@@ -83,8 +88,27 @@ class _MediSyncAppState extends State<MediSyncApp> {
       theme: AppTheme.claro,
       routerConfig: _router,
       // Aviso global mientras el backend se despierta (EstadoServidor).
-      builder: (context, child) =>
-          AvisoConexionServidor(child: child ?? const SizedBox.shrink()),
+      builder: (context, child) => FutureBuilder<void>(
+        future: _cargaTemaInicio,
+        builder: (context, estadoTema) {
+          if (estadoTema.hasError && !_avisoErrorTemaMostrado) {
+            _avisoErrorTemaMostrado = true;
+            WidgetsBinding.instance.addPostFrameCallback((_) {
+              _mensajero.currentState?.showSnackBar(
+                const SnackBar(
+                  content: Text('No se pudo cargar la preferencia de color.'),
+                ),
+              );
+            });
+          }
+          return TemaInicioScope(
+            controller: _temaInicio,
+            child: AvisoConexionServidor(
+              child: child ?? const SizedBox.shrink(),
+            ),
+          );
+        },
+      ),
     );
   }
 }
