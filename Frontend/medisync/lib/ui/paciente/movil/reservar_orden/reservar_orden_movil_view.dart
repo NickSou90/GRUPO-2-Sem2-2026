@@ -53,6 +53,7 @@ class ReservarOrdenMovilView extends StatefulWidget {
     this.repositorio,
     this.pacienteId,
     this.alConfirmar,
+    this.alCrearReserva,
     this.repositorioPases,
   });
 
@@ -70,6 +71,9 @@ class ReservarOrdenMovilView extends StatefulWidget {
   /// Llegante del paquete de confirmación (M4 navega con él); null →
   /// banner de éxito temporal de la vista.
   final void Function(DatosConfirmacionReserva datos)? alConfirmar;
+
+  /// Actualiza los datos del paciente tras crear una reserva.
+  final Future<void> Function()? alCrearReserva;
 
   @override
   State<ReservarOrdenMovilView> createState() => _ReservarOrdenMovilViewState();
@@ -149,6 +153,8 @@ class _ReservarOrdenMovilViewState extends State<ReservarOrdenMovilView> {
     setState(() => _reservaExitosa = null);
     final datos = await _modelo.confirmarReserva();
     if (datos == null || !mounted) return;
+    await widget.alCrearReserva?.call();
+    if (!mounted) return;
     if (widget.alConfirmar != null) {
       widget.alConfirmar!(datos);
       return;

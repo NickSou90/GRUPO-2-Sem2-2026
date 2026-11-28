@@ -59,7 +59,8 @@ Widget estadoVacioConsultas() => Container(
 /// el fallback es la MISMA fábrica (`crearReservaRepo()`: HTTP por
 /// defecto, `MEDISYNC_DEMO=true` el demo). [pacienteId] (RN-08) es el
 /// usuario de la sesión real que el shell pasa por constructor; null →
-/// identidad demo.
+/// identidad demo. Si el shell provee [modelo], la vista reutiliza ese
+/// estado compartido; en tests/uso aislado administra uno propio.
 class InicioPacienteMovilView extends StatefulWidget {
   const InicioPacienteMovilView({
     super.key,
@@ -69,6 +70,7 @@ class InicioPacienteMovilView extends StatefulWidget {
     this.ahora,
     this.repositorioConsultas,
     this.repositorioPases,
+    this.modelo,
   });
 
   /// Pases del paciente: de ellos sale el indicador «Cant. Pases» (los
@@ -86,6 +88,9 @@ class InicioPacienteMovilView extends StatefulWidget {
 
   /// Modelo compartido de novedades; null → solo semillas demo.
   final NovedadesViewModel? novedades;
+
+  /// Modelo del shell; null → crea y administra uno propio.
+  final InicioPacienteMovilViewModel? modelo;
 
   /// Paciente en sesión (RN-08); null → identidad demo (`pacienteDemoId`).
   final String? pacienteId;
@@ -128,12 +133,13 @@ class _InicioPacienteMovilViewState extends State<InicioPacienteMovilView>
   @override
   void initState() {
     super.initState();
-    _modelo = InicioPacienteMovilViewModel(
-      repositorio: _repositorio,
-      novedades: widget.novedades,
-      pacienteId: widget.pacienteId ?? pacienteDemoId,
-      ahora: widget.ahora,
-    );
+    _modelo = widget.modelo ??
+        InicioPacienteMovilViewModel(
+          repositorio: _repositorio,
+          novedades: widget.novedades,
+          pacienteId: widget.pacienteId ?? pacienteDemoId,
+          ahora: widget.ahora,
+        );
     _modelo.addListener(_refrescar);
     _modelo.cargar();
     _contarConsultas();
@@ -197,7 +203,7 @@ class _InicioPacienteMovilViewState extends State<InicioPacienteMovilView>
   void dispose() {
     observadorRutasApp.unsubscribe(this);
     _modelo.removeListener(_refrescar);
-    _modelo.dispose();
+    if (widget.modelo == null) _modelo.dispose();
     _pases?.removeListener(_refrescar);
     _pases?.dispose();
     super.dispose();
