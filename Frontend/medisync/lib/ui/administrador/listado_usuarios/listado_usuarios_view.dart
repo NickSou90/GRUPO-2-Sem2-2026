@@ -532,7 +532,7 @@ class _AvisoUsuarios extends StatelessWidget {
         border: Border.all(color: color.withValues(alpha: 0.25)),
         borderRadius: BorderRadius.circular(AppTheme.radio),
       ),
-      child: Text(texto, style: TextStyle(color: AppTheme.texto)),
+      child: Text(texto, style: TextStyle(color: AppTheme.paleta(context).texto)),
     );
   }
 }

@@ -396,9 +396,9 @@ class _TarjetaMovil extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.all(AppTheme.espacioMd),
     decoration: BoxDecoration(
-      color: AppTheme.superficie,
+      color: AppTheme.paleta(context).superficie,
       borderRadius: BorderRadius.circular(AppTheme.radioTarjeta),
-      border: Border.all(color: AppTheme.borde),
+      border: Border.all(color: AppTheme.paleta(context).borde),
       boxShadow: AppTheme.sombraTarjeta,
     ),
     child: child,
@@ -428,8 +428,8 @@ class _DatoFijo extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.all(AppTheme.espacioMd - AppTheme.espacioXs),
     decoration: BoxDecoration(
-      color: AppTheme.fondoCampoBloqueado,
-      border: Border.all(color: AppTheme.bordeCampoBloqueado),
+      color: AppTheme.paleta(context).fondoControl,
+      border: Border.all(color: AppTheme.paleta(context).borde),
       borderRadius: BorderRadius.circular(AppTheme.radioCampo),
     ),
     child: Column(

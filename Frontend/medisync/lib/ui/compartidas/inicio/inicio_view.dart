@@ -7,11 +7,12 @@ import '../../../data/services/sesion_actual.dart';
 import '../../componentes/escala_proporcional.dart';
 import '../../componentes/panel/fondo_panel.dart';
 import '../../estilos/app_theme.dart';
+import '../../estilos/tema_inicio.dart';
 import '../componentes/navbar_publica.dart';
 import '../iniciar_sesion/iniciar_sesion_view.dart';
 import '../novedades/grilla_novedades.dart';
 import '../novedades/novedades_view_model.dart';
-import '../../estilos/tema_inicio.dart';
+
 import 'textos_inicio.dart';
 
 /// Pantalla pública (antes de iniciar sesión): hero con la presentación del
@@ -251,11 +252,6 @@ class _Presentacion extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Align(
-          alignment: Alignment.centerRight,
-          child: const SelectorTemaInicio(),
-        ),
-        const SizedBox(height: AppTheme.espacioSm),
         Wrap(
           spacing: AppTheme.espacioSm,
           runSpacing: AppTheme.espacioSm,

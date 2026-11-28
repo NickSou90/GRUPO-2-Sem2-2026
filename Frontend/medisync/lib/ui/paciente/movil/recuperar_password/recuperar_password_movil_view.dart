@@ -63,7 +63,7 @@ class _RecuperarPasswordMovilViewState
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppTheme.fondo,
+      backgroundColor: AppTheme.paleta(context).fondo,
       resizeToAvoidBottomInset: true,
       body: SafeArea(
         child: Center(

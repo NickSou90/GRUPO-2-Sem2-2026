@@ -87,9 +87,9 @@ class SelectorEspecialidadMovil extends StatelessWidget {
                   vertical: AppTheme.espacioSm + 4,
                 ),
                 decoration: BoxDecoration(
-                  color: AppTheme.superficie,
+                  color: AppTheme.paleta(context).superficie,
                   borderRadius: BorderRadius.circular(AppTheme.radioCampo),
-                  border: Border.all(color: AppTheme.borde),
+                  border: Border.all(color: AppTheme.paleta(context).borde),
                 ),
                 child: Row(
                   children: [
@@ -104,10 +104,10 @@ class SelectorEspecialidadMovil extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(width: AppTheme.espacioXs),
-                    const Icon(
+                     Icon(
                       Icons.expand_more,
                       size: 20,
-                      color: AppTheme.textoSecundario,
+                      color: AppTheme.paleta(context).textoSecundario,
                     ),
                   ],
                 ),

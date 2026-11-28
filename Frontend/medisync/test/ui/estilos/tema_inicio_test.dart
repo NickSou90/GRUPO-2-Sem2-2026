@@ -6,6 +6,7 @@ import 'package:medisync/routing/rutas_roles.dart';
 import 'package:medisync/ui/compartidas/componentes/navbar_publica.dart';
 import 'package:medisync/ui/estilos/app_theme.dart';
 import 'package:medisync/ui/estilos/tema_inicio.dart';
+import 'package:medisync/ui/paciente/movil/componentes/menu_cuenta_movil.dart';
 import 'package:medisync/ui/paciente/componentes/navbar_paciente.dart';
 import 'package:medisync/ui/paciente/movil/shell_paciente_movil.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -98,7 +99,7 @@ void main() {
     controlador.dispose();
   });
 
-  testWidgets('el inicio público oscurece solo su propia pantalla', (
+  testWidgets('el inicio público conserva el tema al navegar', (
     tester,
   ) async {
     SharedPreferences.setMockInitialValues({});
@@ -114,17 +115,21 @@ void main() {
 
     await tester.tap(selector);
     await tester.pumpAndSettle();
+    expect(
+      tester.widget<MaterialApp>(find.byType(MaterialApp)).themeMode,
+      ThemeMode.dark,
+    );
     expect(Theme.of(tester.element(selector)).brightness, Brightness.dark);
 
     await tester.tap(find.text('Novedades').first);
     await tester.pumpAndSettle();
     expect(
       Theme.of(tester.element(find.byType(NavbarPublica))).brightness,
-      Brightness.light,
+      Brightness.dark,
     );
   });
 
-  testWidgets('el tema de paciente solo se aplica en el shell de inicio', (
+  testWidgets('el tema de paciente se conserva en todas sus secciones', (
     tester,
   ) async {
     SharedPreferences.setMockInitialValues({});
@@ -135,27 +140,31 @@ void main() {
       final seccion = inicio
           ? SeccionPaciente.inicio
           : SeccionPaciente.reservasVigentes;
-      return MaterialApp(
-        theme: AppTheme.claro,
-        home: TemaInicioScope(
-          controller: controlador,
-          child: Builder(
-            builder: (context) => seleccionarShellPaciente(
-              context,
-              movil: movil,
-              seccionActual: seccion,
-              destinoActual: seccion.ruta,
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  const SelectorTemaInicio(),
-                  Builder(
-                    builder: (context) => Text(
-                      Theme.of(context).brightness.name,
-                      key: const ValueKey('brillo-shell-paciente'),
+      return AnimatedBuilder(
+        animation: controlador,
+        builder: (context, _) => MaterialApp(
+          theme: AppTheme.claro,
+          darkTheme: AppTheme.temaInicio(oscuro: true),
+          themeMode: controlador.oscuro ? ThemeMode.dark : ThemeMode.light,
+          home: TemaInicioScope(
+            controller: controlador,
+            child: Builder(
+              builder: (context) => seleccionarShellPaciente(
+                context,
+                movil: movil,
+                seccionActual: seccion,
+                destinoActual: seccion.ruta,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Builder(
+                      builder: (context) => Text(
+                        Theme.of(context).brightness.name,
+                        key: const ValueKey('brillo-shell-paciente'),
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
           ),
@@ -172,8 +181,7 @@ void main() {
             .data,
         'light',
       );
-
-      await tester.tap(find.byKey(const ValueKey('selector-tema-inicio')));
+      await controlador.alternar();
       await tester.pumpAndSettle();
       expect(
         tester
@@ -193,12 +201,53 @@ void main() {
         tester
             .widget<Text>(find.byKey(const ValueKey('brillo-shell-paciente')))
             .data,
+        'dark',
+      );
+      await controlador.alternar();
+      await tester.pumpAndSettle();
+      expect(
+        tester
+            .widget<Text>(find.byKey(const ValueKey('brillo-shell-paciente')))
+            .data,
         'light',
       );
-      await tester.tap(find.byKey(const ValueKey('selector-tema-inicio')));
-      await tester.pumpAndSettle();
     }
 
     controlador.dispose();
+  });
+
+  testWidgets('el menú móvil de cuenta permite cambiar el tema', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({});
+    final controlador = TemaInicioController();
+    await controlador.cargar();
+    addTearDown(controlador.dispose);
+
+    await tester.pumpWidget(
+      AnimatedBuilder(
+        animation: controlador,
+        builder: (context, _) => MaterialApp(
+          theme: AppTheme.claro,
+          darkTheme: AppTheme.temaInicio(oscuro: true),
+          themeMode: controlador.oscuro ? ThemeMode.dark : ThemeMode.light,
+          home: TemaInicioScope(
+            controller: controlador,
+            child: const Scaffold(body: MenuCuentaMovil(sesion: null)),
+          ),
+        ),
+      ),
+    );
+
+    await tester.tap(find.byKey(MenuCuentaMovil.claveBoton));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Modo oscuro'));
+    await tester.pumpAndSettle();
+
+    expect(controlador.oscuro, isTrue);
+    expect(
+      Theme.of(tester.element(find.byKey(MenuCuentaMovil.claveBoton))).brightness,
+      Brightness.dark,
+    );
   });
 }

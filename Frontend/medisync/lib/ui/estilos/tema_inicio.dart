@@ -73,15 +73,34 @@ class TemaInicioLocal extends StatelessWidget {
 }
 
 class SelectorTemaInicio extends StatelessWidget {
-  const SelectorTemaInicio({super.key});
+  const SelectorTemaInicio({super.key, this.compacto = false});
+
+  final bool compacto;
 
   @override
   Widget build(BuildContext context) {
     final controlador = TemaInicioScope.maybeOf(context);
     final paleta = AppTheme.paleta(context);
     final oscuro = controlador?.oscuro ?? false;
+    final mensaje = oscuro ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro';
+    final alternar = controlador == null
+        ? null
+        : () => _alternar(context, controlador);
+    if (compacto) {
+      return Tooltip(
+        message: mensaje,
+        child: IconButton(
+          key: const ValueKey('selector-tema-inicio'),
+          onPressed: alternar,
+          color: paleta.primario,
+          icon: Icon(
+            oscuro ? Icons.light_mode_outlined : Icons.dark_mode_outlined,
+          ),
+        ),
+      );
+    }
     return Tooltip(
-      message: oscuro ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro',
+      message: mensaje,
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [

@@ -327,7 +327,7 @@ class _ReservarOrdenMovilViewState extends State<ReservarOrdenMovilView> {
                       vertical: AppTheme.espacioXs,
                     ),
                     decoration: BoxDecoration(
-                      color: AppTheme.primarioSuave,
+                      color: AppTheme.paleta(context).primarioSuave,
                       borderRadius: BorderRadius.circular(
                         AppTheme.radioInsignia,
                       ),

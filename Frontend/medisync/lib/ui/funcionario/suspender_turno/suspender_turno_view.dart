@@ -94,7 +94,7 @@ class _SuspenderTurnoViewState extends State<SuspenderTurnoView> {
                   Text(
                     'Funcionario · Atención semanal',
                     style: TextStyle(
-                      color: AppTheme.primario,
+                      color: AppTheme.paleta(context).primario,
                       fontSize: 12,
                       fontWeight: FontWeight.w600,
                       letterSpacing: 1.2,

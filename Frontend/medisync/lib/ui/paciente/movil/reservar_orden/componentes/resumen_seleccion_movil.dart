@@ -32,15 +32,15 @@ class ResumenSeleccionMovil extends StatelessWidget {
             vertical: AppTheme.espacioMd,
           ),
           decoration: BoxDecoration(
-            color: AppTheme.fondoCaja,
+            color: AppTheme.paleta(context).fondoCaja,
             borderRadius: BorderRadius.circular(AppTheme.radio),
-            border: Border.all(color: AppTheme.borde),
+            border: Border.all(color: AppTheme.paleta(context).borde),
           ),
           child: Row(
             children: [
-              const Icon(
+               Icon(
                 Icons.event_available,
-                color: AppTheme.primario,
+                color: AppTheme.paleta(context).primario,
                 size: 22,
               ),
               const SizedBox(width: AppTheme.espacioSm),

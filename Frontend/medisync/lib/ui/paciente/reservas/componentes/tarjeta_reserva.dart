@@ -75,10 +75,10 @@ class _TarjetaReservaState extends State<TarjetaReserva> {
         duration: const Duration(milliseconds: 200),
         padding: const EdgeInsets.all(AppTheme.espacioLg),
         decoration: BoxDecoration(
-          color: AppTheme.superficie,
+          color: AppTheme.paleta(context).superficie,
           borderRadius: BorderRadius.circular(AppTheme.radio),
           border: Border.all(
-            color: _hover ? AppTheme.primario : AppTheme.borde,
+            color: _hover ? AppTheme.paleta(context).primario : AppTheme.paleta(context).borde,
           ),
           boxShadow: AppTheme.sombraPestanaActiva,
         ),
@@ -183,9 +183,9 @@ class _TarjetaReservaState extends State<TarjetaReserva> {
         vertical: AppTheme.espacioSm + 4,
       ),
       decoration: BoxDecoration(
-        color: AppTheme.fondo,
+        color: AppTheme.paleta(context).fondo,
         borderRadius: BorderRadius.circular(AppTheme.radioItemDetalleReserva),
-        border: Border.all(color: AppTheme.borde),
+        border: Border.all(color: AppTheme.paleta(context).borde),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,

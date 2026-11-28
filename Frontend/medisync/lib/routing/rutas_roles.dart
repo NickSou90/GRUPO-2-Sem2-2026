@@ -39,7 +39,6 @@ import '../ui/compartidas/perfil/perfil_view.dart';
 import '../ui/componentes/acciones_usuario.dart';
 import '../ui/componentes/pagina_contenido.dart';
 import '../ui/estilos/app_theme.dart';
-import '../ui/estilos/tema_inicio.dart';
 import '../ui/componentes/panel/fondo_panel.dart';
 import '../ui/funcionario/alta_turno/alta_turno_view.dart';
 import '../ui/funcionario/emitir_orden/emitir_orden_view.dart';
@@ -304,8 +303,8 @@ Widget seleccionarShellPaciente(
       accionFlotante = FloatingActionButton.extended(
         key: const Key('reservas-fab-crear'),
         tooltip: 'Crear nueva reserva',
-        backgroundColor: AppTheme.primario,
-        foregroundColor: AppTheme.superficie,
+        backgroundColor: AppTheme.paleta(context).primario,
+        foregroundColor: AppTheme.paleta(context).superficie,
         elevation: AppTheme.elevacionAccionFlotante,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(AppTheme.radioAccionFlotante),
@@ -378,7 +377,7 @@ Widget seleccionarShellPaciente(
       ),
       child: child,
     );
-    return esPortal ? TemaInicioLocal(child: shell) : shell;
+    return shell;
   }
   // Escritorio: mismo marco que los paneles de administrador y funcionario.
   final marco = MarcoPanel(
@@ -393,9 +392,7 @@ Widget seleccionarShellPaciente(
     ),
     child: child,
   );
-  return seccionActual == SeccionPaciente.inicio
-      ? TemaInicioLocal(child: marco)
-      : marco;
+  return marco;
 }
 
 /// Vista de INICIO del paciente por plataforma (plan móvil 0 §5.2). Se

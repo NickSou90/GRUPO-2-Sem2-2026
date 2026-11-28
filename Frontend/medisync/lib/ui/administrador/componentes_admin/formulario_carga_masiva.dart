@@ -111,19 +111,19 @@ class FormularioCargaMasivaState extends State<FormularioCargaMasiva> {
         width: double.infinity,
         padding: const EdgeInsets.all(AppTheme.espacioLg - 4),
         decoration: BoxDecoration(
-          color: AppTheme.fondoCaja,
+          color: AppTheme.paleta(context).fondoCaja,
           borderRadius: BorderRadius.circular(AppTheme.radio),
-          border: Border.all(color: AppTheme.borde),
+          border: Border.all(color: AppTheme.paleta(context).borde),
         ),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           mainAxisAlignment: MainAxisAlignment.center,
           crossAxisAlignment: CrossAxisAlignment.center,
           children: [
-            const Icon(
+             Icon(
               Icons.upload_file_outlined,
               size: 44,
-              color: AppTheme.primario,
+              color: AppTheme.paleta(context).primario,
             ),
             const SizedBox(height: AppTheme.espacioSm + 4),
             const Text(
@@ -145,8 +145,8 @@ class FormularioCargaMasivaState extends State<FormularioCargaMasiva> {
               icon: const Icon(Icons.attach_file, size: 18),
               label: const Text('Seleccionar archivo CSV'),
               style: OutlinedButton.styleFrom(
-                foregroundColor: AppTheme.primario,
-                side: const BorderSide(color: AppTheme.primario),
+                foregroundColor: AppTheme.paleta(context).primario,
+                side:  BorderSide(color: AppTheme.paleta(context).primario),
                 padding: const EdgeInsets.symmetric(
                   horizontal: AppTheme.espacioMd,
                   vertical: AppTheme.espacioSm + 4,
@@ -160,7 +160,7 @@ class FormularioCargaMasivaState extends State<FormularioCargaMasiva> {
               style: AppTheme.nombreArchivoCarga.copyWith(
                 color: _archivo != null
                     ? AppTheme.exito
-                    : AppTheme.textoSecundario,
+                    : AppTheme.paleta(context).textoSecundario,
               ),
             ),
             if (_seleccionando || _cargando) ...[

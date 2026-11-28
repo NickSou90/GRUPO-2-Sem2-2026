@@ -36,7 +36,7 @@ class FuncionarioShell extends StatelessWidget {
   Widget build(BuildContext context) {
     return EscalaPanel(
       child: Scaffold(
-        backgroundColor: AppTheme.fondo,
+        backgroundColor: AppTheme.paleta(context).fondo,
         appBar: NavbarFuncionario(
           seccionActual: seccionActual,
           nombreUsuario: _nombreUsuario,

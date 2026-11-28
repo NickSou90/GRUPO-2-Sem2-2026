@@ -256,7 +256,7 @@ class _SeccionAntecedentesState extends State<_SeccionAntecedentes> {
                 widget.tipo == TipoAntecedente.enfermedad
                     ? Icons.medical_information_outlined
                     : Icons.warning_amber_rounded,
-                color: AppTheme.primario,
+                color: AppTheme.paleta(context).primario,
               ),
               Expanded(
                 child: Text(widget.tipo.titulo, style: AppTheme.tituloSeccion),

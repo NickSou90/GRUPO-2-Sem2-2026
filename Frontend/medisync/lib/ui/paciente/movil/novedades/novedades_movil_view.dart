@@ -112,9 +112,9 @@ class EstadoNovedadesMovil extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.all(AppTheme.espacioLg),
     decoration: BoxDecoration(
-      color: AppTheme.superficie,
+      color: AppTheme.paleta(context).superficie,
       borderRadius: BorderRadius.circular(AppTheme.radio),
-      border: Border.all(color: AppTheme.borde),
+      border: Border.all(color: AppTheme.paleta(context).borde),
     ),
     alignment: Alignment.center,
     child: Column(
@@ -181,9 +181,9 @@ class _TarjetaNovedad extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.all(AppTheme.espacioMd),
     decoration: BoxDecoration(
-      color: AppTheme.superficie,
+      color: AppTheme.paleta(context).superficie,
       borderRadius: BorderRadius.circular(AppTheme.radio),
-      border: Border.all(color: AppTheme.borde),
+      border: Border.all(color: AppTheme.paleta(context).borde),
     ),
     child: ContenidoNovedadMovil(novedad: novedad),
   );

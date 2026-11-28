@@ -204,7 +204,7 @@ class _PerfilViewState extends State<PerfilView> {
             ),
         ]),
         const SizedBox(height: AppTheme.espacioLg),
-        const Divider(color: AppTheme.borde, height: 1),
+         Divider(color: AppTheme.paleta(context).borde, height: 1),
         const SizedBox(height: AppTheme.espacioLg),
         const Text('Datos de contacto', style: AppTheme.tituloSeccion),
         const SizedBox(height: AppTheme.espacioMd),
@@ -417,8 +417,8 @@ class _DatoFijo extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.all(AppTheme.espacioMd - AppTheme.espacioXs),
     decoration: BoxDecoration(
-      color: AppTheme.fondoCampoBloqueado,
-      border: Border.all(color: AppTheme.bordeCampoBloqueado),
+      color: AppTheme.paleta(context).fondoControl,
+      border: Border.all(color: AppTheme.paleta(context).borde),
       borderRadius: BorderRadius.circular(AppTheme.radioCampo),
     ),
     child: Column(

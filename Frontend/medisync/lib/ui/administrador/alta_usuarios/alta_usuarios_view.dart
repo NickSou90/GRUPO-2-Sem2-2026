@@ -201,7 +201,7 @@ class _AltaUsuariosViewState extends State<AltaUsuariosView> {
   Widget _selectorMetodo() {
     return Container(
       decoration: BoxDecoration(
-        color: AppTheme.fondoControl,
+        color: AppTheme.paleta(context).fondoControl,
         borderRadius: BorderRadius.circular(AppTheme.radio),
       ),
       padding: const EdgeInsets.all(AppTheme.espacioXs),
@@ -238,9 +238,9 @@ class _AltaUsuariosViewState extends State<AltaUsuariosView> {
           horizontal: AppTheme.espacioSm,
         ),
         decoration: BoxDecoration(
-          color: sel ? AppTheme.superficie : Colors.transparent,
+          color: sel ? AppTheme.paleta(context).superficie : Colors.transparent,
           borderRadius: BorderRadius.circular(AppTheme.radioCampo),
-          border: sel ? Border.all(color: AppTheme.borde) : null,
+          border: sel ? Border.all(color: AppTheme.paleta(context).borde) : null,
           boxShadow: sel ? AppTheme.sombraPestanaActiva : null,
         ),
         child: FittedBox(
@@ -251,7 +251,7 @@ class _AltaUsuariosViewState extends State<AltaUsuariosView> {
               Icon(
                 icono,
                 size: 18,
-                color: sel ? AppTheme.primario : AppTheme.textoSecundario,
+                color: sel ? AppTheme.paleta(context).primario : AppTheme.paleta(context).textoSecundario,
               ),
               const SizedBox(width: AppTheme.espacioSm),
               Text(
@@ -268,13 +268,13 @@ class _AltaUsuariosViewState extends State<AltaUsuariosView> {
   }
 
   Widget _formularioIndividual() {
-    const bordeEstilo = OutlineInputBorder(
+    final bordeEstilo = OutlineInputBorder(
       borderRadius: BorderRadius.all(Radius.circular(AppTheme.radioCampo)),
-      borderSide: BorderSide(color: AppTheme.borde),
+      borderSide: BorderSide(color: AppTheme.paleta(context).borde),
     );
-    const focusBorde = OutlineInputBorder(
+    final focusBorde = OutlineInputBorder(
       borderRadius: BorderRadius.all(Radius.circular(AppTheme.radioCampo)),
-      borderSide: BorderSide(color: AppTheme.primario, width: 1.5),
+      borderSide: BorderSide(color: AppTheme.paleta(context).primario, width: 1.5),
     );
 
     const perfilesDisponibles = [
@@ -319,14 +319,14 @@ class _AltaUsuariosViewState extends State<AltaUsuariosView> {
                     const SizedBox(height: AppTheme.espacioSm),
                     TextFormField(
                       controller: _nombreController,
-                      decoration: const InputDecoration(
+                      decoration:  InputDecoration(
                         hintText: 'Nombre',
                         hintStyle: TextStyle(
-                          color: AppTheme.textoAtenuado,
+                          color: AppTheme.paleta(context).textoAtenuado,
                           fontSize: 14,
                         ),
                         filled: true,
-                        fillColor: AppTheme.superficie,
+                        fillColor: AppTheme.paleta(context).superficie,
                         contentPadding: EdgeInsets.symmetric(
                           horizontal: AppTheme.espacioMd - 2,
                           vertical: AppTheme.espacioSm + 4,
@@ -365,14 +365,14 @@ class _AltaUsuariosViewState extends State<AltaUsuariosView> {
                     const SizedBox(height: AppTheme.espacioSm),
                     TextFormField(
                       controller: _apellidoController,
-                      decoration: const InputDecoration(
+                      decoration:  InputDecoration(
                         hintText: 'Apellido',
                         hintStyle: TextStyle(
-                          color: AppTheme.textoAtenuado,
+                          color: AppTheme.paleta(context).textoAtenuado,
                           fontSize: 14,
                         ),
                         filled: true,
-                        fillColor: AppTheme.superficie,
+                        fillColor: AppTheme.paleta(context).superficie,
                         contentPadding: EdgeInsets.symmetric(
                           horizontal: AppTheme.espacioMd - 2,
                           vertical: AppTheme.espacioSm + 4,
@@ -411,11 +411,11 @@ class _AltaUsuariosViewState extends State<AltaUsuariosView> {
           TextFormField(
             controller: _cedulaController,
             keyboardType: TextInputType.text,
-            decoration: const InputDecoration(
+            decoration:  InputDecoration(
               hintText: 'Si la cédula es 1.234.567-8, ingresa: 12345678',
-              hintStyle: TextStyle(color: AppTheme.textoAtenuado, fontSize: 14),
+              hintStyle: TextStyle(color: AppTheme.paleta(context).textoAtenuado, fontSize: 14),
               filled: true,
-              fillColor: AppTheme.superficie,
+              fillColor: AppTheme.paleta(context).superficie,
               contentPadding: EdgeInsets.symmetric(
                 horizontal: AppTheme.espacioMd - 2,
                 vertical: AppTheme.espacioSm + 4,
@@ -456,11 +456,11 @@ class _AltaUsuariosViewState extends State<AltaUsuariosView> {
           TextFormField(
             controller: _emailController,
             keyboardType: TextInputType.emailAddress,
-            decoration: const InputDecoration(
+            decoration:  InputDecoration(
               hintText: 'nombre@matute.uk',
-              hintStyle: TextStyle(color: AppTheme.textoAtenuado, fontSize: 14),
+              hintStyle: TextStyle(color: AppTheme.paleta(context).textoAtenuado, fontSize: 14),
               filled: true,
-              fillColor: AppTheme.superficie,
+              fillColor: AppTheme.paleta(context).superficie,
               contentPadding: EdgeInsets.symmetric(
                 horizontal: AppTheme.espacioMd - 2,
                 vertical: AppTheme.espacioSm + 4,
@@ -510,7 +510,7 @@ class _AltaUsuariosViewState extends State<AltaUsuariosView> {
           Container(
             padding: const EdgeInsets.all(AppTheme.espacioXs),
             decoration: BoxDecoration(
-              color: AppTheme.fondoControl,
+              color: AppTheme.paleta(context).fondoControl,
               borderRadius: BorderRadius.circular(AppTheme.radio),
             ),
             child: Row(
@@ -554,9 +554,9 @@ class _AltaUsuariosViewState extends State<AltaUsuariosView> {
               DropdownButtonFormField<int>(
                 initialValue: _especialidadSeleccionada,
                 isExpanded: true,
-                decoration: const InputDecoration(
+                decoration:  InputDecoration(
                   filled: true,
-                  fillColor: AppTheme.superficie,
+                  fillColor: AppTheme.paleta(context).superficie,
                   border: bordeEstilo,
                   enabledBorder: bordeEstilo,
                   focusedBorder: focusBorde,
@@ -565,9 +565,9 @@ class _AltaUsuariosViewState extends State<AltaUsuariosView> {
                     vertical: AppTheme.espacioSm + 4,
                   ),
                 ),
-                hint: const Text(
+                hint:  Text(
                   'Seleccionar especialidad',
-                  style: TextStyle(color: AppTheme.textoAtenuado, fontSize: 14),
+                  style: TextStyle(color: AppTheme.paleta(context).textoAtenuado, fontSize: 14),
                 ),
                 items: [
                   for (final esp in _especialidades)
@@ -603,9 +603,9 @@ class _AltaUsuariosViewState extends State<AltaUsuariosView> {
           horizontal: AppTheme.espacioSm,
         ),
         decoration: BoxDecoration(
-          color: sel ? AppTheme.superficie : Colors.transparent,
+          color: sel ? AppTheme.paleta(context).superficie : Colors.transparent,
           borderRadius: BorderRadius.circular(AppTheme.radioCampo),
-          border: sel ? Border.all(color: AppTheme.borde) : null,
+          border: sel ? Border.all(color: AppTheme.paleta(context).borde) : null,
           boxShadow: sel ? AppTheme.sombraPestanaActiva : null,
         ),
         child: FittedBox(
@@ -636,7 +636,7 @@ class _AltaUsuariosViewState extends State<AltaUsuariosView> {
       onPressed: _guardando ? null : () => _limpiar(),
       style: OutlinedButton.styleFrom(
         foregroundColor: AppTheme.textoBotonSecundario,
-        backgroundColor: AppTheme.superficie,
+        backgroundColor: AppTheme.paleta(context).superficie,
         side: const BorderSide(color: AppTheme.bordeBotonSecundario),
         padding: const EdgeInsets.symmetric(vertical: 14),
         shape: RoundedRectangleBorder(
@@ -652,12 +652,12 @@ class _AltaUsuariosViewState extends State<AltaUsuariosView> {
     final botonConfirmar = FilledButton.icon(
       onPressed: _guardando ? null : _confirmarAlta,
       icon: _guardando
-          ? const SizedBox(
+          ?  SizedBox(
               width: 18,
               height: 18,
               child: CircularProgressIndicator(
                 strokeWidth: 2,
-                color: AppTheme.superficie,
+                color: AppTheme.paleta(context).superficie,
               ),
             )
           : Icon(
@@ -675,8 +675,8 @@ class _AltaUsuariosViewState extends State<AltaUsuariosView> {
         style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
       ),
       style: FilledButton.styleFrom(
-        backgroundColor: AppTheme.primario,
-        foregroundColor: AppTheme.superficie,
+        backgroundColor: AppTheme.paleta(context).primario,
+        foregroundColor: AppTheme.paleta(context).superficie,
         padding: const EdgeInsets.symmetric(vertical: 14),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(AppTheme.radioCampo),
@@ -726,9 +726,9 @@ class _AltaUsuariosViewState extends State<AltaUsuariosView> {
               ),
               child: Container(
                 decoration: BoxDecoration(
-                  color: AppTheme.superficie,
+                  color: AppTheme.paleta(context).superficie,
                   borderRadius: BorderRadius.circular(AppTheme.radioTarjeta),
-                  border: Border.all(color: AppTheme.borde),
+                  border: Border.all(color: AppTheme.paleta(context).borde),
                   boxShadow: AppTheme.sombraTarjeta,
                 ),
                 padding: EdgeInsets.symmetric(
@@ -771,7 +771,7 @@ class _AltaUsuariosViewState extends State<AltaUsuariosView> {
                           context.goNamed(RutaApp.adminListadoUsuarios.name);
                         },
                         style: TextButton.styleFrom(
-                          foregroundColor: AppTheme.primario,
+                          foregroundColor: AppTheme.paleta(context).primario,
                         ),
                         child: const Text(
                           'Ver listado de usuarios',

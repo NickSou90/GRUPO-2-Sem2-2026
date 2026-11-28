@@ -243,7 +243,7 @@ class _Opcion extends StatelessWidget {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Icon(icono, color: AppTheme.textoAtenuado),
+        Icon(icono, color: AppTheme.paleta(context).textoAtenuado),
         const SizedBox(width: AppTheme.espacioSm + AppTheme.espacioXs),
         Expanded(
           child: Column(
@@ -282,12 +282,12 @@ class _MarcaProximamente extends StatelessWidget {
       vertical: AppTheme.espacioXs / 2,
     ),
     decoration: BoxDecoration(
-      color: AppTheme.primarioSuave,
+      color: AppTheme.paleta(context).primarioSuave,
       borderRadius: BorderRadius.circular(AppTheme.radioPildora),
     ),
     child: Text(
       PreferenciasView.textoProximamente,
-      style: AppTheme.etiquetaOpcional.copyWith(color: AppTheme.primario),
+      style: AppTheme.etiquetaOpcional.copyWith(color: AppTheme.paleta(context).primario),
     ),
   );
 }

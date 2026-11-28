@@ -69,8 +69,8 @@ class _SeccionDosPasosState extends State<SeccionDosPasos> {
             Container(
               padding: const EdgeInsets.all(AppTheme.espacioMd),
               decoration: BoxDecoration(
-                color: AppTheme.fondoCaja,
-                border: Border.all(color: AppTheme.borde),
+                color: AppTheme.paleta(context).fondoCaja,
+                border: Border.all(color: AppTheme.paleta(context).borde),
                 borderRadius: BorderRadius.circular(AppTheme.radio),
               ),
               child: Row(

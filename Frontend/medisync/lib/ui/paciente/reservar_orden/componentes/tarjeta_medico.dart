@@ -37,7 +37,7 @@ class TarjetaMedico extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: seleccionada ? AppTheme.primarioSuave : AppTheme.superficie,
+      color: seleccionada ? AppTheme.paleta(context).primarioSuave : AppTheme.paleta(context).superficie,
       borderRadius: BorderRadius.circular(AppTheme.radio),
       child: InkWell(
         onTap: onSeleccionar,
@@ -47,7 +47,7 @@ class TarjetaMedico extends StatelessWidget {
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(AppTheme.radio),
             border: Border.all(
-              color: seleccionada ? AppTheme.primario : AppTheme.borde,
+              color: seleccionada ? AppTheme.paleta(context).primario : AppTheme.paleta(context).borde,
             ),
           ),
           child: Row(
@@ -67,7 +67,7 @@ class TarjetaMedico extends StatelessWidget {
                     Text(
                       nombre,
                       style: AppTheme.textoBoton.copyWith(
-                        color: AppTheme.texto,
+                        color: AppTheme.paleta(context).texto,
                         fontSize: 15,
                       ),
                       maxLines: 2,
@@ -122,7 +122,7 @@ class FilaMeta extends StatelessWidget {
   Widget build(BuildContext context) {
     return Row(
       children: [
-        Icon(icono, size: 14, color: AppTheme.textoSecundario),
+        Icon(icono, size: 14, color: AppTheme.paleta(context).textoSecundario),
         const SizedBox(width: AppTheme.espacioXs),
         Flexible(
           child: Text(

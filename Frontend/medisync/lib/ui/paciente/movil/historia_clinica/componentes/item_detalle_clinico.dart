@@ -27,9 +27,9 @@ class ItemDetalleClinico extends StatelessWidget {
         vertical: AppTheme.espacioSm + 2,
       ),
       decoration: BoxDecoration(
-        color: AppTheme.fondo,
+        color: AppTheme.paleta(context).fondo,
         borderRadius: BorderRadius.circular(AppTheme.radioCampo),
-        border: Border.all(color: AppTheme.borde),
+        border: Border.all(color: AppTheme.paleta(context).borde),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -41,7 +41,7 @@ class ItemDetalleClinico extends StatelessWidget {
               Icon(
                 icono,
                 size: AppTheme.iconoTamanoDetalleClinico,
-                color: AppTheme.primario,
+                color: AppTheme.paleta(context).primario,
               ),
               const SizedBox(width: 5),
               Flexible(

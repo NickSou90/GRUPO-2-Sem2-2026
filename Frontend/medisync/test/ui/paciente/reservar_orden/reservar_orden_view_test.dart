@@ -207,6 +207,9 @@ Future<void> _pumpFormulario(
   await tester.pumpAndSettle();
 }
 
+ColorScheme _esquemaCalendario(WidgetTester tester) =>
+    Theme.of(tester.element(find.byType(CalendarioDisponibilidad))).colorScheme;
+
 /// Toca el día en el calendario, avanzando de mes si hace falta.
 Future<void> _elegirDia(WidgetTester tester, DateTime fecha) async {
   final celda = find.byKey(CalendarioDisponibilidad.claveDia(fecha));
@@ -459,6 +462,7 @@ void main() {
     await tester.tap(find.text('Dr. Orlando Fernández'));
     await tester.pumpAndSettle();
 
+    final esquema = _esquemaCalendario(tester);
     // El turno del médico es los miércoles: el jueves 29/10 queda en gris.
     final jueves = find.byKey(
       CalendarioDisponibilidad.claveDia(DateTime(2026, 10, 29)),
@@ -468,12 +472,9 @@ void main() {
     );
     expect(
       tester.widget<Material>(jueves).color,
-      AppTheme.fondoDiaSinDisponibilidad,
+      PaletaInicio.clara.fondoControl,
     );
-    expect(
-      tester.widget<Material>(miercoles).color,
-      AppTheme.fondoDiaDisponible,
-    );
+    expect(tester.widget<Material>(miercoles).color, esquema.tertiaryContainer);
 
     await tester.ensureVisible(jueves);
     await tester.tap(jueves);
@@ -512,10 +513,11 @@ void main() {
     await tester.tap(find.byKey(CalendarioDisponibilidad.claveMesSiguiente));
     await tester.pumpAndSettle();
 
+    final esquema = _esquemaCalendario(tester);
     final completo = find.byKey(
       CalendarioDisponibilidad.claveDia(DateTime(2026, 11, 4)),
     );
-    expect(tester.widget<Material>(completo).color, AppTheme.fondoDiaCompleto);
+    expect(tester.widget<Material>(completo).color, esquema.errorContainer);
     expect(find.text('Sin cupos disponibles'), findsOneWidget);
 
     await tester.ensureVisible(completo);
@@ -648,6 +650,7 @@ void main() {
           find.text(CalendarioDisponibilidad.textoSinPaseValido),
           findsOneWidget,
         );
+        final esquema = _esquemaCalendario(tester);
         // Ningún día se puede elegir: todos los días con cupo están en
         // morado.
         final celdas = tester.widgetList<Material>(
@@ -664,11 +667,11 @@ void main() {
           ),
         );
         expect(
-          celdas.where((m) => m.color == AppTheme.fondoDiaSinPase),
+          celdas.where((m) => m.color == esquema.secondaryContainer),
           isNotEmpty,
         );
         expect(
-          celdas.where((m) => m.color == AppTheme.fondoDiaDisponible),
+          celdas.where((m) => m.color == esquema.tertiaryContainer),
           isEmpty,
         );
         expect(repo.llamadasConfirmar, 0);

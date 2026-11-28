@@ -517,7 +517,7 @@ class _RegistrarConsultaMedicaViewState
         Row(
           spacing: AppTheme.espacioSm,
           children: [
-            const Icon(Icons.history_edu, color: AppTheme.primario),
+             Icon(Icons.history_edu, color: AppTheme.paleta(context).primario),
             const Expanded(
               child: Text('Historia clínica', style: AppTheme.tituloSeccion),
             ),

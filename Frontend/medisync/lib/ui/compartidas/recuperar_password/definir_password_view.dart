@@ -82,7 +82,7 @@ class _PantallaDefinirPasswordState extends State<PantallaDefinirPassword> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppTheme.fondo,
+      backgroundColor: AppTheme.paleta(context).fondo,
       body: SafeArea(
         child: Center(
           child: SingleChildScrollView(
@@ -94,7 +94,7 @@ class _PantallaDefinirPasswordState extends State<PantallaDefinirPassword> {
               child: LayoutBuilder(
                 builder: (context, constraints) => DecoratedBox(
                   decoration: BoxDecoration(
-                    color: AppTheme.superficie,
+                    color: AppTheme.paleta(context).superficie,
                     borderRadius: BorderRadius.circular(AppTheme.radioTarjeta),
                     boxShadow: AppTheme.sombraTarjeta,
                   ),

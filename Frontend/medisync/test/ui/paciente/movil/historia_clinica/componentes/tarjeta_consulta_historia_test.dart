@@ -243,7 +243,9 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         theme: AppTheme.claro,
-        home: Scaffold(body: Center(child: insigniaRealizada())),
+        home: Scaffold(
+          body: Center(child: insigniaRealizada(AppTheme.claro.colorScheme)),
+        ),
       ),
     );
 
@@ -254,7 +256,7 @@ void main() {
     );
     expect(
       (contenedor.decoration as BoxDecoration).color,
-      AppTheme.fondoInsigniaExito,
+      AppTheme.claro.colorScheme.tertiaryContainer,
     );
     expect(tester.takeException(), isNull);
   });

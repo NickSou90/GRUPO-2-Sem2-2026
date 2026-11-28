@@ -40,9 +40,9 @@ class TarjetaAuthMovil extends StatelessWidget {
         width: double.infinity,
         padding: const EdgeInsets.all(AppTheme.espacioLg),
         decoration: BoxDecoration(
-          color: AppTheme.superficie,
+          color: AppTheme.paleta(context).superficie,
           borderRadius: BorderRadius.circular(AppTheme.radioTarjeta),
-          border: Border.all(color: AppTheme.borde),
+          border: Border.all(color: AppTheme.paleta(context).borde),
           boxShadow: AppTheme.sombraTarjeta,
         ),
         child: Column(

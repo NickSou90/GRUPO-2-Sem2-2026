@@ -129,24 +129,23 @@ class ShellPacienteMovil extends StatelessWidget {
                         titulo: titulo,
                         saludo: saludo,
                         subtitulo: subtitulo,
-                        accion: sesion == null
-                            ? null
-                            : Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  // Misma campana que la barra web.
-                                  CampanaNotificaciones(
-                                    sesion: sesion,
-                                    repositorio: repositorioNotificaciones,
-                                  ),
-                                  const SizedBox(width: AppTheme.espacioXs),
-                                  MenuCuentaMovil(
-                                    sesion: sesion,
-                                    onAbrirCuenta: onAbrirCuenta,
-                                    onCerrarSesion: onCerrarSesion,
-                                  ),
-                                ],
+                        accion: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            if (sesion != null) ...[
+                              CampanaNotificaciones(
+                                sesion: sesion,
+                                repositorio: repositorioNotificaciones,
                               ),
+                              const SizedBox(width: AppTheme.espacioXs),
+                              MenuCuentaMovil(
+                                sesion: sesion,
+                                onAbrirCuenta: onAbrirCuenta,
+                                onCerrarSesion: onCerrarSesion,
+                              ),
+                            ],
+                          ],
+                        ),
                       ),
                     ),
                     Expanded(child: SafeArea(top: false, child: child)),

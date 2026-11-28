@@ -91,9 +91,9 @@ class FiltrosReservasMovil extends StatelessWidget {
       key: claveBarra,
       padding: const EdgeInsets.all(AppTheme.espacioSm),
       decoration: BoxDecoration(
-        color: AppTheme.fondoCaja,
+        color: AppTheme.paleta(context).fondoCaja,
         borderRadius: BorderRadius.circular(AppTheme.radio),
-        border: Border.all(color: AppTheme.borde),
+        border: Border.all(color: AppTheme.paleta(context).borde),
       ),
       child: Column(
         mainAxisSize: MainAxisSize.min,

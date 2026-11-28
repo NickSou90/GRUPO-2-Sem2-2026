@@ -147,6 +147,7 @@ class TarjetaPase extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final esquema = Theme.of(context).colorScheme;
     return _Caja(
       alinear: false,
       child: Row(
@@ -155,8 +156,8 @@ class TarjetaPase extends StatelessWidget {
           Icon(
             Icons.verified_outlined,
             color: pase.situacion == SituacionPase.vigente
-                ? AppTheme.exito
-                : AppTheme.textoSecundario,
+                ? esquema.tertiary
+                : AppTheme.paleta(context).textoSecundario,
           ),
           const SizedBox(width: AppTheme.espacioSm),
           Expanded(
@@ -199,13 +200,20 @@ class InsigniaSituacionPase extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final esquema = Theme.of(context).colorScheme;
     final (fondo, texto) = switch (situacion) {
-      SituacionPase.vigente => (AppTheme.fondoInsigniaExito, AppTheme.exito),
-      SituacionPase.enUso => (AppTheme.primarioSuave, AppTheme.primario),
-      SituacionPase.vencido => (AppTheme.peligroSuave, AppTheme.peligro),
+      SituacionPase.vigente => (
+        esquema.tertiaryContainer,
+        esquema.onTertiaryContainer,
+      ),
+      SituacionPase.enUso => (AppTheme.paleta(context).primarioSuave, AppTheme.paleta(context).primario),
+      SituacionPase.vencido => (
+        esquema.errorContainer,
+        esquema.onErrorContainer,
+      ),
       SituacionPase.consumido => (
-        AppTheme.fondoControl,
-        AppTheme.textoSecundario,
+        AppTheme.paleta(context).fondoControl,
+        AppTheme.paleta(context).textoSecundario,
       ),
     };
     return Container(
@@ -238,9 +246,9 @@ class _Caja extends StatelessWidget {
     padding: const EdgeInsets.all(AppTheme.espacioMd),
     alignment: alinear ? Alignment.center : null,
     decoration: BoxDecoration(
-      color: AppTheme.superficie,
+      color: AppTheme.paleta(context).superficie,
       borderRadius: BorderRadius.circular(AppTheme.radio),
-      border: Border.all(color: AppTheme.borde),
+      border: Border.all(color: AppTheme.paleta(context).borde),
     ),
     child: child,
   );

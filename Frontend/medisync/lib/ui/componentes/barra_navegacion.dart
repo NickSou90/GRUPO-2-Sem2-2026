@@ -127,9 +127,9 @@ class BarraNavegacion extends StatelessWidget implements PreferredSizeWidget {
             child: TextButton(
               onPressed: opcion.onSeleccionar,
               style: TextButton.styleFrom(
-                foregroundColor: AppTheme.primario,
+                foregroundColor: AppTheme.paleta(context).primario,
                 backgroundColor: opcion.seleccionada
-                    ? AppTheme.primarioSuave
+                    ? AppTheme.paleta(context).primarioSuave
                     : null,
                 textStyle: AppTheme.textoNavegacion,
               ),

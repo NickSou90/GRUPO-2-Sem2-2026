@@ -265,33 +265,28 @@ abstract final class AppTheme {
   static const tituloPagina = TextStyle(
     fontSize: 26,
     fontWeight: FontWeight.w700,
-    color: texto,
     letterSpacing: -0.5,
   );
 
   static const tituloTarjetaModal = TextStyle(
     fontSize: 24,
     fontWeight: FontWeight.w700,
-    color: texto,
     letterSpacing: -0.5,
   );
 
   static const subtituloTarjetaModal = TextStyle(
     fontSize: 14,
-    color: textoSecundario,
     height: 1.4,
   );
 
   static const descripcionPagina = TextStyle(
     fontSize: 14,
-    color: textoSecundario,
     height: 1.5,
   );
 
   static const tituloSeccion = TextStyle(
     fontSize: 16,
     fontWeight: FontWeight.w600,
-    color: texto,
   );
 
   static const tituloModuloDestacado = TextStyle(
@@ -309,14 +304,12 @@ abstract final class AppTheme {
   static const etiquetaCampo = TextStyle(
     fontSize: 14,
     fontWeight: FontWeight.w600,
-    color: texto,
   );
 
-  static const etiquetaOpcional = TextStyle(fontSize: 12, color: textoAtenuado);
+  static const etiquetaOpcional = TextStyle(fontSize: 12);
 
   static const textoAyudaCampo = TextStyle(
     fontSize: 12,
-    color: textoSecundario,
     height: 1.3,
   );
 
@@ -324,7 +317,6 @@ abstract final class AppTheme {
   static const textoCampoBloqueado = TextStyle(
     fontSize: 14,
     fontWeight: FontWeight.w500,
-    color: textoSecundario,
   );
 
   static const textoErrorCampo = TextStyle(fontSize: 12, color: peligro);
@@ -333,13 +325,11 @@ abstract final class AppTheme {
   static const tituloCargaMasiva = TextStyle(
     fontSize: 15,
     fontWeight: FontWeight.w600,
-    color: texto,
   );
 
   static const nombreArchivoCarga = TextStyle(
     fontSize: 13,
     fontWeight: FontWeight.w500,
-    color: textoSecundario,
   );
 
   static const textoPestanaActiva = TextStyle(
@@ -351,7 +341,6 @@ abstract final class AppTheme {
   static const textoPestanaInactiva = TextStyle(
     fontSize: 14,
     fontWeight: FontWeight.w500,
-    color: textoSecundario,
   );
 
   static const textoNavegacion = TextStyle(
@@ -386,7 +375,6 @@ abstract final class AppTheme {
   /// Meta de la tarjeta de médico (consultorios y horarios del mock-up V2).
   static const textoDetalleMeta = TextStyle(
     fontSize: 13,
-    color: textoSecundario,
   );
 
   // Calendario de disponibilidad de «Reservar Orden» (paciente web).
@@ -419,7 +407,6 @@ abstract final class AppTheme {
   static const textoSemanaCalendario = TextStyle(
     fontSize: 12,
     fontWeight: FontWeight.w600,
-    color: textoSecundario,
   );
 
   static ThemeData get claro {
@@ -429,6 +416,17 @@ abstract final class AppTheme {
       primaryContainer: primarioSuave,
       onPrimaryContainer: texto,
       secondary: informacion,
+      onSecondary: superficie,
+      secondaryContainer: fondoAlertInformacion,
+      onSecondaryContainer: textoAlertInformacion,
+      tertiary: exito,
+      onTertiary: superficie,
+      tertiaryContainer: exitoSuave,
+      onTertiaryContainer: texto,
+      error: peligro,
+      onError: superficie,
+      errorContainer: peligroSuave,
+      onErrorContainer: Color(0xFF7F1D1D),
       surface: superficie,
       onSurface: texto,
       onSurfaceVariant: textoSecundario,
@@ -608,6 +606,17 @@ abstract final class AppTheme {
       primaryContainer: paleta.primarioSuave,
       onPrimaryContainer: paleta.texto,
       secondary: paleta.acentoPublico,
+      onSecondary: paleta.fondo,
+      secondaryContainer: paleta.acentoPublicoSuave,
+      onSecondaryContainer: paleta.texto,
+      tertiary: const Color(0xFF6DDAA0),
+      onTertiary: const Color(0xFF00391D),
+      tertiaryContainer: const Color(0xFF1F4434),
+      onTertiaryContainer: const Color(0xFFA6F3C1),
+      error: const Color(0xFFFFB4AB),
+      onError: const Color(0xFF690005),
+      errorContainer: const Color(0xFF93000A),
+      onErrorContainer: const Color(0xFFFFDAD6),
       surface: paleta.superficie,
       onSurface: paleta.texto,
       onSurfaceVariant: paleta.textoSecundario,

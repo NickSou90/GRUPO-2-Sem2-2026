@@ -81,33 +81,38 @@ class _MediSyncAppState extends State<MediSyncApp> {
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp.router(
-      title: 'mediSync',
-      debugShowCheckedModeBanner: false,
-      scaffoldMessengerKey: _mensajero,
-      theme: AppTheme.claro,
-      routerConfig: _router,
-      // Aviso global mientras el backend se despierta (EstadoServidor).
-      builder: (context, child) => FutureBuilder<void>(
-        future: _cargaTemaInicio,
-        builder: (context, estadoTema) {
-          if (estadoTema.hasError && !_avisoErrorTemaMostrado) {
-            _avisoErrorTemaMostrado = true;
-            WidgetsBinding.instance.addPostFrameCallback((_) {
-              _mensajero.currentState?.showSnackBar(
-                const SnackBar(
-                  content: Text('No se pudo cargar la preferencia de color.'),
-                ),
-              );
-            });
-          }
-          return TemaInicioScope(
-            controller: _temaInicio,
-            child: AvisoConexionServidor(
-              child: child ?? const SizedBox.shrink(),
-            ),
-          );
-        },
+    return AnimatedBuilder(
+      animation: _temaInicio,
+      builder: (context, _) => MaterialApp.router(
+        title: 'mediSync',
+        debugShowCheckedModeBanner: false,
+        scaffoldMessengerKey: _mensajero,
+        theme: AppTheme.claro,
+        darkTheme: AppTheme.temaInicio(oscuro: true),
+        themeMode: _temaInicio.oscuro ? ThemeMode.dark : ThemeMode.light,
+        routerConfig: _router,
+        // Aviso global mientras el backend se despierta (EstadoServidor).
+        builder: (context, child) => FutureBuilder<void>(
+          future: _cargaTemaInicio,
+          builder: (context, estadoTema) {
+            if (estadoTema.hasError && !_avisoErrorTemaMostrado) {
+              _avisoErrorTemaMostrado = true;
+              WidgetsBinding.instance.addPostFrameCallback((_) {
+                _mensajero.currentState?.showSnackBar(
+                  const SnackBar(
+                    content: Text('No se pudo cargar la preferencia de color.'),
+                  ),
+                );
+              });
+            }
+            return TemaInicioScope(
+              controller: _temaInicio,
+              child: AvisoConexionServidor(
+                child: child ?? const SizedBox.shrink(),
+              ),
+            );
+          },
+        ),
       ),
     );
   }

@@ -126,7 +126,7 @@ class _RegistrarseMovilViewState extends State<RegistrarseMovilView> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppTheme.fondo,
+      backgroundColor: AppTheme.paleta(context).fondo,
       resizeToAvoidBottomInset: true,
       body: SafeArea(
         child: Center(
@@ -327,6 +327,7 @@ class _CartelExito extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final esquema = Theme.of(context).colorScheme;
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.symmetric(
@@ -334,12 +335,15 @@ class _CartelExito extends StatelessWidget {
         vertical: AppTheme.espacioSm,
       ),
       decoration: BoxDecoration(
-        color: AppTheme.exitoSuave,
+        color: esquema.tertiaryContainer,
         borderRadius: BorderRadius.circular(AppTheme.radioCampo),
       ),
-      child: const Text(
+      child: Text(
         TextosRegistrarseMovil.cartelExito,
-        style: TextStyle(fontSize: 13, color: AppTheme.exito),
+        style: TextStyle(
+          fontSize: 13,
+          color: esquema.onTertiaryContainer,
+        ),
       ),
     );
   }

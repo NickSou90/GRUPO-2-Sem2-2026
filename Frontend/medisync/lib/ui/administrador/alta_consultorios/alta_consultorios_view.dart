@@ -151,7 +151,7 @@ class _AltaConsultoriosViewState extends State<AltaConsultoriosView> {
   Widget _selectorMetodo() {
     return Container(
       decoration: BoxDecoration(
-        color: AppTheme.fondoControl,
+        color: AppTheme.paleta(context).fondoControl,
         borderRadius: BorderRadius.circular(AppTheme.radio),
       ),
       padding: const EdgeInsets.all(AppTheme.espacioXs),
@@ -188,9 +188,9 @@ class _AltaConsultoriosViewState extends State<AltaConsultoriosView> {
           horizontal: AppTheme.espacioSm,
         ),
         decoration: BoxDecoration(
-          color: sel ? AppTheme.superficie : Colors.transparent,
+          color: sel ? AppTheme.paleta(context).superficie : Colors.transparent,
           borderRadius: BorderRadius.circular(AppTheme.radioCampo),
-          border: sel ? Border.all(color: AppTheme.borde) : null,
+          border: sel ? Border.all(color: AppTheme.paleta(context).borde) : null,
           boxShadow: sel ? AppTheme.sombraPestanaActiva : null,
         ),
         child: FittedBox(
@@ -201,7 +201,7 @@ class _AltaConsultoriosViewState extends State<AltaConsultoriosView> {
               Icon(
                 icono,
                 size: 18,
-                color: sel ? AppTheme.primario : AppTheme.textoSecundario,
+                color: sel ? AppTheme.paleta(context).primario : AppTheme.paleta(context).textoSecundario,
               ),
               const SizedBox(width: AppTheme.espacioSm),
               Text(
@@ -218,13 +218,13 @@ class _AltaConsultoriosViewState extends State<AltaConsultoriosView> {
   }
 
   Widget _formularioIndividual() {
-    const bordeEstilo = OutlineInputBorder(
+    final bordeEstilo = OutlineInputBorder(
       borderRadius: BorderRadius.all(Radius.circular(AppTheme.radioCampo)),
-      borderSide: BorderSide(color: AppTheme.borde),
+      borderSide: BorderSide(color: AppTheme.paleta(context).borde),
     );
-    const focusBorde = OutlineInputBorder(
+    final focusBorde = OutlineInputBorder(
       borderRadius: BorderRadius.all(Radius.circular(AppTheme.radioCampo)),
-      borderSide: BorderSide(color: AppTheme.primario, width: 1.5),
+      borderSide: BorderSide(color: AppTheme.paleta(context).primario, width: 1.5),
     );
 
     return Form(
@@ -252,11 +252,11 @@ class _AltaConsultoriosViewState extends State<AltaConsultoriosView> {
           TextFormField(
             controller: _numeroController,
             keyboardType: TextInputType.number,
-            decoration: const InputDecoration(
+            decoration:  InputDecoration(
               hintText: 'Ej. 101',
-              hintStyle: TextStyle(color: AppTheme.textoAtenuado, fontSize: 14),
+              hintStyle: TextStyle(color: AppTheme.paleta(context).textoAtenuado, fontSize: 14),
               filled: true,
-              fillColor: AppTheme.superficie,
+              fillColor: AppTheme.paleta(context).superficie,
               contentPadding: EdgeInsets.symmetric(
                 horizontal: AppTheme.espacioMd - 2,
                 vertical: AppTheme.espacioSm + 4,
@@ -297,11 +297,11 @@ class _AltaConsultoriosViewState extends State<AltaConsultoriosView> {
           TextFormField(
             controller: _pisoController,
             keyboardType: const TextInputType.numberWithOptions(signed: true),
-            decoration: const InputDecoration(
+            decoration:  InputDecoration(
               hintText: 'Ej. 1',
-              hintStyle: TextStyle(color: AppTheme.textoAtenuado, fontSize: 14),
+              hintStyle: TextStyle(color: AppTheme.paleta(context).textoAtenuado, fontSize: 14),
               filled: true,
-              fillColor: AppTheme.superficie,
+              fillColor: AppTheme.paleta(context).superficie,
               contentPadding: EdgeInsets.symmetric(
                 horizontal: AppTheme.espacioMd - 2,
                 vertical: AppTheme.espacioSm + 4,
@@ -342,11 +342,11 @@ class _AltaConsultoriosViewState extends State<AltaConsultoriosView> {
           const SizedBox(height: AppTheme.espacioSm),
           TextFormField(
             controller: _ubicacionController,
-            decoration: const InputDecoration(
+            decoration:  InputDecoration(
               hintText: 'Ej. Ala Norte, Sector B...',
-              hintStyle: TextStyle(color: AppTheme.textoAtenuado, fontSize: 14),
+              hintStyle: TextStyle(color: AppTheme.paleta(context).textoAtenuado, fontSize: 14),
               filled: true,
-              fillColor: AppTheme.superficie,
+              fillColor: AppTheme.paleta(context).superficie,
               contentPadding: EdgeInsets.symmetric(
                 horizontal: AppTheme.espacioMd - 2,
                 vertical: AppTheme.espacioSm + 4,
@@ -375,7 +375,7 @@ class _AltaConsultoriosViewState extends State<AltaConsultoriosView> {
       onPressed: _guardando ? null : () => _limpiar(),
       style: OutlinedButton.styleFrom(
         foregroundColor: AppTheme.textoBotonSecundario,
-        backgroundColor: AppTheme.superficie,
+        backgroundColor: AppTheme.paleta(context).superficie,
         side: const BorderSide(color: AppTheme.bordeBotonSecundario),
         padding: const EdgeInsets.symmetric(vertical: 14),
         shape: RoundedRectangleBorder(
@@ -391,12 +391,12 @@ class _AltaConsultoriosViewState extends State<AltaConsultoriosView> {
     final botonConfirmar = FilledButton.icon(
       onPressed: _guardando ? null : _confirmarAlta,
       icon: _guardando
-          ? const SizedBox(
+          ?  SizedBox(
               width: 18,
               height: 18,
               child: CircularProgressIndicator(
                 strokeWidth: 2,
-                color: AppTheme.superficie,
+                color: AppTheme.paleta(context).superficie,
               ),
             )
           : Icon(
@@ -414,8 +414,8 @@ class _AltaConsultoriosViewState extends State<AltaConsultoriosView> {
         style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
       ),
       style: FilledButton.styleFrom(
-        backgroundColor: AppTheme.primario,
-        foregroundColor: AppTheme.superficie,
+        backgroundColor: AppTheme.paleta(context).primario,
+        foregroundColor: AppTheme.paleta(context).superficie,
         padding: const EdgeInsets.symmetric(vertical: 14),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(AppTheme.radioCampo),
@@ -465,9 +465,9 @@ class _AltaConsultoriosViewState extends State<AltaConsultoriosView> {
               ),
               child: Container(
                 decoration: BoxDecoration(
-                  color: AppTheme.superficie,
+                  color: AppTheme.paleta(context).superficie,
                   borderRadius: BorderRadius.circular(AppTheme.radioTarjeta),
-                  border: Border.all(color: AppTheme.borde),
+                  border: Border.all(color: AppTheme.paleta(context).borde),
                   boxShadow: AppTheme.sombraTarjeta,
                 ),
                 padding: EdgeInsets.symmetric(
@@ -512,7 +512,7 @@ class _AltaConsultoriosViewState extends State<AltaConsultoriosView> {
                           );
                         },
                         style: TextButton.styleFrom(
-                          foregroundColor: AppTheme.primario,
+                          foregroundColor: AppTheme.paleta(context).primario,
                         ),
                         child: const Text(
                           'Ver listado de consultorios',

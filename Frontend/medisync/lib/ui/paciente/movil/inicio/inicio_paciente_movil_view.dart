@@ -12,7 +12,6 @@ import '../../../../routing/navegacion_movil.dart';
 import '../../../../routing/ruta_app.dart';
 import '../../../compartidas/novedades/novedades_view_model.dart';
 import '../../../estilos/app_theme.dart';
-import '../../../estilos/tema_inicio.dart';
 import '../componentes/tarjeta_accion_movil.dart';
 import '../componentes/tarjeta_consulta.dart';
 import '../presentacion_reserva.dart';
@@ -311,11 +310,6 @@ class _InicioPacienteMovilViewState extends State<InicioPacienteMovilView>
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Align(
-            alignment: Alignment.centerRight,
-            child: const SelectorTemaInicio(),
-          ),
-          const SizedBox(height: AppTheme.espacioXs),
           // Orden: próxima consulta → ¿qué necesita hacer? → resumen. Las
           // novedades no van en el inicio: tienen su pestaña y su acceso.
           // Pases que vencen en los próximos días (sin ellos, nada).

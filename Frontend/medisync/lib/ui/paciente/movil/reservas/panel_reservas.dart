@@ -415,7 +415,7 @@ class _PanelReservasState extends State<PanelReservas> {
             duration: const Duration(milliseconds: 200),
             padding: const EdgeInsets.symmetric(vertical: AppTheme.espacioSm + 2),
             decoration: BoxDecoration(
-              color: activa ? AppTheme.superficie : Colors.transparent,
+              color: activa ? AppTheme.paleta(context).superficie : Colors.transparent,
               borderRadius: BorderRadius.circular(AppTheme.radioCampo),
             ),
             alignment: Alignment.center,
@@ -435,9 +435,9 @@ class _PanelReservasState extends State<PanelReservas> {
     return Container(
       padding: const EdgeInsets.all(AppTheme.espacioXs),
       decoration: BoxDecoration(
-        color: AppTheme.fondoControl,
+        color: AppTheme.paleta(context).fondoControl,
         borderRadius: BorderRadius.circular(AppTheme.radioCampo),
-        border: Border.all(color: AppTheme.borde),
+        border: Border.all(color: AppTheme.paleta(context).borde),
       ),
       child: Row(
         children: [
@@ -476,9 +476,9 @@ class _PanelReservasState extends State<PanelReservas> {
     return Container(
       padding: const EdgeInsets.all(AppTheme.espacioLg),
       decoration: BoxDecoration(
-        color: AppTheme.superficie,
+        color: AppTheme.paleta(context).superficie,
         borderRadius: BorderRadius.circular(AppTheme.radio),
-        border: Border.all(color: AppTheme.borde),
+        border: Border.all(color: AppTheme.paleta(context).borde),
       ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -509,9 +509,9 @@ class _PanelReservasState extends State<PanelReservas> {
   Widget _cajaEstadoVacio(String texto) => Container(
     padding: const EdgeInsets.all(AppTheme.espacioLg),
     decoration: BoxDecoration(
-      color: AppTheme.superficie,
+      color: AppTheme.paleta(context).superficie,
       borderRadius: BorderRadius.circular(AppTheme.radio),
-      border: Border.all(color: AppTheme.borde),
+      border: Border.all(color: AppTheme.paleta(context).borde),
     ),
     alignment: Alignment.center,
     child: Text(

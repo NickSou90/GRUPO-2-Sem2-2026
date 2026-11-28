@@ -13,18 +13,18 @@ class EstadoVacioConsultas extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(AppTheme.espacioLg),
       decoration: BoxDecoration(
-        color: AppTheme.superficie,
+        color: AppTheme.paleta(context).superficie,
         borderRadius: BorderRadius.circular(AppTheme.radio),
-        border: Border.all(color: AppTheme.borde),
+        border: Border.all(color: AppTheme.paleta(context).borde),
       ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
           // bi-clipboard2 (fs-3 text-primary).
-          const Icon(
+           Icon(
             Icons.assignment,
             size: AppTheme.tamanoIconoEstadoVacio,
-            color: AppTheme.primario,
+            color: AppTheme.paleta(context).primario,
           ),
           const SizedBox(height: AppTheme.espacioSm),
           const Text(

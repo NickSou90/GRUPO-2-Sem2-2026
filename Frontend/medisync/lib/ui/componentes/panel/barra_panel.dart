@@ -4,6 +4,7 @@ import '../../../data/repositories/notificaciones_repo.dart';
 import '../../../data/services/sesion_actual.dart';
 import '../../compartidas/cuenta/seccion_cuenta.dart';
 import '../../estilos/app_theme.dart';
+import '../../estilos/tema_inicio.dart';
 import '../acciones_usuario.dart';
 import '../avatar_usuario.dart';
 import '../confirmar_cierre_sesion.dart';
@@ -15,7 +16,7 @@ import 'campana_notificaciones.dart';
 /// Arriba, centrado, el [rotulo] (p. ej. «Administrador - MediSync»). Debajo,
 /// el logo a la izquierda (centrado en el alto completo de la barra), la
 /// navegación centrada y la cuenta («nombre ▾», con «Mi perfil»,
-/// «Preferencias», «Seguridad» y «Cerrar sesión») a la derecha. Unas ondas
+/// «Preferencias», «Seguridad», el tema y «Cerrar sesión») a la derecha. Unas ondas
 /// celestes tenues decoran el fondo.
 ///
 /// Cada rol arma su navegación: [opcionesExtendidas] cuando entra completa
@@ -110,6 +111,7 @@ class BarraPanel extends StatelessWidget implements PreferredSizeWidget {
   /// (sin el nombre).
   static const _anchoCuentaSinNombre =
       AppTheme.ladoBotonCampana +
+      AppTheme.altoTapMinimo +
       // bloque: margen, foto, separación, flecha (20) y margen
       AppTheme.espacioXs +
       AppTheme.ladoIconoIndicadorAdmin +
@@ -472,33 +474,47 @@ class _CuentaPanelState extends State<_CuentaPanel> {
 
   /// Opciones del menú. Con [medir] arma la copia invisible (sin claves ni
   /// acciones) que sirve para conocer el ancho natural del menú.
-  List<Widget> _opciones({bool medir = false}) => [
-    for (final seccion in SeccionCuenta.values)
-      // La primera opción sirve también para medir el ancho del menú.
-      KeyedSubtree(
-        key: !medir && seccion == SeccionCuenta.perfil ? _claveOpcion : null,
-        child: MenuItemButton(
-          key: medir ? null : seccion.clave,
-          onPressed: medir
-              ? () {}
-              : widget.onAbrirCuenta == null
-              ? null
-              : () => widget.onAbrirCuenta!(seccion),
-          leadingIcon: Icon(seccion.icono, size: 20),
-          child: Text(seccion.texto),
+  List<Widget> _opciones({bool medir = false}) {
+    final tema = TemaInicioScope.maybeOf(context);
+    return [
+      for (final seccion in SeccionCuenta.values)
+        // La primera opción sirve también para medir el ancho del menú.
+        KeyedSubtree(
+          key: !medir && seccion == SeccionCuenta.perfil ? _claveOpcion : null,
+          child: MenuItemButton(
+            key: medir ? null : seccion.clave,
+            onPressed: medir
+                ? () {}
+                : widget.onAbrirCuenta == null
+                ? null
+                : () => widget.onAbrirCuenta!(seccion),
+            leadingIcon: Icon(seccion.icono, size: 20),
+            child: Text(seccion.texto),
+          ),
         ),
+      if (tema != null)
+        MenuItemButton(
+          onPressed: medir ? () {} : tema.alternar,
+          leadingIcon: Icon(
+            tema.oscuro ? Icons.light_mode_outlined : Icons.dark_mode_outlined,
+            size: 20,
+          ),
+          child: Text(tema.oscuro ? 'Modo claro' : 'Modo oscuro'),
+        ),
+      MenuItemButton(
+        onPressed: medir
+            ? () {}
+            : widget.onCerrarSesion == null
+            ? null
+            : () => ConfirmarCierreSesion.preguntar(
+                context,
+                widget.onCerrarSesion,
+              ),
+        leadingIcon: const Icon(Icons.logout, size: 20),
+        child: const Text(BarraPanel.textoCerrarSesion),
       ),
-    MenuItemButton(
-      onPressed: medir
-          ? () {}
-          : widget.onCerrarSesion == null
-          ? null
-          : () =>
-                ConfirmarCierreSesion.preguntar(context, widget.onCerrarSesion),
-      leadingIcon: const Icon(Icons.logout, size: 20),
-      child: const Text(BarraPanel.textoCerrarSesion),
-    ),
-  ];
+    ];
+  }
 
   @override
   Widget build(BuildContext context) {

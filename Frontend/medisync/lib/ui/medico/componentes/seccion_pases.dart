@@ -265,8 +265,8 @@ class _SeccionPasesState extends State<SeccionPases> {
 
   Widget _panel() => DecoratedBox(
     decoration: BoxDecoration(
-      color: AppTheme.fondoCaja,
-      border: Border.all(color: AppTheme.borde),
+      color: AppTheme.paleta(context).fondoCaja,
+      border: Border.all(color: AppTheme.paleta(context).borde),
       borderRadius: BorderRadius.circular(AppTheme.radio),
     ),
     child: Padding(
@@ -349,9 +349,9 @@ class _SeccionPasesState extends State<SeccionPases> {
       ),
       Material(
         clipBehavior: Clip.antiAlias,
-        color: AppTheme.superficie,
+        color: AppTheme.paleta(context).superficie,
         shape: RoundedRectangleBorder(
-          side: const BorderSide(color: AppTheme.borde),
+          side:  BorderSide(color: AppTheme.paleta(context).borde),
           borderRadius: BorderRadius.circular(AppTheme.radioCampo),
         ),
         child: disponibles.isEmpty
@@ -379,7 +379,7 @@ class _SeccionPasesState extends State<SeccionPases> {
                     return ListTile(
                       key: ValueKey('pase-especialidad-${especialidad.id}'),
                       selected: seleccionada,
-                      selectedTileColor: AppTheme.primarioSuave,
+                      selectedTileColor: AppTheme.paleta(context).primarioSuave,
                       title: Text(
                         especialidad.nombre,
                         style: AppTheme.etiquetaCampo,
@@ -389,9 +389,9 @@ class _SeccionPasesState extends State<SeccionPases> {
                         style: AppTheme.textoAyudaCampo,
                       ),
                       trailing: seleccionada
-                          ? const Icon(
+                          ?  Icon(
                               Icons.check_circle,
-                              color: AppTheme.primario,
+                              color: AppTheme.paleta(context).primario,
                             )
                           : null,
                       onTap: () => setState(() {
@@ -521,22 +521,22 @@ class _DialogoVigenciaPaseState extends State<_DialogoVigenciaPase> {
 
   /// Botones +/–: fondo blanco con contorno e ícono azules; en gris cuando
   /// no se pueden usar (el – en 1 mes o con el campo vacío, el + en 12).
-  static final _estiloBotonMeses = ButtonStyle(
+  static ButtonStyle _estiloBotonMeses(BuildContext context) => ButtonStyle(
     backgroundColor: WidgetStateProperty.resolveWith(
       (estados) => estados.contains(WidgetState.disabled)
-          ? AppTheme.fondoControl
-          : AppTheme.superficie,
+          ? AppTheme.paleta(context).fondoControl
+          : AppTheme.paleta(context).superficie,
     ),
     foregroundColor: WidgetStateProperty.resolveWith(
       (estados) => estados.contains(WidgetState.disabled)
-          ? AppTheme.textoDeshabilitado
-          : AppTheme.primario,
+          ? AppTheme.paleta(context).textoAtenuado
+          : AppTheme.paleta(context).primario,
     ),
     side: WidgetStateProperty.resolveWith(
       (estados) => BorderSide(
         color: estados.contains(WidgetState.disabled)
-            ? AppTheme.bordeDeshabilitado
-            : AppTheme.primario,
+            ? AppTheme.paleta(context).borde
+            : AppTheme.paleta(context).primario,
       ),
     ),
   );
@@ -561,7 +561,7 @@ class _DialogoVigenciaPaseState extends State<_DialogoVigenciaPase> {
             IconButton.outlined(
               key: const Key('pase-meses-menos'),
               tooltip: 'Un mes menos',
-              style: _estiloBotonMeses,
+              style: _estiloBotonMeses(context),
               onPressed: meses != null && meses > mesesVigenciaMinimaPase
                   ? () => _sumarMeses(-1)
                   : null,
@@ -588,7 +588,7 @@ class _DialogoVigenciaPaseState extends State<_DialogoVigenciaPase> {
             IconButton.outlined(
               key: const Key('pase-meses-mas'),
               tooltip: 'Un mes más',
-              style: _estiloBotonMeses,
+              style: _estiloBotonMeses(context),
               onPressed: meses == null || meses < mesesVigenciaMaximaPase
                   ? () => _sumarMeses(1)
                   : null,
@@ -631,8 +631,8 @@ class _FilaPase extends StatelessWidget {
   @override
   Widget build(BuildContext context) => DecoratedBox(
     decoration: BoxDecoration(
-      color: AppTheme.superficie,
-      border: Border.all(color: AppTheme.borde),
+      color: AppTheme.paleta(context).superficie,
+      border: Border.all(color: AppTheme.paleta(context).borde),
       borderRadius: BorderRadius.circular(AppTheme.radio),
     ),
     child: Padding(
@@ -643,7 +643,7 @@ class _FilaPase extends StatelessWidget {
         children: [
           Icon(
             tipo == TipoPase.renovacion ? Icons.autorenew : Icons.north_east,
-            color: AppTheme.primario,
+            color: AppTheme.paleta(context).primario,
           ),
           Expanded(
             child: Column(

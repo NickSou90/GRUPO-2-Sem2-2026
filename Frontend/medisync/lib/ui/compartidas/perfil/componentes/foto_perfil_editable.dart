@@ -85,10 +85,11 @@ class FotoPerfilEditable extends StatelessWidget {
   Future<void> _confirmarYEliminar(BuildContext context) async {
     if (modelo.ocupado) return;
     modelo.descartarMensajes();
+    final esquema = Theme.of(context).colorScheme;
     final confirmado = await showDialog<bool>(
       context: context,
       builder: (dialogo) => AlertDialog(
-        icon: const Icon(Icons.delete_outline, color: AppTheme.peligro),
+        icon: Icon(Icons.delete_outline, color: esquema.error),
         title: const Text('¿Eliminar la foto de perfil?'),
         content: const Text('En su lugar se mostrarán sus iniciales.'),
         actions: [
@@ -99,7 +100,7 @@ class FotoPerfilEditable extends StatelessWidget {
           ),
           FilledButton(
             key: const Key('confirmar-eliminar-foto-perfil'),
-            style: FilledButton.styleFrom(backgroundColor: AppTheme.peligro),
+            style: FilledButton.styleFrom(backgroundColor: esquema.error),
             onPressed: () => Navigator.of(dialogo).pop(true),
             child: const Text('Eliminar'),
           ),
@@ -178,6 +179,7 @@ class FotoPerfilEditable extends StatelessWidget {
   }
 
   Widget _acciones(BuildContext context, bool apilado) {
+    final esquema = Theme.of(context).colorScheme;
     final subiendo = modelo.operacion == OperacionFotoPerfil.subiendo;
     final eliminando = modelo.operacion == OperacionFotoPerfil.eliminando;
     final forma = RoundedRectangleBorder(
@@ -214,8 +216,8 @@ class FotoPerfilEditable extends StatelessWidget {
           OutlinedButton.icon(
             key: const Key('boton-eliminar-foto-perfil'),
             style: OutlinedButton.styleFrom(
-              foregroundColor: AppTheme.peligro,
-              side: const BorderSide(color: AppTheme.peligroSuave),
+              foregroundColor: esquema.error,
+              side: BorderSide(color: esquema.errorContainer),
               shape: forma,
               minimumSize: const Size(0, AppTheme.altoTapMinimo),
             ),
@@ -266,8 +268,8 @@ class _AvatarFoto extends StatelessWidget {
           children: [
             Container(
               padding: const EdgeInsets.all(AppTheme.grosorAnilloAvatar),
-              decoration: const BoxDecoration(
-                color: AppTheme.superficie,
+              decoration:  BoxDecoration(
+                color: AppTheme.paleta(context).superficie,
                 shape: BoxShape.circle,
                 boxShadow: AppTheme.sombraTarjeta,
               ),
@@ -275,7 +277,7 @@ class _AvatarFoto extends StatelessWidget {
                 child: Container(
                   width: diametro,
                   height: diametro,
-                  color: AppTheme.primarioSuave,
+                  color: AppTheme.paleta(context).primarioSuave,
                   child: url == null
                       ? textoIniciales
                       : Image.network(
@@ -290,7 +292,7 @@ class _AvatarFoto extends StatelessWidget {
               ),
             ),
             if (trabajando)
-              const Positioned.fill(
+               Positioned.fill(
                 child: Padding(
                   padding: EdgeInsets.all(AppTheme.grosorAnilloAvatar),
                   child: DecoratedBox(
@@ -300,7 +302,7 @@ class _AvatarFoto extends StatelessWidget {
                     ),
                     child: Center(
                       child: CircularProgressIndicator(
-                        color: AppTheme.superficie,
+                        color: AppTheme.paleta(context).superficie,
                         semanticsLabel: 'Procesando foto',
                       ),
                     ),
@@ -318,8 +320,8 @@ class _AvatarFoto extends StatelessWidget {
                   padding: EdgeInsets.zero,
                   iconSize: AppTheme.iconoTamanoCamaraAvatar,
                   style: IconButton.styleFrom(
-                    side: const BorderSide(
-                      color: AppTheme.superficie,
+                    side:  BorderSide(
+                      color: AppTheme.paleta(context).superficie,
                       width: AppTheme.grosorAnilloAvatar,
                     ),
                   ),

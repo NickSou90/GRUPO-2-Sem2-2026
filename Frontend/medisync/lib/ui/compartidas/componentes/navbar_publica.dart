@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../componentes/barra_navegacion.dart';
 import '../../estilos/app_theme.dart';
+import '../../estilos/tema_inicio.dart';
 
 enum SeccionPublica {
   inicio('Inicio'),
@@ -141,7 +142,7 @@ class NavbarPublica extends StatelessWidget implements PreferredSizeWidget {
       onPressed: () => _contacto(context),
       style: FilledButton.styleFrom(
         backgroundColor: paleta.fondoHero,
-        foregroundColor: oscuro ? paleta.texto : AppTheme.superficie,
+        foregroundColor: oscuro ? paleta.texto : AppTheme.paleta(context).superficie,
         minimumSize: const Size(0, AppTheme.altoPildoraBarraPublica),
         padding: const EdgeInsets.symmetric(
           horizontal: AppTheme.paddingPildoraBarraPublica,
@@ -189,6 +190,8 @@ class NavbarPublica extends StatelessWidget implements PreferredSizeWidget {
                             AppTheme.anchoLogoBarraPublica +
                             _anchoEnlaces(context) +
                             AppTheme.paddingEnlaceBarraPublica +
+                            AppTheme.altoTapMinimo +
+                            AppTheme.paddingEnlaceBarraPublica +
                             _anchoPildora(context) +
                             _holgura;
                         final extendida = requerido <= constraints.maxWidth;
@@ -225,6 +228,7 @@ class NavbarPublica extends StatelessWidget implements PreferredSizeWidget {
                             const SizedBox(
                               width: AppTheme.paddingEnlaceBarraPublica,
                             ),
+                            const SelectorTemaInicio(compacto: true),
                             _pildora(context),
                           ],
                         );

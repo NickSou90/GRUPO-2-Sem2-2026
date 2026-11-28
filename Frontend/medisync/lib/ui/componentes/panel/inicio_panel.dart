@@ -335,7 +335,7 @@ class TarjetaModuloPanel extends StatelessWidget {
                     ),
                     child: Icon(
                       icono,
-                      color: AppTheme.superficie,
+                      color: AppTheme.paleta(context).superficie,
                       size: AppTheme.iconoTamanoModuloAdmin,
                     ),
                   ),

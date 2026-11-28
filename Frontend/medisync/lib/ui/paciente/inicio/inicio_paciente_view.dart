@@ -12,7 +12,6 @@ import '../../componentes/panel/inicio_panel.dart';
 import '../../componentes/tarjeta.dart';
 import '../../compartidas/novedades/novedades_view_model.dart';
 import '../../estilos/app_theme.dart';
-import '../../estilos/tema_inicio.dart';
 import '../componentes/navbar_paciente.dart';
 import '../movil/inicio/inicio_paciente_movil_view_model.dart';
 import '../movil/presentacion_reserva.dart';
@@ -270,7 +269,6 @@ class _InicioPacienteViewState extends State<InicioPacienteView> {
         return InicioPanel(
           titulo: InicioPacienteView.titulo,
           subtitulo: InicioPacienteView.subtitulo,
-          accionCabecera: const SelectorTemaInicio(),
           indicadores: [
             IndicadorPanel(
               key: const Key('indicador-cant-pases'),

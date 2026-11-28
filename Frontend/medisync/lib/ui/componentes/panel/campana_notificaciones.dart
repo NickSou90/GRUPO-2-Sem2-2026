@@ -182,6 +182,7 @@ class _CampanaNotificacionesState extends State<CampanaNotificaciones> {
   /// Cabecera: título y «Borrar todas»; al pedirlo, la confirmación va en
   /// una franja propia debajo (con lugar para el texto en dos líneas).
   Widget _cabecera() {
+    final esquema = Theme.of(context).colorScheme;
     final puedeBorrar =
         _repositorio != null && (_notificaciones?.isNotEmpty ?? false);
     final titulo = Padding(
@@ -221,7 +222,7 @@ class _CampanaNotificacionesState extends State<CampanaNotificaciones> {
       children: [
         titulo,
         Container(
-          color: AppTheme.peligroSuave,
+          color: esquema.errorContainer,
           padding: const EdgeInsets.fromLTRB(
             AppTheme.espacioMd,
             AppTheme.espacioXs,
@@ -230,10 +231,12 @@ class _CampanaNotificacionesState extends State<CampanaNotificaciones> {
           ),
           child: Row(
             children: [
-              const Expanded(
+              Expanded(
                 child: Text(
                   CampanaNotificaciones.textoConfirmarBorrarTodas,
-                  style: AppTheme.mensajeNotificacion,
+                  style: AppTheme.mensajeNotificacion.copyWith(
+                    color: esquema.onErrorContainer,
+                  ),
                 ),
               ),
               TextButton(
@@ -244,7 +247,9 @@ class _CampanaNotificacionesState extends State<CampanaNotificaciones> {
               TextButton(
                 key: CampanaNotificaciones.claveConfirmarBorrarTodas,
                 onPressed: _borrarTodas,
-                style: TextButton.styleFrom(foregroundColor: AppTheme.peligro),
+                style: TextButton.styleFrom(
+                  foregroundColor: esquema.onErrorContainer,
+                ),
                 child: const Text('Borrar'),
               ),
             ],
@@ -259,10 +264,10 @@ class _CampanaNotificacionesState extends State<CampanaNotificaciones> {
     return Stack(
       clipBehavior: Clip.none,
       children: [
-        const Icon(
+         Icon(
           Icons.notifications_none_outlined,
           size: AppTheme.iconoTamanoCampana,
-          color: AppTheme.texto,
+          color: AppTheme.paleta(context).texto,
         ),
         if (hayNoLeidas)
           Positioned(
@@ -273,10 +278,10 @@ class _CampanaNotificacionesState extends State<CampanaNotificaciones> {
               width: AppTheme.ladoIndicadorNoLeidas,
               height: AppTheme.ladoIndicadorNoLeidas,
               decoration: BoxDecoration(
-                color: AppTheme.primario,
+                color: AppTheme.paleta(context).primario,
                 shape: BoxShape.circle,
                 border: Border.all(
-                  color: AppTheme.superficie,
+                  color: AppTheme.paleta(context).superficie,
                   width: AppTheme.grosorAnilloIndicadorNoLeidas,
                 ),
               ),
@@ -288,6 +293,7 @@ class _CampanaNotificacionesState extends State<CampanaNotificaciones> {
 
   Widget _panel() {
     final notificaciones = _notificaciones;
+    final esquema = Theme.of(context).colorScheme;
     final Widget cuerpo;
     if (_cargando || (notificaciones == null && !_error)) {
       cuerpo = const Padding(
@@ -334,7 +340,7 @@ class _CampanaNotificacionesState extends State<CampanaNotificaciones> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               for (var i = 0; i < notificaciones.length; i++) ...[
-                if (i > 0) const Divider(height: 1, color: AppTheme.borde),
+                if (i > 0)  Divider(height: 1, color: AppTheme.paleta(context).borde),
                 _ItemNotificacion(
                   key: ValueKey(notificaciones[i].id),
                   notificacion: notificaciones[i],
@@ -361,17 +367,19 @@ class _CampanaNotificacionesState extends State<CampanaNotificaciones> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             _cabecera(),
-            const Divider(height: 1, color: AppTheme.borde),
+             Divider(height: 1, color: AppTheme.paleta(context).borde),
             if (_errorBorrar)
               Container(
-                color: AppTheme.peligroSuave,
+                color: esquema.errorContainer,
                 padding: const EdgeInsets.symmetric(
                   horizontal: AppTheme.espacioMd,
                   vertical: AppTheme.espacioSm,
                 ),
-                child: const Text(
+                child: Text(
                   CampanaNotificaciones.textoErrorBorrar,
-                  style: AppTheme.textoErrorNotificacion,
+                  style: AppTheme.textoErrorNotificacion.copyWith(
+                    color: esquema.onErrorContainer,
+                  ),
                 ),
               ),
             cuerpo,
@@ -465,8 +473,8 @@ class _ItemNotificacion extends StatelessWidget {
               margin: const EdgeInsets.only(top: AppTheme.espacioXs),
               width: AppTheme.ladoIndicadorNoLeidas - 2,
               height: AppTheme.ladoIndicadorNoLeidas - 2,
-              decoration: const BoxDecoration(
-                color: AppTheme.primario,
+              decoration:  BoxDecoration(
+                color: AppTheme.paleta(context).primario,
                 shape: BoxShape.circle,
               ),
             ),
@@ -477,10 +485,10 @@ class _ItemNotificacion extends StatelessWidget {
               tooltip: CampanaNotificaciones.textoBorrarUna,
               onPressed: borrar,
               visualDensity: VisualDensity.compact,
-              icon: const Icon(
+              icon:  Icon(
                 Icons.close,
                 size: AppTheme.iconoTamanoBorrarNotificacion,
-                color: AppTheme.textoSecundario,
+                color: AppTheme.paleta(context).textoSecundario,
               ),
             )
           else

@@ -78,7 +78,7 @@ class AccionesUsuario extends StatelessWidget {
             key: const Key('boton-ver-perfil'),
             onPressed: onVerPerfil,
             style: TextButton.styleFrom(
-              foregroundColor: AppTheme.primario,
+              foregroundColor: AppTheme.paleta(context).primario,
               textStyle: AppTheme.textoNavegacion,
             ),
             child: avatar == null

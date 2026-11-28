@@ -348,11 +348,11 @@ class _TarjetaPersona extends StatelessWidget {
                 Container(
                   width: AppTheme.radioAvatarAuditoria * 2,
                   height: AppTheme.radioAvatarAuditoria * 2,
-                  decoration: const BoxDecoration(
-                    color: AppTheme.primarioSuave,
+                  decoration:  BoxDecoration(
+                    color: AppTheme.paleta(context).primarioSuave,
                     shape: BoxShape.circle,
                   ),
-                  child: const Icon(Icons.settings_outlined, color: AppTheme.primario),
+                  child:  Icon(Icons.settings_outlined, color: AppTheme.paleta(context).primario),
                 )
               else
                 AvatarPersona(
@@ -407,7 +407,7 @@ class _FilaRegistro extends StatelessWidget {
   Widget build(BuildContext context) {
     final (icono, color) = switch (registro.operacion) {
       OperacionAuditoria.alta => (Icons.add_circle_outline, AppTheme.exito),
-      OperacionAuditoria.modificacion => (Icons.edit_outlined, AppTheme.primario),
+      OperacionAuditoria.modificacion => (Icons.edit_outlined, AppTheme.paleta(context).primario),
       OperacionAuditoria.baja => (Icons.remove_circle_outline, AppTheme.peligro),
     };
     final cambios = cambiosAuditoria(registro);
@@ -494,8 +494,8 @@ class _Cambio extends StatelessWidget {
         vertical: AppTheme.espacioXs,
       ),
       decoration: BoxDecoration(
-        color: AppTheme.fondoCaja,
-        border: Border.all(color: AppTheme.borde),
+        color: AppTheme.paleta(context).fondoCaja,
+        border: Border.all(color: AppTheme.paleta(context).borde),
         borderRadius: BorderRadius.circular(AppTheme.radioCampo),
       ),
       child: Text.rich(
@@ -527,7 +527,7 @@ class _Insignia extends StatelessWidget {
         vertical: AppTheme.espacioXs,
       ),
       decoration: BoxDecoration(
-        color: AppTheme.primarioSuave,
+        color: AppTheme.paleta(context).primarioSuave,
         borderRadius: BorderRadius.circular(AppTheme.radioInsignia),
       ),
       child: Text(texto, style: AppTheme.textoInsigniaAuditoria),
@@ -551,7 +551,7 @@ class _AvisoError extends StatelessWidget {
         border: Border.all(color: AppTheme.peligro.withValues(alpha: 0.25)),
         borderRadius: BorderRadius.circular(AppTheme.radio),
       ),
-      child: Text(texto, style: const TextStyle(color: AppTheme.texto)),
+      child: Text(texto, style:  TextStyle(color: AppTheme.paleta(context).texto)),
     );
   }
 }

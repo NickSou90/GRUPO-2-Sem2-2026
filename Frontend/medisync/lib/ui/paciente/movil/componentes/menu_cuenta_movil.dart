@@ -6,10 +6,11 @@ import '../../../componentes/avatar_usuario.dart';
 import '../../../componentes/confirmar_cierre_sesion.dart';
 import '../../../componentes/panel/barra_panel.dart';
 import '../../../estilos/app_theme.dart';
+import '../../../estilos/tema_inicio.dart';
 
 /// Avatar de la cabecera móvil que abre el menú de la cuenta, igual que el
-/// de la barra web ([BarraPanel]): «Mi perfil», «Preferencias», «Seguridad»
-/// y «Cerrar sesión». Las tres primeras abren su pantalla
+/// de la barra web ([BarraPanel]): «Mi perfil», «Preferencias», «Seguridad»,
+/// el tema y «Cerrar sesión». Las tres primeras abren su pantalla
 /// ([onAbrirCuenta]); el cambio de contraseña vive en «Seguridad».
 /// «Cerrar sesión» pide confirmación antes ([ConfirmarCierreSesion]).
 class MenuCuentaMovil extends StatelessWidget {
@@ -41,6 +42,7 @@ class MenuCuentaMovil extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final tema = TemaInicioScope.maybeOf(context);
     return PopupMenuButton<SeccionCuenta>(
       key: claveBoton,
       tooltip: 'Abrir menú de la cuenta',
@@ -53,6 +55,16 @@ class MenuCuentaMovil extends StatelessWidget {
             key: seccion.clave,
             value: seccion,
             child: _fila(seccion.icono, seccion.texto),
+          ),
+        if (tema != null)
+          PopupMenuItem<SeccionCuenta>(
+            onTap: tema.alternar,
+            child: _fila(
+              tema.oscuro
+                  ? Icons.light_mode_outlined
+                  : Icons.dark_mode_outlined,
+              tema.oscuro ? 'Modo claro' : 'Modo oscuro',
+            ),
           ),
         // Sin valor: no abre ninguna pantalla de la cuenta.
         PopupMenuItem<SeccionCuenta>(
