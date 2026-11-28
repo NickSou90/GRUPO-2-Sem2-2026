@@ -139,11 +139,17 @@ class _PasesQueFallan implements PasesPacienteRepo {
 /// Router mínimo que hospeda la vista con el repo falso y captura la
 /// navegación al destino de confirmación (`pushNamed` con `extra`).
 class _Harness extends StatelessWidget {
-  const _Harness({required this.repo, required this.registro, this.pases});
+  const _Harness({
+    required this.repo,
+    required this.registro,
+    this.pases,
+    this.alCrearReserva,
+  });
 
   final ReservaRepoFalso repo;
   final Map<String, Object?> registro;
   final PasesPacienteRepo? pases;
+  final Future<void> Function()? alCrearReserva;
 
   @override
   Widget build(BuildContext context) {
@@ -156,6 +162,7 @@ class _Harness extends StatelessWidget {
           builder: (context, state) => ReservarOrdenView(
             repositorio: repo,
             repositorioPases: pases ?? const _PasesFalsos([]),
+            alCrearReserva: alCrearReserva,
           ),
         ),
         GoRoute(
@@ -185,6 +192,7 @@ Future<void> _pumpFormulario(
   Size tamano = const Size(800, 1200),
   Map<String, Object?>? registro,
   PasesPacienteRepo? pases,
+  Future<void> Function()? alCrearReserva,
 }) async {
   await tester.binding.setSurfaceSize(tamano);
   addTearDown(() => tester.binding.setSurfaceSize(null));
@@ -193,10 +201,14 @@ Future<void> _pumpFormulario(
       repo: repo,
       registro: registro ?? <String, Object?>{},
       pases: pases,
+      alCrearReserva: alCrearReserva,
     ),
   );
   await tester.pumpAndSettle();
 }
+
+ColorScheme _esquemaCalendario(WidgetTester tester) =>
+    Theme.of(tester.element(find.byType(CalendarioDisponibilidad))).colorScheme;
 
 /// Toca el día en el calendario, avanzando de mes si hace falta.
 Future<void> _elegirDia(WidgetTester tester, DateTime fecha) async {
@@ -363,7 +375,13 @@ void main() {
   ) async {
     final registro = <String, Object?>{};
     final repo = ReservaRepoFalso();
-    await _pumpFormulario(tester, repo, registro: registro);
+    var reservasRefrescadas = 0;
+    await _pumpFormulario(
+      tester,
+      repo,
+      registro: registro,
+      alCrearReserva: () async => reservasRefrescadas++,
+    );
     await _elegirEspecialidad(tester, 'Terapia');
     await tester.pumpAndSettle();
     await tester.tap(find.text('Dr. Orlando Fernández'));
@@ -387,6 +405,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Destino de confirmación'), findsOneWidget);
+    expect(reservasRefrescadas, 1);
     expect(registro['destino'], '/paciente/reserva-confirmada');
     final extra = registro['extra']! as DatosConfirmacionReserva;
     expect(extra.reserva.id, 74924); // primera reserva nueva del seed
@@ -443,6 +462,7 @@ void main() {
     await tester.tap(find.text('Dr. Orlando Fernández'));
     await tester.pumpAndSettle();
 
+    final esquema = _esquemaCalendario(tester);
     // El turno del médico es los miércoles: el jueves 29/10 queda en gris.
     final jueves = find.byKey(
       CalendarioDisponibilidad.claveDia(DateTime(2026, 10, 29)),
@@ -452,12 +472,9 @@ void main() {
     );
     expect(
       tester.widget<Material>(jueves).color,
-      AppTheme.fondoDiaSinDisponibilidad,
+      PaletaInicio.clara.fondoControl,
     );
-    expect(
-      tester.widget<Material>(miercoles).color,
-      AppTheme.fondoDiaDisponible,
-    );
+    expect(tester.widget<Material>(miercoles).color, esquema.tertiaryContainer);
 
     await tester.ensureVisible(jueves);
     await tester.tap(jueves);
@@ -496,10 +513,11 @@ void main() {
     await tester.tap(find.byKey(CalendarioDisponibilidad.claveMesSiguiente));
     await tester.pumpAndSettle();
 
+    final esquema = _esquemaCalendario(tester);
     final completo = find.byKey(
       CalendarioDisponibilidad.claveDia(DateTime(2026, 11, 4)),
     );
-    expect(tester.widget<Material>(completo).color, AppTheme.fondoDiaCompleto);
+    expect(tester.widget<Material>(completo).color, esquema.errorContainer);
     expect(find.text('Sin cupos disponibles'), findsOneWidget);
 
     await tester.ensureVisible(completo);
@@ -632,6 +650,7 @@ void main() {
           find.text(CalendarioDisponibilidad.textoSinPaseValido),
           findsOneWidget,
         );
+        final esquema = _esquemaCalendario(tester);
         // Ningún día se puede elegir: todos los días con cupo están en
         // morado.
         final celdas = tester.widgetList<Material>(
@@ -648,11 +667,11 @@ void main() {
           ),
         );
         expect(
-          celdas.where((m) => m.color == AppTheme.fondoDiaSinPase),
+          celdas.where((m) => m.color == esquema.secondaryContainer),
           isNotEmpty,
         );
         expect(
-          celdas.where((m) => m.color == AppTheme.fondoDiaDisponible),
+          celdas.where((m) => m.color == esquema.tertiaryContainer),
           isEmpty,
         );
         expect(repo.llamadasConfirmar, 0);

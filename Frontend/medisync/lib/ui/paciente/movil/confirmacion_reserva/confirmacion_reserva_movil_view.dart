@@ -59,6 +59,7 @@ class ConfirmacionReservaMovilView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final estado = datos.reserva.estado;
+    final esquema = Theme.of(context).colorScheme;
     return SingleChildScrollView(
       primary: false,
       // .msmov-content: padding 1rem con base extendida abajo.
@@ -71,7 +72,7 @@ class ConfirmacionReservaMovilView extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          _encabezado(),
+          _encabezado(esquema),
           const SizedBox(height: AppTheme.espacioEntreSeccionesMovil),
           // Sin datos del paciente el bloque se oculta (como la web): tres
           // «Sin dato» parecían un error de la reserva.
@@ -171,22 +172,26 @@ class ConfirmacionReservaMovilView extends StatelessWidget {
 
   /// Encabezado del mockup: check en círculo verde de 72px, título,
   /// subtítulo y badge del código con el ticket (formato demo `MS-<id>`).
-  Widget _encabezado() => Column(
+  Widget _encabezado(ColorScheme esquema) => Column(
     children: [
       Container(
         width: 72,
         height: 72,
-        decoration: const BoxDecoration(
-          color: AppTheme.exitoSuaveConfirmacion,
+        decoration: BoxDecoration(
+          color: esquema.tertiaryContainer,
           shape: BoxShape.circle,
           border: Border.fromBorderSide(
-            BorderSide(color: AppTheme.exito, width: 2),
+            BorderSide(color: esquema.tertiary, width: 2),
           ),
         ),
         alignment: Alignment.center,
         child: Semantics(
           label: TextosReservaOrden.semanticsReservaConfirmada,
-          child: const Icon(Icons.check, size: 38, color: AppTheme.exito),
+          child: Icon(
+            Icons.check,
+            size: 38,
+            color: esquema.onTertiaryContainer,
+          ),
         ),
       ),
       const SizedBox(height: AppTheme.espacioSm),
@@ -201,26 +206,30 @@ class ConfirmacionReservaMovilView extends StatelessWidget {
         style: AppTheme.subtituloCabeceraMovil,
       ),
       const SizedBox(height: AppTheme.espacioMd),
-      _badgeCodigo(),
+      _badgeCodigo(esquema),
     ],
   );
 
   /// Badge de código (badge-codigo del mockup) centrado, sin desbords.
-  Widget _badgeCodigo() => Center(
+  Widget _badgeCodigo(ColorScheme esquema) => Center(
     child: Container(
       padding: const EdgeInsets.symmetric(
         horizontal: AppTheme.espacioMd,
         vertical: AppTheme.espacioSm + 2,
       ),
       decoration: BoxDecoration(
-        color: AppTheme.exitoSuaveConfirmacion,
+        color: esquema.tertiaryContainer,
         borderRadius: BorderRadius.circular(AppTheme.radioInsignia),
-        border: Border.all(color: AppTheme.exito),
+        border: Border.all(color: esquema.tertiary),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          const Icon(Icons.local_activity, size: 18, color: AppTheme.exito),
+          Icon(
+            Icons.local_activity,
+            size: 18,
+            color: esquema.onTertiaryContainer,
+          ),
           const SizedBox(width: AppTheme.espacioXs + 2),
           Flexible(
             child: FittedBox(

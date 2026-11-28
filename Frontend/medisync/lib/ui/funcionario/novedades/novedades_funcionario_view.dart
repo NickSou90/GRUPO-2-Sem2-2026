@@ -144,7 +144,7 @@ class NovedadesFuncionarioView extends StatelessWidget {
             key: ValueKey('editar-novedad-${novedad.id}'),
             tooltip: 'Editar novedad',
             icono: Icons.edit_outlined,
-            color: AppTheme.primario,
+            color: AppTheme.paleta(context).primario,
             ocupado: ocupado,
             onPressed: () => _editar(context, novedad),
           ),
@@ -223,7 +223,7 @@ class _BotonAccion extends StatelessWidget {
     onPressed: ocupado ? null : onPressed,
     style: IconButton.styleFrom(
       backgroundColor: color,
-      foregroundColor: AppTheme.superficie,
+      foregroundColor: AppTheme.paleta(context).superficie,
       disabledBackgroundColor: color.withValues(alpha: 0.5),
       fixedSize: const Size.square(AppTheme.ladoBotonAccionNovedad),
       minimumSize: const Size.square(AppTheme.ladoBotonAccionNovedad),
@@ -233,12 +233,12 @@ class _BotonAccion extends StatelessWidget {
       ),
     ),
     icon: ocupado
-        ? const SizedBox(
+        ?  SizedBox(
             width: 16,
             height: 16,
             child: CircularProgressIndicator(
               strokeWidth: 2,
-              color: AppTheme.superficie,
+              color: AppTheme.paleta(context).superficie,
             ),
           )
         : Icon(icono, size: 20),

@@ -35,9 +35,9 @@ class ChipsAccesoRapido extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
       children: [
-        const Text(
+         Text(
           'Acceso rápido de prueba:',
-          style: TextStyle(fontSize: 12, color: AppTheme.textoAtenuado),
+          style: TextStyle(fontSize: 12, color: AppTheme.paleta(context).textoAtenuado),
         ),
         const SizedBox(height: AppTheme.espacioXs),
         Wrap(
@@ -46,13 +46,13 @@ class ChipsAccesoRapido extends StatelessWidget {
           children: [
             for (final acceso in accesos)
               ActionChip(
-                avatar: Icon(acceso.icono, size: 16, color: AppTheme.primario),
+                avatar: Icon(acceso.icono, size: 16, color: AppTheme.paleta(context).primario),
                 label: Text(
                   acceso.etiqueta,
-                  style: const TextStyle(fontSize: 12, color: AppTheme.primario),
+                  style:  TextStyle(fontSize: 12, color: AppTheme.paleta(context).primario),
                 ),
-                backgroundColor: AppTheme.primarioSuave,
-                side: const BorderSide(color: AppTheme.borde),
+                backgroundColor: AppTheme.paleta(context).primarioSuave,
+                side:  BorderSide(color: AppTheme.paleta(context).borde),
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(AppTheme.radioCampo),
                 ),

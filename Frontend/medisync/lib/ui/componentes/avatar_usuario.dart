@@ -119,7 +119,7 @@ class AvatarPersona extends StatelessWidget {
     final iniciales = inicialesDe(nombre);
     final sinFoto = Center(
       child: iniciales.isEmpty
-          ? Icon(Icons.person_outline, size: radio, color: AppTheme.primario)
+          ? Icon(Icons.person_outline, size: radio, color: AppTheme.paleta(context).primario)
           : Text(
               iniciales,
               style: AppTheme.textoInicialesBarra.copyWith(
@@ -139,7 +139,7 @@ class AvatarPersona extends StatelessWidget {
             key: claveContenedor,
             width: radio * 2,
             height: radio * 2,
-            color: AppTheme.primarioSuave,
+            color: AppTheme.paleta(context).primarioSuave,
             child: url == null
                 ? sinFoto
                 : Image.network(

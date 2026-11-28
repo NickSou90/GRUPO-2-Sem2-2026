@@ -40,7 +40,7 @@ class MarcoPanel extends StatelessWidget {
   Widget build(BuildContext context) {
     return EscalaPanel(
       child: Scaffold(
-        backgroundColor: AppTheme.fondo,
+        backgroundColor: AppTheme.paleta(context).fondo,
         appBar: appBar,
         body: FondoPanel(child: SafeArea(child: child)),
       ),
@@ -57,10 +57,15 @@ class FondoPanel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final paleta = AppTheme.paleta(context);
     return Stack(
       fit: StackFit.expand,
       children: [
-        const ExcludeSemantics(child: CustomPaint(painter: PuntosFondo())),
+        ExcludeSemantics(
+          child: CustomPaint(
+            painter: PuntosFondo(color: paleta.puntoFondo),
+          ),
+        ),
         Positioned(
           right: -AppTheme.ladoMarcaAguaAdmin * 0.18,
           bottom: -AppTheme.ladoMarcaAguaAdmin * 0.12,
@@ -101,7 +106,11 @@ class FondoPunteado extends StatelessWidget {
     return Stack(
       fit: StackFit.expand,
       children: [
-        const ExcludeSemantics(child: CustomPaint(painter: PuntosFondo())),
+        ExcludeSemantics(
+          child: CustomPaint(
+            painter: PuntosFondo(color: AppTheme.paleta(context).puntoFondo),
+          ),
+        ),
         child,
       ],
     );
@@ -110,11 +119,13 @@ class FondoPunteado extends StatelessWidget {
 
 /// Grilla de puntos tenue de los fondos (paneles y novedades del inicio).
 class PuntosFondo extends CustomPainter {
-  const PuntosFondo();
+  const PuntosFondo({this.color});
+
+  final Color? color;
 
   @override
   void paint(Canvas canvas, Size size) {
-    final pintura = Paint()..color = AppTheme.puntoFondoAdmin;
+    final pintura = Paint()..color = color ?? AppTheme.puntoFondoAdmin;
     const paso = AppTheme.separacionPuntosFondoAdmin;
     for (var y = paso / 2; y < size.height; y += paso) {
       for (var x = paso / 2; x < size.width; x += paso) {
@@ -124,5 +135,6 @@ class PuntosFondo extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(covariant PuntosFondo oldDelegate) => false;
+  bool shouldRepaint(covariant PuntosFondo oldDelegate) =>
+      color != oldDelegate.color;
 }

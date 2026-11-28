@@ -243,6 +243,7 @@ class _PasesFalsos implements PasesPacienteRepo {
 GoRouter _routerWizard({
   required ReservaRepo repo,
   void Function(DatosConfirmacionReserva)? alConfirmar,
+  Future<void> Function()? alCrearReserva,
   List<PasePaciente> pases = const [],
 }) => GoRouter(
   initialLocation: RutaApp.pacienteReservarOrden.path,
@@ -255,6 +256,7 @@ GoRouter _routerWizard({
           child: ReservarOrdenMovilView(
             repositorio: repo,
             alConfirmar: alConfirmar,
+            alCrearReserva: alCrearReserva,
             repositorioPases: _PasesFalsos(pases),
           ),
         ),
@@ -722,10 +724,12 @@ void main() {
   testWidgets('Submit feliz: el repo recibe el horario elegido (firma D-5) '
       'y la vista entrega el paquete de confirmación', (tester) async {
     DatosConfirmacionReserva? entregada;
+    var refrescos = 0;
     final repo = _RepoCreacion();
     final router = _routerWizard(
       repo: repo,
       alConfirmar: (datos) => entregada = datos,
+      alCrearReserva: () async => refrescos++,
     );
     addTearDown(router.dispose);
     await tester.pumpWidget(
@@ -747,6 +751,7 @@ void main() {
     expect(entregada!.horaInicioTurno, '09:00');
     expect(entregada!.nombreEspecialidad, 'Terapia');
     expect(entregada!.nombreConsultorio, 'Consultorio 3');
+    expect(refrescos, 1);
     expect(tester.takeException(), isNull);
   });
 

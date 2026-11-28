@@ -434,7 +434,7 @@ class _TurnosAsignadosViewState extends State<TurnosAsignadosView> {
                     _especialidadesExpandidas
                         ? Icons.expand_less
                         : Icons.expand_more,
-                    color: AppTheme.textoSecundario,
+                    color: AppTheme.paleta(context).textoSecundario,
                   ),
                 ],
               ),
@@ -499,20 +499,28 @@ class _TurnosAsignadosViewState extends State<TurnosAsignadosView> {
                     : 'No requiere pase',
               ),
               backgroundColor: especialidad.requierePase
-                  ? AppTheme.primarioSuave
-                  : AppTheme.fondoCaja,
+                  ? AppTheme.paleta(context).primarioSuave
+                  : AppTheme.paleta(context).fondoCaja,
             ),
           ),
     ];
   }
 
-  Widget _mensajeError(String mensaje) => Container(
-    padding: const EdgeInsets.all(AppTheme.espacioMd),
-    decoration: BoxDecoration(
-      color: AppTheme.peligroSuave,
-      borderRadius: BorderRadius.circular(AppTheme.radio),
-      border: Border.all(color: AppTheme.peligro),
-    ),
-    child: Text(mensaje, style: AppTheme.textoErrorCampo),
-  );
+  Widget _mensajeError(String mensaje) {
+    final esquema = Theme.of(context).colorScheme;
+    return Container(
+      padding: const EdgeInsets.all(AppTheme.espacioMd),
+      decoration: BoxDecoration(
+        color: esquema.errorContainer,
+        borderRadius: BorderRadius.circular(AppTheme.radio),
+        border: Border.all(color: esquema.error),
+      ),
+      child: Text(
+        mensaje,
+        style: AppTheme.textoErrorCampo.copyWith(
+          color: esquema.onErrorContainer,
+        ),
+      ),
+    );
+  }
 }

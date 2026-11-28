@@ -140,7 +140,7 @@ class _GrupoTurno extends StatelessWidget {
       children: [
         Row(
           children: [
-            const Icon(Icons.schedule, size: 18, color: AppTheme.primario),
+             Icon(Icons.schedule, size: 18, color: AppTheme.paleta(context).primario),
             const SizedBox(width: AppTheme.espacioXs),
             Expanded(
               child: Text(
@@ -195,7 +195,7 @@ class _GrupoTurno extends StatelessWidget {
                 ].join(' · '),
                 style: AppTheme.textoAyudaCampo,
               ),
-              trailing: _acciones(reserva),
+              trailing: _acciones(context, reserva),
             ),
       ],
     );
@@ -204,7 +204,7 @@ class _GrupoTurno extends StatelessWidget {
 
 extension on _GrupoTurno {
   /// Estado de la reserva y, si se puede, el acceso a la historia clínica.
-  Widget? _acciones(ReservaOrden reserva) {
+  Widget? _acciones(BuildContext context, ReservaOrden reserva) {
     final verHistoria = onVerHistoria;
     final insignia = reserva.estado == null
         ? null
@@ -218,7 +218,7 @@ extension on _GrupoTurno {
           key: ValueKey('historia-paciente-${reserva.id}'),
           tooltip: 'Ver historia clínica',
           onPressed: () => verHistoria(reserva),
-          icon: const Icon(Icons.history_edu, color: AppTheme.primario),
+          icon:  Icon(Icons.history_edu, color: AppTheme.paleta(context).primario),
         ),
       ],
     );
@@ -232,17 +232,24 @@ class _InsigniaEstado extends StatelessWidget {
   final bool emitida;
 
   @override
-  Widget build(BuildContext context) => Container(
-    padding: AppTheme.paddingInsigniaContador,
-    decoration: BoxDecoration(
-      color: emitida ? AppTheme.primarioSuave : AppTheme.fondoInsigniaExito,
-      borderRadius: BorderRadius.circular(AppTheme.radioInsignia),
-    ),
-    child: Text(
-      emitida ? 'Orden emitida' : 'Reservada',
-      style: AppTheme.textoEtiquetaEstado.copyWith(
-        color: emitida ? AppTheme.primario : AppTheme.exito,
+  Widget build(BuildContext context) {
+    final esquema = Theme.of(context).colorScheme;
+    return Container(
+      padding: AppTheme.paddingInsigniaContador,
+      decoration: BoxDecoration(
+        color: emitida
+            ? esquema.primaryContainer
+            : esquema.tertiaryContainer,
+        borderRadius: BorderRadius.circular(AppTheme.radioInsignia),
       ),
-    ),
-  );
+      child: Text(
+        emitida ? 'Orden emitida' : 'Reservada',
+        style: AppTheme.textoEtiquetaEstado.copyWith(
+          color: emitida
+              ? esquema.onPrimaryContainer
+              : esquema.onTertiaryContainer,
+        ),
+      ),
+    );
+  }
 }

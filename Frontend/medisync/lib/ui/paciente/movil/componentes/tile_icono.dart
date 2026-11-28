@@ -17,6 +17,7 @@ class TileIcono extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final paleta = AppTheme.paleta(context);
     final tamano = compacto
         ? AppTheme.tamanoTileIconoChico
         : AppTheme.tamanoTileIcono;
@@ -24,7 +25,9 @@ class TileIcono extends StatelessWidget {
       width: tamano,
       height: tamano,
       decoration: BoxDecoration(
-        color: AppTheme.fondoIcono,
+        color: Theme.of(context).brightness == Brightness.dark
+            ? paleta.primarioSuave
+            : AppTheme.fondoIcono,
         borderRadius: BorderRadius.circular(AppTheme.radioIcono),
       ),
       alignment: Alignment.center,
@@ -33,7 +36,7 @@ class TileIcono extends StatelessWidget {
         size: compacto
             ? AppTheme.iconoTamanoTileChico
             : AppTheme.iconoTamanoTile,
-        color: AppTheme.primario,
+        color: paleta.primario,
       ),
     );
   }

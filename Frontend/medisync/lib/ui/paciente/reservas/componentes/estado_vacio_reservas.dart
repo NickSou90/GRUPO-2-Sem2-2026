@@ -26,9 +26,9 @@ class EstadoVacioReservas extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(AppTheme.espacioLg),
       decoration: BoxDecoration(
-        color: AppTheme.superficie,
+        color: AppTheme.paleta(context).superficie,
         borderRadius: BorderRadius.circular(AppTheme.radio),
-        border: Border.all(color: AppTheme.borde),
+        border: Border.all(color: AppTheme.paleta(context).borde),
       ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -36,19 +36,22 @@ class EstadoVacioReservas extends StatelessWidget {
           Icon(
             Icons.event_note_outlined,
             size: AppTheme.tamanoIconoEstadoVacio,
-            color: AppTheme.primario,
+            color: AppTheme.paleta(context).primario,
           ),
           const SizedBox(height: AppTheme.espacioSm),
           Text(
             titulo,
             textAlign: TextAlign.center,
-            style: AppTheme.textoEstadoVacioFuerte,
+            style: AppTheme.estiloConPaleta(
+              context,
+              AppTheme.textoEstadoVacioFuerte,
+            ),
           ),
           const SizedBox(height: AppTheme.espacioXs),
           Text(
             hint,
             textAlign: TextAlign.center,
-            style: AppTheme.textoHintMovil,
+            style: AppTheme.estiloConPaleta(context, AppTheme.textoHintMovil),
           ),
         ],
       ),

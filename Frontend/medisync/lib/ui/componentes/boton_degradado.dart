@@ -34,17 +34,17 @@ class BotonDegradado extends StatelessWidget {
           style: FilledButton.styleFrom(
             backgroundColor: AppTheme.transparente,
             disabledBackgroundColor: AppTheme.transparente,
-            foregroundColor: AppTheme.superficie,
-            disabledForegroundColor: AppTheme.superficie,
+            foregroundColor: AppTheme.paleta(context).superficie,
+            disabledForegroundColor: AppTheme.paleta(context).superficie,
             shadowColor: AppTheme.transparente,
             shape: const StadiumBorder(),
           ),
           child: cargando
-              ? const SizedBox.square(
+              ?  SizedBox.square(
                   dimension: 20,
                   child: CircularProgressIndicator(
                     strokeWidth: 2,
-                    color: AppTheme.superficie,
+                    color: AppTheme.paleta(context).superficie,
                     semanticsLabel: 'Cargando',
                   ),
                 )

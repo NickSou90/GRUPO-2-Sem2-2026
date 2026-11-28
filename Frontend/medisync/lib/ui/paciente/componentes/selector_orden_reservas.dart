@@ -59,14 +59,14 @@ class SelectorOrdenReservas extends StatelessWidget {
   Widget build(BuildContext context) {
     return Row(
       children: [
-        Expanded(child: _pills()),
+        Expanded(child: _pills(context)),
         const SizedBox(width: AppTheme.espacioXs),
-        _botonDireccion(),
+        _botonDireccion(context),
       ],
     );
   }
 
-  Widget _pills() {
+  Widget _pills(BuildContext context) {
     Widget pildora(String etiqueta, CriterioOrdenReservas valor, Key clave) {
       final activa = criterio == valor;
       return Expanded(
@@ -84,7 +84,7 @@ class SelectorOrdenReservas extends StatelessWidget {
               ),
               padding: AppTheme.paddingPillReserva,
               decoration: BoxDecoration(
-                color: activa ? AppTheme.superficie : Colors.transparent,
+                color: activa ? AppTheme.paleta(context).superficie : Colors.transparent,
                 borderRadius: BorderRadius.circular(AppTheme.radioCampo),
               ),
               alignment: Alignment.center,
@@ -95,7 +95,10 @@ class SelectorOrdenReservas extends StatelessWidget {
                   maxLines: 1,
                   textAlign: TextAlign.center,
                   style: activa
-                      ? AppTheme.textoPestanaActiva
+                      ? AppTheme.estiloConPaleta(
+                          context,
+                          AppTheme.textoPestanaActiva,
+                        )
                       : AppTheme.textoPestanaInactiva,
                 ),
               ),
@@ -108,9 +111,9 @@ class SelectorOrdenReservas extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(AppTheme.espacioXs),
       decoration: BoxDecoration(
-        color: AppTheme.fondoControl,
+        color: AppTheme.paleta(context).fondoControl,
         borderRadius: BorderRadius.circular(AppTheme.radioCampo),
-        border: Border.all(color: AppTheme.borde),
+        border: Border.all(color: AppTheme.paleta(context).borde),
       ),
       child: Row(
         children: [
@@ -121,7 +124,7 @@ class SelectorOrdenReservas extends StatelessWidget {
     );
   }
 
-  Widget _botonDireccion() {
+  Widget _botonDireccion(BuildContext context) {
     final ascendente = direccion == OrdenHistorial.ascendente;
     final texto = textoDireccion(direccion);
     return Tooltip(
@@ -133,9 +136,9 @@ class SelectorOrdenReservas extends StatelessWidget {
         child: OutlinedButton(
           key: claveDireccion,
           style: OutlinedButton.styleFrom(
-            foregroundColor: AppTheme.primario,
-            side: const BorderSide(color: AppTheme.borde),
-            backgroundColor: AppTheme.fondoControl,
+            foregroundColor: AppTheme.paleta(context).primario,
+            side:  BorderSide(color: AppTheme.paleta(context).borde),
+            backgroundColor: AppTheme.paleta(context).fondoControl,
             minimumSize: const Size.square(AppTheme.altoTapMinimo),
             padding: EdgeInsets.zero,
             shape: RoundedRectangleBorder(

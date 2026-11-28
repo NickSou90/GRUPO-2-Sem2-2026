@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../data/services/api_error.dart';
 import '../../componentes/escala_proporcional.dart';
 import '../../componentes/panel/fondo_panel.dart';
+import '../../componentes/etiqueta_campo_requerida.dart';
 import '../../estilos/app_theme.dart';
 import '../componentes/navbar_publica.dart';
 import 'textos_contacto.dart';
@@ -98,13 +99,14 @@ class _ContactoViewState extends State<ContactoView> {
 
   @override
   Widget build(BuildContext context) {
+    final oscuro = Theme.of(context).brightness == Brightness.dark;
     return EscalaProporcional(
       anchoDiseno: AppTheme.anchoDisenoPublico,
       escalaMaxima: AppTheme.escalaMaximaPublica,
       child: Theme(
-        data: AppTheme.publico,
+        data: AppTheme.temaInicio(oscuro: oscuro, publico: true),
         child: Scaffold(
-          backgroundColor: AppTheme.superficie,
+          backgroundColor: AppTheme.paleta(context).superficie,
           appBar: NavbarPublica(
             onSeleccionar: widget.onSeleccionar,
             // Ya se está en «Contacto»: la píldora no hace nada.
@@ -172,11 +174,11 @@ class _ContactoViewState extends State<ContactoView> {
         ),
       ),
       child: _enviando
-          ? const SizedBox.square(
+          ?  SizedBox.square(
               dimension: AppTheme.iconoTamanoChipHero,
               child: CircularProgressIndicator(
                 strokeWidth: 2,
-                color: AppTheme.superficie,
+                color: AppTheme.paleta(context).superficie,
               ),
             )
           : const Text(TextosContacto.botonEnviar),
@@ -261,9 +263,9 @@ class _DatosContacto extends StatelessWidget {
         ];
         return Container(
           decoration: BoxDecoration(
-            color: AppTheme.superficie,
+            color: AppTheme.paleta(context).superficie,
             borderRadius: BorderRadius.circular(AppTheme.radio),
-            border: Border.all(color: AppTheme.borde),
+            border: Border.all(color: AppTheme.paleta(context).borde),
           ),
           padding: const EdgeInsets.symmetric(vertical: AppTheme.espacioSm),
           child: columnas
@@ -273,10 +275,10 @@ class _DatosContacto extends StatelessWidget {
                     children: [
                       for (var i = 0; i < items.length; i++) ...[
                         if (i > 0)
-                          const VerticalDivider(
+                           VerticalDivider(
                             width: 1,
                             thickness: 1,
-                            color: AppTheme.borde,
+                            color: AppTheme.paleta(context).borde,
                           ),
                         Expanded(child: items[i]),
                       ],
@@ -288,12 +290,12 @@ class _DatosContacto extends StatelessWidget {
                   children: [
                     for (var i = 0; i < items.length; i++) ...[
                       if (i > 0)
-                        const Divider(
+                         Divider(
                           height: 1,
                           thickness: 1,
                           indent: AppTheme.espacioLg,
                           endIndent: AppTheme.espacioLg,
-                          color: AppTheme.borde,
+                          color: AppTheme.paleta(context).borde,
                         ),
                       items[i],
                     ],
@@ -380,18 +382,7 @@ class _CampoContacto extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text.rich(
-          TextSpan(
-            text: etiqueta,
-            children: const [
-              TextSpan(
-                text: ' *',
-                style: TextStyle(color: AppTheme.peligro),
-              ),
-            ],
-          ),
-          style: AppTheme.etiquetaCampo,
-        ),
+        EtiquetaCampoRequerida(texto: etiqueta),
         const SizedBox(height: AppTheme.espacioSm),
         TextFormField(
           key: ValueKey(clave),

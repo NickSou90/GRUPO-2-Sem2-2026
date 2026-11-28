@@ -32,7 +32,7 @@ class TarjetaMedicoMovil extends StatelessWidget {
       selected: seleccionado,
       label: medico.nombre,
       child: Material(
-        color: seleccionado ? AppTheme.primarioSuave : AppTheme.superficie,
+        color: seleccionado ? AppTheme.paleta(context).primarioSuave : AppTheme.paleta(context).superficie,
         borderRadius: BorderRadius.circular(AppTheme.radio),
         child: InkWell(
           onTap: () => seleccionar(medico),
@@ -44,7 +44,7 @@ class TarjetaMedicoMovil extends StatelessWidget {
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(AppTheme.radio),
               border: Border.all(
-                color: seleccionado ? AppTheme.primario : AppTheme.borde,
+                color: seleccionado ? AppTheme.paleta(context).primario : AppTheme.paleta(context).borde,
                 width: seleccionado ? 1.2 : 1.0,
               ),
             ),
@@ -70,9 +70,9 @@ class TarjetaMedicoMovil extends StatelessWidget {
                     ),
                     if (seleccionado) ...[
                       const SizedBox(width: AppTheme.espacioSm),
-                      const Icon(
+                       Icon(
                         Icons.check_circle,
-                        color: AppTheme.primario,
+                        color: AppTheme.paleta(context).primario,
                         size: 22,
                         semanticLabel: TextosReservaOrden.semanticsMedicoSeleccionado,
                       ),
@@ -86,7 +86,10 @@ class TarjetaMedicoMovil extends StatelessWidget {
                     '${nombreDiaSemana(proximo.fecha)} '
                     '${fechaLargaSinAnio(proximo.fecha)} · '
                     '${horaCorta(proximo.fechaHora)} h',
-                    style: AppTheme.textoProximoDisponible,
+                    style: AppTheme.estiloConPaleta(
+                      context,
+                      AppTheme.textoProximoDisponible,
+                    ),
                   ),
                 ] else ...[
                   const SizedBox(height: AppTheme.espacioXs + 2),

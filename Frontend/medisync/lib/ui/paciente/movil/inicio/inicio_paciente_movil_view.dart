@@ -33,20 +33,23 @@ TarjetaConsulta tarjetaConsultaDe({required VistaReserva vista}) =>
     );
 
 /// Estado vacío de consultas del mock (`.inicio-vacio`): caja centrada.
-Widget estadoVacioConsultas() => Container(
-  padding: const EdgeInsets.all(AppTheme.espacioLg),
-  decoration: BoxDecoration(
-    color: AppTheme.superficie,
-    borderRadius: BorderRadius.circular(AppTheme.radio),
-    border: Border.all(color: AppTheme.borde),
-  ),
-  alignment: Alignment.center,
-  child: const Text(
-    'Todavía no tiene consultas agendadas.',
-    textAlign: TextAlign.center,
-    style: AppTheme.textoEstadoVacioMovil,
-  ),
-);
+Widget estadoVacioConsultas(BuildContext context) {
+  final paleta = AppTheme.paleta(context);
+  return Container(
+    padding: const EdgeInsets.all(AppTheme.espacioLg),
+    decoration: BoxDecoration(
+      color: paleta.superficie,
+      borderRadius: BorderRadius.circular(AppTheme.radio),
+      border: Border.all(color: paleta.borde),
+    ),
+    alignment: Alignment.center,
+    child: Text(
+      'Todavía no tiene consultas agendadas.',
+      textAlign: TextAlign.center,
+      style: AppTheme.textoEstadoVacioMovil.copyWith(color: paleta.texto),
+    ),
+  );
+}
 
 /// Portal del paciente en móvil (F1), en este orden: «Su próxima
 /// consulta», «¿Qué necesita hacer?» (atajo principal + 3 accesos
@@ -59,7 +62,8 @@ Widget estadoVacioConsultas() => Container(
 /// el fallback es la MISMA fábrica (`crearReservaRepo()`: HTTP por
 /// defecto, `MEDISYNC_DEMO=true` el demo). [pacienteId] (RN-08) es el
 /// usuario de la sesión real que el shell pasa por constructor; null →
-/// identidad demo.
+/// identidad demo. Si el shell provee [modelo], la vista reutiliza ese
+/// estado compartido; en tests/uso aislado administra uno propio.
 class InicioPacienteMovilView extends StatefulWidget {
   const InicioPacienteMovilView({
     super.key,
@@ -69,6 +73,7 @@ class InicioPacienteMovilView extends StatefulWidget {
     this.ahora,
     this.repositorioConsultas,
     this.repositorioPases,
+    this.modelo,
   });
 
   /// Pases del paciente: de ellos sale el indicador «Cant. Pases» (los
@@ -86,6 +91,9 @@ class InicioPacienteMovilView extends StatefulWidget {
 
   /// Modelo compartido de novedades; null → solo semillas demo.
   final NovedadesViewModel? novedades;
+
+  /// Modelo del shell; null → crea y administra uno propio.
+  final InicioPacienteMovilViewModel? modelo;
 
   /// Paciente en sesión (RN-08); null → identidad demo (`pacienteDemoId`).
   final String? pacienteId;
@@ -128,12 +136,13 @@ class _InicioPacienteMovilViewState extends State<InicioPacienteMovilView>
   @override
   void initState() {
     super.initState();
-    _modelo = InicioPacienteMovilViewModel(
-      repositorio: _repositorio,
-      novedades: widget.novedades,
-      pacienteId: widget.pacienteId ?? pacienteDemoId,
-      ahora: widget.ahora,
-    );
+    _modelo = widget.modelo ??
+        InicioPacienteMovilViewModel(
+          repositorio: _repositorio,
+          novedades: widget.novedades,
+          pacienteId: widget.pacienteId ?? pacienteDemoId,
+          ahora: widget.ahora,
+        );
     _modelo.addListener(_refrescar);
     _modelo.cargar();
     _contarConsultas();
@@ -197,7 +206,7 @@ class _InicioPacienteMovilViewState extends State<InicioPacienteMovilView>
   void dispose() {
     observadorRutasApp.unsubscribe(this);
     _modelo.removeListener(_refrescar);
-    _modelo.dispose();
+    if (widget.modelo == null) _modelo.dispose();
     _pases?.removeListener(_refrescar);
     _pases?.dispose();
     super.dispose();
@@ -218,8 +227,9 @@ class _InicioPacienteMovilViewState extends State<InicioPacienteMovilView>
 
   /// Los 4 indicadores del inicio web (`InicioPacienteView`), en una
   /// grilla de 2×2 para el ancho del teléfono.
-  Widget _indicadores() {
+  Widget _indicadores(BuildContext context) {
     final todas = [..._modelo.reservasProximas, ..._modelo.reservasPasadas];
+    final paleta = AppTheme.paleta(context);
     final indicadores = [
       IndicadorPanel(
         key: const Key('indicador-cant-pases'),
@@ -228,16 +238,16 @@ class _InicioPacienteMovilViewState extends State<InicioPacienteMovilView>
         icono: Icons.verified_outlined,
         etiqueta: 'Cant. Pases',
         valor: InicioPanel.formatear(cantidadPasesVigentes(_pases?.pases)),
-        fondoIcono: AppTheme.verdeAzuladoSuave,
-        colorIcono: AppTheme.verdeAzuladoModuloAdmin,
+        fondoIcono: paleta.acentoPublicoSuave,
+        colorIcono: paleta.acentoPublicoOscuro,
       ),
       IndicadorPanel(
         key: const Key('indicador-reservas-proximas'),
         icono: Icons.event_available_outlined,
         etiqueta: 'Reservas próximas',
         valor: _total(_modelo.reservasProximas),
-        fondoIcono: AppTheme.verdeAzuladoSuave,
-        colorIcono: AppTheme.verdeAzuladoModuloAdmin,
+        fondoIcono: paleta.acentoPublicoSuave,
+        colorIcono: paleta.acentoPublicoOscuro,
       ),
       IndicadorPanel(
         key: const Key('indicador-ordenes-emitidas'),
@@ -246,16 +256,16 @@ class _InicioPacienteMovilViewState extends State<InicioPacienteMovilView>
         valor: _total(
           todas.where((v) => v.reserva.estado == EstadoReserva.EMITIDO),
         ),
-        fondoIcono: AppTheme.fondoControl,
-        colorIcono: AppTheme.azulMarinoModuloAdmin,
+        fondoIcono: paleta.fondoControl,
+        colorIcono: paleta.primario,
       ),
       IndicadorPanel(
         key: const Key('indicador-consultas-realizadas'),
         icono: Icons.assignment_outlined,
         etiqueta: 'Consultas realizadas',
         valor: InicioPanel.formatear(_consultasRealizadas),
-        fondoIcono: AppTheme.fondoControl,
-        colorIcono: AppTheme.azulMarinoModuloAdmin,
+        fondoIcono: paleta.fondoControl,
+        colorIcono: paleta.primario,
       ),
     ];
     Widget fila(Widget a, Widget b) => IntrinsicHeight(
@@ -314,14 +324,24 @@ class _InicioPacienteMovilViewState extends State<InicioPacienteMovilView>
             ),
             const SizedBox(height: AppTheme.espacioEntreSeccionesMovil),
           ],
-          Text('Su próxima consulta', style: AppTheme.tituloSeccionMovil),
+          Text(
+            'Su próxima consulta',
+            style: AppTheme.tituloSeccionMovil.copyWith(
+              color: AppTheme.paleta(context).texto,
+            ),
+          ),
           const SizedBox(height: AppTheme.espacioEntreSeccionesMovil),
           if (_modelo.proximaConsulta case final consulta?)
             tarjetaConsultaDe(vista: consulta)
           else
-            estadoVacioConsultas(),
+            estadoVacioConsultas(context),
           const SizedBox(height: AppTheme.espacioEntreSeccionesMovil),
-          Text('¿Qué necesita hacer?', style: AppTheme.tituloSeccionMovil),
+          Text(
+            '¿Qué necesita hacer?',
+            style: AppTheme.tituloSeccionMovil.copyWith(
+              color: AppTheme.paleta(context).texto,
+            ),
+          ),
           const SizedBox(height: AppTheme.espacioEntreSeccionesMovil),
           // Atajo principal (M5.2): Reservar orden.
           TarjetaAccionMovil.principal(
@@ -337,9 +357,14 @@ class _InicioPacienteMovilViewState extends State<InicioPacienteMovilView>
           const SizedBox(height: AppTheme.espacioEntreSeccionesMovil),
           _accesos(),
           const SizedBox(height: AppTheme.espacioEntreSeccionesMovil),
-          const Text('Su resumen', style: AppTheme.tituloSeccionMovil),
+          Text(
+            'Su resumen',
+            style: AppTheme.tituloSeccionMovil.copyWith(
+              color: AppTheme.paleta(context).texto,
+            ),
+          ),
           const SizedBox(height: AppTheme.espacioEntreSeccionesMovil),
-          _indicadores(),
+          _indicadores(context),
         ],
       ),
     );

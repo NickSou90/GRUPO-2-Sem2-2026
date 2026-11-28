@@ -27,9 +27,9 @@ class TarjetaInformacion extends StatelessWidget {
         vertical: AppTheme.espacioMd,
       ),
       decoration: BoxDecoration(
-        color: AppTheme.fondo,
+        color: AppTheme.paleta(context).fondo,
         borderRadius: BorderRadius.circular(AppTheme.radio),
-        border: Border.all(color: AppTheme.borde),
+        border: Border.all(color: AppTheme.paleta(context).borde),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,

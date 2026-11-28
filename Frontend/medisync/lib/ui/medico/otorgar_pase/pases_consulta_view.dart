@@ -310,8 +310,8 @@ class _DatoClinico extends StatelessWidget {
       Text(etiqueta, style: AppTheme.etiquetaCampo),
       DecoratedBox(
         decoration: BoxDecoration(
-          color: AppTheme.fondoCampoBloqueado,
-          border: Border.all(color: AppTheme.borde),
+          color: AppTheme.paleta(context).fondoControl,
+          border: Border.all(color: AppTheme.paleta(context).borde),
           borderRadius: BorderRadius.circular(AppTheme.radioCampo),
         ),
         child: Padding(

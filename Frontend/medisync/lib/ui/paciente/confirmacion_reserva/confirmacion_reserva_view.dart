@@ -53,12 +53,12 @@ class ConfirmacionReservaView extends StatelessWidget {
             maxWidth: AppTheme.anchoTarjetaModal,
           ),
           child: Material(
-            color: AppTheme.superficie,
+            color: AppTheme.paleta(context).superficie,
             borderRadius: BorderRadius.circular(AppTheme.radioTarjeta),
             child: Container(
               decoration: BoxDecoration(
                 borderRadius: BorderRadius.circular(AppTheme.radioTarjeta),
-                border: Border.all(color: AppTheme.borde),
+                border: Border.all(color: AppTheme.paleta(context).borde),
                 boxShadow: AppTheme.sombraTarjeta,
               ),
               padding: EdgeInsets.all(paddingTarjeta),
@@ -237,10 +237,10 @@ class ContenedorExito extends StatelessWidget {
       width: 72,
       height: 72,
       decoration: BoxDecoration(
-        color: AppTheme.primarioSuave,
+        color: AppTheme.paleta(context).primarioSuave,
         shape: BoxShape.circle,
       ),
-      child: Icon(icono, size: 44, color: AppTheme.primario),
+      child: Icon(icono, size: 44, color: AppTheme.paleta(context).primario),
     );
   }
 }
@@ -261,19 +261,19 @@ class InsigniaCodigo extends StatelessWidget {
         vertical: AppTheme.espacioSm,
       ),
       decoration: BoxDecoration(
-        color: AppTheme.primarioSuave,
+        color: AppTheme.paleta(context).primarioSuave,
         borderRadius: BorderRadius.circular(AppTheme.radioInsignia),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
           Icon(Icons.confirmation_number_outlined,
-              size: 16, color: AppTheme.primario),
+              size: 16, color: AppTheme.paleta(context).primario),
           const SizedBox(width: AppTheme.espacioXs),
           Flexible(
             child: Text(
               texto,
-              style: AppTheme.textoInsignia.copyWith(color: AppTheme.primario),
+              style: AppTheme.textoInsignia.copyWith(color: AppTheme.paleta(context).primario),
             ),
           ),
         ],
@@ -294,14 +294,18 @@ class ContenedorNota extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(AppTheme.espacioMd),
       decoration: BoxDecoration(
-        color: AppTheme.fondoCaja,
+        color: AppTheme.paleta(context).fondoCaja,
         borderRadius: BorderRadius.circular(AppTheme.radio),
-        border: Border.all(color: AppTheme.borde),
+        border: Border.all(color: AppTheme.paleta(context).borde),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(Icons.info_outlined, size: 20, color: AppTheme.informacion),
+          Icon(
+            Icons.info_outlined,
+            size: 20,
+            color: AppTheme.colorConPaleta(context, AppTheme.informacion),
+          ),
           const SizedBox(width: AppTheme.espacioSm),
           Expanded(
             child: Text(
@@ -356,7 +360,7 @@ class BloqueDatos extends StatelessWidget {
       children: [
         Row(
           children: [
-            Icon(icono, size: 18, color: AppTheme.primario),
+            Icon(icono, size: 18, color: AppTheme.paleta(context).primario),
             const SizedBox(width: AppTheme.espacioSm),
             // Flexible: el título largo nunca desborda en pantallas angostas.
             Expanded(child: Text(titulo, style: AppTheme.tituloSeccion)),
@@ -421,14 +425,14 @@ class CeldaInfo extends StatelessWidget {
                 vertical: 2,
               ),
               decoration: BoxDecoration(
-                color: AppTheme.exito,
+                color: AppTheme.colorConPaleta(context, AppTheme.exito),
                 borderRadius:
                     BorderRadius.circular(AppTheme.radioInsignia),
               ),
               child: Text(
                 campo.valor,
                 style: AppTheme.textoInsignia.copyWith(
-                  color: AppTheme.superficie,
+                  color: AppTheme.paleta(context).superficie,
                   fontWeight: FontWeight.w600,
                 ),
               ),
@@ -437,8 +441,11 @@ class CeldaInfo extends StatelessWidget {
             Text(
               campo.valor,
               style: campo.destacado
-                  ? AppTheme.textoDetalleProximo
-                  : AppTheme.textoBoton.copyWith(color: AppTheme.texto),
+                  ? AppTheme.estiloConPaleta(
+                      context,
+                      AppTheme.textoDetalleProximo,
+                    )
+                  : AppTheme.textoBoton.copyWith(color: AppTheme.paleta(context).texto),
             ),
         ],
       ),

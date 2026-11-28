@@ -15,11 +15,21 @@ class InsigniaEstadoReserva extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final esquema = Theme.of(context).colorScheme;
     final (fondo, texto) = switch (estado) {
-      EstadoReserva.RESERVADO => (AppTheme.fondoInsigniaExito, AppTheme.exito),
-      EstadoReserva.CANCELADO => (AppTheme.peligroSuave, AppTheme.peligro),
-      EstadoReserva.EMITIDO => (AppTheme.primarioSuave, AppTheme.primario),
-      EstadoReserva.EXPIRADO => (AppTheme.fondoControl, AppTheme.textoSecundario),
+      EstadoReserva.RESERVADO => (
+        esquema.tertiaryContainer,
+        esquema.onTertiaryContainer,
+      ),
+      EstadoReserva.CANCELADO => (
+        esquema.errorContainer,
+        esquema.onErrorContainer,
+      ),
+      EstadoReserva.EMITIDO => (
+        esquema.secondaryContainer,
+        esquema.onSecondaryContainer,
+      ),
+      EstadoReserva.EXPIRADO => (AppTheme.paleta(context).fondoControl, AppTheme.paleta(context).textoSecundario),
     };
     return Container(
       padding: AppTheme.paddingInsigniaContador,

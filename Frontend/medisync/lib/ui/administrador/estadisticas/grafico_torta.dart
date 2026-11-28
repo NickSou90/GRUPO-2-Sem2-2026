@@ -77,6 +77,7 @@ class TarjetaGraficoTorta extends StatelessWidget {
                   painter: _PintorTorta(
                     valores: [for (final p in porciones) p.valor],
                     colores: [for (final p in porciones) p.color],
+                    separador: AppTheme.paleta(context).superficie,
                   ),
                 ),
               ),
@@ -131,10 +132,15 @@ class _FilaLeyenda extends StatelessWidget {
 }
 
 class _PintorTorta extends CustomPainter {
-  _PintorTorta({required this.valores, required this.colores});
+  _PintorTorta({
+    required this.valores,
+    required this.colores,
+    required this.separador,
+  });
 
   final List<int> valores;
   final List<Color> colores;
+  final Color separador;
 
   /// Línea blanca entre porciones, en píxeles.
   static const _separacion = 2.0;
@@ -156,7 +162,7 @@ class _PintorTorta extends CustomPainter {
       ..style = PaintingStyle.stroke
       ..strokeWidth = _separacion
       ..strokeJoin = StrokeJoin.round
-      ..color = AppTheme.superficie;
+      ..color = this.separador;
     final conValor = valores.where((v) => v > 0).length;
     var inicio = -math.pi / 2;
     for (var i = 0; i < valores.length; i++) {
@@ -172,6 +178,7 @@ class _PintorTorta extends CustomPainter {
 
   @override
   bool shouldRepaint(_PintorTorta anterior) =>
+      anterior.separador != separador ||
       !_mismaLista(anterior.valores, valores) ||
       !_mismaLista(anterior.colores, colores);
 

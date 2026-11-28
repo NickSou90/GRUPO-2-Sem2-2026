@@ -174,10 +174,12 @@ class _InicioPacienteViewState extends State<InicioPacienteView> {
                       ),
                     ),
                     const SizedBox(width: AppTheme.espacioSm),
-                    const Flexible(
+                    Flexible(
                       child: Text(
                         'Buscando su próxima consulta…',
-                        style: AppTheme.textoDetalleMeta,
+                        style: AppTheme.textoDetalleMeta.copyWith(
+                          color: AppTheme.paleta(context).textoSecundario,
+                        ),
                       ),
                     ),
                   ],
@@ -209,11 +211,13 @@ class _InicioPacienteViewState extends State<InicioPacienteView> {
                     onPressed: () =>
                         context.goNamed(RutaApp.pacienteReservasVigentes.name),
                     style: TextButton.styleFrom(
-                      foregroundColor: AppTheme.primario,
+                      foregroundColor: AppTheme.paleta(context).primario,
                     ),
-                    child: const Text(
+                    child: Text(
                       'Ver todas mis reservas',
-                      style: AppTheme.textoEnlacePrimarioMovil,
+                      style: AppTheme.textoEnlacePrimarioMovil.copyWith(
+                        color: AppTheme.paleta(context).primario,
+                      ),
                     ),
                   ),
                 ),
@@ -274,15 +278,15 @@ class _InicioPacienteViewState extends State<InicioPacienteView> {
               valor: InicioPanel.formatear(
                 cantidadPasesVigentes(_pases?.pases),
               ),
-              fondoIcono: AppTheme.verdeAzuladoSuave,
-              colorIcono: AppTheme.verdeAzuladoModuloAdmin,
+              fondoIcono: AppTheme.paleta(context).acentoPublicoSuave,
+              colorIcono: AppTheme.paleta(context).acentoPublicoOscuro,
             ),
             IndicadorPanel(
               icono: Icons.event_available_outlined,
               etiqueta: 'Reservas Próximas:',
               valor: _total(() => _modelo.reservasProximas),
-              fondoIcono: AppTheme.verdeAzuladoSuave,
-              colorIcono: AppTheme.verdeAzuladoModuloAdmin,
+              fondoIcono: AppTheme.paleta(context).acentoPublicoSuave,
+              colorIcono: AppTheme.paleta(context).acentoPublicoOscuro,
             ),
             IndicadorPanel(
               icono: Icons.receipt_long_outlined,
@@ -292,15 +296,15 @@ class _InicioPacienteViewState extends State<InicioPacienteView> {
                   (vista) => vista.reserva.estado == EstadoReserva.EMITIDO,
                 ),
               ),
-              fondoIcono: AppTheme.fondoControl,
-              colorIcono: AppTheme.azulMarinoModuloAdmin,
+              fondoIcono: AppTheme.paleta(context).fondoControl,
+              colorIcono: AppTheme.paleta(context).primario,
             ),
             IndicadorPanel(
               icono: Icons.assignment_outlined,
               etiqueta: 'Consultas Realizadas:',
               valor: InicioPanel.formatear(_consultasRealizadas),
-              fondoIcono: AppTheme.fondoControl,
-              colorIcono: AppTheme.azulMarinoModuloAdmin,
+              fondoIcono: AppTheme.paleta(context).fondoControl,
+              colorIcono: AppTheme.paleta(context).primario,
             ),
           ],
           modulos: [

@@ -331,6 +331,17 @@ final Map<VistaReservas, _Servido> _servidos = {};
   Future<void> reintentar() =>
       _consultar(_filtroCompuesto(), forzar: true);
 
+  /// Fuerza una lectura nueva del listado tras un cambio externo, como la
+  /// creación de una reserva. Si la pestaña aún no se montó, carga también
+  /// el contexto que necesitan las tarjetas.
+  Future<void> refrescar() async {
+    if (_epoca == 0) {
+      await cargar();
+      return;
+    }
+    await _consultar(_filtroCompuesto(), forzar: true);
+  }
+
   /// RF-09 — cancela una reserva (`DELETE /api/reservas/{id}`) y refresca
   /// la solapa activa.
   ///

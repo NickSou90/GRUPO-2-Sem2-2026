@@ -38,10 +38,11 @@ class TarjetaAccionMovil extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final paleta = AppTheme.paleta(context);
     return Material(
-      color: principal ? AppTheme.primarioSuave : AppTheme.superficie,
+      color: principal ? paleta.primarioSuave : paleta.superficie,
       shape: RoundedRectangleBorder(
-        side: BorderSide(color: principal ? AppTheme.primario : AppTheme.borde),
+        side: BorderSide(color: principal ? paleta.primario : paleta.borde),
         borderRadius: BorderRadius.circular(AppTheme.radio),
       ),
       child: InkWell(
@@ -75,15 +76,21 @@ class TarjetaAccionMovil extends StatelessWidget {
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                       style: principal
-                          ? AppTheme.textoAccionPrincipalMovil
-                          : AppTheme.textoAccionMovil,
+                          ? AppTheme.textoAccionPrincipalMovil.copyWith(
+                              color: paleta.texto,
+                            )
+                          : AppTheme.textoAccionMovil.copyWith(
+                              color: paleta.texto,
+                            ),
                     ),
                     if (descripcion != null)
                       Text(
                         descripcion!,
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
-                        style: AppTheme.textoDescripcionAccionMovil,
+                        style: AppTheme.textoDescripcionAccionMovil.copyWith(
+                          color: paleta.textoSecundario,
+                        ),
                       ),
                   ],
                 ),

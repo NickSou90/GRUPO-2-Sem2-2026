@@ -36,7 +36,10 @@ class NovedadesPublicasView extends StatelessWidget {
       anchoDiseno: AppTheme.anchoDisenoPublico,
       escalaMaxima: AppTheme.escalaMaximaPublica,
       child: Theme(
-        data: AppTheme.publico,
+        data: AppTheme.temaInicio(
+          oscuro: tema.brightness == Brightness.dark,
+          publico: true,
+        ),
         child: Scaffold(
           appBar: NavbarPublica(
             seccionActual: SeccionPublica.novedades,

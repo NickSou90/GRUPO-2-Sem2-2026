@@ -20,8 +20,8 @@ class PreferenciaCorreo extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.all(AppTheme.espacioMd),
     decoration: BoxDecoration(
-      color: AppTheme.fondoCaja,
-      border: Border.all(color: AppTheme.borde),
+      color: AppTheme.paleta(context).fondoCaja,
+      border: Border.all(color: AppTheme.paleta(context).borde),
       borderRadius: BorderRadius.circular(AppTheme.radio),
     ),
     child: Column(
@@ -41,14 +41,14 @@ class PreferenciaCorreo extends StatelessWidget {
               value: habilitada,
               thumbColor: WidgetStateProperty.resolveWith(
                 (estados) => estados.contains(WidgetState.disabled)
-                    ? AppTheme.fondoCampoBloqueado
-                    : AppTheme.superficie,
+                    ? AppTheme.paleta(context).fondoControl
+                    : AppTheme.paleta(context).superficie,
               ),
               trackColor: WidgetStateProperty.resolveWith(
                 (estados) => estados.contains(WidgetState.disabled)
                     ? AppTheme.trackInactivo
                     : habilitada
-                    ? AppTheme.primario
+                    ? AppTheme.paleta(context).primario
                     : AppTheme.trackInactivo,
               ),
               trackOutlineColor: const WidgetStatePropertyAll(

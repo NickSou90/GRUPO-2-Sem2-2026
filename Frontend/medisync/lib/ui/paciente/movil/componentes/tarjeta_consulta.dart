@@ -83,13 +83,14 @@ class TarjetaConsulta extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final paleta = AppTheme.paleta(context);
     final fechaLarga = formatearFechaLarga(fecha);
     return Container(
       padding: const EdgeInsets.all(AppTheme.espacioMd),
       decoration: BoxDecoration(
-        color: AppTheme.superficie,
+        color: paleta.superficie,
         borderRadius: BorderRadius.circular(AppTheme.radio),
-        border: Border.all(color: AppTheme.borde),
+        border: Border.all(color: paleta.borde),
       ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -108,9 +109,9 @@ class TarjetaConsulta extends StatelessWidget {
                     vertical: AppTheme.espacioSm,
                   ),
                   decoration: BoxDecoration(
-                    color: AppTheme.primarioSuave,
+                    color: paleta.primarioSuave,
                     borderRadius: BorderRadius.circular(AppTheme.radioCampo),
-                    border: Border.all(color: AppTheme.borde),
+                    border: Border.all(color: paleta.borde),
                   ),
                   alignment: Alignment.center,
                   child: Column(
@@ -118,11 +119,15 @@ class TarjetaConsulta extends StatelessWidget {
                     children: [
                       Text(
                         _mesesAbreviados[fecha.month - 1],
-                        style: AppTheme.textoMesTileFecha,
+                        style: AppTheme.textoMesTileFecha.copyWith(
+                          color: paleta.primario,
+                        ),
                       ),
                       Text(
                         fecha.day.toString(),
-                        style: AppTheme.textoDiaTileFecha,
+                        style: AppTheme.textoDiaTileFecha.copyWith(
+                          color: paleta.texto,
+                        ),
                       ),
                     ],
                   ),
@@ -143,20 +148,24 @@ class TarjetaConsulta extends StatelessWidget {
                         especialidad,
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
-                        style: AppTheme.textoEspecialidadConsulta,
+                        style: AppTheme.textoEspecialidadConsulta.copyWith(
+                          color: paleta.texto,
+                        ),
                       ),
                       Text(
                         fechaLarga,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: AppTheme.textoFechaLargaConsulta,
+                        style: AppTheme.textoFechaLargaConsulta.copyWith(
+                          color: paleta.textoSecundario,
+                        ),
                       ),
                       Row(
                         children: [
                           Icon(
                             Icons.place,
                             size: AppTheme.iconoTamanoLugar,
-                            color: AppTheme.textoSecundario,
+                            color: paleta.textoSecundario,
                           ),
                           const SizedBox(width: AppTheme.espacioXs),
                           Expanded(
@@ -164,7 +173,9 @@ class TarjetaConsulta extends StatelessWidget {
                               lugar,
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
-                              style: AppTheme.textoLugarConsulta,
+                              style: AppTheme.textoLugarConsulta.copyWith(
+                                color: paleta.textoSecundario,
+                              ),
                             ),
                           ),
                         ],

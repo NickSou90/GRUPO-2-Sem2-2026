@@ -197,14 +197,25 @@ GoRouter _routerPacienteWeb({
   );
 }
 
-/// Pestaña del `NavbarPaciente` marcada ACTIVA (semántica del shell).
+/// Sección activa expuesta por el `NavbarPaciente` del shell.
 Finder _pestaanaActiva(String etiqueta) => find.byWidgetPredicate(
       (widget) =>
-          widget is Semantics &&
-          widget.properties.selected == true &&
-          widget.child is Text &&
-          (widget.child as Text).data == etiqueta,
+          widget is NavbarPaciente &&
+          widget.seccionActual.texto == etiqueta,
     );
+
+Future<void> _seleccionarSeccion(WidgetTester tester, String etiqueta) async {
+  final opcion = find.widgetWithText(TextButton, etiqueta);
+  if (opcion.evaluate().isNotEmpty) {
+    await tester.ensureVisible(opcion);
+    await tester.tap(opcion);
+    return;
+  }
+
+  await tester.tap(find.byTooltip('Abrir navegación'));
+  await tester.pumpAndSettle();
+  await tester.tap(find.text(etiqueta).last);
+}
 
 /// Escritorio con la navegación del paciente completa en la barra. La fuente
 /// de los tests dibuja cada letra tan ancha como su tamaño, así que los
@@ -297,10 +308,8 @@ void main() {
       );
       expect(find.byType(ReservasView), findsNothing);
 
-      // El botón del navbar «Reservas» (M0: etiqueta nueva, id congelado).
-      final opcion = find.widgetWithText(TextButton, 'Reservas');
-      await tester.ensureVisible(opcion);
-      await tester.tap(opcion);
+      // La opción puede estar en la barra extendida o en el menú compacto.
+      await _seleccionarSeccion(tester, 'Reservas');
       await tester.pumpAndSettle();
 
       expect(
@@ -344,9 +353,7 @@ void main() {
           reason: 'el primer montaje consulta UNA vez');
 
       // A OTRA sección: la vista se desmonta; el VM del shell sobrevive.
-      final inicio = find.widgetWithText(TextButton, 'Inicio');
-      await tester.ensureVisible(inicio);
-      await tester.tap(inicio);
+      await _seleccionarSeccion(tester, 'Inicio');
       await tester.pumpAndSettle();
       expect(
         router.routeInformationProvider.value.uri.path,
@@ -355,9 +362,7 @@ void main() {
       expect(find.byType(ReservasView), findsNothing);
 
       // VUELTA: remontaje de «Reservas» con el MISMO VM → 0 llamadas.
-      final reservasLink = find.widgetWithText(TextButton, 'Reservas');
-      await tester.ensureVisible(reservasLink);
-      await tester.tap(reservasLink);
+      await _seleccionarSeccion(tester, 'Reservas');
       await tester.pumpAndSettle();
       expect(
         router.routeInformationProvider.value.uri.path,
@@ -374,9 +379,7 @@ void main() {
       // consultó UNA vez (`obtenerReservasPaciente`); esta VUELTA es un
       // REMONTAJE: 0 nuevas llamadas y el estado de la tarjeta (vacío del
       // repo falso) queda tal cual servido.
-      final inicioLink = find.widgetWithText(TextButton, 'Inicio');
-      await tester.ensureVisible(inicioLink);
-      await tester.tap(inicioLink);
+      await _seleccionarSeccion(tester, 'Inicio');
       await tester.pumpAndSettle();
       expect(
         router.routeInformationProvider.value.uri.path,
@@ -394,9 +397,7 @@ void main() {
 
       // Y «Reservas» una vez más: su contador tampoco se mueve (el VM de
       // la pestaña y el de la tarjeta comparten SOLO el repo, nunca datos).
-      final reservasDeNuevo = find.widgetWithText(TextButton, 'Reservas');
-      await tester.ensureVisible(reservasDeNuevo);
-      await tester.tap(reservasDeNuevo);
+      await _seleccionarSeccion(tester, 'Reservas');
       await tester.pumpAndSettle();
       expect(
         router.routeInformationProvider.value.uri.path,

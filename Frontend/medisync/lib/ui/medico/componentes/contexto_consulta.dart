@@ -68,7 +68,7 @@ class ContextoConsulta extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           spacing: AppTheme.espacioSm,
           children: [
-            const Icon(Icons.event_outlined, color: AppTheme.primario),
+             Icon(Icons.event_outlined, color: AppTheme.paleta(context).primario),
             Flexible(
               child: Column(
                 mainAxisSize: MainAxisSize.min,
@@ -157,7 +157,7 @@ class _Dato extends StatelessWidget {
     mainAxisSize: MainAxisSize.min,
     spacing: AppTheme.espacioXs,
     children: [
-      Icon(icono, color: AppTheme.primario),
+      Icon(icono, color: AppTheme.paleta(context).primario),
       Flexible(child: Text(texto, style: AppTheme.textoAyudaCampo)),
     ],
   );
