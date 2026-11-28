@@ -190,7 +190,10 @@ class _TarjetaConsultaHistoriaState extends State<TarjetaConsultaHistoria> {
                         consulta.especialidad,
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
-                        style: AppTheme.textoEspecialidadConsulta,
+                        style: AppTheme.estiloConPaleta(
+                          context,
+                          AppTheme.textoEspecialidadConsulta,
+                        ),
                       ),
                     ),
                     const SizedBox(width: AppTheme.espacioAcceso),
@@ -328,10 +331,13 @@ class _TarjetaConsultaHistoriaState extends State<TarjetaConsultaHistoria> {
     if (campos.isNotEmpty) return campos;
     // Vengo SIN nada: vacío mini del tile (§5.4 — caja estado vacío casa).
     return [
-      const Text(
+      Text(
         'Sin detalles clínicos registrados.',
         textAlign: TextAlign.center,
-        style: AppTheme.textoEstadoVacioMovil,
+        style: AppTheme.estiloConPaleta(
+          context,
+          AppTheme.textoEstadoVacioMovil,
+        ),
       ),
     ];
   }

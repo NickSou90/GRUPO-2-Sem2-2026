@@ -61,11 +61,10 @@ class BarraPanel extends StatelessWidget implements PreferredSizeWidget {
     return ancho;
   }
 
-  /// Estilo de un botón de navegación (texto oscuro; el activo en azul
-  /// sobre fondo celeste).
+  /// Estilo de navegación basado en la paleta activa.
   static ButtonStyle estiloOpcion(
     bool seleccionada, {
-    PaletaInicio paleta = PaletaInicio.clara,
+    required PaletaInicio paleta,
   }) {
     return TextButton.styleFrom(
       minimumSize: const Size(48, 44),

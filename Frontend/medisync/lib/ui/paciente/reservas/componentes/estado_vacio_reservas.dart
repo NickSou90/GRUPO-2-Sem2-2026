@@ -42,13 +42,16 @@ class EstadoVacioReservas extends StatelessWidget {
           Text(
             titulo,
             textAlign: TextAlign.center,
-            style: AppTheme.textoEstadoVacioFuerte,
+            style: AppTheme.estiloConPaleta(
+              context,
+              AppTheme.textoEstadoVacioFuerte,
+            ),
           ),
           const SizedBox(height: AppTheme.espacioXs),
           Text(
             hint,
             textAlign: TextAlign.center,
-            style: AppTheme.textoHintMovil,
+            style: AppTheme.estiloConPaleta(context, AppTheme.textoHintMovil),
           ),
         ],
       ),

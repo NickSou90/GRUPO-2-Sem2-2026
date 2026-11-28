@@ -278,11 +278,16 @@ class _RegistrarseMovilViewState extends State<RegistrarseMovilView> {
           // B1: mientras `enviando` el link NO navega — mismo criterio de
           // atomicidad del submit que el botón "Crear cuenta".
           onTap: _modelo.enviando ? null : widget.alPedirIniciarSesion,
-          child: const Padding(
-            padding: EdgeInsets.symmetric(horizontal: AppTheme.espacioXs),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(
+              horizontal: AppTheme.espacioXs,
+            ),
             child: Text(
               TextosRegistrarseMovil.linkIniciarSesion,
-              style: AppTheme.textoEnlacePrimarioMovil,
+              style: AppTheme.estiloConPaleta(
+                context,
+                AppTheme.textoEnlacePrimarioMovil,
+              ),
             ),
           ),
         ),

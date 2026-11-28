@@ -301,7 +301,11 @@ class ContenedorNota extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(Icons.info_outlined, size: 20, color: AppTheme.informacion),
+          Icon(
+            Icons.info_outlined,
+            size: 20,
+            color: AppTheme.colorConPaleta(context, AppTheme.informacion),
+          ),
           const SizedBox(width: AppTheme.espacioSm),
           Expanded(
             child: Text(
@@ -421,7 +425,7 @@ class CeldaInfo extends StatelessWidget {
                 vertical: 2,
               ),
               decoration: BoxDecoration(
-                color: AppTheme.exito,
+                color: AppTheme.colorConPaleta(context, AppTheme.exito),
                 borderRadius:
                     BorderRadius.circular(AppTheme.radioInsignia),
               ),
@@ -437,7 +441,10 @@ class CeldaInfo extends StatelessWidget {
             Text(
               campo.valor,
               style: campo.destacado
-                  ? AppTheme.textoDetalleProximo
+                  ? AppTheme.estiloConPaleta(
+                      context,
+                      AppTheme.textoDetalleProximo,
+                    )
                   : AppTheme.textoBoton.copyWith(color: AppTheme.paleta(context).texto),
             ),
         ],

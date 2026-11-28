@@ -7,6 +7,7 @@ import '../../../data/services/api_error.dart';
 import '../../../data/services/sesion_actual.dart';
 import '../../../routing/ruta_app.dart';
 import '../../componentes/banner_mensaje.dart';
+import '../../componentes/etiqueta_campo_requerida.dart';
 import '../../estilos/app_theme.dart';
 import '../componentes_admin/formulario_carga_masiva.dart';
 import '../componentes_admin/panel_ultimos_registros.dart';
@@ -208,7 +209,10 @@ class _AltaEspecialidadesViewState extends State<AltaEspecialidadesView> {
               Text(
                 titulo,
                 style: seleccionado
-                    ? AppTheme.textoPestanaActiva
+                    ? AppTheme.estiloConPaleta(
+                        context,
+                        AppTheme.textoPestanaActiva,
+                      )
                     : AppTheme.textoPestanaInactiva,
               ),
             ],
@@ -229,21 +233,7 @@ class _AltaEspecialidadesViewState extends State<AltaEspecialidadesView> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          RichText(
-            text: const TextSpan(
-              text: 'Nombre de la especialidad ',
-              style: AppTheme.etiquetaCampo,
-              children: [
-                TextSpan(
-                  text: '*',
-                  style: TextStyle(
-                    color: AppTheme.peligro,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-              ],
-            ),
-          ),
+          const EtiquetaCampoRequerida(texto: 'Nombre de la especialidad'),
           const SizedBox(height: AppTheme.espacioSm),
           TextFormField(
             controller: _nombreController,
@@ -364,7 +354,10 @@ class _AltaEspecialidadesViewState extends State<AltaEspecialidadesView> {
     final botonLimpiar = OutlinedButton(
       onPressed: _guardando ? null : () => _limpiar(),
       style: OutlinedButton.styleFrom(
-        foregroundColor: AppTheme.textoBotonSecundario,
+        foregroundColor: AppTheme.colorConPaleta(
+          context,
+          AppTheme.textoBotonSecundario,
+        ),
         backgroundColor: AppTheme.paleta(context).superficie,
         side: const BorderSide(color: AppTheme.bordeBotonSecundario),
         padding: const EdgeInsets.symmetric(vertical: 14),

@@ -95,7 +95,10 @@ class SelectorOrdenReservas extends StatelessWidget {
                   maxLines: 1,
                   textAlign: TextAlign.center,
                   style: activa
-                      ? AppTheme.textoPestanaActiva
+                      ? AppTheme.estiloConPaleta(
+                          context,
+                          AppTheme.textoPestanaActiva,
+                        )
                       : AppTheme.textoPestanaInactiva,
                 ),
               ),

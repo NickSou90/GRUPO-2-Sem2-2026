@@ -121,12 +121,15 @@ class NavbarMedico extends StatelessWidget implements PreferredSizeWidget {
   @override
   Size get preferredSize => const Size.fromHeight(AppTheme.altoBarraAdmin);
 
-  Widget _opcion(SeccionMedico seccion) {
+  Widget _opcion(BuildContext context, SeccionMedico seccion) {
     final seleccionar = onSeleccionar;
     final seleccionada = seccion == seccionActual;
     return TextButton(
       onPressed: seleccionar == null ? null : () => seleccionar(seccion),
-      style: BarraPanel.estiloOpcion(seleccionada),
+      style: BarraPanel.estiloOpcion(
+        seleccionada,
+        paleta: AppTheme.paleta(context),
+      ),
       child: Semantics(selected: seleccionada, child: Text(seccion.texto)),
     );
   }
@@ -143,7 +146,10 @@ class NavbarMedico extends StatelessWidget implements PreferredSizeWidget {
           checked: _secciones[i] == seccionActual,
           child: Text(
             _secciones[i].texto,
-            style: AppTheme.textoNavegacionAdmin,
+            style: AppTheme.estiloConPaleta(
+              context,
+              AppTheme.textoNavegacionAdmin,
+            ),
           ),
         ),
     ],
@@ -162,7 +168,7 @@ class NavbarMedico extends StatelessWidget implements PreferredSizeWidget {
       ]),
       opcionesExtendidas: Row(
         mainAxisSize: MainAxisSize.min,
-        children: [for (final seccion in _secciones) _opcion(seccion)],
+        children: [for (final seccion in _secciones) _opcion(context, seccion)],
       ),
       opcionesCompactas: _menuCompacto(),
     );

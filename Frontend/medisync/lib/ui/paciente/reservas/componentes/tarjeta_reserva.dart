@@ -98,7 +98,10 @@ class _TarjetaReservaState extends State<TarjetaReserva> {
                     _heading(vista.reserva.fecha),
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
-                    style: AppTheme.textoEspecialidadConsulta,
+                    style: AppTheme.estiloConPaleta(
+                      context,
+                      AppTheme.textoEspecialidadConsulta,
+                    ),
                   ),
                 ),
                 const SizedBox(width: AppTheme.espacioSm),
@@ -195,18 +198,33 @@ class _TarjetaReservaState extends State<TarjetaReserva> {
             etiqueta,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: AppTheme.textoDetalleClinicoEtiqueta,
+            style: AppTheme.estiloConPaleta(
+              context,
+              AppTheme.textoDetalleClinicoEtiqueta,
+            ),
           ),
           const SizedBox(height: AppTheme.espacioXs),
           if (avatar == null)
-            Text(valor, style: AppTheme.textoDetalleClinicoValor)
+            Text(
+              valor,
+              style: AppTheme.estiloConPaleta(
+                context,
+                AppTheme.textoDetalleClinicoValor,
+              ),
+            )
           else
             Row(
               children: [
                 avatar,
                 const SizedBox(width: AppTheme.espacioSm),
                 Expanded(
-                  child: Text(valor, style: AppTheme.textoDetalleClinicoValor),
+                  child: Text(
+                    valor,
+                    style: AppTheme.estiloConPaleta(
+                      context,
+                      AppTheme.textoDetalleClinicoValor,
+                    ),
+                  ),
                 ),
               ],
             ),

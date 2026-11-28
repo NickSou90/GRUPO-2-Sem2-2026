@@ -49,13 +49,22 @@ class ItemDetalleClinico extends StatelessWidget {
                   etiqueta.toUpperCase(),
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
-                  style: AppTheme.textoDetalleClinicoEtiqueta,
+                  style: AppTheme.estiloConPaleta(
+                    context,
+                    AppTheme.textoDetalleClinicoEtiqueta,
+                  ),
                 ),
               ),
             ],
           ),
           const SizedBox(height: 4),
-          Text(texto, style: AppTheme.textoDetalleClinicoValor),
+          Text(
+            texto,
+            style: AppTheme.estiloConPaleta(
+              context,
+              AppTheme.textoDetalleClinicoValor,
+            ),
+          ),
         ],
       ),
     );

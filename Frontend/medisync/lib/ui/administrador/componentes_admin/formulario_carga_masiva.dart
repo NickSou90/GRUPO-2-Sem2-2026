@@ -159,7 +159,7 @@ class FormularioCargaMasivaState extends State<FormularioCargaMasiva> {
               textAlign: TextAlign.center,
               style: AppTheme.nombreArchivoCarga.copyWith(
                 color: _archivo != null
-                    ? AppTheme.exito
+                    ? AppTheme.colorConPaleta(context, AppTheme.exito)
                     : AppTheme.paleta(context).textoSecundario,
               ),
             ),
@@ -172,7 +172,9 @@ class FormularioCargaMasivaState extends State<FormularioCargaMasiva> {
               Text(
                 _error!,
                 textAlign: TextAlign.center,
-                style: TextStyle(color: AppTheme.peligro),
+                style: TextStyle(
+                  color: AppTheme.colorConPaleta(context, AppTheme.peligro),
+                ),
               ),
             ],
             if (_reporte != null) ...[
@@ -206,7 +208,9 @@ class _ReporteImportacionView extends StatelessWidget {
           padding: const EdgeInsets.only(top: AppTheme.espacioXs),
           child: Text(
             'Fila ${rechazo.numeroFila}: ${rechazo.motivo}',
-            style: TextStyle(color: AppTheme.peligro),
+            style: TextStyle(
+              color: AppTheme.colorConPaleta(context, AppTheme.peligro),
+            ),
           ),
         ),
     ],

@@ -111,7 +111,10 @@ class _RegistroViewState extends State<RegistroView> {
                 ),
                 if (_viewModel.enviado) ...[
                   const SizedBox(height: AppTheme.espacioLg),
-                  const Icon(Icons.check_circle_outline, color: AppTheme.exito),
+                  Icon(
+                    Icons.check_circle_outline,
+                    color: AppTheme.colorConPaleta(context, AppTheme.exito),
+                  ),
                   const SizedBox(height: AppTheme.espacioSm),
                   const Text('Cuenta creada', style: AppTheme.tituloSeccion),
                   const SizedBox(height: AppTheme.espacioSm),

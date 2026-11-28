@@ -308,7 +308,10 @@ class _SeccionAntecedentesState extends State<_SeccionAntecedentes> {
               : IconButton(
                   tooltip: 'Quitar',
                   onPressed: () => _quitar(nombre, estado),
-                  icon: const Icon(Icons.close, color: AppTheme.peligro),
+                  icon: Icon(
+                    Icons.close,
+                    color: AppTheme.colorConPaleta(context, AppTheme.peligro),
+                  ),
                 ),
       ],
     );

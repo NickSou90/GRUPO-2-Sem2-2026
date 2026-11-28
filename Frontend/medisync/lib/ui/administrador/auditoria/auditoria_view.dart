@@ -251,10 +251,19 @@ class _AuditoriaViewState extends State<AuditoriaView> {
             spacing: AppTheme.espacioSm,
             crossAxisAlignment: WrapCrossAlignment.center,
             children: [
-              Text(tituloDiaAuditoria(dia.dia), style: AppTheme.textoDiaAuditoria),
+              Text(
+                tituloDiaAuditoria(dia.dia),
+                style: AppTheme.estiloConPaleta(
+                  context,
+                  AppTheme.textoDiaAuditoria,
+                ),
+              ),
               Text(
                 _cantidad(dia.personas.fold(0, (suma, p) => suma + p.registros.length)),
-                style: AppTheme.textoDatoAutorAuditoria,
+                style: AppTheme.estiloConPaleta(
+                  context,
+                  AppTheme.textoDatoAutorAuditoria,
+                ),
               ),
             ],
           ),
@@ -368,13 +377,28 @@ class _TarjetaPersona extends StatelessWidget {
                   runSpacing: AppTheme.espacioXs,
                   crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
-                    Text(nombre, style: AppTheme.textoAutorAuditoria),
+                    Text(
+                      nombre,
+                      style: AppTheme.estiloConPaleta(
+                        context,
+                        AppTheme.textoAutorAuditoria,
+                      ),
+                    ),
                     if (cedula != null)
-                      Text('CI $cedula', style: AppTheme.textoDatoAutorAuditoria),
+                      Text(
+                        'CI $cedula',
+                        style: AppTheme.estiloConPaleta(
+                          context,
+                          AppTheme.textoDatoAutorAuditoria,
+                        ),
+                      ),
                     if (perfil != null) _Insignia(texto: perfil),
                     Text(
                       _cantidad(grupo.registros.length),
-                      style: AppTheme.textoDatoAutorAuditoria,
+                      style: AppTheme.estiloConPaleta(
+                        context,
+                        AppTheme.textoDatoAutorAuditoria,
+                      ),
                     ),
                   ],
                 ),
@@ -406,14 +430,23 @@ class _FilaRegistro extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final (icono, color) = switch (registro.operacion) {
-      OperacionAuditoria.alta => (Icons.add_circle_outline, AppTheme.exito),
+      OperacionAuditoria.alta => (
+        Icons.add_circle_outline,
+        AppTheme.colorConPaleta(context, AppTheme.exito),
+      ),
       OperacionAuditoria.modificacion => (Icons.edit_outlined, AppTheme.paleta(context).primario),
-      OperacionAuditoria.baja => (Icons.remove_circle_outline, AppTheme.peligro),
+      OperacionAuditoria.baja => (
+        Icons.remove_circle_outline,
+        AppTheme.colorConPaleta(context, AppTheme.peligro),
+      ),
     };
     final cambios = cambiosAuditoria(registro);
     final hora = SizedBox(
       width: AppTheme.anchoHoraAuditoria,
-      child: Text(horaAuditoria(registro.fecha), style: AppTheme.textoHoraAuditoria),
+      child: Text(
+        horaAuditoria(registro.fecha),
+        style: AppTheme.estiloConPaleta(context, AppTheme.textoHoraAuditoria),
+      ),
     );
     final accion = Row(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -421,14 +454,26 @@ class _FilaRegistro extends StatelessWidget {
         Icon(icono, color: color, size: 22),
         const SizedBox(width: AppTheme.espacioSm),
         Expanded(
-          child: Text(accionAuditoria(registro), style: AppTheme.textoAccionAuditoria),
+          child: Text(
+            accionAuditoria(registro),
+            style: AppTheme.estiloConPaleta(
+              context,
+              AppTheme.textoAccionAuditoria,
+            ),
+          ),
         ),
       ],
     );
     final textoObjeto = objetoAuditoria(registro);
     final objeto = textoObjeto == null
         ? const SizedBox.shrink()
-        : Text(textoObjeto, style: AppTheme.textoObjetoAuditoria);
+        : Text(
+            textoObjeto,
+            style: AppTheme.estiloConPaleta(
+              context,
+              AppTheme.textoObjetoAuditoria,
+            ),
+          );
     final listaCambios = Wrap(
       spacing: AppTheme.espacioSm,
       runSpacing: AppTheme.espacioXs,
@@ -500,7 +545,10 @@ class _Cambio extends StatelessWidget {
       ),
       child: Text.rich(
         TextSpan(
-          style: AppTheme.textoCambioAuditoria,
+          style: AppTheme.estiloConPaleta(
+            context,
+            AppTheme.textoCambioAuditoria,
+          ),
           children: [
             TextSpan(
               text: '${cambio.campo}: ',
@@ -530,7 +578,13 @@ class _Insignia extends StatelessWidget {
         color: AppTheme.paleta(context).primarioSuave,
         borderRadius: BorderRadius.circular(AppTheme.radioInsignia),
       ),
-      child: Text(texto, style: AppTheme.textoInsigniaAuditoria),
+      child: Text(
+        texto,
+        style: AppTheme.estiloConPaleta(
+          context,
+          AppTheme.textoInsigniaAuditoria,
+        ),
+      ),
     );
   }
 }
@@ -544,14 +598,29 @@ class _AvisoError extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final tema = Theme.of(context);
+    final oscuro = tema.brightness == Brightness.dark;
     return Container(
       padding: const EdgeInsets.all(AppTheme.espacioMd),
       decoration: BoxDecoration(
-        color: AppTheme.peligro.withValues(alpha: 0.16),
-        border: Border.all(color: AppTheme.peligro.withValues(alpha: 0.25)),
+        color: oscuro
+            ? tema.colorScheme.errorContainer
+            : AppTheme.peligro.withValues(alpha: 0.16),
+        border: Border.all(
+          color: oscuro
+              ? tema.colorScheme.error
+              : AppTheme.peligro.withValues(alpha: 0.25),
+        ),
         borderRadius: BorderRadius.circular(AppTheme.radio),
       ),
-      child: Text(texto, style:  TextStyle(color: AppTheme.paleta(context).texto)),
+      child: Text(
+        texto,
+        style: TextStyle(
+          color: oscuro
+              ? tema.colorScheme.onErrorContainer
+              : AppTheme.paleta(context).texto,
+        ),
+      ),
     );
   }
 }

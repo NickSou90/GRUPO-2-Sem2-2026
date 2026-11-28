@@ -21,23 +21,29 @@ class EstadoVacioConsultas extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           // bi-clipboard2 (fs-3 text-primary).
-           Icon(
+          Icon(
             Icons.assignment,
             size: AppTheme.tamanoIconoEstadoVacio,
             color: AppTheme.paleta(context).primario,
           ),
           const SizedBox(height: AppTheme.espacioSm),
-          const Text(
+          Text(
             'Todavía no hay consultas registradas.',
             textAlign: TextAlign.center,
-            style: AppTheme.textoEstadoVacioFuerte,
+            style: AppTheme.estiloConPaleta(
+              context,
+              AppTheme.textoEstadoVacioFuerte,
+            ),
           ),
           const SizedBox(height: AppTheme.espacioXs),
-          const Text(
+          Text(
             'Cuando un médico registre los datos de su consulta, podrá '
             'verlos aquí.',
             textAlign: TextAlign.center,
-            style: AppTheme.textoEstadoVacioMovil,
+            style: AppTheme.estiloConPaleta(
+              context,
+              AppTheme.textoEstadoVacioMovil,
+            ),
           ),
         ],
       ),

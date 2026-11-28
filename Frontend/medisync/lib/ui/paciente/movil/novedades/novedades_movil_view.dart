@@ -123,7 +123,10 @@ class EstadoNovedadesMovil extends StatelessWidget {
         Text(
           texto,
           textAlign: TextAlign.center,
-          style: AppTheme.textoEstadoVacioMovil,
+          style: AppTheme.estiloConPaleta(
+            context,
+            AppTheme.textoEstadoVacioMovil,
+          ),
         ),
         if (onReintentar != null) ...[
           const SizedBox(height: AppTheme.espacioSm),

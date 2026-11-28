@@ -7,6 +7,7 @@ import '../../../data/services/api_error.dart';
 import '../../../data/services/sesion_actual.dart';
 import '../../../routing/ruta_app.dart';
 import '../../componentes/banner_mensaje.dart';
+import '../../componentes/etiqueta_campo_requerida.dart';
 import '../../estilos/app_theme.dart';
 import '../componentes_admin/formulario_carga_masiva.dart';
 import '../componentes_admin/panel_ultimos_registros.dart';
@@ -207,7 +208,10 @@ class _AltaConsultoriosViewState extends State<AltaConsultoriosView> {
               Text(
                 titulo,
                 style: sel
-                    ? AppTheme.textoPestanaActiva
+                    ? AppTheme.estiloConPaleta(
+                        context,
+                        AppTheme.textoPestanaActiva,
+                      )
                     : AppTheme.textoPestanaInactiva,
               ),
             ],
@@ -233,21 +237,7 @@ class _AltaConsultoriosViewState extends State<AltaConsultoriosView> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           // Número de consultorio
-          RichText(
-            text: const TextSpan(
-              text: 'Número de consultorio ',
-              style: AppTheme.etiquetaCampo,
-              children: [
-                TextSpan(
-                  text: '*',
-                  style: TextStyle(
-                    color: AppTheme.peligro,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-              ],
-            ),
-          ),
+          const EtiquetaCampoRequerida(texto: 'Número de consultorio'),
           const SizedBox(height: AppTheme.espacioSm),
           TextFormField(
             controller: _numeroController,
@@ -278,21 +268,7 @@ class _AltaConsultoriosViewState extends State<AltaConsultoriosView> {
           ),
           const SizedBox(height: AppTheme.espacioLg - 4),
           // Piso
-          RichText(
-            text: const TextSpan(
-              text: 'Piso ',
-              style: AppTheme.etiquetaCampo,
-              children: [
-                TextSpan(
-                  text: '*',
-                  style: TextStyle(
-                    color: AppTheme.peligro,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-              ],
-            ),
-          ),
+          const EtiquetaCampoRequerida(texto: 'Piso'),
           const SizedBox(height: AppTheme.espacioSm),
           TextFormField(
             controller: _pisoController,
@@ -374,7 +350,10 @@ class _AltaConsultoriosViewState extends State<AltaConsultoriosView> {
     final botonLimpiar = OutlinedButton(
       onPressed: _guardando ? null : () => _limpiar(),
       style: OutlinedButton.styleFrom(
-        foregroundColor: AppTheme.textoBotonSecundario,
+        foregroundColor: AppTheme.colorConPaleta(
+          context,
+          AppTheme.textoBotonSecundario,
+        ),
         backgroundColor: AppTheme.paleta(context).superficie,
         side: const BorderSide(color: AppTheme.bordeBotonSecundario),
         padding: const EdgeInsets.symmetric(vertical: 14),

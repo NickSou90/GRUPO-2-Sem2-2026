@@ -68,8 +68,10 @@ class BarraNavegacion extends StatelessWidget implements PreferredSizeWidget {
   static double anchoTexto(BuildContext context, String texto) {
     final estilo =
         Theme.of(context).textTheme.labelLarge
-            ?.merge(AppTheme.textoNavegacion) ??
-        AppTheme.textoNavegacion;
+            ?.merge(
+              AppTheme.estiloConPaleta(context, AppTheme.textoNavegacion),
+            ) ??
+        AppTheme.estiloConPaleta(context, AppTheme.textoNavegacion);
     final pintor = TextPainter(
       text: TextSpan(text: texto, style: estilo),
       textDirection: Directionality.of(context),
@@ -110,7 +112,13 @@ class BarraNavegacion extends StatelessWidget implements PreferredSizeWidget {
           value: index,
           enabled: opciones[index].onSeleccionar != null,
           checked: opciones[index].seleccionada,
-          child: Text(opciones[index].texto, style: AppTheme.textoNavegacion),
+          child: Text(
+            opciones[index].texto,
+            style: AppTheme.estiloConPaleta(
+              context,
+              AppTheme.textoNavegacion,
+            ),
+          ),
         ),
     ],
   );
@@ -131,7 +139,10 @@ class BarraNavegacion extends StatelessWidget implements PreferredSizeWidget {
                 backgroundColor: opcion.seleccionada
                     ? AppTheme.paleta(context).primarioSuave
                     : null,
-                textStyle: AppTheme.textoNavegacion,
+                textStyle: AppTheme.estiloConPaleta(
+                  context,
+                  AppTheme.textoNavegacion,
+                ),
               ),
               child: Semantics(
                 selected: opcion.seleccionada,

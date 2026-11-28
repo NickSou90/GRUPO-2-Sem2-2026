@@ -555,6 +555,31 @@ abstract final class AppTheme {
   static PaletaInicio paleta(BuildContext context) =>
       Theme.of(context).extension<PaletaInicio>() ?? PaletaInicio.clara;
 
+  /// Remapea los colores fijos de los estilos existentes en modo oscuro.
+  static Color colorConPaleta(BuildContext context, Color color) {
+    if (Theme.of(context).brightness != Brightness.dark) return color;
+    final colores = paleta(context);
+    if (color == texto) return colores.texto;
+    if (color == textoSecundario) return colores.textoSecundario;
+    if (color == textoBotonSecundario) return colores.texto;
+    if (color == primario) return colores.primario;
+    if (color == textoAtenuado) return colores.textoAtenuado;
+    if (color == peligro) return Theme.of(context).colorScheme.error;
+    if (color == exito) return Theme.of(context).colorScheme.tertiary;
+    if (color == informacion) return colores.acentoPublicoBrillante;
+    if (color == verdeAzuladoModuloAdmin) {
+      return colores.acentoPublicoBrillante;
+    }
+    return color;
+  }
+
+  static TextStyle estiloConPaleta(BuildContext context, TextStyle estilo) {
+    final color = estilo.color;
+    if (color == null) return estilo;
+    final colorAdaptado = colorConPaleta(context, color);
+    return colorAdaptado == color ? estilo : estilo.copyWith(color: colorAdaptado);
+  }
+
   static ThemeData temaInicio({required bool oscuro, bool publico = false}) {
     if (!oscuro) return publico ? AppTheme.publico : AppTheme.claro;
 
@@ -706,6 +731,7 @@ abstract final class AppTheme {
             vertical: espacioMd,
           ),
           shape: formaCampo,
+          textStyle: textoBoton,
         ),
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(
@@ -718,6 +744,7 @@ abstract final class AppTheme {
             vertical: espacioMd,
           ),
           shape: formaCampo,
+          textStyle: textoBoton,
         ),
       ),
       textButtonTheme: TextButtonThemeData(

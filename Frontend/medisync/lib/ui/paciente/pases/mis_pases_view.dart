@@ -65,7 +65,10 @@ class _MisPasesViewState extends State<MisPasesView> {
             Text(
               _modelo.error ?? MisPasesViewModel.textoErrorGenerico,
               textAlign: TextAlign.center,
-              style: AppTheme.textoEstadoVacioMovil,
+              style: AppTheme.estiloConPaleta(
+                context,
+                AppTheme.textoEstadoVacioMovil,
+              ),
             ),
             const SizedBox(height: AppTheme.espacioSm),
             TextButton.icon(
@@ -79,11 +82,14 @@ class _MisPasesViewState extends State<MisPasesView> {
       );
     }
     if (pases.isEmpty) {
-      return const _Caja(
+      return _Caja(
         child: Text(
           MisPasesView.textoVacio,
           textAlign: TextAlign.center,
-          style: AppTheme.textoEstadoVacioMovil,
+          style: AppTheme.estiloConPaleta(
+            context,
+            AppTheme.textoEstadoVacioMovil,
+          ),
         ),
       );
     }
@@ -206,7 +212,10 @@ class InsigniaSituacionPase extends StatelessWidget {
         esquema.tertiaryContainer,
         esquema.onTertiaryContainer,
       ),
-      SituacionPase.enUso => (AppTheme.paleta(context).primarioSuave, AppTheme.paleta(context).primario),
+      SituacionPase.enUso => (
+          AppTheme.paleta(context).primarioSuave,
+          AppTheme.paleta(context).primario,
+        ),
       SituacionPase.vencido => (
         esquema.errorContainer,
         esquema.onErrorContainer,

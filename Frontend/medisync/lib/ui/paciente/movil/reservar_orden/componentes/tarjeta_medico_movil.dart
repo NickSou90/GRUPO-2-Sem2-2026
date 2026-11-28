@@ -86,7 +86,10 @@ class TarjetaMedicoMovil extends StatelessWidget {
                     '${nombreDiaSemana(proximo.fecha)} '
                     '${fechaLargaSinAnio(proximo.fecha)} · '
                     '${horaCorta(proximo.fechaHora)} h',
-                    style: AppTheme.textoProximoDisponible,
+                    style: AppTheme.estiloConPaleta(
+                      context,
+                      AppTheme.textoProximoDisponible,
+                    ),
                   ),
                 ] else ...[
                   const SizedBox(height: AppTheme.espacioXs + 2),

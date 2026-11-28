@@ -68,7 +68,10 @@ class NavbarPublica extends StatelessWidget implements PreferredSizeWidget {
           _anchoTexto(
             context,
             seccion.texto,
-            AppTheme.textoNavegacionPublicaActiva,
+            AppTheme.estiloConPaleta(
+              context,
+              AppTheme.textoNavegacionPublicaActiva,
+            ),
           ) +
           AppTheme.paddingEnlaceBarraPublica * 2;
     }
@@ -105,8 +108,14 @@ class NavbarPublica extends StatelessWidget implements PreferredSizeWidget {
           horizontal: AppTheme.paddingEnlaceBarraPublica,
         ),
         textStyle: activa
-            ? AppTheme.textoNavegacionPublicaActiva
-            : AppTheme.textoNavegacionPublica,
+            ? AppTheme.estiloConPaleta(
+                context,
+                AppTheme.textoNavegacionPublicaActiva,
+              )
+            : AppTheme.estiloConPaleta(
+                context,
+                AppTheme.textoNavegacionPublica,
+              ),
       ),
       child: Semantics(
         selected: activa,

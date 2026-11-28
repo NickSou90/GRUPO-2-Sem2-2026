@@ -92,14 +92,14 @@ class BarraFiltrosReservas extends StatelessWidget {
                       children: [
                         _pillsOrden(),
                         const SizedBox(height: AppTheme.espacioSm),
-                        _botonLimpiar(),
+                        _botonLimpiar(context),
                       ],
                     )
                   : Row(
                       children: [
                         Expanded(child: _pillsOrden()),
                         const SizedBox(width: AppTheme.espacioMd),
-                        _botonLimpiar(),
+                        _botonLimpiar(context),
                       ],
                     ),
             ],
@@ -230,11 +230,14 @@ class BarraFiltrosReservas extends StatelessWidget {
 
   /// «Limpiar filtros»: habilitado cuando el usuario movió algo (vuelve a
   /// los defaults D2/D3 CON consulta — en web no hay semilla local).
-  Widget _botonLimpiar() {
+  Widget _botonLimpiar(BuildContext context) {
     return OutlinedButton.icon(
       key: claveLimpiar,
       style: OutlinedButton.styleFrom(
-        foregroundColor: AppTheme.textoBotonSecundario,
+        foregroundColor: AppTheme.colorConPaleta(
+          context,
+          AppTheme.textoBotonSecundario,
+        ),
         side: const BorderSide(color: AppTheme.bordeBotonSecundario),
       ),
       icon: const Icon(Icons.filter_alt_off),

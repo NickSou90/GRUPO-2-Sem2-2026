@@ -313,12 +313,18 @@ class _HistoriaClinicaMovilViewState extends State<HistoriaClinicaMovilView> {
             children: [
               Text(
                 'Consultas realizadas',
-                style: AppTheme.tituloSeccionConsultasMovil,
+                style: AppTheme.estiloConPaleta(
+                  context,
+                  AppTheme.tituloSeccionConsultasMovil,
+                ),
               ),
               const SizedBox(height: 4),
               Text(
                 'De la más reciente a la más antigua',
-                style: AppTheme.textoHintMovil,
+                style: AppTheme.estiloConPaleta(
+                  context,
+                  AppTheme.textoHintMovil,
+                ),
               ),
             ],
           ),
@@ -336,7 +342,10 @@ class _HistoriaClinicaMovilViewState extends State<HistoriaClinicaMovilView> {
           child: Text(
             '$cantidad ${cantidad == 1 ? 'consulta' : 'consultas'}',
             maxLines: 1,
-            style: AppTheme.textoInsigniaContador,
+            style: AppTheme.estiloConPaleta(
+              context,
+              AppTheme.textoInsigniaContador,
+            ),
           ),
         ),
       ],

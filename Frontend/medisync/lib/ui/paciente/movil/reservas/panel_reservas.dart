@@ -424,7 +424,10 @@ class _PanelReservasState extends State<PanelReservas> {
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: activa
-                  ? AppTheme.textoPestanaActiva
+                  ? AppTheme.estiloConPaleta(
+                      context,
+                      AppTheme.textoPestanaActiva,
+                    )
                   : AppTheme.textoPestanaInactiva,
             ),
           ),
@@ -484,10 +487,13 @@ class _PanelReservasState extends State<PanelReservas> {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const Text(
+          Text(
             'No hay reservas con esos filtros.',
             textAlign: TextAlign.center,
-            style: AppTheme.textoEstadoVacioMovil,
+            style: AppTheme.estiloConPaleta(
+              context,
+              AppTheme.textoEstadoVacioMovil,
+            ),
           ),
           const SizedBox(height: AppTheme.espacioMd),
           Center(
@@ -517,7 +523,7 @@ class _PanelReservasState extends State<PanelReservas> {
     child: Text(
       texto,
       textAlign: TextAlign.center,
-      style: AppTheme.textoEstadoVacioMovil,
+      style: AppTheme.estiloConPaleta(context, AppTheme.textoEstadoVacioMovil),
     ),
   );
 }

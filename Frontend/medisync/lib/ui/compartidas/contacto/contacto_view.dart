@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../data/services/api_error.dart';
 import '../../componentes/escala_proporcional.dart';
 import '../../componentes/panel/fondo_panel.dart';
+import '../../componentes/etiqueta_campo_requerida.dart';
 import '../../estilos/app_theme.dart';
 import '../componentes/navbar_publica.dart';
 import 'textos_contacto.dart';
@@ -381,18 +382,7 @@ class _CampoContacto extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text.rich(
-          TextSpan(
-            text: etiqueta,
-            children: const [
-              TextSpan(
-                text: ' *',
-                style: TextStyle(color: AppTheme.peligro),
-              ),
-            ],
-          ),
-          style: AppTheme.etiquetaCampo,
-        ),
+        EtiquetaCampoRequerida(texto: etiqueta),
         const SizedBox(height: AppTheme.espacioSm),
         TextFormField(
           key: ValueKey(clave),

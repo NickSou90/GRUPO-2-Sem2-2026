@@ -78,7 +78,10 @@ class _ReservasViewState extends State<ReservasView> {
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: activa
-                  ? AppTheme.textoPestanaActiva
+                  ? AppTheme.estiloConPaleta(
+                      context,
+                      AppTheme.textoPestanaActiva,
+                    )
                   : AppTheme.textoPestanaInactiva,
             ),
           ),
@@ -127,7 +130,10 @@ class _ReservasViewState extends State<ReservasView> {
           ),
           child: Text(
             total == 1 ? '1 reserva' : '$total reservas',
-            style: AppTheme.textoInsigniaContador,
+            style: AppTheme.estiloConPaleta(
+              context,
+              AppTheme.textoInsigniaContador,
+            ),
           ),
         ),
       ],

@@ -491,7 +491,10 @@ class _ListadoUsuariosViewState extends State<ListadoUsuariosView> {
                                   _bajasEnCurso.contains(usuario.id)
                               ? null
                               : () => _confirmarBaja(usuario),
-                          color: AppTheme.peligro,
+                          color: AppTheme.colorConPaleta(
+                            context,
+                            AppTheme.peligro,
+                          ),
                           icon: _bajasEnCurso.contains(usuario.id)
                               ? const SizedBox(
                                   width: 20,

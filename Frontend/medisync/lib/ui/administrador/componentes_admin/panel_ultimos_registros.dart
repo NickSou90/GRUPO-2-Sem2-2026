@@ -186,7 +186,10 @@ class _PanelUltimosRegistrosState extends State<PanelUltimosRegistros> {
             ),
             child: Text(
               widget.titulo,
-              style: AppTheme.tituloPanelUltimosRegistros,
+              style: AppTheme.estiloConPaleta(
+                context,
+                AppTheme.tituloPanelUltimosRegistros,
+              ),
             ),
           ),
            Divider(height: 1, color: AppTheme.paleta(context).borde),
@@ -204,13 +207,16 @@ class _PanelUltimosRegistrosState extends State<PanelUltimosRegistros> {
                   vertical: AppTheme.espacioSm + AppTheme.espacioXs,
                 ),
               ),
-              child: const Row(
+              child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Flexible(
                     child: Text(
                       PanelUltimosRegistros.textoVerListado,
-                      style: AppTheme.enlacePanelUltimosRegistros,
+                      style: AppTheme.estiloConPaleta(
+                        context,
+                        AppTheme.enlacePanelUltimosRegistros,
+                      ),
                     ),
                   ),
                   SizedBox(width: AppTheme.espacioXs),
@@ -242,7 +248,13 @@ class _FilaRegistro extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(item.titulo, style: AppTheme.textoItemUltimoRegistro),
+          Text(
+            item.titulo,
+            style: AppTheme.estiloConPaleta(
+              context,
+              AppTheme.textoItemUltimoRegistro,
+            ),
+          ),
           if (detalle != null && detalle.isNotEmpty) ...[
             const SizedBox(height: AppTheme.espacioXs / 2),
             Text(detalle, style: AppTheme.textoAyudaCampo),
@@ -255,10 +267,16 @@ class _FilaRegistro extends StatelessWidget {
                 vertical: AppTheme.espacioXs / 2,
               ),
               decoration: BoxDecoration(
-                color: AppTheme.verdeAzuladoSuave,
+                color: AppTheme.paleta(context).acentoPublicoSuave,
                 borderRadius: BorderRadius.circular(AppTheme.radioCampo),
               ),
-              child: Text(etiqueta, style: AppTheme.etiquetaUltimoRegistro),
+              child: Text(
+                etiqueta,
+                style: AppTheme.estiloConPaleta(
+                  context,
+                  AppTheme.etiquetaUltimoRegistro,
+                ),
+              ),
             ),
           ],
         ],

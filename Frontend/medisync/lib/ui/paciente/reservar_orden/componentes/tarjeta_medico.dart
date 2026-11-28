@@ -80,7 +80,10 @@ class TarjetaMedico extends StatelessWidget {
                           : 'Próximo disponible: $proximoTexto',
                       style: proximoTexto == null
                           ? AppTheme.etiquetaOpcional
-                          : AppTheme.textoDetalleProximo,
+                          : AppTheme.estiloConPaleta(
+                              context,
+                              AppTheme.textoDetalleProximo,
+                            ),
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                     ),
@@ -100,7 +103,11 @@ class TarjetaMedico extends StatelessWidget {
               if (seleccionada) ...[
                 const SizedBox(width: AppTheme.espacioSm),
                 // Check del mock sobre la tarjeta elegida (plan §9: exito).
-                Icon(Icons.check_circle, size: 20, color: AppTheme.exito),
+                Icon(
+                  Icons.check_circle,
+                  size: 20,
+                  color: AppTheme.colorConPaleta(context, AppTheme.exito),
+                ),
               ],
             ],
           ),

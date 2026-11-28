@@ -38,15 +38,21 @@ class TemaInicioController extends ChangeNotifier {
   }
 }
 
-class TemaInicioScope extends InheritedNotifier<TemaInicioController> {
+class TemaInicioScope extends InheritedWidget {
   const TemaInicioScope({
     super.key,
-    required TemaInicioController controller,
+    required this.controller,
     required super.child,
-  }) : super(notifier: controller);
+  });
+
+  final TemaInicioController controller;
 
   static TemaInicioController? maybeOf(BuildContext context) =>
-      context.dependOnInheritedWidgetOfExactType<TemaInicioScope>()?.notifier;
+      context.dependOnInheritedWidgetOfExactType<TemaInicioScope>()?.controller;
+
+  @override
+  bool updateShouldNotify(TemaInicioScope oldWidget) =>
+      controller != oldWidget.controller;
 }
 
 class TemaInicioLocal extends StatelessWidget {
@@ -61,10 +67,9 @@ class TemaInicioLocal extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final controlador = TemaInicioScope.maybeOf(context);
     return Theme(
       data: AppTheme.temaInicio(
-        oscuro: controlador?.oscuro ?? false,
+        oscuro: Theme.of(context).brightness == Brightness.dark,
         publico: publico,
       ),
       child: child,
