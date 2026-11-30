@@ -35,6 +35,10 @@ class EstadoServidor {
   /// para no mostrarlo en cada arranque con el servidor ya despierto.
   static const demoraAntesDeAvisar = Duration(seconds: 2);
 
+  /// El aviso de "Cargando" aparece si un pedido tarda más que esto, para no
+  /// parpadear en las respuestas rápidas.
+  static const demoraAntesDeAvisarCarga = Duration(seconds: 1);
+
   final http.Client _cliente;
   final DateTime Function() _reloj;
 
@@ -42,8 +46,36 @@ class EstadoServidor {
   /// el aviso de "Conectando con el servidor".
   final ValueNotifier<bool> conectando = ValueNotifier(false);
 
+  /// `true` mientras algún pedido al backend lleva más de
+  /// [demoraAntesDeAvisarCarga] sin respuesta; la interfaz muestra el aviso
+  /// de "Cargando".
+  final ValueNotifier<bool> cargando = ValueNotifier(false);
+
   DateTime? _ultimoContacto;
   Future<void>? _despertando;
+  int _pedidosEnCurso = 0;
+  Timer? _avisoCarga;
+
+  /// Registra que empezó un pedido que el usuario está esperando. Cada
+  /// llamada debe cerrarse con [terminarPedido].
+  void iniciarPedido() {
+    _pedidosEnCurso++;
+    _avisoCarga ??= Timer(
+      demoraAntesDeAvisarCarga,
+      () => cargando.value = true,
+    );
+  }
+
+  /// Registra que terminó un pedido (con respuesta o con error). Al no quedar
+  /// pedidos en curso se oculta el aviso de "Cargando".
+  void terminarPedido() {
+    if (_pedidosEnCurso == 0) return;
+    _pedidosEnCurso--;
+    if (_pedidosEnCurso > 0) return;
+    _avisoCarga?.cancel();
+    _avisoCarga = null;
+    cargando.value = false;
+  }
 
   /// Registra que el servidor acaba de responder (con cualquier código).
   void registrarContacto() => _ultimoContacto = _reloj();

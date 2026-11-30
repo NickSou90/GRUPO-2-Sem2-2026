@@ -80,15 +80,20 @@ class ApiClient {
 
   /// GET con query opcional; devuelve el JSON decodificado.
   /// [sinToken] permite consultar rutas públicas sin exigir sesión.
+  /// [segundoPlano] es para consultas periódicas que el usuario no está
+  /// esperando (p. ej. el contador de la campana): no muestran el aviso de
+  /// "Cargando".
   /// Ej.: `get('/api/turnos', query: {'consultorioId': '2', 'tamano': '100'})`.
   Future<Map<String, Object?>> get(
     String ruta, {
     Map<String, String>? query,
     bool sinToken = false,
+    bool segundoPlano = false,
   }) async {
     final encabezados = await _headers(sinToken: sinToken);
     final respuesta = await _ejecutar(
       () => _cliente.get(_uri(ruta, query), headers: encabezados),
+      segundoPlano: segundoPlano,
     );
     return _decodificado(respuesta);
   }
@@ -268,10 +273,13 @@ class ApiClient {
   Future<http.Response> _ejecutar(
     Future<http.Response> Function() operacion, {
     Duration? timeout,
+    bool segundoPlano = false,
   }) async {
     final estado = _estadoServidor;
-    if (estado != null) await estado.asegurarDespierto(_baseUrl);
+    final avisarCarga = estado != null && !segundoPlano;
+    if (avisarCarga) estado.iniciarPedido();
     try {
+      if (estado != null) await estado.asegurarDespierto(_baseUrl);
       final respuesta = await operacion().timeout(timeout ?? _timeout);
       estado?.registrarContacto();
       return respuesta;
@@ -282,6 +290,8 @@ class ApiClient {
     } on Exception catch (e) {
       // incl. SocketException (nativo) y ClientException de http (web y nativo)
       throw ErrorConexion(e.toString());
+    } finally {
+      if (avisarCarga) estado.terminarPedido();
     }
   }
 

@@ -5,8 +5,8 @@ import '../estilos/app_theme.dart';
 import 'banner_mensaje.dart';
 
 /// Muestra sobre cualquier pantalla el aviso de que el servidor se está
-/// despertando (ver [EstadoServidor]). Se monta una sola vez, en el
-/// `builder` de `MaterialApp.router`.
+/// despertando, o de que un pedido está tardando (ver [EstadoServidor]).
+/// Se monta una sola vez, en el `builder` de `MaterialApp.router`.
 class AvisoConexionServidor extends StatelessWidget {
   const AvisoConexionServidor({super.key, required this.child, this.estado});
 
@@ -18,15 +18,24 @@ class AvisoConexionServidor extends StatelessWidget {
   static const texto =
       'Conectando con el servidor… La primera conexión puede tardar hasta 2 minutos.';
 
+  static const textoCargando = 'Cargando… Puede tardar unos segundos.';
+
   @override
   Widget build(BuildContext context) {
+    final servidor = estado ?? EstadoServidor.instancia;
     return Stack(
       children: [
         child,
-        ValueListenableBuilder<bool>(
-          valueListenable: (estado ?? EstadoServidor.instancia).conectando,
-          builder: (context, conectando, _) {
-            if (!conectando) return const SizedBox.shrink();
+        ListenableBuilder(
+          listenable: Listenable.merge([
+            servidor.conectando,
+            servidor.cargando,
+          ]),
+          builder: (context, _) {
+            final String? mensaje = servidor.conectando.value
+                ? texto
+                : (servidor.cargando.value ? textoCargando : null);
+            if (mensaje == null) return const SizedBox.shrink();
             return Positioned(
               top: 0,
               left: 0,
@@ -36,9 +45,9 @@ class AvisoConexionServidor extends StatelessWidget {
                   padding: const EdgeInsets.all(AppTheme.espacioSm),
                   child: Semantics(
                     liveRegion: true,
-                    child: const BannerMensaje(
+                    child: BannerMensaje(
                       tipo: TipoBanner.informacion,
-                      texto: texto,
+                      texto: mensaje,
                     ),
                   ),
                 ),
