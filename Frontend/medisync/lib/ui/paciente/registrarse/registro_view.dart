@@ -156,7 +156,7 @@ class _RegistroViewState extends State<RegistroView> {
                             RegExp(r'^[^\s@]+@[^\s@]+\.[^\s@]+$')
                                 .hasMatch(valor?.trim() ?? '')
                         ? null
-                        : 'Ingrese un correo válido.',
+                        : 'Ingresa un correo válido.',
                   ),
                   const SizedBox(height: AppTheme.espacioMd),
                   CampoFormulario(

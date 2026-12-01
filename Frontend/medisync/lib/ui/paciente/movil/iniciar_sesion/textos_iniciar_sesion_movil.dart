@@ -8,7 +8,7 @@ import '../../../compartidas/iniciar_sesion/textos_iniciar_sesion.dart';
 /// tarjeta móvil viven acá.
 abstract final class TextosIniciarSesionMovil {
   // ─── Reuso de la fuente web (mismos literales de la auth card) ──────────
-  static const titulo = TextosIniciarSesion.titulo; // 'Bienvenido'
+  static const titulo = TextosIniciarSesion.titulo; // 'Te damos la bienvenida'
   static const subtitulo = TextosIniciarSesion.subtitulo;
   static const etiquetaCorreo = TextosIniciarSesion.etiquetaCorreo;
   static const placeholderCorreo = TextosIniciarSesion.placeholderCorreo;

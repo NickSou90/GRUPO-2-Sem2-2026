@@ -5,7 +5,7 @@ import '../recuperar_password/definir_password_view.dart';
 import '../recuperar_password/recuperar_password_view_model.dart';
 
 const textoCuentaActivada =
-    'Tu cuenta quedó activada. Ya podés iniciar sesión con tu correo y la '
+    'Tu cuenta quedó activada. Ya puedes iniciar sesión con tu correo y la '
     'contraseña que definiste.';
 
 /// RF-27 (CU 3.3, cierre) — pantalla pública que abre el enlace del correo
@@ -34,14 +34,14 @@ class ActivarCuentaView extends StatelessWidget {
     textos: const TextosDefinirPassword(
       titulo: 'Activar cuenta',
       subtitulo:
-          'Te dieron de alta en mediSync. Definí la contraseña con la que '
+          'Te dieron de alta en MediSync. Define la contraseña con la que '
           'vas a iniciar sesión.',
       textoExito: textoCuentaActivada,
       textoBoton: 'Activar cuenta',
       etiquetaCampo: 'Contraseña',
-      placeholderCampo: 'Ingresá tu contraseña',
+      placeholderCampo: 'Ingresa tu contraseña',
       etiquetaConfirmacion: 'Confirmar contraseña',
-      placeholderConfirmacion: 'Repetí la contraseña',
+      placeholderConfirmacion: 'Repite la contraseña',
       prefijoClaves: 'activar',
       claveBoton: 'boton-activar-cuenta',
     ),

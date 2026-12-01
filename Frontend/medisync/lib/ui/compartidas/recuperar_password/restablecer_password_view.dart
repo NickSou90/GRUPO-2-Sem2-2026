@@ -5,7 +5,7 @@ import 'definir_password_view.dart';
 import 'recuperar_password_view_model.dart';
 
 const textoPasswordRestablecida =
-    'Su contraseña se restableció correctamente. Ya puede iniciar sesión con '
+    'Tu contraseña se restableció correctamente. Ya puedes iniciar sesión con '
     'la nueva contraseña.';
 
 /// RF-04 paso 2 — pantalla pública que abre el enlace del correo
@@ -32,7 +32,7 @@ class RestablecerPasswordView extends StatelessWidget {
     textos: const TextosDefinirPassword(
       titulo: 'Restablecer contraseña',
       subtitulo:
-          'Defina la nueva contraseña de su cuenta. Por seguridad, se '
+          'Define la nueva contraseña de tu cuenta. Por seguridad, se '
           'cerrarán todas las sesiones abiertas.',
       textoExito: textoPasswordRestablecida,
       textoBoton: 'Restablecer contraseña',

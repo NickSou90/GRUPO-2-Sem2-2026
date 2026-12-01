@@ -4,7 +4,7 @@ import 'package:flutter/material.dart';
 /// menú de la cuenta (web y móvil).
 abstract final class ConfirmarCierreSesion {
   static const titulo = 'Cerrar sesión';
-  static const mensaje = '¿Desea cerrar la sesión?';
+  static const mensaje = '¿Quieres cerrar la sesión?';
   static const textoCancelar = 'Cancelar';
   static const textoConfirmar = 'Cerrar sesión';
   static const claveConfirmar = Key('confirmar-cerrar-sesion');

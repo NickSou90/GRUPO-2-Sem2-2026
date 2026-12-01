@@ -45,7 +45,7 @@ class PreferenciasView extends StatefulWidget {
 
   static const titulo = 'Preferencias';
   static const descripcion =
-      'Elija qué avisos recibe, cómo se ve la aplicación y en qué idioma se '
+      'Elige qué avisos recibes, cómo se ve la aplicación y en qué idioma se '
       'muestra.';
   static const textoProximamente = 'Próximamente';
   static const avisoProximamente =

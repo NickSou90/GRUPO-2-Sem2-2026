@@ -37,7 +37,7 @@ class ProveedorPushFirebase implements ProveedorPush {
   Stream<MensajePush> get mensajesEnPrimerPlano =>
       FirebaseMessaging.onMessage.map(
         (mensaje) => MensajePush(
-          titulo: mensaje.notification?.title ?? 'mediSync',
+          titulo: mensaje.notification?.title ?? 'MediSync',
           cuerpo: mensaje.notification?.body ?? '',
         ),
       );

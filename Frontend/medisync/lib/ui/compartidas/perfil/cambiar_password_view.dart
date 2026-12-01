@@ -137,7 +137,7 @@ class _CambiarPasswordViewState extends State<CambiarPasswordView> {
           CampoClave(
             key: const Key('campo-password-actual'),
             etiqueta: 'Contraseña actual',
-            placeholder: 'Ingrese su contraseña actual',
+            placeholder: 'Ingresa tu contraseña actual',
             controller: _actual,
             habilitado: !_modelo.enviando,
             autofillHints: const [AutofillHints.password],
@@ -147,7 +147,7 @@ class _CambiarPasswordViewState extends State<CambiarPasswordView> {
           CampoClave(
             key: const Key('campo-password-nueva'),
             etiqueta: 'Nueva contraseña',
-            placeholder: 'Ingrese la nueva contraseña',
+            placeholder: 'Ingresa la nueva contraseña',
             ayuda:
                 'Mínimo ${CambiarPasswordViewModel.largoMinimo} '
                 'caracteres, distinta de la actual.',
@@ -160,7 +160,7 @@ class _CambiarPasswordViewState extends State<CambiarPasswordView> {
           CampoClave(
             key: const Key('campo-password-confirmacion'),
             etiqueta: 'Confirmar nueva contraseña',
-            placeholder: 'Repita la nueva contraseña',
+            placeholder: 'Repite la nueva contraseña',
             controller: _confirmacion,
             habilitado: !_modelo.enviando,
             autofillHints: const [AutofillHints.newPassword],

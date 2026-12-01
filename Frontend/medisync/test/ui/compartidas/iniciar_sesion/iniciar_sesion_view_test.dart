@@ -122,6 +122,10 @@ Future<void> _pumpEnDialogo(
   expect(find.byType(Dialog), findsOneWidget);
 }
 
+/// El botón «Iniciar sesión»: el título de la ventana dice lo mismo, así que
+/// se busca dentro del botón y no solo por el texto.
+final _botonIniciar = find.widgetWithText(FilledButton, 'Iniciar sesión');
+
 FilledButton? _botonDe(WidgetTester tester) {
   final candidatos = find.byWidgetPredicate((w) => w is FilledButton);
   if (candidatos.evaluate().isEmpty) return null;
@@ -134,22 +138,22 @@ void main() {
       await _pumpEnDialogo(tester);
 
       expect(find.byType(Image), findsOneWidget);
-      expect(find.text('Bienvenido'), findsOneWidget);
+      expect(find.text('Te damos la bienvenida'), findsOneWidget);
       expect(
-        find.text('Ingrese sus datos para iniciar sesión'),
+        find.text('Ingresa tus datos para iniciar sesión'),
         findsOneWidget,
       );
       // Los accesos rápidos de prueba del mock-up se quitaron (0d9e18b).
       expect(find.byType(ActionChip), findsNothing);
       expect(find.byType(TextFormField), findsNWidgets(2));
-      expect(find.text('Email'), findsOneWidget);
+      expect(find.text('Correo electrónico'), findsOneWidget);
       expect(find.text('Contraseña'), findsOneWidget);
-      expect(find.text('¿Olvidó su contraseña?'), findsOneWidget);
-      expect(find.text('Regístrese'), findsOneWidget);
+      expect(find.text('¿Olvidaste tu contraseña?'), findsOneWidget);
+      expect(find.text('Regístrate'), findsOneWidget);
       final boton = _botonDe(tester);
       expect(boton, isNotNull);
       expect(boton!.onPressed, isNotNull);
-      expect(find.text('Iniciar Sesión'), findsOneWidget);
+      expect(_botonIniciar, findsOneWidget);
       expect(tester.takeException(), isNull);
     });
 
@@ -158,12 +162,12 @@ void main() {
       (tester) async {
         await _pumpEnDialogo(tester, repositorio: _SesionRepoFalso());
 
-        await tester.ensureVisible(find.text('Iniciar Sesión'));
-        await tester.tap(find.text('Iniciar Sesión'));
+        await tester.ensureVisible(_botonIniciar);
+        await tester.tap(_botonIniciar);
         await tester.pumpAndSettle();
 
-        expect(find.text('Ingrese un correo válido.'), findsOneWidget);
-        expect(find.text('Ingrese una contraseña.'), findsOneWidget);
+        expect(find.text('Ingresa un correo válido.'), findsOneWidget);
+        expect(find.text('Ingresa una contraseña.'), findsOneWidget);
         // El VM NUNCA se invocó: ni banner ni spinner de cargando.
         expect(find.byType(BannerErrorSesion), findsNothing);
         expect(find.byType(CircularProgressIndicator), findsNothing);
@@ -192,8 +196,8 @@ void main() {
           find.byType(TextFormField).at(1),
           'clave-incorrecta',
         );
-        await tester.ensureVisible(find.text('Iniciar Sesión'));
-        await tester.tap(find.text('Iniciar Sesión'));
+        await tester.ensureVisible(_botonIniciar);
+        await tester.tap(_botonIniciar);
         await tester.pumpAndSettle();
 
         expect(find.byType(BannerErrorSesion), findsOneWidget);
@@ -231,8 +235,8 @@ void main() {
           find.byType(TextFormField).at(1),
           'clave-incorrecta',
         );
-        await tester.ensureVisible(find.text('Iniciar Sesión'));
-        await tester.tap(find.text('Iniciar Sesión'));
+        await tester.ensureVisible(_botonIniciar);
+        await tester.tap(_botonIniciar);
         await tester.pumpAndSettle();
         expect(find.byType(BannerErrorSesion), findsOneWidget);
 
@@ -265,8 +269,8 @@ void main() {
           'alguien@prueba.com',
         );
         await tester.enterText(find.byType(TextFormField).at(1), 'clave');
-        await tester.ensureVisible(find.text('Iniciar Sesión'));
-        await tester.tap(find.text('Iniciar Sesión'));
+        await tester.ensureVisible(_botonIniciar);
+        await tester.tap(_botonIniciar);
         await tester.pump();
 
         // En vuelo: spinner visible y botón deshabilitado.
@@ -307,7 +311,7 @@ void main() {
           );
           await tester.pumpAndSettle();
           expect(find.byType(Dialog), findsOneWidget);
-          expect(find.text('Bienvenido'), findsOneWidget);
+          expect(find.text('Te damos la bienvenida'), findsOneWidget);
 
           await tester.enterText(
             find.byType(TextFormField).first,
@@ -315,8 +319,8 @@ void main() {
           );
           await tester.enterText(find.byType(TextFormField).at(1), 'clave');
 
-          await tester.ensureVisible(find.text('Iniciar Sesión'));
-          await tester.tap(find.text('Iniciar Sesión'));
+          await tester.ensureVisible(_botonIniciar);
+          await tester.tap(_botonIniciar);
           await tester.pumpAndSettle();
 
           expect(
@@ -324,7 +328,7 @@ void main() {
             RutaApp.medico.path,
           );
           expect(find.text('destino-medico'), findsOneWidget);
-          expect(find.text('Bienvenido'), findsNothing);
+          expect(find.text('Te damos la bienvenida'), findsNothing);
           expect(find.byType(Dialog), findsNothing);
           expect(tester.takeException(), isNull);
         },
@@ -367,7 +371,7 @@ void main() {
             );
             await tester.pumpAndSettle();
             expect(find.byType(Dialog), findsOneWidget);
-            expect(find.text('Bienvenido'), findsOneWidget);
+            expect(find.text('Te damos la bienvenida'), findsOneWidget);
 
             await tester.enterText(
               find.byType(TextFormField).first,
@@ -377,8 +381,8 @@ void main() {
               find.byType(TextFormField).at(1),
               'clave-123',
             );
-            await tester.ensureVisible(find.text('Iniciar Sesión'));
-            await tester.tap(find.text('Iniciar Sesión'));
+            await tester.ensureVisible(_botonIniciar);
+            await tester.tap(_botonIniciar);
             await tester.pumpAndSettle();
 
             // ① El éxito guardó la sesión REAL del app vía `SesionActual.guardar`.
@@ -413,8 +417,8 @@ void main() {
 
       await tester.enterText(find.byType(TextFormField).first, 'ana@prueba.com');
       await tester.enterText(find.byType(TextFormField).at(1), 'clave');
-      await tester.ensureVisible(find.text('Iniciar Sesión'));
-      await tester.tap(find.text('Iniciar Sesión'));
+      await tester.ensureVisible(_botonIniciar);
+      await tester.tap(_botonIniciar);
       await tester.pumpAndSettle();
 
       expect(find.text('Verificación en dos pasos'), findsOneWidget);
@@ -438,8 +442,8 @@ void main() {
 
       await tester.enterText(find.byType(TextFormField).first, 'ana@prueba.com');
       await tester.enterText(find.byType(TextFormField).at(1), 'clave');
-      await tester.ensureVisible(find.text('Iniciar Sesión'));
-      await tester.tap(find.text('Iniciar Sesión'));
+      await tester.ensureVisible(_botonIniciar);
+      await tester.tap(_botonIniciar);
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const ValueKey('boton-volver-login')));
       await tester.pumpAndSettle();

@@ -17,7 +17,7 @@ class PerfilViewModel extends ChangeNotifier {
   PerfilViewModel({required this.repositorio, required this.usuarioId});
 
   static const errorSinSesion =
-      'No hay una sesión iniciada. Vuelva a iniciar sesión.';
+      'No hay una sesión iniciada. Vuelve a iniciar sesión.';
   static const textoGuardado =
       'Los datos del perfil se guardaron correctamente.';
 

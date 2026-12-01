@@ -11,9 +11,9 @@ import '../../../data/services/api_error.dart';
 class PreferenciasViewModel extends ChangeNotifier {
   PreferenciasViewModel({required this.repositorio, required this.usuarioId});
 
-  static const textoGuardado = 'Su preferencia de avisos por correo se guardó.';
+  static const textoGuardado = 'Tu preferencia de avisos por correo se guardó.';
   static const errorSinSesion =
-      'No hay una sesión iniciada. Vuelva a iniciar sesión.';
+      'No hay una sesión iniciada. Vuelve a iniciar sesión.';
 
   final PerfilRepo repositorio;
 

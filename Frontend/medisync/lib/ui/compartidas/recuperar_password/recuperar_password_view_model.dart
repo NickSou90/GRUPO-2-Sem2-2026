@@ -58,7 +58,7 @@ class SolicitarRecuperacionViewModel extends _ModeloRecuperacion {
 
   static final RegExp _patronCorreo = RegExp(r'^[^\s@]+@[^\s@]+\.[^\s@]+$');
 
-  static const errorCorreo = 'Ingrese un correo electrónico válido.';
+  static const errorCorreo = 'Ingresa un correo electrónico válido.';
 
   Future<void> enviar(String correo) async {
     if (enviando) return;
@@ -96,7 +96,7 @@ abstract class DefinirPasswordViewModel extends _ModeloRecuperacion {
     String campo = 'nueva contraseña',
   }) {
     if (nueva.isEmpty || confirmacion.isEmpty) {
-      return 'Complete todos los campos.';
+      return 'Completa todos los campos.';
     }
     if (nueva.length < CambiarPasswordViewModel.largoMinimo) {
       return 'La $campo debe tener al menos '
@@ -132,8 +132,8 @@ class RestablecerPasswordViewModel extends DefinirPasswordViewModel {
   RestablecerPasswordViewModel({required super.repositorio, super.token});
 
   static const errorEnlace =
-      'El enlace de recuperación es inválido. Solicite uno nuevo desde '
-      '«¿Olvidó su contraseña?».';
+      'El enlace de recuperación es inválido. Solicita uno nuevo desde '
+      '«¿Olvidaste tu contraseña?».';
 
   /// Se mantiene por compatibilidad con los usos existentes.
   static String? validar({
@@ -163,7 +163,7 @@ class ActivarCuentaViewModel extends DefinirPasswordViewModel {
   ActivarCuentaViewModel({required super.repositorio, super.token});
 
   static const errorEnlace =
-      'El enlace de activación es inválido. Pedile al administrador que te '
+      'El enlace de activación es inválido. Pídele al administrador que te '
       'envíe uno nuevo.';
 
   @override

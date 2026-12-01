@@ -1,11 +1,11 @@
 {
-    "name": "medisync",
-    "short_name": "medisync",
+    "name": "MediSync",
+    "short_name": "MediSync",
     "start_url": ".",
     "display": "standalone",
     "background_color": "#0175C2",
     "theme_color": "#0175C2",
-    "description": "A new Flutter project.",
+    "description": "Reserva y gestión de consultas médicas.",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [

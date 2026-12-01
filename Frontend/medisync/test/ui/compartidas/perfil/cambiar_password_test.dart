@@ -146,7 +146,7 @@ void main() {
           nueva: 'nueva12',
           confirmacion: 'nueva12',
         ),
-        'Complete todos los campos.',
+        'Completa todos los campos.',
       );
     });
 
