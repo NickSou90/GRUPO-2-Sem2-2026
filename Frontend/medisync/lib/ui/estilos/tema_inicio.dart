@@ -90,7 +90,7 @@ class SelectorTemaInicio extends StatelessWidget {
     final mensaje = oscuro ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro';
     final alternar = controlador == null
         ? null
-        : () => _alternar(context, controlador);
+        : () => alternarConAviso(context, controlador);
     if (compacto) {
       return Tooltip(
         message: mensaje,
@@ -118,14 +118,16 @@ class SelectorTemaInicio extends StatelessWidget {
             value: oscuro,
             onChanged: controlador == null
                 ? null
-                : (_) => _alternar(context, controlador),
+                : (_) => alternarConAviso(context, controlador),
           ),
         ],
       ),
     );
   }
 
-  Future<void> _alternar(
+  /// Cambia el modo de color y, si no se pudo guardar, lo avisa con un
+  /// mensaje. Lo usan este selector y la pantalla «Preferencias».
+  static Future<void> alternarConAviso(
     BuildContext context,
     TemaInicioController controlador,
   ) async {
