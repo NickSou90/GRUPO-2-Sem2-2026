@@ -43,9 +43,9 @@ void main() {
       await tester.pumpWidget(const MediSyncApp());
       await tester.pumpAndSettle();
 
-      expect(find.text('Bienvenido'), findsOneWidget);
+      expect(find.text('Te damos la bienvenida'), findsOneWidget);
       expect(
-        find.text('Ingrese sus datos para iniciar sesión'),
+        find.text('Ingresa tus datos para iniciar sesión'),
         findsOneWidget,
       );
       expect(tester.takeException(), isNull);
@@ -64,7 +64,7 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      expect(find.text('Últimas Novedades'), findsOneWidget);
+      expect(find.text('Últimas novedades'), findsOneWidget);
       expect(find.text('Ingresar'), findsOneWidget);
       expect(tester.takeException(), isNull);
     });

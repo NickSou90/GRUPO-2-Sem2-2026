@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import '../../../estilos/app_theme.dart';
 import '../textos_iniciar_sesion.dart';
 
-/// Cabecera del login — mock-up F1: logo 80px, «Bienvenido», subtítulo.
+/// Cabecera del login — mock-up F1: logo 80px, «Te damos la bienvenida», subtítulo.
 class CabeceraLogin extends StatelessWidget {
   const CabeceraLogin({super.key});
 

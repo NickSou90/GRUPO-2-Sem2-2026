@@ -356,7 +356,7 @@ void main() {
       // reservas» + subtítulo; la vista NO repite encabezado.
       expect(find.text('Mis reservas'), findsOneWidget);
       expect(
-        find.text('Gestione sus consultas agendadas y realizadas.'),
+        find.text('Gestiona tus consultas agendadas y realizadas.'),
         findsOneWidget,
       );
       // El cuerpo es el panel (solapas de siempre, key del mockup).

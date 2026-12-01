@@ -28,7 +28,7 @@ class SeguridadView extends StatefulWidget {
 
   static const titulo = 'Seguridad';
   static const descripcion =
-      'Administre su contraseña y la verificación en dos pasos.';
+      'Administra tu contraseña y la verificación en dos pasos.';
 
   final SesionActual? sesion;
   final CuentaRepo? repositorioCuenta;
@@ -75,9 +75,9 @@ class _SeguridadViewState extends State<SeguridadView> {
                 TituloTarjetaCuenta('Contraseña', movil: movil),
                 const SizedBox(height: AppTheme.espacioSm),
                 const Text(
-                  'Use una contraseña que no use en otros sitios y no la '
-                  'comparta con nadie. Al cambiarla se cierran las demás '
-                  'sesiones abiertas de su cuenta.',
+                  'Usa una contraseña que no uses en otros sitios y no la '
+                  'compartas con nadie. Al cambiarla se cierran las demás '
+                  'sesiones abiertas de tu cuenta.',
                   style: AppTheme.textoAyudaCampo,
                 ),
                 SizedBox(height: separacion),

@@ -84,7 +84,7 @@ void main() {
               .having(
                 (e) => e.mensajeDeBackend,
                 'mensaje',
-                'Ingrese un correo electrónico válido.',
+                'Ingresa un correo electrónico válido.',
               )
               .having((e) => e.status, 'status', 400),
         ),

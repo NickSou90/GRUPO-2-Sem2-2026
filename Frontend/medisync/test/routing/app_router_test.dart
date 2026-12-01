@@ -117,7 +117,7 @@ void main() {
         router.routeInformationProvider.value.uri.path,
         RutaApp.iniciarSesion.path,
       );
-      expect(find.text('Bienvenido'), findsOneWidget);
+      expect(find.text('Te damos la bienvenida'), findsOneWidget);
       expect(find.byType(ShellPacienteMovil), findsNothing);
       expect(tester.takeException(), isNull);
     });
@@ -397,7 +397,7 @@ void main() {
           router.routeInformationProvider.value.uri.path,
           RutaApp.iniciarSesion.path,
         );
-        expect(find.text('Bienvenido'), findsOneWidget);
+        expect(find.text('Te damos la bienvenida'), findsOneWidget);
         expect(tester.takeException(), isNull);
       });
 

@@ -363,7 +363,7 @@ void main() {
       expect(find.byType(NavbarPublica), findsOneWidget);
       expect(find.byKey(const ValueKey('medisync-logo')), findsOneWidget);
       expect(
-        find.text('Gestión Médica Inteligente y Conectada'),
+        find.text('Gestión médica inteligente y conectada'),
         findsOneWidget,
       );
 
@@ -381,8 +381,8 @@ void main() {
       await tester.ensureVisible(find.text('Ingresar'));
       await tester.tap(find.text('Ingresar'));
       await tester.pumpAndSettle();
-      expect(find.text('Ingrese un correo válido.'), findsOneWidget);
-      expect(find.text('Ingrese una contraseña.'), findsOneWidget);
+      expect(find.text('Ingresa un correo válido.'), findsOneWidget);
+      expect(find.text('Ingresa una contraseña.'), findsOneWidget);
       expect(router.routeInformationProvider.value.uri.path, '/');
 
       // La contraseña se puede mostrar y volver a ocultar.
@@ -411,13 +411,22 @@ void main() {
       expect(find.byType(NavbarPublica), findsOneWidget);
       expect(find.byType(NavbarAdmin), findsNothing);
       // La barra ya no ofrece «Iniciar sesión» ni «Registrarse».
-      expect(find.text('Iniciar sesión'), findsNothing);
-      expect(find.text('Registrarse'), findsNothing);
+      // (Se busca dentro de la barra: la tarjeta de ingreso del inicio
+      // tiene su propio título «Iniciar sesión».)
+      final barra = find.byType(NavbarPublica);
+      expect(
+        find.descendant(of: barra, matching: find.text('Iniciar sesión')),
+        findsNothing,
+      );
+      expect(
+        find.descendant(of: barra, matching: find.text('Registrarse')),
+        findsNothing,
+      );
 
       Future<void> abrirRegistro() async {
-        await tester.ensureVisible(find.text('Regístrese'));
+        await tester.ensureVisible(find.text('Regístrate'));
         await tester.pumpAndSettle();
-        await tester.tap(find.text('Regístrese'));
+        await tester.tap(find.text('Regístrate'));
         await tester.pumpAndSettle();
       }
 
@@ -481,7 +490,7 @@ void main() {
         scrollable: find.byType(Scrollable).first,
       );
       await tester.pumpAndSettle();
-      expect(find.text('Últimas Novedades'), findsOneWidget);
+      expect(find.text('Últimas novedades'), findsOneWidget);
       expect(
         find
             .text('No hay novedades institucionales disponibles.')
@@ -618,7 +627,7 @@ void main() {
       );
       expect(
         tester.getTopLeft(find.byKey(const ValueKey('medisync-logo'))).dx,
-        closeTo(tester.getTopLeft(find.text('Últimas Novedades')).dx, 1),
+        closeTo(tester.getTopLeft(find.text('Últimas novedades')).dx, 1),
       );
 
       proporciones[ancho] = [
@@ -627,7 +636,7 @@ void main() {
         tester.getTopRight(pildora).dx / ancho,
         tester.getRect(tarjeta).width / ancho,
         tester
-                .getRect(find.text('Gestión Médica Inteligente y Conectada'))
+                .getRect(find.text('Gestión médica inteligente y conectada'))
                 .height /
             ancho,
       ];
@@ -661,7 +670,7 @@ void main() {
         AppTheme.escalaMaximaPublica,
       );
       final titulo = tester.getRect(
-        find.text('Gestión Médica Inteligente y Conectada'),
+        find.text('Gestión médica inteligente y conectada'),
       );
       final tarjeta = tester.getRect(find.byType(IniciarSesionView));
       expect(
@@ -717,7 +726,7 @@ void main() {
       await pulsar('Inicio');
       expect(ruta(), RutaApp.inicio.path);
       expect(find.byType(InicioView), findsOneWidget);
-      expect(find.text('Últimas Novedades'), findsOneWidget);
+      expect(find.text('Últimas novedades'), findsOneWidget);
 
       // Y se puede volver a ir.
       await pulsar('Novedades');
@@ -810,7 +819,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    final enlace = find.text('Regístrese');
+    final enlace = find.text('Regístrate');
     TextDecoration? decoracion() =>
         tester.widget<Text>(enlace).style!.decoration;
     expect(decoracion(), TextDecoration.none);
@@ -837,7 +846,7 @@ void main() {
       find.byWidgetPredicate(
         (widget) =>
             widget is RichText &&
-            widget.text.toPlainText().startsWith('¿Todavía no tiene cuenta?'),
+            widget.text.toPlainText().startsWith('¿Todavía no tienes cuenta?'),
       ),
     );
     final spans = <WidgetSpan>[];
@@ -866,7 +875,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    final olvide = find.text('¿Olvidó su contraseña?');
+    final olvide = find.text('¿Olvidaste tu contraseña?');
     Text texto(Finder finder) => tester.widget<Text>(finder);
     // Ya no es un botón con fondo gris al pasar el mouse: es un enlace.
     expect(
@@ -893,14 +902,14 @@ void main() {
     // oscuro y las etiquetas / íconos de los campos también oscuros.
     expect(texto(olvide).style!.color, AppTheme.publicoTealVivo);
     expect(
-      texto(find.text('Regístrese')).style!.color,
+      texto(find.text('Regístrate')).style!.color,
       AppTheme.publicoTealVivo,
     );
     final pie = tester.widget<RichText>(
       find.byWidgetPredicate(
         (widget) =>
             widget is RichText &&
-            widget.text.toPlainText().startsWith('¿Todavía no tiene cuenta?'),
+            widget.text.toPlainText().startsWith('¿Todavía no tienes cuenta?'),
       ),
     );
     // `Text.rich` envuelve la frase en un span con el estilo por defecto;
@@ -932,8 +941,8 @@ void main() {
       MaterialApp(theme: AppTheme.claro, home: const InicioView()),
     );
     for (final texto in [
-      'Historias Clínicas',
-      'Reservar Consultas',
+      'Historias clínicas',
+      'Reservar consultas',
       'Telemedicina',
     ]) {
       expect(find.text(texto), findsOneWidget);

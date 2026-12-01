@@ -53,7 +53,7 @@ class CambiarPasswordViewModel extends ChangeNotifier {
     required String confirmacion,
   }) {
     if (actual.isEmpty || nueva.isEmpty || confirmacion.isEmpty) {
-      return 'Complete todos los campos.';
+      return 'Completa todos los campos.';
     }
     if (nueva.length < largoMinimo) {
       return 'La nueva contraseña debe tener al menos $largoMinimo caracteres.';

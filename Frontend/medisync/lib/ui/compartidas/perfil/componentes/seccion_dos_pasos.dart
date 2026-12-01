@@ -85,8 +85,8 @@ class _SeccionDosPasosState extends State<SeccionDosPasos> {
                         ),
                         SizedBox(height: AppTheme.espacioXs),
                         Text(
-                          'Al iniciar sesión le pediremos un código que '
-                          'enviamos a su correo.',
+                          'Al iniciar sesión te pediremos un código que '
+                          'enviamos a tu correo.',
                           style: AppTheme.textoAyudaCampo,
                         ),
                       ],
@@ -174,8 +174,8 @@ class _DialogoActivarState extends State<_DialogoActivar> {
                   pideCodigo
                       ? 'Enviamos un código de 6 dígitos a $correo. '
                             'Vence en 10 minutos.'
-                      : 'Confirme su contraseña. Le enviaremos un código a su '
-                            'correo para comprobar que le llega.',
+                      : 'Confirma tu contraseña. Te enviaremos un código a tu '
+                            'correo para comprobar que te llega.',
                   style: AppTheme.textoAyudaCampo,
                 ),
                 if (modelo.error case final error?) ...[
@@ -202,7 +202,7 @@ class _DialogoActivarState extends State<_DialogoActivar> {
                   CampoClave(
                     key: const ValueKey('campo-clave-activar-dos-pasos'),
                     etiqueta: 'Contraseña',
-                    placeholder: 'Su contraseña actual',
+                    placeholder: 'Tu contraseña actual',
                     controller: _clave,
                     habilitado: !modelo.procesando,
                     autofillHints: const [AutofillHints.password],
@@ -270,7 +270,7 @@ class _DialogoDesactivarState extends State<_DialogoDesactivar> {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 const Text(
-                  'Confirme su contraseña. Al iniciar sesión ya no le '
+                  'Confirma tu contraseña. Al iniciar sesión ya no te '
                   'pediremos el código.',
                   style: AppTheme.textoAyudaCampo,
                 ),
@@ -282,7 +282,7 @@ class _DialogoDesactivarState extends State<_DialogoDesactivar> {
                 CampoClave(
                   key: const ValueKey('campo-clave-desactivar-dos-pasos'),
                   etiqueta: 'Contraseña',
-                  placeholder: 'Su contraseña actual',
+                  placeholder: 'Tu contraseña actual',
                   controller: _clave,
                   habilitado: !modelo.procesando,
                   autofillHints: const [AutofillHints.password],

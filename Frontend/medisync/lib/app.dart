@@ -84,7 +84,7 @@ class _MediSyncAppState extends State<MediSyncApp> {
     return AnimatedBuilder(
       animation: _temaInicio,
       builder: (context, _) => MaterialApp.router(
-        title: 'mediSync',
+        title: 'MediSync',
         debugShowCheckedModeBanner: false,
         scaffoldMessengerKey: _mensajero,
         theme: AppTheme.claro,

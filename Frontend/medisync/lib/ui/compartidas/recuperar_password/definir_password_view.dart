@@ -17,9 +17,9 @@ class TextosDefinirPassword {
     required this.textoExito,
     required this.textoBoton,
     this.etiquetaCampo = 'Nueva contraseña',
-    this.placeholderCampo = 'Ingrese la nueva contraseña',
+    this.placeholderCampo = 'Ingresa la nueva contraseña',
     this.etiquetaConfirmacion = 'Confirmar nueva contraseña',
-    this.placeholderConfirmacion = 'Repita la nueva contraseña',
+    this.placeholderConfirmacion = 'Repite la nueva contraseña',
     required this.prefijoClaves,
     required this.claveBoton,
   });

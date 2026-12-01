@@ -43,7 +43,7 @@ class CabeceraMovil extends StatelessWidget {
       width: AppTheme.tamanoLogoMovil,
       height: AppTheme.tamanoLogoMovil,
       fit: BoxFit.contain,
-      semanticLabel: 'Logo de mediSync',
+      semanticLabel: 'Logo de MediSync',
     );
     return DecoratedBox(
       decoration: BoxDecoration(
@@ -79,7 +79,7 @@ class CabeceraMovil extends StatelessWidget {
                       : logo,
                   const SizedBox(width: AppTheme.espacioSm),
                   Text(
-                    'mediSync',
+                    'MediSync',
                     style: AppTheme.textoMarcaMovil.copyWith(
                       color: paleta.primario,
                     ),

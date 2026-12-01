@@ -170,7 +170,7 @@ void main() {
         router.routeInformationProvider.value.uri.path,
         RutaApp.iniciarSesion.path,
       );
-      expect(find.text('Bienvenido'), findsOneWidget);
+      expect(find.text('Te damos la bienvenida'), findsOneWidget);
       // El guard no toca nada del portal ni de la app: sin guardadas.
       expect(sesionApp.guardadas, isEmpty);
       expect(tester.takeException(), isNull);
@@ -193,7 +193,7 @@ void main() {
         MaterialApp.router(theme: AppTheme.claro, routerConfig: router),
       );
       await tester.pumpAndSettle();
-      expect(find.text('Bienvenido'), findsOneWidget);
+      expect(find.text('Te damos la bienvenida'), findsOneWidget);
 
       router.goNamed(RutaApp.paciente.name);
       await tester.pumpAndSettle();
@@ -227,7 +227,7 @@ void main() {
 
       expect(router.routeInformationProvider.value.uri.path, '/paciente');
       expect(find.text('¿Qué necesita hacer?'), findsOneWidget);
-      expect(find.text('Bienvenido'), findsNothing);
+      expect(find.text('Te damos la bienvenida'), findsNothing);
       expect(tester.takeException(), isNull);
     });
 
@@ -293,7 +293,7 @@ void main() {
         router.routeInformationProvider.value.uri.path,
         RutaApp.iniciarSesion.path,
       );
-      expect(find.text('Bienvenido'), findsOneWidget);
+      expect(find.text('Te damos la bienvenida'), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
   });

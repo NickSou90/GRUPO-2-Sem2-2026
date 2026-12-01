@@ -334,7 +334,7 @@ Widget seleccionarShellPaciente(
       eyebrow: esPortal ? 'Portal del paciente' : null,
       saludo: esPortal ? saludoPacienteDe(sesion) : null,
       titulo: esHistoria
-          ? 'Historia Clínica'
+          ? 'Historia clínica'
           : esPerfil
           ? 'Mi perfil'
           : esPreferencias
@@ -349,15 +349,15 @@ Widget seleccionarShellPaciente(
           ? MisPasesView.titulo
           : null,
       subtitulo: esHistoria
-          ? 'Consulte la información de sus consultas realizadas.'
+          ? 'Consulta la información de tus consultas realizadas.'
           : esPerfil
-          ? 'Consulte y actualice sus datos personales.'
+          ? 'Consulta y actualiza tus datos personales.'
           : esPreferencias
           ? PreferenciasView.descripcion
           : esSeguridad
           ? SeguridadView.descripcion
           : esReservas
-          ? 'Gestione sus consultas agendadas y realizadas.'
+          ? 'Gestiona tus consultas agendadas y realizadas.'
           : esNovedades
           ? 'Avisos y novedades de la institución.'
           : esPases

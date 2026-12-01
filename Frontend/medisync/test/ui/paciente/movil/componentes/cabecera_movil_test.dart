@@ -28,7 +28,7 @@ void main() {
       );
 
       expect(find.byKey(const ValueKey('medisync-logo')), findsOneWidget);
-      expect(find.text('mediSync'), findsOneWidget);
+      expect(find.text('MediSync'), findsOneWidget);
       // El eyebrow se muestra en mayúsculas, como el mockup.
       expect(find.text('PORTAL DEL PACIENTE'), findsOneWidget);
       expect(find.text('Hola, Romina'), findsOneWidget);
@@ -58,7 +58,7 @@ void main() {
         home: const Scaffold(body: CabeceraMovil()),
       ),
     );
-    expect(find.text('mediSync'), findsOneWidget);
+    expect(find.text('MediSync'), findsOneWidget);
     expect(find.text('PORTAL DEL PACIENTE'), findsNothing);
     expect(tester.takeException(), isNull);
   });

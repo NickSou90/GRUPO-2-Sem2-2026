@@ -58,7 +58,7 @@ class RegistroRepoMock implements RegistroRepo {
     }
     if (!validarCorreoDemo(email)) {
       throw const ErrorDatosInvalidos(
-        'Ingrese un correo electrónico válido.',
+        'Ingresa un correo electrónico válido.',
         400,
       );
     }

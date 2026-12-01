@@ -469,9 +469,9 @@ void main() {
       expect(find.byType(ShellPacienteMovil), findsOneWidget);
       expect(find.byType(NavbarPaciente), findsNothing);
       // Cabecera del shell con los slots del mockup de la pantalla.
-      expect(find.text('Historia Clínica'), findsOneWidget);
+      expect(find.text('Historia clínica'), findsOneWidget);
       expect(
-        find.text('Consulte la información de sus consultas realizadas.'),
+        find.text('Consulta la información de tus consultas realizadas.'),
         findsOneWidget,
       );
       // Contenido del plan: encabezado + contador de las semillas demo.
@@ -501,9 +501,9 @@ void main() {
       );
 
       expect(find.byType(ShellPacienteMovil), findsOneWidget);
-      expect(find.text('Historia Clínica'), findsOneWidget);
+      expect(find.text('Historia clínica'), findsOneWidget);
       expect(
-        find.text('Consulte la información de sus consultas realizadas.'),
+        find.text('Consulta la información de tus consultas realizadas.'),
         findsOneWidget,
       );
       // Sin el encabezado del portal (solo vive en /paciente).

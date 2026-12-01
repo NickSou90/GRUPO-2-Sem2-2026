@@ -54,7 +54,7 @@ class DosPasosViewModel extends ChangeNotifier {
 
   /// Activación, paso 1: con la contraseña correcta el backend manda el código.
   Future<bool> solicitarActivacion(String clave) async {
-    if (clave.isEmpty) return _fallar('Ingrese su contraseña.');
+    if (clave.isEmpty) return _fallar('Ingresa tu contraseña.');
     return _ejecutar(() async {
       _correoDelCodigo = await repositorio.solicitarActivacion(clave: clave);
     });
@@ -64,19 +64,19 @@ class DosPasosViewModel extends ChangeNotifier {
   Future<bool> activar(String codigo) async {
     final limpio = codigo.trim();
     if (!_patronCodigo.hasMatch(limpio)) {
-      return _fallar('Ingrese el código de 6 dígitos que le enviamos por correo.');
+      return _fallar('Ingresa el código de 6 dígitos que te enviamos por correo.');
     }
     return _ejecutar(() async {
       await repositorio.activar(codigo: limpio);
       _activa = true;
       _correoDelCodigo = null;
       _exito = 'Verificación en dos pasos activada. '
-          'La próxima vez que inicie sesión le pediremos un código.';
+          'La próxima vez que inicies sesión te pediremos un código.';
     });
   }
 
   Future<bool> desactivar(String clave) async {
-    if (clave.isEmpty) return _fallar('Ingrese su contraseña.');
+    if (clave.isEmpty) return _fallar('Ingresa tu contraseña.');
     return _ejecutar(() async {
       await repositorio.desactivar(clave: clave);
       _activa = false;

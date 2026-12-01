@@ -57,7 +57,7 @@ class TarjetaAuthMovil extends StatelessWidget {
                   width: AppTheme.tamanoLogoTarjetaAuth,
                   height: AppTheme.tamanoLogoTarjetaAuth,
                   fit: BoxFit.contain,
-                  semanticLabel: 'Logo de mediSync',
+                  semanticLabel: 'Logo de MediSync',
                 ),
               ),
               const SizedBox(height: AppTheme.espacioMd),
