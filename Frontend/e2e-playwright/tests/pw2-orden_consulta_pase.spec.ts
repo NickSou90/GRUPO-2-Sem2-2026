@@ -179,11 +179,26 @@ test('[PW2] [e2e] T3 — emisión con PDF, consulta y pase entre roles (CU 3.4.3
 
   await test.step('B — completar la consulta (CU 3.5.1) y agregar un pase (CU 3.5.2)', async () => {
     await expect(page.getByText('Registrar datos de consulta médica')).toBeVisible();
-    await expect(page.getByText('Datos de la consulta realizada')).toBeVisible();
+    await expect(page.getByText('Datos de la consulta realizada', { exact: true })).toBeVisible();
     await expect(page.getByText('Pases', { exact: true }).first()).toBeVisible();
 
-    for (const campo of ['Motivo de la consulta', 'Diagnóstico', 'Tratamiento indicado', 'Instrucciones de seguimiento']) {
-      await escribir(page, page.getByRole('textbox', { name: new RegExp(`^${campo} \\*`) }), `E2E runId ${runId} — ${campo}`);
+    // La etiqueta «… *» es un nodo aparte del campo (deuda de a11y: no está asociada);
+    // el campo se expone con su hint (registrar_consulta_medica_view.dart).
+    const campos: [string, string][] = [
+      ['Motivo de la consulta *', 'Describa el motivo expresado por el paciente o causa de la atención...'],
+      ['Diagnóstico *', 'Diagnóstico clínico, hallazgos médicos o impresión diagnóstica...'],
+      ['Tratamiento indicado *', 'Medicamentos, dosis, pautas terapéuticas o procedimientos a seguir...'],
+      ['Instrucciones de seguimiento *', 'Pautas de alarma, cuidados complementarios, fecha prevista de próximo control...'],
+    ];
+    // Al escribir, el hint desaparece y el campo se queda sin nombre; además la sección
+    // de antecedentes carga después y agrega campos. Por eso cada campo se ubica como
+    // el primer campo de texto que sigue a su etiqueta en el árbol accesible.
+    for (const [etiqueta, hint] of campos) {
+      const rotulo = page.getByRole('button', { name: etiqueta, exact: true });
+      await expect(rotulo).toBeVisible();
+      const campo = rotulo.locator('xpath=(following::*[self::input or self::textarea])[1]');
+      await expect(campo).toHaveAttribute('aria-label', hint);
+      await escribir(page, campo, `E2E runId ${runId} — ${etiqueta.replace(' *', '')}`);
     }
 
     await page.getByRole('button', { name: 'Agregar pase' }).click();
@@ -192,12 +207,16 @@ test('[PW2] [e2e] T3 — emisión con PDF, consulta y pase entre roles (CU 3.4.3
     await page.getByRole('button', { name: /^Cardiología\b.*Derivación a otra especialidad/ }).first().click();
     await page.getByRole('button', { name: 'Agregar a la lista' }).click();
 
+    // seccion_pases.dart: el campo «Meses» arranca VACÍO (no hay vigencia por defecto)
+    // y «Vence el d/m/aaaa» aparece recién con un valor válido. Se eligen 3 meses con
+    // «Un mes más» (vacío → 1 → 2 → 3).
+    const meses = 3;
     const vigencia = page.getByRole('alertdialog');
     await expect(vigencia).toContainText('Vigencia del pase');
-    const texto = (await vigencia.textContent()) ?? '';
-    const vence = /Vence el (\d{1,2}\/\d{1,2}\/\d{4})/.exec(texto)?.[1];
-    const meses = Number(/(\d+) mes/.exec(texto)?.[1] ?? NaN);
-    expect(vence, `[runId ${runId}] el diálogo de vigencia debe mostrar «Vence el d/m/aaaa»`).toBeDefined();
+    await expect(vigencia).toContainText('Cardiología');
+    for (let i = 0; i < meses; i++) await vigencia.getByRole('button', { name: 'Un mes más' }).click();
+    await expect(vigencia).toContainText(/Vence el \d{1,2}\/\d{1,2}\/\d{4}/);
+    const vence = /Vence el (\d{1,2}\/\d{1,2}\/\d{4})/.exec((await vigencia.textContent()) ?? '')![1];
     await vigencia.getByRole('button', { name: 'Agregar' }).click();
 
     await expect(page.getByText(new RegExp(`· ${meses} mes(es)? · Vence el ${vence!.replace(/\//g, '\\/')} · Se otorga al confirmar`))).toBeVisible();

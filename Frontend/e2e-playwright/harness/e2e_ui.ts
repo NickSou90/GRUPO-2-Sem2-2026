@@ -106,9 +106,12 @@ export async function irA(page: Page, item: string, ruta: string) {
 
 /** Nombre accesible con los espacios y saltos de línea normalizados. */
 export async function nombreAccesible(locator: Locator): Promise<string> {
-  return ((await locator.getAttribute('aria-label')) ?? (await locator.textContent()) ?? '')
-    .replace(/\s+/g, ' ')
-    .trim();
+  // Primera línea del snapshot accesible: «- <rol> "<nombre>"» (a veces entre comillas simples).
+  const primera = (await locator.ariaSnapshot()).split('\n')[0];
+  const desde = primera.indexOf('"');
+  const hasta = primera.lastIndexOf('"');
+  const nombre = desde >= 0 && hasta > desde ? primera.slice(desde + 1, hasta) : '';
+  return nombre.replace(/\\"/g, '"').replace(/\s+/g, ' ').trim();
 }
 
 // ------------------------------------------------------------------ formularios
@@ -175,6 +178,31 @@ export async function elegirHora(page: Page, campo: string, hora: number, minuto
   await expect(dialogo).toContainText(new RegExp(`${hh}\\s*:\\s*${mm}`));
   await dialogo.getByRole('button', { name: 'Aceptar' }).click();
   await expect(page.getByRole('textbox', { name: campo })).toHaveValue(`${hh}:${mm}`);
+}
+
+const MESES_TITULO = [
+  'Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio',
+  'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre',
+];
+
+/**
+ * Calendario del wizard «Reservar Orden»: lleva la vista al mes de `fechaIso`
+ * con «Mes siguiente» / «Mes anterior» (encabezado «<Mes> <año>»).
+ */
+export async function irAlMesDe(page: Page, fechaIso: string) {
+  const [anio, mes] = fechaIso.split('-').map(Number);
+  const objetivo = `${MESES_TITULO[mes - 1]} ${anio}`;
+  await expect(page.getByText('Horarios disponibles')).toBeVisible();
+  for (let i = 0; i < 3; i++) {
+    if (await page.getByText(objetivo, { exact: true }).isVisible()) return;
+    const encabezado = await page.getByText(new RegExp(`^(${MESES_TITULO.join('|')}) \\d{4}$`)).first().textContent();
+    const [nombre, a] = (encabezado ?? '').trim().split(' ');
+    const actual = Number(a) * 12 + MESES_TITULO.indexOf(nombre);
+    const boton = page.getByRole('button', { name: actual < anio * 12 + mes - 1 ? 'Mes siguiente' : 'Mes anterior' });
+    await expect(boton, `el calendario no permite llegar a ${objetivo}`).toBeEnabled();
+    await boton.click();
+  }
+  await expect(page.getByText(objetivo, { exact: true })).toBeVisible();
 }
 
 /**
