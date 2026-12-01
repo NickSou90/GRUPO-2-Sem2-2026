@@ -1,0 +1,19 @@
+{
+  "name": "medisync-e2e-playwright",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Tests E2E Playwright de MediSync contra el frontend web real (Flutter) y el backend real.",
+  "scripts": {
+    "test": "playwright test",
+    "test:smoke": "playwright test tests/smoke.spec.ts",
+    "test:pw1": "playwright test tests/pw1-",
+    "typecheck": "tsc --noEmit",
+    "report": "playwright show-report"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.65.1",
+    "@types/node": "22.10.2",
+    "dotenv": "16.4.7",
+    "typescript": "5.7.2"
+  }
+}
