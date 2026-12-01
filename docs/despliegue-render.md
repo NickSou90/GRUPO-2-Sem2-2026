@@ -40,6 +40,31 @@ En **Redirects/Rewrites** agregar una regla para que los enlaces de los correos
 
 El build tarda varios minutos porque descarga Flutter en cada deploy.
 
+## Backend: base de datos (Supabase)
+
+Desde el 2026-11-30 la base está en un proyecto de Supabase en **East US (North Virginia,
+`us-east-1`)**, la misma región que el backend en Render. Antes estaba en São Paulo y cada consulta
+sumaba ~120 ms de ida y vuelta entre continentes.
+
+| Variable | Valor |
+|---|---|
+| `DB_URL` | `jdbc:postgresql://<host-del-pooler>:5432/postgres?sslmode=require`: **Connect → Type JDBC → Session pooler**, copiando el host tal cual (p. ej. `aws-2-us-east-1.pooler.supabase.com`; el número de `aws-N` depende del proyecto) |
+| `DB_USER` | `postgres.<project-ref>` |
+| `DB_PASSWORD` | Contraseña de la base |
+| `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SECRET_KEY` | Del mismo proyecto (Project Settings → API Keys) |
+
+- Tiene que ser el **Session pooler** (5432). La conexión directa (`db.<ref>.supabase.co`) es solo
+  IPv6 y Render no la alcanza.
+- Si el log del deploy muestra `SSL error: Remote host terminated the handshake` o `Broken pipe` al
+  abrir la primera conexión, es la CPU del plan gratis: el primer saludo SSL tarda más de lo que
+  espera el pooler. `spring.flyway.connect-retries` en `application.properties` reintenta hasta que
+  entra; no hace falta cambiar variables.
+- Un proyecto nuevo de Supabase se arma así: Flyway crea las tablas al primer arranque del backend;
+  a mano en el panel van Auth (*Email provider* activado, *Confirm email* desactivado, *Site URL* y
+  *Redirect URLs* con la URL del front) y los buckets `anuncios` (público) y `perfiles` (privado).
+- El backup diario usa su propio secret (`SUPABASE_DB_URL`, ver [backups.md](backups.md)): al cambiar
+  de proyecto hay que actualizarlo también.
+
 ## Backend: variables que dependen del front
 
 En el Web Service del backend, una vez creado el Static Site:
