@@ -196,8 +196,11 @@
 
 	<profiles>
 		<!--
-			Pruebas de integración contra la base real del .env (Supabase de PRUEBAS, con los datos QA
-			'qa.*' ya cargados en esa base): ./mvnw test -Pintegration
+			Pruebas de integración contra la base real configurada (DB_URL/DB_USER/SUPABASE_URL):
+			./mvnw test -Pintegration. Escriben datos reales y algunos usan los datos QA 'qa.*'.
+			NUNCA contra producción: el .env local apunta al Supabase que usa Render, así que antes
+			hay que apuntar esas variables a otra base en la terminal. GuardaBaseProduccion
+			(src/test) bloquea la corrida si la configuración nombra el proyecto de producción.
 		-->
 		<profile>
 			<id>integration</id>
