@@ -1,0 +1,22 @@
+{
+  "name": "medisync-e2e-playwright",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Tests E2E de MediSync: app web Flutter real contra el backend real (briefs PW1 y PW2).",
+  "type": "commonjs",
+  "scripts": {
+    "test": "playwright test",
+    "test:smoke": "playwright test tests/smoke.spec.ts",
+    "test:pw2": "playwright test tests/pw2-alta_turno.spec.ts tests/pw2-ciclo_turno_roles.spec.ts tests/pw2-orden_consulta_pase.spec.ts",
+    "provisionar": "node scripts/provisionar-mundo-e2e.mts",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.65.2",
+    "@types/node": "^26.6.11",
+    "@types/pg": "^8.23.1",
+    "dotenv": "^18.0.10",
+    "pg": "^8.23.1",
+    "typescript": "^7.0.2"
+  }
+}
