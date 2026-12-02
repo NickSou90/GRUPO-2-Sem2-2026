@@ -57,13 +57,15 @@ public class NotificacionService {
     static final String TITULO_ACTIVACION = "Activación de cuenta";
     static final String TITULO_RECUPERACION = "Recuperación de contraseña";
     static final String TITULO_RECORDATORIO = "Recordatorio de consulta";
-    static final String TITULO_CONSULTA = "Nueva consulta en su historia clínica";
+    static final String TITULO_CONSULTA = "Nueva consulta en tu historia clínica";
     static final String TITULO_PASE = "Nuevo pase otorgado";
     static final String TITULO_SANCION_INASISTENCIA = "Reserva expirada por inasistencia";
     static final String TITULO_PASE_POR_VENCER = "Pase por vencer";
     /** Días de anticipación del aviso de vencimiento de un pase (igual que el aviso del inicio). */
     static final int DIAS_AVISO_VENCIMIENTO_PASE = 7;
-    private static final String INICIO_MENSAJE_PASE = "Se le otorgó un pase";
+    private static final String INICIO_MENSAJE_PASE = "Te otorgaron un pase";
+    /** Comienzo que usaba el aviso de pase antes del tuteo: lo siguen teniendo las filas viejas. */
+    private static final String INICIO_MENSAJE_PASE_ANTERIOR = "Se le otorgó un pase";
 
     private final EnvioNotificacionesExternas envioExterno;
     private final NotificacionRepository notificacionRepository;
@@ -105,7 +107,7 @@ public class NotificacionService {
         Consulta consulta = consultaRepository.findById(consultaId)
                 .orElseThrow(() -> new ConsultaInexistenteException("La consulta a notificar no existe."));
         notificar(paciente, consulta, null, TITULO_CONSULTA,
-                "Los datos de su consulta ya están disponibles en su historia clínica.");
+                "Los datos de tu consulta ya están disponibles en tu historia clínica.");
     }
 
     /**
@@ -119,16 +121,16 @@ public class NotificacionService {
         if (TransactionSynchronizationManager.isActualTransactionActive()) {
             usuarioRepository.buscarPorCorreo(email).ifPresent(usuario -> guardarAviso(usuario,
                     TITULO_ACTIVACION,
-                    "Bienvenido/a a MediSync. Le enviamos a su correo el enlace para activar su cuenta."));
+                    "Te damos la bienvenida a MediSync. Te enviamos a tu correo el enlace para activar tu cuenta."));
         }
         String asunto = "Activación de cuenta - MediSync";
         String enlaceEscapado = enlaceActivacion != null ? enlaceActivacion.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace("\"", "&quot;") : "";
         // la vigencia de 1 hora es la del código en Supabase (Email OTP Expiration = 3600 s)
-        String contenidoHtml = "<p>Bienvenido/a a MediSync.</p>"
-                + "<p>Para activar su cuenta y definir su contraseña, ingrese al siguiente enlace:</p>"
+        String contenidoHtml = "<p>Te damos la bienvenida a MediSync.</p>"
+                + "<p>Para activar tu cuenta y definir tu contraseña, ingresa al siguiente enlace:</p>"
                 + "<p><a href=\"" + enlaceEscapado + "\">Activar mi cuenta</a></p>"
                 + "<p>El enlace vence en 1 hora y se puede usar una sola vez. "
-                + "Si vence, comuníquese con un administrador.</p>";
+                + "Si vence, comunícate con un administrador.</p>";
         enviarTrasConfirmar(() -> envioExterno.enviarCorreo(email, asunto, contenidoHtml));
     }
 
@@ -136,10 +138,10 @@ public class NotificacionService {
     public void enviarCorreoRecuperacion(String email, String enlaceRecuperacion) {
         String asunto = "Recuperación de contraseña - MediSync";
         // la vigencia de 1 hora es la del código en Supabase (Email OTP Expiration = 3600 s)
-        String contenidoHtml = "<p>Recibimos una solicitud para restablecer la contraseña de su cuenta de MediSync.</p>"
+        String contenidoHtml = "<p>Recibimos una solicitud para restablecer la contraseña de tu cuenta de MediSync.</p>"
                 + "<p><a href=\"" + escaparHtml(enlaceRecuperacion) + "\">Restablecer mi contraseña</a></p>"
                 + "<p>El enlace vence en 1 hora y se puede usar una sola vez. "
-                + "Si no solicitó el cambio, ignore este correo: su contraseña sigue siendo la misma.</p>";
+                + "Si no solicitaste el cambio, ignora este correo: tu contraseña sigue siendo la misma.</p>";
         enviarTrasConfirmar(() -> envioExterno.enviarCorreo(email, asunto, contenidoHtml));
     }
 
@@ -156,12 +158,12 @@ public class NotificacionService {
                 ? "Código para activar la verificación en dos pasos - MediSync"
                 : "Código de inicio de sesión - MediSync";
         String motivo = paraActivar
-                ? "Para activar la verificación en dos pasos en su cuenta de MediSync, ingrese este código:"
-                : "Para terminar de iniciar sesión en MediSync, ingrese este código:";
+                ? "Para activar la verificación en dos pasos en tu cuenta de MediSync, ingresa este código:"
+                : "Para terminar de iniciar sesión en MediSync, ingresa este código:";
         String contenidoHtml = "<p>" + motivo + "</p>"
                 + "<p style=\"font-size:24px;font-weight:bold;letter-spacing:4px\">" + escaparHtml(codigo) + "</p>"
                 + "<p>El código vence en " + minutosDeVigencia + " minutos y se puede usar una sola vez. "
-                + "Si no fue usted, ignore este correo y cambie su contraseña.</p>";
+                + "Si no fuiste tú, ignora este correo y cambia tu contraseña.</p>";
         enviarTrasConfirmar(() -> envioExterno.enviarCorreo(email, asunto, contenidoHtml));
     }
 
@@ -175,8 +177,8 @@ public class NotificacionService {
     public void avisarRecuperacionEnviada(String email) {
         usuarioRepository.buscarPorCorreo(email).ifPresent(usuario -> guardarAviso(usuario,
                 TITULO_RECUPERACION,
-                "Le enviamos a su correo un enlace para restablecer su contraseña. "
-                        + "Si no lo solicitó, ignórelo: su contraseña sigue siendo la misma."));
+                "Te enviamos a tu correo un enlace para restablecer tu contraseña. "
+                        + "Si no lo solicitaste, ignóralo: tu contraseña sigue siendo la misma."));
     }
 
     /**
@@ -211,7 +213,7 @@ public class NotificacionService {
         }
         Medico medico = reserva.getTurno().getMedico();
         notificar(reserva.getPaciente(), null, reserva, TITULO_RECORDATORIO,
-                "Le recordamos su consulta de " + reserva.getTurno().getEspecialidad().getNombre()
+                "Te recordamos tu consulta de " + reserva.getTurno().getEspecialidad().getNombre()
                         + " con " + medico.getNombre() + " " + medico.getApellido()
                         + " el " + reserva.getFecha().format(FORMATO_FECHA)
                         + " a las " + reserva.getHora().format(FORMATO_HORA) + ".");
@@ -229,11 +231,11 @@ public class NotificacionService {
             return;
         }
         Medico medico = reserva.getTurno().getMedico();
-        String mensaje = "Su reserva de " + reserva.getTurno().getEspecialidad().getNombre()
+        String mensaje = "Tu reserva de " + reserva.getTurno().getEspecialidad().getNombre()
                 + " con " + medico.getNombre() + " " + medico.getApellido()
                 + " del " + reserva.getFecha().format(FORMATO_FECHA)
                 + " a las " + reserva.getHora().format(FORMATO_HORA)
-                + " expiró porque no se presentó al menos 15 minutos antes de la consulta."
+                + " expiró porque no te presentaste al menos 15 minutos antes de la consulta."
                 + (paseConsumido
                         ? " Como sanción por no asistir sin cancelar en plazo, el pase utilizado fue consumido y se perdió."
                         : "");
@@ -313,7 +315,9 @@ public class NotificacionService {
         }
         if (notificacion.getConsulta() != null) {
             String mensaje = notificacion.getMensaje();
-            return mensaje != null && mensaje.startsWith(INICIO_MENSAJE_PASE) ? TITULO_PASE : TITULO_CONSULTA;
+            boolean esPase = mensaje != null
+                    && (mensaje.startsWith(INICIO_MENSAJE_PASE) || mensaje.startsWith(INICIO_MENSAJE_PASE_ANTERIOR));
+            return esPase ? TITULO_PASE : TITULO_CONSULTA;
         }
         return null;
     }
@@ -374,9 +378,9 @@ public class NotificacionService {
     }
 
     static String mensajePasePorVencer(Pase pase) {
-        return "Su pase para la especialidad " + pase.getEspecialidad().getNombre()
+        return "Tu pase para la especialidad " + pase.getEspecialidad().getNombre()
                 + " vence el " + pase.getFechaValidez().format(FORMATO_FECHA)
-                + ". Si lo necesita, pida a su médico que lo renueve.";
+                + ". Si lo necesitas, pide a tu médico que lo renueve.";
     }
 
     private Paciente buscarPaciente(Long pacienteId) {

@@ -89,7 +89,7 @@ class SupabasePasswordYStorageSinRedTest {
         assertThrows(DatosInvalidosException.class, () -> auth.actualizarPassword("jwt", "nueva-456"));
         DatosInvalidosException reautenticar =
                 assertThrows(DatosInvalidosException.class, () -> auth.actualizarPassword("jwt", "nueva-456"));
-        assertThat(reautenticar.getMessage()).contains("vuelva a ingresar");
+        assertThat(reautenticar.getMessage()).contains("vuelve a ingresar");
         assertThrows(TokenInvalidoException.class, () -> auth.actualizarPassword("jwt", "nueva-456"));
         assertThrows(FallaServicioAuthException.class, () -> auth.actualizarPassword("jwt", "nueva-456"));
     }

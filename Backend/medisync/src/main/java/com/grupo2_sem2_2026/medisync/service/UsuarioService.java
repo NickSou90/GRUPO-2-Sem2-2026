@@ -130,7 +130,7 @@ public class UsuarioService {
         }
         Usuario usuario = usuarioDeLaSesion(sesion);
         if (!usuario.getId().equals(usuarioId)) {
-            throw new AccesoNoAutorizadoException("Solo puede editar su propio perfil.");
+            throw new AccesoNoAutorizadoException("Solo puedes editar tu propio perfil.");
         }
 
         String telefono = request.telefono() == null ? null : request.telefono().trim();
@@ -555,7 +555,7 @@ public class UsuarioService {
     public TipoBaja darBajaUsuario(SesionDTO sesion, Long usuarioId) {
         // RF-34: un administrador no puede darse de baja a sí mismo (perdería el acceso)
         if (sesion != null && sesion.usuarioId() != null && sesion.usuarioId().equals(String.valueOf(usuarioId))) {
-            throw new DatosInvalidosException("No puede darse de baja a sí mismo.");
+            throw new DatosInvalidosException("No puedes darte de baja a ti mismo.");
         }
         return darBajaUsuario(usuarioId);
     }

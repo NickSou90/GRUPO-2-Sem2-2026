@@ -79,7 +79,7 @@ class ReservarOrdenErroresControllerTest {
         when(reservaService.reservarOrden(any(), any()))
                 .thenThrow(new CapacidadTurnoAgotadaException("El turno no tiene cupos disponibles para esa fecha."))
                 .thenThrow(new PaseRequeridoException("La especialidad requiere un pase habilitado y vigente."))
-                .thenThrow(new ReservaNoPermitidaException("Ya tiene una reserva para ese turno en esa fecha."));
+                .thenThrow(new ReservaNoPermitidaException("Ya tienes una reserva para ese turno en esa fecha."));
 
         reservar().andExpect(status().isConflict())
                 .andExpect(jsonPath("$.type").value("https://medisync.com/errors/capacidad-turno-agotada"));

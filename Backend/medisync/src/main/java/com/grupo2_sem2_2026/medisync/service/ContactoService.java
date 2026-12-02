@@ -83,12 +83,12 @@ public class ContactoService {
      * @throws DemasiadosMensajesException  se superó el límite de mensajes de la última hora
      */
     public void enviarMensaje(ContactoRequest request) {
-        String nombre = enUnaLinea(requerido(request == null ? null : request.nombre(), "Ingrese su nombre."));
-        String correo = requerido(request == null ? null : request.email(), "Ingrese su correo electrónico.");
-        String mensaje = requerido(request == null ? null : request.mensaje(), "Escriba su comentario o mensaje.");
+        String nombre = enUnaLinea(requerido(request == null ? null : request.nombre(), "Ingresa tu nombre."));
+        String correo = requerido(request == null ? null : request.email(), "Ingresa tu correo electrónico.");
+        String mensaje = requerido(request == null ? null : request.mensaje(), "Escribe tu comentario o mensaje.");
 
         if (correo.length() > LARGO_MAXIMO_CORREO || !ValidacionCorreo.esValido(correo)) {
-            throw new DatosInvalidosException("Ingrese un correo electrónico válido.");
+            throw new DatosInvalidosException("Ingresa un correo electrónico válido.");
         }
         if (nombre.length() > LARGO_MAXIMO_NOMBRE) {
             throw new DatosInvalidosException(
@@ -116,14 +116,14 @@ public class ContactoService {
 
         // Texto fijo: no incluye nada de lo que escribió la persona (ver javadoc de la clase)
         envioExterno.enviarCorreo(correo,
-                "Recibimos su mensaje - MediSync",
+                "Recibimos tu mensaje - MediSync",
                 CONFIRMACION_HTML);
     }
 
     static final String CONFIRMACION_HTML = "<p>Hola:</p>"
-            + "<p>Recibimos su mensaje en el formulario de contacto de MediSync "
-            + "y le responderemos a la brevedad.</p>"
-            + "<p>Si no envió ningún mensaje, puede ignorar este correo.</p>"
+            + "<p>Recibimos tu mensaje en el formulario de contacto de MediSync "
+            + "y te responderemos a la brevedad.</p>"
+            + "<p>Si no enviaste ningún mensaje, puedes ignorar este correo.</p>"
             + "<p>Equipo de MediSync</p>";
 
     /** Cuenta el envío o rechaza si se pasa de algún límite (por correo, por hora o por día). */
@@ -144,7 +144,7 @@ public class ContactoService {
                 enviosPorCorreo.remove(correo);
             }
             throw new DemasiadosMensajesException(
-                    "Se enviaron demasiados mensajes. Inténtelo de nuevo más tarde.");
+                    "Se enviaron demasiados mensajes. Inténtalo de nuevo más tarde.");
         }
         delCorreo.addLast(ahora);
         enviosTotales.addLast(ahora);
