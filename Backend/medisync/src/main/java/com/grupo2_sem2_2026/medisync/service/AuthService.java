@@ -98,17 +98,17 @@ public class AuthService {
                 .orElseThrow(() -> new CredencialesInvalidasException("El correo o la contraseña son incorrectos."));
         if (usuario instanceof Paciente paciente && !paciente.isRegistrado()) {
             throw new CuentaNoActivadaException(
-                    "La cuenta todavía no fue activada. Actívela desde el enlace enviado a su correo."
+                    "La cuenta todavía no fue activada. Actívala desde el enlace enviado a tu correo."
             );
         }
         if (!usuario.isActivo()) {
             throw new CuentaDadaDeBajaException(
-                    "La cuenta fue dada de baja. Comuníquese con la institución."
+                    "La cuenta fue dada de baja. Comunícate con la institución."
             );
         }
         if (canal == CanalAcceso.MOVIL && usuario.getTipo() != Perfil.PACIENTE) {
             throw new CanalNoPermitidoException(
-                    "La aplicación móvil es exclusiva para pacientes. Ingrese desde la web."
+                    "La aplicación móvil es exclusiva para pacientes. Ingresa desde la web."
             );
         }
         if (usuario.isDosPasosActivo()) {
@@ -212,7 +212,7 @@ public class AuthService {
      */
     public void solicitarRecuperacionPassword(String email) {
         if (estaVacio(email) || !ValidacionCorreo.esValido(email.trim())) {
-            throw new DatosInvalidosException("Ingrese un correo electrónico válido.");
+            throw new DatosInvalidosException("Ingresa un correo electrónico válido.");
         }
         String correo = email.trim();
         supabaseAuthIntegration.generarTokenRecuperacion(correo).ifPresent(token -> {

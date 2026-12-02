@@ -107,7 +107,7 @@ class NotificacionServiceTest {
 
         assertEquals(email, emailCaptor.getValue());
         assertEquals("Activación de cuenta - MediSync", asuntoCaptor.getValue());
-        assertTrue(htmlCaptor.getValue().contains("Bienvenido/a a MediSync"));
+        assertTrue(htmlCaptor.getValue().contains("Te damos la bienvenida a MediSync"));
         assertTrue(htmlCaptor.getValue().contains("token=xyz123&amp;test=1"));
     }
 
@@ -229,7 +229,7 @@ class NotificacionServiceTest {
         Notificacion notificacion = captor.getValue();
         assertEquals(reserva, notificacion.getReserva());
         assertNull(notificacion.getConsulta());
-        assertEquals("Le recordamos su consulta de Cardiología con Marta Suárez el 04/11/2026 a las 09:30.",
+        assertEquals("Te recordamos tu consulta de Cardiología con Marta Suárez el 04/11/2026 a las 09:30.",
                 notificacion.getMensaje());
         verify(resendIntegration).enviarCorreo(eq("ana@mail.uy"), eq("Recordatorio de consulta"), anyString(), anyString());
         verify(firebaseIntegration).enviarPush(any(), eq("Recordatorio de consulta"), anyString());
@@ -285,9 +285,9 @@ class NotificacionServiceTest {
                 destinos.getAllValues().stream().map(DestinatarioDTO::fcmToken).toList());
         assertEquals("ana@mail.uy", destinos.getAllValues().get(0).email());
         assertEquals(42L, destinos.getAllValues().get(1).usuarioId());
-        titulos.getAllValues().forEach(titulo -> assertEquals("Nueva consulta en su historia clínica", titulo));
+        titulos.getAllValues().forEach(titulo -> assertEquals("Nueva consulta en tu historia clínica", titulo));
         mensajes.getAllValues().forEach(mensaje ->
-                assertEquals("Los datos de su consulta ya están disponibles en su historia clínica.", mensaje));
+                assertEquals("Los datos de tu consulta ya están disponibles en tu historia clínica.", mensaje));
     }
 
     @Test
@@ -379,20 +379,22 @@ class NotificacionServiceTest {
         recordatorio.setReserva(new ReservaOrden());
         Notificacion pase = sinTitulo(2L, "Se le otorgó un pase para la especialidad Cardiología.");
         pase.setConsulta(new Consulta());
+        Notificacion paseTuteo = sinTitulo(5L, "Te otorgaron un pase para la especialidad Pediatría.");
+        paseTuteo.setConsulta(new Consulta());
         Notificacion consulta = sinTitulo(3L, "Los datos de su consulta ya están disponibles.");
         consulta.setConsulta(new Consulta());
         Notificacion conTitulo = sinTitulo(4L, "Te enviamos a tu correo un enlace");
         conTitulo.setTitulo("Recuperación de contraseña");
         PageRequest pagina = PageRequest.of(0, 20);
         when(notificacionRepository.listarDelUsuario(42L, pagina))
-                .thenReturn(new PageImpl<>(List.of(recordatorio, pase, consulta, conTitulo)));
+                .thenReturn(new PageImpl<>(List.of(recordatorio, pase, paseTuteo, consulta, conTitulo)));
 
         var titulos = notificacionService.listarNotificaciones(
                         new SesionDTO("t", null, "42", "a@x.uy", "A", Perfil.PACIENTE), pagina)
                 .map(dto -> dto.titulo()).getContent();
 
-        assertEquals(List.of("Recordatorio de consulta", "Nuevo pase otorgado",
-                "Nueva consulta en su historia clínica", "Recuperación de contraseña"), titulos);
+        assertEquals(List.of("Recordatorio de consulta", "Nuevo pase otorgado", "Nuevo pase otorgado",
+                "Nueva consulta en tu historia clínica", "Recuperación de contraseña"), titulos);
     }
 
     private static Notificacion sinTitulo(Long id, String mensaje) {
@@ -459,7 +461,7 @@ class NotificacionServiceTest {
         assertEquals(medico, aviso.getUsuario());
         assertNull(aviso.getPaciente());
         assertEquals("Recuperación de contraseña", aviso.getTitulo());
-        assertTrue(aviso.getMensaje().contains("Le enviamos a su correo"));
+        assertTrue(aviso.getMensaje().contains("Te enviamos a tu correo"));
         assertFalse(aviso.getMensaje().contains("http"));
         verifyNoInteractions(resendIntegration, firebaseIntegration);
     }
@@ -514,9 +516,9 @@ class NotificacionServiceTest {
         verifyNoInteractions(resendIntegration);
         verify(notificacionRepository).save(any(Notificacion.class));
         verify(firebaseIntegration).enviarPush(eq(new DestinatarioDTO("ana@mail.uy", "tok-telefono", 42L)),
-                eq("Nueva consulta en su historia clínica"), anyString());
+                eq("Nueva consulta en tu historia clínica"), anyString());
         verify(firebaseIntegration).enviarPush(eq(new DestinatarioDTO("ana@mail.uy", "tok-tablet", 42L)),
-                eq("Nueva consulta en su historia clínica"), anyString());
+                eq("Nueva consulta en tu historia clínica"), anyString());
     }
 
     @Test

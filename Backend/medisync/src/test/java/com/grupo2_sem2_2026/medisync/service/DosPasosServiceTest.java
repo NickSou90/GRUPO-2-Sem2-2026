@@ -169,7 +169,7 @@ class DosPasosServiceTest {
         CodigoDosPasosInvalidoException error = assertThrows(CodigoDosPasosInvalidoException.class,
                 () -> service.activar(SESION, "654321"));
 
-        assertThat(error.getMessage()).isEqualTo("El código es incorrecto. Le quedan 4 intentos.");
+        assertThat(error.getMessage()).isEqualTo("El código es incorrecto. Te quedan 4 intentos.");
         assertThat(vigente.getIntentos()).isEqualTo(1);
         verify(codigoRepository).save(vigente);
         assertThat(ana.isDosPasosActivo()).isFalse();
@@ -185,7 +185,7 @@ class DosPasosServiceTest {
         CodigoDosPasosInvalidoException error = assertThrows(CodigoDosPasosInvalidoException.class,
                 () -> service.activar(SESION, "654321"));
 
-        assertThat(error.getMessage()).isEqualTo("El código es incorrecto y se agotaron los intentos. Pida uno nuevo.");
+        assertThat(error.getMessage()).isEqualTo("El código es incorrecto y se agotaron los intentos. Pide uno nuevo.");
     }
 
     @Test
@@ -202,7 +202,7 @@ class DosPasosServiceTest {
         for (int i = 0; i < 4; i++) {
             CodigoDosPasosInvalidoException error = assertThrows(CodigoDosPasosInvalidoException.class,
                     () -> service.activar(SESION, "123456"));
-            assertThat(error.getMessage()).isEqualTo("El código venció o ya no es válido. Pida uno nuevo.");
+            assertThat(error.getMessage()).isEqualTo("El código venció o ya no es válido. Pide uno nuevo.");
         }
         assertThat(ana.isDosPasosActivo()).isFalse();
     }
@@ -214,7 +214,7 @@ class DosPasosServiceTest {
         CodigoDosPasosInvalidoException error = assertThrows(CodigoDosPasosInvalidoException.class,
                 () -> service.activar(SESION, "12ab56"));
 
-        assertThat(error.getMessage()).isEqualTo("Ingrese el código de 6 dígitos que le enviamos por correo.");
+        assertThat(error.getMessage()).isEqualTo("Ingresa el código de 6 dígitos que te enviamos por correo.");
         verify(codigoRepository, never()).findFirstByUsuarioIdAndPropositoOrderByIdDesc(any(), any());
     }
 
@@ -276,8 +276,8 @@ class DosPasosServiceTest {
     @Test
     void enmascaraElCorreo() {
         assertThat(DosPasosService.enmascararCorreo("juan.perez@gmail.com")).isEqualTo("j***@gmail.com");
-        assertThat(DosPasosService.enmascararCorreo("sin-arroba")).isEqualTo("su correo");
-        assertThat(DosPasosService.enmascararCorreo(null)).isEqualTo("su correo");
+        assertThat(DosPasosService.enmascararCorreo("sin-arroba")).isEqualTo("tu correo");
+        assertThat(DosPasosService.enmascararCorreo(null)).isEqualTo("tu correo");
     }
 
     // ------------------------------------------------------------ auxiliares

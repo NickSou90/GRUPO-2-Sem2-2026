@@ -48,10 +48,10 @@ public class SupabaseAuthIntegration {
 
     /** El vencimiento sale de Authentication -> Email OTP Expiration (3600 s) en Supabase. */
     private static final String ENLACE_RECUPERACION_INVALIDO =
-            "El enlace de recuperación es inválido, ya fue usado o venció (dura 1 hora). Solicite uno nuevo.";
+            "El enlace de recuperación es inválido, ya fue usado o venció (dura 1 hora). Solicita uno nuevo.";
     private static final String ENLACE_ACTIVACION_INVALIDO =
             "El enlace de activación es inválido, ya fue usado o venció (dura 1 hora). "
-                    + "Comuníquese con un administrador.";
+                    + "Comunícate con un administrador.";
 
     private final RestClient restClient;
     private final String supabaseUrl;
@@ -143,7 +143,7 @@ public class SupabaseAuthIntegration {
         }
         if ("email_not_confirmed".equals(codigo) || mensaje.toLowerCase().contains("not confirmed")) {
             return new CuentaNoActivadaException(
-                    "La cuenta todavía no fue activada. Actívela desde el enlace enviado a su correo."
+                    "La cuenta todavía no fue activada. Actívala desde el enlace enviado a tu correo."
             );
         }
         return new CredencialesInvalidasException("El correo o la contraseña son incorrectos.");
@@ -300,7 +300,7 @@ public class SupabaseAuthIntegration {
     public String regenerarTokenActivacion(String email) {
         Map<String, Object> response = generarInvitacion(email,
                 () -> new CuentaYaRegistradaException(
-                        "La cuenta ya fue activada: no necesita un enlace de activación nuevo."),
+                        "La cuenta ya fue activada: no necesitas un enlace de activación nuevo."),
                 "el reenvío de la activación", "el reenvío de la activación");
 
         Object token = campo(response, "hashed_token");
@@ -488,10 +488,10 @@ public class SupabaseAuthIntegration {
         // con "Secure password change" activo, Supabase lo exige si la sesión tiene más de 24 horas
         if ("reauthentication_needed".equals(codigo)) {
             return new DatosInvalidosException(
-                    "Por seguridad, cierre sesión y vuelva a ingresar antes de cambiar la contraseña.");
+                    "Por seguridad, cierra sesión y vuelve a ingresar antes de cambiar la contraseña.");
         }
         if (status == 401 || status == 403) {
-            return new TokenInvalidoException("La sesión ya no es válida. Vuelva a iniciar sesión.");
+            return new TokenInvalidoException("La sesión ya no es válida. Vuelve a iniciar sesión.");
         }
         log.warn("Supabase Auth rechazó el cambio de contraseña: HTTP {} error_code={}", status, codigo);
         return new FallaServicioAuthException(

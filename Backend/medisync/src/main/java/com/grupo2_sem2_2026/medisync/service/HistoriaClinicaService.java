@@ -262,7 +262,7 @@ public class HistoriaClinicaService {
     public List<PaseDeConsultaDTO> agregarPases(SesionDTO sesion, Long consultaId, AgregarPasesRequest request) {
         Medico medico = medicoDeLaSesion(sesion);
         if (request == null || request.pases() == null || request.pases().isEmpty()) {
-            throw new DatosInvalidosException("Agregue al menos un pase.");
+            throw new DatosInvalidosException("Agrega al menos un pase.");
         }
         Consulta consulta = consultaDelMedico(medico, consultaId);
         Paciente paciente = usuarioRepository.bloquearPacientePorCi(consulta.getReserva().getPaciente().getDni())
@@ -467,7 +467,7 @@ public class HistoriaClinicaService {
             throw new DatosInvalidosException("El identificador del paciente es obligatorio.");
         }
         if (!puedeVerHistoria(medico, pacienteId)) {
-            throw new AccessDeniedException("Solo puede consultar la historia clínica de sus pacientes.");
+            throw new AccessDeniedException("Solo puedes consultar la historia clínica de tus pacientes.");
         }
         List<AntecedentePaciente> antecedentes = antecedenteRepository.findByPacienteId(pacienteId);
         return new AntecedentesPacienteDTO(
@@ -552,7 +552,7 @@ public class HistoriaClinicaService {
             throw new DatosInvalidosException("El identificador del paciente es obligatorio.");
         }
         if (!puedeVerHistoria(medico, filtro.pacienteId())) {
-            throw new AccessDeniedException("Solo puede consultar la historia clínica de sus pacientes.");
+            throw new AccessDeniedException("Solo puedes consultar la historia clínica de tus pacientes.");
         }
         return buscarHistoria(filtro.pacienteId(), filtro, pageable);
     }

@@ -73,7 +73,7 @@ public class OtorgadorDePases {
         Set<Long> vistas = new HashSet<>();
         for (PaseSolicitadoRequest pedido : pedidos) {
             if (pedido == null || pedido.especialidadId() == null) {
-                throw new DatosInvalidosException("Indique la especialidad de cada pase.");
+                throw new DatosInvalidosException("Indica la especialidad de cada pase.");
             }
             Especialidad especialidad = especialidadRepository.findById(pedido.especialidadId())
                     .orElseThrow(() -> new DatosInvalidosException("La especialidad indicada no existe."));

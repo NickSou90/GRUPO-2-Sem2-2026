@@ -184,7 +184,7 @@ class TurnoRepositoryIntegrationTest {
                         preview.huellaReservasConfirmadas()
                 )));
 
-        assertTrue(exception.getMessage().contains("Vuelva a previsualizar"));
+        assertTrue(exception.getMessage().contains("Vuelve a previsualizar"));
         assertEquals(EstadoTurno.HABILITADO, turnoRepository.findById(turno.getId())
                 .orElseThrow().getEstadoTurno());
     }

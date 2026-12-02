@@ -294,7 +294,7 @@ class TurnoServiceTest {
                 )));
 
         assertEquals(
-                "Las reservas cambiaron desde la previsualización. Vuelva a previsualizar la suspensión.",
+                "Las reservas cambiaron desde la previsualización. Vuelve a previsualizar la suspensión.",
                 exception.getMessage()
         );
         verify(turnoRepository, never()).save(any(TurnoSemanal.class));
