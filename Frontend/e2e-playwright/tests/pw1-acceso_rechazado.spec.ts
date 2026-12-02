@@ -1,55 +1,54 @@
 import { expect, test } from '@playwright/test';
-
-import { esperarBackend } from '../harness/e2e_api';
+import { despertarBackend } from '../harness/e2e_api';
 import { entorno, runId } from '../harness/e2e_env';
-import { abrirLanding, camposLogin, conCaptura, esperarSinAvisoServidor, texto, URL_LANDING } from '../harness/e2e_ui';
+import { abrirApp, escribir, esperarRespuesta } from '../harness/e2e_ui';
 
 /**
- * T2 — CU 1.1, flujo alternativo: credenciales inválidas (brief PW1 §8).
- * Arrange: solo wake-up del backend; no usa el mundo E2E (corre contra
- * cualquier staging arriba).
+ * PW1 T2 — CU 1.1 flujo alternativo: credenciales inválidas (brief PW1 §8).
+ * Arrange: solo wake-up del backend. No usa el mundo E2E: corre contra
+ * cualquier staging que esté arriba.
  */
 
-/** `detail` del backend (SupabaseAuthIntegration / AuthService), RNF-09. */
+/** `detail` del backend (SupabaseAuthIntegration), RNF-09. */
 const DETALLE_CREDENCIALES_INVALIDAS = 'El correo o la contraseña son incorrectos.';
+/** Validación local (textos_iniciar_sesion.dart): banner general o error del campo. */
 const BANNER_VALIDACION = 'Ingrese su correo y contraseña para continuar.';
 const VALIDACION_CLAVE = 'Ingrese una contraseña.';
+/** La landing queda en «/» o «/#/» según cómo cargue el app. */
+const URL_LANDING = /:\d+\/(#\/?)?$/;
 
-test.beforeAll(async () => {
-  await esperarBackend();
+test.afterEach(async ({}, testInfo) => {
+  if (testInfo.status !== testInfo.expectedStatus) {
+    console.error(`[runId ${runId}] Falló «${testInfo.title}». Screenshot y trace en ${testInfo.outputDir}`);
+  }
 });
 
-test('[PW1] [e2e] CU 1.1 alternativo: credenciales inválidas muestran el detail del backend', async ({ page }, testInfo) => {
-  const env = entorno();
+test('[PW1] [e2e] T2 — credenciales inválidas muestran el detail del backend (CU 1.1 alternativo)', async ({
+  page,
+}, testInfo) => {
   testInfo.annotations.push({ type: 'runId', description: runId });
+  const { cuentas, passwordIncorrecta } = entorno();
+  const correo = page.getByRole('textbox', { name: 'Correo electrónico' });
+  const clave = page.getByRole('textbox', { name: 'Contraseña' });
+  const ingresar = page.getByRole('button', { name: 'Ingresar' });
 
-  // 1. Landing + tarjeta de login sin el aviso de wake-up.
-  await conCaptura(page, testInfo, '1-landing', async () => {
-    await abrirLanding(page);
-    await esperarSinAvisoServidor(page);
+  await despertarBackend();
+
+  await test.step('① landing con la tarjeta de login', async () => {
+    await abrirApp(page);
   });
 
-  const { correo, clave, ingresar } = camposLogin(page);
-
-  // 2-3. Correo real del paciente E2E con contraseña incorrecta → 401.
-  await conCaptura(page, testInfo, '2-login-incorrecto', async () => {
-    await correo.fill(env.credenciales.paciente.email);
-    await clave.fill(env.passwordIncorrecta);
-    const [respuesta] = await Promise.all([
-      page.waitForResponse(
-        (r) => r.url().includes('/api/auth/login') && r.request().method() === 'POST',
-        { timeout: 60_000 },
-      ),
-      ingresar.click(),
-    ]);
-    expect(respuesta.status(), 'El login con contraseña incorrecta debía responder HTTP 401.').toBe(401);
+  await test.step('②③ correo real del paciente E2E + contraseña incorrecta → 401', async () => {
+    await escribir(page, correo, cuentas.paciente.email);
+    await escribir(page, clave, passwordIncorrecta);
+    const login = esperarRespuesta(page, 'POST', '/api/auth/login');
+    await ingresar.click();
+    expect((await login).status(), 'El login con contraseña incorrecta debía responder HTTP 401.').toBe(401);
   });
 
-  // 4. RNF-09: el banner muestra el detail del backend verbatim, sin rastros
-  //    técnicos, y la URL no se mueve de la landing.
-  await conCaptura(page, testInfo, '4-banner-detail', async () => {
+  await test.step('④ el banner muestra el detail del backend tal cual, sin rastros técnicos (RNF-09)', async () => {
     await expect(
-      texto(page, DETALLE_CREDENCIALES_INVALIDAS),
+      page.getByText(DETALLE_CREDENCIALES_INVALIDAS, { exact: true }).first(),
       'El banner de error no muestra el detail del backend tal cual.',
     ).toBeVisible();
     for (const rastro of [/exception/i, /stacktrace/i, /\bat [\w.$]+\(/, /HTTP \d{3}/]) {
@@ -58,14 +57,17 @@ test('[PW1] [e2e] CU 1.1 alternativo: credenciales inválidas muestran el detail
     await expect(page).toHaveURL(URL_LANDING);
   });
 
-  // 5. Validación local: solo correo y «Ingresar» → banner general o error
-  //    del campo (el app valida de las dos formas; se anota cuál apareció).
-  await conCaptura(page, testInfo, '5-validacion-local', async () => {
-    await clave.fill('');
-    await correo.fill(env.credenciales.paciente.email);
+  await test.step('⑤ validación local: solo el correo y «Ingresar»', async () => {
+    // Se vacía la contraseña (el correo ya quedó cargado del paso anterior).
+    await clave.click();
+    await page.keyboard.press('ControlOrMeta+A');
+    await page.keyboard.press('Delete');
+    await expect(clave).toHaveValue('');
+    await expect(correo).toHaveValue(cuentas.paciente.email);
     await ingresar.click();
-    const bannerGeneral = texto(page, BANNER_VALIDACION);
-    const errorCampo = texto(page, VALIDACION_CLAVE);
+    // El app valida de las dos formas: banner general o error del campo. Se anota cuál apareció.
+    const bannerGeneral = page.getByText(BANNER_VALIDACION, { exact: true }).first();
+    const errorCampo = page.getByText(VALIDACION_CLAVE, { exact: true }).first();
     await expect(
       bannerGeneral.or(errorCampo).first(),
       `Sin contraseña debía aparecer «${BANNER_VALIDACION}» o «${VALIDACION_CLAVE}».`,
