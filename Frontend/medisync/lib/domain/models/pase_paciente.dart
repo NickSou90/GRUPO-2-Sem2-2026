@@ -161,7 +161,7 @@ AvisoPase evaluarPaseParaReserva({
   return const AvisoPase(EstadoPaseReserva.sinPase);
 }
 
-/// Cantidad de pases que hoy sirven para reservar (indicador «Cant. Pases»
+/// Cantidad de pases que hoy sirven para reservar (indicador «Pases vigentes»
 /// del inicio); null si los pases no se pudieron leer.
 int? cantidadPasesVigentes(List<PasePaciente>? pases) =>
     pases?.where((pase) => pase.situacion == SituacionPase.vigente).length;

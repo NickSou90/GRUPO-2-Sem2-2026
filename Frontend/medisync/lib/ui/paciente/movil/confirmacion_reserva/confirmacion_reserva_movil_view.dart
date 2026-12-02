@@ -106,13 +106,13 @@ class ConfirmacionReservaMovilView extends StatelessWidget {
               context.pushNamed(RutaApp.pacienteReservarOrden.name);
             },
             icon: const Icon(Icons.add_circle_outline, size: 20),
-            label: const Text('Nueva Reserva'),
+            label: const Text('Nueva reserva'),
           ),
           const SizedBox(height: AppTheme.espacioSm),
           FilledButton.icon(
             onPressed: () => context.goNamed(RutaApp.paciente.name),
             icon: const Icon(Icons.home, size: 20),
-            label: const Text('Ir al Inicio'),
+            label: const Text('Ir al inicio'),
           ),
         ],
       ),

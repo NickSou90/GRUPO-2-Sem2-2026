@@ -298,7 +298,7 @@ Future<void> tocarDiaCalendario(WidgetTester tester, DateTime fecha) async {
 }
 
 Finder get _botonConfirmar =>
-    find.widgetWithText(FilledButton, 'Confirmar Reserva');
+    find.widgetWithText(FilledButton, 'Confirmar reserva');
 
 /// Los turnos del lunes de Sofía en dos consultorios (agrupación).
 List<TurnoReservable> _turnosPsicologiaDosConsultorios() => [
@@ -381,7 +381,7 @@ void main() {
     // La cascada no abrió ninguna sección todavía.
     expect(find.text('Médico'), findsNothing);
     expect(find.text('Horarios disponibles'), findsNothing);
-    expect(find.text('Confirmar Reserva'), findsOneWidget);
+    expect(find.text('Confirmar reserva'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
@@ -458,11 +458,11 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      // Con pase vigente el menú la resalta como « · tiene pase» (verde).
+      // Con pase vigente el menú la resalta como « · tienes pase» (verde).
       await tester.tap(find.byKey(const ValueKey('selector-especialidad')));
       await tester.pumpAndSettle();
       expect(find.text('Psiquiatría · requiere pase'), findsNothing);
-      final opcion = find.text('Psiquiatría · tiene pase');
+      final opcion = find.text('Psiquiatría · tienes pase');
       expect(opcion, findsOneWidget);
       final marca =
           (tester.widget<Text>(opcion).textSpan! as TextSpan).children!.single
@@ -546,7 +546,7 @@ void main() {
     // Calendario sin día elegido: todavía no hay horarios a la vista.
     expect(find.byType(CalendarioDisponibilidad), findsOneWidget);
     expect(
-      find.text('Elija un día en verde para ver sus horarios.'),
+      find.text('Elige un día en verde para ver sus horarios.'),
       findsOneWidget,
     );
     // Primer día: 12 números del turno menos la franja del seed MS-74921
@@ -714,7 +714,7 @@ void main() {
     // Texto EXACTO del mockup y el repositorio sin toquetearse.
     expect(
       find.text(
-        'Seleccione especialidad, médico y horario para confirmar la reserva.',
+        'Selecciona especialidad, médico y horario para confirmar la reserva.',
       ),
       findsOneWidget,
     );

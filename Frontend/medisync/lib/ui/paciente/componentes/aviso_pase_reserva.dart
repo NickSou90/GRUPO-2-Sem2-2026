@@ -25,21 +25,21 @@ class AvisoPaseReserva extends StatelessWidget {
 
   static const textoNoRequiere = 'Esta especialidad no requiere pase.';
   static const textoRequiereSinDatos =
-      'Esta especialidad requiere un pase vigente otorgado por su médico.';
+      'Esta especialidad requiere un pase vigente otorgado por tu médico.';
   static const textoSinPase =
-      'Esta especialidad requiere un pase vigente y usted no tiene uno. '
-      'Solicítelo a su médico para poder reservar.';
+      'Esta especialidad requiere un pase vigente y no tienes uno. '
+      'Pídeselo a tu médico para poder reservar.';
   static const textoEnUso =
-      'Esta especialidad requiere pase y el suyo ya lo usa otra reserva '
-      'activa. Si cancela esa reserva, el pase vuelve a quedar disponible.';
+      'Esta especialidad requiere pase y el tuyo ya lo usa otra reserva '
+      'activa. Si cancelas esa reserva, el pase vuelve a quedar disponible.';
 
   static String textoTienePase(DateTime vence) =>
-      'Esta especialidad requiere pase. Tiene uno vigente hasta el '
+      'Esta especialidad requiere pase. Tienes uno vigente hasta el '
       '${fechaCortaPase(vence)}.';
 
   static String textoVenceAntes(DateTime vence) =>
-      'Esta especialidad requiere pase y el suyo vence el '
-      '${fechaCortaPase(vence)}, antes del día elegido. Elija un día hasta '
+      'Esta especialidad requiere pase y el tuyo vence el '
+      '${fechaCortaPase(vence)}, antes del día elegido. Elige un día hasta '
       'esa fecha.';
 
   @override
@@ -144,7 +144,7 @@ class EtiquetaEspecialidadReserva extends StatelessWidget {
   final TextStyle? estilo;
 
   static const marcaRequierePase = ' · requiere pase';
-  static const marcaTienePase = ' · tiene pase';
+  static const marcaTienePase = ' · tienes pase';
 
   @override
   Widget build(BuildContext context) {

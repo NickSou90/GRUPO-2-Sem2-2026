@@ -34,9 +34,9 @@ class AvisoPasesPorVencer extends StatelessWidget {
       1 => 'vence mañana',
       _ => 'vence en $dias días',
     };
-    return 'Su pase de ${pase.especialidad} $cuando '
-        '(${fechaCortaPase(pase.fechaVencimiento)}). Si lo necesita, '
-        'pida a su médico que lo renueve.';
+    return 'Tu pase de ${pase.especialidad} $cuando '
+        '(${fechaCortaPase(pase.fechaVencimiento)}). Si lo necesitas, '
+        'pide a tu médico que lo renueve.';
   }
 
   @override

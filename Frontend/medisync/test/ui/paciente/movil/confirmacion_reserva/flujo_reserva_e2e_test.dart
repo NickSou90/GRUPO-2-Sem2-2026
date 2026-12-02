@@ -304,15 +304,15 @@ void main() {
     // demo, leídos del repo compartido (no literales). Wizard→confirmación
     // APILA con la fachada (apilar:true, fuera de la cota): pila
     // [Inicio, Reservas, Wizard, Conf] = 4 páginas.
-    await tester.ensureVisible(find.text('Confirmar Reserva'));
-    await tester.tap(find.text('Confirmar Reserva'));
+    await tester.ensureVisible(find.text('Confirmar reserva'));
+    await tester.tap(find.text('Confirmar reserva'));
     await tester.pumpAndSettle();
     expect(
       router.routerDelegate.currentConfiguration.last.route.name,
       RutaApp.pacienteReservaConfirmada.name,
     );
     expect(paginasVisiblesDelShell(router), equals(4));
-    expect(find.text('¡Reserva Confirmada!'), findsOneWidget);
+    expect(find.text('¡Reserva confirmada!'), findsOneWidget);
 
     final historialTrasAlta = await repo.obtenerReservasPaciente(
       pacienteDemoId,
@@ -332,8 +332,8 @@ void main() {
     //    [Inicio, Wizard] = 2 páginas (un goNamed al wizard a secas
     //    dejaría `[Wizard]` sin Inicio: el back cerraría la app). El URI
     //    queda en /paciente (goNamed) — el push imperativo NO lo toca.
-    await tester.ensureVisible(find.text('Nueva Reserva'));
-    await tester.tap(find.text('Nueva Reserva'));
+    await tester.ensureVisible(find.text('Nueva reserva'));
+    await tester.tap(find.text('Nueva reserva'));
     await tester.pumpAndSettle();
     expect(
       router.routeInformationProvider.value.uri.path,
@@ -351,7 +351,7 @@ void main() {
     expect(find.text('Horarios disponibles'), findsNothing);
     // El portal sigue vivo DEBAJO (la base del reset; offstage).
     expect(
-      find.text('¿Qué necesita hacer?', skipOffstage: false),
+      find.text('¿Qué necesitas hacer?', skipOffstage: false),
       findsOneWidget,
     );
 

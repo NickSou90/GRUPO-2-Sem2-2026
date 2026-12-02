@@ -5,7 +5,7 @@ import 'package:medisync/ui/estilos/app_theme.dart';
 
 IndicadorPanel _indicador({VoidCallback? onTap}) => IndicadorPanel(
   icono: Icons.verified_outlined,
-  etiqueta: 'Cant. Pases',
+  etiqueta: 'Pases vigentes',
   valor: '2',
   fondoIcono: AppTheme.verdeAzuladoSuave,
   colorIcono: AppTheme.verdeAzuladoModuloAdmin,

@@ -51,12 +51,12 @@ class InicioPacienteView extends StatefulWidget {
     this.repositorioPases,
   });
 
-  /// Pases del paciente: de ellos sale el indicador «Cant. Pases» (los
+  /// Pases del paciente: de ellos sale el indicador «Pases vigentes» (los
   /// vigentes). `null` (tests/demos) → el indicador queda en «—».
   final PasesPacienteRepo? repositorioPases;
 
   static const titulo = 'Inicio de paciente';
-  static const subtitulo = 'Su espacio de atención y novedades institucionales';
+  static const subtitulo = 'Tu espacio de atención y novedades institucionales';
 
   /// Historia clínica del shell: de ella sale el total de consultas
   /// realizadas. `null` (tests/demos) → el indicador queda en «—».
@@ -94,7 +94,7 @@ class _InicioPacienteViewState extends State<InicioPacienteView> {
     _pases?.cargar();
   }
 
-  /// Pases del paciente (indicador «Cant. Pases»); null sin repo.
+  /// Pases del paciente (indicador «Pases vigentes»); null sin repo.
   late final MisPasesViewModel? _pases = widget.repositorioPases == null
       ? null
       : MisPasesViewModel(widget.repositorioPases!);
@@ -176,7 +176,7 @@ class _InicioPacienteViewState extends State<InicioPacienteView> {
                     const SizedBox(width: AppTheme.espacioSm),
                     Flexible(
                       child: Text(
-                        'Buscando su próxima consulta…',
+                        'Buscando tu próxima consulta…',
                         style: AppTheme.textoDetalleMeta.copyWith(
                           color: AppTheme.paleta(context).textoSecundario,
                         ),
@@ -274,7 +274,7 @@ class _InicioPacienteViewState extends State<InicioPacienteView> {
               key: const Key('indicador-cant-pases'),
               onTap: () => context.goNamed(RutaApp.pacientePases.name),
               icono: Icons.verified_outlined,
-              etiqueta: 'Cant. Pases:',
+              etiqueta: 'Pases vigentes',
               valor: InicioPanel.formatear(
                 cantidadPasesVigentes(_pases?.pases),
               ),
@@ -283,14 +283,14 @@ class _InicioPacienteViewState extends State<InicioPacienteView> {
             ),
             IndicadorPanel(
               icono: Icons.event_available_outlined,
-              etiqueta: 'Reservas Próximas:',
+              etiqueta: 'Reservas próximas',
               valor: _total(() => _modelo.reservasProximas),
               fondoIcono: AppTheme.paleta(context).acentoPublicoSuave,
               colorIcono: AppTheme.paleta(context).acentoPublicoOscuro,
             ),
             IndicadorPanel(
               icono: Icons.receipt_long_outlined,
-              etiqueta: 'Órdenes Emitidas:',
+              etiqueta: 'Órdenes emitidas',
               valor: _total(
                 () => todas.where(
                   (vista) => vista.reserva.estado == EstadoReserva.EMITIDO,
@@ -301,7 +301,7 @@ class _InicioPacienteViewState extends State<InicioPacienteView> {
             ),
             IndicadorPanel(
               icono: Icons.assignment_outlined,
-              etiqueta: 'Consultas Realizadas:',
+              etiqueta: 'Consultas realizadas',
               valor: InicioPanel.formatear(_consultasRealizadas),
               fondoIcono: AppTheme.paleta(context).fondoControl,
               colorIcono: AppTheme.paleta(context).primario,

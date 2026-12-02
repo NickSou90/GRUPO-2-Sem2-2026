@@ -23,7 +23,7 @@ abstract final class TextosReservaOrden {
   static const sufijoDiaSingular = ' horario';
   /// Indicación bajo el calendario mientras no hay día elegido.
   static const elegirDiaCalendario =
-      'Elija un día en verde para ver sus horarios.';
+      'Elige un día en verde para ver sus horarios.';
 
   static const sinHorariosDelMedico =
       'No hay horarios disponibles para este médico '
@@ -31,9 +31,9 @@ abstract final class TextosReservaOrden {
 
   /// Paso 4.1 (resumen) y submit.
   static const etiquetaResumen = 'Fecha y horario elegidos';
-  static const botonConfirmar = 'Confirmar Reserva';
+  static const botonConfirmar = 'Confirmar reserva';
   static const mensajeSinSeleccion =
-      'Seleccione especialidad, médico y horario para confirmar la reserva.';
+      'Selecciona especialidad, médico y horario para confirmar la reserva.';
 
   /// Banner de éxito temporal de la vista (fallback sin pantalla de M4).
   static String bannerExitoFallback(String codigoReserva) =>
@@ -44,26 +44,26 @@ abstract final class TextosReservaOrden {
 
   // ─── Confirmación (Confirmacion_Reserva) ─────────────────────────────────
 
-  static const confirmacionTitulo = '¡Reserva Confirmada!';
+  static const confirmacionTitulo = '¡Reserva confirmada!';
   static const confirmacionSubtitulo =
-      'Su consulta médica fue agendada correctamente.';
+      'Tu consulta médica fue agendada correctamente.';
   static const semanticsReservaConfirmada = 'Reserva confirmada';
 
   /// Prefijo del badge de código (`script.js`: `'#' + reserva.id`).
   static const prefijoCodigo = 'Código: #';
 
   // Datos del Paciente (los datos ausentes muestran «Sin dato», mock).
-  static const tituloDatosPaciente = 'Datos del Paciente';
+  static const tituloDatosPaciente = 'Datos del paciente';
   static const campoNombreCompleto = 'Nombre completo';
-  static const campoCedula = 'Cédula de Identidad';
-  static const campoEmail = 'Email de contacto';
+  static const campoCedula = 'Cédula de identidad';
+  static const campoEmail = 'Correo de contacto';
   static const datoAusente = 'Sin dato';
 
   // Detalles de la Reserva.
-  static const tituloDetallesReserva = 'Detalles de la Reserva';
+  static const tituloDetallesReserva = 'Detalles de la reserva';
   static const campoEspecialidad = 'Especialidad';
   static const campoMedico = 'Médico';
-  static const campoDiaHora = 'Día y Hora';
+  static const campoDiaHora = 'Día y hora';
   static const campoEstado = 'Estado';
   static const estadoConfirmada = 'Confirmada';
   static const campoConsultorio = 'Consultorio';
@@ -71,10 +71,10 @@ abstract final class TextosReservaOrden {
 
   /// Nota informativa de ventanilla del mockup (alert-info, 15 minutos).
   static String notaVentanilla(String codigoReserva) =>
-      'Guarde el código #$codigoReserva y preséntelo en ventanilla '
+      'Guarda el código #$codigoReserva y preséntalo en ventanilla '
       'al menos 15 minutos antes de la consulta.';
 
   // Acciones.
-  static const accionNuevaReserva = 'Nueva Reserva';
-  static const accionIrAlInicio = 'Ir al Inicio';
+  static const accionNuevaReserva = 'Nueva reserva';
+  static const accionIrAlInicio = 'Ir al inicio';
 }

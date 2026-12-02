@@ -417,7 +417,7 @@ Widget vistaInicioPaciente({
         novedades: novedades,
         repositorio: repositorioReservas,
         modelo: modeloPortal,
-        // Indicador «Cant. Pases».
+        // Indicador «Pases vigentes».
         repositorioPases: repositorioPases,
         pacienteId: pacienteId,
         // Total de consultas realizadas del resumen (como la web).
