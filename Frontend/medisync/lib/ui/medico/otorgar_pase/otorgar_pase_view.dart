@@ -40,10 +40,10 @@ class OtorgarPaseView extends StatefulWidget {
 
   static const titulo = 'Otorgar pase';
   static const descripcion =
-      'Consultas que usted registró, de la más reciente a la más antigua. '
-      'Elija una para agregarle pases (hasta $diasParaOtorgarPases días '
+      'Consultas que registraste, de la más reciente a la más antigua. '
+      'Elige una para agregarle pases (hasta $diasParaOtorgarPases días '
       'después de la consulta); los datos de la consulta no se modifican.';
-  static const textoVacio = 'Todavía no registró consultas.';
+  static const textoVacio = 'Todavía no registraste consultas.';
   static const textoSinCoincidencias =
       'Ninguna consulta coincide con el filtro.';
 

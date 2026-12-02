@@ -64,7 +64,7 @@ class SeccionPases extends StatefulWidget {
   static const textoSinEspecialidades =
       'No hay más especialidades que requieran pase.';
   static const textoSinVigencia =
-      'Indique la vigencia del pase (de $mesesVigenciaMinimaPase a '
+      'Indica la vigencia del pase (de $mesesVigenciaMinimaPase a '
       '$mesesVigenciaMaximaPase meses).';
   static const textoVigenciaFueraDeRango =
       'La vigencia del pase debe ser de $mesesVigenciaMinimaPase a '
@@ -166,7 +166,7 @@ class _SeccionPasesState extends State<SeccionPases> {
   Future<void> _agregar() async {
     final especialidad = _seleccionada;
     if (especialidad == null) {
-      setState(() => _errorPanel = 'Seleccione la especialidad del pase.');
+      setState(() => _errorPanel = 'Selecciona la especialidad del pase.');
       return;
     }
     setState(() => _errorPanel = null);
@@ -212,7 +212,7 @@ class _SeccionPasesState extends State<SeccionPases> {
             const Text('Pases', style: AppTheme.tituloSeccion),
             Text(
               widget.descripcion ??
-                  'Agregue los pases que necesite el paciente. Un pase a la '
+                  'Agrega los pases que necesite el paciente. Un pase a la '
                       'especialidad de la consulta es una renovación; a otra, '
                       'una derivación.',
               style: AppTheme.textoAyudaCampo,

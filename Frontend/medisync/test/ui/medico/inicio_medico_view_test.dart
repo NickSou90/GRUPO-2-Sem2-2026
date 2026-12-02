@@ -110,8 +110,8 @@ void main() {
   testWidgets('Los indicadores muestran los totales', (tester) async {
     await _abrir(tester);
 
-    expect(find.text('Turnos Asignados:'), findsOneWidget);
-    expect(find.text('Reservas Activas:'), findsOneWidget);
+    expect(find.text('Turnos asignados'), findsOneWidget);
+    expect(find.text('Reservas activas'), findsOneWidget);
     expect(find.text('5'), findsOneWidget);
     expect(find.text('4'), findsOneWidget);
     expect(find.text('1'), findsOneWidget);

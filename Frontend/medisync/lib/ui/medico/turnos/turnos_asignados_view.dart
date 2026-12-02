@@ -238,7 +238,7 @@ class _TurnosAsignadosViewState extends State<TurnosAsignadosView> {
     final maximo = int.tryParse(_maximoController.text);
     if ((_minimoController.text.isNotEmpty && minimo == null) ||
         (_maximoController.text.isNotEmpty && maximo == null)) {
-      setState(() => _errorFiltro = 'Ingrese cantidades de reservas válidas.');
+      setState(() => _errorFiltro = 'Ingresa cantidades de reservas válidas.');
       return;
     }
     if (minimo != null && maximo != null && minimo > maximo) {
@@ -453,7 +453,7 @@ class _TurnosAsignadosViewState extends State<TurnosAsignadosView> {
     return [
       const SizedBox(height: AppTheme.espacioXs),
       const Text(
-        'Busque por nombre y consulte si se requiere pase previo.',
+        'Busca por nombre y consulta si se requiere pase previo.',
         style: AppTheme.descripcionPagina,
       ),
       const SizedBox(height: AppTheme.espacioMd),

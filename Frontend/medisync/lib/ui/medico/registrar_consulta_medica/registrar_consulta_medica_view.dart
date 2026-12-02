@@ -579,7 +579,7 @@ class _RegistrarConsultaMedicaViewState
               style: AppTheme.tituloPagina,
             ),
             Text(
-              'Registre en la historia clínica del paciente los datos de la consulta realizada e indique diagnóstico, tratamiento y seguimiento.',
+              'Registra en la historia clínica del paciente los datos de la consulta realizada e indica diagnóstico, tratamiento y seguimiento.',
               style: AppTheme.descripcionPagina,
             ),
           ],
@@ -630,10 +630,10 @@ class _RegistrarConsultaMedicaViewState
                       ),
                       validator: (val) {
                         if (val == null || val.trim().isEmpty) {
-                          return 'Ingrese la cédula del paciente';
+                          return 'Ingresa la cédula del paciente';
                         }
                         if (!RegExp(r'^[0-9.\-\s]+$').hasMatch(val.trim())) {
-                          return 'Ingrese la cédula usando solo números, puntos o guion';
+                          return 'Ingresa la cédula usando solo números, puntos o guion';
                         }
                         final soloDigitos = val.replaceAll(
                           RegExp(r'[^0-9]'),
@@ -662,11 +662,11 @@ class _RegistrarConsultaMedicaViewState
                       ),
                       validator: (val) {
                         if (val == null || val.trim().isEmpty) {
-                          return 'Ingrese el identificador de la reserva';
+                          return 'Ingresa el identificador de la reserva';
                         }
                         final n = int.tryParse(val.trim());
                         if (n == null || n <= 0) {
-                          return 'Ingrese un identificador de reserva válido';
+                          return 'Ingresa un identificador de reserva válido';
                         }
                         return null;
                       },
@@ -684,10 +684,10 @@ class _RegistrarConsultaMedicaViewState
                     minLines: 3,
                     maxLines: 4,
                     decoration: const InputDecoration(
-                      hintText: 'Describa el motivo expresado por el paciente o causa de la atención...',
+                      hintText: 'Describe el motivo expresado por el paciente o causa de la atención…',
                     ),
                     validator: (val) => val == null || val.trim().isEmpty
-                        ? 'Ingrese el motivo de la consulta'
+                        ? 'Ingresa el motivo de la consulta'
                         : null,
                   ),
                 ),
@@ -703,10 +703,10 @@ class _RegistrarConsultaMedicaViewState
                     minLines: 3,
                     maxLines: 4,
                     decoration: const InputDecoration(
-                      hintText: 'Diagnóstico clínico, hallazgos médicos o impresión diagnóstica...',
+                      hintText: 'Diagnóstico clínico, hallazgos médicos o impresión diagnóstica…',
                     ),
                     validator: (val) => val == null || val.trim().isEmpty
-                        ? 'Ingrese el diagnóstico'
+                        ? 'Ingresa el diagnóstico'
                         : null,
                   ),
                 ),
@@ -722,10 +722,10 @@ class _RegistrarConsultaMedicaViewState
                     minLines: 3,
                     maxLines: 4,
                     decoration: const InputDecoration(
-                      hintText: 'Medicamentos, dosis, pautas terapéuticas o procedimientos a seguir...',
+                      hintText: 'Medicamentos, dosis, pautas terapéuticas o procedimientos a seguir…',
                     ),
                     validator: (val) => val == null || val.trim().isEmpty
-                        ? 'Ingrese el tratamiento indicado'
+                        ? 'Ingresa el tratamiento indicado'
                         : null,
                   ),
                 ),
@@ -741,17 +741,17 @@ class _RegistrarConsultaMedicaViewState
                     minLines: 3,
                     maxLines: 4,
                     decoration: const InputDecoration(
-                      hintText: 'Pautas de alarma, cuidados complementarios, fecha prevista de próximo control...',
+                      hintText: 'Pautas de alarma, cuidados complementarios, fecha prevista de próximo control…',
                     ),
                     validator: (val) => val == null || val.trim().isEmpty
-                        ? 'Ingrese las instrucciones de seguimiento'
+                        ? 'Ingresa las instrucciones de seguimiento'
                         : null,
                   ),
                 ),
 
                 // Otros datos u observaciones (opcional)
                 _buildCampo(
-                  etiqueta: 'Otros datos u observaciones (Opcional)',
+                  etiqueta: 'Otros datos u observaciones (opcional)',
                   focusNode: _otrosDatosFocusNode,
                   campo: TextFormField(
                     readOnly: _guardando || _registrada,
@@ -760,7 +760,7 @@ class _RegistrarConsultaMedicaViewState
                     minLines: 2,
                     maxLines: 4,
                     decoration: const InputDecoration(
-                      hintText: 'Observaciones complementarias, antecedentes relevantes...',
+                      hintText: 'Observaciones complementarias, antecedentes relevantes…',
                     ),
                   ),
                 ),
@@ -804,7 +804,7 @@ class _RegistrarConsultaMedicaViewState
                         _registrada
                             ? 'Consulta registrada'
                             : _guardando
-                            ? 'Registrando consulta...'
+                            ? 'Registrando consulta…'
                             : 'Confirmar y registrar consulta',
                         textAlign: TextAlign.center,
                       ),

@@ -115,7 +115,7 @@ class _PasesConsultaViewState extends State<PasesConsultaView> {
         setState(
           () => _banner = (
             TipoBanner.error,
-            'No se pudieron otorgar los pases. Intente nuevamente.',
+            'No se pudieron otorgar los pases. Inténtalo de nuevo.',
           ),
         );
       }
@@ -148,7 +148,7 @@ class _PasesConsultaViewState extends State<PasesConsultaView> {
                   child: TextButton.icon(
                     onPressed: _guardando ? null : widget.onVolver,
                     icon: const Icon(Icons.arrow_back),
-                    label: const Text('Volver a Otorgar pase'),
+                    label: const Text('Volver a «Otorgar pase»'),
                   ),
                 ),
                 const Column(
@@ -162,7 +162,7 @@ class _PasesConsultaViewState extends State<PasesConsultaView> {
                     ),
                     Text(
                       'Los datos de la consulta no se pueden modificar; '
-                      'solo puede agregarle pases.',
+                      'solo puedes agregarle pases.',
                       style: AppTheme.descripcionPagina,
                     ),
                   ],
@@ -264,7 +264,7 @@ class _PasesConsultaViewState extends State<PasesConsultaView> {
           }),
           habilitado: !_guardando && _consulta.admitePases,
           descripcion: _consulta.admitePases
-              ? 'Pases que originó la consulta. Puede agregar más (hasta '
+              ? 'Pases que originó la consulta. Puedes agregar más (hasta '
                     '$diasParaOtorgarPases días después de la consulta): uno '
                     'a la especialidad de la consulta es una renovación; a '
                     'otra, una derivación.'
@@ -285,7 +285,7 @@ class _PasesConsultaViewState extends State<PasesConsultaView> {
               onPressed: _guardando || _pendientes.isEmpty ? null : _confirmar,
               icon: const Icon(Icons.check_circle_outline),
               label: Text(
-                _guardando ? 'Otorgando pases...' : 'Confirmar pases',
+                _guardando ? 'Otorgando pases…' : 'Confirmar pases',
                 textAlign: TextAlign.center,
               ),
             ),

@@ -51,7 +51,7 @@ class _HabilitarTurnoViewState extends State<HabilitarTurnoView> {
     builder: (context, _) => PaginaContenido(
       titulo: 'Habilitar turno',
       descripcion:
-          'Seleccione un turno suspendido temporalmente. Puede mantener o '
+          'Selecciona un turno suspendido temporalmente. Puedes mantener o '
           'modificar su día y franja horaria semanal.',
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -223,7 +223,7 @@ class _TurnoSuspendidoCardState extends State<_TurnoSuspendidoCard> {
           ),
           const SizedBox(height: AppTheme.espacioXs),
           Text(
-            'Las horas deben estar en punto o y media. El backend verificará '
+            'Las horas deben estar en punto o y media. El sistema verificará '
             'que el médico y el consultorio estén disponibles.',
             style: AppTheme.textoAyudaCampo,
           ),

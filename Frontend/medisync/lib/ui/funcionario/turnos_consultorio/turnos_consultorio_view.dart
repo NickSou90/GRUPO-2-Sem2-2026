@@ -52,7 +52,7 @@ class _TurnosConsultorioViewState extends State<TurnosConsultorioView> {
     builder: (context, _) => PaginaContenido(
       titulo: 'Turnos por consultorio',
       descripcion:
-          'Filtre consultorios por nombre o piso y sus turnos por día '
+          'Filtra consultorios por nombre o piso y sus turnos por día '
           'de la semana.',
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -113,7 +113,7 @@ class _TurnosConsultorioViewState extends State<TurnosConsultorioView> {
                 key: const ValueKey('filtro-consultorio'),
                 initialValue: _modelo.consultorioId,
                 decoration: const InputDecoration(labelText: 'Consultorio'),
-                hint: const Text('Seleccione un consultorio'),
+                hint: const Text('Selecciona un consultorio'),
                 items: [
                   for (final consultorio in _modelo.consultoriosFiltrados)
                     DropdownMenuItem(

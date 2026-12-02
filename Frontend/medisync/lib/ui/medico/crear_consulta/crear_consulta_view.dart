@@ -11,7 +11,7 @@ import '../../componentes/tarjeta.dart';
 import '../../estilos/app_theme.dart';
 import '../turnos/agenda_medica.dart';
 
-/// «Crear Consulta» del médico (CU 5.1): las reservas de sus turnos con la
+/// «Crear consulta» del médico (CU 5.1): las reservas de sus turnos con la
 /// orden ya emitida en ventanilla, del día de hoy (la consulta se registra el
 /// mismo día), que todavía no tienen consulta. El médico elige al paciente y
 /// se abre el formulario.
@@ -38,10 +38,10 @@ class CrearConsultaView extends StatefulWidget {
   /// Reloj para tests; null → hoy.
   final DateTime? hoy;
 
-  static const titulo = 'Crear Consulta';
+  static const titulo = 'Crear consulta';
   static const descripcion =
       'Reservas de hoy con la orden emitida que todavía no tienen consulta. '
-      'La consulta se registra el mismo día de la reserva. Elija al paciente '
+      'La consulta se registra el mismo día de la reserva. Elige al paciente '
       'para registrarla.';
   static const textoVacio =
       'No hay reservas de hoy con la orden emitida pendientes de consulta.';
