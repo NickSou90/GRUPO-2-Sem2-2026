@@ -52,10 +52,10 @@ class PanelHorariosDiaMovil extends StatelessWidget {
       width: double.infinity,
       padding: const EdgeInsets.all(AppTheme.espacioMd),
       decoration: BoxDecoration(
-        color: seleccionada ? AppTheme.primarioSuave : AppTheme.superficie,
+        color: seleccionada ? AppTheme.paleta(context).primarioSuave : AppTheme.paleta(context).superficie,
         borderRadius: BorderRadius.circular(AppTheme.radio),
         border: Border.all(
-          color: seleccionada ? AppTheme.primario : AppTheme.borde,
+          color: seleccionada ? AppTheme.paleta(context).primario : AppTheme.paleta(context).borde,
           width: seleccionada ? 1.2 : 1.0,
         ),
       ),
@@ -67,7 +67,7 @@ class PanelHorariosDiaMovil extends StatelessWidget {
           for (final (indice, grupo) in dia.grupos.indexed) ...[
             if (indice > 0) ...[
               const SizedBox(height: AppTheme.espacioMd),
-              const Divider(color: AppTheme.borde, height: 1),
+               Divider(color: AppTheme.paleta(context).borde, height: 1),
               const SizedBox(height: AppTheme.espacioMd),
             ],
             // La etiqueta del consultorio solo cuando hay más de un grupo

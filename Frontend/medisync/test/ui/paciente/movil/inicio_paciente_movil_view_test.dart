@@ -39,7 +39,7 @@ DateTime relojFijo() => DateTime(2026, 11, 1, 8);
 class _LectorFalso implements ReservaRepo {
   _LectorFalso(this.reservas);
 
-  final List<Reserva> reservas;
+  List<Reserva> reservas;
   final ReservaRepo _contexto = ReservaRepoMock();
 
   @override
@@ -244,6 +244,7 @@ GoRouter _portalRouter({
   required ReservaRepo? repo,
   NovedadesViewModel? novedades,
   PasesPacienteRepo? pases,
+  InicioPacienteMovilViewModel? modelo,
 }) => GoRouter(
   initialLocation: RutaApp.paciente.path,
   routes: [
@@ -258,6 +259,7 @@ GoRouter _portalRouter({
             repositorio: repo,
             novedades: novedades,
             repositorioPases: pases,
+            modelo: modelo,
             // Reloj fijo: la segmentación próximas/pasadas del portal es
             // determinista (ver doc de `relojFijo`); los textos esperados
             // («viernes 6 de noviembre, 10:30 h», «Consultorio 3 · Orden
@@ -427,6 +429,36 @@ void main() {
     expect(valor('indicador-ordenes-emitidas', '0'), findsOneWidget);
     // Sin repo de consultas el total queda en «—» (igual que la web).
     expect(valor('indicador-consultas-realizadas', '—'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('el inicio observa el modelo compartido tras una reserva nueva', (
+    tester,
+  ) async {
+    final repo = _LectorFalso([]);
+    final modelo = InicioPacienteMovilViewModel(
+      repositorio: repo,
+      ahora: relojFijo,
+    );
+    final router = _portalRouter(repo: repo, modelo: modelo);
+    addTearDown(router.dispose);
+    addTearDown(modelo.dispose);
+    await tester.pumpWidget(
+      MaterialApp.router(theme: AppTheme.claro, routerConfig: router),
+    );
+    await tester.pumpAndSettle();
+
+    Finder valorReservas(String valor) => find.descendant(
+      of: find.byKey(const Key('indicador-reservas-proximas')),
+      matching: find.text(valor),
+    );
+    expect(valorReservas('0'), findsOneWidget);
+
+    repo.reservas = [_reserva(74921, 2, 10)];
+    await modelo.refrescar();
+    await tester.pumpAndSettle();
+
+    expect(valorReservas('1'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 

@@ -553,7 +553,7 @@ class _EstadoReserva extends StatelessWidget {
         ? AppTheme.peligro
         : pendiente
         ? AppTheme.exito
-        : AppTheme.primario;
+        : AppTheme.paleta(context).primario;
     return DecoratedBox(
       decoration: BoxDecoration(
         color: color.withValues(alpha: 0.14),
@@ -597,7 +597,7 @@ class _Aviso extends StatelessWidget {
         border: Border.all(color: color.withValues(alpha: 0.25)),
         borderRadius: BorderRadius.circular(AppTheme.radio),
       ),
-      child: Text(texto, style: const TextStyle(color: AppTheme.texto)),
+      child: Text(texto, style:  TextStyle(color: AppTheme.paleta(context).texto)),
     );
   }
 }

@@ -303,8 +303,8 @@ Widget seleccionarShellPaciente(
       accionFlotante = FloatingActionButton.extended(
         key: const Key('reservas-fab-crear'),
         tooltip: 'Crear nueva reserva',
-        backgroundColor: AppTheme.primario,
-        foregroundColor: AppTheme.superficie,
+        backgroundColor: AppTheme.paleta(context).primario,
+        foregroundColor: AppTheme.paleta(context).superficie,
         elevation: AppTheme.elevacionAccionFlotante,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(AppTheme.radioAccionFlotante),
@@ -322,7 +322,7 @@ Widget seleccionarShellPaciente(
         ),
       );
     }
-    return ShellPacienteMovil(
+    final shell = ShellPacienteMovil(
       destinosTab: _destinosTabPaciente,
       seccionActual: seccion ?? SeccionPaciente.inicio,
       // destinoFinal prevalece sobre la sección (rutas sin sección,
@@ -377,9 +377,10 @@ Widget seleccionarShellPaciente(
       ),
       child: child,
     );
+    return shell;
   }
   // Escritorio: mismo marco que los paneles de administrador y funcionario.
-  return MarcoPanel(
+  final marco = MarcoPanel(
     appBar: NavbarPaciente(
       seccionActual: seccionActual ?? SeccionPaciente.inicio,
       nombreUsuario: nombreParaBarra(sesion, NavbarPaciente.nombrePorDefecto),
@@ -391,6 +392,7 @@ Widget seleccionarShellPaciente(
     ),
     child: child,
   );
+  return marco;
 }
 
 /// Vista de INICIO del paciente por plataforma (plan móvil 0 §5.2). Se
@@ -400,10 +402,8 @@ Widget seleccionarShellPaciente(
 /// shell lo crea con `crearReservaRepo`, §2.1), para que lo reservado
 /// aparezca en el portal. [pacienteId] (RN-08) es el usuario de la sesión
 /// real; null → identidad demo (`pacienteDemoId`) como siempre.
-/// [modeloPortal] es el VM COMPARTIDO del shell (D10-portal): en la rama de
-/// ESCRITORIO la tarjeta «Próxima consulta» lo recibe inyectado (vida del
-/// router, `montar()` = primera-carga-única); la rama MÓVIL lo ignora (el
-/// portal móvil mantiene su PROPIO VM con `cargar()` como siempre).
+/// [modeloPortal] es el VM COMPARTIDO del shell y ambas plataformas lo
+/// reciben para mantener el resumen sincronizado tras crear una reserva.
 Widget vistaInicioPaciente({
   required bool movil,
   required NovedadesViewModel novedades,
@@ -416,6 +416,7 @@ Widget vistaInicioPaciente({
     ? InicioPacienteMovilView(
         novedades: novedades,
         repositorio: repositorioReservas,
+        modelo: modeloPortal,
         // Indicador «Cant. Pases».
         repositorioPases: repositorioPases,
         pacienteId: pacienteId,
@@ -485,6 +486,7 @@ Widget vistaDeSeccionPaciente(
   SeccionPaciente.reservarOrden when movil => ReservarOrdenMovilView(
     repositorio: reservas,
     pacienteId: pacienteId,
+    alCrearReserva: modeloPortal.refrescar,
     // Aviso de pase de la especialidad elegida (RN-02).
     repositorioPases: pases,
     // wizard→confirmación apila FUERA de la cota a propósito (apilar:true):
@@ -501,6 +503,9 @@ Widget vistaDeSeccionPaciente(
   SeccionPaciente.reservarOrden => ReservarOrdenView(
     sesion: sesion,
     repositorioPases: pases,
+    alCrearReserva: () async {
+      await Future.wait([modeloReservas.refrescar(), modeloPortal.refrescar()]);
+    },
   ),
   // Novedades (RF-06): en móvil la pestaña con la cartelera completa; en
   // web la sección de la barra superior con la grilla de tarjetas (ya no
@@ -681,9 +686,9 @@ ShellRoute crearRutasPaciente(
   // resuelve al paciente autenticado por token): el parámetro solo alimenta
   // al demo/mock (alias del `ReservaRepoMock`) — en HTTP solo sobrevive por
   // consistencia de inyección.
-  // LECTURA LAZY: el router se construye UNA vez pre-login (app.dart), así
-  // que el `usuarioId` NO se captura acá (quedaría congelado en `null` tras
-  // el login); cada builder lo lee al MONTAR su vista (portal y wizard).
+  // El wizard lee el usuario al montar. El modelo del inicio vive con el
+  // router y conserva el id capturado al construir; en HTTP el backend
+  // resuelve al paciente por token e ignora ese parámetro.
   String? pacienteIdDelShell() => sesion?.sesion?.usuarioId;
   // D10 — VM de la pestaña «Reservas» COMPARTIDO del shell: única
   // instancia con vida del router (exactamente como el repo `reservas` y
@@ -704,17 +709,13 @@ ShellRoute crearRutasPaciente(
     repositorio: reservas,
     pacienteId: pacienteIdDelShell() ?? pacienteDemoId,
   );
-  // D10-portal — VM de la tarjeta «Próxima consulta» del portal de
-  // ESCRITORIO compartido del shell: única instancia de
+  // D10-portal — VM del inicio compartido del shell: única instancia de
   // `InicioPacienteMovilViewModel` con vida del router, armado con el
-  // MISMO repo `reservas`, el modelo de novedades y el paciente del shell
-  // (mismo criterio que `modeloReservas`). La CONSTRUCCIÓN es gratuita (el
-  // VM no consulta en el constructor): en MÓVIL nadie lo monta (el portal
-  // móvil usa el SUYO; esta instancia queda sin montar) y en ESCRITORIO la
-  // vista lo monta en `initState` vía `montar()` — primera-carga-única:
-  // volver al portal remonta la tarjeta con SUS datos y CERO llamadas
-  // nuevas del repo. Los datos de la tarjeta y de la pestaña «Reservas» NO
-  // comparten almacenamiento: la tarjeta usa ESTE VM
+  // MISMO repo `reservas`, el modelo de novedades y el paciente del shell.
+  // La CONSTRUCCIÓN es gratuita (el VM no consulta en el constructor).
+  // Ambas plataformas lo reciben y la reserva exitosa lo refresca. Los datos
+  // del inicio y de la pestaña «Reservas» NO comparten almacenamiento: el
+  // inicio usa ESTE VM
   // (`obtenerReservasPaciente`, corte D8) y la pestaña usa
   // `modeloReservas` (`historialReservasPaciente`, composición D2/D3) —
   // comparten SOLO la instancia del repo (una única puerta HTTP). La

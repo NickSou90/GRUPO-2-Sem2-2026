@@ -208,6 +208,9 @@ class InicioPacienteMovilViewModel extends ChangeNotifier {
     _notificar();
   }
 
+  /// Recarga el resumen después de un cambio externo, como crear una reserva.
+  Future<void> refrescar() => cargar();
+
   /// Separa próximas/pasadas por FECHA+ESTADO (RF-10/11) y las ordena
   /// (próximas asc; pasadas desc).
   ///

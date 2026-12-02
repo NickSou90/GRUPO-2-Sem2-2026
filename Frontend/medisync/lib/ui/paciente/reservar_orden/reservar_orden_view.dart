@@ -45,6 +45,7 @@ class ReservarOrdenView extends StatefulWidget {
     this.repositorio,
     this.sesion,
     this.repositorioPases,
+    this.alCrearReserva,
   });
 
   /// Punto de inyección para los tests (repo demo por defecto vía fábrica).
@@ -58,6 +59,9 @@ class ReservarOrdenView extends StatefulWidget {
   /// la fábrica la alimenta a `TokenProviderSesion`; `null` en tests
   /// aislados → HTTP sin token → `ErrorSesion` (banner del plan §2).
   final SesionActual? sesion;
+
+  /// Refresca el listado compartido después de confirmar una reserva.
+  final Future<void> Function()? alCrearReserva;
 
   @override
   State<ReservarOrdenView> createState() => _ReservarOrdenViewState();
@@ -169,6 +173,8 @@ class _ReservarOrdenViewState extends State<ReservarOrdenView> {
     await _modelo.confirmar();
     final confirmacion = _modelo.confirmacion;
     if (confirmacion == null || !mounted) return;
+    await widget.alCrearReserva?.call();
+    if (!mounted) return;
     _modelo.limpiarConfirmacion();
     await context.pushNamed(
       RutaApp.pacienteReservaConfirmada.name,
@@ -192,12 +198,12 @@ class _ReservarOrdenViewState extends State<ReservarOrdenView> {
             maxWidth: AppTheme.anchoTarjetaModal,
           ),
           child: Material(
-            color: AppTheme.superficie,
+            color: AppTheme.paleta(context).superficie,
             borderRadius: BorderRadius.circular(AppTheme.radioTarjeta),
             child: Container(
               decoration: BoxDecoration(
                 borderRadius: BorderRadius.circular(AppTheme.radioTarjeta),
-                border: Border.all(color: AppTheme.borde),
+                border: Border.all(color: AppTheme.paleta(context).borde),
                 boxShadow: AppTheme.sombraTarjeta,
               ),
               padding: EdgeInsets.all(paddingTarjeta),
@@ -336,16 +342,16 @@ class _ReservarOrdenViewState extends State<ReservarOrdenView> {
                             width: double.infinity,
                             padding: const EdgeInsets.all(AppTheme.espacioMd),
                             decoration: BoxDecoration(
-                              color: AppTheme.fondoCaja,
+                              color: AppTheme.paleta(context).fondoCaja,
                               borderRadius: BorderRadius.circular(
                                 AppTheme.radio,
                               ),
-                              border: Border.all(color: AppTheme.borde),
+                              border: Border.all(color: AppTheme.paleta(context).borde),
                             ),
                             child: Text(
                               _modelo.textoResumen!,
                               style: AppTheme.textoBoton.copyWith(
-                                color: AppTheme.texto,
+                                color: AppTheme.paleta(context).texto,
                               ),
                             ),
                           ),
@@ -498,13 +504,13 @@ class _Badge extends StatelessWidget {
         vertical: AppTheme.espacioXs + 2,
       ),
       decoration: BoxDecoration(
-        color: AppTheme.primarioSuave,
+        color: AppTheme.paleta(context).primarioSuave,
         borderRadius: BorderRadius.circular(AppTheme.radioInsignia),
       ),
       child: Text(
         texto,
         style: AppTheme.textoInsignia.copyWith(
-          color: AppTheme.texto,
+          color: AppTheme.paleta(context).texto,
           fontWeight: FontWeight.w600,
         ),
       ),

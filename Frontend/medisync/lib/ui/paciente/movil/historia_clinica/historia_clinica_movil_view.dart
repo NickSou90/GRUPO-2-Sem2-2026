@@ -313,12 +313,18 @@ class _HistoriaClinicaMovilViewState extends State<HistoriaClinicaMovilView> {
             children: [
               Text(
                 'Consultas realizadas',
-                style: AppTheme.tituloSeccionConsultasMovil,
+                style: AppTheme.estiloConPaleta(
+                  context,
+                  AppTheme.tituloSeccionConsultasMovil,
+                ),
               ),
               const SizedBox(height: 4),
               Text(
                 'De la más reciente a la más antigua',
-                style: AppTheme.textoHintMovil,
+                style: AppTheme.estiloConPaleta(
+                  context,
+                  AppTheme.textoHintMovil,
+                ),
               ),
             ],
           ),
@@ -330,13 +336,16 @@ class _HistoriaClinicaMovilViewState extends State<HistoriaClinicaMovilView> {
             vertical: AppTheme.espacioXs + 2,
           ),
           decoration: BoxDecoration(
-            color: AppTheme.primarioSuave,
+            color: AppTheme.paleta(context).primarioSuave,
             borderRadius: BorderRadius.circular(AppTheme.radioInsignia),
           ),
           child: Text(
             '$cantidad ${cantidad == 1 ? 'consulta' : 'consultas'}',
             maxLines: 1,
-            style: AppTheme.textoInsigniaContador,
+            style: AppTheme.estiloConPaleta(
+              context,
+              AppTheme.textoInsigniaContador,
+            ),
           ),
         ),
       ],
@@ -354,12 +363,13 @@ class _BannerError extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final esquema = Theme.of(context).colorScheme;
     return Container(
       padding: const EdgeInsets.all(AppTheme.espacioMd),
       decoration: BoxDecoration(
-        color: AppTheme.peligroSuave,
+        color: esquema.errorContainer,
         borderRadius: BorderRadius.circular(AppTheme.radio),
-        border: Border.all(color: AppTheme.peligro),
+        border: Border.all(color: esquema.error),
       ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -367,14 +377,19 @@ class _BannerError extends StatelessWidget {
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Icon(
+              Icon(
                 Icons.error_outline,
                 size: AppTheme.iconoTamanoTab,
-                color: AppTheme.peligro,
+                color: esquema.onErrorContainer,
               ),
               const SizedBox(width: AppTheme.espacioAcceso),
               Expanded(
-                child: Text(mensaje, style: AppTheme.textoBannerPeligroMovil),
+                child: Text(
+                  mensaje,
+                  style: AppTheme.textoBannerPeligroMovil.copyWith(
+                    color: esquema.onErrorContainer,
+                  ),
+                ),
               ),
             ],
           ),

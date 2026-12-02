@@ -102,7 +102,10 @@ class BotonSecundario extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final estilo = OutlinedButton.styleFrom(
-      foregroundColor: AppTheme.textoBotonSecundario,
+      foregroundColor: AppTheme.colorConPaleta(
+        context,
+        AppTheme.textoBotonSecundario,
+      ),
       side: const BorderSide(color: AppTheme.bordeBotonSecundario),
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(AppTheme.radioCampo),

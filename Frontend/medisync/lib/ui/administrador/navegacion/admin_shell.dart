@@ -29,7 +29,7 @@ class AdminShell extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final pantalla = Scaffold(
-      backgroundColor: AppTheme.fondo,
+      backgroundColor: AppTheme.paleta(context).fondo,
       appBar: NavbarAdmin(
         seccionActual: seccionActual,
         nombreUsuario: nombreParaBarra(sesion, nombrePorDefecto),

@@ -1,163 +1,228 @@
-import { expect, type Locator, type Page, type TestInfo } from '@playwright/test';
+import { expect, type Locator, type Page } from '@playwright/test';
+import { entorno, type Rol } from './e2e_env';
 
-import { entorno, runId, type Rol } from './e2e_env';
+/** Banner global de wake-up (lib/ui/componentes/aviso_conexion_servidor.dart). */
+export const AVISO_SERVIDOR = 'Conectando con el servidor';
+
+/** Portal de cada rol tras el login web (lib/routing/ruta_app.dart). */
+const PORTAL: Record<Rol, string> = {
+  paciente: '/paciente',
+  funcionario: '/funcionario',
+  medico: '/medico',
+};
+
+/** Abre la landing y espera que el app esté listo para interactuar. */
+export async function abrirApp(page: Page) {
+  await page.goto(`${entorno().e2eBaseUrl}/#/`);
+  await page.waitForURL('**/#/');
+  await expect(page.getByRole('button', { name: 'Ingresar' })).toBeVisible({ timeout: 60_000 });
+  await esperarSinAvisoServidor(page);
+}
+
+/** Espera que desaparezca «Conectando con el servidor…» (hasta 2 min de wake-up). */
+export async function esperarSinAvisoServidor(page: Page) {
+  await expect(page.getByText(AVISO_SERVIDOR)).toHaveCount(0, { timeout: 120_000 });
+}
 
 /**
- * Helpers de UI (brief PW1 §4.3): la app Flutter web se recorre SOLO por el
- * árbol de semántica (roles, labels y textos congelados). Prohibido usar
- * selectores sobre el DOM interno de Flutter (`flt-*`, `flutter-view`),
- * salvo el «plan B» documentado de §4.4, que es opt-in.
+ * Escribe en un campo de texto de Flutter web. El `<input>` real se crea recién
+ * al enfocar el nodo de semántica: por eso se toca el campo y se escribe con el
+ * teclado (como un usuario), en vez de `fill`.
  */
+export async function escribir(page: Page, campo: Locator, texto: string) {
+  // El foco llega al <input> un instante después del toque y las primeras teclas
+  // pueden perderse: se verifica el valor y se reintenta.
+  await expect(async () => {
+    await campo.click();
+    await expect(campo).toBeFocused();
+    await page.keyboard.press('ControlOrMeta+A');
+    await page.keyboard.press('Delete');
+    await page.keyboard.type(texto, { delay: 10 });
+    await expect(campo).toHaveValue(texto, { timeout: 2_000 });
+  }).toPass({ timeout: 30_000 });
+}
+
+/** Espera la respuesta HTTP del app que cumple el filtro (método + fragmento de URL + status). */
+export function esperarRespuesta(page: Page, metodo: string, fragmento: string | RegExp, status?: number) {
+  return page.waitForResponse(
+    (r) =>
+      r.request().method() === metodo &&
+      (typeof fragmento === 'string' ? r.url().includes(fragmento) : fragmento.test(r.url())) &&
+      (status === undefined || r.status() === status),
+    { timeout: 60_000 },
+  );
+}
+
+/** CU 1.1 por UI: landing → tarjeta de login → portal del rol. */
+export async function iniciarSesion(page: Page, rol: Rol) {
+  const { email, password } = entorno().cuentas[rol];
+  await abrirApp(page);
+  await escribir(page, page.getByRole('textbox', { name: 'Correo electrónico' }), email);
+  await escribir(page, page.getByRole('textbox', { name: 'Contraseña' }), password);
+  const login = esperarRespuesta(page, 'POST', '/api/auth/login', 200);
+  await page.getByRole('button', { name: 'Ingresar' }).click();
+  await login;
+  await page.waitForURL(`**/#${PORTAL[rol]}`);
+}
 
 /**
- * URL de la landing pública. Verificado con Flutter 3.47: la ruta `/` se
- * queda en `http://host:3000/` (sin `#/`); el hash aparece recién en las
- * subrutas (`/#/paciente`). Se aceptan ambas formas.
+ * RF-02 por UI: menú de la cuenta (avatar + nombre ▾) → «Cerrar sesión» → diálogo
+ * «¿Desea cerrar la sesión?» → botón «Cerrar sesión». El backend revoca el token.
  */
-export const URL_LANDING = /^[^#]*\/(#\/?)?$/;
+export async function cerrarSesion(page: Page) {
+  await page.getByRole('button', { name: /^Abrir menú de la cuenta/ }).click();
+  await page.getByRole('button', { name: 'Cerrar sesión', exact: true }).click();
+  const dialogo = page.getByRole('alertdialog');
+  await expect(dialogo.getByText('¿Desea cerrar la sesión?')).toBeVisible();
+  const logout = esperarRespuesta(page, 'POST', '/api/auth/logout');
+  await dialogo.getByRole('button', { name: 'Cerrar sesión' }).click();
+  await logout;
+  // El cierre vuelve a la raíz pública (con o sin «#/» según cómo recargue el app).
+  await page.waitForURL(/:\d+\/(#\/)?$/);
+  await expect(page.getByRole('button', { name: 'Ingresar' })).toBeVisible({ timeout: 60_000 });
+}
 
-/** Textos congelados que comparten los specs (contrato §3.4). */
-export const TEXTOS = {
-  avisoServidor: 'Conectando con el servidor…',
-  heroTitulo: 'Gestión Médica Inteligente y Conectada',
-  tarjetaLoginTitulo: 'Iniciar Sesión',
-  etiquetaCorreo: 'Correo electrónico',
-  etiquetaClave: 'Contraseña',
-  botonIngresar: 'Ingresar',
-  tituloInicioPaciente: 'Inicio de paciente',
-  cerrarSesion: 'Cerrar sesión',
-  abrirNavegacion: 'Abrir navegación',
+/** Cambio de rol siempre por UI: logout real + login nuevo. */
+export async function cambiarARol(page: Page, rol: Rol) {
+  await cerrarSesion(page);
+  await iniciarSesion(page, rol);
+}
+
+/**
+ * Navega con la barra del portal y espera la ruta resultante.
+ * Funcionario: botón «Abrir navegación» → opción del menú.
+ * Paciente y médico: botón directo de la barra superior.
+ */
+export async function irA(page: Page, item: string, ruta: string) {
+  const menu = page.getByRole('button', { name: 'Abrir navegación' });
+  if (await menu.isVisible()) {
+    await menu.click();
+    await page.getByRole('menuitemcheckbox', { name: item, exact: true }).click();
+  } else {
+    await page.getByRole('button', { name: item, exact: true }).first().click();
+  }
+  await page.waitForURL(`**/#${ruta}`);
+}
+
+/** Nombre accesible con los espacios y saltos de línea normalizados. */
+export async function nombreAccesible(locator: Locator): Promise<string> {
+  // Primera línea del snapshot accesible: «- <rol> "<nombre>"» (a veces entre comillas simples).
+  const primera = (await locator.ariaSnapshot()).split('\n')[0];
+  const desde = primera.indexOf('"');
+  const hasta = primera.lastIndexOf('"');
+  const nombre = desde >= 0 && hasta > desde ? primera.slice(desde + 1, hasta) : '';
+  return nombre.replace(/\\"/g, '"').replace(/\s+/g, ' ').trim();
+}
+
+// ------------------------------------------------------------------ formularios
+
+/** Etiqueta de la UI para cada `DiaSemana` del backend. */
+export const NOMBRE_DIA = {
+  LUNES: 'Lunes',
+  MARTES: 'Martes',
+  MIERCOLES: 'Miércoles',
+  JUEVES: 'Jueves',
+  VIERNES: 'Viernes',
+  SABADO: 'Sábado',
+  DOMINGO: 'Domingo',
 } as const;
 
-/**
- * Locator de un texto visible en el árbol de semántica: Flutter lo expone
- * como texto del DOM o como `aria-label` según el tipo de nodo, así que se
- * aceptan ambas formas.
- */
-export function texto(page: Page | Locator, valor: string | RegExp, exacto = true): Locator {
-  const opciones = typeof valor === 'string' ? { exact: exacto } : {};
-  return page.getByText(valor, opciones).or(page.getByLabel(valor, opciones)).first();
-}
-
-/** Botón por su nombre accesible. */
-export function boton(page: Page | Locator, nombre: string | RegExp, exacto = true): Locator {
-  return page.getByRole('button', typeof nombre === 'string' ? { name: nombre, exact: exacto } : { name: nombre });
+function escaparRegex(texto: string) {
+  return texto.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
 
 /**
- * Plan B de §4.4 (solo si `E2E_SEMANTICA_PLAN_B=1`): habilita la semántica
- * tocando el placeholder que Flutter crea para eso. El camino primario es
- * compilar el app con `--dart-define=E2E_SEMANTICS=true`.
+ * Elige una opción de un `CampoSelector` (DropdownButtonFormField): el botón se
+ * llama «<etiqueta> <valor actual>» y el menú expone `menuitem` por opción.
  */
-async function habilitarSemanticaPlanB(page: Page): Promise<void> {
-  if (!entorno().semanticaPlanB) return;
-  const placeholder = page.locator('flt-semantics-placeholder');
-  await placeholder.waitFor({ state: 'attached', timeout: 60_000 });
-  await placeholder.dispatchEvent('click');
-}
-
-/** Abre la landing pública (`/#/`) y espera la tarjeta de login. */
-export async function abrirLanding(page: Page): Promise<void> {
-  await page.goto(entorno().e2eBaseUrl);
-  await page.waitForURL(URL_LANDING, { timeout: 60_000 });
-  await habilitarSemanticaPlanB(page);
-  await expect(
-    texto(page, TEXTOS.tarjetaLoginTitulo),
-    'La tarjeta de login «Iniciar Sesión» no apareció en la landing (¿el app corre con --dart-define=E2E_SEMANTICS=true?).',
-  ).toBeVisible({ timeout: 60_000 });
+export async function elegirOpcion(page: Page, etiqueta: string, opcion: string | RegExp) {
+  await page.getByRole('button', { name: new RegExp(`^${escaparRegex(etiqueta)}\\b`) }).first().click();
+  const menu = page.getByRole('menu');
+  const item =
+    typeof opcion === 'string'
+      ? menu.getByRole('menuitem', { name: new RegExp(`(^|\\s)${escaparRegex(opcion)}$`) })
+      : menu.getByRole('menuitem', { name: opcion });
+  await item.first().click();
+  await expect(menu).toHaveCount(0);
 }
 
 /**
- * Espera a que desaparezca el banner global de wake-up (F6): «Conectando con
- * el servidor… La primera conexión puede tardar hasta 2 minutos.»
+ * Fija una hora con `SelectorHoraMedia` (lib/ui/componentes/selector_hora_media.dart):
+ * AM/PM con sus botones, la hora tocando su marca en la esfera (un único botón
+ * accesible «12 1 2 … 11»: la marca se ubica por geometría dentro de ese botón,
+ * radio 104 de 256) y los minutos con «00»/«30». El visor «HH : MM» confirma.
  */
-export async function esperarSinAvisoServidor(page: Page): Promise<void> {
-  await expect(
-    page.getByText(TEXTOS.avisoServidor, { exact: false }).or(page.getByLabel(TEXTOS.avisoServidor, { exact: false })),
-    'El aviso «Conectando con el servidor…» no desapareció en 2 minutos: el backend no responde a la app.',
-  ).toHaveCount(0, { timeout: 120_000 });
+export async function elegirHora(page: Page, campo: string, hora: number, minuto: 0 | 30) {
+  const hh = String(hora).padStart(2, '0');
+  const mm = minuto === 0 ? '00' : '30';
+  await page.getByRole('textbox', { name: campo }).click();
+  const dialogo = page.getByRole('alertdialog');
+  await expect(dialogo).toBeVisible();
+  await dialogo.getByRole('button', { name: hora >= 12 ? 'PM' : 'AM', exact: true }).click();
+
+  const esfera = dialogo.getByRole('button', { name: /^12 1 2 3 4 5 6 7 8 9 10 11$/ });
+  const caja = await esfera.boundingBox();
+  if (!caja) throw new Error('No se encontró la esfera del selector de hora.');
+  const escala = caja.width / 256;
+  const angulo = (2 * Math.PI * (hora % 12)) / 12;
+  const x = caja.x + (128 + 104 * Math.sin(angulo)) * escala;
+  const y = caja.y + (128 - 104 * Math.cos(angulo)) * escala;
+  // Un click sobre el nodo semántico llega como «tap» sin posición (marca siempre
+  // el 6): un arrastre corto sobre la marca entra como gesto de puntero real.
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await page.mouse.move(x + 2, y + 1, { steps: 3 });
+  await page.mouse.move(x, y, { steps: 3 });
+  await page.mouse.up();
+  await dialogo.getByRole('button', { name: mm, exact: true }).click();
+  await expect(dialogo).toContainText(new RegExp(`${hh}\\s*:\\s*${mm}`));
+  await dialogo.getByRole('button', { name: 'Aceptar' }).click();
+  await expect(page.getByRole('textbox', { name: campo })).toHaveValue(`${hh}:${mm}`);
 }
 
-/** Campos del login embebido de la landing. */
-export function camposLogin(page: Page) {
-  return {
-    correo: page.getByLabel(TEXTOS.etiquetaCorreo, { exact: true }),
-    clave: page.getByLabel(TEXTOS.etiquetaClave, { exact: true }),
-    ingresar: boton(page, TEXTOS.botonIngresar),
-  };
-}
-
-/**
- * Login por UI (CU 1.1, §7 pasos 1-2): completa la tarjeta de la landing y
- * espera el 200 de `POST /api/auth/login`. Deja la página en el portal del rol.
- */
-export async function iniciarSesion(page: Page, rol: Rol): Promise<void> {
-  const { email, password } = entorno().credenciales[rol];
-  await esperarSinAvisoServidor(page);
-  const { correo, clave, ingresar } = camposLogin(page);
-  await correo.fill(email);
-  await clave.fill(password);
-  const [respuesta] = await Promise.all([
-    page.waitForResponse(
-      (r) => r.url().includes('/api/auth/login') && r.request().method() === 'POST',
-      { timeout: 60_000 },
-    ),
-    ingresar.click(),
-  ]);
-  expect(
-    respuesta.status(),
-    `[runId ${runId}] El login por UI de «${rol}» respondió HTTP ${respuesta.status()} (se esperaba 200).`,
-  ).toBe(200);
-}
+const MESES_TITULO = [
+  'Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio',
+  'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre',
+];
 
 /**
- * Cierra la sesión por UI: botón «Cerrar sesión» de la barra → diálogo →
- * «Cerrar sesión» → vuelve a la landing.
+ * Calendario del wizard «Reservar Orden»: lleva la vista al mes de `fechaIso`
+ * con «Mes siguiente» / «Mes anterior» (encabezado «<Mes> <año>»).
  */
-export async function cerrarSesion(page: Page): Promise<void> {
-  await boton(page, TEXTOS.cerrarSesion).first().click();
-  await expect(texto(page, '¿Desea cerrar la sesión?')).toBeVisible();
-  // Con el diálogo abierto, la barrera modal saca de la semántica la barra
-  // de abajo: el último botón «Cerrar sesión» es el de confirmar.
-  await boton(page, TEXTOS.cerrarSesion).last().click();
-  await page.waitForURL(URL_LANDING);
-}
-
-/**
- * Navega por la barra del portal. En escritorio las opciones son botones;
- * si la barra quedó compacta, se abre el menú «Abrir navegación».
- */
-export async function irPorNavbar(page: Page, opcion: string): Promise<void> {
-  const directo = boton(page, opcion);
-  if (await directo.first().isVisible()) {
-    await directo.first().click();
-    return;
+export async function irAlMesDe(page: Page, fechaIso: string) {
+  const [anio, mes] = fechaIso.split('-').map(Number);
+  const objetivo = `${MESES_TITULO[mes - 1]} ${anio}`;
+  await expect(page.getByText('Horarios disponibles')).toBeVisible();
+  for (let i = 0; i < 3; i++) {
+    if (await page.getByText(objetivo, { exact: true }).isVisible()) return;
+    const encabezado = await page.getByText(new RegExp(`^(${MESES_TITULO.join('|')}) \\d{4}$`)).first().textContent();
+    const [nombre, a] = (encabezado ?? '').trim().split(' ');
+    const actual = Number(a) * 12 + MESES_TITULO.indexOf(nombre);
+    const boton = page.getByRole('button', { name: actual < anio * 12 + mes - 1 ? 'Mes siguiente' : 'Mes anterior' });
+    await expect(boton, `el calendario no permite llegar a ${objetivo}`).toBeEnabled();
+    await boton.click();
   }
-  await boton(page, TEXTOS.abrirNavegacion).click();
-  await page
-    .getByRole('menuitem', { name: opcion, exact: true })
-    .or(page.getByRole('menuitemcheckbox', { name: opcion, exact: true }))
-    .first()
-    .click();
+  await expect(page.getByText(objetivo, { exact: true })).toBeVisible();
 }
 
 /**
- * Adjunta un screenshot al reporte y re-lanza el error con el runId (§11.5).
- * Uso: `await conCaptura(page, testInfo, 'paso', async () => { ... })`.
+ * Tarjeta de turno en «Suspender turno»: filtra por médico con el buscador y
+ * devuelve la imagen accesible de la tarjeta (su nombre lleva todo el texto:
+ * «<médico> — <especialidad> <badge> <día> · HH:mm a HH:mm · Consultorio N · …»)
+ * y su botón de acción («Suspender turno» o «Habilitar»), que la sigue en el
+ * árbol accesible (se aparean por posición en la lista).
  */
-export async function conCaptura<T>(
-  page: Page,
-  testInfo: TestInfo,
-  paso: string,
-  accion: () => Promise<T>,
-): Promise<T> {
-  try {
-    return await accion();
-  } catch (error) {
-    const ruta = testInfo.outputPath(`fallo-${paso.replace(/[^\w-]+/g, '_')}.png`);
-    await page.screenshot({ path: ruta, fullPage: true }).catch(() => undefined);
-    await testInfo.attach(`fallo: ${paso}`, { path: ruta, contentType: 'image/png' }).catch(() => undefined);
-    const mensaje = error instanceof Error ? error.message : String(error);
-    throw new Error(`[runId ${runId}] Falló el paso «${paso}»: ${mensaje}`, { cause: error });
+export async function tarjetaTurno(page: Page, medico: string, fragmento: string) {
+  await escribir(page, page.getByRole('textbox', { name: 'Buscar médico o especialidad' }), medico);
+  const tarjetas = page.getByRole('img', { name: new RegExp(`${escaparRegex(medico)} — `) });
+  await expect(tarjetas.first()).toBeVisible();
+  await expect(page.getByText(/turno\(s\) de atención/)).toBeVisible();
+  const nombres = await tarjetas.evaluateAll((els) => els.map((e) => e.getAttribute('aria-label') ?? ''));
+  const indice = nombres.findIndex((n) => n.includes(fragmento));
+  if (indice < 0) {
+    throw new Error(`No hay tarjeta de turno de «${medico}» con «${fragmento}». Tarjetas: ${nombres.join(' | ')}`);
   }
+  const acciones = page.getByRole('button', { name: /^(Suspender turno|Habilitar)$/ });
+  await expect(acciones).toHaveCount(nombres.length);
+  return { imagen: tarjetas.nth(indice), boton: acciones.nth(indice) };
 }

@@ -8,6 +8,7 @@ import '../../../domain/models/sesion.dart';
 import '../../componentes/banner_mensaje.dart';
 import '../../componentes/pagina_contenido.dart';
 import '../../estilos/app_theme.dart';
+import '../../estilos/tema_inicio.dart';
 import '../iniciar_sesion/componentes/banner_error_sesion.dart';
 import '../perfil/componentes/preferencia_correo.dart';
 import 'preferencias_view_model.dart';
@@ -27,10 +28,10 @@ enum IdiomaApp {
 ///
 /// - Notificaciones (solo pacientes): los avisos por correo, que se guardan
 ///   apenas se toca el interruptor.
-/// - Apariencia (modo oscuro) e Idioma: por ahora son placeholders, con la
-///   pantalla completa pero las opciones deshabilitadas y marcadas como
-///   «Próximamente», hasta que se implementen el tema oscuro y la traducción
-///   al inglés.
+/// - Apariencia: el modo oscuro, el mismo que se cambia desde el menú de la
+///   cuenta ([TemaInicioController]); se guarda en el dispositivo.
+/// - Idioma: por ahora es un placeholder, con la opción deshabilitada y
+///   marcada como «Próximamente», hasta que se implemente el inglés.
 ///
 /// El repo inyectado es para tests; si no, se usa el HTTP real con el JWT de
 /// [sesion].
@@ -48,8 +49,8 @@ class PreferenciasView extends StatefulWidget {
       'muestra.';
   static const textoProximamente = 'Próximamente';
   static const avisoProximamente =
-      'El modo oscuro y el cambio de idioma todavía no están disponibles. Los '
-      'habilitaremos en una próxima versión.';
+      'El cambio de idioma todavía no está disponible. Lo habilitaremos en '
+      'una próxima versión.';
 
   static const claveModoOscuro = Key('preferencias-modo-oscuro');
   static const claveIdioma = Key('preferencias-idioma');
@@ -116,11 +117,6 @@ class _PreferenciasViewState extends State<PreferenciasView> {
             ),
             SizedBox(height: separacion),
           ],
-          const BannerMensaje(
-            tipo: TipoBanner.informacion,
-            texto: PreferenciasView.avisoProximamente,
-          ),
-          SizedBox(height: separacion),
           TarjetaCuenta(
             movil: movil,
             child: Column(
@@ -134,14 +130,16 @@ class _PreferenciasViewState extends State<PreferenciasView> {
                   ayuda:
                       'Muestra la aplicación con colores oscuros, más '
                       'cómodos con poca luz.',
-                  control: const Switch(
-                    key: PreferenciasView.claveModoOscuro,
-                    value: false,
-                    onChanged: null,
-                  ),
+                  proximamente: false,
+                  control: _interruptorModoOscuro(context),
                 ),
               ],
             ),
+          ),
+          SizedBox(height: separacion),
+          const BannerMensaje(
+            tipo: TipoBanner.informacion,
+            texto: PreferenciasView.avisoProximamente,
           ),
           SizedBox(height: separacion),
           TarjetaCuenta(
@@ -186,6 +184,27 @@ class _PreferenciasViewState extends State<PreferenciasView> {
     );
   }
 
+  /// Interruptor del modo oscuro, atado al mismo controlador que el menú de
+  /// la cuenta. Sin controlador (algunos tests) queda deshabilitado.
+  Widget _interruptorModoOscuro(BuildContext context) {
+    final tema = TemaInicioScope.maybeOf(context);
+    if (tema == null) {
+      return const Switch(
+        key: PreferenciasView.claveModoOscuro,
+        value: false,
+        onChanged: null,
+      );
+    }
+    return ListenableBuilder(
+      listenable: tema,
+      builder: (context, _) => Switch(
+        key: PreferenciasView.claveModoOscuro,
+        value: tema.oscuro,
+        onChanged: (_) => SelectorTemaInicio.alternarConAviso(context, tema),
+      ),
+    );
+  }
+
   Widget _notificaciones(PreferenciasViewModel modelo) {
     final habilitadas = modelo.notificacionesEmail;
     return Column(
@@ -223,27 +242,30 @@ class _PreferenciasViewState extends State<PreferenciasView> {
   }
 }
 
-/// Fila de una opción: ícono, etiqueta con la marca «Próximamente», ayuda
-/// y, a la derecha, el [control] si lo tiene.
+/// Fila de una opción: ícono, etiqueta (con la marca «Próximamente» si la
+/// opción todavía no está disponible), ayuda y, a la derecha, el [control]
+/// si lo tiene.
 class _Opcion extends StatelessWidget {
   const _Opcion({
     required this.icono,
     required this.etiqueta,
     required this.ayuda,
     this.control,
+    this.proximamente = true,
   });
 
   final IconData icono;
   final String etiqueta;
   final String ayuda;
   final Widget? control;
+  final bool proximamente;
 
   @override
   Widget build(BuildContext context) {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Icon(icono, color: AppTheme.textoAtenuado),
+        Icon(icono, color: AppTheme.paleta(context).textoAtenuado),
         const SizedBox(width: AppTheme.espacioSm + AppTheme.espacioXs),
         Expanded(
           child: Column(
@@ -255,7 +277,7 @@ class _Opcion extends StatelessWidget {
                 crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
                   Text(etiqueta, style: AppTheme.etiquetaCampo),
-                  const _MarcaProximamente(),
+                  if (proximamente) const _MarcaProximamente(),
                 ],
               ),
               const SizedBox(height: AppTheme.espacioXs),
@@ -282,12 +304,12 @@ class _MarcaProximamente extends StatelessWidget {
       vertical: AppTheme.espacioXs / 2,
     ),
     decoration: BoxDecoration(
-      color: AppTheme.primarioSuave,
+      color: AppTheme.paleta(context).primarioSuave,
       borderRadius: BorderRadius.circular(AppTheme.radioPildora),
     ),
     child: Text(
       PreferenciasView.textoProximamente,
-      style: AppTheme.etiquetaOpcional.copyWith(color: AppTheme.primario),
+      style: AppTheme.etiquetaOpcional.copyWith(color: AppTheme.paleta(context).primario),
     ),
   );
 }

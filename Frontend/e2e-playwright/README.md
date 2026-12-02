@@ -1,104 +1,89 @@
-# MediSync — E2E Playwright (web)
+# MediSync — tests E2E (Playwright)
 
-Tests end-to-end de la **app web Flutter real** contra el **backend real**, en Chromium. Sin mocks de red: el arrange y el teardown pegan al backend por HTTP y el recorrido se hace en el navegador.
-
-| Spec | Qué cubre | Necesita |
-|---|---|---|
-| `tests/smoke.spec.ts` | La landing expone el árbol de semántica de Flutter | Solo el app web |
-| `tests/pw1-acceso_y_reserva.spec.ts` | CU 1.1 (login por UI) + CU 2.2 (reserva completa) + cancelación (RF-09) | Backend + mundo E2E |
-| `tests/pw1-acceso_rechazado.spec.ts` | CU 1.1 alternativo: credenciales inválidas (RNF-09) | Backend arriba (cualquier staging) |
-
-## Requisitos (máquina limpia)
-
-- Node.js 20 o superior.
-- Flutter SDK (el mismo del proyecto, `Frontend/medisync`).
-- Un backend MediSync accesible (local en `http://localhost:8080` o remoto) con el **mundo E2E** provisto: ver [`docs/briefs/e2e-cuentas.md`](../../docs/briefs/e2e-cuentas.md).
-
-## Paso a paso
-
-Para correr los tests hacen falta tres procesos.
-
-### 1. Backend
-
-Levantá el backend de staging o usá uno remoto. Los tests **no lo levantan**: lo esperan hasta 2 minutos (sondeo de `GET /api/anuncios`).
-
-Si el backend define `MEDISYNC_CORS_ORIGINS`, esa lista tiene que incluir `http://localhost:3000`. Sin la variable, ese origen ya está permitido.
-
-### 2. App web en el puerto 3000
-
-El puerto **3000 es fijo**, porque es el origen que el backend permite por CORS. Desde `Frontend/medisync/`:
-
-**Modo dev (por defecto):**
-
-```bash
-flutter run -d web-server --web-port 3000 \
-  --dart-define=E2E_SEMANTICS=true \
-  --dart-define=API_BASE_URL=http://localhost:8080
-```
-
-**Modo producción (más fiel a lo que se entrega):**
-
-```bash
-flutter build web --dart-define=E2E_SEMANTICS=true --dart-define=API_BASE_URL=http://localhost:8080
-python -m http.server 3000 -d build/web      # o cualquier servidor estático
-```
-
-> ⚠️ **`E2E_SEMANTICS=true`, no `=1`.** `bool.fromEnvironment` de Dart solo devuelve `true` cuando el valor es literalmente `true`. Con `=1` el árbol de semántica no se activa y Playwright solo ve el botón «Enable accessibility». Esto se verificó con Flutter 3.47.
->
-> `API_BASE_URL` del app tiene que apuntar al mismo backend que la variable `API_BASE_URL` del `.env`.
-
-### 3. Playwright
-
-Desde `Frontend/e2e-playwright/`:
-
-```bash
-npm ci                                # una vez
-npx playwright install chromium       # una vez (Playwright trae su Chromium, no usa chromedriver)
-cp .env.example .env                  # y completar las contraseñas de las cuentas E2E
-npx playwright test tests/smoke.spec.ts   # M0: valida la semántica
-npx playwright test                       # todo
-npx playwright show-report                # reporte HTML
-```
-
-## Variables de entorno
-
-Todas se leen de `.env`, que está ignorado por git. Si falta alguna, `harness/e2e_env.ts` corta la corrida con un mensaje en español. El smoke es la excepción: solo usa `E2E_BASE_URL`.
-
-| Variable | Uso |
-|---|---|
-| `API_BASE_URL` | Backend, sin `/api` al final |
-| `E2E_BASE_URL` | App web servida (`http://localhost:3000`) |
-| `E2E_PACIENTE_EMAIL` / `_PASSWORD` | T1 y T2 |
-| `E2E_FUNCIONARIO_EMAIL` / `_PASSWORD` | Arrange de T1 (`GET /turnos/todos`) |
-| `E2E_MEDICO_EMAIL` / `_PASSWORD` | Arrange de T1: `usuarioId` del médico E2E |
-| `E2E_PASSWORD_INCORRECTA` | T2: contraseña errónea (valor de mentira, commiteado) |
-| `E2E_SEMANTICA_PLAN_B` | Opcional. Con `1`, el harness activa la semántica tocando el placeholder de Flutter. Sirve cuando el app no se compiló con `E2E_SEMANTICS=true` |
+Tests de punta a punta contra la **app web Flutter real** y el **backend real**, sin
+mockear la red. Los briefs son PW1 (acceso y reserva del paciente) y PW2 (atención
+entre roles). El mundo E2E (cuentas y datos) está descrito en
+[`docs/briefs/e2e-cuentas.md`](../../docs/briefs/e2e-cuentas.md).
 
 ## Estructura
 
 ```
+playwright.config.ts   baseURL http://localhost:3000, workers: 1, sin reintentos
+.env.example           variables (copiar como .env; el .env no se versiona)
 harness/
-  e2e_env.ts   entorno validado + runId (sello de la corrida)
-  e2e_api.ts   wake-up, login por API por rol, helpers de arrange/teardown (§6 del brief)
-  e2e_ui.ts    landing, login/cierre de sesión por UI, navbar, captura en fallos
-  fechas.ts    fechas en el reloj del backend (America/Montevideo) y formatos de la UI
+  e2e_env.ts           lee el entorno (falla con mensaje en español) y los datos del mundo E2E
+  e2e_api.ts           cliente HTTP por rol (arrange/teardown), wake-up y utilidades de fecha
+  e2e_ui.ts            login/logout por UI, navegación, campos, desplegables y selector de hora
+scripts/
+  provisionar-mundo-e2e.mts   provisión idempotente del mundo E2E
 tests/
-  smoke.spec.ts
-  pw1-acceso_y_reserva.spec.ts
-  pw1-acceso_rechazado.spec.ts
+  smoke.spec.ts                    M0: la landing expone su árbol de semántica
+  pw2-alta_turno.spec.ts           PW2 T1 — CU 3.4.1 Alta de turno (RF-20)
+  pw2-ciclo_turno_roles.spec.ts    PW2 T2 — CU 3.4.2 Suspender (RF-21) + Habilitar (RF-22) + RN-11
+  pw2-orden_consulta_pase.spec.ts  PW2 T3 — CU 3.4.3 Emitir orden (RF-23) + CU 3.5.1 (RF-16) + CU 3.5.2 (RF-17)
 ```
 
-## Reglas de la suite
+Los specs de PW1 (`pw1-*.spec.ts`) van en `tests/` y reutilizan el mismo harness.
 
-- **Textos congelados = contrato.** Los tests buscan los textos reales de la UI, como «Iniciar Sesión», «Confirmar Reserva» o «La reserva fue cancelada.». Si un PR cambia uno de esos textos, tiene que correr estos E2E antes de mergear.
-- **Selectores:** solo los de accesibilidad (`getByRole`, `getByLabel`, `getByText`). Están prohibidos los selectores sobre el DOM interno de Flutter (`flt-*`, `flutter-view`). La única excepción es el plan B opt-in.
-- **Sin esperas fijas:** nada de `waitForTimeout`. Se usan aserciones web-first y `waitForResponse` alrededor de cada acción que llama a la API.
-- **Fechas:** ninguna fecha está escrita a mano. Todas salen del backend o del reloj `America/Montevideo`.
-- **Fallos:** cada paso falla con un mensaje en español que incluye el `runId`, y deja un screenshot en `test-results/`.
-- **Datos que quedan:** T1 cancela su reserva. Si una corrida se corta, la siguiente cancela por API las reservas activas que el paciente E2E tenga en el turno E2E.
+## Puesta en marcha (máquina limpia)
 
-## Problemas conocidos
+Requisitos: Node 20 o superior, Flutter (el del proyecto) y el backend configurado con
+su `.env`.
 
-- **La landing no lleva `#/`.** Con la estrategia hash, la ruta `/` queda en `http://localhost:3000/` y el `#` aparece recién en las subrutas (`/#/paciente`). Los asserts aceptan las dos formas (`URL_LANDING` en `harness/e2e_ui.ts`).
-- **Error técnico a la vista.** Si el backend no responde, la sección «Últimas Novedades» de la landing muestra `ClientException: Failed to fetch, uri=…`. Es un rastro técnico visible (deuda de RNF-09 en la landing, fuera del alcance de PW1). Con el backend arriba no aparece. T2 fallaría por este motivo si el backend se cae a mitad de la corrida.
-- **Tarjetas de reserva.** El listado «Reservas» se busca por el texto `MS-<id>`. Si el paciente E2E tuviera otras reservas activas creadas por PW2, el botón «Cancelar» podría quedar ambiguo. En ese caso el test falla con un error claro y no cancela una reserva equivocada.
+1. **Backend**, desde `Backend/medisync`: `./mvnw spring-boot:run` (puerto 8080).
+2. **App web**, desde `Frontend/medisync`:
+
+   ```bash
+   flutter run -d web-server --web-port 3000 --dart-define=E2E_SEMANTICS=true
+   ```
+
+   - El puerto **3000 es fijo**: es el origen que el backend permite por CORS.
+   - El define tiene que ser `=true`. `bool.fromEnvironment` toma `=1` como falso, y en
+     ese caso la semántica no se activa.
+   - Modo producción, más fiel: `flutter build web --dart-define=E2E_SEMANTICS=true` y
+     servir `build/web` en el puerto 3000 con cualquier servidor estático.
+3. **Playwright**, desde esta carpeta:
+
+   ```bash
+   npm install
+   npx playwright install chromium
+   cp .env.example .env        # completar si ya hay contraseñas; si no, el paso 4 las genera
+   npm run provisionar         # una vez por entorno (idempotente)
+   npm run test:smoke          # verifica la semántica
+   npm run test:pw2            # T1 → T2 → T3, en ese orden
+   ```
+
+Si el backend no usa el origen por defecto, agregá `http://localhost:3000` a
+`MEDISYNC_CORS_ORIGINS`.
+
+## Reglas de los tests
+
+- El **arrange y el teardown van por API**, con las credenciales del `.env`. El **Act va
+  siempre por UI**: los logins son reales y el cambio de rol pasa por un logout real (el
+  token queda revocado).
+- Los textos de la UI citados en los specs son **contrato**. Un PR que los cambie tiene que
+  correr estos E2E antes de mergear.
+- No se usan selectores CSS sobre el DOM interno de Flutter (`flt-*`). Todo se ubica por
+  rol, nombre accesible o texto.
+- Se usan aserciones web-first y `waitForResponse` alrededor de cada acción que llama al
+  backend. No hay `waitForTimeout`.
+- Las fechas se derivan del reloj de Montevideo o de las respuestas del backend. No hay
+  fechas fijas.
+- Toda falla imprime el `runId` y deja un screenshot en `test-results/`.
+
+## Particularidades del app que el harness resuelve
+
+| Qué pasa | Cómo lo maneja el harness |
+|---|---|
+| El `<input>` real de un campo se crea recién al enfocarlo, y las primeras teclas pueden perderse | `escribir()` toca el campo, espera el foco, teclea y verifica el valor (reintenta si no coincide) |
+| La esfera del selector de hora es **un solo** nodo accesible («12 1 2 … 11»), y un click llega como «tap» sin posición | `elegirHora()` ubica la marca por geometría dentro de ese nodo, hace un arrastre corto sobre ella y confirma con el visor «HH : MM» |
+| La navegación del funcionario es un menú («Abrir navegación»); la del paciente y la del médico son botones | `irA()` resuelve los dos casos |
+| Los campos de la consulta médica se exponen con su hint como nombre, y lo pierden al escribir | El spec ubica cada campo como el primer campo de texto que sigue a su etiqueta «… *» |
+
+## Cuándo correr cada spec
+
+- **T1 y T2** se pueden correr a cualquier hora y repetir.
+- **T3** necesita correrse **antes de las 18:00** (hora de Montevideo), y se puede
+  completar **una vez por día** (ver `e2e-cuentas.md`). Solo para depurar fuera de horario
+  se puede bajar el margen: `E2E_MARGEN_RESERVA_MINUTOS=60 npx playwright test tests/pw2-orden_consulta_pase.spec.ts`
+  (mínimo 30).

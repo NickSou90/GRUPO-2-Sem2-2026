@@ -172,7 +172,9 @@ class EtiquetaEspecialidadReserva extends StatelessWidget {
         Icon(
           tienePase ? Icons.verified : Icons.lock_outline,
           size: AppTheme.iconoTamanoMarcaPase,
-          color: tienePase ? AppTheme.exito : AppTheme.colorRequierePase,
+          color: tienePase
+              ? AppTheme.colorConPaleta(context, AppTheme.exito)
+              : AppTheme.colorRequierePase,
         ),
         const SizedBox(width: AppTheme.espacioSm),
         Flexible(child: texto),

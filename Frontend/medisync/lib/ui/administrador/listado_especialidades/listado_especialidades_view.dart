@@ -436,7 +436,7 @@ class _TarjetaEspecialidad extends StatelessWidget {
             ),
             DecoratedBox(
               decoration: BoxDecoration(
-                color: AppTheme.primarioSuave,
+                color: AppTheme.paleta(context).primarioSuave,
                 borderRadius: BorderRadius.circular(AppTheme.radioInsignia),
               ),
               child: Padding(
@@ -498,7 +498,7 @@ class _Aviso extends StatelessWidget {
         border: Border.all(color: color.withValues(alpha: 0.25)),
         borderRadius: BorderRadius.circular(AppTheme.radio),
       ),
-      child: Text(texto, style: TextStyle(color: AppTheme.texto)),
+      child: Text(texto, style: TextStyle(color: AppTheme.paleta(context).texto)),
     );
   }
 }

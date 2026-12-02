@@ -33,7 +33,7 @@ class MarcoCuenta extends StatelessWidget {
     return LayoutBuilder(
       builder: (context, constraints) {
         if (constraints.maxWidth >= AppTheme.anchoUmbralMenuCuentaLateral) {
-          return _lateral(constraints.maxWidth);
+          return _lateral(context, constraints.maxWidth);
         }
         return _superior();
       },
@@ -44,7 +44,7 @@ class MarcoCuenta extends StatelessWidget {
   /// `PaginaContenido` (alineada con el resto de la web) y la navegación va
   /// a su izquierda, fuera de ese centrado. Si a la izquierda no entra la
   /// navegación, el contenido se corre lo justo para no taparla.
-  Widget _lateral(double ancho) {
+  Widget _lateral(BuildContext context, double ancho) {
     const reservado = AppTheme.espacioLg + AppTheme.anchoMenuCuenta;
     final centrado = (ancho - AppTheme.anchoContenido) / 2;
     final izquierda = centrado > reservado ? centrado : reservado;
@@ -61,9 +61,9 @@ class MarcoCuenta extends StatelessWidget {
             width: AppTheme.anchoMenuCuenta,
             child: DecoratedBox(
               decoration: BoxDecoration(
-                color: AppTheme.superficie,
+                color: AppTheme.paleta(context).superficie,
                 borderRadius: BorderRadius.circular(AppTheme.radioTarjeta),
-                border: Border.all(color: AppTheme.borde),
+                border: Border.all(color: AppTheme.paleta(context).borde),
                 boxShadow: AppTheme.sombraTarjeta,
               ),
               child: Padding(
@@ -144,18 +144,18 @@ class _OpcionLateral extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = seleccionada ? AppTheme.primario : AppTheme.texto;
+    final color = seleccionada ? AppTheme.paleta(context).primario : AppTheme.paleta(context).texto;
     final forma = BorderRadius.circular(AppTheme.radio);
     return Semantics(
       selected: seleccionada,
       button: true,
       child: Material(
-        color: seleccionada ? AppTheme.primarioSuave : Colors.transparent,
+        color: seleccionada ? AppTheme.paleta(context).primarioSuave : Colors.transparent,
         borderRadius: forma,
         clipBehavior: Clip.antiAlias,
         child: InkWell(
           onTap: onTap,
-          hoverColor: AppTheme.primarioSuave,
+          hoverColor: AppTheme.paleta(context).primarioSuave,
           child: ConstrainedBox(
             constraints: const BoxConstraints(
               minHeight: AppTheme.altoOpcionMenuCuenta,
@@ -169,7 +169,7 @@ class _OpcionLateral extends StatelessWidget {
                   // Marca de la opción actual.
                   ColoredBox(
                     color: seleccionada
-                        ? AppTheme.primario
+                        ? AppTheme.paleta(context).primario
                         : Colors.transparent,
                     child: const SizedBox(width: AppTheme.anchoMarcaMenuCuenta),
                   ),
@@ -180,8 +180,8 @@ class _OpcionLateral extends StatelessWidget {
                       height: AppTheme.ladoIconoMenuCuenta,
                       decoration: BoxDecoration(
                         color: seleccionada
-                            ? AppTheme.superficie
-                            : AppTheme.fondoControl,
+                            ? AppTheme.paleta(context).superficie
+                            : AppTheme.paleta(context).fondoControl,
                         borderRadius: BorderRadius.circular(
                           AppTheme.radioCampo,
                         ),

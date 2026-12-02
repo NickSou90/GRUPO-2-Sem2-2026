@@ -68,7 +68,7 @@ class _ReservasViewState extends State<ReservasView> {
             duration: const Duration(milliseconds: 200),
             padding: AppTheme.paddingPillReserva,
             decoration: BoxDecoration(
-              color: activa ? AppTheme.superficie : Colors.transparent,
+              color: activa ? AppTheme.paleta(context).superficie : Colors.transparent,
               borderRadius: BorderRadius.circular(AppTheme.radioCampo),
               boxShadow: activa ? AppTheme.sombraPestanaActiva : null,
             ),
@@ -78,7 +78,10 @@ class _ReservasViewState extends State<ReservasView> {
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: activa
-                  ? AppTheme.textoPestanaActiva
+                  ? AppTheme.estiloConPaleta(
+                      context,
+                      AppTheme.textoPestanaActiva,
+                    )
                   : AppTheme.textoPestanaInactiva,
             ),
           ),
@@ -89,9 +92,9 @@ class _ReservasViewState extends State<ReservasView> {
     return Container(
       padding: const EdgeInsets.all(AppTheme.espacioXs),
       decoration: BoxDecoration(
-        color: AppTheme.fondoControl,
+        color: AppTheme.paleta(context).fondoControl,
         borderRadius: BorderRadius.circular(AppTheme.radioCampo),
-        border: Border.all(color: AppTheme.borde),
+        border: Border.all(color: AppTheme.paleta(context).borde),
       ),
       child: Row(
         children: [
@@ -122,12 +125,15 @@ class _ReservasViewState extends State<ReservasView> {
         Container(
           padding: AppTheme.paddingInsigniaContador,
           decoration: BoxDecoration(
-            color: AppTheme.primarioSuave,
+            color: AppTheme.paleta(context).primarioSuave,
             borderRadius: BorderRadius.circular(AppTheme.radioInsignia),
           ),
           child: Text(
             total == 1 ? '1 reserva' : '$total reservas',
-            style: AppTheme.textoInsigniaContador,
+            style: AppTheme.estiloConPaleta(
+              context,
+              AppTheme.textoInsigniaContador,
+            ),
           ),
         ),
       ],
@@ -252,9 +258,9 @@ class _ReservasViewState extends State<ReservasView> {
                 ),
                 child: Container(
                   decoration: BoxDecoration(
-                    color: AppTheme.superficie,
+                    color: AppTheme.paleta(context).superficie,
                     borderRadius: BorderRadius.circular(AppTheme.radioTarjeta),
-                    border: Border.all(color: AppTheme.borde),
+                    border: Border.all(color: AppTheme.paleta(context).borde),
                     boxShadow: AppTheme.sombraTarjeta,
                   ),
                   padding: const EdgeInsets.all(AppTheme.espacioXl),

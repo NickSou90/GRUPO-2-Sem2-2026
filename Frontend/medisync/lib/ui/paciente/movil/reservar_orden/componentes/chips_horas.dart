@@ -88,7 +88,7 @@ class _ChipHora extends StatelessWidget {
       button: true,
       selected: activo,
       child: Material(
-        color: activo ? AppTheme.primario : AppTheme.superficie,
+        color: activo ? AppTheme.paleta(context).primario : AppTheme.paleta(context).superficie,
         borderRadius: BorderRadius.circular(AppTheme.radioCampo),
         child: InkWell(
           onTap: () => onClick(horario),
@@ -105,13 +105,13 @@ class _ChipHora extends StatelessWidget {
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(AppTheme.radioCampo),
               border: Border.all(
-                color: activo ? AppTheme.primario : AppTheme.borde,
+                color: activo ? AppTheme.paleta(context).primario : AppTheme.paleta(context).borde,
               ),
             ),
             child: Text(
               texto,
               style: AppTheme.textoChipHora.copyWith(
-                color: activo ? AppTheme.superficie : AppTheme.texto,
+                color: activo ? AppTheme.paleta(context).superficie : AppTheme.paleta(context).texto,
               ),
             ),
           ),

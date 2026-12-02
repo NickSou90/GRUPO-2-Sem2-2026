@@ -26,7 +26,7 @@ import 'package:medisync/ui/paciente/movil/inicio/inicio_paciente_movil_view_mod
 class _RepoContado implements ReservaRepo {
   _RepoContado(this.reservas, {this.rechazo});
 
-  final List<Reserva> reservas;
+  List<Reserva> reservas;
 
   /// Si no es null, la lectura del historial lanza este `ApiError` (D8: la
   /// carga asimila el error y termina igual → el flag de primera vez
@@ -211,6 +211,29 @@ void main() {
         1,
         reason: 'el remontaje tras ApiError tampoco reconsulta',
       );
+    },
+  );
+
+  test(
+    'refrescar() actualiza el resumen después de una reserva nueva',
+    () async {
+      final repo = _RepoContado(const []);
+      final vm = InicioPacienteMovilViewModel(
+        repositorio: repo,
+        ahora: () => _ahoraFija,
+      );
+      addTearDown(vm.dispose);
+
+      await vm.montar();
+      expect(vm.reservasProximas, isEmpty);
+
+      repo.reservas = [
+        for (var i = 0; i < 4; i++) _reserva(74921 + i, i + 1, 10),
+      ];
+      await vm.refrescar();
+
+      expect(repo.llamadasHistorial, 2);
+      expect(vm.reservasProximas, hasLength(4));
     },
   );
 }

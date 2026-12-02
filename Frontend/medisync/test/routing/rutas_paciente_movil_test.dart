@@ -500,9 +500,18 @@ void main() {
         (item) => item.cuenta == null,
       )) {
         if (seccion != SeccionPaciente.inicio) {
-          final opcion = find.widgetWithText(TextButton, seccion.texto);
-          await tester.ensureVisible(opcion);
-          await tester.tap(opcion);
+          final menu = find.byTooltip('Abrir navegación');
+          if (menu.evaluate().isNotEmpty) {
+            await tester.tap(menu);
+            await tester.pumpAndSettle();
+            await tester.tap(
+              find.widgetWithText(CheckedPopupMenuItem<int>, seccion.texto),
+            );
+          } else {
+            final opcion = find.widgetWithText(TextButton, seccion.texto);
+            await tester.ensureVisible(opcion);
+            await tester.tap(opcion);
+          }
           await tester.pumpAndSettle();
         }
         expect(
@@ -552,14 +561,8 @@ void main() {
       expect(find.byType(NavbarPaciente), findsOneWidget);
       // La sección Inicio quedó marcada como seleccionada en el navbar.
       expect(
-        find.byWidgetPredicate(
-          (widget) =>
-              widget is Semantics &&
-              widget.properties.selected == true &&
-              widget.child is Text &&
-              (widget.child as Text).data == 'Inicio',
-        ),
-        findsOneWidget,
+        tester.widget<NavbarPaciente>(find.byType(NavbarPaciente)).seccionActual,
+        SeccionPaciente.inicio,
       );
       expect(find.byType(ShellPacienteMovil), findsNothing);
       expect(tester.takeException(), isNull);

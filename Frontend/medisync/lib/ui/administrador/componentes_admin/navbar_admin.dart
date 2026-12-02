@@ -61,54 +61,88 @@ class NavbarAdmin extends StatelessWidget implements PreferredSizeWidget {
   @override
   Size get preferredSize => const Size.fromHeight(AppTheme.altoBarraAdmin);
 
-  Widget _opcion(SeccionAdmin seccion, String texto, {bool conIcono = true}) {
+  Widget _opcion(
+    BuildContext context,
+    SeccionAdmin seccion,
+    String texto, {
+    bool conIcono = true,
+  }) {
     final seleccionada = seccion == seccionActual;
     return Semantics(
       key: ValueKey('admin-nav-${seccion.name}'),
       selected: seleccionada,
       child: MenuItemButton(
         onPressed: onSeleccionar == null ? null : () => onSeleccionar!(seccion),
-        style: BarraPanel.estiloOpcion(seleccionada),
+        style: BarraPanel.estiloOpcion(
+          seleccionada,
+          paleta: AppTheme.paleta(context),
+        ),
         leadingIcon: conIcono ? Icon(seccion.icono, size: 20) : null,
         child: Text(texto),
       ),
     );
   }
 
-  List<Widget> _opciones({bool extendida = false}) {
+  List<Widget> _opciones(BuildContext context, {bool extendida = false}) {
     final altaSeleccionada = _altas.any(
       (alta) => alta.seccion == seccionActual,
     );
     return [
-      _opcion(SeccionAdmin.inicio, 'Inicio', conIcono: !extendida),
+      _opcion(context, SeccionAdmin.inicio, 'Inicio', conIcono: !extendida),
       Semantics(
         key: const ValueKey('admin-nav-altas'),
         selected: altaSeleccionada,
         child: SubmenuButton(
-          style: BarraPanel.estiloOpcion(altaSeleccionada),
+          style: BarraPanel.estiloOpcion(
+            altaSeleccionada,
+            paleta: AppTheme.paleta(context),
+          ),
           leadingIcon: extendida
               ? null
               : const Icon(Icons.add_circle_outline, size: 20),
           menuChildren: [
-            for (final alta in _altas) _opcion(alta.seccion, alta.texto),
+            for (final alta in _altas)
+              _opcion(context, alta.seccion, alta.texto),
           ],
           child: const Text('Altas'),
         ),
       ),
       _opcion(
+        context,
         SeccionAdmin.listadoEspecialidades,
         'Especialidades',
         conIcono: !extendida,
       ),
-      _opcion(SeccionAdmin.listadoUsuarios, 'Usuarios', conIcono: !extendida),
       _opcion(
+        context,
+        SeccionAdmin.listadoUsuarios,
+        'Usuarios',
+        conIcono: !extendida,
+      ),
+      _opcion(
+        context,
         SeccionAdmin.listadoConsultorios,
         'Consultorios',
         conIcono: !extendida,
       ),
-      _opcion(SeccionAdmin.estadisticas, 'Estadísticas', conIcono: !extendida),
-      _opcion(SeccionAdmin.auditoria, 'Auditoría', conIcono: !extendida),
-      _opcion(SeccionAdmin.novedades, 'Novedades', conIcono: !extendida),
+      _opcion(
+        context,
+        SeccionAdmin.estadisticas,
+        'Estadísticas',
+        conIcono: !extendida,
+      ),
+      _opcion(
+        context,
+        SeccionAdmin.auditoria,
+        'Auditoría',
+        conIcono: !extendida,
+      ),
+      _opcion(
+        context,
+        SeccionAdmin.novedades,
+        'Novedades',
+        conIcono: !extendida,
+      ),
     ];
   }
 
@@ -130,10 +164,10 @@ class NavbarAdmin extends StatelessWidget implements PreferredSizeWidget {
           backgroundColor: WidgetStatePropertyAll(AppTheme.transparente),
           padding: WidgetStatePropertyAll(EdgeInsets.zero),
         ),
-        children: _opciones(extendida: true),
+        children: _opciones(context, extendida: true),
       ),
       opcionesCompactas: MenuAnchor(
-        menuChildren: _opciones(),
+        menuChildren: _opciones(context),
         builder: (context, controlador, child) => IconButton(
           tooltip: 'Abrir navegación',
           onPressed: () =>

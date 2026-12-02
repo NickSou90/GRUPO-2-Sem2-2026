@@ -250,9 +250,9 @@ class _FilaReserva extends StatelessWidget {
                     key: ValueKey('historia-paciente-${reserva.id}'),
                     tooltip: 'Ver historia clínica',
                     onPressed: onVerHistoria,
-                    icon: const Icon(
+                    icon:  Icon(
                       Icons.history_edu,
-                      color: AppTheme.primario,
+                      color: AppTheme.paleta(context).primario,
                     ),
                   ),
                   const Icon(Icons.chevron_right),

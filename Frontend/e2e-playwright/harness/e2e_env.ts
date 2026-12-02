@@ -1,15 +1,6 @@
-import { config as cargarDotenv } from 'dotenv';
+import 'dotenv/config';
 
-cargarDotenv();
-
-/**
- * Entorno de la suite E2E (brief PW1 §4.7). Lee `process.env` (y `.env` si
- * existe) y falla rápido, en español, si falta alguna variable.
- */
-
-/** Sello de auditoría de la corrida (§4.3): va en todo dato que persista. */
-export const runId = String(Date.now());
-
+/** Roles del mundo E2E (docs/briefs/e2e-cuentas.md). */
 export type Rol = 'paciente' | 'funcionario' | 'medico';
 
 export interface Credenciales {
@@ -17,66 +8,63 @@ export interface Credenciales {
   password: string;
 }
 
-export interface EntornoE2E {
-  apiBaseUrl: string;
-  e2eBaseUrl: string;
-  credenciales: Record<Rol, Credenciales>;
-  passwordIncorrecta: string;
-  semanticaPlanB: boolean;
+/** Datos estables del mundo E2E (nombres que desambiguan frente a los datos demo). */
+export const MUNDO = {
+  paciente: { nombre: 'Pablo E2E Paciente', ci: '90000001' },
+  funcionario: { nombre: 'Fernanda E2E Funcionaria', ci: '90000002' },
+  medico: { nombre: 'Marcelo E2E Medico', ci: '90000003' },
+  especialidad: 'E2E Medicina General',
+  consultorio: { piso: 9, numero: 901 },
+  turnoViernes: { diaSemana: 'VIERNES', horaInicio: '09:00:00', horaFin: '12:00:00' },
+  turnoDelDia: { horaInicio: '14:00:00', horaFin: '20:30:00' },
+} as const;
+
+function requerida(nombre: string, faltantes: string[]): string {
+  const valor = process.env[nombre]?.trim();
+  if (!valor) {
+    faltantes.push(nombre);
+    return '';
+  }
+  return valor;
 }
 
-const VARIABLES_OBLIGATORIAS = [
-  'API_BASE_URL',
-  'E2E_BASE_URL',
-  'E2E_PACIENTE_EMAIL',
-  'E2E_PACIENTE_PASSWORD',
-  'E2E_FUNCIONARIO_EMAIL',
-  'E2E_FUNCIONARIO_PASSWORD',
-  'E2E_MEDICO_EMAIL',
-  'E2E_MEDICO_PASSWORD',
-  'E2E_PASSWORD_INCORRECTA',
-] as const;
-
-let entornoCacheado: EntornoE2E | undefined;
-
-/** Devuelve el entorno validado; lanza un error claro si falta algo. */
-export function entorno(): EntornoE2E {
-  if (entornoCacheado) return entornoCacheado;
-  const faltantes = VARIABLES_OBLIGATORIAS.filter(
-    (nombre) => !process.env[nombre]?.trim(),
-  );
-  if (faltantes.length > 0) {
-    throw new Error(
-      `[runId ${runId}] Faltan variables de entorno para los E2E: ${faltantes.join(', ')}. ` +
-        'Copie .env.example a .env y complételas (ver README.md y docs/briefs/e2e-cuentas.md).',
-    );
-  }
-  const leer = (nombre: (typeof VARIABLES_OBLIGATORIAS)[number]) =>
-    process.env[nombre]!.trim();
-  entornoCacheado = {
-    apiBaseUrl: leer('API_BASE_URL').replace(/\/+$/, ''),
-    e2eBaseUrl: leer('E2E_BASE_URL').replace(/\/+$/, ''),
-    credenciales: {
+function cargar() {
+  const faltantes: string[] = [];
+  const env = {
+    apiBaseUrl: (process.env.API_BASE_URL?.trim() || 'http://localhost:8080').replace(/\/+$/, ''),
+    e2eBaseUrl: (process.env.E2E_BASE_URL?.trim() || 'http://localhost:3000').replace(/\/+$/, ''),
+    cuentas: {
       paciente: {
-        email: leer('E2E_PACIENTE_EMAIL'),
-        password: leer('E2E_PACIENTE_PASSWORD'),
+        email: requerida('E2E_PACIENTE_EMAIL', faltantes),
+        password: requerida('E2E_PACIENTE_PASSWORD', faltantes),
       },
       funcionario: {
-        email: leer('E2E_FUNCIONARIO_EMAIL'),
-        password: leer('E2E_FUNCIONARIO_PASSWORD'),
+        email: requerida('E2E_FUNCIONARIO_EMAIL', faltantes),
+        password: requerida('E2E_FUNCIONARIO_PASSWORD', faltantes),
       },
       medico: {
-        email: leer('E2E_MEDICO_EMAIL'),
-        password: leer('E2E_MEDICO_PASSWORD'),
+        email: requerida('E2E_MEDICO_EMAIL', faltantes),
+        password: requerida('E2E_MEDICO_PASSWORD', faltantes),
       },
-    },
-    passwordIncorrecta: leer('E2E_PASSWORD_INCORRECTA'),
-    semanticaPlanB: process.env.E2E_SEMANTICA_PLAN_B === '1',
+    } satisfies Record<Rol, Credenciales>,
+    passwordIncorrecta: process.env.E2E_PASSWORD_INCORRECTA?.trim() || 'NoEsLaClave-123',
   };
-  return entornoCacheado;
+  if (faltantes.length > 0) {
+    throw new Error(
+      `Faltan variables de entorno del E2E: ${faltantes.join(', ')}. ` +
+        'Copiá .env.example como .env en Frontend/e2e-playwright y completalas (ver README.md).',
+    );
+  }
+  return env;
 }
 
-/** Antepone el runId a un texto libre que el backend vaya a persistir. */
-export function conRunId(texto: string): string {
-  return `[E2E ${runId}] ${texto}`;
+let cache: ReturnType<typeof cargar> | undefined;
+
+/** Variables del E2E. Falla rápido, con mensaje en español, si falta alguna. */
+export function entorno() {
+  cache ??= cargar();
+  return cache;
 }
+
+/** Sello de auditoría de la corrida: se agrega a todo texto libre que persista. */
+export const runId = String(Date.now());

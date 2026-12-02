@@ -542,7 +542,8 @@ void main() {
           hastaPildora,
           closeTo(
             (AppTheme.paddingEnlaceBarraPublica * 2 +
-                    AppTheme.paddingPildoraBarraPublica) *
+                    AppTheme.paddingPildoraBarraPublica +
+                    kMinInteractiveDimension) *
                 escala,
             0.5,
           ),

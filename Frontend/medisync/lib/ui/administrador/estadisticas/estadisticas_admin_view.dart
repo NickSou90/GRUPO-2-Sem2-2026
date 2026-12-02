@@ -233,9 +233,9 @@ class _EstadisticasAdminViewState extends State<EstadisticasAdminView> {
                 padding: const EdgeInsets.all(AppTheme.espacioMd),
                 child: Row(
                   children: [
-                    const Icon(
+                     Icon(
                       Icons.calendar_month_outlined,
-                      color: AppTheme.primario,
+                      color: AppTheme.paleta(context).primario,
                     ),
                     const SizedBox(width: AppTheme.espacioMd),
                     Expanded(
@@ -518,7 +518,7 @@ class _FilaEstadisticaMes extends StatelessWidget {
           value: maximo == 0 ? 0 : cantidad / maximo,
           minHeight: 10,
           borderRadius: BorderRadius.circular(AppTheme.radioInsignia),
-          backgroundColor: AppTheme.primarioSuave,
+          backgroundColor: AppTheme.paleta(context).primarioSuave,
         ),
       ),
       const SizedBox(width: AppTheme.espacioSm),
@@ -550,7 +550,7 @@ class _AvisoEstadisticas extends StatelessWidget {
         border: Border.all(color: color.withValues(alpha: 0.25)),
         borderRadius: BorderRadius.circular(AppTheme.radio),
       ),
-      child: Text(texto, style: TextStyle(color: AppTheme.texto)),
+      child: Text(texto, style: TextStyle(color: AppTheme.paleta(context).texto)),
     );
   }
 }

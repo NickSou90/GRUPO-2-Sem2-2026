@@ -7,6 +7,7 @@ import '../../../data/services/api_error.dart';
 import '../../../data/services/sesion_actual.dart';
 import '../../../routing/ruta_app.dart';
 import '../../componentes/banner_mensaje.dart';
+import '../../componentes/etiqueta_campo_requerida.dart';
 import '../../estilos/app_theme.dart';
 import '../componentes_admin/formulario_carga_masiva.dart';
 import '../componentes_admin/panel_ultimos_registros.dart';
@@ -146,7 +147,7 @@ class _AltaEspecialidadesViewState extends State<AltaEspecialidadesView> {
   Widget _selectorMetodo() {
     return Container(
       decoration: BoxDecoration(
-        color: AppTheme.fondoControl,
+        color: AppTheme.paleta(context).fondoControl,
         borderRadius: BorderRadius.circular(AppTheme.radio),
       ),
       padding: const EdgeInsets.all(AppTheme.espacioXs),
@@ -187,9 +188,9 @@ class _AltaEspecialidadesViewState extends State<AltaEspecialidadesView> {
           horizontal: AppTheme.espacioSm,
         ),
         decoration: BoxDecoration(
-          color: seleccionado ? AppTheme.superficie : Colors.transparent,
+          color: seleccionado ? AppTheme.paleta(context).superficie : Colors.transparent,
           borderRadius: BorderRadius.circular(AppTheme.radioCampo),
-          border: seleccionado ? Border.all(color: AppTheme.borde) : null,
+          border: seleccionado ? Border.all(color: AppTheme.paleta(context).borde) : null,
           boxShadow: seleccionado ? AppTheme.sombraPestanaActiva : null,
         ),
         child: FittedBox(
@@ -201,14 +202,17 @@ class _AltaEspecialidadesViewState extends State<AltaEspecialidadesView> {
                 icono,
                 size: 18,
                 color: seleccionado
-                    ? AppTheme.primario
-                    : AppTheme.textoSecundario,
+                    ? AppTheme.paleta(context).primario
+                    : AppTheme.paleta(context).textoSecundario,
               ),
               const SizedBox(width: AppTheme.espacioSm),
               Text(
                 titulo,
                 style: seleccionado
-                    ? AppTheme.textoPestanaActiva
+                    ? AppTheme.estiloConPaleta(
+                        context,
+                        AppTheme.textoPestanaActiva,
+                      )
                     : AppTheme.textoPestanaInactiva,
               ),
             ],
@@ -219,9 +223,9 @@ class _AltaEspecialidadesViewState extends State<AltaEspecialidadesView> {
   }
 
   Widget _formularioIndividual() {
-    const bordeEstilo = OutlineInputBorder(
+    final bordeEstilo = OutlineInputBorder(
       borderRadius: BorderRadius.all(Radius.circular(AppTheme.radioCampo)),
-      borderSide: BorderSide(color: AppTheme.borde),
+      borderSide: BorderSide(color: AppTheme.paleta(context).borde),
     );
 
     return Form(
@@ -229,29 +233,15 @@ class _AltaEspecialidadesViewState extends State<AltaEspecialidadesView> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          RichText(
-            text: const TextSpan(
-              text: 'Nombre de la especialidad ',
-              style: AppTheme.etiquetaCampo,
-              children: [
-                TextSpan(
-                  text: '*',
-                  style: TextStyle(
-                    color: AppTheme.peligro,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-              ],
-            ),
-          ),
+          const EtiquetaCampoRequerida(texto: 'Nombre de la especialidad'),
           const SizedBox(height: AppTheme.espacioSm),
           TextFormField(
             controller: _nombreController,
-            decoration: const InputDecoration(
+            decoration:  InputDecoration(
               hintText: 'Ej. Neurología, Traumatología...',
-              hintStyle: TextStyle(color: AppTheme.textoAtenuado, fontSize: 14),
+              hintStyle: TextStyle(color: AppTheme.paleta(context).textoAtenuado, fontSize: 14),
               filled: true,
-              fillColor: AppTheme.superficie,
+              fillColor: AppTheme.paleta(context).superficie,
               contentPadding: EdgeInsets.symmetric(
                 horizontal: AppTheme.espacioMd - 2,
                 vertical: AppTheme.espacioSm + 4,
@@ -262,7 +252,7 @@ class _AltaEspecialidadesViewState extends State<AltaEspecialidadesView> {
                 borderRadius: BorderRadius.all(
                   Radius.circular(AppTheme.radioCampo),
                 ),
-                borderSide: BorderSide(color: AppTheme.primario, width: 1.5),
+                borderSide: BorderSide(color: AppTheme.paleta(context).primario, width: 1.5),
               ),
             ),
             validator: (valor) {
@@ -286,12 +276,12 @@ class _AltaEspecialidadesViewState extends State<AltaEspecialidadesView> {
             controller: _descripcionController,
             minLines: 3,
             maxLines: 4,
-            decoration: const InputDecoration(
+            decoration:  InputDecoration(
               hintText:
                   'Breve detalle sobre el alcance de la especialidad médica...',
-              hintStyle: TextStyle(color: AppTheme.textoAtenuado, fontSize: 14),
+              hintStyle: TextStyle(color: AppTheme.paleta(context).textoAtenuado, fontSize: 14),
               filled: true,
-              fillColor: AppTheme.superficie,
+              fillColor: AppTheme.paleta(context).superficie,
               contentPadding: EdgeInsets.symmetric(
                 horizontal: AppTheme.espacioMd - 2,
                 vertical: AppTheme.espacioSm + 4,
@@ -302,7 +292,7 @@ class _AltaEspecialidadesViewState extends State<AltaEspecialidadesView> {
                 borderRadius: BorderRadius.all(
                   Radius.circular(AppTheme.radioCampo),
                 ),
-                borderSide: BorderSide(color: AppTheme.primario, width: 1.5),
+                borderSide: BorderSide(color: AppTheme.paleta(context).primario, width: 1.5),
               ),
             ),
           ),
@@ -313,9 +303,9 @@ class _AltaEspecialidadesViewState extends State<AltaEspecialidadesView> {
               vertical: AppTheme.espacioSm + 4,
             ),
             decoration: BoxDecoration(
-              color: AppTheme.fondoCaja,
+              color: AppTheme.paleta(context).fondoCaja,
               borderRadius: BorderRadius.circular(AppTheme.radio),
-              border: Border.all(color: AppTheme.borde),
+              border: Border.all(color: AppTheme.paleta(context).borde),
             ),
             child: Row(
               children: [
@@ -338,8 +328,8 @@ class _AltaEspecialidadesViewState extends State<AltaEspecialidadesView> {
                 const SizedBox(width: AppTheme.espacioSm),
                 Switch(
                   value: _requierePase,
-                  activeThumbColor: AppTheme.primario,
-                  inactiveThumbColor: AppTheme.superficie,
+                  activeThumbColor: AppTheme.paleta(context).primario,
+                  inactiveThumbColor: AppTheme.paleta(context).superficie,
                   inactiveTrackColor: AppTheme.trackInactivo,
                   onChanged: (valor) => setState(() => _requierePase = valor),
                 ),
@@ -364,8 +354,11 @@ class _AltaEspecialidadesViewState extends State<AltaEspecialidadesView> {
     final botonLimpiar = OutlinedButton(
       onPressed: _guardando ? null : () => _limpiar(),
       style: OutlinedButton.styleFrom(
-        foregroundColor: AppTheme.textoBotonSecundario,
-        backgroundColor: AppTheme.superficie,
+        foregroundColor: AppTheme.colorConPaleta(
+          context,
+          AppTheme.textoBotonSecundario,
+        ),
+        backgroundColor: AppTheme.paleta(context).superficie,
         side: const BorderSide(color: AppTheme.bordeBotonSecundario),
         padding: const EdgeInsets.symmetric(vertical: 14),
         shape: RoundedRectangleBorder(
@@ -381,12 +374,12 @@ class _AltaEspecialidadesViewState extends State<AltaEspecialidadesView> {
     final botonConfirmar = FilledButton.icon(
       onPressed: _guardando ? null : _confirmarAlta,
       icon: _guardando
-          ? const SizedBox(
+          ?  SizedBox(
               width: 18,
               height: 18,
               child: CircularProgressIndicator(
                 strokeWidth: 2,
-                color: AppTheme.superficie,
+                color: AppTheme.paleta(context).superficie,
               ),
             )
           : Icon(
@@ -404,8 +397,8 @@ class _AltaEspecialidadesViewState extends State<AltaEspecialidadesView> {
         style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
       ),
       style: FilledButton.styleFrom(
-        backgroundColor: AppTheme.primario,
-        foregroundColor: AppTheme.superficie,
+        backgroundColor: AppTheme.paleta(context).primario,
+        foregroundColor: AppTheme.paleta(context).superficie,
         padding: const EdgeInsets.symmetric(vertical: 14),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(AppTheme.radioCampo),
@@ -455,9 +448,9 @@ class _AltaEspecialidadesViewState extends State<AltaEspecialidadesView> {
               ),
               child: Container(
                 decoration: BoxDecoration(
-                  color: AppTheme.superficie,
+                  color: AppTheme.paleta(context).superficie,
                   borderRadius: BorderRadius.circular(AppTheme.radioTarjeta),
-                  border: Border.all(color: AppTheme.borde),
+                  border: Border.all(color: AppTheme.paleta(context).borde),
                   boxShadow: AppTheme.sombraTarjeta,
                 ),
                 padding: EdgeInsets.symmetric(
@@ -502,7 +495,7 @@ class _AltaEspecialidadesViewState extends State<AltaEspecialidadesView> {
                           );
                         },
                         style: TextButton.styleFrom(
-                          foregroundColor: AppTheme.primario,
+                          foregroundColor: AppTheme.paleta(context).primario,
                         ),
                         child: const Text(
                           'Ver listado de especialidades',

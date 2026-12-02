@@ -75,10 +75,10 @@ class _TarjetaReservaState extends State<TarjetaReserva> {
         duration: const Duration(milliseconds: 200),
         padding: const EdgeInsets.all(AppTheme.espacioLg),
         decoration: BoxDecoration(
-          color: AppTheme.superficie,
+          color: AppTheme.paleta(context).superficie,
           borderRadius: BorderRadius.circular(AppTheme.radio),
           border: Border.all(
-            color: _hover ? AppTheme.primario : AppTheme.borde,
+            color: _hover ? AppTheme.paleta(context).primario : AppTheme.paleta(context).borde,
           ),
           boxShadow: AppTheme.sombraPestanaActiva,
         ),
@@ -98,7 +98,10 @@ class _TarjetaReservaState extends State<TarjetaReserva> {
                     _heading(vista.reserva.fecha),
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
-                    style: AppTheme.textoEspecialidadConsulta,
+                    style: AppTheme.estiloConPaleta(
+                      context,
+                      AppTheme.textoEspecialidadConsulta,
+                    ),
                   ),
                 ),
                 const SizedBox(width: AppTheme.espacioSm),
@@ -183,9 +186,9 @@ class _TarjetaReservaState extends State<TarjetaReserva> {
         vertical: AppTheme.espacioSm + 4,
       ),
       decoration: BoxDecoration(
-        color: AppTheme.fondo,
+        color: AppTheme.paleta(context).fondo,
         borderRadius: BorderRadius.circular(AppTheme.radioItemDetalleReserva),
-        border: Border.all(color: AppTheme.borde),
+        border: Border.all(color: AppTheme.paleta(context).borde),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -195,18 +198,33 @@ class _TarjetaReservaState extends State<TarjetaReserva> {
             etiqueta,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: AppTheme.textoDetalleClinicoEtiqueta,
+            style: AppTheme.estiloConPaleta(
+              context,
+              AppTheme.textoDetalleClinicoEtiqueta,
+            ),
           ),
           const SizedBox(height: AppTheme.espacioXs),
           if (avatar == null)
-            Text(valor, style: AppTheme.textoDetalleClinicoValor)
+            Text(
+              valor,
+              style: AppTheme.estiloConPaleta(
+                context,
+                AppTheme.textoDetalleClinicoValor,
+              ),
+            )
           else
             Row(
               children: [
                 avatar,
                 const SizedBox(width: AppTheme.espacioSm),
                 Expanded(
-                  child: Text(valor, style: AppTheme.textoDetalleClinicoValor),
+                  child: Text(
+                    valor,
+                    style: AppTheme.estiloConPaleta(
+                      context,
+                      AppTheme.textoDetalleClinicoValor,
+                    ),
+                  ),
                 ),
               ],
             ),

@@ -20,11 +20,15 @@ class BadgeEstadoTurno extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final esquema = Theme.of(context).colorScheme;
     final (fondo, frente) = switch (estado) {
-      EstadoTurno.HABILITADO => (const Color(0xFFEDF8F0), AppTheme.exito),
+      EstadoTurno.HABILITADO => (
+        esquema.tertiaryContainer,
+        esquema.onTertiaryContainer,
+      ),
       EstadoTurno.SUSPENDIDO_TEMPORAL || EstadoTurno.SUSPENDIDO_PERMANENTE => (
-        const Color(0xFFFFF5E5),
-        const Color(0xFF80520B),
+        esquema.secondaryContainer,
+        esquema.onSecondaryContainer,
       ),
     };
 

@@ -491,7 +491,10 @@ class _ListadoUsuariosViewState extends State<ListadoUsuariosView> {
                                   _bajasEnCurso.contains(usuario.id)
                               ? null
                               : () => _confirmarBaja(usuario),
-                          color: AppTheme.peligro,
+                          color: AppTheme.colorConPaleta(
+                            context,
+                            AppTheme.peligro,
+                          ),
                           icon: _bajasEnCurso.contains(usuario.id)
                               ? const SizedBox(
                                   width: 20,
@@ -532,7 +535,7 @@ class _AvisoUsuarios extends StatelessWidget {
         border: Border.all(color: color.withValues(alpha: 0.25)),
         borderRadius: BorderRadius.circular(AppTheme.radio),
       ),
-      child: Text(texto, style: TextStyle(color: AppTheme.texto)),
+      child: Text(texto, style: TextStyle(color: AppTheme.paleta(context).texto)),
     );
   }
 }

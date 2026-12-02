@@ -190,11 +190,11 @@ class _ListadoTurnosViewState extends State<ListadoTurnosView> {
                 final cantidad = consultasPorDia[fecha]!;
                 return ListTile(
                   selected: seleccionado,
-                  selectedTileColor: AppTheme.primarioSuave,
+                  selectedTileColor: AppTheme.paleta(context).primarioSuave,
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(AppTheme.radioCampo),
                     side: BorderSide(
-                      color: seleccionado ? AppTheme.primario : AppTheme.borde,
+                      color: seleccionado ? AppTheme.paleta(context).primario : AppTheme.paleta(context).borde,
                       width: AppTheme.grosorBordeSeleccion,
                     ),
                   ),
@@ -209,7 +209,7 @@ class _ListadoTurnosViewState extends State<ListadoTurnosView> {
                     style: AppTheme.textoAyudaCampo,
                   ),
                   trailing: seleccionado
-                      ? const Icon(Icons.check_circle, color: AppTheme.primario)
+                      ?  Icon(Icons.check_circle, color: AppTheme.paleta(context).primario)
                       : null,
                   onTap: () => _seleccion.seleccionarDia(fecha),
                 );

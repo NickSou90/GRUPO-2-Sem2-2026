@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../componentes/barra_navegacion.dart';
 import '../../estilos/app_theme.dart';
+import '../../estilos/tema_inicio.dart';
 
 enum SeccionPublica {
   inicio('Inicio'),
@@ -67,7 +68,10 @@ class NavbarPublica extends StatelessWidget implements PreferredSizeWidget {
           _anchoTexto(
             context,
             seccion.texto,
-            AppTheme.textoNavegacionPublicaActiva,
+            AppTheme.estiloConPaleta(
+              context,
+              AppTheme.textoNavegacionPublicaActiva,
+            ),
           ) +
           AppTheme.paddingEnlaceBarraPublica * 2;
     }
@@ -89,20 +93,29 @@ class NavbarPublica extends StatelessWidget implements PreferredSizeWidget {
       ..showSnackBar(const SnackBar(content: Text(avisoPendiente)));
   }
 
-  Widget _enlace(SeccionPublica seccion) {
+  Widget _enlace(BuildContext context, SeccionPublica seccion) {
+    final paleta = AppTheme.paleta(context);
     final seleccionar = onSeleccionar;
     final activa = seccion == seccionActual;
     return TextButton(
       onPressed: seleccionar == null ? null : () => seleccionar(seccion),
       style: TextButton.styleFrom(
-        foregroundColor: activa ? AppTheme.publicoTealOscuro : AppTheme.texto,
+        foregroundColor: activa
+            ? paleta.acentoPublicoOscuro
+            : paleta.texto,
         minimumSize: const Size(0, AppTheme.altoPildoraBarraPublica),
         padding: const EdgeInsets.symmetric(
           horizontal: AppTheme.paddingEnlaceBarraPublica,
         ),
         textStyle: activa
-            ? AppTheme.textoNavegacionPublicaActiva
-            : AppTheme.textoNavegacionPublica,
+            ? AppTheme.estiloConPaleta(
+                context,
+                AppTheme.textoNavegacionPublicaActiva,
+              )
+            : AppTheme.estiloConPaleta(
+                context,
+                AppTheme.textoNavegacionPublica,
+              ),
       ),
       child: Semantics(
         selected: activa,
@@ -111,9 +124,9 @@ class NavbarPublica extends StatelessWidget implements PreferredSizeWidget {
     );
   }
 
-  Widget _menuCompacto() => PopupMenuButton<int>(
+  Widget _menuCompacto(BuildContext context) => PopupMenuButton<int>(
     tooltip: 'Abrir navegación',
-    icon: const Icon(Icons.menu, color: AppTheme.texto),
+    icon: Icon(Icons.menu, color: AppTheme.paleta(context).texto),
     onSelected: (indice) => onSeleccionar?.call(SeccionPublica.values[indice]),
     itemBuilder: (context) => [
       for (var i = 0; i < SeccionPublica.values.length; i++)
@@ -123,37 +136,52 @@ class NavbarPublica extends StatelessWidget implements PreferredSizeWidget {
           checked: SeccionPublica.values[i] == seccionActual,
           child: Text(
             SeccionPublica.values[i].texto,
-            style: AppTheme.textoNavegacionPublica,
+            style: AppTheme.textoNavegacionPublica.copyWith(
+              color: AppTheme.paleta(context).texto,
+            ),
           ),
         ),
     ],
   );
 
-  Widget _pildora(BuildContext context) => FilledButton(
-    onPressed: () => _contacto(context),
-    style: FilledButton.styleFrom(
-      backgroundColor: AppTheme.publicoAzulMarino,
-      foregroundColor: AppTheme.superficie,
-      minimumSize: const Size(0, AppTheme.altoPildoraBarraPublica),
-      padding: const EdgeInsets.symmetric(
-        horizontal: AppTheme.paddingPildoraBarraPublica,
+  Widget _pildora(BuildContext context) {
+    final paleta = AppTheme.paleta(context);
+    final oscuro = Theme.of(context).brightness == Brightness.dark;
+    return FilledButton(
+      onPressed: () => _contacto(context),
+      style: FilledButton.styleFrom(
+        backgroundColor: paleta.fondoHero,
+        foregroundColor: oscuro ? paleta.texto : AppTheme.paleta(context).superficie,
+        minimumSize: const Size(0, AppTheme.altoPildoraBarraPublica),
+        padding: const EdgeInsets.symmetric(
+          horizontal: AppTheme.paddingPildoraBarraPublica,
+        ),
+        shape: const StadiumBorder(),
+        textStyle: AppTheme.textoPildoraBarraPublica,
       ),
-      shape: const StadiumBorder(),
-      textStyle: AppTheme.textoPildoraBarraPublica,
-    ),
-    child: const Text(textoContacto, maxLines: 1),
-  );
+      child: const Text(textoContacto, maxLines: 1),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
+    final paleta = AppTheme.paleta(context);
+    final oscuro = Theme.of(context).brightness == Brightness.dark;
+    final logo = Image.asset(
+      BarraNavegacion.rutaLogo,
+      key: const ValueKey('medisync-logo'),
+      fit: BoxFit.contain,
+      alignment: Alignment.centerLeft,
+      semanticLabel: 'MediSync',
+    );
     return Material(
-      color: AppTheme.superficie,
+      color: paleta.superficie,
       child: SafeArea(
         bottom: false,
         child: Container(
           height: AppTheme.altoBarraPublica,
-          decoration: const BoxDecoration(
-            border: Border(bottom: BorderSide(color: AppTheme.borde)),
+          decoration: BoxDecoration(
+            border: Border(bottom: BorderSide(color: paleta.borde)),
           ),
           child: LayoutBuilder(
             builder: (context, exterior) {
@@ -171,6 +199,8 @@ class NavbarPublica extends StatelessWidget implements PreferredSizeWidget {
                             AppTheme.anchoLogoBarraPublica +
                             _anchoEnlaces(context) +
                             AppTheme.paddingEnlaceBarraPublica +
+                            AppTheme.altoTapMinimo +
+                            AppTheme.paddingEnlaceBarraPublica +
                             _anchoPildora(context) +
                             _holgura;
                         final extendida = requerido <= constraints.maxWidth;
@@ -187,24 +217,27 @@ class NavbarPublica extends StatelessWidget implements PreferredSizeWidget {
                                   height:
                                       AppTheme.altoBarraPublica -
                                       AppTheme.espacioSm * 2,
-                                  child: Image.asset(
-                                    BarraNavegacion.rutaLogo,
-                                    key: const ValueKey('medisync-logo'),
-                                    fit: BoxFit.contain,
-                                    alignment: Alignment.centerLeft,
-                                    semanticLabel: 'MediSync',
-                                  ),
+                                  child: oscuro
+                                      ? ColorFiltered(
+                                          colorFilter: ColorFilter.mode(
+                                            paleta.acentoPublicoOscuro,
+                                            BlendMode.srcIn,
+                                          ),
+                                          child: logo,
+                                        )
+                                      : logo,
                                 ),
                               ),
                             ),
                             if (extendida)
                               for (final seccion in SeccionPublica.values)
-                                _enlace(seccion)
+                                _enlace(context, seccion)
                             else
-                              _menuCompacto(),
+                              _menuCompacto(context),
                             const SizedBox(
                               width: AppTheme.paddingEnlaceBarraPublica,
                             ),
+                            const SelectorTemaInicio(compacto: true),
                             _pildora(context),
                           ],
                         );

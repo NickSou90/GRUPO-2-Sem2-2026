@@ -210,7 +210,7 @@ class _CarruselMediosState extends State<CarruselMedios> {
             curve: Curves.easeInOut,
             height: _altoPara(constraints.maxWidth),
             decoration: BoxDecoration(
-              color: AppTheme.fondoControl,
+              color: AppTheme.paleta(context).fondoControl,
               borderRadius: BorderRadius.circular(AppTheme.radio),
             ),
             clipBehavior: Clip.antiAlias,
@@ -524,7 +524,7 @@ class _AvisoVideo extends StatelessWidget {
     child: Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Icon(icono, size: 48, color: AppTheme.textoSecundario),
+        Icon(icono, size: 48, color: AppTheme.paleta(context).textoSecundario),
         const SizedBox(height: AppTheme.espacioXs),
         Text(
           texto,

@@ -31,7 +31,7 @@ Future<void> mostrarRecuperarPassword(
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(AppTheme.radioTarjeta),
       ),
-      backgroundColor: AppTheme.superficie,
+      backgroundColor: AppTheme.paleta(context).superficie,
       child: SingleChildScrollView(
         child: RecuperarPasswordView(
           repositorio: repositorio,

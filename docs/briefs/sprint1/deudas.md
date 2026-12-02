@@ -387,6 +387,15 @@ es la documentación viva. Si el grupo alinea una divergencia, se hace en UN PR 
   `GET /api/anuncios` 200, endpoints protegidos sin token 401 y login con Supabase Auth.
   Tras 15 min sin pedidos el servicio se duerme y el primer pedido tarda ~2 min (Arquitectura
   §4.6). Para cambiar solo variables alcanza con *Save and deploy* (sin *rebuild*).
+- **Avance 2026-11-30 (Daniel)**: la base pasó a un proyecto nuevo de Supabase en `us-east-1`
+  (North Virginia), la región del backend en Render, porque Render (Virginia) contra la base en
+  `sa-east-1` sumaba ~120 ms por consulta. No se migraron datos: Flyway creó el esquema V1–V16 y se
+  cargaron datos ficticios para la defensa. El proyecto viejo queda como respaldo. A mano en el
+  panel: Auth (Email provider activado, Confirm email desactivado, Site URL y Redirect URLs del
+  front), buckets `anuncios` (público) y `perfiles` (privado) y Data API desactivada (el backend no
+  la usa). Render no arrancaba contra el pooler nuevo: con 0,1 CPU el primer saludo SSL superaba el
+  tiempo de espera del pooler. Se resolvió con `spring.flyway.connect-retries=10`. Pasos en
+  [despliegue-render.md](../../despliegue-render.md).
 - **Motivo del diferimiento**: `FRONT_URL` sigue en `http://localhost:3000` porque el front no
   está desplegado; con ese valor el CORS solo acepta el front local y los enlaces de los correos
   apuntan a la PC de quien los abre.

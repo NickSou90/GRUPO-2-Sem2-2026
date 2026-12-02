@@ -45,9 +45,9 @@ class TarjetaDatosMovil extends StatelessWidget {
       width: double.infinity,
       padding: const EdgeInsets.all(AppTheme.espacioMd),
       decoration: BoxDecoration(
-        color: AppTheme.superficie,
+        color: AppTheme.paleta(context).superficie,
         borderRadius: BorderRadius.circular(AppTheme.radio),
-        border: Border.all(color: AppTheme.borde),
+        border: Border.all(color: AppTheme.paleta(context).borde),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -55,7 +55,7 @@ class TarjetaDatosMovil extends StatelessWidget {
         children: [
           Row(
             children: [
-              Icon(icono, size: 20, color: AppTheme.primario),
+              Icon(icono, size: 20, color: AppTheme.paleta(context).primario),
               const SizedBox(width: AppTheme.espacioSm),
               Expanded(child: Text(titulo, style: AppTheme.tituloSeccion)),
             ],
@@ -112,17 +112,23 @@ class _EstadoReservaBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final esquema = Theme.of(context).colorScheme;
     return Container(
       padding: const EdgeInsets.symmetric(
         horizontal: AppTheme.espacioSm + 4,
         vertical: AppTheme.espacioXs,
       ),
       decoration: BoxDecoration(
-        color: AppTheme.exitoSuaveConfirmacion,
+        color: esquema.tertiaryContainer,
         borderRadius: BorderRadius.circular(AppTheme.radioInsignia),
-        border: Border.all(color: AppTheme.exito),
+        border: Border.all(color: esquema.tertiary),
       ),
-      child: Text(texto, style: AppTheme.textoInsigniaConsulta),
+      child: Text(
+        texto,
+        style: AppTheme.textoInsigniaConsulta.copyWith(
+          color: esquema.onTertiaryContainer,
+        ),
+      ),
     );
   }
 }

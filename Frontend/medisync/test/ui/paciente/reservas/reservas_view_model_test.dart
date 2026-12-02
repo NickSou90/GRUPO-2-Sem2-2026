@@ -232,6 +232,25 @@ void main() {
       expect(sut.error, isNull);
     });
 
+    test('refrescar consulta de nuevo y carga el contexto si aún no montó', () async {
+      final repo = _RepoFalso(
+        resultado: [reserva(1, fechaFutura, EstadoReserva.RESERVADO)],
+        catalogo: catalogoDemo,
+      );
+      final sut = _vm(repo);
+
+      await sut.refrescar();
+      expect(repo.llamadasHistorial, 1);
+      expect(ids(sut.reservas), [1]);
+
+      repo.resultado = [reserva(2, fechaFutura, EstadoReserva.RESERVADO)];
+      await sut.refrescar();
+
+      expect(repo.llamadasHistorial, 2);
+      expect(ids(sut.reservas), [2]);
+      expect(repo.llamadasCatalogo, 1);
+    });
+
     test(
       'en pleno vuelo `cargando` es true (el arranque web SÍ consulta: '
       'sin semilla, D4)',
