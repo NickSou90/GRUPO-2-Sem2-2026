@@ -82,7 +82,7 @@ solo reservas **emitidas de hoy**. Por eso existe un turno E2E del **día corrie
 |---|---|---|
 | PW2 T1 | Turno del día | `HABILITADO` (se reutiliza) |
 | PW2 T2 | Una reserva en el turno VIERNES (último día de la agenda) | `RESERVADO`; la próxima corrida la cancela en la limpieza inicial |
-| PW2 T3 | Reserva de hoy, consulta y pase a Cardiología | `EMITIDO` / consulta / pase `HABILITADO`. No hay DELETE de consultas ni pases |
+| PW2 T3 | Reserva de hoy, consulta y pase a Cardiología | `EMITIDO` / consulta / pase `HABILITADO`. No hay DELETE de consultas ni pases. Mientras el pase siga vigente, cada corrida lo **renueva**: el backend conserva el mismo id y actualiza el vencimiento y la consulta (`OtorgadorDePases`). No se acumulan pases |
 
 Los textos libres que persisten (los 4 campos de la consulta) llevan el sello `runId` de
 la corrida. Cada spec imprime en el log los IDs que dejó (`[E2E runId …]`).
