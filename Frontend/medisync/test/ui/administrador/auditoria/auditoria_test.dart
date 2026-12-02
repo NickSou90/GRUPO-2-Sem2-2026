@@ -191,7 +191,7 @@ void main() {
         (tester) async {
       await montar(tester);
 
-      expect(find.text('Registro de Auditoría'), findsOneWidget);
+      expect(find.text('Registro de auditoría'), findsOneWidget);
       expect(find.text('2 acciones registradas'), findsOneWidget);
       // un día, una persona con sus dos acciones
       expect(find.text('Viernes 20/11/2026'), findsOneWidget);

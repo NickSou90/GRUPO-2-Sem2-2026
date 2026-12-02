@@ -88,7 +88,7 @@ class _AltaAdminState extends State<AltaAdmin> {
               hint: Text(
                 widget.especialidades.isEmpty
                     ? 'No hay especialidades disponibles'
-                    : 'Seleccione una especialidad',
+                    : 'Selecciona una especialidad',
               ),
             ),
         ],

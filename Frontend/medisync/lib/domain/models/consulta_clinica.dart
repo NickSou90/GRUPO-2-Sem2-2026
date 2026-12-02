@@ -111,7 +111,7 @@ class ConsultaClinica {
       pacienteId: json['pacienteId'] as String? ?? '',
       medico:
           (json['medicoNombre'] ?? json['medico'] ?? 'Médico').toString(),
-      especialidad: (json['especialidad'] ?? 'Consulta Médica').toString(),
+      especialidad: (json['especialidad'] ?? 'Consulta médica').toString(),
       fecha: fecha,
       motivo: campoClinico('motivo'),
       diagnostico: campoClinico('diagnostico'),
@@ -185,7 +185,7 @@ class ConsultaClinica {
           campoClinico(json['medico']) ??
           'Médico', // mismo fallback del `desdeJson` vigente.
       especialidad:
-          campoClinico(json['especialidad']) ?? 'Consulta Médica',
+          campoClinico(json['especialidad']) ?? 'Consulta médica',
       fecha: fecha,
       diagnostico: campoClinico(json['diagnostico']),
       // El resumen RF-12 NO trae los otros clínicos (vienen del RF-13):
@@ -258,7 +258,7 @@ class ConsultaClinica {
       id: id,
       pacienteId: '', // §5.2: nadie lo lee (listado ni detalle).
       medico: medicoVisible() ?? 'Médico',
-      especialidad: especialidad ?? 'Consulta Médica',
+      especialidad: especialidad ?? 'Consulta médica',
       fecha: fecha,
       motivo: campoClinico(json['motivoConsulta']),
       diagnostico: campoClinico(json['diagnostico']),

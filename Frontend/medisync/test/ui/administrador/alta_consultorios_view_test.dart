@@ -109,7 +109,7 @@ void main() {
     );
     await tester.enterText(find.widgetWithText(TextFormField, 'Ej. 1'), '1');
     await tester.enterText(
-      find.widgetWithText(TextFormField, 'Ej. Ala Norte, Sector B...'),
+      find.widgetWithText(TextFormField, 'Ej.: ala norte, sector B…'),
       'Sector Pediatría',
     );
 
@@ -124,7 +124,7 @@ void main() {
     expect(repo.altas.first.ubicacion, 'Sector Pediatría');
 
     expect(
-      find.text('Consultorio 105 (Piso 1) registrado con éxito.'),
+      find.text('Consultorio 105 (piso 1) registrado con éxito.'),
       findsWidgets,
     );
     expect(find.text('105'), findsNothing);

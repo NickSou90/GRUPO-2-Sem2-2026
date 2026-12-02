@@ -154,7 +154,7 @@ void main() {
       expect(medio.dy, lessThan(viejo.dy));
       expect(find.text('Consultorio 3 - Planta Baja'), findsNothing);
 
-      final formulario = tester.getRect(find.text('Alta de Consultorios'));
+      final formulario = tester.getRect(find.text('Alta de consultorios'));
       final panel = tester.getRect(
         find.byKey(const ValueKey('panel-ultimos-registros')),
       );

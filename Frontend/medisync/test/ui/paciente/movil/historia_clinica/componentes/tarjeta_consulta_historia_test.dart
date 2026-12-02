@@ -57,7 +57,7 @@ ConsultaClinica consultaHttpVacia() => ConsultaClinica(
   id: '78',
   pacienteId: '',
   medico: 'Médico',
-  especialidad: 'Consulta Médica',
+  especialidad: 'Consulta médica',
   fecha: DateTime(2026, 10, 29),
   traeHora: false,
 );

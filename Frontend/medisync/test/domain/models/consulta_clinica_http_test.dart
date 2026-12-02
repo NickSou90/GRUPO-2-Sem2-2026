@@ -145,8 +145,8 @@ void main() {
         resumenJson(especialidad: ''),
       );
 
-      expect(nula.especialidad, 'Consulta Médica');
-      expect(vacia.especialidad, 'Consulta Médica');
+      expect(nula.especialidad, 'Consulta médica');
+      expect(vacia.especialidad, 'Consulta médica');
     });
 
     test('diagnostico tolera null/vacíos/blanks (campoClinico-trim)', () {
@@ -220,7 +220,7 @@ void main() {
       );
 
       expect(consulta.medico, 'Médico');
-      expect(consulta.especialidad, 'Consulta Médica');
+      expect(consulta.especialidad, 'Consulta médica');
     });
 
     test('campos clínicos null/vacíos/blanks quedan null y tieneDetalles=false',

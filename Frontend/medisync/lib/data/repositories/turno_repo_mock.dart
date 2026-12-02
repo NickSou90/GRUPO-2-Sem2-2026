@@ -356,7 +356,7 @@ class TurnoRepoMock implements TurnoRepo {
     if (!hayPreviewDelTurno ||
         calculo.fechaEntradaEnVigor != fechaEnVigorConfirmada) {
       throw ErrorDatosInvalidos(
-        'Las reservas cambiaron. Revise nuevamente la fecha de vigencia antes '
+        'Las reservas cambiaron. Revisa nuevamente la fecha de vigencia antes '
         'de confirmar.',
       );
     }
@@ -434,7 +434,7 @@ class TurnoRepoMock implements TurnoRepo {
     //    tipa el valor (el JS recibe un string crudo); el control se replica
     //    por fidelidad del demo.
     if (tipo != TipoSuspension.TEMPORAL && tipo != TipoSuspension.PERMANENTE) {
-      throw ErrorDatosInvalidos('Seleccione el tipo de suspensión.');
+      throw ErrorDatosInvalidos('Selecciona el tipo de suspensión.');
     }
 
     // 3. Ya suspendido y vigente/programado → 400 con el mensaje del mock.

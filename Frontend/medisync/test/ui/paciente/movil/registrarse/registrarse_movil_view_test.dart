@@ -20,9 +20,9 @@ const _correoPadron = 'lucia.fernandez@example.com';
 
 /// Mensaje EXACTO del padrón del mock (usuarios.js.registrarPaciente).
 const _mensajePadron =
-    'No está habilitado para registrarse. La cédula y el correo deben '
-    'coincidir con el padrón de la institución. Comuníquese con la '
-    'institución para revisar sus datos.';
+    'No estás habilitado para registrarte. La cédula y el correo deben '
+    'coincidir con el padrón de la institución. Comunícate con la '
+    'institución para revisar tus datos.';
 
 /// Sesión que devuelve el fake exitoso (perfil PACIENTE, como el repo mock).
 const _sesionFake = Sesion(

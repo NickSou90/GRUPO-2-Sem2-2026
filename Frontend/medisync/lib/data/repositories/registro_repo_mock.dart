@@ -45,13 +45,13 @@ class RegistroRepoMock implements RegistroRepo {
     // Contraseña sin recortar espacios vacía → texto combinado del mock.
     if (password.trim().isEmpty) {
       throw const ErrorDatosInvalidos(
-        'Ingrese una cédula completa, un correo válido y una contraseña.',
+        'Ingresa una cédula completa, un correo válido y una contraseña.',
         400,
       );
     }
     if (!validarCedulaDemo(cedula)) {
       throw const ErrorDatosInvalidos(
-        'Ingrese la cédula completa, incluido el dígito verificador '
+        'Ingresa la cédula completa, incluido el dígito verificador '
         '(7 u 8 dígitos).',
         400,
       );
@@ -93,9 +93,9 @@ class RegistroRepoMock implements RegistroRepo {
     );
     if (entradaPadron.isEmpty) {
       throw const ErrorSesion(
-        'No está habilitado para registrarse. La cédula y el correo deben '
-        'coincidir con el padrón de la institución. Comuníquese con la '
-        'institución para revisar sus datos.',
+        'No estás habilitado para registrarte. La cédula y el correo deben '
+        'coincidir con el padrón de la institución. Comunícate con la '
+        'institución para revisar tus datos.',
         403,
       );
     }

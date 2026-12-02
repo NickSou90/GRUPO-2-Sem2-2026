@@ -123,9 +123,9 @@ void main() {
     test('error del repo: banner con el mensaje EXACTO y estado error',
         () async {
       const mensajeMock =
-          'No está habilitado para registrarse. La cédula y el correo deben '
-          'coincidir con el padrón de la institución. Comuníquese con la '
-          'institución para revisar sus datos.';
+          'No estás habilitado para registrarte. La cédula y el correo deben '
+          'coincidir con el padrón de la institución. Comunícate con la '
+          'institución para revisar tus datos.';
       final modelo = RegistrarseMovilViewModel(
         repositorio: _RegistroRepoFalso(
           error: const ErrorDatosInvalidos(mensajeMock, 400),

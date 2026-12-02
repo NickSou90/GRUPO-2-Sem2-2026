@@ -12,21 +12,21 @@ import 'package:medisync/ui/estilos/app_theme.dart';
 import '../support/acciones_cuenta.dart';
 
 const _modulos = [
-  (titulo: 'Alta de Consultorios', ruta: RutaApp.adminAltaConsultorios),
+  (titulo: 'Alta de consultorios', ruta: RutaApp.adminAltaConsultorios),
   (
-    titulo: 'Alta de Especialidades Médicas',
+    titulo: 'Alta de especialidades médicas',
     ruta: RutaApp.adminAltaEspecialidades,
   ),
-  (titulo: 'Alta de Pacientes', ruta: RutaApp.adminAltaPacientes),
-  (titulo: 'Alta de Usuarios', ruta: RutaApp.adminAltaUsuarios),
+  (titulo: 'Alta de pacientes', ruta: RutaApp.adminAltaPacientes),
+  (titulo: 'Alta de usuarios', ruta: RutaApp.adminAltaUsuarios),
   (
-    titulo: 'Listado de Especialidades Médicas',
+    titulo: 'Listado de especialidades médicas',
     ruta: RutaApp.adminListadoEspecialidades,
   ),
-  (titulo: 'Listado de Usuarios', ruta: RutaApp.adminListadoUsuarios),
-  (titulo: 'Listado de Consultorios', ruta: RutaApp.adminListadoConsultorios),
+  (titulo: 'Listado de usuarios', ruta: RutaApp.adminListadoUsuarios),
+  (titulo: 'Listado de consultorios', ruta: RutaApp.adminListadoConsultorios),
   (titulo: 'Estadísticas', ruta: RutaApp.adminEstadisticas),
-  (titulo: 'Registro de Auditoría', ruta: RutaApp.adminAuditoria),
+  (titulo: 'Registro de auditoría', ruta: RutaApp.adminAuditoria),
   (titulo: 'Ver novedades', ruta: RutaApp.adminNovedades),
 ];
 
@@ -131,7 +131,7 @@ void main() {
         );
         await _seleccionarMenu(tester, 'Inicio');
       }
-      await _seleccionarMenu(tester, 'Listado de Usuarios');
+      await _seleccionarMenu(tester, 'Listado de usuarios');
       expect(
         router.routeInformationProvider.value.uri.path,
         RutaApp.adminListadoUsuarios.path,
@@ -156,9 +156,9 @@ void main() {
     await tester.drag(scroll, const Offset(0, -400));
     await tester.pumpAndSettle();
     expect(estadoInicial.position.pixels, greaterThan(0));
-    await _seleccionarMenu(tester, 'Alta de Pacientes');
+    await _seleccionarMenu(tester, 'Alta de pacientes');
     expect(estadoInicial.mounted, isFalse);
-    await _seleccionarMenu(tester, 'Listado de Usuarios');
+    await _seleccionarMenu(tester, 'Listado de usuarios');
 
     // Eventos de URL que entrega el navegador al recorrer su historial.
     for (final ruta in [

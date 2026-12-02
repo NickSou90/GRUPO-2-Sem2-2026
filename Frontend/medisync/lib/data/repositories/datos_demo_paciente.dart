@@ -67,10 +67,10 @@ final List<Anuncio> novedadesDemo = [
   ),
   Anuncio(
     id: 2,
-    titulo: 'Actualice sus datos de contacto',
+    titulo: 'Actualiza tus datos de contacto',
     texto:
-        'Mantenga su teléfono y correo electrónico actualizados para recibir '
-        'los avisos y recordatorios de sus consultas.',
+        'Mantén tu teléfono y correo electrónico actualizados para recibir '
+        'los avisos y recordatorios de tus consultas.',
     fechaPublicacion: DateTime(2026, 10, 1),
   ),
 ];

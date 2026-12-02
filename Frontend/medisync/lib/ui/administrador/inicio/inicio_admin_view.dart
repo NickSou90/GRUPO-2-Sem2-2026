@@ -110,28 +110,28 @@ class _InicioAdminViewState extends State<InicioAdminView> {
       indicadores: [
         IndicadorPanel(
           icono: Icons.groups_outlined,
-          etiqueta: 'Pacientes Registrados:',
+          etiqueta: 'Pacientes registrados',
           valor: InicioPanel.formatear(resumen?.pacientes),
           fondoIcono: AppTheme.verdeAzuladoSuave,
           colorIcono: AppTheme.verdeAzuladoModuloAdmin,
         ),
         IndicadorPanel(
           icono: Icons.domain_outlined,
-          etiqueta: 'Consultorios Activos:',
+          etiqueta: 'Consultorios activos',
           valor: InicioPanel.formatear(resumen?.consultorios),
           fondoIcono: AppTheme.verdeAzuladoSuave,
           colorIcono: AppTheme.verdeAzuladoModuloAdmin,
         ),
         IndicadorPanel(
           icono: Icons.layers_outlined,
-          etiqueta: 'Especialidades:',
+          etiqueta: 'Especialidades',
           valor: InicioPanel.formatear(resumen?.especialidades),
           fondoIcono: AppTheme.paleta(context).fondoControl,
           colorIcono: AppTheme.azulMarinoModuloAdmin,
         ),
         IndicadorPanel(
           icono: Icons.manage_accounts_outlined,
-          etiqueta: 'Usuarios del Sistema:',
+          etiqueta: 'Usuarios del sistema',
           valor: InicioPanel.formatear(resumen?.usuarios),
           fondoIcono: AppTheme.paleta(context).fondoControl,
           colorIcono: AppTheme.azulMarinoModuloAdmin,

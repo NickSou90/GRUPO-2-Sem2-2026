@@ -422,7 +422,7 @@ class _AltaUsuariosViewState extends State<AltaUsuariosView> {
                 return 'El correo es obligatorio';
               }
               if (!v.contains('@')) {
-                return 'Ingrese un correo válido';
+                return 'Ingresa un correo válido';
               }
               return null;
             },
@@ -437,7 +437,7 @@ class _AltaUsuariosViewState extends State<AltaUsuariosView> {
           const EtiquetaCampoRequerida(texto: 'Perfil del usuario'),
           const SizedBox(height: AppTheme.espacioSm),
           const Text(
-            'Defina el rol y los permisos del nuevo usuario dentro del sistema.',
+            'Define el rol y los permisos del nuevo usuario dentro del sistema.',
             style: AppTheme.textoAyudaCampo,
           ),
           const SizedBox(height: AppTheme.espacioSm + 4),
@@ -666,13 +666,13 @@ class _AltaUsuariosViewState extends State<AltaUsuariosView> {
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     const Text(
-                      'Alta de Usuarios',
+                      'Alta de usuarios',
                       textAlign: TextAlign.center,
                       style: AppTheme.tituloTarjetaModal,
                     ),
                     const SizedBox(height: AppTheme.espacioXs + 2),
                     const Text(
-                      'Registre médicos, funcionarios y administradores en el sistema',
+                      'Registra médicos, funcionarios y administradores en el sistema',
                       textAlign: TextAlign.center,
                       style: AppTheme.subtituloTarjetaModal,
                     ),

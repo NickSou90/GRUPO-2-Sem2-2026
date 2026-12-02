@@ -75,7 +75,7 @@ void main() {
     await tester.pumpAndSettle();
 
     // Intentar confirmar sin completar nombre
-    final boton = find.text('Confirmar Alta');
+    final boton = find.text('Confirmar alta');
     await tester.ensureVisible(boton);
     await tester.tap(boton);
     await tester.pumpAndSettle();
@@ -107,7 +107,7 @@ void main() {
       'Cardiología',
     );
     await tester.enterText(
-      find.widgetWithText(TextFormField, 'Breve detalle sobre el alcance de la especialidad médica...'),
+      find.widgetWithText(TextFormField, 'Breve detalle sobre el alcance de la especialidad médica…'),
       'Atención cardiovascular especializada',
     );
 
@@ -117,7 +117,7 @@ void main() {
     await tester.tap(switchWidget);
     await tester.pumpAndSettle();
 
-    final boton = find.text('Confirmar Alta');
+    final boton = find.text('Confirmar alta');
     await tester.ensureVisible(boton);
     await tester.tap(boton);
     await tester.pumpAndSettle();
@@ -156,7 +156,7 @@ void main() {
       'Cardiología',
     );
 
-    final boton = find.text('Confirmar Alta');
+    final boton = find.text('Confirmar alta');
     await tester.ensureVisible(boton);
     await tester.tap(boton);
     await tester.pumpAndSettle();
