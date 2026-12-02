@@ -77,7 +77,7 @@ class _RecuperarPasswordMovilViewState
               builder: (context, _) => TarjetaAuthMovil(
                 titulo: 'Recuperar contraseña',
                 subtitulo:
-                    'Ingrese el correo de su cuenta y le enviaremos un '
+                    'Ingresa el correo de tu cuenta y te enviaremos un '
                     'enlace para definir una nueva contraseña.',
                 child: _modelo.exito ? _confirmacion() : _formulario(),
               ),
@@ -115,7 +115,7 @@ class _RecuperarPasswordMovilViewState
       ],
       const Padding(
         padding: EdgeInsets.only(bottom: AppTheme.espacioSm),
-        child: Text('Email', style: AppTheme.etiquetaCampo),
+        child: Text('Correo electrónico', style: AppTheme.etiquetaCampo),
       ),
       TextField(
         key: const Key('campo-correo-recuperacion-movil'),

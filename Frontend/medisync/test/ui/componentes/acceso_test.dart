@@ -108,7 +108,7 @@ void main() {
       }
 
       await enviar();
-      expect(find.text('Ingrese una cédula de 7 u 8 dígitos.'), findsOneWidget);
+      expect(find.text('Ingresa una cédula de 7 u 8 dígitos.'), findsOneWidget);
       expect(resultado, findsNothing);
       expect(repo.cedula, isNull);
 

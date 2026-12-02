@@ -194,18 +194,18 @@ class _ReservasViewState extends State<ReservasView> {
   Widget _estadoVacio() {
     final (titulo, hint) = switch (_modelo.solapa) {
       VistaReservas.proximas => (
-        'Todavía no tiene reservas próximas.',
-        'Cuando agende una consulta, la verá aquí.',
+        'Todavía no tienes reservas próximas.',
+        'Cuando agendes una consulta, la verás aquí.',
       ),
       VistaReservas.pasadas =>
         _modelo.hayFiltrosActivos
             ? (
                 'No hay reservas en el rango seleccionado.',
-                'Intente ampliar el rango de fechas o cambiar los filtros.',
+                'Intenta ampliar el rango de fechas o cambiar los filtros.',
               )
             : (
                 'No hay reservas pasadas todavía.',
-                'Cuando sus consultas se realicen, aparecerán aquí.',
+                'Cuando tus consultas se realicen, aparecerán aquí.',
               ),
     };
     return EstadoVacioReservas(titulo: titulo, hint: hint);
@@ -232,7 +232,7 @@ class _ReservasViewState extends State<ReservasView> {
         const SizedBox(width: AppTheme.espacioSm),
         const Flexible(
           child: Text(
-            'Buscando sus reservas…',
+            'Buscando tus reservas…',
             style: AppTheme.textoDetalleMeta,
           ),
         ),
@@ -275,7 +275,7 @@ class _ReservasViewState extends State<ReservasView> {
                       ),
                       const SizedBox(height: AppTheme.espacioXs + 2),
                       const Text(
-                        'Todo el historial de sus consultas ordenadas '
+                        'Todo el historial de tus consultas ordenadas '
                         'por fecha, con filtros de especialidad y orden.',
                         textAlign: TextAlign.center,
                         style: AppTheme.subtituloTarjetaModal,

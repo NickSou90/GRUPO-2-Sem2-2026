@@ -598,7 +598,7 @@ void main() {
       // Estado vacío DIFERENCIADO (con filtros activos).
       expect(find.text('No hay reservas con esos filtros.'), findsOneWidget);
       expect(
-        find.text('No tiene consultas pasadas todavía.'),
+        find.text('No tienes consultas pasadas todavía.'),
         findsNothing,
       );
 
@@ -610,7 +610,7 @@ void main() {
       expect(repo.llamadas, 1); // limpiar NO consulta
       // Sin filtros: texto del historial y semilla de vuelta.
       expect(
-        find.text('No tiene consultas pasadas todavía.'),
+        find.text('No tienes consultas pasadas todavía.'),
         findsNothing, // hay semilla: NO es estado vacío
       );
       expect(
@@ -629,7 +629,7 @@ void main() {
       await tester.tap(find.text('Pasadas'));
       await tester.pumpAndSettle();
       expect(
-        find.text('No tiene consultas pasadas todavía.'),
+        find.text('No tienes consultas pasadas todavía.'),
         findsOneWidget,
       );
       expect(find.text('No hay reservas con esos filtros.'), findsNothing);
@@ -861,7 +861,7 @@ void main() {
       // (obtenerReservasPaciente, RF-10) — sin inyección NO hay semillas
       // demo de pasadas: estado vacío con el texto del mockup.
       expect(
-        find.text('No tiene consultas pasadas todavía.'),
+        find.text('No tienes consultas pasadas todavía.'),
         findsOneWidget,
       );
       expect(tester.takeException(), isNull);

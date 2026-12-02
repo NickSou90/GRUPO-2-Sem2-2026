@@ -25,9 +25,9 @@ class MisPasesView extends StatefulWidget {
 
   static const titulo = 'Mis pases';
   static const descripcion =
-      'Los pases los otorga su médico. Con un pase vigente puede reservar en '
+      'Los pases los otorga tu médico. Con un pase vigente puedes reservar en '
       'las especialidades que lo requieren, hasta su fecha de vencimiento.';
-  static const textoVacio = 'Todavía no tiene pases asignados.';
+  static const textoVacio = 'Todavía no tienes pases asignados.';
 
   @override
   State<MisPasesView> createState() => _MisPasesViewState();

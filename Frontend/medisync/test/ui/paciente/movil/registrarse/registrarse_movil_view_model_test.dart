@@ -79,7 +79,7 @@ void main() {
       final modelo = RegistrarseMovilViewModel(repositorio: repo);
 
       await modelo.registrar(cedula: '', correo: 'x@y.com', contrasenia: '123');
-      expect(modelo.banner, 'Por favor, complete todos los campos obligatorios.');
+      expect(modelo.banner, 'Completa todos los campos obligatorios.');
       expect(modelo.estado, EstadoRegistrarse.error);
 
       await modelo.registrar(
@@ -87,7 +87,7 @@ void main() {
         correo: 'x@y.com',
         contrasenia: '',
       );
-      expect(modelo.banner, 'Por favor, complete todos los campos obligatorios.');
+      expect(modelo.banner, 'Completa todos los campos obligatorios.');
 
       // Máscara ligera: cédula con SOLO puntos/guion/espacios es vacía.
       await modelo.registrar(
@@ -95,7 +95,7 @@ void main() {
         correo: 'x@y.com',
         contrasenia: '123',
       );
-      expect(modelo.banner, 'Por favor, complete todos los campos obligatorios.');
+      expect(modelo.banner, 'Completa todos los campos obligatorios.');
 
       // El repo nunca fue consultado.
       expect(repo.llamadas, 0);

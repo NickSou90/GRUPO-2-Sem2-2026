@@ -314,7 +314,7 @@ class _PerfilMovilViewState extends State<PerfilMovilView> {
             key: ValueKey('campo-perfil-genero-movil-$_revision'),
             initialValue: _genero,
             isExpanded: true,
-            hint: const Text('Seleccione una opción'),
+            hint: const Text('Selecciona una opción'),
             decoration: const InputDecoration(
               prefixIcon: Icon(Icons.person_outline),
             ),

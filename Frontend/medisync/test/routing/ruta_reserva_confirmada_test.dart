@@ -105,7 +105,7 @@ void main() {
       RutaApp.pacienteReservaConfirmada.path,
     );
     expect(find.byType(ConfirmacionReservaMovilView), findsOneWidget);
-    expect(find.text('¡Reserva Confirmada!'), findsOneWidget);
+    expect(find.text('¡Reserva confirmada!'), findsOneWidget);
     expect(find.text('Código: #MS-74990'), findsOneWidget);
     // Datos navegacon con la reserva (no la saca del repo).
     expect(find.text('Terapia'), findsOneWidget);
@@ -239,7 +239,7 @@ void main() {
       RutaApp.pacienteReservarOrden.path,
     );
     expect(find.text('Seleccionar especialidad'), findsOneWidget);
-    expect(find.text('Confirmar Reserva'), findsOneWidget);
+    expect(find.text('Confirmar reserva'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 }

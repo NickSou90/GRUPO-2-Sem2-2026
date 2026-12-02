@@ -254,7 +254,7 @@ void main() {
       );
       // El resto del portal SIGUE (indicadores vivos). Las novedades ya no
       // van en el inicio web: tienen su sección en la barra superior.
-      expect(find.text('Cant. Pases:'), findsOneWidget);
+      expect(find.text('Pases vigentes'), findsOneWidget);
       expect(find.text('Novedades institucionales'), findsNothing);
       expect(find.byKey(InicioPacienteView.claveCta), findsNothing);
       expect(tester.takeException(), isNull);
@@ -300,7 +300,7 @@ void main() {
       // Estado 1 — carga en vuelo: spinner chico + copy de contexto; ni el
       // vacío (que hoy mentiría la verdad) ni los datos todavía.
       expect(find.byType(CircularProgressIndicator), findsOneWidget);
-      expect(find.text('Buscando su próxima consulta…'), findsOneWidget);
+      expect(find.text('Buscando tu próxima consulta…'), findsOneWidget);
       expect(find.text('No hay próximas consultas disponibles.'), findsNothing);
       expect(find.byKey(InicioPacienteView.claveCta), findsNothing);
       expect(find.text('Confirmada'), findsNothing);
@@ -312,7 +312,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.byType(CircularProgressIndicator), findsNothing);
-      expect(find.text('Buscando su próxima consulta…'), findsNothing);
+      expect(find.text('Buscando tu próxima consulta…'), findsNothing);
       expect(find.text('Médico: Dr. Orlando Fernández'), findsOneWidget);
       expect(find.text('Especialidad: Terapia'), findsOneWidget);
       expect(find.text('Confirmada'), findsOneWidget);
@@ -404,13 +404,13 @@ void main() {
       );
 
       expect(find.text('Próxima Consulta:'), findsNothing);
-      expect(find.text('Cant. Pases:'), findsOneWidget);
+      expect(find.text('Pases vigentes'), findsOneWidget);
       expect(find.text('4'), findsOneWidget);
-      expect(find.text('Reservas Próximas:'), findsOneWidget);
+      expect(find.text('Reservas próximas'), findsOneWidget);
       expect(find.text('2'), findsOneWidget);
-      expect(find.text('Órdenes Emitidas:'), findsOneWidget);
+      expect(find.text('Órdenes emitidas'), findsOneWidget);
       expect(find.text('1'), findsOneWidget);
-      expect(find.text('Consultas Realizadas:'), findsOneWidget);
+      expect(find.text('Consultas realizadas'), findsOneWidget);
       expect(find.text('3'), findsOneWidget);
       expect(tester.takeException(), isNull);
     },
@@ -434,7 +434,7 @@ void main() {
   ) async {
     await _pumpPortal(tester, _LectorFalso(const []));
 
-    expect(find.text('Consultas Realizadas:'), findsOneWidget);
+    expect(find.text('Consultas realizadas'), findsOneWidget);
     // «—» en «Cant. Pases» (sin repo de pases) y «Consultas Realizadas».
     expect(find.text(InicioPanel.sinValor), findsNWidgets(2));
   });

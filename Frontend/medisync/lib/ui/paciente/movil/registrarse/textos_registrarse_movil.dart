@@ -4,14 +4,14 @@
 /// hardcodeado en las vistas).
 abstract final class TextosRegistrarseMovil {
   // ─── Tarjeta (logo + títulos) ────────────────────────────────────────────
-  static const titulo = 'Cree su cuenta';
+  static const titulo = 'Crea tu cuenta';
   static const subtitulo =
-      'Regístrese con la cédula y el correo dados de alta en la institución';
+      'Regístrate con la cédula y el correo dados de alta en la institución';
 
   // ─── Campo cédula ────────────────────────────────────────────────────────
   static const etiquetaCedula = 'Cédula';
   static const hintCedula =
-      'Complétela, incluido el dígito verificador. Puede usar puntos y guion.';
+      'Complétala, incluido el dígito verificador. Puedes usar puntos y guion.';
   static const placeholderCedula = '4.821.934-2';
 
   // ─── Campo correo ────────────────────────────────────────────────────────
@@ -24,13 +24,13 @@ abstract final class TextosRegistrarseMovil {
 
   // ─── Acciones y links ────────────────────────────────────────────────────
   static const botonCrearCuenta = 'Crear cuenta';
-  static const promptYaTenesCuenta = '¿Ya tiene cuenta?';
-  static const linkIniciarSesion = 'Inicie sesión';
+  static const promptYaTenesCuenta = '¿Ya tienes cuenta?';
+  static const linkIniciarSesion = 'Inicia sesión';
 
   // ─── Cartel de éxito (alert-verde del mock, `alertExito`) ────────────────
-  static const cartelExito = '¡Cuenta creada con éxito! Redirigiendo...';
+  static const cartelExito = '¡Cuenta creada con éxito! Redirigiendo…';
 
   // ─── Validación preventiva local (`submit` con campos vacíos, script.js) ─
   static const bannerCamposObligatorios =
-      'Por favor, complete todos los campos obligatorios.';
+      'Completa todos los campos obligatorios.';
 }

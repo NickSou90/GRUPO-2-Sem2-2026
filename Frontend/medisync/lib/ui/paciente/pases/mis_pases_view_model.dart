@@ -23,7 +23,7 @@ class MisPasesViewModel extends ChangeNotifier {
   bool get cargando => _cargando;
   String? get error => _error;
 
-  static const textoErrorGenerico = 'No se pudieron cargar sus pases.';
+  static const textoErrorGenerico = 'No se pudieron cargar tus pases.';
 
   Future<void> cargar() async {
     _cargando = true;

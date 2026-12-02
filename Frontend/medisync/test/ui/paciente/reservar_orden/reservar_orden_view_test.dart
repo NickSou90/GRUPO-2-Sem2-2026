@@ -242,15 +242,15 @@ void main() {
   ) async {
     await _pumpFormulario(tester, ReservaRepoFalso());
 
-    expect(find.text('Reservar Orden'), findsOneWidget);
+    expect(find.text('Reservar orden'), findsOneWidget);
     expect(
       find.text('V2'),
       findsNothing,
     ); // la insignia del mock se quitó (afe9001)
-    expect(find.text('Seleccione su consulta médica'), findsOneWidget);
+    expect(find.text('Selecciona tu consulta médica'), findsOneWidget);
     expect(find.text('Especialidad'), findsOneWidget);
     expect(find.text('Seleccionar especialidad'), findsOneWidget);
-    expect(find.text('Confirmar Reserva'), findsOneWidget);
+    expect(find.text('Confirmar reserva'), findsOneWidget);
     // Secciones ocultas hasta elegir (mock).
     expect(find.text('Médico'), findsNothing);
     expect(find.text('Horarios disponibles'), findsNothing);
@@ -289,12 +289,12 @@ void main() {
     final repo = ReservaRepoFalso();
     await _pumpFormulario(tester, repo);
 
-    await tester.tap(find.text('Confirmar Reserva'));
+    await tester.tap(find.text('Confirmar reserva'));
     await tester.pumpAndSettle();
 
     expect(
       find.text(
-        'Seleccione especialidad, médico y horario para confirmar la reserva.',
+        'Selecciona especialidad, médico y horario para confirmar la reserva.',
       ),
       findsOneWidget,
     );
@@ -343,7 +343,7 @@ void main() {
     expect(find.byType(CalendarioDisponibilidad), findsOneWidget);
     expect(find.text('Octubre 2026'), findsOneWidget);
     expect(
-      find.text('Elija un día en verde para ver sus horarios.'),
+      find.text('Elige un día en verde para ver sus horarios.'),
       findsOneWidget,
     );
     expect(find.text('09:15'), findsNothing);
@@ -399,9 +399,9 @@ void main() {
 
     // El botón queda bajo el pliegue con la cascada desplegada: el tester
     // no hace scroll solo.
-    await tester.ensureVisible(find.text('Confirmar Reserva'));
+    await tester.ensureVisible(find.text('Confirmar reserva'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Confirmar Reserva'));
+    await tester.tap(find.text('Confirmar reserva'));
     await tester.pumpAndSettle();
 
     expect(find.text('Destino de confirmación'), findsOneWidget);
@@ -437,9 +437,9 @@ void main() {
       await tester.tap(find.text('09:00'));
       await tester.pumpAndSettle();
 
-      await tester.ensureVisible(find.text('Confirmar Reserva'));
+      await tester.ensureVisible(find.text('Confirmar reserva'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Confirmar Reserva'));
+      await tester.tap(find.text('Confirmar reserva'));
       await tester.pumpAndSettle();
 
       expect(
@@ -480,7 +480,7 @@ void main() {
     await tester.tap(jueves);
     await tester.pumpAndSettle();
     expect(
-      find.text('Elija un día en verde para ver sus horarios.'),
+      find.text('Elige un día en verde para ver sus horarios.'),
       findsOneWidget,
     );
 

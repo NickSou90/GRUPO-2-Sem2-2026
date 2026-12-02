@@ -108,13 +108,13 @@ class ConfirmacionReservaView extends StatelessWidget {
             ContenedorExito(icono: Icons.check),
             const SizedBox(height: AppTheme.espacioMd),
             Text(
-              '¡Reserva Confirmada!',
+              '¡Reserva confirmada!',
               style: AppTheme.tituloTarjetaModal,
               textAlign: TextAlign.center,
             ),
             const SizedBox(height: AppTheme.espacioXs),
             Text(
-              'Su consulta médica fue agendada correctamente.',
+              'Tu consulta médica fue agendada correctamente.',
               style: AppTheme.subtituloTarjetaModal,
               textAlign: TextAlign.center,
             ),
@@ -127,13 +127,13 @@ class ConfirmacionReservaView extends StatelessWidget {
         if (datos.datosPaciente != null) ...[
           BloqueDatos(
             icono: Icons.person_outline,
-            titulo: 'Datos del Paciente',
+            titulo: 'Datos del paciente',
             pantallasAngostas: pantallasAngostas,
             campos: [
               CampoInfo('Nombre completo', datos.datosPaciente!.nombre),
-              CampoInfo('Cédula de Identidad', datos.datosPaciente!.cedula),
+              CampoInfo('Cédula de identidad', datos.datosPaciente!.cedula),
               CampoInfo(
-                'Email de contacto',
+                'Correo de contacto',
                 datos.datosPaciente!.correo,
                 anchoCompleto: true,
               ),
@@ -144,7 +144,7 @@ class ConfirmacionReservaView extends StatelessWidget {
         // Bloque: Detalles de la Reserva.
         BloqueDatos(
           icono: Icons.event_available_outlined,
-          titulo: 'Detalles de la Reserva',
+          titulo: 'Detalles de la reserva',
           pantallasAngostas: pantallasAngostas,
           campos: [
             CampoInfo(
@@ -158,7 +158,7 @@ class ConfirmacionReservaView extends StatelessWidget {
                   ConfirmacionReservaViewModel.textoNoResuelto,
             ),
             CampoInfo(
-              'Día y Hora',
+              'Día y hora',
               modelo.textoDiaHora!,
               destacado: true,
             ),
@@ -182,20 +182,20 @@ class ConfirmacionReservaView extends StatelessWidget {
         ),
         const SizedBox(height: AppTheme.espacioMd),
         // Nota informativa (RN-06: 15 minutos, gana el backend).
-        ContenedorNota(texto: 'Guarde este identificador y preséntelo en ventanilla al menos 15 minutos antes de la consulta.'),
+        ContenedorNota(texto: 'Guarda este identificador y preséntalo en ventanilla al menos 15 minutos antes de la consulta.'),
         const SizedBox(height: AppTheme.espacioLg),
         // Acciones: apiladas en pantallas angostas.
         if (pantallasAngostas) ...[
           OutlinedButton.icon(
             onPressed: () => _nuevaReserva(context),
             icon: const Icon(Icons.add_circle_outline),
-            label: const Text('Nueva Reserva'),
+            label: const Text('Nueva reserva'),
           ),
           const SizedBox(height: AppTheme.espacioSm),
           FilledButton.icon(
             onPressed: () => _irAlInicio(context),
             icon: const Icon(Icons.home_outlined),
-            label: const Text('Ir al Inicio'),
+            label: const Text('Ir al inicio'),
           ),
         ] else
           Row(
@@ -204,7 +204,7 @@ class ConfirmacionReservaView extends StatelessWidget {
                 child: OutlinedButton.icon(
                   onPressed: () => _nuevaReserva(context),
                   icon: const Icon(Icons.add_circle_outline),
-                  label: const Text('Nueva Reserva'),
+                  label: const Text('Nueva reserva'),
                 ),
               ),
               const SizedBox(width: AppTheme.espacioSm),
@@ -212,7 +212,7 @@ class ConfirmacionReservaView extends StatelessWidget {
                 child: FilledButton.icon(
                   onPressed: () => _irAlInicio(context),
                   icon: const Icon(Icons.home_outlined),
-                  label: const Text('Ir al Inicio'),
+                  label: const Text('Ir al inicio'),
                 ),
               ),
             ],

@@ -26,7 +26,7 @@ import '../../componentes/banner_mensaje.dart';
 abstract final class TextosReservarOrden {
   /// Banner al confirmar sin horario elegido (display del mock).
   static const String bannerSinSeleccion =
-      'Seleccione especialidad, médico y horario para confirmar la reserva.';
+      'Selecciona especialidad, médico y horario para confirmar la reserva.';
 
   /// Texto del slot «Próximo disponible» sin agenda.
   static const String textoSinDisponibilidad =

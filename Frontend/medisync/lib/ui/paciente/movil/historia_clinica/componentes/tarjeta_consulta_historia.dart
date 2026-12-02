@@ -214,7 +214,7 @@ class _TarjetaConsultaHistoriaState extends State<TarjetaConsultaHistoria> {
                           // §5.2: «Fecha y Hora» (demo, hora real) vs
                           // «Fecha» (HTTP, LocalDate — sin hora inventada).
                           Text(
-                            consulta.traeHora ? 'Fecha y Hora' : 'Fecha',
+                            consulta.traeHora ? 'Fecha y hora' : 'Fecha',
                             style: AppTheme.textoEtiquetaInformacion,
                           ),
                           Text(
