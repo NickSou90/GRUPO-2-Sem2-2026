@@ -37,7 +37,7 @@ class DosPasosRepoHttp implements DosPasosRepo {
       cuerpo: {'password': clave},
     );
     final correo = respuesta['correo'];
-    return correo is String ? correo : 'su correo';
+    return correo is String ? correo : 'tu correo';
   }
 
   @override

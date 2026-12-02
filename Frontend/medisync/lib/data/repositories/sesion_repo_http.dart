@@ -39,7 +39,7 @@ class SesionRepoHttp implements SesionRepo {
     if (respuesta['requiereCodigo'] == true) {
       final correoDestino = respuesta['correo'];
       throw CodigoVerificacionRequerido(
-        correoDestino is String ? correoDestino : 'su correo',
+        correoDestino is String ? correoDestino : 'tu correo',
       );
     }
     try {

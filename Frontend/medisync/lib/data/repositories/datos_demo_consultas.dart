@@ -20,9 +20,9 @@ const String _pacienteDemoId = 'pac-01';
 /// Mensaje de la notificación pendiente demo (F2, `registrarConsultaMedica`
 /// genera un aviso con este formato cuando el médico registra datos).
 const String mensajeNotificacionDemo =
-    'Dr. Orlando Fernández (Terapia) ha registrado los datos y resultados de su '
-    'consulta médica. Ya puede consultar el diagnóstico, tratamiento e '
-    'instrucciones en su historia clínica.';
+    'Dr. Orlando Fernández (Terapia) ha registrado los datos y resultados de tu '
+    'consulta médica. Ya puedes consultar el diagnóstico, tratamiento e '
+    'instrucciones en tu historia clínica.';
 
 /// Días hacia atrás, por semilla, remapeados desde las fechaISO del mockup.
 /// La más reciente queda a 7 días de hoy y las siguientes escalan a un

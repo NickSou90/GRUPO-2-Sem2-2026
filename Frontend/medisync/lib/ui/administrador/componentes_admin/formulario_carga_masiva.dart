@@ -69,7 +69,7 @@ class FormularioCargaMasivaState extends State<FormularioCargaMasiva> {
     final archivo = _archivo;
     final bytes = _archivoBytes;
     if (archivo == null || bytes == null) {
-      setState(() => _error = 'Seleccione un archivo CSV antes de importar.');
+      setState(() => _error = 'Selecciona un archivo CSV antes de importar.');
       return;
     }
 

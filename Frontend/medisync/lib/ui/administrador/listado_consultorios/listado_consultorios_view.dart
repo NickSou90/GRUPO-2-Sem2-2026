@@ -127,7 +127,7 @@ class _ListadoConsultoriosViewState extends State<ListadoConsultoriosView> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Text(
-              'Listado de Consultorios',
+              'Listado de consultorios',
               style: Theme.of(context).textTheme.headlineMedium,
             ),
             const SizedBox(height: AppTheme.espacioXs),

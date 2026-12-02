@@ -57,9 +57,9 @@ void main() {
 
     const erroresDemo = {
       'error@demo.medisync': 'El correo o la contraseña son incorrectos.',
-      'error-bloqueo@demo.medisync': 'La cuenta todavía no fue activada. Actívela desde el enlace enviado a su correo.',
+      'error-bloqueo@demo.medisync': 'La cuenta todavía no fue activada. Actívala desde el enlace enviado a tu correo.',
       'error-baja@demo.medisync':
-          'La cuenta fue dada de baja. Comuníquese con la institución.',
+          'La cuenta fue dada de baja. Comunícate con la institución.',
       'falla-servicio@demo.medisync':
           'No es posible iniciar sesión en este momento.',
     };

@@ -89,7 +89,7 @@ void main() {
   ) async {
     await _abrir(tester, repositorio: const _ResumenFijo(_resumen));
 
-    expect(find.text('Pacientes Registrados:'), findsOneWidget);
+    expect(find.text('Pacientes registrados'), findsOneWidget);
     expect(find.text('1.250'), findsOneWidget);
     expect(find.text('12'), findsOneWidget);
     expect(find.text('25'), findsOneWidget);

@@ -419,7 +419,7 @@ void main() {
       );
 
       expect(error.mensajeDeBackend,
-          'Ya tiene una reserva para ese turno en esa fecha.');
+          'Ya tienes una reserva para ese turno en esa fecha.');
       expect(error.status, 409);
     });
 

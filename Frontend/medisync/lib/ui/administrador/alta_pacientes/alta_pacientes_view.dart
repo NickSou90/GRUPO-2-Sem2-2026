@@ -382,7 +382,7 @@ class _AltaPacientesViewState extends State<AltaPacientesView> {
                 return 'El correo es obligatorio';
               }
               if (!v.contains('@')) {
-                return 'Ingrese un correo válido';
+                return 'Ingresa un correo válido';
               }
               return null;
             },
@@ -519,7 +519,7 @@ class _AltaPacientesViewState extends State<AltaPacientesView> {
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         const Text(
-                          'Alta de Pacientes',
+                          'Alta de pacientes',
                           textAlign: TextAlign.center,
                           style: AppTheme.tituloTarjetaModal,
                         ),

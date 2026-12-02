@@ -44,8 +44,8 @@ class RegistroRepoHttp implements RegistroRepo {
   /// La cuenta quedó creada pero el inicio de sesión automático falló: el
   /// usuario ya puede entrar desde «Iniciar sesión».
   static const mensajeCuentaCreadaSinSesion =
-      'Su cuenta se creó, pero no se pudo iniciar sesión. '
-      'Inicie sesión con su correo y contraseña.';
+      'Tu cuenta se creó, pero no se pudo iniciar sesión. '
+      'Inicia sesión con tu correo y contraseña.';
 
   /// Inicio de sesión que sigue al alta (CU 1.1).
   final SesionRepo _login;

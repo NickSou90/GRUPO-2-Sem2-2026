@@ -97,13 +97,13 @@ class _AltaConsultoriosViewState extends State<AltaConsultoriosView> {
           _versionUltimos++;
           _banner = (
             TipoBanner.exito,
-            'Consultorio ${consultorio.numero} (Piso ${consultorio.piso}) registrado con éxito.',
+            'Consultorio ${consultorio.numero} (piso ${consultorio.piso}) registrado con éxito.',
           );
         });
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(
-              'Consultorio ${consultorio.numero} (Piso ${consultorio.piso}) registrado con éxito.',
+              'Consultorio ${consultorio.numero} (piso ${consultorio.piso}) registrado con éxito.',
             ),
             backgroundColor: AppTheme.exito,
             behavior: SnackBarBehavior.floating,
@@ -261,7 +261,7 @@ class _AltaConsultoriosViewState extends State<AltaConsultoriosView> {
               }
               final n = int.tryParse(v.trim());
               if (n == null || n <= 0) {
-                return 'Ingrese un número entero positivo';
+                return 'Ingresa un número entero positivo';
               }
               return null;
             },
@@ -292,14 +292,14 @@ class _AltaConsultoriosViewState extends State<AltaConsultoriosView> {
               }
               final p = int.tryParse(v.trim());
               if (p == null || p < 0) {
-                return 'Ingrese un número mayor o igual a 0';
+                return 'Ingresa un número mayor o igual a 0';
               }
               return null;
             },
           ),
           const SizedBox(height: AppTheme.espacioXs),
           const Text(
-            'Use 0 para planta baja.',
+            'Usa 0 para planta baja.',
             style: AppTheme.textoAyudaCampo,
           ),
           const SizedBox(height: AppTheme.espacioLg - 4),
@@ -319,7 +319,7 @@ class _AltaConsultoriosViewState extends State<AltaConsultoriosView> {
           TextFormField(
             controller: _ubicacionController,
             decoration:  InputDecoration(
-              hintText: 'Ej. Ala Norte, Sector B...',
+              hintText: 'Ej.: ala norte, sector B…',
               hintStyle: TextStyle(color: AppTheme.paleta(context).textoAtenuado, fontSize: 14),
               filled: true,
               fillColor: AppTheme.paleta(context).superficie,
@@ -458,13 +458,13 @@ class _AltaConsultoriosViewState extends State<AltaConsultoriosView> {
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     const Text(
-                      'Alta de Consultorios',
+                      'Alta de consultorios',
                       textAlign: TextAlign.center,
                       style: AppTheme.tituloTarjetaModal,
                     ),
                     const SizedBox(height: AppTheme.espacioXs + 2),
                     const Text(
-                      'Registre nuevos consultorios indicando número y piso.',
+                      'Registra nuevos consultorios indicando número y piso.',
                       textAlign: TextAlign.center,
                       style: AppTheme.subtituloTarjetaModal,
                     ),

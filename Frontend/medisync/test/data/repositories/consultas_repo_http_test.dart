@@ -261,7 +261,7 @@ void main() {
       // Fallbacks del modelo M1 para los null del backend.
       final segunda = consultas[1];
       expect(segunda.medico, 'Médico');
-      expect(segunda.especialidad, 'Consulta Médica');
+      expect(segunda.especialidad, 'Consulta médica');
       expect(segunda.tieneDetallesClinicos, isFalse);
     });
 

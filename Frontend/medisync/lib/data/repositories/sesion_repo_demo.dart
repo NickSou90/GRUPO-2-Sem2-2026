@@ -26,13 +26,13 @@ class SesionRepoDemo implements SesionRepo {
     final normalizado = correo.trim().toLowerCase();
     if (normalizado.startsWith('error-bloqueo@')) {
       throw const ErrorSesion(
-        'La cuenta todavía no fue activada. Actívela desde el enlace enviado a su correo.',
+        'La cuenta todavía no fue activada. Actívala desde el enlace enviado a tu correo.',
         403,
       );
     }
     if (normalizado.startsWith('error-baja@')) {
       throw const ErrorSesion(
-        'La cuenta fue dada de baja. Comuníquese con la institución.',
+        'La cuenta fue dada de baja. Comunícate con la institución.',
         403,
       );
     }

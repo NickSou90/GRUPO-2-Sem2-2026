@@ -63,7 +63,7 @@ void main() {
               .having(
                 (e) => e.mensajeDeBackend,
                 'mensaje',
-                'Ingrese la cédula completa, incluido el dígito verificador '
+                'Ingresa la cédula completa, incluido el dígito verificador '
                 '(7 u 8 dígitos).',
               )
               .having((e) => e.status, 'status', 400),
@@ -104,9 +104,9 @@ void main() {
               .having(
                 (e) => e.mensajeDeBackend,
                 'mensaje',
-                'No está habilitado para registrarse. La cédula y el correo '
-                'deben coincidir con el padrón de la institución. Comuníquese '
-                'con la institución para revisar sus datos.',
+                'No estás habilitado para registrarte. La cédula y el correo '
+                'deben coincidir con el padrón de la institución. Comunícate '
+                'con la institución para revisar tus datos.',
               )
               .having((e) => e.status, 'status', 403),
         ),
@@ -169,7 +169,7 @@ void main() {
           isA<ErrorDatosInvalidos>().having(
             (e) => e.mensajeDeBackend,
             'mensaje',
-            'Ingrese una cédula completa, un correo válido y una contraseña.',
+            'Ingresa una cédula completa, un correo válido y una contraseña.',
           ),
         ),
       );

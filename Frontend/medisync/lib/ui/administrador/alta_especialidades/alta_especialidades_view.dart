@@ -157,14 +157,14 @@ class _AltaEspecialidadesViewState extends State<AltaEspecialidadesView> {
             child: _opcionMetodo(
               metodo: _MetodoRegistro.individual,
               icono: Icons.add_circle_outline,
-              titulo: 'Alta Individual',
+              titulo: 'Alta individual',
             ),
           ),
           Expanded(
             child: _opcionMetodo(
               metodo: _MetodoRegistro.masivo,
               icono: Icons.description_outlined,
-              titulo: 'Carga Masiva',
+              titulo: 'Carga masiva',
             ),
           ),
         ],
@@ -278,7 +278,7 @@ class _AltaEspecialidadesViewState extends State<AltaEspecialidadesView> {
             maxLines: 4,
             decoration:  InputDecoration(
               hintText:
-                  'Breve detalle sobre el alcance de la especialidad médica...',
+                  'Breve detalle sobre el alcance de la especialidad médica…',
               hintStyle: TextStyle(color: AppTheme.paleta(context).textoAtenuado, fontSize: 14),
               filled: true,
               fillColor: AppTheme.paleta(context).superficie,
@@ -319,7 +319,7 @@ class _AltaEspecialidadesViewState extends State<AltaEspecialidadesView> {
                       ),
                       SizedBox(height: AppTheme.espacioXs),
                       Text(
-                        'Indique si el paciente necesita una orden o derivación previa para solicitar turno.',
+                        'Indica si el paciente necesita una orden o derivación previa para solicitar turno.',
                         style: AppTheme.textoAyudaCampo,
                       ),
                     ],
@@ -392,7 +392,7 @@ class _AltaEspecialidadesViewState extends State<AltaEspecialidadesView> {
         _guardando
             ? 'Guardando...'
             : (_metodo == _MetodoRegistro.individual
-                  ? 'Confirmar Alta'
+                  ? 'Confirmar alta'
                   : 'Importar CSV'),
         style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
       ),
@@ -462,13 +462,13 @@ class _AltaEspecialidadesViewState extends State<AltaEspecialidadesView> {
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     const Text(
-                      'Alta de Especialidades Médicas',
+                      'Alta de especialidades médicas',
                       textAlign: TextAlign.center,
                       style: AppTheme.tituloTarjetaModal,
                     ),
                     const SizedBox(height: AppTheme.espacioXs + 2),
                     const Text(
-                      'Seleccione el método de registro para incorporar nuevas especialidades',
+                      'Selecciona el método de registro para incorporar nuevas especialidades',
                       textAlign: TextAlign.center,
                       style: AppTheme.subtituloTarjetaModal,
                     ),

@@ -118,8 +118,8 @@ class _ListadoUsuariosViewState extends State<ListadoUsuariosView> {
       builder: (context) => AlertDialog(
         title: const Text('Confirmar baja'),
         content: Text(
-          '¿Desea dar de baja a ${_nombreCompleto(usuario)}?, '
-          'si tiene historial la cuenta se desactiva y se conservan sus datos; '
+          '¿Quieres dar de baja a ${_nombreCompleto(usuario)}? '
+          'Si tiene historial, la cuenta se desactiva y se conservan sus datos; '
           'si no tiene historial, se elimina el registro y sus datos '
           'asociados.',
         ),
@@ -209,7 +209,7 @@ class _ListadoUsuariosViewState extends State<ListadoUsuariosView> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Text(
-              'Listado de Usuarios',
+              'Listado de usuarios',
               style: Theme.of(context).textTheme.headlineMedium,
             ),
             const SizedBox(height: AppTheme.espacioXs),
@@ -482,7 +482,7 @@ class _ListadoUsuariosViewState extends State<ListadoUsuariosView> {
                       const SizedBox(width: AppTheme.espacioSm),
                       Tooltip(
                         message: _esUsuarioActual(usuario)
-                            ? 'No puede dar de baja su propia cuenta'
+                            ? 'No puedes dar de baja tu propia cuenta'
                             : 'Dar de baja a ${_nombreCompleto(usuario)}',
                         child: IconButton(
                           key: ValueKey('dar-baja-usuario-${usuario.id}'),

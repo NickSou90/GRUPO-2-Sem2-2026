@@ -546,10 +546,10 @@ void main() {
       // Todas las vistas usan 'Carga masiva' y 'Alta individual' como etiquetas
       // de selector (excepto AltaEspecialidades que usa mayúsculas por legado).
       final textoMasivo = ruta == RutaApp.adminAltaEspecialidades
-          ? 'Carga Masiva'
+          ? 'Carga masiva'
           : 'Carga masiva';
       final textoIndividual = ruta == RutaApp.adminAltaEspecialidades
-          ? 'Alta Individual'
+          ? 'Alta individual'
           : 'Alta individual';
       await tester.tap(find.text(textoMasivo));
       await tester.pumpAndSettle();
