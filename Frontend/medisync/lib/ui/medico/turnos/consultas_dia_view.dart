@@ -9,7 +9,7 @@ import 'agenda_medica.dart';
 
 /// «Reservas de ese día» de «Mis turnos»: quién reservó en cada turno del
 /// día elegido, agrupado por turno (franja, especialidad y consultorio).
-/// Es solo de lectura: las consultas se cargan desde «Crear Consulta».
+/// Es solo de lectura: las consultas se cargan desde «Crear consulta».
 class ConsultasDiaView extends StatelessWidget {
   const ConsultasDiaView({
     super.key,
@@ -63,7 +63,7 @@ class ConsultasDiaView extends StatelessWidget {
           const Text(titulo, style: AppTheme.tituloSeccion),
           if (dia == null)
             const Text(
-              'Seleccione un día para ver quién reservó en cada turno.',
+              'Selecciona un día para ver quién reservó en cada turno.',
               style: AppTheme.descripcionPagina,
             )
           else ...[
@@ -78,7 +78,7 @@ class ConsultasDiaView extends StatelessWidget {
             ),
             const Divider(),
             if (turnosDelDia.isEmpty)
-              const Text('No tiene turnos este día.')
+              const Text('No tienes turnos este día.')
             else
               LayoutBuilder(
                 // En paneles muy angostos (teléfonos de 320px) se omite la

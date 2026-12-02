@@ -12,7 +12,7 @@ import '../../componentes/banner_mensaje.dart';
 abstract final class TextosAltaTurno {
   /// Banner de validación preventiva (`turnos.js · altaTurno`, paso 4.1A).
   static const bannerValidacion =
-      'Complete los campos, indique un horario de fin posterior al inicio y '
+      'Completa los campos, indica un horario de fin posterior al inicio y '
       'horas en punto o y media.';
 
   /// Banner de éxito tras `201` (paso 4.2A).

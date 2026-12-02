@@ -16,32 +16,32 @@ enum SeccionMedico {
   turnos(
     'Mis turnos',
     RutaApp.medicoTurnos,
-    descripcion: 'Consulte su agenda semanal y quién reservó en cada turno.',
+    descripcion: 'Consulta tu agenda semanal y quién reservó en cada turno.',
     icono: Icons.calendar_month_outlined,
   ),
   crearConsulta(
-    'Crear Consulta',
+    'Crear consulta',
     RutaApp.medicoCrearConsulta,
     descripcion:
-        'Elija un paciente con la orden emitida y registre su consulta.',
+        'Elige un paciente con la orden emitida y registra su consulta.',
     icono: Icons.note_add_outlined,
   ),
   otorgarPase(
     'Otorgar pase',
     RutaApp.medicoOtorgarPase,
-    descripcion: 'Otorgue un pase a otra especialidad o renueve uno existente.',
+    descripcion: 'Otorga un pase a otra especialidad o renueva uno existente.',
     icono: Icons.north_east,
   ),
   novedades(
     'Novedades',
     RutaApp.medicoNovedades,
-    descripcion: 'Consulte los avisos y novedades de la institución.',
+    descripcion: 'Consulta los avisos y novedades de la institución.',
     icono: Icons.campaign_outlined,
   ),
   perfil(
     'Mi perfil',
     RutaApp.medicoPerfil,
-    descripcion: 'Consulte y actualice su información personal.',
+    descripcion: 'Consulta y actualiza tu información personal.',
     icono: Icons.person_outline,
   ),
   preferencias(

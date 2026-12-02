@@ -197,7 +197,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(
-      find.text('Escriba un texto o adjunte al menos una imagen o video.'),
+      find.text('Escribe un texto o adjunta al menos una imagen o video.'),
       findsOneWidget,
     );
     expect(repositorio.publicaciones, isEmpty);
@@ -298,7 +298,7 @@ void main() {
       await tester.tap(find.byTooltip('Eliminar novedad'));
       await tester.pumpAndSettle();
       expect(
-        find.textContaining('¿Desea eliminar «Vacunación»?'),
+        find.textContaining('¿Quieres eliminar «Vacunación»?'),
         findsOneWidget,
       );
       await tester.tap(find.text('Cancelar'));
@@ -385,7 +385,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(
-        find.text('Escriba un texto o adjunte al menos una imagen o video.'),
+        find.text('Escribe un texto o adjunta al menos una imagen o video.'),
         findsOneWidget,
       );
       expect(repositorio.ediciones, isEmpty);

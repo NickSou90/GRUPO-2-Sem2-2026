@@ -535,7 +535,7 @@ void main() {
 
       expect(
         error.mensajeDeBackend,
-        'Complete los campos, indique un horario de fin posterior al inicio y '
+        'Completa los campos, indica un horario de fin posterior al inicio y '
         'entre 1 y 100 números.',
       );
     });

@@ -62,28 +62,28 @@ class _InicioMedicoViewState extends State<InicioMedicoView> {
       indicadores: [
         IndicadorPanel(
           icono: Icons.calendar_month_outlined,
-          etiqueta: 'Turnos Asignados:',
+          etiqueta: 'Turnos asignados',
           valor: InicioPanel.formatear(resumen?.turnosAsignados),
           fondoIcono: AppTheme.verdeAzuladoSuave,
           colorIcono: AppTheme.verdeAzuladoModuloAdmin,
         ),
         IndicadorPanel(
           icono: Icons.event_available_outlined,
-          etiqueta: 'Turnos Habilitados:',
+          etiqueta: 'Turnos habilitados',
           valor: InicioPanel.formatear(resumen?.turnosHabilitados),
           fondoIcono: AppTheme.verdeAzuladoSuave,
           colorIcono: AppTheme.verdeAzuladoModuloAdmin,
         ),
         IndicadorPanel(
           icono: Icons.today_outlined,
-          etiqueta: 'Turnos de Hoy:',
+          etiqueta: 'Turnos de hoy',
           valor: InicioPanel.formatear(resumen?.turnosHoy),
           fondoIcono: AppTheme.paleta(context).fondoControl,
           colorIcono: AppTheme.azulMarinoModuloAdmin,
         ),
         IndicadorPanel(
           icono: Icons.groups_outlined,
-          etiqueta: 'Reservas Activas:',
+          etiqueta: 'Reservas activas',
           valor: InicioPanel.formatear(resumen?.reservasActivas),
           fondoIcono: AppTheme.paleta(context).fondoControl,
           colorIcono: AppTheme.azulMarinoModuloAdmin,

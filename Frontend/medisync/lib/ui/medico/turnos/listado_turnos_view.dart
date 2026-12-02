@@ -89,8 +89,8 @@ class _ListadoTurnosViewState extends State<ListadoTurnosView> {
       cancelText: 'Cancelar',
       confirmText: 'Aceptar',
       fieldLabelText: 'Fecha de la semana',
-      errorFormatText: 'Ingrese una fecha válida.',
-      errorInvalidText: 'Seleccione una fecha disponible.',
+      errorFormatText: 'Ingresa una fecha válida.',
+      errorInvalidText: 'Selecciona una fecha disponible.',
     );
     if (mounted && elegida != null) _seleccion.cambiarSemana(elegida);
   }
@@ -161,14 +161,14 @@ class _ListadoTurnosViewState extends State<ListadoTurnosView> {
         ),
         if (!widget.consultasDisponibles)
           Text(
-            widget.cargandoConsultas ? 'Cargando las reservas de la semana…' : 'No se pueden calcular las reservas de la semana. Reintente la carga.',
+            widget.cargandoConsultas ? 'Cargando las reservas de la semana…' : 'No se pueden calcular las reservas de la semana. Vuelve a intentarlo.',
           )
         else if (dias.isEmpty && hayDiasConTurnos)
           const Text(
             'No hay días que cumplan el rango de reservas en esta semana.',
           )
         else if (dias.isEmpty)
-          const Text('No tiene turnos habilitados para esta semana.')
+          const Text('No tienes turnos habilitados para esta semana.')
         else
           ConstrainedBox(
             constraints: const BoxConstraints(
@@ -304,9 +304,9 @@ class _ListadoTurnosViewState extends State<ListadoTurnosView> {
                               style: AppTheme.tituloPagina,
                             ),
                           const Text(
-                            'Elija un día para ver quién reservó en cada '
+                            'Elige un día para ver quién reservó en cada '
                             'turno. Las consultas se cargan desde «Crear '
-                            'Consulta».',
+                            'consulta».',
                             style: AppTheme.descripcionPagina,
                           ),
                           _selectorSemana(

@@ -9,7 +9,7 @@ import '../componentes/lista_historia_clinica.dart';
 import '../componentes/panel_antecedentes.dart';
 
 /// Historia clínica de un paciente para el médico (RF-14), abierta desde
-/// «Mis turnos» o «Crear Consulta»: todas sus consultas, también las de otros
+/// «Mis turnos» o «Crear consulta»: todas sus consultas, también las de otros
 /// médicos, de la más reciente a la más vieja, y a su izquierda las
 /// enfermedades y alergias del paciente. Es solo de lectura.
 class HistoriaClinicaPacienteView extends StatefulWidget {

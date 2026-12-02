@@ -166,7 +166,7 @@ class _SuspenderTurnoViewState extends State<SuspenderTurnoView> {
                           etiqueta: 'Buscar médico o especialidad',
                           // `CampoFormulario` no expone placeholder: el
                           // hint del mock va como texto de ayuda.
-                          ayuda: 'Escriba un nombre o especialidad...',
+                          ayuda: 'Escribe un nombre o especialidad…',
                           icono: Icons.search,
                           onChanged: _viewModel.buscar,
                         ),
@@ -238,7 +238,7 @@ class _SuspenderTurnoViewState extends State<SuspenderTurnoView> {
                     Tarjeta(
                       child: Center(
                         child: Text(
-                          'No hay turnos que coincidan con su búsqueda.',
+                          'No hay turnos que coincidan con tu búsqueda.',
                           style: temas.bodyMedium,
                           textAlign: TextAlign.center,
                         ),

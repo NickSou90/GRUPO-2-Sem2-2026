@@ -77,7 +77,7 @@ class NovedadesFuncionarioView extends StatelessWidget {
       builder: (context) => AlertDialog(
         title: const Text('Eliminar novedad'),
         content: Text(
-          '¿Desea eliminar «${novedad.titulo}»? Se borrarán también sus '
+          '¿Quieres eliminar «${novedad.titulo}»? Se borrarán también sus '
           'imágenes y videos. Esta acción no se puede deshacer.',
         ),
         actions: [
@@ -190,7 +190,7 @@ class NovedadesFuncionarioView extends StatelessWidget {
   Widget build(BuildContext context) => PaginaContenido(
     titulo: 'Gestión de novedades institucionales',
     descripcion:
-        'Publique, edite o elimine anuncios de la cartelera institucional.',
+        'Publica, edita o elimina anuncios de la cartelera institucional.',
     child: sesion == null
         ? _contenido(context)
         : ListenableBuilder(
@@ -282,11 +282,11 @@ class _FormularioNovedadState extends State<_FormularioNovedad> {
   }
 
   String? _requerido(String? valor) =>
-      valor == null || valor.trim().isEmpty ? 'Complete este campo.' : null;
+      valor == null || valor.trim().isEmpty ? 'Completa este campo.' : null;
 
   String? _validarTexto(String? valor) {
     if ((valor == null || valor.trim().isEmpty) && _cantidadArchivos == 0) {
-      return 'Escriba un texto o adjunte al menos una imagen o video.';
+      return 'Escribe un texto o adjunta al menos una imagen o video.';
     }
     return null;
   }

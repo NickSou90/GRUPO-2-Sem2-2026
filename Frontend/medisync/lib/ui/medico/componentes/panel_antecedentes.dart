@@ -173,7 +173,7 @@ class _SeccionAntecedentesState extends State<_SeccionAntecedentes> {
     if (cambios == null || !widget.editable) return;
     final nombre = _campo.text.trim();
     if (nombre.isEmpty) {
-      setState(() => _errorCampo = 'Escriba la $_singular a agregar.');
+      setState(() => _errorCampo = 'Escribe la $_singular a agregar.');
       return;
     }
     if (nombre.length > _largoMaximo) {

@@ -82,28 +82,28 @@ Future<void> _llenarCamposObligatorios(
   await tester.enterText(
     find.widgetWithText(
       TextFormField,
-      'Describa el motivo expresado por el paciente o causa de la atención...',
+      'Describe el motivo expresado por el paciente o causa de la atención…',
     ),
     'Dolor de cabeza intenso',
   );
   await tester.enterText(
     find.widgetWithText(
       TextFormField,
-      'Diagnóstico clínico, hallazgos médicos o impresión diagnóstica...',
+      'Diagnóstico clínico, hallazgos médicos o impresión diagnóstica…',
     ),
     'Cefalea tensional',
   );
   await tester.enterText(
     find.widgetWithText(
       TextFormField,
-      'Medicamentos, dosis, pautas terapéuticas o procedimientos a seguir...',
+      'Medicamentos, dosis, pautas terapéuticas o procedimientos a seguir…',
     ),
     'Paracetamol 500mg cada 8 horas',
   );
   await tester.enterText(
     find.widgetWithText(
       TextFormField,
-      'Pautas de alarma, cuidados complementarios, fecha prevista de próximo control...',
+      'Pautas de alarma, cuidados complementarios, fecha prevista de próximo control…',
     ),
     'Control en 2 semanas',
   );
@@ -133,13 +133,13 @@ void main() {
     await _pulsarConfirmar(tester);
 
     // Debe mostrar todos los mensajes de validación
-    expect(find.text('Ingrese la cédula del paciente'), findsOneWidget);
-    expect(find.text('Ingrese el identificador de la reserva'), findsOneWidget);
-    expect(find.text('Ingrese el motivo de la consulta'), findsOneWidget);
-    expect(find.text('Ingrese el diagnóstico'), findsOneWidget);
-    expect(find.text('Ingrese el tratamiento indicado'), findsOneWidget);
+    expect(find.text('Ingresa la cédula del paciente'), findsOneWidget);
+    expect(find.text('Ingresa el identificador de la reserva'), findsOneWidget);
+    expect(find.text('Ingresa el motivo de la consulta'), findsOneWidget);
+    expect(find.text('Ingresa el diagnóstico'), findsOneWidget);
+    expect(find.text('Ingresa el tratamiento indicado'), findsOneWidget);
     expect(
-      find.text('Ingrese las instrucciones de seguimiento'),
+      find.text('Ingresa las instrucciones de seguimiento'),
       findsOneWidget,
     );
 
@@ -189,7 +189,7 @@ void main() {
     await _pulsarConfirmar(tester);
 
     expect(
-      find.text('Ingrese la cédula usando solo números, puntos o guion'),
+      find.text('Ingresa la cédula usando solo números, puntos o guion'),
       findsOneWidget,
     );
     expect(repo.llamadas, isEmpty);
@@ -207,7 +207,7 @@ void main() {
     await _pulsarConfirmar(tester);
 
     expect(
-      find.text('Ingrese un identificador de reserva válido'),
+      find.text('Ingresa un identificador de reserva válido'),
       findsOneWidget,
     );
     expect(repo.llamadas, isEmpty);
@@ -263,7 +263,7 @@ void main() {
     await tester.enterText(
       find.widgetWithText(
         TextFormField,
-        'Observaciones complementarias, antecedentes relevantes...',
+        'Observaciones complementarias, antecedentes relevantes…',
       ),
       'Antecedentes de hipertensión',
     );

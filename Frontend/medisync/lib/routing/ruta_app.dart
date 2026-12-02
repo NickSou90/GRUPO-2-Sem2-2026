@@ -76,10 +76,10 @@ enum RutaApp {
   /// «Mis turnos».
   medicoConsultasTurno('/medico/turnos/:turnoId/consultas'),
 
-  /// «Crear Consulta»: reservas emitidas sin consulta.
+  /// «Crear consulta»: reservas emitidas sin consulta.
   medicoCrearConsulta('/medico/crear-consulta'),
 
-  /// Formulario de la consulta de una reserva elegida en «Crear Consulta».
+  /// Formulario de la consulta de una reserva elegida en «Crear consulta».
   medicoConsulta('/medico/crear-consulta/:reservaId'),
 
   /// Ruta anterior (el pase se otorgaba aparte de la consulta): redirige al
@@ -90,7 +90,7 @@ enum RutaApp {
   medicoPasesConsulta('/medico/otorgar-pase/:consultaId'),
 
   /// Historia clínica de un paciente que reservó con el médico (desde «Mis
-  /// turnos» o «Crear Consulta»). Query: `nombre`, `cedula` y `desde`.
+  /// turnos» o «Crear consulta»). Query: `nombre`, `cedula` y `desde`.
   medicoHistoriaPaciente('/medico/historia-clinica/:pacienteId'),
   medicoNovedades('/medico/novedades'),
   medicoPerfil('/medico/perfil'),

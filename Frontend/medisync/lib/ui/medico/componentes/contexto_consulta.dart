@@ -7,7 +7,7 @@ import '../../estilos/app_theme.dart';
 
 /// Encabezado de la consulta: paciente, número, cédula, fecha y especialidad
 /// en una franja a lo ancho (se acomoda en varias líneas si no entra). Con
-/// [onVolver] lleva al principio el botón para volver a «Crear Consulta».
+/// [onVolver] lleva al principio el botón para volver a «Crear consulta».
 class ContextoConsulta extends StatelessWidget {
   const ContextoConsulta({
     super.key,
@@ -18,7 +18,7 @@ class ContextoConsulta extends StatelessWidget {
 
   final ReservaOrden reserva;
 
-  /// Vuelve a «Crear Consulta»; null con [mostrarVolver] → botón deshabilitado
+  /// Vuelve a «Crear consulta»; null con [mostrarVolver] → botón deshabilitado
   /// (p. ej. mientras se guarda).
   final VoidCallback? onVolver;
   final bool mostrarVolver;
@@ -91,7 +91,7 @@ class ContextoConsulta extends StatelessWidget {
     final volver = TextButton.icon(
       onPressed: onVolver,
       icon: const Icon(Icons.arrow_back),
-      label: const Text('Volver a Crear Consulta'),
+      label: const Text('Volver a «Crear consulta»'),
     );
     return Tarjeta(
       padding: const EdgeInsets.symmetric(

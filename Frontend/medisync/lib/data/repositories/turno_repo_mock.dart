@@ -302,7 +302,7 @@ class TurnoRepoMock implements TurnoRepo {
     final capacidadValida = capacidadMaxima >= 1 && capacidadMaxima <= 100;
     if (!medicoExiste || !franjaValida || !capacidadValida) {
       throw ErrorDatosInvalidos(
-        'Complete los campos, indique un horario de fin posterior al inicio y '
+        'Completa los campos, indica un horario de fin posterior al inicio y '
         'entre 1 y 100 números.',
       );
     }

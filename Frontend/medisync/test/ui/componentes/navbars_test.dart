@@ -159,7 +159,7 @@ void main() {
         expect(opciones.map((opcion) => (opcion.child! as Text).data), [
           'Inicio',
           'Mis turnos',
-          'Crear Consulta',
+          'Crear consulta',
           'Otorgar pase',
           'Novedades',
         ]);

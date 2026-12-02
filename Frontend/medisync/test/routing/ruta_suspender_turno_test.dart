@@ -114,7 +114,7 @@ void main() {
       RutaApp.funcionarioAltaTurno.path,
     );
     expect(
-      find.text('Registre un horario de atención que se repetirá cada semana.'),
+      find.text('Registra un horario de atención que se repetirá cada semana.'),
       findsOneWidget,
     );
     expect(tester.takeException(), isNull);

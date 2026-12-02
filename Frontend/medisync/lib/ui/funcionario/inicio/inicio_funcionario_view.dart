@@ -100,28 +100,28 @@ class _InicioFuncionarioViewState extends State<InicioFuncionarioView> {
       indicadores: [
         IndicadorPanel(
           icono: Icons.domain_outlined,
-          etiqueta: 'Consultorios:',
+          etiqueta: 'Consultorios',
           valor: InicioPanel.formatear(resumen?.consultorios),
           fondoIcono: AppTheme.verdeAzuladoSuave,
           colorIcono: AppTheme.verdeAzuladoModuloAdmin,
         ),
         IndicadorPanel(
           icono: Icons.event_available_outlined,
-          etiqueta: 'Turnos Habilitados:',
+          etiqueta: 'Turnos habilitados',
           valor: InicioPanel.formatear(resumen?.turnosHabilitados),
           fondoIcono: AppTheme.verdeAzuladoSuave,
           colorIcono: AppTheme.verdeAzuladoModuloAdmin,
         ),
         IndicadorPanel(
           icono: Icons.event_busy_outlined,
-          etiqueta: 'Turnos Suspendidos:',
+          etiqueta: 'Turnos suspendidos',
           valor: InicioPanel.formatear(resumen?.turnosSuspendidos),
           fondoIcono: AppTheme.paleta(context).fondoControl,
           colorIcono: AppTheme.azulMarinoModuloAdmin,
         ),
         IndicadorPanel(
           icono: Icons.receipt_long_outlined,
-          etiqueta: 'Órdenes por Emitir:',
+          etiqueta: 'Órdenes por emitir',
           valor: InicioPanel.formatear(resumen?.ordenesPorEmitir),
           fondoIcono: AppTheme.paleta(context).fondoControl,
           colorIcono: AppTheme.azulMarinoModuloAdmin,

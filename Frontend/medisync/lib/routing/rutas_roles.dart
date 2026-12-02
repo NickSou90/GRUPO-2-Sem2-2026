@@ -965,7 +965,7 @@ ShellRoute crearRutasMedico(
           redirect: (context, state) => RutaApp.medicoTurnos.path,
         ),
       // Historia clínica de un paciente del médico (desde «Mis turnos» o
-      // «Crear Consulta»). «Volver» regresa a la pantalla de origen.
+      // «Crear consulta»). «Volver» regresa a la pantalla de origen.
       GoRoute(
         path: RutaApp.medicoHistoriaPaciente.path,
         name: RutaApp.medicoHistoriaPaciente.name,
@@ -1069,7 +1069,7 @@ ShellRoute crearRutasMedico(
             ],
             SeccionMedico.crearConsulta => [
               // Formulario de la consulta de la reserva elegida en
-              // «Crear Consulta». Sin la reserva en la lista (p. ej. al
+              // «Crear consulta». Sin la reserva en la lista (p. ej. al
               // recargar la página) vuelve a la lista.
               GoRoute(
                 path: ':reservaId',

@@ -77,7 +77,7 @@ class _EmitirOrdenViewState extends State<EmitirOrdenView> {
     final cedulaIngresada = _cedulaController.text.trim();
     final cedula = cedulaIngresada.replaceAll(RegExp(r'\D'), '');
     if (cedulaIngresada.isNotEmpty && cedula.isEmpty) {
-      setState(() => _error = 'Ingrese una cédula que contenga números.');
+      setState(() => _error = 'Ingresa una cédula que contenga números.');
       return;
     }
     final identificadorIngresado = _identificadorController.text.trim();
@@ -86,7 +86,7 @@ class _EmitirOrdenViewState extends State<EmitirOrdenView> {
         : int.tryParse(identificadorIngresado);
     if (identificadorIngresado.isNotEmpty &&
         (identificador == null || identificador <= 0)) {
-      setState(() => _error = 'Ingrese un identificador de reserva válido.');
+      setState(() => _error = 'Ingresa un identificador de reserva válido.');
       return;
     }
     final pagina = siguientePagina ? _pagina + 1 : 0;
@@ -129,7 +129,7 @@ class _EmitirOrdenViewState extends State<EmitirOrdenView> {
       builder: (context) => AlertDialog(
         title: const Text('Emitir orden'),
         content: Text(
-          'Va a emitir la orden de ${reserva.paciente} para '
+          'Vas a emitir la orden de ${reserva.paciente} para '
           '${reserva.especialidad}. Esta acción no se puede deshacer.',
         ),
         actions: [
@@ -159,7 +159,7 @@ class _EmitirOrdenViewState extends State<EmitirOrdenView> {
             .where((item) => item.identificador != orden.reservaId)
             .toList(growable: false);
         if (_totalElementos > 0) _totalElementos--;
-        _mensaje = 'Orden emitida. Preparando la descarga del PDF...';
+        _mensaje = 'Orden emitida. Preparando la descarga del PDF…';
       });
 
       try {
@@ -218,8 +218,8 @@ class _EmitirOrdenViewState extends State<EmitirOrdenView> {
             ),
             const SizedBox(height: AppTheme.espacioSm),
             const Text(
-              'Busque la reserva del paciente que se presenta en ventanilla y '
-              'emita su orden de atención.',
+              'Busca la reserva del paciente que se presenta en ventanilla y '
+              'emite su orden de atención.',
               style: AppTheme.descripcionPagina,
             ),
             const SizedBox(height: AppTheme.espacioLg),
