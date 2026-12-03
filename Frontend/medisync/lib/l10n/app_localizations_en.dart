@@ -3990,4 +3990,858 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get datTuCorreo => 'your email';
+
+  @override
+  String get errErrorInterno => 'Internal server error.';
+
+  @override
+  String get errSolicitudCamposInvalidos =>
+      'The request contains invalid fields.';
+
+  @override
+  String errCampoInvalido(String campo, String detalle) {
+    return 'The field \'$campo\' isn\'t valid.';
+  }
+
+  @override
+  String get errJsonInvalido => 'The request body isn\'t valid JSON.';
+
+  @override
+  String errParametroInvalido(String parametro) {
+    return 'The value of the parameter \'$parametro\' isn\'t valid.';
+  }
+
+  @override
+  String errParametroFaltante(String parametro) {
+    return 'The required parameter \'$parametro\' is missing.';
+  }
+
+  @override
+  String errMetodoNoPermitido(String metodo) {
+    return 'The $metodo method isn\'t allowed for this route.';
+  }
+
+  @override
+  String get errArchivoDemasiadoGrande =>
+      'Each file can be up to 50 MB and the whole upload up to 100 MB.';
+
+  @override
+  String get errTokenVencido => 'The session token has expired.';
+
+  @override
+  String get errTokenInvalido => 'The session token isn\'t valid.';
+
+  @override
+  String get errTokenRequerido => 'A valid Bearer token is required.';
+
+  @override
+  String get errRolNoPermitido =>
+      'The token\'s role doesn\'t allow this operation.';
+
+  @override
+  String get errFallaAutenticacion =>
+      'The authentication service failed. Try again later.';
+
+  @override
+  String errFallaAlmacenamiento(String status) {
+    return 'The file storage service failed. Try again later.';
+  }
+
+  @override
+  String errFallaCorreo(String status, String respuesta) {
+    return 'The email service failed. Try again later.';
+  }
+
+  @override
+  String errFallaPush(String codigo, String causa) {
+    return 'The notification service failed.';
+  }
+
+  @override
+  String get errCanalInvalido => 'The channel must be WEB or MOVIL.';
+
+  @override
+  String errPaginaInvalida(String maximo) {
+    return 'The page must not be negative and the size must be between 1 and $maximo.';
+  }
+
+  @override
+  String get errOrdenInvalido => 'The order must be ASC or DESC.';
+
+  @override
+  String get errTurnoNoCoincide =>
+      'The shift in the body must match the shift in the route.';
+
+  @override
+  String get errCampoOrdenNoPermitido => 'The sort field isn\'t allowed.';
+
+  @override
+  String get errCsvSoloAdministrador =>
+      'Only an administrator can import CSV files.';
+
+  @override
+  String get errCuentaNoActivada =>
+      'The account hasn\'t been activated yet. Activate it from the link sent to your email.';
+
+  @override
+  String get errCredencialesInvalidas => 'The email or password is incorrect.';
+
+  @override
+  String get errCorreoYaRegistrado =>
+      'The email is already linked to an account.';
+
+  @override
+  String get errCuentaYaActivada =>
+      'The account is already activated: you don\'t need a new activation link.';
+
+  @override
+  String get errClaveIgualActual =>
+      'The new password must be different from the current one.';
+
+  @override
+  String get errClaveInsegura =>
+      'The new password doesn\'t meet the minimum security requirements.';
+
+  @override
+  String get errReautenticacionRequerida =>
+      'For security, sign out and sign back in before changing your password.';
+
+  @override
+  String get errSesionInvalida =>
+      'The session is no longer valid. Sign in again.';
+
+  @override
+  String get errCredencialesObligatorias =>
+      'The email and password are required.';
+
+  @override
+  String get errCuentaDadaDeBaja =>
+      'The account was removed. Contact the institution.';
+
+  @override
+  String get errCanalNoPermitido =>
+      'The mobile app is only for patients. Sign in from the web.';
+
+  @override
+  String get errSinSesionParaCerrar => 'There\'s no session to close.';
+
+  @override
+  String get errClavesObligatorias =>
+      'The current and new passwords are required.';
+
+  @override
+  String get errClaveActualIncorrecta => 'The current password is incorrect.';
+
+  @override
+  String get errCorreoInvalido => 'Enter a valid email.';
+
+  @override
+  String get errEnlaceRecuperacionInvalido => 'The recovery link is invalid.';
+
+  @override
+  String get errClaveNuevaObligatoria => 'The new password is required.';
+
+  @override
+  String errClaveNuevaCorta(String minimo) {
+    return 'The new password must have at least $minimo characters.';
+  }
+
+  @override
+  String get errEnlaceActivacionInvalido => 'The activation link is invalid.';
+
+  @override
+  String get errEnlaceSinCuenta =>
+      'The link doesn\'t belong to an account in the system.';
+
+  @override
+  String get errSesionCerrada =>
+      'The session was closed or is no longer valid.';
+
+  @override
+  String get errSesionCuentaInactiva =>
+      'The session doesn\'t belong to an active account.';
+
+  @override
+  String get errSesionSinDosPasos =>
+      'The session didn\'t complete two-step verification.';
+
+  @override
+  String get errSesionSinUsuario =>
+      'The session doesn\'t identify a valid user.';
+
+  @override
+  String get errSesionPerfilNoAutorizado =>
+      'The session doesn\'t have a profile authorized for this operation.';
+
+  @override
+  String get errSesionUsuarioInactivo =>
+      'The session doesn\'t belong to an active user.';
+
+  @override
+  String get errUsuarioSesionInexistente =>
+      'The session\'s user doesn\'t exist.';
+
+  @override
+  String get errAuditoriaTablaInvalida =>
+      'The table must be a lowercase name, such as usuario or reserva_orden.';
+
+  @override
+  String get errAuditoriaFilaSinTabla =>
+      'To filter by row you must enter the table.';
+
+  @override
+  String get errAuditoriaUsuarioInvalido => 'The user must be a positive id.';
+
+  @override
+  String get errAuditoriaFilaInvalida => 'The row must be a positive id.';
+
+  @override
+  String get errFechasInvertidas =>
+      'The from date can\'t be after the to date.';
+
+  @override
+  String errAuditoriaBusquedaLarga(String maximo) {
+    return 'The user search allows up to $maximo characters.';
+  }
+
+  @override
+  String get errAnuncioDatosObligatorios =>
+      'The announcement details are required.';
+
+  @override
+  String errAnuncioInexistente(String id) {
+    return 'Announcement $id doesn\'t exist.';
+  }
+
+  @override
+  String get errAnuncioArchivoAjeno =>
+      'One of the files to delete doesn\'t belong to the announcement.';
+
+  @override
+  String get errAnuncioSoloFuncionario =>
+      'Only a staff member can publish, edit or delete announcements.';
+
+  @override
+  String get errAnuncioTituloObligatorio =>
+      'The announcement title is required.';
+
+  @override
+  String errAnuncioTituloLargo(String maximo) {
+    return 'The title can\'t be longer than $maximo characters.';
+  }
+
+  @override
+  String get errAnuncioVacio =>
+      'The announcement must have text or at least one image or video.';
+
+  @override
+  String errAnuncioDemasiadosArchivos(String maximo) {
+    return 'The announcement allows up to $maximo files, counting images and videos.';
+  }
+
+  @override
+  String get errAnuncioArchivoIlegible => 'One of the files couldn\'t be read.';
+
+  @override
+  String get errAnuncioImagenPesada => 'Each image can be up to 5 MB.';
+
+  @override
+  String get errAnuncioVideoPesado => 'Each video can be up to 50 MB.';
+
+  @override
+  String get errAnuncioFormatoInvalido =>
+      'Images must be JPG, PNG or WEBP, and videos MP4 or WEBM.';
+
+  @override
+  String get errEspecialidadDatosObligatorios =>
+      'The specialty registration request can\'t be empty.';
+
+  @override
+  String get errEspecialidadNombreObligatorio =>
+      'The specialty name is required.';
+
+  @override
+  String get errEspecialidadNombreLargo =>
+      'The specialty name can\'t be longer than 100 characters.';
+
+  @override
+  String errEspecialidadDuplicada(String nombre) {
+    return 'A specialty with the name $nombre already exists.';
+  }
+
+  @override
+  String get errEspecialidadPaseObligatorio =>
+      'The specialty and the new prior referral value are required.';
+
+  @override
+  String get errEspecialidadInexistente =>
+      'The requested specialty doesn\'t exist.';
+
+  @override
+  String get errEspecialidadPaseSoloAdmin =>
+      'Only an administrator can set a specialty\'s prior referral.';
+
+  @override
+  String get errPacienteDatosObligatorios =>
+      'The patient registration request can\'t be empty.';
+
+  @override
+  String errPacienteDuplicado(String cedula) {
+    return 'A patient with the ID number $cedula already exists.';
+  }
+
+  @override
+  String get errCorreoDeOtroUsuario =>
+      'The email is already linked to another user.';
+
+  @override
+  String get errPacienteOCorreoDuplicado =>
+      'A patient with that ID number or a user with that email already exists.';
+
+  @override
+  String get errConsultorioDatosObligatorios =>
+      'The office registration request can\'t be empty.';
+
+  @override
+  String get errConsultorioNumeroInvalido =>
+      'The office number must be a positive whole number.';
+
+  @override
+  String get errConsultorioPisoNegativo =>
+      'The office floor can\'t be negative.';
+
+  @override
+  String get errConsultorioUbicacionLarga =>
+      'The location can\'t be longer than 100 characters.';
+
+  @override
+  String errConsultorioDuplicado(String numero, String piso) {
+    return 'An office with number $numero already exists on floor $piso.';
+  }
+
+  @override
+  String errContactoNombreLargo(String maximo) {
+    return 'The name can have up to $maximo characters.';
+  }
+
+  @override
+  String errContactoMensajeLargo(String maximo) {
+    return 'The message can have up to $maximo characters.';
+  }
+
+  @override
+  String get errDemasiadosMensajes =>
+      'Too many messages were sent. Try again later.';
+
+  @override
+  String get errCsvObligatorio =>
+      'The CSV file is required and can\'t be empty.';
+
+  @override
+  String get errCsvExtension =>
+      'The selected file must have the .csv extension.';
+
+  @override
+  String get errCsvSinEncabezado => 'The CSV file has no header.';
+
+  @override
+  String get errCsvCodificacion => 'The CSV file must be UTF-8 encoded.';
+
+  @override
+  String get errCsvIlegible => 'The CSV file couldn\'t be read.';
+
+  @override
+  String errCsvEncabezadoInvalido(String columnas) {
+    return 'The header doesn\'t match the expected format: $columnas.';
+  }
+
+  @override
+  String get errCsvComillas => 'The CSV has characters after a quoted field.';
+
+  @override
+  String get errDosPasosYaActiva => 'Two-step verification is already on.';
+
+  @override
+  String get errDosPasosNoActiva => 'Two-step verification isn\'t on.';
+
+  @override
+  String get errDemasiadosCodigos =>
+      'Too many codes were sent in the last hour. Wait a while and try again.';
+
+  @override
+  String get errCodigoDosPasosFaltante =>
+      'Enter the 6-digit code we emailed you.';
+
+  @override
+  String get errCodigoDosPasosVencido =>
+      'The code expired or is no longer valid. Request a new one.';
+
+  @override
+  String get errClaveFaltante => 'Enter your password.';
+
+  @override
+  String get errClaveIncorrecta => 'The password is incorrect.';
+
+  @override
+  String errAnioFueraDeRango(String minimo, String maximo) {
+    return 'The year must be between $minimo and $maximo.';
+  }
+
+  @override
+  String get errFechasObligatorias => 'The from and to dates are required.';
+
+  @override
+  String errPeriodoFueraDeRango(String minimo, String maximo) {
+    return 'The period must be between the years $minimo and $maximo.';
+  }
+
+  @override
+  String get errCedulaNoValidada =>
+      'The patient\'s ID number couldn\'t be validated.';
+
+  @override
+  String get errReservaInexistente => 'The given booking doesn\'t exist.';
+
+  @override
+  String get errReservaDeOtroMedico =>
+      'The booking doesn\'t belong to a shift of the signed-in doctor.';
+
+  @override
+  String get errReservaDeOtroPaciente =>
+      'The booking doesn\'t belong to the given patient.';
+
+  @override
+  String get errConsultaSinOrden =>
+      'An appointment can only be recorded for a booking whose order was issued at the front desk.';
+
+  @override
+  String get errConsultaNoRealizada =>
+      'That booking\'s appointment hasn\'t taken place yet.';
+
+  @override
+  String get errConsultaOtroDia =>
+      'The appointment can only be recorded on the same day as the booking.';
+
+  @override
+  String get errConsultaYaRegistrada =>
+      'The booking already has a recorded appointment.';
+
+  @override
+  String get errPasesVacios => 'Add at least one referral.';
+
+  @override
+  String get errPacienteConsultaInactivo =>
+      'The appointment\'s patient isn\'t active.';
+
+  @override
+  String get errConsultaIdObligatorio =>
+      'The appointment identifier is required.';
+
+  @override
+  String get errConsultaInexistente => 'The appointment doesn\'t exist.';
+
+  @override
+  String get errSoloMedico =>
+      'Only a signed-in doctor can perform this operation.';
+
+  @override
+  String get errSesionSinMedico =>
+      'The session doesn\'t identify a valid doctor.';
+
+  @override
+  String get errSesionMedicoInactivo =>
+      'The session doesn\'t belong to an active doctor.';
+
+  @override
+  String get errConsultaDatosObligatorios =>
+      'The ID number, booking, reason, diagnosis, treatment and follow-up instructions are required.';
+
+  @override
+  String errConsultaCampoLargo(String maximo) {
+    return 'Each appointment field allows at most $maximo characters.';
+  }
+
+  @override
+  String get errAntecedentesDemasiados =>
+      'Too many changes to the patient\'s illnesses or allergies.';
+
+  @override
+  String get errAntecedenteVacio =>
+      'The name of an illness or allergy can\'t be empty.';
+
+  @override
+  String errAntecedenteLargo(String maximo) {
+    return 'The name of an illness or allergy allows at most $maximo characters.';
+  }
+
+  @override
+  String get errPacienteIdObligatorio => 'The patient identifier is required.';
+
+  @override
+  String get errHistoriaDeOtroMedico =>
+      'You can only view the medical records of your patients.';
+
+  @override
+  String get errNotificacionInexistente => 'The notification doesn\'t exist.';
+
+  @override
+  String get errPacienteANotificarInexistente =>
+      'The patient to notify doesn\'t exist.';
+
+  @override
+  String errPaseFueraDePlazo(String dias) {
+    return 'Referrals can only be issued up to $dias days after the appointment.';
+  }
+
+  @override
+  String get errPaseSinEspecialidad => 'Enter the specialty of each referral.';
+
+  @override
+  String errPaseNoRequerido(String especialidad) {
+    return 'The specialty $especialidad doesn\'t require a referral.';
+  }
+
+  @override
+  String errPaseDuplicado(String especialidad) {
+    return 'There\'s more than one referral for the specialty $especialidad.';
+  }
+
+  @override
+  String get errPaseVigenciaObligatoria =>
+      'The referral\'s validity is required.';
+
+  @override
+  String errPaseVigenciaInvalida(String minimo, String maximo) {
+    return 'The referral must be valid for $minimo to $maximo months.';
+  }
+
+  @override
+  String get errPaseSinConsulta =>
+      'To issue a referral, the patient must have an appointment recorded with you.';
+
+  @override
+  String get errPaseSoloMedico =>
+      'Only a signed-in doctor can issue referrals.';
+
+  @override
+  String get errPaseCedulaEspecialidadObligatorias =>
+      'The patient\'s ID number and the specialty are required.';
+
+  @override
+  String errSoloPaciente(String accion) {
+    return 'Only a signed-in patient can do this.';
+  }
+
+  @override
+  String get errSesionSinPaciente =>
+      'The session doesn\'t identify a valid patient.';
+
+  @override
+  String errSoloPacienteActivo(String accion) {
+    return 'Only a patient with an active account can do this.';
+  }
+
+  @override
+  String get errReservaDatosObligatorios =>
+      'The shift, date and time are required.';
+
+  @override
+  String get errTurnoInexistente => 'The requested shift doesn\'t exist.';
+
+  @override
+  String get errTurnoIncompleto =>
+      'The shift doesn\'t have a doctor and specialty set.';
+
+  @override
+  String get errEspecialidadTurnoInexistente =>
+      'The shift\'s specialty no longer exists.';
+
+  @override
+  String get errReservaDuplicada =>
+      'You already have a booking for that shift on that date.';
+
+  @override
+  String get errTurnoSinCupos => 'The shift has no openings for that date.';
+
+  @override
+  String get errHoraFueraDeGrilla =>
+      'The given time doesn\'t match the shift\'s schedule.';
+
+  @override
+  String get errHoraNoDisponible =>
+      'The selected time is no longer available for that date.';
+
+  @override
+  String get errPaseRequerido =>
+      'The specialty requires an active, valid referral.';
+
+  @override
+  String get errTurnoHoyCerrado =>
+      'Today\'s shift no longer accepts bookings: there\'s no time left to check in at the front desk.';
+
+  @override
+  String get errTurnoNoDisponibleFecha =>
+      'The shift isn\'t available on the given date.';
+
+  @override
+  String get errReservaIdObligatorio => 'The booking identifier is required.';
+
+  @override
+  String get errReservaExpiradaNoCancelable =>
+      'The booking expired because the patient didn\'t show up in time, and it can\'t be cancelled.';
+
+  @override
+  String get errCancelacionFueraDePlazo =>
+      'You can only cancel at least 48 hours before the appointment.';
+
+  @override
+  String get errOrdenIdObligatorio => 'The order identifier is required.';
+
+  @override
+  String get errOrdenInexistente =>
+      'The identifier doesn\'t match a valid order.';
+
+  @override
+  String get errOrdenOtroDia =>
+      'The order isn\'t for today and can\'t be issued.';
+
+  @override
+  String get errReservaExpirada =>
+      'The booking expired: the patient didn\'t check in at least 15 minutes before the appointment.';
+
+  @override
+  String get errOrdenYaEmitida =>
+      'The order was already issued or the booking was cancelled.';
+
+  @override
+  String get errOrdenTurnoInvalido =>
+      'The booking doesn\'t have a valid shift to issue the order.';
+
+  @override
+  String get errOrdenFueraDePlazo =>
+      'The order can\'t be issued: the patient must check in at least 15 minutes before the appointment.';
+
+  @override
+  String get errOrdenPaseInexistente =>
+      'The referral linked to the booking no longer exists.';
+
+  @override
+  String get errOrdenPaseNoDisponible =>
+      'The linked referral is no longer available for this order.';
+
+  @override
+  String get errSoloFuncionario =>
+      'Only a signed-in staff member can issue orders.';
+
+  @override
+  String get errSesionSinFuncionario =>
+      'The session doesn\'t identify a valid staff member.';
+
+  @override
+  String get errSoloFuncionarioActivo =>
+      'Only an active staff member can issue orders.';
+
+  @override
+  String get errConsultorioInexistente => 'The selected office doesn\'t exist.';
+
+  @override
+  String get errEspecialidadNoAsignada =>
+      'The specialty isn\'t assigned to the selected doctor.';
+
+  @override
+  String get errConsultorioOcupado =>
+      'The office is already taken on that day and time.';
+
+  @override
+  String get errMedicoOcupado =>
+      'The doctor already has a shift on that day and time.';
+
+  @override
+  String get errSuspensionTipoObligatorio => 'The suspension type is required.';
+
+  @override
+  String get errSuspensionDatosObligatorios =>
+      'The shift, type, confirmed date and bookings fingerprint from the preview are required.';
+
+  @override
+  String get errSuspensionReservasCambiaron =>
+      'The bookings changed since the preview. Preview the suspension again.';
+
+  @override
+  String get errSuspensionFechaNoCoincide =>
+      'The confirmed date doesn\'t match the effective date calculated for the current bookings.';
+
+  @override
+  String get errTurnoYaHabilitado =>
+      'The shift is already open: only suspended shifts can be reopened.';
+
+  @override
+  String get errHorarioInvertido =>
+      'The start time must be before the end time.';
+
+  @override
+  String get errConsultorioIdObligatorio =>
+      'The office identifier is required.';
+
+  @override
+  String get errTurnosVacios => 'Enter at least one shift.';
+
+  @override
+  String errDemasiadosTurnos(String maximo) {
+    return 'You can view up to $maximo shifts at a time.';
+  }
+
+  @override
+  String errAgendaDemasiadosDias(String maximo) {
+    return 'The schedule covers at most $maximo days.';
+  }
+
+  @override
+  String get errPacientesTurnoNoAutorizado =>
+      'Only doctors and staff can view a shift\'s patients.';
+
+  @override
+  String get errFechaObligatoria => 'The date is required.';
+
+  @override
+  String get errPacientesTurnoOtroMedico =>
+      'Only the doctor assigned to the shift can view its patients.';
+
+  @override
+  String get errTurnoDatosObligatorios => 'All the shift details are required.';
+
+  @override
+  String get errTurnoHorasInvalidas =>
+      'The shift\'s times must be on the hour or half hour (00 or 30 minutes).';
+
+  @override
+  String get errRangoReservasInvalido =>
+      'The bookings amount range isn\'t valid.';
+
+  @override
+  String get errMedicoInexistente => 'The selected doctor doesn\'t exist.';
+
+  @override
+  String get errMedicoInactivo => 'The selected user isn\'t an active doctor.';
+
+  @override
+  String get errPerfilDatosObligatorios =>
+      'The profile details can\'t be empty.';
+
+  @override
+  String get errPerfilAjeno => 'You can only edit your own profile.';
+
+  @override
+  String errTelefonoLargo(String maximo) {
+    return 'The phone number can\'t be longer than $maximo characters.';
+  }
+
+  @override
+  String errDomicilioLargo(String maximo) {
+    return 'The address can\'t be longer than $maximo characters.';
+  }
+
+  @override
+  String get errPreferenciaSoloPacientes =>
+      'The notifications preference only applies to patients.';
+
+  @override
+  String get errRegistroDatosObligatorios =>
+      'The sign-up details are required.';
+
+  @override
+  String get errCedulaNoEnPadron =>
+      'The ID number doesn\'t match a patient in the registry.';
+
+  @override
+  String get errPacienteYaRegistrado =>
+      'The patient already has a registered account.';
+
+  @override
+  String get errCedulaOCorreoRegistrado =>
+      'The ID number or email already has a registered account.';
+
+  @override
+  String get errCedulaInvalida => 'The ID number must have 7 or 8 digits.';
+
+  @override
+  String get errClaveObligatoria => 'The password is required.';
+
+  @override
+  String get errClaveCorta => 'The password must have at least 8 characters.';
+
+  @override
+  String get errAltaDatosObligatorios =>
+      'The registration details are required.';
+
+  @override
+  String get errPerfilObligatorio => 'The profile is required.';
+
+  @override
+  String get errAltaPacientePorPadron =>
+      'Patients are registered through the patient registry.';
+
+  @override
+  String get errNombreObligatorio => 'The first name is required.';
+
+  @override
+  String get errApellidoObligatorio => 'The last name is required.';
+
+  @override
+  String errCorreoFueraDeDominio(String dominio) {
+    return 'The email must belong to the institutional domain $dominio.';
+  }
+
+  @override
+  String get errEspecialidadObligatoriaMedico =>
+      'The specialty is required for the doctor profile.';
+
+  @override
+  String get errUsuarioCedulaDuplicada =>
+      'A user with that ID number already exists for that profile.';
+
+  @override
+  String get errUsuarioCorreoDuplicado =>
+      'A user with that email already exists.';
+
+  @override
+  String get errUsuarioIdObligatorio => 'The user ID is required.';
+
+  @override
+  String get errUsuarioInexistente => 'The user doesn\'t exist.';
+
+  @override
+  String get errPacienteActivacionPorSitio =>
+      'Patients aren\'t activated by link: they complete their sign-up on the site.';
+
+  @override
+  String get errCuentaYaActiva => 'The account is already active.';
+
+  @override
+  String get errCuentaSinAutenticacion =>
+      'The account has no user in the authentication service: it must be removed and registered again.';
+
+  @override
+  String get errBajaPropia => 'You can\'t remove yourself.';
+
+  @override
+  String get errFotoObligatoria =>
+      'The profile photo is required and can\'t be empty.';
+
+  @override
+  String get errFotoPesada => 'The profile photo can be up to 2 MB.';
+
+  @override
+  String get errFotoIlegible => 'The profile photo couldn\'t be read.';
+
+  @override
+  String get errFotoFormato =>
+      'The profile photo must be a valid JPG, PNG or WEBP image.';
+
+  @override
+  String get errFotoTipoNoCoincide =>
+      'The photo\'s declared type doesn\'t match its actual content.';
+
+  @override
+  String get datSinConexion => 'Couldn\'t connect to the server.';
 }

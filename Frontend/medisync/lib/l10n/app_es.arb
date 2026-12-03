@@ -2333,5 +2333,484 @@
     }
   },
   "datCuentaCreadaSinSesion": "Tu cuenta se creó, pero no se pudo iniciar sesión. Inicia sesión con tu correo y contraseña.",
-  "datTuCorreo": "tu correo"
+  "datTuCorreo": "tu correo",
+  "errErrorInterno": "Error interno del servidor.",
+  "errSolicitudCamposInvalidos": "La solicitud contiene campos inválidos.",
+  "errCampoInvalido": "El campo '{campo}': {detalle}",
+  "@errCampoInvalido": {
+    "placeholders": {
+      "campo": {
+        "type": "String"
+      },
+      "detalle": {
+        "type": "String"
+      }
+    }
+  },
+  "errJsonInvalido": "El cuerpo de la solicitud no es un JSON válido.",
+  "errParametroInvalido": "El valor del parámetro '{parametro}' no es válido.",
+  "@errParametroInvalido": {
+    "placeholders": {
+      "parametro": {
+        "type": "String"
+      }
+    }
+  },
+  "errParametroFaltante": "Falta el parámetro obligatorio '{parametro}'.",
+  "@errParametroFaltante": {
+    "placeholders": {
+      "parametro": {
+        "type": "String"
+      }
+    }
+  },
+  "errMetodoNoPermitido": "El método {metodo} no está permitido para esta ruta.",
+  "@errMetodoNoPermitido": {
+    "placeholders": {
+      "metodo": {
+        "type": "String"
+      }
+    }
+  },
+  "errArchivoDemasiadoGrande": "Cada archivo puede pesar hasta 50 MB y el envío completo hasta 100 MB.",
+  "errTokenVencido": "El token de sesión está vencido.",
+  "errTokenInvalido": "El token de sesión no es válido.",
+  "errTokenRequerido": "Se requiere un token Bearer válido.",
+  "errRolNoPermitido": "El rol del token no permite esta operación.",
+  "errFallaAutenticacion": "La validación de tokens de Supabase no está configurada (SUPABASE_URL).",
+  "errFallaAlmacenamiento": "No fue posible guardar el archivo (HTTP {status}).",
+  "@errFallaAlmacenamiento": {
+    "placeholders": {
+      "status": {
+        "type": "String"
+      }
+    }
+  },
+  "errFallaCorreo": "Resend rechazó el correo (HTTP {status}): {respuesta}",
+  "@errFallaCorreo": {
+    "placeholders": {
+      "status": {
+        "type": "String"
+      },
+      "respuesta": {
+        "type": "String"
+      }
+    }
+  },
+  "errFallaPush": "El token FCM del dispositivo ya no sirve (código {codigo}): {causa}",
+  "@errFallaPush": {
+    "placeholders": {
+      "codigo": {
+        "type": "String"
+      },
+      "causa": {
+        "type": "String"
+      }
+    }
+  },
+  "errCanalInvalido": "El canal debe ser WEB o MOVIL.",
+  "errPaginaInvalida": "La página debe ser no negativa y el tamaño debe estar entre 1 y {maximo}.",
+  "@errPaginaInvalida": {
+    "placeholders": {
+      "maximo": {
+        "type": "String"
+      }
+    }
+  },
+  "errOrdenInvalido": "El orden debe ser ASC o DESC.",
+  "errTurnoNoCoincide": "El turno del cuerpo debe coincidir con el turno de la ruta.",
+  "errCampoOrdenNoPermitido": "El campo de ordenamiento no está permitido.",
+  "errCsvSoloAdministrador": "Solo un administrador puede importar archivos CSV.",
+  "errCuentaNoActivada": "La cuenta todavía no fue activada. Actívala desde el enlace enviado a tu correo.",
+  "errCredencialesInvalidas": "El correo o la contraseña son incorrectos.",
+  "errCorreoYaRegistrado": "El correo ya está asociado a una cuenta.",
+  "errCuentaYaActivada": "La cuenta ya fue activada: no necesitas un enlace de activación nuevo.",
+  "errClaveIgualActual": "La nueva contraseña debe ser distinta de la actual.",
+  "errClaveInsegura": "La nueva contraseña no cumple los requisitos mínimos de seguridad.",
+  "errReautenticacionRequerida": "Por seguridad, cierra sesión y vuelve a ingresar antes de cambiar la contraseña.",
+  "errSesionInvalida": "La sesión ya no es válida. Vuelve a iniciar sesión.",
+  "errCredencialesObligatorias": "El correo y la contraseña son obligatorios.",
+  "errCuentaDadaDeBaja": "La cuenta fue dada de baja. Comunícate con la institución.",
+  "errCanalNoPermitido": "La aplicación móvil es exclusiva para pacientes. Ingresa desde la web.",
+  "errSinSesionParaCerrar": "No hay una sesión para cerrar.",
+  "errClavesObligatorias": "La contraseña actual y la nueva son obligatorias.",
+  "errClaveActualIncorrecta": "La contraseña actual es incorrecta.",
+  "errCorreoInvalido": "Ingresa un correo electrónico válido.",
+  "errEnlaceRecuperacionInvalido": "El enlace de recuperación es inválido.",
+  "errClaveNuevaObligatoria": "La nueva contraseña es obligatoria.",
+  "errClaveNuevaCorta": "La nueva contraseña debe tener al menos {minimo} caracteres.",
+  "@errClaveNuevaCorta": {
+    "placeholders": {
+      "minimo": {
+        "type": "String"
+      }
+    }
+  },
+  "errEnlaceActivacionInvalido": "El enlace de activación es inválido.",
+  "errEnlaceSinCuenta": "El enlace no corresponde a una cuenta del sistema.",
+  "errSesionCerrada": "La sesión fue cerrada o ya no es válida.",
+  "errSesionCuentaInactiva": "La sesión no corresponde a una cuenta activa.",
+  "errSesionSinDosPasos": "La sesión no completó la verificación en dos pasos.",
+  "errSesionSinUsuario": "La sesión no identifica un usuario válido.",
+  "errSesionPerfilNoAutorizado": "La sesión no tiene un perfil autorizado para esta operación.",
+  "errSesionUsuarioInactivo": "La sesión no corresponde a un usuario activo.",
+  "errUsuarioSesionInexistente": "El usuario de la sesión no existe.",
+  "errAuditoriaTablaInvalida": "La tabla debe ser un nombre en minúsculas, como usuario o reserva_orden.",
+  "errAuditoriaFilaSinTabla": "Para filtrar por fila hay que indicar la tabla.",
+  "errAuditoriaUsuarioInvalido": "El usuario debe ser un id positivo.",
+  "errAuditoriaFilaInvalida": "La fila debe ser un id positivo.",
+  "errFechasInvertidas": "La fecha desde no puede ser posterior a la fecha hasta.",
+  "errAuditoriaBusquedaLarga": "La búsqueda de usuario admite hasta {maximo} caracteres.",
+  "@errAuditoriaBusquedaLarga": {
+    "placeholders": {
+      "maximo": {
+        "type": "String"
+      }
+    }
+  },
+  "errAnuncioDatosObligatorios": "Los datos del anuncio son obligatorios.",
+  "errAnuncioInexistente": "No existe el anuncio {id}.",
+  "@errAnuncioInexistente": {
+    "placeholders": {
+      "id": {
+        "type": "String"
+      }
+    }
+  },
+  "errAnuncioArchivoAjeno": "Alguno de los archivos a eliminar no pertenece al anuncio.",
+  "errAnuncioSoloFuncionario": "Solo un funcionario puede publicar, editar o eliminar anuncios.",
+  "errAnuncioTituloObligatorio": "El título del anuncio es obligatorio.",
+  "errAnuncioTituloLargo": "El título no puede superar los {maximo} caracteres.",
+  "@errAnuncioTituloLargo": {
+    "placeholders": {
+      "maximo": {
+        "type": "String"
+      }
+    }
+  },
+  "errAnuncioVacio": "El anuncio debe tener texto o al menos una imagen o video.",
+  "errAnuncioDemasiadosArchivos": "El anuncio admite hasta {maximo} archivos entre imágenes y videos.",
+  "@errAnuncioDemasiadosArchivos": {
+    "placeholders": {
+      "maximo": {
+        "type": "String"
+      }
+    }
+  },
+  "errAnuncioArchivoIlegible": "No se pudo leer uno de los archivos.",
+  "errAnuncioImagenPesada": "Cada imagen puede pesar hasta 5 MB.",
+  "errAnuncioVideoPesado": "Cada video puede pesar hasta 50 MB.",
+  "errAnuncioFormatoInvalido": "Las imágenes deben ser JPG, PNG o WEBP, y los videos MP4 o WEBM.",
+  "errEspecialidadDatosObligatorios": "El request de alta de especialidad no puede ser nulo",
+  "errEspecialidadNombreObligatorio": "El nombre de la especialidad es obligatorio",
+  "errEspecialidadNombreLargo": "El nombre de la especialidad no puede superar los 100 caracteres",
+  "errEspecialidadDuplicada": "Ya existe una especialidad con el nombre: {nombre}",
+  "@errEspecialidadDuplicada": {
+    "placeholders": {
+      "nombre": {
+        "type": "String"
+      }
+    }
+  },
+  "errEspecialidadPaseObligatorio": "La especialidad y el nuevo valor de pase previo son obligatorios.",
+  "errEspecialidadInexistente": "La especialidad solicitada no existe.",
+  "errEspecialidadPaseSoloAdmin": "Solo un administrador puede configurar el pase previo de una especialidad.",
+  "errPacienteDatosObligatorios": "El request de alta de paciente no puede ser nulo",
+  "errPacienteDuplicado": "Ya existe un paciente con la cédula: {cedula}",
+  "@errPacienteDuplicado": {
+    "placeholders": {
+      "cedula": {
+        "type": "String"
+      }
+    }
+  },
+  "errCorreoDeOtroUsuario": "El correo ya está asociado a otro usuario",
+  "errPacienteOCorreoDuplicado": "Ya existe un paciente con esa cédula o un usuario con ese correo",
+  "errConsultorioDatosObligatorios": "El request de alta de consultorio no puede ser nulo",
+  "errConsultorioNumeroInvalido": "El número de consultorio debe ser un entero positivo",
+  "errConsultorioPisoNegativo": "El piso del consultorio no puede ser negativo",
+  "errConsultorioUbicacionLarga": "La ubicación no puede superar los 100 caracteres",
+  "errConsultorioDuplicado": "Ya existe un consultorio con el número {numero} en el piso {piso}",
+  "@errConsultorioDuplicado": {
+    "placeholders": {
+      "numero": {
+        "type": "String"
+      },
+      "piso": {
+        "type": "String"
+      }
+    }
+  },
+  "errContactoNombreLargo": "El nombre puede tener hasta {maximo} caracteres.",
+  "@errContactoNombreLargo": {
+    "placeholders": {
+      "maximo": {
+        "type": "String"
+      }
+    }
+  },
+  "errContactoMensajeLargo": "El mensaje puede tener hasta {maximo} caracteres.",
+  "@errContactoMensajeLargo": {
+    "placeholders": {
+      "maximo": {
+        "type": "String"
+      }
+    }
+  },
+  "errDemasiadosMensajes": "Se enviaron demasiados mensajes. Inténtalo de nuevo más tarde.",
+  "errCsvObligatorio": "El archivo CSV es obligatorio y no puede estar vacío.",
+  "errCsvExtension": "El archivo seleccionado debe tener extensión .csv.",
+  "errCsvSinEncabezado": "El archivo CSV no contiene encabezado.",
+  "errCsvCodificacion": "El archivo CSV debe estar codificado en UTF-8.",
+  "errCsvIlegible": "No se pudo leer el archivo CSV.",
+  "errCsvEncabezadoInvalido": "El encabezado no coincide con el formato esperado: {columnas}.",
+  "@errCsvEncabezadoInvalido": {
+    "placeholders": {
+      "columnas": {
+        "type": "String"
+      }
+    }
+  },
+  "errCsvComillas": "El CSV contiene caracteres después de un campo entre comillas.",
+  "errDosPasosYaActiva": "La verificación en dos pasos ya está activa.",
+  "errDosPasosNoActiva": "La verificación en dos pasos no está activa.",
+  "errDemasiadosCodigos": "Se enviaron demasiados códigos en la última hora. Espera un rato e inténtalo de nuevo.",
+  "errCodigoDosPasosFaltante": "Ingresa el código de 6 dígitos que te enviamos por correo.",
+  "errCodigoDosPasosVencido": "El código venció o ya no es válido. Pide uno nuevo.",
+  "errClaveFaltante": "Ingresa tu contraseña.",
+  "errClaveIncorrecta": "La contraseña es incorrecta.",
+  "errAnioFueraDeRango": "El año debe estar entre {minimo} y {maximo}.",
+  "@errAnioFueraDeRango": {
+    "placeholders": {
+      "minimo": {
+        "type": "String"
+      },
+      "maximo": {
+        "type": "String"
+      }
+    }
+  },
+  "errFechasObligatorias": "Las fechas desde y hasta son obligatorias.",
+  "errPeriodoFueraDeRango": "El período debe estar entre los años {minimo} y {maximo}.",
+  "@errPeriodoFueraDeRango": {
+    "placeholders": {
+      "minimo": {
+        "type": "String"
+      },
+      "maximo": {
+        "type": "String"
+      }
+    }
+  },
+  "errCedulaNoValidada": "No se pudo validar la cédula de identidad del paciente.",
+  "errReservaInexistente": "La reserva indicada no existe.",
+  "errReservaDeOtroMedico": "La reserva no corresponde a un turno del médico autenticado.",
+  "errReservaDeOtroPaciente": "La reserva no corresponde al paciente indicado.",
+  "errConsultaSinOrden": "Solo se registra la consulta de una reserva con la orden emitida en ventanilla.",
+  "errConsultaNoRealizada": "La consulta de esa reserva todavía no se realizó.",
+  "errConsultaOtroDia": "La consulta solo se puede registrar el mismo día de la reserva.",
+  "errConsultaYaRegistrada": "La reserva ya tiene una consulta registrada.",
+  "errPasesVacios": "Agrega al menos un pase.",
+  "errPacienteConsultaInactivo": "El paciente de la consulta no está activo.",
+  "errConsultaIdObligatorio": "El identificador de la consulta es obligatorio.",
+  "errConsultaInexistente": "La consulta no existe.",
+  "errSoloMedico": "Solo un médico autenticado puede realizar esta operación.",
+  "errSesionSinMedico": "La sesión no identifica un médico válido.",
+  "errSesionMedicoInactivo": "La sesión no corresponde a un médico activo.",
+  "errConsultaDatosObligatorios": "La cédula, la reserva, el motivo, el diagnóstico, el tratamiento y las instrucciones de seguimiento son obligatorios.",
+  "errConsultaCampoLargo": "Cada campo de la consulta admite como máximo {maximo} caracteres.",
+  "@errConsultaCampoLargo": {
+    "placeholders": {
+      "maximo": {
+        "type": "String"
+      }
+    }
+  },
+  "errAntecedentesDemasiados": "Demasiados cambios en las enfermedades o alergias del paciente.",
+  "errAntecedenteVacio": "El nombre de una enfermedad o alergia no puede estar vacío.",
+  "errAntecedenteLargo": "El nombre de una enfermedad o alergia admite como máximo {maximo} caracteres.",
+  "@errAntecedenteLargo": {
+    "placeholders": {
+      "maximo": {
+        "type": "String"
+      }
+    }
+  },
+  "errPacienteIdObligatorio": "El identificador del paciente es obligatorio.",
+  "errHistoriaDeOtroMedico": "Solo puedes consultar la historia clínica de tus pacientes.",
+  "errNotificacionInexistente": "La notificación no existe.",
+  "errPacienteANotificarInexistente": "El paciente a notificar no existe.",
+  "errPaseFueraDePlazo": "Solo se pueden otorgar pases hasta {dias} días después de la consulta.",
+  "@errPaseFueraDePlazo": {
+    "placeholders": {
+      "dias": {
+        "type": "String"
+      }
+    }
+  },
+  "errPaseSinEspecialidad": "Indica la especialidad de cada pase.",
+  "errPaseNoRequerido": "La especialidad {especialidad} no requiere pase.",
+  "@errPaseNoRequerido": {
+    "placeholders": {
+      "especialidad": {
+        "type": "String"
+      }
+    }
+  },
+  "errPaseDuplicado": "Hay más de un pase para la especialidad {especialidad}.",
+  "@errPaseDuplicado": {
+    "placeholders": {
+      "especialidad": {
+        "type": "String"
+      }
+    }
+  },
+  "errPaseVigenciaObligatoria": "La vigencia del pase es obligatoria.",
+  "errPaseVigenciaInvalida": "La vigencia del pase debe ser de {minimo} a {maximo} meses.",
+  "@errPaseVigenciaInvalida": {
+    "placeholders": {
+      "minimo": {
+        "type": "String"
+      },
+      "maximo": {
+        "type": "String"
+      }
+    }
+  },
+  "errPaseSinConsulta": "Para otorgar un pase, el paciente debe tener una consulta registrada contigo.",
+  "errPaseSoloMedico": "Solo un médico autenticado puede otorgar pases.",
+  "errPaseCedulaEspecialidadObligatorias": "La cédula del paciente y la especialidad son obligatorias.",
+  "errSoloPaciente": "Solo un paciente autenticado puede {accion}.",
+  "@errSoloPaciente": {
+    "placeholders": {
+      "accion": {
+        "type": "String"
+      }
+    }
+  },
+  "errSesionSinPaciente": "La sesión no identifica un paciente válido.",
+  "errSoloPacienteActivo": "Solo un paciente con cuenta activa puede {accion}.",
+  "@errSoloPacienteActivo": {
+    "placeholders": {
+      "accion": {
+        "type": "String"
+      }
+    }
+  },
+  "errReservaDatosObligatorios": "El turno, la fecha y la hora son obligatorios.",
+  "errTurnoInexistente": "El turno solicitado no existe.",
+  "errTurnoIncompleto": "El turno no tiene médico y especialidad configurados.",
+  "errEspecialidadTurnoInexistente": "La especialidad del turno ya no existe.",
+  "errReservaDuplicada": "Ya tienes una reserva para ese turno en esa fecha.",
+  "errTurnoSinCupos": "El turno no tiene cupos disponibles para esa fecha.",
+  "errHoraFueraDeGrilla": "La hora indicada no corresponde a la grilla del turno.",
+  "errHoraNoDisponible": "La hora seleccionada ya no está disponible para esa fecha.",
+  "errPaseRequerido": "La especialidad requiere un pase habilitado y vigente.",
+  "errTurnoHoyCerrado": "El turno de hoy ya no admite reservas: no queda tiempo para presentarse en ventanilla.",
+  "errTurnoNoDisponibleFecha": "El turno no está disponible para la fecha indicada.",
+  "errReservaIdObligatorio": "El identificador de la reserva es obligatorio.",
+  "errReservaExpiradaNoCancelable": "La reserva expiró por falta de presentación en término y no puede cancelarse.",
+  "errCancelacionFueraDePlazo": "Solo se puede cancelar con al menos 48 horas de antelación a la consulta.",
+  "errOrdenIdObligatorio": "El identificador de orden es obligatorio.",
+  "errOrdenInexistente": "El identificador no corresponde a una orden válida.",
+  "errOrdenOtroDia": "La orden no corresponde al día de hoy y no puede emitirse.",
+  "errReservaExpirada": "La reserva expiró: no se presentó al menos 15 minutos antes de la consulta.",
+  "errOrdenYaEmitida": "La orden ya fue emitida o la reserva fue cancelada.",
+  "errOrdenTurnoInvalido": "La reserva no tiene un turno válido para emitir la orden.",
+  "errOrdenFueraDePlazo": "La orden no puede emitirse: debe presentarse al menos 15 minutos antes de la consulta.",
+  "errOrdenPaseInexistente": "El pase asociado a la reserva ya no existe.",
+  "errOrdenPaseNoDisponible": "El pase asociado ya no está disponible para esta orden.",
+  "errSoloFuncionario": "Solo un funcionario autenticado puede emitir órdenes.",
+  "errSesionSinFuncionario": "La sesión no identifica un funcionario válido.",
+  "errSoloFuncionarioActivo": "Solo un funcionario activo puede emitir órdenes.",
+  "errConsultorioInexistente": "El consultorio seleccionado no existe.",
+  "errEspecialidadNoAsignada": "La especialidad no está asignada al médico seleccionado.",
+  "errConsultorioOcupado": "El consultorio ya está ocupado en ese día y horario.",
+  "errMedicoOcupado": "El médico ya tiene un turno asignado en ese día y horario.",
+  "errSuspensionTipoObligatorio": "El tipo de suspensión es obligatorio.",
+  "errSuspensionDatosObligatorios": "Turno, tipo, fecha confirmada y huella de reservas de la previsualización son obligatorios.",
+  "errSuspensionReservasCambiaron": "Las reservas cambiaron desde la previsualización. Vuelve a previsualizar la suspensión.",
+  "errSuspensionFechaNoCoincide": "La fecha confirmada no coincide con la fecha de vigencia calculada para las reservas actuales.",
+  "errTurnoYaHabilitado": "El turno ya está habilitado: solo se pueden habilitar turnos suspendidos.",
+  "errHorarioInvertido": "La hora de inicio debe ser anterior a la hora de fin.",
+  "errConsultorioIdObligatorio": "El identificador del consultorio es obligatorio.",
+  "errTurnosVacios": "Indica al menos un turno.",
+  "errDemasiadosTurnos": "Se pueden consultar hasta {maximo} turnos por vez.",
+  "@errDemasiadosTurnos": {
+    "placeholders": {
+      "maximo": {
+        "type": "String"
+      }
+    }
+  },
+  "errAgendaDemasiadosDias": "La agenda abarca como máximo {maximo} días.",
+  "@errAgendaDemasiadosDias": {
+    "placeholders": {
+      "maximo": {
+        "type": "String"
+      }
+    }
+  },
+  "errPacientesTurnoNoAutorizado": "Solo médicos y funcionarios pueden consultar pacientes del turno.",
+  "errFechaObligatoria": "La fecha es obligatoria.",
+  "errPacientesTurnoOtroMedico": "Solo el médico asignado al turno puede consultar sus pacientes.",
+  "errTurnoDatosObligatorios": "Todos los datos del turno son obligatorios.",
+  "errTurnoHorasInvalidas": "Las horas del turno deben caer en punto o y media (00 o 30 minutos).",
+  "errRangoReservasInvalido": "El rango de cantidad de reservas no es válido.",
+  "errMedicoInexistente": "El médico seleccionado no existe.",
+  "errMedicoInactivo": "El usuario seleccionado no es un médico activo.",
+  "errPerfilDatosObligatorios": "Los datos de perfil no pueden ser nulos.",
+  "errPerfilAjeno": "Solo puedes editar tu propio perfil.",
+  "errTelefonoLargo": "El teléfono no puede superar los {maximo} caracteres.",
+  "@errTelefonoLargo": {
+    "placeholders": {
+      "maximo": {
+        "type": "String"
+      }
+    }
+  },
+  "errDomicilioLargo": "El domicilio no puede superar los {maximo} caracteres.",
+  "@errDomicilioLargo": {
+    "placeholders": {
+      "maximo": {
+        "type": "String"
+      }
+    }
+  },
+  "errPreferenciaSoloPacientes": "La preferencia de notificaciones solo corresponde a pacientes.",
+  "errRegistroDatosObligatorios": "Los datos de registro son obligatorios.",
+  "errCedulaNoEnPadron": "La cédula no corresponde a un paciente del padrón.",
+  "errPacienteYaRegistrado": "El paciente ya tiene una cuenta registrada.",
+  "errCedulaOCorreoRegistrado": "La cédula o el correo ya tienen una cuenta registrada.",
+  "errCedulaInvalida": "La cédula debe contener 7 u 8 dígitos.",
+  "errClaveObligatoria": "La contraseña es obligatoria.",
+  "errClaveCorta": "La contraseña debe contener al menos 8 caracteres.",
+  "errAltaDatosObligatorios": "Los datos de alta son obligatorios.",
+  "errPerfilObligatorio": "El perfil es obligatorio.",
+  "errAltaPacientePorPadron": "El alta de pacientes se realiza por el padrón de pacientes.",
+  "errNombreObligatorio": "El nombre es obligatorio.",
+  "errApellidoObligatorio": "El apellido es obligatorio.",
+  "errCorreoFueraDeDominio": "El correo debe pertenecer al dominio institucional {dominio}",
+  "@errCorreoFueraDeDominio": {
+    "placeholders": {
+      "dominio": {
+        "type": "String"
+      }
+    }
+  },
+  "errEspecialidadObligatoriaMedico": "La especialidad es obligatoria para el perfil médico.",
+  "errUsuarioCedulaDuplicada": "Ya existe un usuario con la cédula indicada para ese perfil.",
+  "errUsuarioCorreoDuplicado": "Ya existe un usuario con el correo indicado.",
+  "errUsuarioIdObligatorio": "El ID de usuario es obligatorio.",
+  "errUsuarioInexistente": "El usuario no existe.",
+  "errPacienteActivacionPorSitio": "Los pacientes no se activan por enlace: completan su registro desde el sitio.",
+  "errCuentaYaActiva": "La cuenta ya está activa.",
+  "errCuentaSinAutenticacion": "La cuenta no tiene usuario en el servicio de autenticación: debe darse de baja y volver a darse de alta.",
+  "errBajaPropia": "No puedes darte de baja a ti mismo.",
+  "errFotoObligatoria": "La foto de perfil es obligatoria y no puede estar vacía.",
+  "errFotoPesada": "La foto de perfil puede pesar hasta 2 MB.",
+  "errFotoIlegible": "No se pudo leer la foto de perfil.",
+  "errFotoFormato": "La foto de perfil debe ser una imagen JPG, PNG o WEBP válida.",
+  "errFotoTipoNoCoincide": "El tipo declarado de la foto no coincide con su contenido real.",
+  "datSinConexion": "No se pudo conectar con el servidor."
 }

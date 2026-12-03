@@ -70,10 +70,26 @@ en vez de armar la frase con `if`.
 - **No traducir:** nombres propios (MediSync), datos que vienen del backend
   (nombres, especialidades, anuncios) ni los nombres de idioma del selector
   ("Español", "English").
-- Los mensajes de error del backend todavía llegan en español; se van a
-  traducir con un código estable en un PR aparte.
 - **Tests:** corren en español (`test/flutter_test_config.dart` fija `es-UY`),
   así que pueden seguir buscando los textos en español.
+
+## Errores del backend
+
+Cada error de la API trae, además del `detail` en español, un `codigo`
+estable (p. ej. `TURNO_SIN_CUPOS`) y, si el mensaje tiene datos variables,
+`parametros` (p. ej. `{"id": "12"}`). `ApiClient` los traduce con
+`traducirErrorBackend` (`errores_backend.dart`); en español, o si el código no
+se conoce, se muestra el `detail` tal cual.
+
+Para agregar un mensaje nuevo en el backend:
+
+1. Lanzar la excepción con su mensaje en español, como siempre.
+2. Agregarlo en `CatalogoErrores.java` (backend) con un código nuevo; los
+   datos variables van como `{nombre}`. `CatalogoErroresTest` falla si falta.
+3. En el front, agregar la clave `err<Codigo>` (p. ej. `errTurnoSinCupos`) en
+   los dos `.arb` y una línea en el `switch` de `errores_backend.dart`.
+
+Los códigos no se cambian una vez publicados.
 
 ## Agregar un idioma
 

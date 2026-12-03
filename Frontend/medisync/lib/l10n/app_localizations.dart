@@ -6743,6 +6743,1326 @@ abstract class AppLocalizations {
   /// In es, this message translates to:
   /// **'tu correo'**
   String get datTuCorreo;
+
+  /// No description provided for @errErrorInterno.
+  ///
+  /// In es, this message translates to:
+  /// **'Error interno del servidor.'**
+  String get errErrorInterno;
+
+  /// No description provided for @errSolicitudCamposInvalidos.
+  ///
+  /// In es, this message translates to:
+  /// **'La solicitud contiene campos inválidos.'**
+  String get errSolicitudCamposInvalidos;
+
+  /// No description provided for @errCampoInvalido.
+  ///
+  /// In es, this message translates to:
+  /// **'El campo \'{campo}\': {detalle}'**
+  String errCampoInvalido(String campo, String detalle);
+
+  /// No description provided for @errJsonInvalido.
+  ///
+  /// In es, this message translates to:
+  /// **'El cuerpo de la solicitud no es un JSON válido.'**
+  String get errJsonInvalido;
+
+  /// No description provided for @errParametroInvalido.
+  ///
+  /// In es, this message translates to:
+  /// **'El valor del parámetro \'{parametro}\' no es válido.'**
+  String errParametroInvalido(String parametro);
+
+  /// No description provided for @errParametroFaltante.
+  ///
+  /// In es, this message translates to:
+  /// **'Falta el parámetro obligatorio \'{parametro}\'.'**
+  String errParametroFaltante(String parametro);
+
+  /// No description provided for @errMetodoNoPermitido.
+  ///
+  /// In es, this message translates to:
+  /// **'El método {metodo} no está permitido para esta ruta.'**
+  String errMetodoNoPermitido(String metodo);
+
+  /// No description provided for @errArchivoDemasiadoGrande.
+  ///
+  /// In es, this message translates to:
+  /// **'Cada archivo puede pesar hasta 50 MB y el envío completo hasta 100 MB.'**
+  String get errArchivoDemasiadoGrande;
+
+  /// No description provided for @errTokenVencido.
+  ///
+  /// In es, this message translates to:
+  /// **'El token de sesión está vencido.'**
+  String get errTokenVencido;
+
+  /// No description provided for @errTokenInvalido.
+  ///
+  /// In es, this message translates to:
+  /// **'El token de sesión no es válido.'**
+  String get errTokenInvalido;
+
+  /// No description provided for @errTokenRequerido.
+  ///
+  /// In es, this message translates to:
+  /// **'Se requiere un token Bearer válido.'**
+  String get errTokenRequerido;
+
+  /// No description provided for @errRolNoPermitido.
+  ///
+  /// In es, this message translates to:
+  /// **'El rol del token no permite esta operación.'**
+  String get errRolNoPermitido;
+
+  /// No description provided for @errFallaAutenticacion.
+  ///
+  /// In es, this message translates to:
+  /// **'La validación de tokens de Supabase no está configurada (SUPABASE_URL).'**
+  String get errFallaAutenticacion;
+
+  /// No description provided for @errFallaAlmacenamiento.
+  ///
+  /// In es, this message translates to:
+  /// **'No fue posible guardar el archivo (HTTP {status}).'**
+  String errFallaAlmacenamiento(String status);
+
+  /// No description provided for @errFallaCorreo.
+  ///
+  /// In es, this message translates to:
+  /// **'Resend rechazó el correo (HTTP {status}): {respuesta}'**
+  String errFallaCorreo(String status, String respuesta);
+
+  /// No description provided for @errFallaPush.
+  ///
+  /// In es, this message translates to:
+  /// **'El token FCM del dispositivo ya no sirve (código {codigo}): {causa}'**
+  String errFallaPush(String codigo, String causa);
+
+  /// No description provided for @errCanalInvalido.
+  ///
+  /// In es, this message translates to:
+  /// **'El canal debe ser WEB o MOVIL.'**
+  String get errCanalInvalido;
+
+  /// No description provided for @errPaginaInvalida.
+  ///
+  /// In es, this message translates to:
+  /// **'La página debe ser no negativa y el tamaño debe estar entre 1 y {maximo}.'**
+  String errPaginaInvalida(String maximo);
+
+  /// No description provided for @errOrdenInvalido.
+  ///
+  /// In es, this message translates to:
+  /// **'El orden debe ser ASC o DESC.'**
+  String get errOrdenInvalido;
+
+  /// No description provided for @errTurnoNoCoincide.
+  ///
+  /// In es, this message translates to:
+  /// **'El turno del cuerpo debe coincidir con el turno de la ruta.'**
+  String get errTurnoNoCoincide;
+
+  /// No description provided for @errCampoOrdenNoPermitido.
+  ///
+  /// In es, this message translates to:
+  /// **'El campo de ordenamiento no está permitido.'**
+  String get errCampoOrdenNoPermitido;
+
+  /// No description provided for @errCsvSoloAdministrador.
+  ///
+  /// In es, this message translates to:
+  /// **'Solo un administrador puede importar archivos CSV.'**
+  String get errCsvSoloAdministrador;
+
+  /// No description provided for @errCuentaNoActivada.
+  ///
+  /// In es, this message translates to:
+  /// **'La cuenta todavía no fue activada. Actívala desde el enlace enviado a tu correo.'**
+  String get errCuentaNoActivada;
+
+  /// No description provided for @errCredencialesInvalidas.
+  ///
+  /// In es, this message translates to:
+  /// **'El correo o la contraseña son incorrectos.'**
+  String get errCredencialesInvalidas;
+
+  /// No description provided for @errCorreoYaRegistrado.
+  ///
+  /// In es, this message translates to:
+  /// **'El correo ya está asociado a una cuenta.'**
+  String get errCorreoYaRegistrado;
+
+  /// No description provided for @errCuentaYaActivada.
+  ///
+  /// In es, this message translates to:
+  /// **'La cuenta ya fue activada: no necesitas un enlace de activación nuevo.'**
+  String get errCuentaYaActivada;
+
+  /// No description provided for @errClaveIgualActual.
+  ///
+  /// In es, this message translates to:
+  /// **'La nueva contraseña debe ser distinta de la actual.'**
+  String get errClaveIgualActual;
+
+  /// No description provided for @errClaveInsegura.
+  ///
+  /// In es, this message translates to:
+  /// **'La nueva contraseña no cumple los requisitos mínimos de seguridad.'**
+  String get errClaveInsegura;
+
+  /// No description provided for @errReautenticacionRequerida.
+  ///
+  /// In es, this message translates to:
+  /// **'Por seguridad, cierra sesión y vuelve a ingresar antes de cambiar la contraseña.'**
+  String get errReautenticacionRequerida;
+
+  /// No description provided for @errSesionInvalida.
+  ///
+  /// In es, this message translates to:
+  /// **'La sesión ya no es válida. Vuelve a iniciar sesión.'**
+  String get errSesionInvalida;
+
+  /// No description provided for @errCredencialesObligatorias.
+  ///
+  /// In es, this message translates to:
+  /// **'El correo y la contraseña son obligatorios.'**
+  String get errCredencialesObligatorias;
+
+  /// No description provided for @errCuentaDadaDeBaja.
+  ///
+  /// In es, this message translates to:
+  /// **'La cuenta fue dada de baja. Comunícate con la institución.'**
+  String get errCuentaDadaDeBaja;
+
+  /// No description provided for @errCanalNoPermitido.
+  ///
+  /// In es, this message translates to:
+  /// **'La aplicación móvil es exclusiva para pacientes. Ingresa desde la web.'**
+  String get errCanalNoPermitido;
+
+  /// No description provided for @errSinSesionParaCerrar.
+  ///
+  /// In es, this message translates to:
+  /// **'No hay una sesión para cerrar.'**
+  String get errSinSesionParaCerrar;
+
+  /// No description provided for @errClavesObligatorias.
+  ///
+  /// In es, this message translates to:
+  /// **'La contraseña actual y la nueva son obligatorias.'**
+  String get errClavesObligatorias;
+
+  /// No description provided for @errClaveActualIncorrecta.
+  ///
+  /// In es, this message translates to:
+  /// **'La contraseña actual es incorrecta.'**
+  String get errClaveActualIncorrecta;
+
+  /// No description provided for @errCorreoInvalido.
+  ///
+  /// In es, this message translates to:
+  /// **'Ingresa un correo electrónico válido.'**
+  String get errCorreoInvalido;
+
+  /// No description provided for @errEnlaceRecuperacionInvalido.
+  ///
+  /// In es, this message translates to:
+  /// **'El enlace de recuperación es inválido.'**
+  String get errEnlaceRecuperacionInvalido;
+
+  /// No description provided for @errClaveNuevaObligatoria.
+  ///
+  /// In es, this message translates to:
+  /// **'La nueva contraseña es obligatoria.'**
+  String get errClaveNuevaObligatoria;
+
+  /// No description provided for @errClaveNuevaCorta.
+  ///
+  /// In es, this message translates to:
+  /// **'La nueva contraseña debe tener al menos {minimo} caracteres.'**
+  String errClaveNuevaCorta(String minimo);
+
+  /// No description provided for @errEnlaceActivacionInvalido.
+  ///
+  /// In es, this message translates to:
+  /// **'El enlace de activación es inválido.'**
+  String get errEnlaceActivacionInvalido;
+
+  /// No description provided for @errEnlaceSinCuenta.
+  ///
+  /// In es, this message translates to:
+  /// **'El enlace no corresponde a una cuenta del sistema.'**
+  String get errEnlaceSinCuenta;
+
+  /// No description provided for @errSesionCerrada.
+  ///
+  /// In es, this message translates to:
+  /// **'La sesión fue cerrada o ya no es válida.'**
+  String get errSesionCerrada;
+
+  /// No description provided for @errSesionCuentaInactiva.
+  ///
+  /// In es, this message translates to:
+  /// **'La sesión no corresponde a una cuenta activa.'**
+  String get errSesionCuentaInactiva;
+
+  /// No description provided for @errSesionSinDosPasos.
+  ///
+  /// In es, this message translates to:
+  /// **'La sesión no completó la verificación en dos pasos.'**
+  String get errSesionSinDosPasos;
+
+  /// No description provided for @errSesionSinUsuario.
+  ///
+  /// In es, this message translates to:
+  /// **'La sesión no identifica un usuario válido.'**
+  String get errSesionSinUsuario;
+
+  /// No description provided for @errSesionPerfilNoAutorizado.
+  ///
+  /// In es, this message translates to:
+  /// **'La sesión no tiene un perfil autorizado para esta operación.'**
+  String get errSesionPerfilNoAutorizado;
+
+  /// No description provided for @errSesionUsuarioInactivo.
+  ///
+  /// In es, this message translates to:
+  /// **'La sesión no corresponde a un usuario activo.'**
+  String get errSesionUsuarioInactivo;
+
+  /// No description provided for @errUsuarioSesionInexistente.
+  ///
+  /// In es, this message translates to:
+  /// **'El usuario de la sesión no existe.'**
+  String get errUsuarioSesionInexistente;
+
+  /// No description provided for @errAuditoriaTablaInvalida.
+  ///
+  /// In es, this message translates to:
+  /// **'La tabla debe ser un nombre en minúsculas, como usuario o reserva_orden.'**
+  String get errAuditoriaTablaInvalida;
+
+  /// No description provided for @errAuditoriaFilaSinTabla.
+  ///
+  /// In es, this message translates to:
+  /// **'Para filtrar por fila hay que indicar la tabla.'**
+  String get errAuditoriaFilaSinTabla;
+
+  /// No description provided for @errAuditoriaUsuarioInvalido.
+  ///
+  /// In es, this message translates to:
+  /// **'El usuario debe ser un id positivo.'**
+  String get errAuditoriaUsuarioInvalido;
+
+  /// No description provided for @errAuditoriaFilaInvalida.
+  ///
+  /// In es, this message translates to:
+  /// **'La fila debe ser un id positivo.'**
+  String get errAuditoriaFilaInvalida;
+
+  /// No description provided for @errFechasInvertidas.
+  ///
+  /// In es, this message translates to:
+  /// **'La fecha desde no puede ser posterior a la fecha hasta.'**
+  String get errFechasInvertidas;
+
+  /// No description provided for @errAuditoriaBusquedaLarga.
+  ///
+  /// In es, this message translates to:
+  /// **'La búsqueda de usuario admite hasta {maximo} caracteres.'**
+  String errAuditoriaBusquedaLarga(String maximo);
+
+  /// No description provided for @errAnuncioDatosObligatorios.
+  ///
+  /// In es, this message translates to:
+  /// **'Los datos del anuncio son obligatorios.'**
+  String get errAnuncioDatosObligatorios;
+
+  /// No description provided for @errAnuncioInexistente.
+  ///
+  /// In es, this message translates to:
+  /// **'No existe el anuncio {id}.'**
+  String errAnuncioInexistente(String id);
+
+  /// No description provided for @errAnuncioArchivoAjeno.
+  ///
+  /// In es, this message translates to:
+  /// **'Alguno de los archivos a eliminar no pertenece al anuncio.'**
+  String get errAnuncioArchivoAjeno;
+
+  /// No description provided for @errAnuncioSoloFuncionario.
+  ///
+  /// In es, this message translates to:
+  /// **'Solo un funcionario puede publicar, editar o eliminar anuncios.'**
+  String get errAnuncioSoloFuncionario;
+
+  /// No description provided for @errAnuncioTituloObligatorio.
+  ///
+  /// In es, this message translates to:
+  /// **'El título del anuncio es obligatorio.'**
+  String get errAnuncioTituloObligatorio;
+
+  /// No description provided for @errAnuncioTituloLargo.
+  ///
+  /// In es, this message translates to:
+  /// **'El título no puede superar los {maximo} caracteres.'**
+  String errAnuncioTituloLargo(String maximo);
+
+  /// No description provided for @errAnuncioVacio.
+  ///
+  /// In es, this message translates to:
+  /// **'El anuncio debe tener texto o al menos una imagen o video.'**
+  String get errAnuncioVacio;
+
+  /// No description provided for @errAnuncioDemasiadosArchivos.
+  ///
+  /// In es, this message translates to:
+  /// **'El anuncio admite hasta {maximo} archivos entre imágenes y videos.'**
+  String errAnuncioDemasiadosArchivos(String maximo);
+
+  /// No description provided for @errAnuncioArchivoIlegible.
+  ///
+  /// In es, this message translates to:
+  /// **'No se pudo leer uno de los archivos.'**
+  String get errAnuncioArchivoIlegible;
+
+  /// No description provided for @errAnuncioImagenPesada.
+  ///
+  /// In es, this message translates to:
+  /// **'Cada imagen puede pesar hasta 5 MB.'**
+  String get errAnuncioImagenPesada;
+
+  /// No description provided for @errAnuncioVideoPesado.
+  ///
+  /// In es, this message translates to:
+  /// **'Cada video puede pesar hasta 50 MB.'**
+  String get errAnuncioVideoPesado;
+
+  /// No description provided for @errAnuncioFormatoInvalido.
+  ///
+  /// In es, this message translates to:
+  /// **'Las imágenes deben ser JPG, PNG o WEBP, y los videos MP4 o WEBM.'**
+  String get errAnuncioFormatoInvalido;
+
+  /// No description provided for @errEspecialidadDatosObligatorios.
+  ///
+  /// In es, this message translates to:
+  /// **'El request de alta de especialidad no puede ser nulo'**
+  String get errEspecialidadDatosObligatorios;
+
+  /// No description provided for @errEspecialidadNombreObligatorio.
+  ///
+  /// In es, this message translates to:
+  /// **'El nombre de la especialidad es obligatorio'**
+  String get errEspecialidadNombreObligatorio;
+
+  /// No description provided for @errEspecialidadNombreLargo.
+  ///
+  /// In es, this message translates to:
+  /// **'El nombre de la especialidad no puede superar los 100 caracteres'**
+  String get errEspecialidadNombreLargo;
+
+  /// No description provided for @errEspecialidadDuplicada.
+  ///
+  /// In es, this message translates to:
+  /// **'Ya existe una especialidad con el nombre: {nombre}'**
+  String errEspecialidadDuplicada(String nombre);
+
+  /// No description provided for @errEspecialidadPaseObligatorio.
+  ///
+  /// In es, this message translates to:
+  /// **'La especialidad y el nuevo valor de pase previo son obligatorios.'**
+  String get errEspecialidadPaseObligatorio;
+
+  /// No description provided for @errEspecialidadInexistente.
+  ///
+  /// In es, this message translates to:
+  /// **'La especialidad solicitada no existe.'**
+  String get errEspecialidadInexistente;
+
+  /// No description provided for @errEspecialidadPaseSoloAdmin.
+  ///
+  /// In es, this message translates to:
+  /// **'Solo un administrador puede configurar el pase previo de una especialidad.'**
+  String get errEspecialidadPaseSoloAdmin;
+
+  /// No description provided for @errPacienteDatosObligatorios.
+  ///
+  /// In es, this message translates to:
+  /// **'El request de alta de paciente no puede ser nulo'**
+  String get errPacienteDatosObligatorios;
+
+  /// No description provided for @errPacienteDuplicado.
+  ///
+  /// In es, this message translates to:
+  /// **'Ya existe un paciente con la cédula: {cedula}'**
+  String errPacienteDuplicado(String cedula);
+
+  /// No description provided for @errCorreoDeOtroUsuario.
+  ///
+  /// In es, this message translates to:
+  /// **'El correo ya está asociado a otro usuario'**
+  String get errCorreoDeOtroUsuario;
+
+  /// No description provided for @errPacienteOCorreoDuplicado.
+  ///
+  /// In es, this message translates to:
+  /// **'Ya existe un paciente con esa cédula o un usuario con ese correo'**
+  String get errPacienteOCorreoDuplicado;
+
+  /// No description provided for @errConsultorioDatosObligatorios.
+  ///
+  /// In es, this message translates to:
+  /// **'El request de alta de consultorio no puede ser nulo'**
+  String get errConsultorioDatosObligatorios;
+
+  /// No description provided for @errConsultorioNumeroInvalido.
+  ///
+  /// In es, this message translates to:
+  /// **'El número de consultorio debe ser un entero positivo'**
+  String get errConsultorioNumeroInvalido;
+
+  /// No description provided for @errConsultorioPisoNegativo.
+  ///
+  /// In es, this message translates to:
+  /// **'El piso del consultorio no puede ser negativo'**
+  String get errConsultorioPisoNegativo;
+
+  /// No description provided for @errConsultorioUbicacionLarga.
+  ///
+  /// In es, this message translates to:
+  /// **'La ubicación no puede superar los 100 caracteres'**
+  String get errConsultorioUbicacionLarga;
+
+  /// No description provided for @errConsultorioDuplicado.
+  ///
+  /// In es, this message translates to:
+  /// **'Ya existe un consultorio con el número {numero} en el piso {piso}'**
+  String errConsultorioDuplicado(String numero, String piso);
+
+  /// No description provided for @errContactoNombreLargo.
+  ///
+  /// In es, this message translates to:
+  /// **'El nombre puede tener hasta {maximo} caracteres.'**
+  String errContactoNombreLargo(String maximo);
+
+  /// No description provided for @errContactoMensajeLargo.
+  ///
+  /// In es, this message translates to:
+  /// **'El mensaje puede tener hasta {maximo} caracteres.'**
+  String errContactoMensajeLargo(String maximo);
+
+  /// No description provided for @errDemasiadosMensajes.
+  ///
+  /// In es, this message translates to:
+  /// **'Se enviaron demasiados mensajes. Inténtalo de nuevo más tarde.'**
+  String get errDemasiadosMensajes;
+
+  /// No description provided for @errCsvObligatorio.
+  ///
+  /// In es, this message translates to:
+  /// **'El archivo CSV es obligatorio y no puede estar vacío.'**
+  String get errCsvObligatorio;
+
+  /// No description provided for @errCsvExtension.
+  ///
+  /// In es, this message translates to:
+  /// **'El archivo seleccionado debe tener extensión .csv.'**
+  String get errCsvExtension;
+
+  /// No description provided for @errCsvSinEncabezado.
+  ///
+  /// In es, this message translates to:
+  /// **'El archivo CSV no contiene encabezado.'**
+  String get errCsvSinEncabezado;
+
+  /// No description provided for @errCsvCodificacion.
+  ///
+  /// In es, this message translates to:
+  /// **'El archivo CSV debe estar codificado en UTF-8.'**
+  String get errCsvCodificacion;
+
+  /// No description provided for @errCsvIlegible.
+  ///
+  /// In es, this message translates to:
+  /// **'No se pudo leer el archivo CSV.'**
+  String get errCsvIlegible;
+
+  /// No description provided for @errCsvEncabezadoInvalido.
+  ///
+  /// In es, this message translates to:
+  /// **'El encabezado no coincide con el formato esperado: {columnas}.'**
+  String errCsvEncabezadoInvalido(String columnas);
+
+  /// No description provided for @errCsvComillas.
+  ///
+  /// In es, this message translates to:
+  /// **'El CSV contiene caracteres después de un campo entre comillas.'**
+  String get errCsvComillas;
+
+  /// No description provided for @errDosPasosYaActiva.
+  ///
+  /// In es, this message translates to:
+  /// **'La verificación en dos pasos ya está activa.'**
+  String get errDosPasosYaActiva;
+
+  /// No description provided for @errDosPasosNoActiva.
+  ///
+  /// In es, this message translates to:
+  /// **'La verificación en dos pasos no está activa.'**
+  String get errDosPasosNoActiva;
+
+  /// No description provided for @errDemasiadosCodigos.
+  ///
+  /// In es, this message translates to:
+  /// **'Se enviaron demasiados códigos en la última hora. Espera un rato e inténtalo de nuevo.'**
+  String get errDemasiadosCodigos;
+
+  /// No description provided for @errCodigoDosPasosFaltante.
+  ///
+  /// In es, this message translates to:
+  /// **'Ingresa el código de 6 dígitos que te enviamos por correo.'**
+  String get errCodigoDosPasosFaltante;
+
+  /// No description provided for @errCodigoDosPasosVencido.
+  ///
+  /// In es, this message translates to:
+  /// **'El código venció o ya no es válido. Pide uno nuevo.'**
+  String get errCodigoDosPasosVencido;
+
+  /// No description provided for @errClaveFaltante.
+  ///
+  /// In es, this message translates to:
+  /// **'Ingresa tu contraseña.'**
+  String get errClaveFaltante;
+
+  /// No description provided for @errClaveIncorrecta.
+  ///
+  /// In es, this message translates to:
+  /// **'La contraseña es incorrecta.'**
+  String get errClaveIncorrecta;
+
+  /// No description provided for @errAnioFueraDeRango.
+  ///
+  /// In es, this message translates to:
+  /// **'El año debe estar entre {minimo} y {maximo}.'**
+  String errAnioFueraDeRango(String minimo, String maximo);
+
+  /// No description provided for @errFechasObligatorias.
+  ///
+  /// In es, this message translates to:
+  /// **'Las fechas desde y hasta son obligatorias.'**
+  String get errFechasObligatorias;
+
+  /// No description provided for @errPeriodoFueraDeRango.
+  ///
+  /// In es, this message translates to:
+  /// **'El período debe estar entre los años {minimo} y {maximo}.'**
+  String errPeriodoFueraDeRango(String minimo, String maximo);
+
+  /// No description provided for @errCedulaNoValidada.
+  ///
+  /// In es, this message translates to:
+  /// **'No se pudo validar la cédula de identidad del paciente.'**
+  String get errCedulaNoValidada;
+
+  /// No description provided for @errReservaInexistente.
+  ///
+  /// In es, this message translates to:
+  /// **'La reserva indicada no existe.'**
+  String get errReservaInexistente;
+
+  /// No description provided for @errReservaDeOtroMedico.
+  ///
+  /// In es, this message translates to:
+  /// **'La reserva no corresponde a un turno del médico autenticado.'**
+  String get errReservaDeOtroMedico;
+
+  /// No description provided for @errReservaDeOtroPaciente.
+  ///
+  /// In es, this message translates to:
+  /// **'La reserva no corresponde al paciente indicado.'**
+  String get errReservaDeOtroPaciente;
+
+  /// No description provided for @errConsultaSinOrden.
+  ///
+  /// In es, this message translates to:
+  /// **'Solo se registra la consulta de una reserva con la orden emitida en ventanilla.'**
+  String get errConsultaSinOrden;
+
+  /// No description provided for @errConsultaNoRealizada.
+  ///
+  /// In es, this message translates to:
+  /// **'La consulta de esa reserva todavía no se realizó.'**
+  String get errConsultaNoRealizada;
+
+  /// No description provided for @errConsultaOtroDia.
+  ///
+  /// In es, this message translates to:
+  /// **'La consulta solo se puede registrar el mismo día de la reserva.'**
+  String get errConsultaOtroDia;
+
+  /// No description provided for @errConsultaYaRegistrada.
+  ///
+  /// In es, this message translates to:
+  /// **'La reserva ya tiene una consulta registrada.'**
+  String get errConsultaYaRegistrada;
+
+  /// No description provided for @errPasesVacios.
+  ///
+  /// In es, this message translates to:
+  /// **'Agrega al menos un pase.'**
+  String get errPasesVacios;
+
+  /// No description provided for @errPacienteConsultaInactivo.
+  ///
+  /// In es, this message translates to:
+  /// **'El paciente de la consulta no está activo.'**
+  String get errPacienteConsultaInactivo;
+
+  /// No description provided for @errConsultaIdObligatorio.
+  ///
+  /// In es, this message translates to:
+  /// **'El identificador de la consulta es obligatorio.'**
+  String get errConsultaIdObligatorio;
+
+  /// No description provided for @errConsultaInexistente.
+  ///
+  /// In es, this message translates to:
+  /// **'La consulta no existe.'**
+  String get errConsultaInexistente;
+
+  /// No description provided for @errSoloMedico.
+  ///
+  /// In es, this message translates to:
+  /// **'Solo un médico autenticado puede realizar esta operación.'**
+  String get errSoloMedico;
+
+  /// No description provided for @errSesionSinMedico.
+  ///
+  /// In es, this message translates to:
+  /// **'La sesión no identifica un médico válido.'**
+  String get errSesionSinMedico;
+
+  /// No description provided for @errSesionMedicoInactivo.
+  ///
+  /// In es, this message translates to:
+  /// **'La sesión no corresponde a un médico activo.'**
+  String get errSesionMedicoInactivo;
+
+  /// No description provided for @errConsultaDatosObligatorios.
+  ///
+  /// In es, this message translates to:
+  /// **'La cédula, la reserva, el motivo, el diagnóstico, el tratamiento y las instrucciones de seguimiento son obligatorios.'**
+  String get errConsultaDatosObligatorios;
+
+  /// No description provided for @errConsultaCampoLargo.
+  ///
+  /// In es, this message translates to:
+  /// **'Cada campo de la consulta admite como máximo {maximo} caracteres.'**
+  String errConsultaCampoLargo(String maximo);
+
+  /// No description provided for @errAntecedentesDemasiados.
+  ///
+  /// In es, this message translates to:
+  /// **'Demasiados cambios en las enfermedades o alergias del paciente.'**
+  String get errAntecedentesDemasiados;
+
+  /// No description provided for @errAntecedenteVacio.
+  ///
+  /// In es, this message translates to:
+  /// **'El nombre de una enfermedad o alergia no puede estar vacío.'**
+  String get errAntecedenteVacio;
+
+  /// No description provided for @errAntecedenteLargo.
+  ///
+  /// In es, this message translates to:
+  /// **'El nombre de una enfermedad o alergia admite como máximo {maximo} caracteres.'**
+  String errAntecedenteLargo(String maximo);
+
+  /// No description provided for @errPacienteIdObligatorio.
+  ///
+  /// In es, this message translates to:
+  /// **'El identificador del paciente es obligatorio.'**
+  String get errPacienteIdObligatorio;
+
+  /// No description provided for @errHistoriaDeOtroMedico.
+  ///
+  /// In es, this message translates to:
+  /// **'Solo puedes consultar la historia clínica de tus pacientes.'**
+  String get errHistoriaDeOtroMedico;
+
+  /// No description provided for @errNotificacionInexistente.
+  ///
+  /// In es, this message translates to:
+  /// **'La notificación no existe.'**
+  String get errNotificacionInexistente;
+
+  /// No description provided for @errPacienteANotificarInexistente.
+  ///
+  /// In es, this message translates to:
+  /// **'El paciente a notificar no existe.'**
+  String get errPacienteANotificarInexistente;
+
+  /// No description provided for @errPaseFueraDePlazo.
+  ///
+  /// In es, this message translates to:
+  /// **'Solo se pueden otorgar pases hasta {dias} días después de la consulta.'**
+  String errPaseFueraDePlazo(String dias);
+
+  /// No description provided for @errPaseSinEspecialidad.
+  ///
+  /// In es, this message translates to:
+  /// **'Indica la especialidad de cada pase.'**
+  String get errPaseSinEspecialidad;
+
+  /// No description provided for @errPaseNoRequerido.
+  ///
+  /// In es, this message translates to:
+  /// **'La especialidad {especialidad} no requiere pase.'**
+  String errPaseNoRequerido(String especialidad);
+
+  /// No description provided for @errPaseDuplicado.
+  ///
+  /// In es, this message translates to:
+  /// **'Hay más de un pase para la especialidad {especialidad}.'**
+  String errPaseDuplicado(String especialidad);
+
+  /// No description provided for @errPaseVigenciaObligatoria.
+  ///
+  /// In es, this message translates to:
+  /// **'La vigencia del pase es obligatoria.'**
+  String get errPaseVigenciaObligatoria;
+
+  /// No description provided for @errPaseVigenciaInvalida.
+  ///
+  /// In es, this message translates to:
+  /// **'La vigencia del pase debe ser de {minimo} a {maximo} meses.'**
+  String errPaseVigenciaInvalida(String minimo, String maximo);
+
+  /// No description provided for @errPaseSinConsulta.
+  ///
+  /// In es, this message translates to:
+  /// **'Para otorgar un pase, el paciente debe tener una consulta registrada contigo.'**
+  String get errPaseSinConsulta;
+
+  /// No description provided for @errPaseSoloMedico.
+  ///
+  /// In es, this message translates to:
+  /// **'Solo un médico autenticado puede otorgar pases.'**
+  String get errPaseSoloMedico;
+
+  /// No description provided for @errPaseCedulaEspecialidadObligatorias.
+  ///
+  /// In es, this message translates to:
+  /// **'La cédula del paciente y la especialidad son obligatorias.'**
+  String get errPaseCedulaEspecialidadObligatorias;
+
+  /// No description provided for @errSoloPaciente.
+  ///
+  /// In es, this message translates to:
+  /// **'Solo un paciente autenticado puede {accion}.'**
+  String errSoloPaciente(String accion);
+
+  /// No description provided for @errSesionSinPaciente.
+  ///
+  /// In es, this message translates to:
+  /// **'La sesión no identifica un paciente válido.'**
+  String get errSesionSinPaciente;
+
+  /// No description provided for @errSoloPacienteActivo.
+  ///
+  /// In es, this message translates to:
+  /// **'Solo un paciente con cuenta activa puede {accion}.'**
+  String errSoloPacienteActivo(String accion);
+
+  /// No description provided for @errReservaDatosObligatorios.
+  ///
+  /// In es, this message translates to:
+  /// **'El turno, la fecha y la hora son obligatorios.'**
+  String get errReservaDatosObligatorios;
+
+  /// No description provided for @errTurnoInexistente.
+  ///
+  /// In es, this message translates to:
+  /// **'El turno solicitado no existe.'**
+  String get errTurnoInexistente;
+
+  /// No description provided for @errTurnoIncompleto.
+  ///
+  /// In es, this message translates to:
+  /// **'El turno no tiene médico y especialidad configurados.'**
+  String get errTurnoIncompleto;
+
+  /// No description provided for @errEspecialidadTurnoInexistente.
+  ///
+  /// In es, this message translates to:
+  /// **'La especialidad del turno ya no existe.'**
+  String get errEspecialidadTurnoInexistente;
+
+  /// No description provided for @errReservaDuplicada.
+  ///
+  /// In es, this message translates to:
+  /// **'Ya tienes una reserva para ese turno en esa fecha.'**
+  String get errReservaDuplicada;
+
+  /// No description provided for @errTurnoSinCupos.
+  ///
+  /// In es, this message translates to:
+  /// **'El turno no tiene cupos disponibles para esa fecha.'**
+  String get errTurnoSinCupos;
+
+  /// No description provided for @errHoraFueraDeGrilla.
+  ///
+  /// In es, this message translates to:
+  /// **'La hora indicada no corresponde a la grilla del turno.'**
+  String get errHoraFueraDeGrilla;
+
+  /// No description provided for @errHoraNoDisponible.
+  ///
+  /// In es, this message translates to:
+  /// **'La hora seleccionada ya no está disponible para esa fecha.'**
+  String get errHoraNoDisponible;
+
+  /// No description provided for @errPaseRequerido.
+  ///
+  /// In es, this message translates to:
+  /// **'La especialidad requiere un pase habilitado y vigente.'**
+  String get errPaseRequerido;
+
+  /// No description provided for @errTurnoHoyCerrado.
+  ///
+  /// In es, this message translates to:
+  /// **'El turno de hoy ya no admite reservas: no queda tiempo para presentarse en ventanilla.'**
+  String get errTurnoHoyCerrado;
+
+  /// No description provided for @errTurnoNoDisponibleFecha.
+  ///
+  /// In es, this message translates to:
+  /// **'El turno no está disponible para la fecha indicada.'**
+  String get errTurnoNoDisponibleFecha;
+
+  /// No description provided for @errReservaIdObligatorio.
+  ///
+  /// In es, this message translates to:
+  /// **'El identificador de la reserva es obligatorio.'**
+  String get errReservaIdObligatorio;
+
+  /// No description provided for @errReservaExpiradaNoCancelable.
+  ///
+  /// In es, this message translates to:
+  /// **'La reserva expiró por falta de presentación en término y no puede cancelarse.'**
+  String get errReservaExpiradaNoCancelable;
+
+  /// No description provided for @errCancelacionFueraDePlazo.
+  ///
+  /// In es, this message translates to:
+  /// **'Solo se puede cancelar con al menos 48 horas de antelación a la consulta.'**
+  String get errCancelacionFueraDePlazo;
+
+  /// No description provided for @errOrdenIdObligatorio.
+  ///
+  /// In es, this message translates to:
+  /// **'El identificador de orden es obligatorio.'**
+  String get errOrdenIdObligatorio;
+
+  /// No description provided for @errOrdenInexistente.
+  ///
+  /// In es, this message translates to:
+  /// **'El identificador no corresponde a una orden válida.'**
+  String get errOrdenInexistente;
+
+  /// No description provided for @errOrdenOtroDia.
+  ///
+  /// In es, this message translates to:
+  /// **'La orden no corresponde al día de hoy y no puede emitirse.'**
+  String get errOrdenOtroDia;
+
+  /// No description provided for @errReservaExpirada.
+  ///
+  /// In es, this message translates to:
+  /// **'La reserva expiró: no se presentó al menos 15 minutos antes de la consulta.'**
+  String get errReservaExpirada;
+
+  /// No description provided for @errOrdenYaEmitida.
+  ///
+  /// In es, this message translates to:
+  /// **'La orden ya fue emitida o la reserva fue cancelada.'**
+  String get errOrdenYaEmitida;
+
+  /// No description provided for @errOrdenTurnoInvalido.
+  ///
+  /// In es, this message translates to:
+  /// **'La reserva no tiene un turno válido para emitir la orden.'**
+  String get errOrdenTurnoInvalido;
+
+  /// No description provided for @errOrdenFueraDePlazo.
+  ///
+  /// In es, this message translates to:
+  /// **'La orden no puede emitirse: debe presentarse al menos 15 minutos antes de la consulta.'**
+  String get errOrdenFueraDePlazo;
+
+  /// No description provided for @errOrdenPaseInexistente.
+  ///
+  /// In es, this message translates to:
+  /// **'El pase asociado a la reserva ya no existe.'**
+  String get errOrdenPaseInexistente;
+
+  /// No description provided for @errOrdenPaseNoDisponible.
+  ///
+  /// In es, this message translates to:
+  /// **'El pase asociado ya no está disponible para esta orden.'**
+  String get errOrdenPaseNoDisponible;
+
+  /// No description provided for @errSoloFuncionario.
+  ///
+  /// In es, this message translates to:
+  /// **'Solo un funcionario autenticado puede emitir órdenes.'**
+  String get errSoloFuncionario;
+
+  /// No description provided for @errSesionSinFuncionario.
+  ///
+  /// In es, this message translates to:
+  /// **'La sesión no identifica un funcionario válido.'**
+  String get errSesionSinFuncionario;
+
+  /// No description provided for @errSoloFuncionarioActivo.
+  ///
+  /// In es, this message translates to:
+  /// **'Solo un funcionario activo puede emitir órdenes.'**
+  String get errSoloFuncionarioActivo;
+
+  /// No description provided for @errConsultorioInexistente.
+  ///
+  /// In es, this message translates to:
+  /// **'El consultorio seleccionado no existe.'**
+  String get errConsultorioInexistente;
+
+  /// No description provided for @errEspecialidadNoAsignada.
+  ///
+  /// In es, this message translates to:
+  /// **'La especialidad no está asignada al médico seleccionado.'**
+  String get errEspecialidadNoAsignada;
+
+  /// No description provided for @errConsultorioOcupado.
+  ///
+  /// In es, this message translates to:
+  /// **'El consultorio ya está ocupado en ese día y horario.'**
+  String get errConsultorioOcupado;
+
+  /// No description provided for @errMedicoOcupado.
+  ///
+  /// In es, this message translates to:
+  /// **'El médico ya tiene un turno asignado en ese día y horario.'**
+  String get errMedicoOcupado;
+
+  /// No description provided for @errSuspensionTipoObligatorio.
+  ///
+  /// In es, this message translates to:
+  /// **'El tipo de suspensión es obligatorio.'**
+  String get errSuspensionTipoObligatorio;
+
+  /// No description provided for @errSuspensionDatosObligatorios.
+  ///
+  /// In es, this message translates to:
+  /// **'Turno, tipo, fecha confirmada y huella de reservas de la previsualización son obligatorios.'**
+  String get errSuspensionDatosObligatorios;
+
+  /// No description provided for @errSuspensionReservasCambiaron.
+  ///
+  /// In es, this message translates to:
+  /// **'Las reservas cambiaron desde la previsualización. Vuelve a previsualizar la suspensión.'**
+  String get errSuspensionReservasCambiaron;
+
+  /// No description provided for @errSuspensionFechaNoCoincide.
+  ///
+  /// In es, this message translates to:
+  /// **'La fecha confirmada no coincide con la fecha de vigencia calculada para las reservas actuales.'**
+  String get errSuspensionFechaNoCoincide;
+
+  /// No description provided for @errTurnoYaHabilitado.
+  ///
+  /// In es, this message translates to:
+  /// **'El turno ya está habilitado: solo se pueden habilitar turnos suspendidos.'**
+  String get errTurnoYaHabilitado;
+
+  /// No description provided for @errHorarioInvertido.
+  ///
+  /// In es, this message translates to:
+  /// **'La hora de inicio debe ser anterior a la hora de fin.'**
+  String get errHorarioInvertido;
+
+  /// No description provided for @errConsultorioIdObligatorio.
+  ///
+  /// In es, this message translates to:
+  /// **'El identificador del consultorio es obligatorio.'**
+  String get errConsultorioIdObligatorio;
+
+  /// No description provided for @errTurnosVacios.
+  ///
+  /// In es, this message translates to:
+  /// **'Indica al menos un turno.'**
+  String get errTurnosVacios;
+
+  /// No description provided for @errDemasiadosTurnos.
+  ///
+  /// In es, this message translates to:
+  /// **'Se pueden consultar hasta {maximo} turnos por vez.'**
+  String errDemasiadosTurnos(String maximo);
+
+  /// No description provided for @errAgendaDemasiadosDias.
+  ///
+  /// In es, this message translates to:
+  /// **'La agenda abarca como máximo {maximo} días.'**
+  String errAgendaDemasiadosDias(String maximo);
+
+  /// No description provided for @errPacientesTurnoNoAutorizado.
+  ///
+  /// In es, this message translates to:
+  /// **'Solo médicos y funcionarios pueden consultar pacientes del turno.'**
+  String get errPacientesTurnoNoAutorizado;
+
+  /// No description provided for @errFechaObligatoria.
+  ///
+  /// In es, this message translates to:
+  /// **'La fecha es obligatoria.'**
+  String get errFechaObligatoria;
+
+  /// No description provided for @errPacientesTurnoOtroMedico.
+  ///
+  /// In es, this message translates to:
+  /// **'Solo el médico asignado al turno puede consultar sus pacientes.'**
+  String get errPacientesTurnoOtroMedico;
+
+  /// No description provided for @errTurnoDatosObligatorios.
+  ///
+  /// In es, this message translates to:
+  /// **'Todos los datos del turno son obligatorios.'**
+  String get errTurnoDatosObligatorios;
+
+  /// No description provided for @errTurnoHorasInvalidas.
+  ///
+  /// In es, this message translates to:
+  /// **'Las horas del turno deben caer en punto o y media (00 o 30 minutos).'**
+  String get errTurnoHorasInvalidas;
+
+  /// No description provided for @errRangoReservasInvalido.
+  ///
+  /// In es, this message translates to:
+  /// **'El rango de cantidad de reservas no es válido.'**
+  String get errRangoReservasInvalido;
+
+  /// No description provided for @errMedicoInexistente.
+  ///
+  /// In es, this message translates to:
+  /// **'El médico seleccionado no existe.'**
+  String get errMedicoInexistente;
+
+  /// No description provided for @errMedicoInactivo.
+  ///
+  /// In es, this message translates to:
+  /// **'El usuario seleccionado no es un médico activo.'**
+  String get errMedicoInactivo;
+
+  /// No description provided for @errPerfilDatosObligatorios.
+  ///
+  /// In es, this message translates to:
+  /// **'Los datos de perfil no pueden ser nulos.'**
+  String get errPerfilDatosObligatorios;
+
+  /// No description provided for @errPerfilAjeno.
+  ///
+  /// In es, this message translates to:
+  /// **'Solo puedes editar tu propio perfil.'**
+  String get errPerfilAjeno;
+
+  /// No description provided for @errTelefonoLargo.
+  ///
+  /// In es, this message translates to:
+  /// **'El teléfono no puede superar los {maximo} caracteres.'**
+  String errTelefonoLargo(String maximo);
+
+  /// No description provided for @errDomicilioLargo.
+  ///
+  /// In es, this message translates to:
+  /// **'El domicilio no puede superar los {maximo} caracteres.'**
+  String errDomicilioLargo(String maximo);
+
+  /// No description provided for @errPreferenciaSoloPacientes.
+  ///
+  /// In es, this message translates to:
+  /// **'La preferencia de notificaciones solo corresponde a pacientes.'**
+  String get errPreferenciaSoloPacientes;
+
+  /// No description provided for @errRegistroDatosObligatorios.
+  ///
+  /// In es, this message translates to:
+  /// **'Los datos de registro son obligatorios.'**
+  String get errRegistroDatosObligatorios;
+
+  /// No description provided for @errCedulaNoEnPadron.
+  ///
+  /// In es, this message translates to:
+  /// **'La cédula no corresponde a un paciente del padrón.'**
+  String get errCedulaNoEnPadron;
+
+  /// No description provided for @errPacienteYaRegistrado.
+  ///
+  /// In es, this message translates to:
+  /// **'El paciente ya tiene una cuenta registrada.'**
+  String get errPacienteYaRegistrado;
+
+  /// No description provided for @errCedulaOCorreoRegistrado.
+  ///
+  /// In es, this message translates to:
+  /// **'La cédula o el correo ya tienen una cuenta registrada.'**
+  String get errCedulaOCorreoRegistrado;
+
+  /// No description provided for @errCedulaInvalida.
+  ///
+  /// In es, this message translates to:
+  /// **'La cédula debe contener 7 u 8 dígitos.'**
+  String get errCedulaInvalida;
+
+  /// No description provided for @errClaveObligatoria.
+  ///
+  /// In es, this message translates to:
+  /// **'La contraseña es obligatoria.'**
+  String get errClaveObligatoria;
+
+  /// No description provided for @errClaveCorta.
+  ///
+  /// In es, this message translates to:
+  /// **'La contraseña debe contener al menos 8 caracteres.'**
+  String get errClaveCorta;
+
+  /// No description provided for @errAltaDatosObligatorios.
+  ///
+  /// In es, this message translates to:
+  /// **'Los datos de alta son obligatorios.'**
+  String get errAltaDatosObligatorios;
+
+  /// No description provided for @errPerfilObligatorio.
+  ///
+  /// In es, this message translates to:
+  /// **'El perfil es obligatorio.'**
+  String get errPerfilObligatorio;
+
+  /// No description provided for @errAltaPacientePorPadron.
+  ///
+  /// In es, this message translates to:
+  /// **'El alta de pacientes se realiza por el padrón de pacientes.'**
+  String get errAltaPacientePorPadron;
+
+  /// No description provided for @errNombreObligatorio.
+  ///
+  /// In es, this message translates to:
+  /// **'El nombre es obligatorio.'**
+  String get errNombreObligatorio;
+
+  /// No description provided for @errApellidoObligatorio.
+  ///
+  /// In es, this message translates to:
+  /// **'El apellido es obligatorio.'**
+  String get errApellidoObligatorio;
+
+  /// No description provided for @errCorreoFueraDeDominio.
+  ///
+  /// In es, this message translates to:
+  /// **'El correo debe pertenecer al dominio institucional {dominio}'**
+  String errCorreoFueraDeDominio(String dominio);
+
+  /// No description provided for @errEspecialidadObligatoriaMedico.
+  ///
+  /// In es, this message translates to:
+  /// **'La especialidad es obligatoria para el perfil médico.'**
+  String get errEspecialidadObligatoriaMedico;
+
+  /// No description provided for @errUsuarioCedulaDuplicada.
+  ///
+  /// In es, this message translates to:
+  /// **'Ya existe un usuario con la cédula indicada para ese perfil.'**
+  String get errUsuarioCedulaDuplicada;
+
+  /// No description provided for @errUsuarioCorreoDuplicado.
+  ///
+  /// In es, this message translates to:
+  /// **'Ya existe un usuario con el correo indicado.'**
+  String get errUsuarioCorreoDuplicado;
+
+  /// No description provided for @errUsuarioIdObligatorio.
+  ///
+  /// In es, this message translates to:
+  /// **'El ID de usuario es obligatorio.'**
+  String get errUsuarioIdObligatorio;
+
+  /// No description provided for @errUsuarioInexistente.
+  ///
+  /// In es, this message translates to:
+  /// **'El usuario no existe.'**
+  String get errUsuarioInexistente;
+
+  /// No description provided for @errPacienteActivacionPorSitio.
+  ///
+  /// In es, this message translates to:
+  /// **'Los pacientes no se activan por enlace: completan su registro desde el sitio.'**
+  String get errPacienteActivacionPorSitio;
+
+  /// No description provided for @errCuentaYaActiva.
+  ///
+  /// In es, this message translates to:
+  /// **'La cuenta ya está activa.'**
+  String get errCuentaYaActiva;
+
+  /// No description provided for @errCuentaSinAutenticacion.
+  ///
+  /// In es, this message translates to:
+  /// **'La cuenta no tiene usuario en el servicio de autenticación: debe darse de baja y volver a darse de alta.'**
+  String get errCuentaSinAutenticacion;
+
+  /// No description provided for @errBajaPropia.
+  ///
+  /// In es, this message translates to:
+  /// **'No puedes darte de baja a ti mismo.'**
+  String get errBajaPropia;
+
+  /// No description provided for @errFotoObligatoria.
+  ///
+  /// In es, this message translates to:
+  /// **'La foto de perfil es obligatoria y no puede estar vacía.'**
+  String get errFotoObligatoria;
+
+  /// No description provided for @errFotoPesada.
+  ///
+  /// In es, this message translates to:
+  /// **'La foto de perfil puede pesar hasta 2 MB.'**
+  String get errFotoPesada;
+
+  /// No description provided for @errFotoIlegible.
+  ///
+  /// In es, this message translates to:
+  /// **'No se pudo leer la foto de perfil.'**
+  String get errFotoIlegible;
+
+  /// No description provided for @errFotoFormato.
+  ///
+  /// In es, this message translates to:
+  /// **'La foto de perfil debe ser una imagen JPG, PNG o WEBP válida.'**
+  String get errFotoFormato;
+
+  /// No description provided for @errFotoTipoNoCoincide.
+  ///
+  /// In es, this message translates to:
+  /// **'El tipo declarado de la foto no coincide con su contenido real.'**
+  String get errFotoTipoNoCoincide;
+
+  /// No description provided for @datSinConexion.
+  ///
+  /// In es, this message translates to:
+  /// **'No se pudo conectar con el servidor.'**
+  String get datSinConexion;
 }
 
 class _AppLocalizationsDelegate
