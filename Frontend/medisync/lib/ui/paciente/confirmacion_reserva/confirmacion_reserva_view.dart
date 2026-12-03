@@ -16,6 +16,7 @@ import '../../componentes/banner_mensaje.dart';
 import '../../estilos/app_theme.dart';
 import '../reservar_orden/reservar_orden_view_model.dart';
 import 'confirmacion_reserva_view_model.dart';
+import '../../../l10n/idioma_app.dart';
 
 class ConfirmacionReservaView extends StatelessWidget {
   const ConfirmacionReservaView({super.key, this.datos});
@@ -78,14 +79,14 @@ class ConfirmacionReservaView extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const BannerMensaje(
+        BannerMensaje(
           tipo: TipoBanner.informacion,
-          texto: 'No hay datos de la reserva para mostrar.',
+          texto: textosActuales.pacSinDatosReserva,
         ),
         const SizedBox(height: AppTheme.espacioMd),
         OutlinedButton(
           onPressed: () => _nuevaReserva(context),
-          child: const Text('Volver'),
+          child: Text(textosActuales.comunVolver),
         ),
       ],
     );
@@ -108,13 +109,13 @@ class ConfirmacionReservaView extends StatelessWidget {
             ContenedorExito(icono: Icons.check),
             const SizedBox(height: AppTheme.espacioMd),
             Text(
-              '¡Reserva confirmada!',
+              textosActuales.pacReservaConfirmada,
               style: AppTheme.tituloTarjetaModal,
               textAlign: TextAlign.center,
             ),
             const SizedBox(height: AppTheme.espacioXs),
             Text(
-              'Tu consulta médica fue agendada correctamente.',
+              textosActuales.pacReservaConfirmadaDetalle,
               style: AppTheme.subtituloTarjetaModal,
               textAlign: TextAlign.center,
             ),
@@ -127,13 +128,13 @@ class ConfirmacionReservaView extends StatelessWidget {
         if (datos.datosPaciente != null) ...[
           BloqueDatos(
             icono: Icons.person_outline,
-            titulo: 'Datos del paciente',
+            titulo: textosActuales.pacDatosPaciente,
             pantallasAngostas: pantallasAngostas,
             campos: [
-              CampoInfo('Nombre completo', datos.datosPaciente!.nombre),
-              CampoInfo('Cédula de identidad', datos.datosPaciente!.cedula),
+              CampoInfo(textosActuales.comunNombreCompleto, datos.datosPaciente!.nombre),
+              CampoInfo(textosActuales.comunCedula, datos.datosPaciente!.cedula),
               CampoInfo(
-                'Correo de contacto',
+                textosActuales.pacCorreoContacto,
                 datos.datosPaciente!.correo,
                 anchoCompleto: true,
               ),
@@ -144,58 +145,58 @@ class ConfirmacionReservaView extends StatelessWidget {
         // Bloque: Detalles de la Reserva.
         BloqueDatos(
           icono: Icons.event_available_outlined,
-          titulo: 'Detalles de la reserva',
+          titulo: textosActuales.pacDetallesReserva,
           pantallasAngostas: pantallasAngostas,
           campos: [
             CampoInfo(
-              'Especialidad',
+              textosActuales.comunEspecialidad,
               datos.nombreEspecialidad ??
                   ConfirmacionReservaViewModel.textoNoResuelto,
             ),
             CampoInfo(
-              'Médico',
+              textosActuales.rolMedico,
               datos.nombreMedico ??
                   ConfirmacionReservaViewModel.textoNoResuelto,
             ),
             CampoInfo(
-              'Día y hora',
+              textosActuales.pacDiaYHora,
               modelo.textoDiaHora!,
               destacado: true,
             ),
             CampoInfo(
-              'Estado',
+              textosActuales.comunEstado,
               modelo.textoEstado!,
               // El badge del mock viaja como valor; el valor como pill de
               // éxito con texto blanco.
               pill: true,
             ),
             CampoInfo(
-              'Consultorio',
+              textosActuales.comunConsultorio,
               datos.nombreConsultorio ??
                   ConfirmacionReservaViewModel.textoNoResuelto,
             ),
             CampoInfo(
-              'Número de atención',
+              textosActuales.pacNumeroAtencion,
               modelo.textoNumero!,
             ),
           ],
         ),
         const SizedBox(height: AppTheme.espacioMd),
         // Nota informativa (RN-06: 15 minutos, gana el backend).
-        ContenedorNota(texto: 'Guarda este identificador y preséntalo en ventanilla al menos 15 minutos antes de la consulta.'),
+        ContenedorNota(texto: textosActuales.pacGuardaIdentificador),
         const SizedBox(height: AppTheme.espacioLg),
         // Acciones: apiladas en pantallas angostas.
         if (pantallasAngostas) ...[
           OutlinedButton.icon(
             onPressed: () => _nuevaReserva(context),
             icon: const Icon(Icons.add_circle_outline),
-            label: const Text('Nueva reserva'),
+            label: Text(textosActuales.pacNuevaReserva),
           ),
           const SizedBox(height: AppTheme.espacioSm),
           FilledButton.icon(
             onPressed: () => _irAlInicio(context),
             icon: const Icon(Icons.home_outlined),
-            label: const Text('Ir al inicio'),
+            label: Text(textosActuales.comunIrAlInicio),
           ),
         ] else
           Row(
@@ -204,7 +205,7 @@ class ConfirmacionReservaView extends StatelessWidget {
                 child: OutlinedButton.icon(
                   onPressed: () => _nuevaReserva(context),
                   icon: const Icon(Icons.add_circle_outline),
-                  label: const Text('Nueva reserva'),
+                  label: Text(textosActuales.pacNuevaReserva),
                 ),
               ),
               const SizedBox(width: AppTheme.espacioSm),
@@ -212,7 +213,7 @@ class ConfirmacionReservaView extends StatelessWidget {
                 child: FilledButton.icon(
                   onPressed: () => _irAlInicio(context),
                   icon: const Icon(Icons.home_outlined),
-                  label: const Text('Ir al inicio'),
+                  label: Text(textosActuales.comunIrAlInicio),
                 ),
               ),
             ],

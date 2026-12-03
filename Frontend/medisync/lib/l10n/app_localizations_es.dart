@@ -739,4 +739,870 @@ class AppLocalizationsEs extends AppLocalizations {
   String cierreSesionAvisoServidor(String detalle) {
     return 'Se cerró la sesión en este dispositivo, pero el servidor informó: $detalle';
   }
+
+  @override
+  String get fechaDias =>
+      'Lunes,Martes,Miércoles,Jueves,Viernes,Sábado,Domingo';
+
+  @override
+  String get fechaMeses =>
+      'enero,febrero,marzo,abril,mayo,junio,julio,agosto,septiembre,octubre,noviembre,diciembre';
+
+  @override
+  String fechaDiaMes(int dia, String mes) {
+    return '$dia de $mes';
+  }
+
+  @override
+  String fechaLarga(int dia, String mes, int anio) {
+    return '$dia de $mes de $anio';
+  }
+
+  @override
+  String fechaConDia(String dia, String fecha) {
+    return '$dia $fecha';
+  }
+
+  @override
+  String pacHorarios(int cantidad) {
+    String _temp0 = intl.Intl.pluralLogic(
+      cantidad,
+      locale: localeName,
+      other: '$cantidad horarios',
+      one: '1 horario',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String pacHorariosLibres(int cantidad) {
+    String _temp0 = intl.Intl.pluralLogic(
+      cantidad,
+      locale: localeName,
+      other: '$cantidad horarios libres',
+      one: '1 horario libre',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String pacReservasCantidad(int cantidad) {
+    String _temp0 = intl.Intl.pluralLogic(
+      cantidad,
+      locale: localeName,
+      other: '$cantidad reservas',
+      one: '1 reserva',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String pacFechaYHora(String fecha, String hora) {
+    return '$fecha, $hora';
+  }
+
+  @override
+  String pacPaseVence(int dias) {
+    String _temp0 = intl.Intl.pluralLogic(
+      dias,
+      locale: localeName,
+      other: 'vence en $dias días',
+      one: 'vence mañana',
+      zero: 'vence hoy',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String pacPasePorVencer(String especialidad, String cuando, String fecha) {
+    return 'Tu pase de $especialidad $cuando ($fecha). Si lo necesitas, pide a tu médico que lo renueve.';
+  }
+
+  @override
+  String pacDiaSinPase(int dia) {
+    return '$dia, no hay pase válido para este turno';
+  }
+
+  @override
+  String pacDiaSinCupos(int dia) {
+    return '$dia, sin cupos disponibles';
+  }
+
+  @override
+  String pacDiaSinTurno(int dia) {
+    return '$dia, sin turno';
+  }
+
+  @override
+  String pacDiaHorarios(int dia, String horarios) {
+    return '$dia, $horarios';
+  }
+
+  @override
+  String get pacVerMisPases => 'Ver mis pases';
+
+  @override
+  String get pacPaseNoRequerido => 'Esta especialidad no requiere pase.';
+
+  @override
+  String get pacPaseRequerido =>
+      'Esta especialidad requiere un pase vigente otorgado por tu médico.';
+
+  @override
+  String get pacPaseSinPase =>
+      'Esta especialidad requiere un pase vigente y no tienes uno. Pídeselo a tu médico para poder reservar.';
+
+  @override
+  String get pacPaseEnUso =>
+      'Esta especialidad requiere pase y el tuyo ya lo usa otra reserva activa. Si cancelas esa reserva, el pase vuelve a quedar disponible.';
+
+  @override
+  String pacPaseVigenteHasta(String fecha) {
+    return 'Esta especialidad requiere pase. Tienes uno vigente hasta el $fecha.';
+  }
+
+  @override
+  String pacPaseVenceAntes(String fecha) {
+    return 'Esta especialidad requiere pase y el tuyo vence el $fecha, antes del día elegido. Elige un día hasta esa fecha.';
+  }
+
+  @override
+  String get pacRequierePase => 'requiere pase';
+
+  @override
+  String get pacTienesPase => 'tienes pase';
+
+  @override
+  String get pacCancelarReserva => 'Cancelar reserva';
+
+  @override
+  String get pacConfirmarCancelacion => 'Confirmar cancelación';
+
+  @override
+  String get pacNoSePuedeCancelar => 'No se puede cancelar';
+
+  @override
+  String get comunEntendido => 'Entendido';
+
+  @override
+  String get pacInicioDescripcion =>
+      'Tu espacio de atención y novedades institucionales.';
+
+  @override
+  String get pacReservarOrden => 'Reservar orden';
+
+  @override
+  String get pacReservarOrdenDescripcion =>
+      'Elige especialidad, médico y horario para tu consulta.';
+
+  @override
+  String get pacHistoriaClinica => 'Historia clínica';
+
+  @override
+  String get pacHistoriaClinicaDescripcion =>
+      'Consulta la información de tus consultas realizadas.';
+
+  @override
+  String get pacReservas => 'Reservas';
+
+  @override
+  String get pacReservasDescripcion =>
+      'Revisa tus reservas próximas y pasadas, o cancela una.';
+
+  @override
+  String get pacMisPases => 'Mis pases';
+
+  @override
+  String get pacMisPasesDescripcion =>
+      'Mira tus pases a especialidades y cuándo vencen.';
+
+  @override
+  String get pacNovedadesDescripcion => 'Avisos y novedades de la institución.';
+
+  @override
+  String get pacPerfilDescripcion =>
+      'Consulta y actualiza tus datos personales.';
+
+  @override
+  String get pacPreferenciasDescripcion => 'Avisos, apariencia e idioma.';
+
+  @override
+  String get pacSeguridadDescripcion =>
+      'Contraseña y verificación en dos pasos.';
+
+  @override
+  String get pacTituloPestana => 'Paciente - MediSync';
+
+  @override
+  String get pacAbrirNavegacion => 'Abrir navegación';
+
+  @override
+  String get pacOrdenCreadas => 'Creadas recientemente';
+
+  @override
+  String get pacOrdenPorFecha => 'Por fecha';
+
+  @override
+  String get pacOrdenAscendente => 'Orden ascendente';
+
+  @override
+  String get pacOrdenDescendente => 'Orden descendente';
+
+  @override
+  String get pacSinDatosReserva => 'No hay datos de la reserva para mostrar.';
+
+  @override
+  String get pacReservaConfirmada => '¡Reserva confirmada!';
+
+  @override
+  String get pacReservaConfirmadaDetalle =>
+      'Tu consulta médica fue agendada correctamente.';
+
+  @override
+  String get pacDatosPaciente => 'Datos del paciente';
+
+  @override
+  String get comunNombreCompleto => 'Nombre completo';
+
+  @override
+  String get comunCedula => 'Cédula de identidad';
+
+  @override
+  String get pacCorreoContacto => 'Correo de contacto';
+
+  @override
+  String get pacDetallesReserva => 'Detalles de la reserva';
+
+  @override
+  String get comunEspecialidad => 'Especialidad';
+
+  @override
+  String get pacDiaYHora => 'Día y hora';
+
+  @override
+  String get comunEstado => 'Estado';
+
+  @override
+  String get comunConsultorio => 'Consultorio';
+
+  @override
+  String get pacNumeroAtencion => 'Número de atención';
+
+  @override
+  String get pacGuardaIdentificador =>
+      'Guarda este identificador y preséntalo en ventanilla al menos 15 minutos antes de la consulta.';
+
+  @override
+  String get pacNuevaReserva => 'Nueva reserva';
+
+  @override
+  String pacCodigo(Object id) {
+    return 'Código: $id';
+  }
+
+  @override
+  String get pacInicioTitulo => 'Inicio de paciente';
+
+  @override
+  String get pacInicioSubtitulo =>
+      'Tu espacio de atención y novedades institucionales';
+
+  @override
+  String get pacProximaConsulta => 'Próxima consulta';
+
+  @override
+  String get pacBuscandoProximaConsulta => 'Buscando tu próxima consulta…';
+
+  @override
+  String get pacSinProximasConsultas =>
+      'No hay próximas consultas disponibles.';
+
+  @override
+  String pacMedicoDato(String medico) {
+    return 'Médico: $medico';
+  }
+
+  @override
+  String pacEspecialidadDato(String especialidad) {
+    return 'Especialidad: $especialidad';
+  }
+
+  @override
+  String pacFechaDato(String fecha) {
+    return 'Fecha: $fecha';
+  }
+
+  @override
+  String pacConsultorioDato(String consultorio) {
+    return 'Consultorio: $consultorio';
+  }
+
+  @override
+  String get pacVerTodasReservas => 'Ver todas mis reservas';
+
+  @override
+  String get pacPasesVigentes => 'Pases vigentes';
+
+  @override
+  String get pacReservasProximas => 'Reservas próximas';
+
+  @override
+  String get pacOrdenesEmitidas => 'Órdenes emitidas';
+
+  @override
+  String get pacConsultasRealizadas => 'Consultas realizadas';
+
+  @override
+  String get pacNovedadesTitulo => 'Novedades institucionales';
+
+  @override
+  String get pacNovedadesSubtitulo =>
+      'Avisos, campañas y noticias de la institución.';
+
+  @override
+  String get pacMisPasesExplicacion =>
+      'Los pases los otorga tu médico. Con un pase vigente puedes reservar en las especialidades que lo requieren, hasta su fecha de vencimiento.';
+
+  @override
+  String get pacSinPases => 'Todavía no tienes pases asignados.';
+
+  @override
+  String get pacCargandoPases => 'Cargando pases';
+
+  @override
+  String pacPaseVencio(String fecha) {
+    return 'Venció el $fecha';
+  }
+
+  @override
+  String get pacPaseUsado => 'Se usó en una orden emitida';
+
+  @override
+  String pacPaseEnUsoVence(String fecha) {
+    return 'Lo usa una reserva activa · vence el $fecha';
+  }
+
+  @override
+  String pacPaseVenceEl(String fecha) {
+    return 'Vence el $fecha';
+  }
+
+  @override
+  String pacOtorgadoPor(String medico) {
+    return 'Otorgado por $medico';
+  }
+
+  @override
+  String get pacErrorCargarPases => 'No se pudieron cargar tus pases.';
+
+  @override
+  String get pacRegistrarse => 'Registrarse';
+
+  @override
+  String get pacCuentaCreada => 'Cuenta creada';
+
+  @override
+  String get pacCuentaCreadaDetalle =>
+      'Te registraste con éxito. Para acceder a tu cuenta, inicia sesión con tu correo y contraseña.';
+
+  @override
+  String get comunListo => 'Listo';
+
+  @override
+  String get pacRegistroIntro => 'Completa el formulario para crear tu cuenta.';
+
+  @override
+  String get pacCedulaAyuda => 'Ingresa 7 u 8 dígitos, sin puntos ni guiones.';
+
+  @override
+  String get pacCedulaInvalida => 'Ingresa una cédula de 7 u 8 dígitos.';
+
+  @override
+  String get pacCorreoInvalido => 'Ingresa un correo válido.';
+
+  @override
+  String get pacClaveMinimo8 => 'Ingresa al menos 8 caracteres.';
+
+  @override
+  String get pacConfirmarContrasena => 'Confirmar contraseña';
+
+  @override
+  String get pacConfirmaContrasena => 'Confirma tu contraseña.';
+
+  @override
+  String get pacContrasenasNoCoinciden => 'Las contraseñas no coinciden.';
+
+  @override
+  String get pacCreandoCuenta => 'Creando cuenta…';
+
+  @override
+  String get pacCrearCuenta => 'Crear cuenta';
+
+  @override
+  String get pacRegistroSinConfirmar =>
+      'No pudimos confirmar el registro. Verifica tu conexión. Si el problema continúa, contacta a atención al usuario.';
+
+  @override
+  String get pacRegistroFallo =>
+      'No pudimos completar el registro. Contacta a atención al usuario.';
+
+  @override
+  String get pacSinPaseValido => 'No hay pase válido para este turno';
+
+  @override
+  String get pacMesAnterior => 'Mes anterior';
+
+  @override
+  String get pacMesSiguiente => 'Mes siguiente';
+
+  @override
+  String get pacConCupos => 'Con cupos disponibles';
+
+  @override
+  String get pacSinCupos => 'Sin cupos disponibles';
+
+  @override
+  String get pacSinTurno => 'Sin turno';
+
+  @override
+  String get pacSeleccionarEspecialidad => 'Seleccionar especialidad';
+
+  @override
+  String pacConsultorioNumero(Object id) {
+    return 'Consultorio $id';
+  }
+
+  @override
+  String get pacSinDisponibilidad =>
+      'Sin disponibilidad en las próximas cuatro semanas';
+
+  @override
+  String pacProximoDisponible(String proximoTexto) {
+    return 'Próximo disponible: $proximoTexto';
+  }
+
+  @override
+  String get pacSeleccionaConsulta => 'Selecciona tu consulta médica';
+
+  @override
+  String get pacHorariosDisponibles => 'Horarios disponibles';
+
+  @override
+  String get pacFechaHorarioElegidos => 'Fecha y horario elegidos';
+
+  @override
+  String get pacConfirmarReserva => 'Confirmar reserva';
+
+  @override
+  String get pacSinTurnosHabilitados =>
+      'No hay turnos habilitados para reservar en este momento.';
+
+  @override
+  String get pacEligeDiaVerde => 'Elige un día en verde para ver sus horarios.';
+
+  @override
+  String get pacConsultorioSinDefinir => 'Consultorio sin definir';
+
+  @override
+  String get pacSeleccionaParaConfirmar =>
+      'Selecciona especialidad, médico y horario para confirmar la reserva.';
+
+  @override
+  String get pacSinHorariosMedico =>
+      'No hay horarios disponibles para este médico en las próximas cuatro semanas.';
+
+  @override
+  String pacMedicoNumero(Object id) {
+    return 'Médico #$id';
+  }
+
+  @override
+  String get pacEspecialidadDesconocida => 'Especialidad #?';
+
+  @override
+  String pacEspecialidadNumero(Object id) {
+    return 'Especialidad #$id';
+  }
+
+  @override
+  String get pacLimpiarFiltros => 'Limpiar filtros';
+
+  @override
+  String get comunTodas => 'Todas';
+
+  @override
+  String get comunDesde => 'Desde';
+
+  @override
+  String get comunHasta => 'Hasta';
+
+  @override
+  String get pacEtiquetaMedico => 'MÉDICO';
+
+  @override
+  String get pacEtiquetaEspecialidad => 'ESPECIALIDAD';
+
+  @override
+  String get pacEtiquetaConsultorio => 'CONSULTORIO';
+
+  @override
+  String get pacEtiquetaCodigo => 'CÓDIGO';
+
+  @override
+  String get pacEtiquetaNumeroTurno => 'NÚMERO EN TURNO';
+
+  @override
+  String get pacProximas => 'Próximas';
+
+  @override
+  String get pacPasadas => 'Pasadas';
+
+  @override
+  String get pacReservasPasadas => 'Reservas pasadas';
+
+  @override
+  String get pacSinReservasProximas => 'Todavía no tienes reservas próximas.';
+
+  @override
+  String get pacSinReservasProximasDetalle =>
+      'Cuando agendes una consulta, la verás aquí.';
+
+  @override
+  String get pacSinReservasRango => 'No hay reservas en el rango seleccionado.';
+
+  @override
+  String get pacSinReservasRangoDetalle =>
+      'Intenta ampliar el rango de fechas o cambiar los filtros.';
+
+  @override
+  String get pacSinReservasPasadas => 'No hay reservas pasadas todavía.';
+
+  @override
+  String get pacSinReservasPasadasDetalle =>
+      'Cuando tus consultas se realicen, aparecerán aquí.';
+
+  @override
+  String get pacBuscandoReservas => 'Buscando tus reservas…';
+
+  @override
+  String get pacReservasSubtitulo =>
+      'Todo el historial de tus consultas ordenadas por fecha, con filtros de especialidad y orden.';
+
+  @override
+  String get pacReservaCancelada => 'La reserva fue cancelada.';
+
+  @override
+  String get fechaDiasEnFrase =>
+      'lunes,martes,miércoles,jueves,viernes,sábado,domingo';
+
+  @override
+  String pacFechaHoraTarjeta(String dia, String fecha, String hora) {
+    return '$dia $fecha, $hora h';
+  }
+
+  @override
+  String get pacSufijoHorario => 'horario';
+
+  @override
+  String get pacSufijoHorarios => 'horarios';
+
+  @override
+  String get pacSufijoHorariosLibres => 'horarios libres';
+
+  @override
+  String get pacProximoDisponibleEtiqueta => 'Próximo disponible:';
+
+  @override
+  String pacConsultasCantidad(int cantidad) {
+    String _temp0 = intl.Intl.pluralLogic(
+      cantidad,
+      locale: localeName,
+      other: '$cantidad consultas',
+      one: '1 consulta',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String pacLugarReserva(String consultorio, String codigo, Object numero) {
+    return '$consultorio · Orden $codigo · Número $numero';
+  }
+
+  @override
+  String pacSaludo(String nombre) {
+    return 'Hola, $nombre';
+  }
+
+  @override
+  String get pacTabHistoria => 'Historia';
+
+  @override
+  String get pacCrearNuevaReserva => 'Crear nueva reserva';
+
+  @override
+  String get pacPortal => 'Portal del paciente';
+
+  @override
+  String get pacMisReservas => 'Mis reservas';
+
+  @override
+  String get pacMisReservasDescripcion =>
+      'Gestiona tus consultas agendadas y realizadas.';
+
+  @override
+  String get pacPasesDescripcionCorta =>
+      'Pases a especialidades y cuándo vencen.';
+
+  @override
+  String get pacConsultaAgendada => 'Consulta agendada';
+
+  @override
+  String get pacConsultorioDesconocido => 'Consultorio ?';
+
+  @override
+  String get pacNuevaConsultaRegistrada => 'Nueva consulta registrada';
+
+  @override
+  String get pacSinConsultasRegistradas =>
+      'Todavía no hay consultas registradas.';
+
+  @override
+  String get pacSinConsultasRegistradasDetalle =>
+      'Cuando un médico registre los datos de tu consulta, podrás verlos aquí.';
+
+  @override
+  String get pacMotivoConsulta => 'Motivo de la consulta';
+
+  @override
+  String get pacDiagnostico => 'Diagnóstico';
+
+  @override
+  String get pacTratamientoIndicado => 'Tratamiento indicado';
+
+  @override
+  String get pacInstruccionesSeguimiento => 'Instrucciones de seguimiento';
+
+  @override
+  String get pacOtrosDatos => 'Otros datos u observaciones';
+
+  @override
+  String get pacRealizada => 'Realizada';
+
+  @override
+  String get pacFechaYHoraEtiqueta => 'Fecha y hora';
+
+  @override
+  String get comunFecha => 'Fecha';
+
+  @override
+  String get pacOcultarDetalles => 'Ocultar detalles';
+
+  @override
+  String get pacVerDetalles => 'Ver detalles';
+
+  @override
+  String get pacSinDetallesClinicos => 'Sin detalles clínicos registrados.';
+
+  @override
+  String get pacFechaDesde => 'Fecha desde';
+
+  @override
+  String get pacFechaHasta => 'Fecha hasta';
+
+  @override
+  String get pacCualquierFecha => 'Cualquier fecha';
+
+  @override
+  String get pacBuscarConsultas => 'Buscar consultas';
+
+  @override
+  String get pacEspecialidadMedico => 'Especialidad del médico';
+
+  @override
+  String get pacTodasEspecialidades => 'Todas las especialidades';
+
+  @override
+  String pacDesdeDato(String fecha) {
+    return 'Desde: $fecha';
+  }
+
+  @override
+  String pacHastaDato(String fecha) {
+    return 'Hasta: $fecha';
+  }
+
+  @override
+  String get pacOrdenarPorFecha => 'Ordenar por fecha';
+
+  @override
+  String get pacMasRecientes => 'Más recientes primero';
+
+  @override
+  String get pacMasAntiguas => 'Más antiguas primero';
+
+  @override
+  String get pacDeMasReciente => 'De la más reciente a la más antigua';
+
+  @override
+  String get pacErrorEspecialidades =>
+      'No pudimos cargar las especialidades. Revisa tu conexión e inténtalo de nuevo.';
+
+  @override
+  String get pacErrorConsultas =>
+      'No pudimos cargar tus consultas. Revisa tu conexión e inténtalo de nuevo.';
+
+  @override
+  String get pacErrorBuscarConsultas =>
+      'No pudimos buscar tus consultas. Revisa tu conexión e inténtalo de nuevo.';
+
+  @override
+  String get pacDetalleConsultaMal =>
+      'El detalle de esta consulta no llegó bien.';
+
+  @override
+  String get pacDemoErrorCredenciales => 'Error de credenciales';
+
+  @override
+  String get pacDemoCuentaSinActivar => 'Cuenta sin activar';
+
+  @override
+  String get pacDemoFallaServicio => 'Falla de servicio';
+
+  @override
+  String get pacSinConsultasAgendadas =>
+      'Todavía no tienes consultas agendadas.';
+
+  @override
+  String get pacTuProximaConsulta => 'Tu próxima consulta';
+
+  @override
+  String get pacQueNecesitas => '¿Qué necesitas hacer?';
+
+  @override
+  String get pacAgendaConsulta =>
+      'Agenda una consulta con uno de nuestros médicos';
+
+  @override
+  String get pacTuResumen => 'Tu resumen';
+
+  @override
+  String get pacSinNovedades => 'No hay novedades institucionales disponibles.';
+
+  @override
+  String get pacCargandoNovedades => 'Cargando novedades';
+
+  @override
+  String get pacCargandoPerfil => 'Cargando perfil';
+
+  @override
+  String get pacErrorPerfil => 'No se pudo cargar el perfil.';
+
+  @override
+  String get pacDatosCuenta => 'Datos de la cuenta';
+
+  @override
+  String get pacDatosCuentaDetalle =>
+      'Estos datos los gestiona la institución y no se pueden editar.';
+
+  @override
+  String get pacTipoUsuario => 'Tipo de usuario';
+
+  @override
+  String get pacDatosContacto => 'Datos de contacto';
+
+  @override
+  String get pacModificarInformacion => 'Modificar información';
+
+  @override
+  String get pacTelefonoEjemplo => 'Ej. 099 123 456';
+
+  @override
+  String get pacDomicilioEjemplo => 'Calle, número, apartamento, ciudad';
+
+  @override
+  String get pacRecuperarExplicacion =>
+      'Ingresa el correo de tu cuenta y te enviaremos un enlace para definir una nueva contraseña.';
+
+  @override
+  String get pacVolverIniciarSesion => 'Volver a iniciar sesión';
+
+  @override
+  String get pacCorreoEjemplo => 'nombre@correo.com';
+
+  @override
+  String get pacEnviarEnlace => 'Enviar enlace';
+
+  @override
+  String get pacCreaTuCuenta => 'Crea tu cuenta';
+
+  @override
+  String get pacRegistroMovilIntro =>
+      'Regístrate con la cédula y el correo dados de alta en la institución';
+
+  @override
+  String get pacCedula => 'Cédula';
+
+  @override
+  String get pacCedulaMovilAyuda =>
+      'Complétala, incluido el dígito verificador. Puedes usar puntos y guion.';
+
+  @override
+  String get pacCorreoEjemploTuNombre => 'tunombre@dominio.com';
+
+  @override
+  String get pacYaTienesCuenta => '¿Ya tienes cuenta?';
+
+  @override
+  String get pacIniciaSesion => 'Inicia sesión';
+
+  @override
+  String get pacCuentaCreadaRedirigiendo =>
+      '¡Cuenta creada con éxito! Redirigiendo…';
+
+  @override
+  String get pacCompletaObligatorios =>
+      'Completa todos los campos obligatorios.';
+
+  @override
+  String get pacElegirEspecialidad => 'Elegir especialidad';
+
+  @override
+  String pacReservaCodigoConfirmada(String codigoReserva) {
+    return 'Reserva $codigoReserva confirmada.';
+  }
+
+  @override
+  String get pacMedicoSeleccionado => 'Médico seleccionado';
+
+  @override
+  String get pacReservaConfirmadaSemantica => 'Reserva confirmada';
+
+  @override
+  String get pacPrefijoCodigo => 'Código: #';
+
+  @override
+  String get pacSinDato => 'Sin dato';
+
+  @override
+  String get pacConfirmada => 'Confirmada';
+
+  @override
+  String pacNotaVentanilla(String codigoReserva) {
+    return 'Guarda el código #$codigoReserva y preséntalo en ventanilla al menos 15 minutos antes de la consulta.';
+  }
+
+  @override
+  String get pacTodasLasFechas => 'Todas las fechas';
+
+  @override
+  String get pacRangoConsulta => 'Rango de la consulta';
+
+  @override
+  String get pacConsultaRealizada => 'Consulta realizada';
+
+  @override
+  String get pacSinConsultasPasadas => 'No tienes consultas pasadas todavía.';
+
+  @override
+  String get pacSinReservasFiltros => 'No hay reservas con esos filtros.';
 }

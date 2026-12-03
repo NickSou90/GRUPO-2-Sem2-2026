@@ -341,5 +341,532 @@
         "type": "String"
       }
     }
-  }
+  },
+  "fechaDias": "Lunes,Martes,Miércoles,Jueves,Viernes,Sábado,Domingo",
+  "fechaMeses": "enero,febrero,marzo,abril,mayo,junio,julio,agosto,septiembre,octubre,noviembre,diciembre",
+  "fechaDiaMes": "{dia} de {mes}",
+  "@fechaDiaMes": {
+    "placeholders": {
+      "dia": {
+        "type": "int"
+      },
+      "mes": {
+        "type": "String"
+      }
+    }
+  },
+  "fechaLarga": "{dia} de {mes} de {anio}",
+  "@fechaLarga": {
+    "placeholders": {
+      "dia": {
+        "type": "int"
+      },
+      "mes": {
+        "type": "String"
+      },
+      "anio": {
+        "type": "int"
+      }
+    }
+  },
+  "fechaConDia": "{dia} {fecha}",
+  "@fechaConDia": {
+    "placeholders": {
+      "dia": {
+        "type": "String"
+      },
+      "fecha": {
+        "type": "String"
+      }
+    }
+  },
+  "pacHorarios": "{cantidad, plural, =1{1 horario} other{{cantidad} horarios}}",
+  "@pacHorarios": {
+    "placeholders": {
+      "cantidad": {
+        "type": "int"
+      }
+    }
+  },
+  "pacHorariosLibres": "{cantidad, plural, =1{1 horario libre} other{{cantidad} horarios libres}}",
+  "@pacHorariosLibres": {
+    "placeholders": {
+      "cantidad": {
+        "type": "int"
+      }
+    }
+  },
+  "pacReservasCantidad": "{cantidad, plural, =1{1 reserva} other{{cantidad} reservas}}",
+  "@pacReservasCantidad": {
+    "placeholders": {
+      "cantidad": {
+        "type": "int"
+      }
+    }
+  },
+  "pacFechaYHora": "{fecha}, {hora}",
+  "@pacFechaYHora": {
+    "placeholders": {
+      "fecha": {
+        "type": "String"
+      },
+      "hora": {
+        "type": "String"
+      }
+    }
+  },
+  "pacPaseVence": "{dias, plural, =0{vence hoy} =1{vence mañana} other{vence en {dias} días}}",
+  "@pacPaseVence": {
+    "placeholders": {
+      "dias": {
+        "type": "int"
+      }
+    }
+  },
+  "pacPasePorVencer": "Tu pase de {especialidad} {cuando} ({fecha}). Si lo necesitas, pide a tu médico que lo renueve.",
+  "@pacPasePorVencer": {
+    "placeholders": {
+      "especialidad": {
+        "type": "String"
+      },
+      "cuando": {
+        "type": "String"
+      },
+      "fecha": {
+        "type": "String"
+      }
+    }
+  },
+  "pacDiaSinPase": "{dia}, no hay pase válido para este turno",
+  "@pacDiaSinPase": {
+    "placeholders": {
+      "dia": {
+        "type": "int"
+      }
+    }
+  },
+  "pacDiaSinCupos": "{dia}, sin cupos disponibles",
+  "@pacDiaSinCupos": {
+    "placeholders": {
+      "dia": {
+        "type": "int"
+      }
+    }
+  },
+  "pacDiaSinTurno": "{dia}, sin turno",
+  "@pacDiaSinTurno": {
+    "placeholders": {
+      "dia": {
+        "type": "int"
+      }
+    }
+  },
+  "pacDiaHorarios": "{dia}, {horarios}",
+  "@pacDiaHorarios": {
+    "placeholders": {
+      "dia": {
+        "type": "int"
+      },
+      "horarios": {
+        "type": "String"
+      }
+    }
+  },
+  "pacVerMisPases": "Ver mis pases",
+  "pacPaseNoRequerido": "Esta especialidad no requiere pase.",
+  "pacPaseRequerido": "Esta especialidad requiere un pase vigente otorgado por tu médico.",
+  "pacPaseSinPase": "Esta especialidad requiere un pase vigente y no tienes uno. Pídeselo a tu médico para poder reservar.",
+  "pacPaseEnUso": "Esta especialidad requiere pase y el tuyo ya lo usa otra reserva activa. Si cancelas esa reserva, el pase vuelve a quedar disponible.",
+  "pacPaseVigenteHasta": "Esta especialidad requiere pase. Tienes uno vigente hasta el {fecha}.",
+  "@pacPaseVigenteHasta": {
+    "placeholders": {
+      "fecha": {
+        "type": "String"
+      }
+    }
+  },
+  "pacPaseVenceAntes": "Esta especialidad requiere pase y el tuyo vence el {fecha}, antes del día elegido. Elige un día hasta esa fecha.",
+  "@pacPaseVenceAntes": {
+    "placeholders": {
+      "fecha": {
+        "type": "String"
+      }
+    }
+  },
+  "pacRequierePase": "requiere pase",
+  "pacTienesPase": "tienes pase",
+  "pacCancelarReserva": "Cancelar reserva",
+  "pacConfirmarCancelacion": "Confirmar cancelación",
+  "pacNoSePuedeCancelar": "No se puede cancelar",
+  "comunEntendido": "Entendido",
+  "pacInicioDescripcion": "Tu espacio de atención y novedades institucionales.",
+  "pacReservarOrden": "Reservar orden",
+  "pacReservarOrdenDescripcion": "Elige especialidad, médico y horario para tu consulta.",
+  "pacHistoriaClinica": "Historia clínica",
+  "pacHistoriaClinicaDescripcion": "Consulta la información de tus consultas realizadas.",
+  "pacReservas": "Reservas",
+  "pacReservasDescripcion": "Revisa tus reservas próximas y pasadas, o cancela una.",
+  "pacMisPases": "Mis pases",
+  "pacMisPasesDescripcion": "Mira tus pases a especialidades y cuándo vencen.",
+  "pacNovedadesDescripcion": "Avisos y novedades de la institución.",
+  "pacPerfilDescripcion": "Consulta y actualiza tus datos personales.",
+  "pacPreferenciasDescripcion": "Avisos, apariencia e idioma.",
+  "pacSeguridadDescripcion": "Contraseña y verificación en dos pasos.",
+  "pacTituloPestana": "Paciente - MediSync",
+  "pacAbrirNavegacion": "Abrir navegación",
+  "pacOrdenCreadas": "Creadas recientemente",
+  "pacOrdenPorFecha": "Por fecha",
+  "pacOrdenAscendente": "Orden ascendente",
+  "pacOrdenDescendente": "Orden descendente",
+  "pacSinDatosReserva": "No hay datos de la reserva para mostrar.",
+  "pacReservaConfirmada": "¡Reserva confirmada!",
+  "pacReservaConfirmadaDetalle": "Tu consulta médica fue agendada correctamente.",
+  "pacDatosPaciente": "Datos del paciente",
+  "comunNombreCompleto": "Nombre completo",
+  "comunCedula": "Cédula de identidad",
+  "pacCorreoContacto": "Correo de contacto",
+  "pacDetallesReserva": "Detalles de la reserva",
+  "comunEspecialidad": "Especialidad",
+  "pacDiaYHora": "Día y hora",
+  "comunEstado": "Estado",
+  "comunConsultorio": "Consultorio",
+  "pacNumeroAtencion": "Número de atención",
+  "pacGuardaIdentificador": "Guarda este identificador y preséntalo en ventanilla al menos 15 minutos antes de la consulta.",
+  "pacNuevaReserva": "Nueva reserva",
+  "pacCodigo": "Código: {id}",
+  "@pacCodigo": {
+    "placeholders": {
+      "id": {
+        "type": "Object"
+      }
+    }
+  },
+  "pacInicioTitulo": "Inicio de paciente",
+  "pacInicioSubtitulo": "Tu espacio de atención y novedades institucionales",
+  "pacProximaConsulta": "Próxima consulta",
+  "pacBuscandoProximaConsulta": "Buscando tu próxima consulta…",
+  "pacSinProximasConsultas": "No hay próximas consultas disponibles.",
+  "pacMedicoDato": "Médico: {medico}",
+  "@pacMedicoDato": {
+    "placeholders": {
+      "medico": {
+        "type": "String"
+      }
+    }
+  },
+  "pacEspecialidadDato": "Especialidad: {especialidad}",
+  "@pacEspecialidadDato": {
+    "placeholders": {
+      "especialidad": {
+        "type": "String"
+      }
+    }
+  },
+  "pacFechaDato": "Fecha: {fecha}",
+  "@pacFechaDato": {
+    "placeholders": {
+      "fecha": {
+        "type": "String"
+      }
+    }
+  },
+  "pacConsultorioDato": "Consultorio: {consultorio}",
+  "@pacConsultorioDato": {
+    "placeholders": {
+      "consultorio": {
+        "type": "String"
+      }
+    }
+  },
+  "pacVerTodasReservas": "Ver todas mis reservas",
+  "pacPasesVigentes": "Pases vigentes",
+  "pacReservasProximas": "Reservas próximas",
+  "pacOrdenesEmitidas": "Órdenes emitidas",
+  "pacConsultasRealizadas": "Consultas realizadas",
+  "pacNovedadesTitulo": "Novedades institucionales",
+  "pacNovedadesSubtitulo": "Avisos, campañas y noticias de la institución.",
+  "pacMisPasesExplicacion": "Los pases los otorga tu médico. Con un pase vigente puedes reservar en las especialidades que lo requieren, hasta su fecha de vencimiento.",
+  "pacSinPases": "Todavía no tienes pases asignados.",
+  "pacCargandoPases": "Cargando pases",
+  "pacPaseVencio": "Venció el {fecha}",
+  "@pacPaseVencio": {
+    "placeholders": {
+      "fecha": {
+        "type": "String"
+      }
+    }
+  },
+  "pacPaseUsado": "Se usó en una orden emitida",
+  "pacPaseEnUsoVence": "Lo usa una reserva activa · vence el {fecha}",
+  "@pacPaseEnUsoVence": {
+    "placeholders": {
+      "fecha": {
+        "type": "String"
+      }
+    }
+  },
+  "pacPaseVenceEl": "Vence el {fecha}",
+  "@pacPaseVenceEl": {
+    "placeholders": {
+      "fecha": {
+        "type": "String"
+      }
+    }
+  },
+  "pacOtorgadoPor": "Otorgado por {medico}",
+  "@pacOtorgadoPor": {
+    "placeholders": {
+      "medico": {
+        "type": "String"
+      }
+    }
+  },
+  "pacErrorCargarPases": "No se pudieron cargar tus pases.",
+  "pacRegistrarse": "Registrarse",
+  "pacCuentaCreada": "Cuenta creada",
+  "pacCuentaCreadaDetalle": "Te registraste con éxito. Para acceder a tu cuenta, inicia sesión con tu correo y contraseña.",
+  "comunListo": "Listo",
+  "pacRegistroIntro": "Completa el formulario para crear tu cuenta.",
+  "pacCedulaAyuda": "Ingresa 7 u 8 dígitos, sin puntos ni guiones.",
+  "pacCedulaInvalida": "Ingresa una cédula de 7 u 8 dígitos.",
+  "pacCorreoInvalido": "Ingresa un correo válido.",
+  "pacClaveMinimo8": "Ingresa al menos 8 caracteres.",
+  "pacConfirmarContrasena": "Confirmar contraseña",
+  "pacConfirmaContrasena": "Confirma tu contraseña.",
+  "pacContrasenasNoCoinciden": "Las contraseñas no coinciden.",
+  "pacCreandoCuenta": "Creando cuenta…",
+  "pacCrearCuenta": "Crear cuenta",
+  "pacRegistroSinConfirmar": "No pudimos confirmar el registro. Verifica tu conexión. Si el problema continúa, contacta a atención al usuario.",
+  "pacRegistroFallo": "No pudimos completar el registro. Contacta a atención al usuario.",
+  "pacSinPaseValido": "No hay pase válido para este turno",
+  "pacMesAnterior": "Mes anterior",
+  "pacMesSiguiente": "Mes siguiente",
+  "pacConCupos": "Con cupos disponibles",
+  "pacSinCupos": "Sin cupos disponibles",
+  "pacSinTurno": "Sin turno",
+  "pacSeleccionarEspecialidad": "Seleccionar especialidad",
+  "pacConsultorioNumero": "Consultorio {id}",
+  "@pacConsultorioNumero": {
+    "placeholders": {
+      "id": {
+        "type": "Object"
+      }
+    }
+  },
+  "pacSinDisponibilidad": "Sin disponibilidad en las próximas cuatro semanas",
+  "pacProximoDisponible": "Próximo disponible: {proximoTexto}",
+  "@pacProximoDisponible": {
+    "placeholders": {
+      "proximoTexto": {
+        "type": "String"
+      }
+    }
+  },
+  "pacSeleccionaConsulta": "Selecciona tu consulta médica",
+  "pacHorariosDisponibles": "Horarios disponibles",
+  "pacFechaHorarioElegidos": "Fecha y horario elegidos",
+  "pacConfirmarReserva": "Confirmar reserva",
+  "pacSinTurnosHabilitados": "No hay turnos habilitados para reservar en este momento.",
+  "pacEligeDiaVerde": "Elige un día en verde para ver sus horarios.",
+  "pacConsultorioSinDefinir": "Consultorio sin definir",
+  "pacSeleccionaParaConfirmar": "Selecciona especialidad, médico y horario para confirmar la reserva.",
+  "pacSinHorariosMedico": "No hay horarios disponibles para este médico en las próximas cuatro semanas.",
+  "pacMedicoNumero": "Médico #{id}",
+  "@pacMedicoNumero": {
+    "placeholders": {
+      "id": {
+        "type": "Object"
+      }
+    }
+  },
+  "pacEspecialidadDesconocida": "Especialidad #?",
+  "pacEspecialidadNumero": "Especialidad #{id}",
+  "@pacEspecialidadNumero": {
+    "placeholders": {
+      "id": {
+        "type": "Object"
+      }
+    }
+  },
+  "pacLimpiarFiltros": "Limpiar filtros",
+  "comunTodas": "Todas",
+  "comunDesde": "Desde",
+  "comunHasta": "Hasta",
+  "pacEtiquetaMedico": "MÉDICO",
+  "pacEtiquetaEspecialidad": "ESPECIALIDAD",
+  "pacEtiquetaConsultorio": "CONSULTORIO",
+  "pacEtiquetaCodigo": "CÓDIGO",
+  "pacEtiquetaNumeroTurno": "NÚMERO EN TURNO",
+  "pacProximas": "Próximas",
+  "pacPasadas": "Pasadas",
+  "pacReservasPasadas": "Reservas pasadas",
+  "pacSinReservasProximas": "Todavía no tienes reservas próximas.",
+  "pacSinReservasProximasDetalle": "Cuando agendes una consulta, la verás aquí.",
+  "pacSinReservasRango": "No hay reservas en el rango seleccionado.",
+  "pacSinReservasRangoDetalle": "Intenta ampliar el rango de fechas o cambiar los filtros.",
+  "pacSinReservasPasadas": "No hay reservas pasadas todavía.",
+  "pacSinReservasPasadasDetalle": "Cuando tus consultas se realicen, aparecerán aquí.",
+  "pacBuscandoReservas": "Buscando tus reservas…",
+  "pacReservasSubtitulo": "Todo el historial de tus consultas ordenadas por fecha, con filtros de especialidad y orden.",
+  "pacReservaCancelada": "La reserva fue cancelada.",
+  "fechaDiasEnFrase": "lunes,martes,miércoles,jueves,viernes,sábado,domingo",
+  "pacFechaHoraTarjeta": "{dia} {fecha}, {hora} h",
+  "@pacFechaHoraTarjeta": {
+    "placeholders": {
+      "dia": {
+        "type": "String"
+      },
+      "fecha": {
+        "type": "String"
+      },
+      "hora": {
+        "type": "String"
+      }
+    }
+  },
+  "pacSufijoHorario": "horario",
+  "pacSufijoHorarios": "horarios",
+  "pacSufijoHorariosLibres": "horarios libres",
+  "pacProximoDisponibleEtiqueta": "Próximo disponible:",
+  "pacConsultasCantidad": "{cantidad, plural, =1{1 consulta} other{{cantidad} consultas}}",
+  "@pacConsultasCantidad": {
+    "placeholders": {
+      "cantidad": {
+        "type": "int"
+      }
+    }
+  },
+  "pacLugarReserva": "{consultorio} · Orden {codigo} · Número {numero}",
+  "@pacLugarReserva": {
+    "placeholders": {
+      "consultorio": {
+        "type": "String"
+      },
+      "codigo": {
+        "type": "String"
+      },
+      "numero": {
+        "type": "Object"
+      }
+    }
+  },
+  "pacSaludo": "Hola, {nombre}",
+  "@pacSaludo": {
+    "placeholders": {
+      "nombre": {
+        "type": "String"
+      }
+    }
+  },
+  "pacTabHistoria": "Historia",
+  "pacCrearNuevaReserva": "Crear nueva reserva",
+  "pacPortal": "Portal del paciente",
+  "pacMisReservas": "Mis reservas",
+  "pacMisReservasDescripcion": "Gestiona tus consultas agendadas y realizadas.",
+  "pacPasesDescripcionCorta": "Pases a especialidades y cuándo vencen.",
+  "pacConsultaAgendada": "Consulta agendada",
+  "pacConsultorioDesconocido": "Consultorio ?",
+  "pacNuevaConsultaRegistrada": "Nueva consulta registrada",
+  "pacSinConsultasRegistradas": "Todavía no hay consultas registradas.",
+  "pacSinConsultasRegistradasDetalle": "Cuando un médico registre los datos de tu consulta, podrás verlos aquí.",
+  "pacMotivoConsulta": "Motivo de la consulta",
+  "pacDiagnostico": "Diagnóstico",
+  "pacTratamientoIndicado": "Tratamiento indicado",
+  "pacInstruccionesSeguimiento": "Instrucciones de seguimiento",
+  "pacOtrosDatos": "Otros datos u observaciones",
+  "pacRealizada": "Realizada",
+  "pacFechaYHoraEtiqueta": "Fecha y hora",
+  "comunFecha": "Fecha",
+  "pacOcultarDetalles": "Ocultar detalles",
+  "pacVerDetalles": "Ver detalles",
+  "pacSinDetallesClinicos": "Sin detalles clínicos registrados.",
+  "pacFechaDesde": "Fecha desde",
+  "pacFechaHasta": "Fecha hasta",
+  "pacCualquierFecha": "Cualquier fecha",
+  "pacBuscarConsultas": "Buscar consultas",
+  "pacEspecialidadMedico": "Especialidad del médico",
+  "pacTodasEspecialidades": "Todas las especialidades",
+  "pacDesdeDato": "Desde: {fecha}",
+  "@pacDesdeDato": {
+    "placeholders": {
+      "fecha": {
+        "type": "String"
+      }
+    }
+  },
+  "pacHastaDato": "Hasta: {fecha}",
+  "@pacHastaDato": {
+    "placeholders": {
+      "fecha": {
+        "type": "String"
+      }
+    }
+  },
+  "pacOrdenarPorFecha": "Ordenar por fecha",
+  "pacMasRecientes": "Más recientes primero",
+  "pacMasAntiguas": "Más antiguas primero",
+  "pacDeMasReciente": "De la más reciente a la más antigua",
+  "pacErrorEspecialidades": "No pudimos cargar las especialidades. Revisa tu conexión e inténtalo de nuevo.",
+  "pacErrorConsultas": "No pudimos cargar tus consultas. Revisa tu conexión e inténtalo de nuevo.",
+  "pacErrorBuscarConsultas": "No pudimos buscar tus consultas. Revisa tu conexión e inténtalo de nuevo.",
+  "pacDetalleConsultaMal": "El detalle de esta consulta no llegó bien.",
+  "pacDemoErrorCredenciales": "Error de credenciales",
+  "pacDemoCuentaSinActivar": "Cuenta sin activar",
+  "pacDemoFallaServicio": "Falla de servicio",
+  "pacSinConsultasAgendadas": "Todavía no tienes consultas agendadas.",
+  "pacTuProximaConsulta": "Tu próxima consulta",
+  "pacQueNecesitas": "¿Qué necesitas hacer?",
+  "pacAgendaConsulta": "Agenda una consulta con uno de nuestros médicos",
+  "pacTuResumen": "Tu resumen",
+  "pacSinNovedades": "No hay novedades institucionales disponibles.",
+  "pacCargandoNovedades": "Cargando novedades",
+  "pacCargandoPerfil": "Cargando perfil",
+  "pacErrorPerfil": "No se pudo cargar el perfil.",
+  "pacDatosCuenta": "Datos de la cuenta",
+  "pacDatosCuentaDetalle": "Estos datos los gestiona la institución y no se pueden editar.",
+  "pacTipoUsuario": "Tipo de usuario",
+  "pacDatosContacto": "Datos de contacto",
+  "pacModificarInformacion": "Modificar información",
+  "pacTelefonoEjemplo": "Ej. 099 123 456",
+  "pacDomicilioEjemplo": "Calle, número, apartamento, ciudad",
+  "pacRecuperarExplicacion": "Ingresa el correo de tu cuenta y te enviaremos un enlace para definir una nueva contraseña.",
+  "pacVolverIniciarSesion": "Volver a iniciar sesión",
+  "pacCorreoEjemplo": "nombre@correo.com",
+  "pacEnviarEnlace": "Enviar enlace",
+  "pacCreaTuCuenta": "Crea tu cuenta",
+  "pacRegistroMovilIntro": "Regístrate con la cédula y el correo dados de alta en la institución",
+  "pacCedula": "Cédula",
+  "pacCedulaMovilAyuda": "Complétala, incluido el dígito verificador. Puedes usar puntos y guion.",
+  "pacCorreoEjemploTuNombre": "tunombre@dominio.com",
+  "pacYaTienesCuenta": "¿Ya tienes cuenta?",
+  "pacIniciaSesion": "Inicia sesión",
+  "pacCuentaCreadaRedirigiendo": "¡Cuenta creada con éxito! Redirigiendo…",
+  "pacCompletaObligatorios": "Completa todos los campos obligatorios.",
+  "pacElegirEspecialidad": "Elegir especialidad",
+  "pacReservaCodigoConfirmada": "Reserva {codigoReserva} confirmada.",
+  "@pacReservaCodigoConfirmada": {
+    "placeholders": {
+      "codigoReserva": {
+        "type": "String"
+      }
+    }
+  },
+  "pacMedicoSeleccionado": "Médico seleccionado",
+  "pacReservaConfirmadaSemantica": "Reserva confirmada",
+  "pacPrefijoCodigo": "Código: #",
+  "pacSinDato": "Sin dato",
+  "pacConfirmada": "Confirmada",
+  "pacNotaVentanilla": "Guarda el código #{codigoReserva} y preséntalo en ventanilla al menos 15 minutos antes de la consulta.",
+  "@pacNotaVentanilla": {
+    "placeholders": {
+      "codigoReserva": {
+        "type": "String"
+      }
+    }
+  },
+  "pacTodasLasFechas": "Todas las fechas",
+  "pacRangoConsulta": "Rango de la consulta",
+  "pacConsultaRealizada": "Consulta realizada",
+  "pacSinConsultasPasadas": "No tienes consultas pasadas todavía.",
+  "pacSinReservasFiltros": "No hay reservas con esos filtros."
 }

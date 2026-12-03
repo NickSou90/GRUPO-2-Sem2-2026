@@ -8,6 +8,7 @@ import '../../../../domain/models/catalogo_reserva.dart';
 import '../../../../domain/models/pase_paciente.dart';
 import '../../../componentes/campo_selector.dart';
 import '../../componentes/aviso_pase_reserva.dart';
+import '../../../../l10n/idioma_app.dart';
 
 class SelectorEspecialidad extends StatelessWidget {
   const SelectorEspecialidad({
@@ -36,8 +37,8 @@ class SelectorEspecialidad extends StatelessWidget {
   Widget build(BuildContext context) {
     return CampoSelector<int>(
       claveCampo: claveCampo,
-      etiqueta: 'Especialidad',
-      textoVacio: 'Seleccionar especialidad',
+      etiqueta: textosActuales.comunEspecialidad,
+      textoVacio: textosActuales.pacSeleccionarEspecialidad,
       valor: seleccionada,
       onChanged: bloqueado ? null : onSeleccionar,
       items: [

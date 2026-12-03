@@ -7,6 +7,7 @@ import '../../../componentes/confirmar_cierre_sesion.dart';
 import '../../../componentes/panel/barra_panel.dart';
 import '../../../estilos/app_theme.dart';
 import '../../../estilos/tema_inicio.dart';
+import '../../../../l10n/idioma_app.dart';
 
 /// Avatar de la cabecera móvil que abre el menú de la cuenta, igual que el
 /// de la barra web ([BarraPanel]): «Mi perfil», «Preferencias», «Seguridad»,
@@ -45,7 +46,7 @@ class MenuCuentaMovil extends StatelessWidget {
     final tema = TemaInicioScope.maybeOf(context);
     return PopupMenuButton<SeccionCuenta>(
       key: claveBoton,
-      tooltip: 'Abrir menú de la cuenta',
+      tooltip: textosActuales.cuentaAbrirMenu,
       position: PopupMenuPosition.under,
       padding: EdgeInsets.zero,
       onSelected: (seccion) => onAbrirCuenta?.call(seccion),
@@ -63,7 +64,7 @@ class MenuCuentaMovil extends StatelessWidget {
               tema.oscuro
                   ? Icons.light_mode_outlined
                   : Icons.dark_mode_outlined,
-              tema.oscuro ? 'Modo claro' : 'Modo oscuro',
+              tema.oscuro ? textosActuales.temaModoClaro : textosActuales.temaModoOscuro,
             ),
           ),
         // Sin valor: no abre ninguna pantalla de la cuenta.

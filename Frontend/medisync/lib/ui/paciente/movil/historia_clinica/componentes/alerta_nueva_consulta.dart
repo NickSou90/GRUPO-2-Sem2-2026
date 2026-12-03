@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../../../ui/estilos/app_theme.dart';
+import '../../../../../l10n/idioma_app.dart';
 
 /// Alerta info de "nueva consulta registrada" (`#alertNotificaciones` del
 /// mockup, role=status): campana + título fuerte + el mensaje de la
@@ -39,7 +40,7 @@ class AlertaNuevaConsulta extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               children: [
                 Text(
-                  'Nueva consulta registrada',
+                  textosActuales.pacNuevaConsultaRegistrada,
                   style: AppTheme.textoTitularAlertInformacion.copyWith(
                     color: esquema.onSecondaryContainer,
                   ),

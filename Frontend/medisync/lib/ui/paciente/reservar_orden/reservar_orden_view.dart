@@ -38,6 +38,7 @@ import 'componentes/especialidad_selector.dart';
 import 'componentes/tarjeta_horarios.dart';
 import 'componentes/tarjeta_medico.dart';
 import 'reservar_orden_view_model.dart';
+import '../../../l10n/idioma_app.dart';
 
 class ReservarOrdenView extends StatefulWidget {
   const ReservarOrdenView({
@@ -114,17 +115,16 @@ class _ReservarOrdenViewState extends State<ReservarOrdenView> {
   }
 
   // Transcripción exacta de las etiquetas del mock-up.
-  static const _titulo = 'Reservar orden';
-  static const _subtitulo = 'Selecciona tu consulta médica';
-  static const _etiquetaMedico = 'Médico';
-  static const _etiquetaHorarios = 'Horarios disponibles';
-  static const _etiquetaResumen = 'Fecha y horario elegidos';
-  static const _textoConfirmar = 'Confirmar reserva';
-  static const _textoSinTurnos =
-      'No hay turnos habilitados para reservar en este momento.';
-  static const _textoReintentar = 'Reintentar';
+  static String get _titulo => textosActuales.pacReservarOrden;
+  static String get _subtitulo => textosActuales.pacSeleccionaConsulta;
+  static String get _etiquetaMedico => textosActuales.rolMedico;
+  static String get _etiquetaHorarios => textosActuales.pacHorariosDisponibles;
+  static String get _etiquetaResumen => textosActuales.pacFechaHorarioElegidos;
+  static String get _textoConfirmar => textosActuales.pacConfirmarReserva;
+  static String get _textoSinTurnos => textosActuales.pacSinTurnosHabilitados;
+  static String get _textoReintentar => textosActuales.comunReintentar;
   static const _claveEspecialidad = 'claveEspecialidadReserva';
-  static const _textoElegirDia = 'Elige un día en verde para ver sus horarios.';
+  static String get _textoElegirDia => textosActuales.pacEligeDiaVerde;
 
   /// Ancla de los horarios del día: al tocar un día la pantalla baja hasta acá.
   final _claveHorariosDia = GlobalKey();
@@ -251,7 +251,7 @@ class _ReservarOrdenViewState extends State<ReservarOrdenView> {
                     else if (_modelo.catalogo == null)
                       OutlinedButton(
                         onPressed: _modelo.cargar,
-                        child: const Text(_textoReintentar),
+                        child: Text(_textoReintentar),
                       )
                     else ...[
                       SelectorEspecialidad(
@@ -424,10 +424,10 @@ class _ReservarOrdenViewState extends State<ReservarOrdenView> {
                       ? null
                       : ReservarOrdenViewModel.textoProximo(medico.proximo!),
                   consultoriosTexto: medico.consultorios.isEmpty
-                      ? 'Consultorio sin definir'
+                      ? textosActuales.pacConsultorioSinDefinir
                       : medico.consultorios.join(', '),
                   totalHorariosTexto:
-                      '${medico.totalHorarios} ${medico.totalHorarios == 1 ? 'horario' : 'horarios'} libre${medico.totalHorarios == 1 ? '' : 's'}',
+                      textosActuales.pacHorariosLibres(medico.totalHorarios),
                   seleccionada: medico.medicoId == _modelo.medicoId,
                   onSeleccionar: () =>
                       unawaited(_modelo.seleccionarMedico(medico.medicoId)),

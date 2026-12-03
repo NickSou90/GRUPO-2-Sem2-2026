@@ -209,7 +209,7 @@ class _RegistrarseMovilViewState extends State<RegistrarseMovilView> {
     textInputAction: TextInputAction.next,
     onChanged: (_) => _modelo.descartarBanner(),
     autofillHints: const [AutofillHints.email],
-    decoration: const _DecoracionCampo(
+    decoration: _DecoracionCampo(
       placeholder: TextosRegistrarseMovil.placeholderCorreo,
     ),
   );
@@ -248,7 +248,7 @@ class _RegistrarseMovilViewState extends State<RegistrarseMovilView> {
           child: Center(
             child: _modelo.enviando
                 ? const _CargandoCreacion()
-                : const Text(
+                : Text(
                     TextosRegistrarseMovil.botonCrearCuenta,
                     style: AppTheme.textoBoton,
                   ),

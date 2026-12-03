@@ -5,77 +5,50 @@ import '../../../data/services/sesion_actual.dart';
 import '../../compartidas/cuenta/seccion_cuenta.dart';
 import '../../componentes/panel/barra_panel.dart';
 import '../../estilos/app_theme.dart';
+import '../../../l10n/idioma_app.dart';
 
 enum SeccionPaciente {
-  inicio(
-    'Inicio',
-    RutaApp.paciente,
-    descripcion: 'Tu espacio de atención y novedades institucionales.',
-    icono: Icons.home_outlined,
-  ),
-  reservarOrden(
-    'Reservar orden',
-    RutaApp.pacienteReservarOrden,
-    descripcion: 'Elige especialidad, médico y horario para tu consulta.',
-    icono: Icons.edit_calendar_outlined,
-  ),
-  historiaClinica(
-    'Historia clínica',
-    RutaApp.pacienteHistoriaClinica,
-    descripcion: 'Consulta la información de tus consultas realizadas.',
-    icono: Icons.assignment_outlined,
-  ),
+  inicio(RutaApp.paciente, icono: Icons.home_outlined),
+  reservarOrden(RutaApp.pacienteReservarOrden, icono: Icons.edit_calendar_outlined),
+  historiaClinica(RutaApp.pacienteHistoriaClinica, icono: Icons.assignment_outlined),
   // D1 (plan RF-10 web): SOLO la etiqueta cambia («Reservas»): el id del
   // enum, la ruta `/paciente/reservas-vigentes` y los deep links quedan
   // congelados (deuda de rename §9.2 del plan).
-  reservasVigentes(
-    'Reservas',
-    RutaApp.pacienteReservasVigentes,
-    descripcion: 'Revisa tus reservas próximas y pasadas, o cancela una.',
-    icono: Icons.event_note_outlined,
-  ),
-  pases(
-    'Mis pases',
-    RutaApp.pacientePases,
-    descripcion: 'Mira tus pases a especialidades y cuándo vencen.',
-    icono: Icons.verified_outlined,
-  ),
-  novedades(
-    'Novedades',
-    RutaApp.pacienteNovedades,
-    descripcion: 'Avisos y novedades de la institución.',
-    icono: Icons.campaign_outlined,
-  ),
-  perfil(
-    'Mi perfil',
-    RutaApp.pacientePerfil,
-    descripcion: 'Consulta y actualiza tus datos personales.',
-    icono: Icons.person_outline,
-  ),
-  preferencias(
-    'Preferencias',
-    RutaApp.pacientePreferencias,
-    descripcion: 'Avisos, apariencia e idioma.',
-    icono: Icons.tune,
-  ),
-  seguridad(
-    'Seguridad',
-    RutaApp.pacienteSeguridad,
-    descripcion: 'Contraseña y verificación en dos pasos.',
-    icono: Icons.lock_outline,
-  );
+  reservasVigentes(RutaApp.pacienteReservasVigentes, icono: Icons.event_note_outlined),
+  pases(RutaApp.pacientePases, icono: Icons.verified_outlined),
+  novedades(RutaApp.pacienteNovedades, icono: Icons.campaign_outlined),
+  perfil(RutaApp.pacientePerfil, icono: Icons.person_outline),
+  preferencias(RutaApp.pacientePreferencias, icono: Icons.tune),
+  seguridad(RutaApp.pacienteSeguridad, icono: Icons.lock_outline);
 
-  const SeccionPaciente(
-    this.texto,
-    this.ruta, {
-    required this.descripcion,
-    required this.icono,
-  });
+  const SeccionPaciente(this.ruta, {required this.icono});
 
-  final String texto;
   final RutaApp ruta;
-  final String descripcion;
   final IconData icono;
+
+  String get texto => switch (this) {
+    SeccionPaciente.inicio => textosActuales.publicaInicio,
+    SeccionPaciente.reservarOrden => textosActuales.pacReservarOrden,
+    SeccionPaciente.historiaClinica => textosActuales.pacHistoriaClinica,
+    SeccionPaciente.reservasVigentes => textosActuales.pacReservas,
+    SeccionPaciente.pases => textosActuales.pacMisPases,
+    SeccionPaciente.novedades => textosActuales.novedadesTitulo,
+    SeccionPaciente.perfil => textosActuales.perfilTitulo,
+    SeccionPaciente.preferencias => textosActuales.preferenciasTitulo,
+    SeccionPaciente.seguridad => textosActuales.cuentaSeguridad,
+  };
+
+  String get descripcion => switch (this) {
+    SeccionPaciente.inicio => textosActuales.pacInicioDescripcion,
+    SeccionPaciente.reservarOrden => textosActuales.pacReservarOrdenDescripcion,
+    SeccionPaciente.historiaClinica => textosActuales.pacHistoriaClinicaDescripcion,
+    SeccionPaciente.reservasVigentes => textosActuales.pacReservasDescripcion,
+    SeccionPaciente.pases => textosActuales.pacMisPasesDescripcion,
+    SeccionPaciente.novedades => textosActuales.pacNovedadesDescripcion,
+    SeccionPaciente.perfil => textosActuales.pacPerfilDescripcion,
+    SeccionPaciente.preferencias => textosActuales.pacPreferenciasDescripcion,
+    SeccionPaciente.seguridad => textosActuales.pacSeguridadDescripcion,
+  };
 
   /// Pantalla del área de la cuenta (menú del usuario) que es esta sección,
   /// o null si es una sección de la navegación principal.
@@ -99,20 +72,21 @@ class NavbarPaciente extends StatelessWidget implements PreferredSizeWidget {
     super.key,
     this.seccionActual = SeccionPaciente.inicio,
     this.onSeleccionar,
-    this.nombreUsuario = nombrePorDefecto,
+    String? nombreUsuario,
     this.onAbrirCuenta,
     this.onCerrarSesion,
     this.sesion,
-  });
+  }) : _nombrePropio = nombreUsuario;
 
-  static const rotulo = 'Paciente - MediSync';
+  static String get rotulo => textosActuales.pacTituloPestana;
 
   /// Nombre de la cuenta cuando no hay sesión iniciada (tests y demos).
-  static const nombrePorDefecto = 'Paciente';
+  static String get nombrePorDefecto => textosActuales.rolPaciente;
 
   final SeccionPaciente seccionActual;
   final ValueChanged<SeccionPaciente>? onSeleccionar;
-  final String nombreUsuario;
+  final String? _nombrePropio;
+  String get nombreUsuario => _nombrePropio ?? nombrePorDefecto;
   final ValueChanged<SeccionCuenta>? onAbrirCuenta;
   final VoidCallback? onCerrarSesion;
 
@@ -143,7 +117,7 @@ class NavbarPaciente extends StatelessWidget implements PreferredSizeWidget {
   }
 
   Widget _menuCompacto(BuildContext context) => PopupMenuButton<int>(
-    tooltip: 'Abrir navegación',
+    tooltip: textosActuales.pacAbrirNavegacion,
     icon: Icon(Icons.menu, color: AppTheme.paleta(context).texto),
     onSelected: (indice) => onSeleccionar?.call(_secciones[indice]),
     itemBuilder: (context) => [

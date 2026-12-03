@@ -1,4 +1,5 @@
 import 'url_foto.dart';
+import '../../l10n/fechas.dart' show nombresDias;
 
 // ignore_for_file: constant_identifier_names
 //
@@ -13,17 +14,16 @@ import 'url_foto.dart';
 
 // `DiaSemana` backend: {LUNES, MARTES, MIERCOLES, JUEVES, VIERNES, SABADO, DOMINGO}.
 enum DiaSemana {
-  LUNES('Lunes'),
-  MARTES('Martes'),
-  MIERCOLES('Miércoles'),
-  JUEVES('Jueves'),
-  VIERNES('Viernes'),
-  SABADO('Sábado'),
-  DOMINGO('Domingo');
+  LUNES,
+  MARTES,
+  MIERCOLES,
+  JUEVES,
+  VIERNES,
+  SABADO,
+  DOMINGO;
 
-  const DiaSemana(this.etiqueta);
-
-  final String etiqueta;
+  /// Nombre del día en el idioma activo («Miércoles» / «Wednesday»).
+  String get etiqueta => nombresDias[index];
 
   /// Parsea el nombre EXACTO que viaja en JSON (sin acentos).
   static DiaSemana desdeJson(String valor) {
