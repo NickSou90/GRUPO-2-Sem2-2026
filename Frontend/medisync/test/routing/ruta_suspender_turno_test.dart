@@ -47,7 +47,7 @@ void main() {
     // fake inyectado para esta prueba.
     expect(find.text('Funcionario · Atención semanal'), findsOneWidget);
     expect(tituloH1, findsOneWidget);
-    expect(find.text('8 turno(s) de atención'), findsOneWidget);
+    expect(find.text('8 turnos de atención'), findsOneWidget);
     expect(
       router.routeInformationProvider.value.uri.path,
       RutaApp.funcionarioSuspenderTurno.path,
@@ -79,7 +79,7 @@ void main() {
     await tester.pumpAndSettle();
 
     // aterrizó en la pantalla del CU 4.2 y la URL del router cambió
-    expect(find.text('8 turno(s) de atención'), findsOneWidget);
+    expect(find.text('8 turnos de atención'), findsOneWidget);
     final routerActual = GoRouter.of(
       tester.element(find.text('Turnos de atención')),
     );

@@ -12,6 +12,7 @@ import '../../compartidas/novedades/lista_novedades.dart';
 import '../../compartidas/novedades/novedades_view_model.dart';
 import '../../estilos/app_theme.dart';
 import 'reglas_archivos_novedad.dart';
+import '../../../l10n/idioma_app.dart';
 
 /// Lo que devuelve el formulario: en alta [rutasAEliminar] siempre está vacía.
 typedef DatosFormularioNovedad = ({
@@ -47,7 +48,7 @@ class NovedadesFuncionarioView extends StatelessWidget {
         texto: resultado.texto,
         imagenes: resultado.imagenes,
       ),
-      'La novedad se publicó correctamente.',
+      textosActuales.funNovedadPublicada,
     );
   }
 
@@ -67,7 +68,7 @@ class NovedadesFuncionarioView extends StatelessWidget {
         rutasAEliminar: resultado.rutasAEliminar,
         imagenesNuevas: resultado.imagenes,
       ),
-      'La novedad se actualizó correctamente.',
+      textosActuales.funNovedadActualizada,
     );
   }
 
@@ -75,22 +76,21 @@ class NovedadesFuncionarioView extends StatelessWidget {
     final confirmado = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Eliminar novedad'),
+        title: Text(textosActuales.funEliminarNovedad),
         content: Text(
-          '¿Quieres eliminar «${novedad.titulo}»? Se borrarán también sus '
-          'imágenes y videos. Esta acción no se puede deshacer.',
+          textosActuales.funConfirmarEliminarNovedad(novedad.titulo),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
-            child: const Text('Cancelar'),
+            child: Text(textosActuales.comunCancelar),
           ),
           FilledButton.icon(
             key: const ValueKey('confirmar-eliminar-novedad'),
             style: FilledButton.styleFrom(backgroundColor: AppTheme.peligro),
             onPressed: () => Navigator.pop(context, true),
             icon: const Icon(Icons.delete_outline),
-            label: const Text('Eliminar'),
+            label: Text(textosActuales.comunEliminar),
           ),
         ],
       ),
@@ -100,7 +100,7 @@ class NovedadesFuncionarioView extends StatelessWidget {
     await _ejecutar(
       context,
       () => modelo.eliminar(novedad.id),
-      'La novedad se eliminó correctamente.',
+      textosActuales.funNovedadEliminada,
     );
   }
 
@@ -133,7 +133,7 @@ class NovedadesFuncionarioView extends StatelessWidget {
         children: [
           _BotonAccion(
             key: ValueKey('eliminar-novedad-${novedad.id}'),
-            tooltip: 'Eliminar novedad',
+            tooltip: textosActuales.funEliminarNovedad,
             icono: Icons.delete_outline,
             color: AppTheme.peligro,
             ocupado: ocupado,
@@ -142,7 +142,7 @@ class NovedadesFuncionarioView extends StatelessWidget {
           const SizedBox(width: AppTheme.espacioXs),
           _BotonAccion(
             key: ValueKey('editar-novedad-${novedad.id}'),
-            tooltip: 'Editar novedad',
+            tooltip: textosActuales.funEditarNovedad,
             icono: Icons.edit_outlined,
             color: AppTheme.paleta(context).primario,
             ocupado: ocupado,
@@ -172,7 +172,7 @@ class NovedadesFuncionarioView extends StatelessWidget {
                       child: CircularProgressIndicator(strokeWidth: 2),
                     )
                   : const Icon(Icons.add),
-              label: Text(modelo.publicando ? 'Publicando…' : 'Crear novedad'),
+              label: Text(modelo.publicando ? textosActuales.funPublicando : textosActuales.funCrearNovedad),
             ),
           ),
         ),
@@ -188,9 +188,9 @@ class NovedadesFuncionarioView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => PaginaContenido(
-    titulo: 'Gestión de novedades institucionales',
+    titulo: textosActuales.funGestionNovedades,
     descripcion:
-        'Publica, edita o elimina anuncios de la cartelera institucional.',
+        textosActuales.funGestionNovedadesExplicacion,
     child: sesion == null
         ? _contenido(context)
         : ListenableBuilder(
@@ -282,11 +282,11 @@ class _FormularioNovedadState extends State<_FormularioNovedad> {
   }
 
   String? _requerido(String? valor) =>
-      valor == null || valor.trim().isEmpty ? 'Completa este campo.' : null;
+      valor == null || valor.trim().isEmpty ? textosActuales.funCompletaCampo : null;
 
   String? _validarTexto(String? valor) {
     if ((valor == null || valor.trim().isEmpty) && _cantidadArchivos == 0) {
-      return 'Escribe un texto o adjunta al menos una imagen o video.';
+      return textosActuales.funTextoOArchivo;
     }
     return null;
   }
@@ -318,7 +318,7 @@ class _FormularioNovedadState extends State<_FormularioNovedad> {
       for (final archivo in resultado) {
         final tamano = await archivo.length();
         if (tamano == null) {
-          setState(() => _errorImagenes = 'No se pudo leer «${archivo.name}».');
+          setState(() => _errorImagenes = textosActuales.funNoSeLeyoArchivo(archivo.name));
           return;
         }
         tamanos.add((nombreArchivo: archivo.name, tamano: tamano));
@@ -344,7 +344,7 @@ class _FormularioNovedadState extends State<_FormularioNovedad> {
       if (mounted) {
         setState(
           () => _errorImagenes =
-              'No se pudieron seleccionar los archivos: ${error.message}',
+              textosActuales.funErrorSeleccionArchivos(error.message ?? error.code),
         );
       }
     } finally {
@@ -365,7 +365,7 @@ class _FormularioNovedadState extends State<_FormularioNovedad> {
 
   @override
   Widget build(BuildContext context) => AlertDialog(
-    title: Text(_editando ? 'Editar novedad' : 'Crear novedad'),
+    title: Text(_editando ? textosActuales.funEditarNovedad : textosActuales.funCrearNovedad),
     scrollable: true,
     content: SizedBox(
       width: AppTheme.anchoFormulario,
@@ -376,14 +376,14 @@ class _FormularioNovedadState extends State<_FormularioNovedad> {
           children: [
             TextFormField(
               controller: _titulo,
-              decoration: const InputDecoration(labelText: 'Título'),
+              decoration: InputDecoration(labelText: textosActuales.funTitulo),
               validator: _requerido,
               maxLength: 200,
             ),
             const SizedBox(height: AppTheme.espacioMd),
             TextFormField(
               controller: _texto,
-              decoration: const InputDecoration(labelText: 'Texto'),
+              decoration: InputDecoration(labelText: textosActuales.funTexto),
               minLines: 3,
               maxLines: 8,
               validator: _validarTexto,
@@ -397,7 +397,7 @@ class _FormularioNovedadState extends State<_FormularioNovedad> {
                   child: _miniaturaActual(medio),
                 ),
                 title: Text(
-                  medio.esVideo ? 'Video publicado' : 'Imagen publicada',
+                  medio.esVideo ? textosActuales.funVideoPublicado : textosActuales.funImagenPublicada,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                 ),
@@ -406,8 +406,8 @@ class _FormularioNovedadState extends State<_FormularioNovedad> {
                     ? null
                     : _BotonAccion(
                         tooltip: medio.esVideo
-                            ? 'Quitar video'
-                            : 'Quitar imagen',
+                            ? textosActuales.funQuitarVideo
+                            : textosActuales.funQuitarImagen,
                         icono: Icons.delete_outline,
                         color: AppTheme.peligro,
                         ocupado: false,
@@ -425,7 +425,7 @@ class _FormularioNovedadState extends State<_FormularioNovedad> {
                         child: CircularProgressIndicator(strokeWidth: 2),
                       )
                     : const Icon(Icons.perm_media_outlined),
-                label: const Text('Agregar imágenes o videos'),
+                label: Text(textosActuales.funAgregarArchivos),
               ),
             ),
             for (var indice = 0; indice < _imagenes.length; indice++)
@@ -455,8 +455,8 @@ class _FormularioNovedadState extends State<_FormularioNovedad> {
                       ReglasArchivosNovedad.esVideo(
                         _imagenes[indice].nombreArchivo,
                       )
-                      ? 'Quitar video'
-                      : 'Quitar imagen',
+                      ? textosActuales.funQuitarVideo
+                      : textosActuales.funQuitarImagen,
                   icono: Icons.delete_outline,
                   color: AppTheme.peligro,
                   ocupado: false,
@@ -474,7 +474,7 @@ class _FormularioNovedadState extends State<_FormularioNovedad> {
                   style: TextStyle(color: Theme.of(context).colorScheme.error),
                 ),
               ),
-            const Align(
+            Align(
               alignment: Alignment.centerLeft,
               child: Text(ReglasArchivosNovedad.ayuda),
             ),
@@ -485,7 +485,7 @@ class _FormularioNovedadState extends State<_FormularioNovedad> {
     actions: [
       TextButton(
         onPressed: () => Navigator.pop(context),
-        child: const Text('Cancelar'),
+        child: Text(textosActuales.comunCancelar),
       ),
       FilledButton(
         onPressed: () {
@@ -498,7 +498,7 @@ class _FormularioNovedadState extends State<_FormularioNovedad> {
             ));
           }
         },
-        child: Text(_editando ? 'Guardar cambios' : 'Publicar'),
+        child: Text(_editando ? textosActuales.comunGuardarCambios : textosActuales.funPublicar),
       ),
     ],
   );

@@ -1,3 +1,5 @@
+import '../../../l10n/idioma_app.dart';
+
 /// Reglas de los archivos de una novedad (RF-19). Son las mismas que valida
 /// el backend (CarteleraService y spring.servlet.multipart.*): se comprueban
 /// acá para avisar antes de subir, no en lugar del servidor.
@@ -18,9 +20,7 @@ abstract final class ReglasArchivosNovedad {
     ...extensionesVideo,
   };
 
-  static const ayuda =
-      'Hasta $cantidadMaxima archivos en total: imágenes JPG, PNG o WEBP '
-      '(máximo 5 MB cada una) y videos MP4 o WEBM (máximo 50 MB cada uno).';
+  static String get ayuda => textosActuales.funReglasArchivos(cantidadMaxima);
 
   static String? _extension(String nombreArchivo) {
     final punto = nombreArchivo.lastIndexOf('.');
@@ -34,15 +34,15 @@ abstract final class ReglasArchivosNovedad {
   static String? validarArchivo(String nombreArchivo, int tamano) {
     final extension = _extension(nombreArchivo);
     if (extension == null || !extensionesPermitidas.contains(extension)) {
-      return 'Selecciona imágenes JPG, PNG o WEBP, o videos MP4 o WEBM.';
+      return textosActuales.funFormatosArchivos;
     }
     if (extensionesVideo.contains(extension)) {
       return tamano > tamanoMaximoVideo
-          ? 'Cada video puede pesar hasta 50 MB.'
+          ? textosActuales.funVideoMaximo
           : null;
     }
     return tamano > tamanoMaximoImagen
-        ? 'Cada imagen puede pesar hasta 5 MB.'
+        ? textosActuales.funImagenMaximo
         : null;
   }
 
@@ -57,7 +57,7 @@ abstract final class ReglasArchivosNovedad {
     required int bytesNuevosActuales,
   }) {
     if (cantidadActual + archivos.length > cantidadMaxima) {
-      return 'La novedad admite hasta $cantidadMaxima archivos.';
+      return textosActuales.funMaximoArchivos(cantidadMaxima);
     }
     var bytes = bytesNuevosActuales;
     for (final archivo in archivos) {
@@ -66,8 +66,7 @@ abstract final class ReglasArchivosNovedad {
       bytes += archivo.tamano;
     }
     if (bytes > tamanoMaximoEnvio) {
-      return 'Los archivos nuevos no pueden superar los 100 MB en total. '
-          'Publica los videos de a uno o en otra edición.';
+      return textosActuales.funMaximoTotal;
     }
     return null;
   }

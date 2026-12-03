@@ -4,6 +4,7 @@ import '../../../data/repositories/turno_repo.dart';
 import '../../../data/services/api_error.dart';
 import '../../../domain/models/turno.dart';
 import '../../componentes/banner_mensaje.dart';
+import '../../../l10n/idioma_app.dart';
 
 /// Textos de banner que fija el ViewModel al validar y al confirmar el alta
 /// (fuente: mock-up F2 + `turnos.js`). Van aquí —no repetidos en la vista—
@@ -11,25 +12,22 @@ import '../../componentes/banner_mensaje.dart';
 /// la vista los reutiliza en sus tests.
 abstract final class TextosAltaTurno {
   /// Banner de validación preventiva (`turnos.js · altaTurno`, paso 4.1A).
-  static const bannerValidacion =
-      'Completa los campos, indica un horario de fin posterior al inicio y '
-      'horas en punto o y media.';
+  static String get bannerValidacion => textosActuales.funAltaTurnoInvalido;
 
   /// Banner de éxito tras `201` (paso 4.2A).
-  static const bannerExito =
-      'Turno dado de alta. Ya está disponible para reservar órdenes.';
+  static String get bannerExito => textosActuales.funTurnoDadoDeAlta;
 
   /// Línea informativa de solo lectura de la vista: prefijo antes del número
   /// calculado (el cupo se muestra con el formato «$textoNumeros$numero
   /// $textoNumerosDetalle» cuando ya es calculable).
-  static const textoNumeros = 'Números que se asignarán: ';
+  static String get textoNumeros => '${textosActuales.funNumerosAsignaran} ';
 
   /// Línea informativa: guión que muestra el hueco del número mientras el
   /// horario aún no cierra (ver [AltaTurnoViewModel.numerosCalculados]).
   static const textoNumerosPendiente = '—';
 
   /// Línea informativa: sufijo tras el número, la regla del cupo automático.
-  static const textoNumerosDetalle = '(1 cada 30 minutos)';
+  static String get textoNumerosDetalle => textosActuales.funNumerosDetalle;
 }
 
 /// Estados del alta: cargando los catálogos del formulario, listo para

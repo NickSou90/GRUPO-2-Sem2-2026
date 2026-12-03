@@ -5,78 +5,48 @@ import '../../../data/services/sesion_actual.dart';
 import '../../compartidas/cuenta/seccion_cuenta.dart';
 import '../../componentes/panel/barra_panel.dart';
 import '../../estilos/app_theme.dart';
+import '../../../l10n/idioma_app.dart';
 
 enum SeccionFuncionario {
-  inicio(
-    texto: 'Inicio',
-    descripcion: 'Módulos y funciones disponibles para funcionarios.',
-    icono: Icons.home_outlined,
-    ruta: RutaApp.funcionario,
-  ),
-  altaTurno(
-    texto: 'Alta de turno',
-    descripcion: 'Registra un nuevo turno semanal de atención.',
-    icono: Icons.add_circle_outline,
-    ruta: RutaApp.funcionarioAltaTurno,
-  ),
-  suspenderTurno(
-    texto: 'Suspender turno',
-    descripcion: 'Suspende temporal o permanentemente un turno semanal.',
-    icono: Icons.event_busy_outlined,
-    ruta: RutaApp.funcionarioSuspenderTurno,
-  ),
-  habilitarTurno(
-    texto: 'Habilitar turno',
-    descripcion: 'Rehabilita un turno suspendido y, si es necesario, cambia el día o el horario semanal.',
-    icono: Icons.event_available_outlined,
-    ruta: RutaApp.funcionarioHabilitarTurno,
-  ),
-  turnosConsultorio(
-    texto: 'Turnos por consultorio',
-    descripcion: 'Filtra los turnos existentes por consultorio y, opcionalmente, por día de la semana.',
-    icono: Icons.meeting_room_outlined,
-    ruta: RutaApp.funcionarioTurnosConsultorio,
-  ),
-  emitirOrden(
-    texto: 'Emitir orden',
-    descripcion: 'Emite una orden a partir de una reserva confirmada.',
-    icono: Icons.receipt_long_outlined,
-    ruta: RutaApp.funcionarioEmitirOrden,
-  ),
-  novedades(
-    texto: 'Novedades',
-    descripcion: 'Consulta los avisos y novedades de la institución.',
-    icono: Icons.campaign_outlined,
-    ruta: RutaApp.funcionarioNovedades,
-  ),
-  perfil(
-    texto: 'Mi perfil',
-    descripcion: 'Información personal disponible.',
-    icono: Icons.person_outline,
-    ruta: RutaApp.funcionarioPerfil,
-  ),
-  preferencias(
-    texto: 'Preferencias',
-    descripcion: 'Avisos, apariencia e idioma.',
-    icono: Icons.tune,
-    ruta: RutaApp.funcionarioPreferencias,
-  ),
-  seguridad(
-    texto: 'Seguridad',
-    descripcion: 'Contraseña y verificación en dos pasos.',
-    icono: Icons.lock_outline,
-    ruta: RutaApp.funcionarioSeguridad,
-  );
+  inicio(icono: Icons.home_outlined, ruta: RutaApp.funcionario),
+  altaTurno(icono: Icons.add_circle_outline, ruta: RutaApp.funcionarioAltaTurno),
+  suspenderTurno(icono: Icons.event_busy_outlined, ruta: RutaApp.funcionarioSuspenderTurno),
+  habilitarTurno(icono: Icons.event_available_outlined, ruta: RutaApp.funcionarioHabilitarTurno),
+  turnosConsultorio(icono: Icons.meeting_room_outlined, ruta: RutaApp.funcionarioTurnosConsultorio),
+  emitirOrden(icono: Icons.receipt_long_outlined, ruta: RutaApp.funcionarioEmitirOrden),
+  novedades(icono: Icons.campaign_outlined, ruta: RutaApp.funcionarioNovedades),
+  perfil(icono: Icons.person_outline, ruta: RutaApp.funcionarioPerfil),
+  preferencias(icono: Icons.tune, ruta: RutaApp.funcionarioPreferencias),
+  seguridad(icono: Icons.lock_outline, ruta: RutaApp.funcionarioSeguridad);
 
-  const SeccionFuncionario({
-    required this.texto,
-    required this.descripcion,
-    required this.icono,
-    required this.ruta,
-  });
+  const SeccionFuncionario({required this.icono, required this.ruta});
 
-  final String texto;
-  final String descripcion;
+  String get texto => switch (this) {
+    SeccionFuncionario.inicio => textosActuales.publicaInicio,
+    SeccionFuncionario.altaTurno => textosActuales.funAltaTurno,
+    SeccionFuncionario.suspenderTurno => textosActuales.funSuspenderTurno,
+    SeccionFuncionario.habilitarTurno => textosActuales.funHabilitarTurno,
+    SeccionFuncionario.turnosConsultorio => textosActuales.funTurnosPorConsultorio,
+    SeccionFuncionario.emitirOrden => textosActuales.funEmitirOrden,
+    SeccionFuncionario.novedades => textosActuales.novedadesTitulo,
+    SeccionFuncionario.perfil => textosActuales.perfilTitulo,
+    SeccionFuncionario.preferencias => textosActuales.preferenciasTitulo,
+    SeccionFuncionario.seguridad => textosActuales.cuentaSeguridad,
+  };
+
+  String get descripcion => switch (this) {
+    SeccionFuncionario.inicio => textosActuales.funInicioDescripcion,
+    SeccionFuncionario.altaTurno => textosActuales.funAltaTurnoDescripcion,
+    SeccionFuncionario.suspenderTurno => textosActuales.funSuspenderTurnoDescripcion,
+    SeccionFuncionario.habilitarTurno => textosActuales.funHabilitarTurnoDescripcion,
+    SeccionFuncionario.turnosConsultorio => textosActuales.funTurnosPorConsultorioDescripcion,
+    SeccionFuncionario.emitirOrden => textosActuales.funEmitirOrdenDescripcion,
+    SeccionFuncionario.novedades => textosActuales.medNovedadesDescripcion,
+    SeccionFuncionario.perfil => textosActuales.funPerfilDescripcion,
+    SeccionFuncionario.preferencias => textosActuales.pacPreferenciasDescripcion,
+    SeccionFuncionario.seguridad => textosActuales.pacSeguridadDescripcion,
+  };
+
   final IconData icono;
   final RutaApp ruta;
 
@@ -101,17 +71,18 @@ class NavbarFuncionario extends StatelessWidget implements PreferredSizeWidget {
     super.key,
     this.seccionActual = SeccionFuncionario.inicio,
     this.onSeleccionar,
-    this.nombreUsuario = 'Funcionario',
+    String? nombreUsuario,
     this.onAbrirCuenta,
     this.onCerrarSesion,
     this.sesion,
-  });
+  }) : _nombreUsuarioPropio = nombreUsuario;
 
-  static const rotulo = 'Funcionario - MediSync';
+  static String get rotulo => textosActuales.funTituloPestana;
 
   final SeccionFuncionario seccionActual;
   final ValueChanged<SeccionFuncionario>? onSeleccionar;
-  final String nombreUsuario;
+  final String? _nombreUsuarioPropio;
+  String get nombreUsuario => _nombreUsuarioPropio ?? textosActuales.rolFuncionario;
   final ValueChanged<SeccionCuenta>? onAbrirCuenta;
   final VoidCallback? onCerrarSesion;
 
@@ -142,7 +113,7 @@ class NavbarFuncionario extends StatelessWidget implements PreferredSizeWidget {
   }
 
   Widget _menuCompacto() => PopupMenuButton<int>(
-    tooltip: 'Abrir navegación',
+    tooltip: textosActuales.pacAbrirNavegacion,
     icon: const Icon(Icons.menu),
     onSelected: (indice) => onSeleccionar?.call(_secciones[indice]),
     itemBuilder: (context) => [

@@ -12,6 +12,7 @@ import '../../componentes/banner_mensaje.dart';
 import '../../componentes/pagina_contenido.dart';
 import '../../estilos/app_theme.dart';
 import 'turnos_consultorio_view_model.dart';
+import '../../../l10n/idioma_app.dart';
 
 class TurnosConsultorioView extends StatefulWidget {
   const TurnosConsultorioView({super.key, this.repositorio, this.sesion});
@@ -50,10 +51,9 @@ class _TurnosConsultorioViewState extends State<TurnosConsultorioView> {
   Widget build(BuildContext context) => AnimatedBuilder(
     animation: _modelo,
     builder: (context, _) => PaginaContenido(
-      titulo: 'Turnos por consultorio',
+      titulo: textosActuales.funTurnosPorConsultorio,
       descripcion:
-          'Filtra consultorios por nombre o piso y sus turnos por día '
-          'de la semana.',
+          textosActuales.funTurnosConsultorioExplicacion,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -66,21 +66,21 @@ class _TurnosConsultorioViewState extends State<TurnosConsultorioView> {
             const Center(child: CircularProgressIndicator())
           else if (_modelo.consultorios.isEmpty)
             _modelo.consultoriosCargados
-                ? const Text('No hay consultorios disponibles.')
+                ? Text(textosActuales.funSinConsultorios)
                 : Align(
                     alignment: Alignment.centerLeft,
                     child: OutlinedButton.icon(
                       onPressed: () => unawaited(_modelo.cargarConsultorios()),
                       icon: const Icon(Icons.refresh),
-                      label: const Text('Reintentar'),
+                      label: Text(textosActuales.comunReintentar),
                     ),
                   )
           else ...[
             TextField(
               key: const ValueKey('filtro-nombre-consultorio'),
-              decoration: const InputDecoration(
-                labelText: 'Buscar consultorio',
-                hintText: 'Nombre o ubicación',
+              decoration: InputDecoration(
+                labelText: textosActuales.funBuscarConsultorio,
+                hintText: textosActuales.funNombreUbicacion,
                 prefixIcon: Icon(Icons.search),
               ),
               onChanged: _modelo.filtrarNombreConsultorio,
@@ -89,16 +89,16 @@ class _TurnosConsultorioViewState extends State<TurnosConsultorioView> {
             DropdownButtonFormField<int?>(
               key: const ValueKey('filtro-piso-consultorio'),
               initialValue: _modelo.pisoConsultorio,
-              decoration: const InputDecoration(labelText: 'Piso'),
+              decoration: InputDecoration(labelText: textosActuales.funPisoEtiqueta),
               items: [
-                const DropdownMenuItem<int?>(
+                DropdownMenuItem<int?>(
                   value: null,
-                  child: Text('Todos los pisos'),
+                  child: Text(textosActuales.funTodosLosPisos),
                 ),
                 for (final piso in _modelo.pisosConsultorios)
                   DropdownMenuItem<int?>(
                     value: piso,
-                    child: Text('Piso $piso'),
+                    child: Text(textosActuales.funPiso(piso)),
                   ),
               ],
               onChanged: _modelo.buscando
@@ -107,13 +107,13 @@ class _TurnosConsultorioViewState extends State<TurnosConsultorioView> {
             ),
             const SizedBox(height: AppTheme.espacioMd),
             if (_modelo.consultoriosFiltrados.isEmpty)
-              const Text('No hay consultorios que coincidan con los filtros.')
+              Text(textosActuales.funSinConsultoriosFiltros)
             else
               DropdownButtonFormField<int>(
                 key: const ValueKey('filtro-consultorio'),
                 initialValue: _modelo.consultorioId,
-                decoration: const InputDecoration(labelText: 'Consultorio'),
-                hint: const Text('Selecciona un consultorio'),
+                decoration: InputDecoration(labelText: textosActuales.comunConsultorio),
+                hint: Text(textosActuales.funSeleccionaUnConsultorio),
                 items: [
                   for (final consultorio in _modelo.consultoriosFiltrados)
                     DropdownMenuItem(
@@ -129,11 +129,11 @@ class _TurnosConsultorioViewState extends State<TurnosConsultorioView> {
             DropdownButtonFormField<String>(
               key: const ValueKey('filtro-dia-semana'),
               initialValue: _modelo.diaSemana?.name ?? 'TODOS',
-              decoration: const InputDecoration(labelText: 'Día de la semana'),
+              decoration: InputDecoration(labelText: textosActuales.funDiaSemana),
               items: [
-                const DropdownMenuItem(
+                DropdownMenuItem(
                   value: 'TODOS',
-                  child: Text('Todos los días'),
+                  child: Text(textosActuales.funTodosLosDias),
                 ),
                 for (final dia in DiaSemana.values)
                   DropdownMenuItem(value: dia.name, child: Text(dia.etiqueta)),
@@ -160,12 +160,12 @@ class _TurnosConsultorioViewState extends State<TurnosConsultorioView> {
                         child: CircularProgressIndicator(strokeWidth: 2),
                       )
                     : const Icon(Icons.search),
-                label: Text(_modelo.buscando ? 'Buscando…' : 'Buscar turnos'),
+                label: Text(_modelo.buscando ? textosActuales.funBuscando : textosActuales.funBuscarTurnos),
               ),
             ),
             const SizedBox(height: AppTheme.espacioLg),
             if (_modelo.busquedaRealizada && _modelo.turnos.isEmpty)
-              const Text('No hay turnos para los filtros seleccionados.')
+              Text(textosActuales.funSinTurnosFiltros)
             else
               for (final turno in _modelo.turnos)
                 Padding(
@@ -190,11 +190,13 @@ class _TurnosConsultorioViewState extends State<TurnosConsultorioView> {
 
   String _etiquetaConsultorio(Referencia consultorio) {
     final numero = consultorio.numero;
-    final nombre = numero == null ? consultorio.texto : 'Consultorio $numero';
+    final nombre = numero == null ? consultorio.texto : textosActuales.pacConsultorioNumero(numero);
     final ubicacion = consultorio.ubicacion == null
         ? ''
         : ' · ${consultorio.ubicacion}';
-    final piso = consultorio.piso == null ? '' : ' · Piso ${consultorio.piso}';
+    final piso = consultorio.piso == null
+        ? ''
+        : ' · ${textosActuales.funPiso(consultorio.piso!)}';
     return '$nombre$ubicacion$piso';
   }
 }
@@ -222,12 +224,12 @@ class _TurnoConsultorioCard extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            'Turno #${turno.id}',
+            textosActuales.funTurnoNumero(turno.id),
             style: Theme.of(context).textTheme.titleLarge,
           ),
           const SizedBox(height: AppTheme.espacioXs),
           Text('${turno.diaSemana.etiqueta} · ${turno.franja}'),
-          Text('Especialidad: $nombreEspecialidad'),
+          Text(textosActuales.pacEspecialidadDato(nombreEspecialidad)),
           Padding(
             padding: const EdgeInsets.symmetric(vertical: AppTheme.espacioXs),
             child: Row(
@@ -240,13 +242,13 @@ class _TurnoConsultorioCard extends StatelessWidget {
                 ),
                 const SizedBox(width: AppTheme.espacioSm),
                 Expanded(
-                  child: Text('$nombreConsultorio · Médico: $nombreMedico'),
+                  child: Text(textosActuales.funConsultorioYMedico(nombreConsultorio, nombreMedico)),
                 ),
               ],
             ),
           ),
-          Text('Estado: ${turno.estado.etiqueta}'),
-          Text('Cupos: ${turno.capacidadMaxima}'),
+          Text(textosActuales.funEstadoDato(turno.estado.etiqueta)),
+          Text(textosActuales.funCuposDato(turno.capacidadMaxima)),
         ],
       ),
     ),

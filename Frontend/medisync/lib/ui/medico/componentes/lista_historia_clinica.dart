@@ -6,6 +6,7 @@ import '../../../domain/models/consulta_clinica.dart';
 import '../../componentes/tarjeta.dart';
 import '../../estilos/app_theme.dart';
 import '../turnos/agenda_medica.dart' show DateUtilsAgenda;
+import '../../../l10n/idioma_app.dart';
 
 /// Consultas de la historia clínica de un paciente (RF-14), también las de
 /// otros médicos, de la más reciente a la más vieja. Cada una se despliega
@@ -21,7 +22,7 @@ class ListaHistoriaClinica extends StatefulWidget {
   final int pacienteId;
   final HistoriaClinicaMedicoRepository repositorio;
 
-  static const textoVacio = 'El paciente no tiene consultas registradas.';
+  static String get textoVacio => textosActuales.medSinConsultasPaciente;
 
   @override
   State<ListaHistoriaClinica> createState() => _ListaHistoriaClinicaState();
@@ -80,7 +81,7 @@ class _ListaHistoriaClinicaState extends State<ListaHistoriaClinica> {
                 key: const Key('historia-medico-reintentar'),
                 onPressed: _cargar,
                 icon: const Icon(Icons.refresh),
-                label: const Text('Reintentar'),
+                label: Text(textosActuales.comunReintentar),
               ),
             ],
           ),
@@ -88,7 +89,7 @@ class _ListaHistoriaClinicaState extends State<ListaHistoriaClinica> {
       ];
     }
     if (_consultas.isEmpty) {
-      return const [
+      return [
         Tarjeta(
           padding: EdgeInsets.all(AppTheme.espacioMd),
           child: Text(ListaHistoriaClinica.textoVacio),
@@ -97,8 +98,7 @@ class _ListaHistoriaClinicaState extends State<ListaHistoriaClinica> {
     }
     return [
       Text(
-        '${_consultas.length} '
-        '${_consultas.length == 1 ? 'consulta' : 'consultas'}',
+        textosActuales.medConsultasCantidad(_consultas.length),
         style: AppTheme.textoAyudaCampo,
       ),
       for (final consulta in _consultas)
@@ -144,7 +144,7 @@ class _TarjetaConsultaState extends State<_TarjetaConsulta> {
       if (mounted) setState(() => _error = error.mensajeDeBackend);
     } catch (_) {
       if (mounted) {
-        setState(() => _error = 'No se pudo cargar el detalle de la consulta.');
+        setState(() => _error = textosActuales.medErrorDetalleConsulta);
       }
     } finally {
       if (mounted) setState(() => _cargando = false);
@@ -183,7 +183,7 @@ class _TarjetaConsultaState extends State<_TarjetaConsulta> {
             [
               consulta.medico,
               if (diagnostico != null && diagnostico.isNotEmpty)
-                'Diagnóstico: $diagnostico',
+                textosActuales.medDiagnosticoDato(diagnostico),
             ].join(' · '),
             style: AppTheme.textoAyudaCampo,
           ),
@@ -197,17 +197,17 @@ class _TarjetaConsultaState extends State<_TarjetaConsulta> {
                 child: TextButton.icon(
                   onPressed: _cargarDetalle,
                   icon: const Icon(Icons.refresh),
-                  label: const Text('Reintentar'),
+                  label: Text(textosActuales.comunReintentar),
                 ),
               ),
             ] else if (_detalle case final detalle?) ...[
-              _Dato('Motivo de la consulta', detalle.motivo),
-              _Dato('Diagnóstico', detalle.diagnostico),
-              _Dato('Tratamiento indicado', detalle.tratamiento),
-              _Dato('Instrucciones de seguimiento', detalle.instrucciones),
+              _Dato(textosActuales.pacMotivoConsulta, detalle.motivo),
+              _Dato(textosActuales.pacDiagnostico, detalle.diagnostico),
+              _Dato(textosActuales.pacTratamientoIndicado, detalle.tratamiento),
+              _Dato(textosActuales.pacInstruccionesSeguimiento, detalle.instrucciones),
               // Campo opcional: solo si el médico lo completó.
               if (detalle.otrosDatos != null)
-                _Dato('Otros datos u observaciones', detalle.otrosDatos),
+                _Dato(textosActuales.pacOtrosDatos, detalle.otrosDatos),
             ],
           ],
         ),

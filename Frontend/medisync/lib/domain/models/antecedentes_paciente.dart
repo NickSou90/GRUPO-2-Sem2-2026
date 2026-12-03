@@ -1,3 +1,5 @@
+import '../../l10n/idioma_app.dart';
+
 /// Enfermedades y alergias de un paciente
 /// (`GET /api/historia-clinica/pacientes/{id}/antecedentes`).
 class AntecedentesPaciente {
@@ -35,14 +37,23 @@ class AntecedentesPaciente {
 }
 
 enum TipoAntecedente {
-  enfermedad('Enfermedades', 'enfermedad', 'Sin enfermedades registradas.'),
-  alergia('Alergias', 'alergia', 'Sin alergias registradas.');
+  enfermedad,
+  alergia;
 
-  const TipoAntecedente(this.titulo, this.singular, this.textoVacio);
+  String get titulo => switch (this) {
+    TipoAntecedente.enfermedad => textosActuales.medEnfermedades,
+    TipoAntecedente.alergia => textosActuales.medAlergias,
+  };
 
-  final String titulo;
-  final String singular;
-  final String textoVacio;
+  String get singular => switch (this) {
+    TipoAntecedente.enfermedad => textosActuales.medEnfermedad,
+    TipoAntecedente.alergia => textosActuales.medAlergia,
+  };
+
+  String get textoVacio => switch (this) {
+    TipoAntecedente.enfermedad => textosActuales.medSinEnfermedades,
+    TipoAntecedente.alergia => textosActuales.medSinAlergias,
+  };
 }
 
 /// Cambios del médico a una lista (enfermedades o alergias) que todavía no se

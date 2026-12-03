@@ -6,6 +6,7 @@ import '../../../componentes/boton_principal.dart';
 import '../../../componentes/tarjeta.dart';
 import '../../../estilos/app_theme.dart';
 import '../suspender_turno_view_model.dart';
+import '../../../../l10n/idioma_app.dart';
 
 /// Diálogo de habilitación de un turno suspendido: día y franja horaria
 /// editables precargados del turno (dropdown + `showTimePicker`) →
@@ -129,10 +130,10 @@ class _DialogoHabilitacionState extends State<DialogoHabilitacion> {
               Row(
                 children: [
                   Expanded(
-                    child: Text('Habilitar turno', style: temas.titleLarge),
+                    child: Text(textosActuales.funHabilitarTurno, style: temas.titleLarge),
                   ),
                   IconButton(
-                    tooltip: 'Cerrar',
+                    tooltip: textosActuales.comunCerrar,
                     onPressed: bloqueado ? null : _cancelar,
                     icon: const Icon(Icons.close),
                   ),
@@ -149,8 +150,8 @@ class _DialogoHabilitacionState extends State<DialogoHabilitacion> {
               const SizedBox(height: AppTheme.espacioLg),
               DropdownButtonFormField<DiaSemana>(
                 initialValue: _dia,
-                decoration: const InputDecoration(
-                  labelText: 'Día de la semana',
+                decoration: InputDecoration(
+                  labelText: textosActuales.funDiaSemana,
                 ),
                 items: [
                   for (final dia in DiaSemana.values)
@@ -173,8 +174,8 @@ class _DialogoHabilitacionState extends State<DialogoHabilitacion> {
                       borderRadius: BorderRadius.circular(AppTheme.radioCampo),
                       onTap: bloqueado ? null : _elegirHoraInicio,
                       child: InputDecorator(
-                        decoration: const InputDecoration(
-                          labelText: 'Hora de inicio',
+                        decoration: InputDecoration(
+                          labelText: textosActuales.funHoraInicio,
                         ),
                         child: Text(_formatearHora(_horaInicio)),
                       ),
@@ -186,8 +187,8 @@ class _DialogoHabilitacionState extends State<DialogoHabilitacion> {
                       borderRadius: BorderRadius.circular(AppTheme.radioCampo),
                       onTap: bloqueado ? null : _elegirHoraFin,
                       child: InputDecorator(
-                        decoration: const InputDecoration(
-                          labelText: 'Hora de fin',
+                        decoration: InputDecoration(
+                          labelText: textosActuales.funHoraFin,
                         ),
                         child: Text(_formatearHora(_horaFin)),
                       ),
@@ -212,10 +213,10 @@ class _DialogoHabilitacionState extends State<DialogoHabilitacion> {
                 children: [
                   OutlinedButton(
                     onPressed: bloqueado ? null : _cancelar,
-                    child: const Text('Cancelar'),
+                    child: Text(textosActuales.comunCancelar),
                   ),
                   BotonPrincipal(
-                    texto: 'Confirmar',
+                    texto: textosActuales.comunConfirmar,
                     cargando: viewModel.habilitandoTurno,
                     onPressed: viewModel.habilitandoTurno ? null : _confirmar,
                   ),

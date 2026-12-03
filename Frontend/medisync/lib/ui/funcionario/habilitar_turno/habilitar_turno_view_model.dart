@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../data/repositories/turno_repo.dart';
 import '../../../data/services/api_error.dart';
 import '../../../domain/models/turno.dart';
+import '../../../l10n/idioma_app.dart';
 
 class HabilitarTurnoViewModel extends ChangeNotifier {
   HabilitarTurnoViewModel(this._repo);
@@ -43,10 +44,10 @@ class HabilitarTurnoViewModel extends ChangeNotifier {
       _error = error.mensajeDeBackend;
       _turnos = const [];
     } on FormatException {
-      _error = 'El servidor devolvió un listado de turnos inválido.';
+      _error = textosActuales.funErrorListadoTurnos;
       _turnos = const [];
     } on ArgumentError {
-      _error = 'El servidor devolvió datos de turnos inválidos.';
+      _error = textosActuales.funErrorDatosTurnos;
       _turnos = const [];
     } finally {
       _cargando = false;
@@ -68,8 +69,7 @@ class HabilitarTurnoViewModel extends ChangeNotifier {
         horaFin.minute % 30 != 0 ||
         inicioMinutos >= finMinutos) {
       _error =
-          'El horario debe tener horas en punto o y media, y la hora de fin '
-          'debe ser posterior a la de inicio.';
+          textosActuales.funHorarioInvalido;
       _aviso();
       return;
     }
@@ -84,13 +84,13 @@ class HabilitarTurnoViewModel extends ChangeNotifier {
         horaFin: _horaCompleta(horaFin),
       );
       _turnos = _turnos.where((turno) => turno.id != turnoId).toList();
-      _mensaje = 'El turno #$turnoId quedó habilitado.';
+      _mensaje = textosActuales.funTurnoHabilitado(turnoId);
     } on ApiError catch (error) {
       _error = error.mensajeDeBackend;
     } on FormatException {
-      _error = 'El servidor devolvió una respuesta de turno inválida.';
+      _error = textosActuales.funErrorRespuestaTurno;
     } on ArgumentError {
-      _error = 'El servidor devolvió una respuesta de turno inválida.';
+      _error = textosActuales.funErrorRespuestaTurno;
     } finally {
       _turnoEnProceso = null;
       _aviso();
