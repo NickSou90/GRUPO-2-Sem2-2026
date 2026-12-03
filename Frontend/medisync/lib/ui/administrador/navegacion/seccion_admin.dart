@@ -2,106 +2,60 @@ import 'package:flutter/material.dart';
 
 import '../../../routing/ruta_app.dart';
 import '../../compartidas/cuenta/seccion_cuenta.dart';
+import '../../../l10n/idioma_app.dart';
 
 enum SeccionAdmin {
-  inicio(
-    texto: 'Inicio',
-    descripcion: 'Módulos y funciones disponibles para administración.',
-    icono: Icons.home_outlined,
-    ruta: RutaApp.administrador,
-  ),
-  altaConsultorios(
-    texto: 'Alta de consultorios',
-    descripcion: 'Registra un consultorio indicando su número y el piso en el que se encuentra.',
-    icono: Icons.meeting_room_outlined,
-    ruta: RutaApp.adminAltaConsultorios,
-  ),
-  altaEspecialidades(
-    texto: 'Alta de especialidades médicas',
-    descripcion:
-        'Incorpora nuevas especialidades de forma individual o masiva.',
-    icono: Icons.add_box_outlined,
-    ruta: RutaApp.adminAltaEspecialidades,
-  ),
-  altaPacientes(
-    texto: 'Alta de pacientes',
-    descripcion: 'Incorpora pacientes al padrón para habilitar su registro.',
-    icono: Icons.person_add_alt_outlined,
-    ruta: RutaApp.adminAltaPacientes,
-  ),
-  altaUsuarios(
-    texto: 'Alta de usuarios',
-    descripcion: 'Crea cuentas para administradores, funcionarios y médicos.',
-    icono: Icons.group_outlined,
-    ruta: RutaApp.adminAltaUsuarios,
-  ),
-  listadoEspecialidades(
-    texto: 'Listado de especialidades médicas',
-    descripcion:
-        'Consulta las especialidades y modifica el requisito de pase previo.',
-    icono: Icons.medical_information_outlined,
-    ruta: RutaApp.adminListadoEspecialidades,
-  ),
-  listadoUsuarios(
-    texto: 'Listado de usuarios',
-    descripcion: 'Consulta usuarios, combina filtros de género, nombre, cédula y tipo, y ordena los resultados.',
-    icono: Icons.contacts_outlined,
-    ruta: RutaApp.adminListadoUsuarios,
-  ),
-  listadoConsultorios(
-    texto: 'Listado de consultorios',
-    descripcion: 'Consulta los consultorios por piso, ID y número, y ordena los resultados.',
-    icono: Icons.meeting_room_outlined,
-    ruta: RutaApp.adminListadoConsultorios,
-  ),
-  estadisticas(
-    texto: 'Estadísticas',
-    descripcion:
-        'Consulta las cantidades de reservas por mes para un mes o período.',
-    icono: Icons.bar_chart_outlined,
-    ruta: RutaApp.adminEstadisticas,
-  ),
-  auditoria(
-    texto: 'Registro de auditoría',
-    descripcion:
-        'Consulta las acciones de los usuarios y filtra por fecha, usuario y tipo de usuario.',
-    icono: Icons.history_outlined,
-    ruta: RutaApp.adminAuditoria,
-  ),
-  novedades(
-    texto: 'Ver novedades',
-    descripcion: 'Consulta los avisos y novedades de la institución.',
-    icono: Icons.campaign_outlined,
-    ruta: RutaApp.adminNovedades,
-  ),
-  perfil(
-    texto: 'Mi perfil',
-    descripcion: 'Información personal disponible.',
-    icono: Icons.person_outline,
-    ruta: RutaApp.adminPerfil,
-  ),
-  preferencias(
-    texto: 'Preferencias',
-    descripcion: 'Avisos, apariencia e idioma.',
-    icono: Icons.tune,
-    ruta: RutaApp.adminPreferencias,
-  ),
-  seguridad(
-    texto: 'Seguridad',
-    descripcion: 'Contraseña y verificación en dos pasos.',
-    icono: Icons.lock_outline,
-    ruta: RutaApp.adminSeguridad,
-  );
+  inicio(icono: Icons.home_outlined, ruta: RutaApp.administrador),
+  altaConsultorios(icono: Icons.meeting_room_outlined, ruta: RutaApp.adminAltaConsultorios),
+  altaEspecialidades(icono: Icons.add_box_outlined, ruta: RutaApp.adminAltaEspecialidades),
+  altaPacientes(icono: Icons.person_add_alt_outlined, ruta: RutaApp.adminAltaPacientes),
+  altaUsuarios(icono: Icons.group_outlined, ruta: RutaApp.adminAltaUsuarios),
+  listadoEspecialidades(icono: Icons.medical_information_outlined, ruta: RutaApp.adminListadoEspecialidades),
+  listadoUsuarios(icono: Icons.contacts_outlined, ruta: RutaApp.adminListadoUsuarios),
+  listadoConsultorios(icono: Icons.meeting_room_outlined, ruta: RutaApp.adminListadoConsultorios),
+  estadisticas(icono: Icons.bar_chart_outlined, ruta: RutaApp.adminEstadisticas),
+  auditoria(icono: Icons.history_outlined, ruta: RutaApp.adminAuditoria),
+  novedades(icono: Icons.campaign_outlined, ruta: RutaApp.adminNovedades),
+  perfil(icono: Icons.person_outline, ruta: RutaApp.adminPerfil),
+  preferencias(icono: Icons.tune, ruta: RutaApp.adminPreferencias),
+  seguridad(icono: Icons.lock_outline, ruta: RutaApp.adminSeguridad);
 
-  const SeccionAdmin({
-    required this.texto,
-    required this.descripcion,
-    required this.icono,
-    required this.ruta,
-  });
+  const SeccionAdmin({required this.icono, required this.ruta});
 
-  final String texto;
-  final String descripcion;
+  String get texto => switch (this) {
+    SeccionAdmin.inicio => textosActuales.publicaInicio,
+    SeccionAdmin.altaConsultorios => textosActuales.admAltaConsultorios,
+    SeccionAdmin.altaEspecialidades => textosActuales.admAltaEspecialidades,
+    SeccionAdmin.altaPacientes => textosActuales.admAltaPacientes,
+    SeccionAdmin.altaUsuarios => textosActuales.admAltaUsuarios,
+    SeccionAdmin.listadoEspecialidades => textosActuales.admListadoEspecialidades,
+    SeccionAdmin.listadoUsuarios => textosActuales.admListadoUsuarios,
+    SeccionAdmin.listadoConsultorios => textosActuales.admListadoConsultorios,
+    SeccionAdmin.estadisticas => textosActuales.admEstadisticas,
+    SeccionAdmin.auditoria => textosActuales.admRegistroAuditoria,
+    SeccionAdmin.novedades => textosActuales.admVerNovedades,
+    SeccionAdmin.perfil => textosActuales.perfilTitulo,
+    SeccionAdmin.preferencias => textosActuales.preferenciasTitulo,
+    SeccionAdmin.seguridad => textosActuales.cuentaSeguridad,
+  };
+
+  String get descripcion => switch (this) {
+    SeccionAdmin.inicio => textosActuales.admInicioDescripcion,
+    SeccionAdmin.altaConsultorios => textosActuales.admAltaConsultoriosDescripcion,
+    SeccionAdmin.altaEspecialidades => textosActuales.admAltaEspecialidadesDescripcion,
+    SeccionAdmin.altaPacientes => textosActuales.admAltaPacientesDescripcion,
+    SeccionAdmin.altaUsuarios => textosActuales.admAltaUsuariosDescripcion,
+    SeccionAdmin.listadoEspecialidades => textosActuales.admListadoEspecialidadesDescripcion,
+    SeccionAdmin.listadoUsuarios => textosActuales.admListadoUsuariosDescripcion,
+    SeccionAdmin.listadoConsultorios => textosActuales.admListadoConsultoriosDescripcion,
+    SeccionAdmin.estadisticas => textosActuales.admEstadisticasDescripcion,
+    SeccionAdmin.auditoria => textosActuales.admAuditoriaDescripcion,
+    SeccionAdmin.novedades => textosActuales.medNovedadesDescripcion,
+    SeccionAdmin.perfil => textosActuales.funPerfilDescripcion,
+    SeccionAdmin.preferencias => textosActuales.pacPreferenciasDescripcion,
+    SeccionAdmin.seguridad => textosActuales.pacSeguridadDescripcion,
+  };
+
   final IconData icono;
   final RutaApp ruta;
 

@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import '../../../domain/models/estadisticas_porcentajes.dart';
 import '../../componentes/tarjeta.dart';
 import '../../estilos/app_theme.dart';
+import '../../../l10n/idioma_app.dart';
 
 /// Colores categóricos de los gráficos de torta, en orden fijo (validados en
 /// conjunto para daltonismo; los que tienen poco contraste sobre blanco se
@@ -96,7 +97,7 @@ class TarjetaGraficoTorta extends StatelessWidget {
                 ),
               ),
           const SizedBox(height: AppTheme.espacioSm),
-          Text('Total: $total', style: AppTheme.etiquetaCampo),
+          Text(textosActuales.admTotalDato(total), style: AppTheme.etiquetaCampo),
         ],
       ),
     );

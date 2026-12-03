@@ -2927,4 +2927,1097 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get funErrorDatosConsultorios =>
       'El servidor devolvió datos de consultorios inválidos.';
+
+  @override
+  String admAccionesCantidad(int cantidad) {
+    String _temp0 = intl.Intl.pluralLogic(
+      cantidad,
+      locale: localeName,
+      other: '$cantidad acciones registradas',
+      one: '1 acción registrada',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String admAccionesCorto(int cantidad) {
+    String _temp0 = intl.Intl.pluralLogic(
+      cantidad,
+      locale: localeName,
+      other: '$cantidad acciones',
+      one: '1 acción',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String admConsultoriosEncontrados(int cantidad) {
+    String _temp0 = intl.Intl.pluralLogic(
+      cantidad,
+      locale: localeName,
+      other: '$cantidad consultorios encontrados',
+      one: '1 consultorio encontrado',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String admEspecialidadesEncontradas(int cantidad) {
+    String _temp0 = intl.Intl.pluralLogic(
+      cantidad,
+      locale: localeName,
+      other: '$cantidad especialidades encontradas',
+      one: '1 especialidad encontrada',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String admUsuariosEncontrados(int cantidad) {
+    String _temp0 = intl.Intl.pluralLogic(
+      cantidad,
+      locale: localeName,
+      other: '$cantidad usuarios encontrados',
+      one: '1 usuario encontrado',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get admPlantaBaja => 'Planta Baja';
+
+  @override
+  String admConfirmarCambioPase(String especialidad, String activar) {
+    String _temp0 = intl.Intl.selectLogic(activar, {
+      'true':
+          '¿Quieres activar el pase previo para $especialidad? Este cambio solo se aplica a nuevas reservas.',
+      'other':
+          '¿Quieres desactivar el pase previo para $especialidad? Este cambio solo se aplica a nuevas reservas.',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String admCambioPaseGuardado(String especialidad, String requiere) {
+    String _temp0 = intl.Intl.selectLogic(requiere, {
+      'true':
+          '$especialidad: requiere pase previo. Cambio guardado; aplica a nuevas reservas.',
+      'other':
+          '$especialidad: no requiere pase previo. Cambio guardado; aplica a nuevas reservas.',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String admConsultorioRegistrado(Object numero, Object piso) {
+    return 'Consultorio $numero (piso $piso) registrado con éxito.';
+  }
+
+  @override
+  String admErrorRegistrarConsultorio(Object error) {
+    return 'Ocurrió un error inesperado al registrar el consultorio: $error';
+  }
+
+  @override
+  String get admAltaIndividual => 'Alta individual';
+
+  @override
+  String get admCargaMasiva => 'Carga masiva';
+
+  @override
+  String get admNumeroConsultorio => 'Número de consultorio';
+
+  @override
+  String get admEjemplo101 => 'Ej. 101';
+
+  @override
+  String get admNumeroObligatorio => 'El número de consultorio es obligatorio';
+
+  @override
+  String get admEnteroPositivo => 'Ingresa un número entero positivo';
+
+  @override
+  String get admEjemplo1 => 'Ej. 1';
+
+  @override
+  String get admPisoObligatorio => 'El piso es obligatorio';
+
+  @override
+  String get admMayorIgualCero => 'Ingresa un número mayor o igual a 0';
+
+  @override
+  String get admPlantaBajaAyuda => 'Usa 0 para planta baja.';
+
+  @override
+  String get admUbicacion => 'Ubicación o referencia';
+
+  @override
+  String get admUbicacionEjemplo => 'Ej.: ala norte, sector B…';
+
+  @override
+  String get admGuardando => 'Guardando...';
+
+  @override
+  String get admConfirmarAlta => 'Confirmar alta';
+
+  @override
+  String get admImportarCsv => 'Importar CSV';
+
+  @override
+  String get admAltaConsultorios => 'Alta de consultorios';
+
+  @override
+  String get admAltaConsultoriosExplicacion =>
+      'Registra nuevos consultorios indicando número y piso.';
+
+  @override
+  String get admVerListadoConsultorios => 'Ver listado de consultorios';
+
+  @override
+  String get admUltimosConsultorios => 'Últimos consultorios registrados';
+
+  @override
+  String get admSinConsultorios => 'Todavía no hay consultorios registrados.';
+
+  @override
+  String admEspecialidadRegistrada(String nombre) {
+    return 'Especialidad \"$nombre\" registrada con éxito.';
+  }
+
+  @override
+  String admErrorRegistrarEspecialidad(Object error) {
+    return 'Ocurrió un error inesperado al registrar la especialidad: $error';
+  }
+
+  @override
+  String get admNombreEspecialidad => 'Nombre de la especialidad';
+
+  @override
+  String get admEspecialidadEjemplo => 'Ej. Neurología, Traumatología...';
+
+  @override
+  String get admNombreEspecialidadObligatorio =>
+      'El nombre de la especialidad es obligatorio';
+
+  @override
+  String get admDescripcion => 'Descripción';
+
+  @override
+  String get admDescripcionAyuda =>
+      'Breve detalle sobre el alcance de la especialidad médica…';
+
+  @override
+  String get admRequierePasePregunta => '¿Requiere pase previo?';
+
+  @override
+  String get admRequierePaseAyuda =>
+      'Indica si el paciente necesita una orden o derivación previa para solicitar turno.';
+
+  @override
+  String get admAltaEspecialidades => 'Alta de especialidades médicas';
+
+  @override
+  String get admAltaEspecialidadesExplicacion =>
+      'Selecciona el método de registro para incorporar nuevas especialidades';
+
+  @override
+  String get admVerListadoEspecialidades => 'Ver listado de especialidades';
+
+  @override
+  String get admUltimasEspecialidades => 'Últimas especialidades registradas';
+
+  @override
+  String get admSinEspecialidades =>
+      'Todavía no hay especialidades registradas.';
+
+  @override
+  String get admRequierePasePrevio => 'Requiere pase previo';
+
+  @override
+  String admPacienteIncorporado(String nombre, String apellido) {
+    return 'Paciente \"$nombre $apellido\" incorporado al padrón.';
+  }
+
+  @override
+  String admPacienteIncorporadoExito(String nombre, String apellido) {
+    return 'Paciente \"$nombre $apellido\" incorporado al padrón con éxito.';
+  }
+
+  @override
+  String admErrorRegistrarPaciente(Object error) {
+    return 'Ocurrió un error inesperado al registrar el paciente: $error';
+  }
+
+  @override
+  String get admCamposObligatorios =>
+      'Los campos marcados con * son obligatorios.';
+
+  @override
+  String get admObligatorio => 'Obligatorio';
+
+  @override
+  String get admCedulaObligatoria => 'La cédula es obligatoria';
+
+  @override
+  String get admCedulaDigitos => 'La cédula debe contener 7 u 8 dígitos';
+
+  @override
+  String get admCorreoEjemplo => 'nombre@dominio.com';
+
+  @override
+  String get admCorreoObligatorio => 'El correo es obligatorio';
+
+  @override
+  String get admCorreoInvalido => 'Ingresa un correo válido';
+
+  @override
+  String get admAltaPacientes => 'Alta de pacientes';
+
+  @override
+  String get admAltaPacientesExplicacion =>
+      'Incorpora pacientes al padrón de la institución';
+
+  @override
+  String get admUltimosPacientes => 'Últimos pacientes registrados';
+
+  @override
+  String get admSinPacientes => 'Todavía no hay pacientes registrados.';
+
+  @override
+  String admUsuarioRegistrado(String nombre, String apellido, String texto) {
+    return 'Usuario \"$nombre $apellido\" ($texto) registrado con éxito.';
+  }
+
+  @override
+  String admErrorRegistrarUsuario(Object error) {
+    return 'Ocurrió un error inesperado al registrar el usuario: $error';
+  }
+
+  @override
+  String get admDominioInstitucional =>
+      'Debe pertenecer al dominio institucional (@matute.uk).';
+
+  @override
+  String get admPerfilUsuario => 'Perfil del usuario';
+
+  @override
+  String get admPerfilUsuarioAyuda =>
+      'Define el rol y los permisos del nuevo usuario dentro del sistema.';
+
+  @override
+  String get admEspecialidadMedica => 'Especialidad médica';
+
+  @override
+  String get admEspecialidadObligatoriaMedico =>
+      'La especialidad es obligatoria para el perfil médico';
+
+  @override
+  String get admAltaUsuarios => 'Alta de usuarios';
+
+  @override
+  String get admAltaUsuariosExplicacion =>
+      'Registra médicos, funcionarios y administradores en el sistema';
+
+  @override
+  String get admVerListadoUsuarios => 'Ver listado de usuarios';
+
+  @override
+  String get admUltimosUsuarios => 'Últimos usuarios registrados';
+
+  @override
+  String get admSinUsuarios => 'Todavía no hay usuarios registrados.';
+
+  @override
+  String get admDesdeElDia => 'Desde el día';
+
+  @override
+  String get admHastaElDia => 'Hasta el día';
+
+  @override
+  String get admAuditoriaExplicacion =>
+      'Acciones de los usuarios sobre el sistema: altas, modificaciones y bajas, de la más reciente a la más antigua.';
+
+  @override
+  String get admUsuario => 'Usuario';
+
+  @override
+  String get admUsuarioAyuda => 'Nombre, apellido o cédula';
+
+  @override
+  String get admTodos => 'Todos';
+
+  @override
+  String get admSinAcciones => 'Todavía no hay acciones registradas.';
+
+  @override
+  String get admSinAccionesFiltros =>
+      'No hay acciones que coincidan con los filtros.';
+
+  @override
+  String get admCargarMas => 'Cargar más';
+
+  @override
+  String admQuitarFecha(String etiqueta) {
+    return 'Quitar fecha «$etiqueta»';
+  }
+
+  @override
+  String get admCualquierDia => 'Cualquier día';
+
+  @override
+  String get admSistema => 'Sistema';
+
+  @override
+  String get admRequierePaseMedico => 'Requiere pase médico previo';
+
+  @override
+  String get admSinEspecialidadesDisponibles =>
+      'No hay especialidades disponibles';
+
+  @override
+  String get admSeleccionaEspecialidad => 'Selecciona una especialidad';
+
+  @override
+  String get admGuardadoPendiente =>
+      'El guardado está pendiente de integración. Los datos de este formulario no se enviarán.';
+
+  @override
+  String get admCargaIndividual => 'Carga individual';
+
+  @override
+  String get admSeleccionarCsv => 'Seleccionar archivo CSV';
+
+  @override
+  String get admNingunArchivo => 'Ningún archivo seleccionado';
+
+  @override
+  String get admImportacionPendiente =>
+      'Solo se selecciona el archivo. La importación está pendiente de implementación.';
+
+  @override
+  String get admSeleccionSoloWeb =>
+      'La selección de archivos está disponible en la versión web.';
+
+  @override
+  String get admErrorLeerCsv => 'No se pudo leer el archivo CSV seleccionado.';
+
+  @override
+  String admErrorSeleccionarCsv(Object message) {
+    return 'No se pudo seleccionar el archivo CSV: $message';
+  }
+
+  @override
+  String get admSeleccionaCsvAntes =>
+      'Selecciona un archivo CSV antes de importar.';
+
+  @override
+  String get admCargaMasivaCsv => 'Carga masiva mediante archivo CSV';
+
+  @override
+  String admColumnasCsv(String columnasEsperadas) {
+    return 'El archivo debe incluir las columnas: $columnasEsperadas';
+  }
+
+  @override
+  String admReporteCsv(
+    int totalFilas,
+    int filasDadasDeAlta,
+    int filasRechazadas,
+  ) {
+    return 'Procesadas: $totalFilas · Altas: $filasDadasDeAlta · Rechazadas: $filasRechazadas';
+  }
+
+  @override
+  String admFilaRechazada(int numeroFila, String motivo) {
+    return 'Fila $numeroFila: $motivo';
+  }
+
+  @override
+  String get admTituloPestana => 'Administrador - MediSync';
+
+  @override
+  String get admPacientes => 'Pacientes';
+
+  @override
+  String get admUsuarios => 'Usuarios';
+
+  @override
+  String get admAltas => 'Altas';
+
+  @override
+  String get admEstadisticas => 'Estadísticas';
+
+  @override
+  String get admAuditoria => 'Auditoría';
+
+  @override
+  String get admVerListadoCompleto => 'Ver listado completo';
+
+  @override
+  String get admCargandoPuntos => 'Cargando…';
+
+  @override
+  String get admErrorUltimos => 'No se pudieron cargar los últimos registros.';
+
+  @override
+  String get admMesInicialInvalido =>
+      'El mes inicial debe ser anterior o igual al mes final.';
+
+  @override
+  String get admEstadisticasExplicacion =>
+      'Cantidad de reservas por mes. Las reservas canceladas no se incluyen en el conteo.';
+
+  @override
+  String get admReservasPeriodo => 'Reservas en el período';
+
+  @override
+  String get admReservasPorMes => 'Reservas por mes';
+
+  @override
+  String get admSinMeses => 'No hay meses en el período seleccionado.';
+
+  @override
+  String get admPorcentajes => 'Porcentajes';
+
+  @override
+  String get admSinReservasPeriodo => 'No hay reservas en el período.';
+
+  @override
+  String get admCanceladas => 'Canceladas';
+
+  @override
+  String get admNoCanceladas => 'No canceladas';
+
+  @override
+  String get admCupos => 'Cupos';
+
+  @override
+  String get admSinCupos => 'Los turnos no ofrecieron cupos en el período.';
+
+  @override
+  String get admReservados => 'Reservados';
+
+  @override
+  String get admLibres => 'Libres';
+
+  @override
+  String get admPlataformas => 'Plataformas usadas por pacientes';
+
+  @override
+  String get admSinPacientesPlataforma => 'No hay pacientes.';
+
+  @override
+  String get admSoloWeb => 'Solo web';
+
+  @override
+  String get admSoloApp => 'Solo app móvil';
+
+  @override
+  String get admWebYApp => 'Web y app móvil';
+
+  @override
+  String get admNoUsan => 'No usan';
+
+  @override
+  String get admMes => 'Mes';
+
+  @override
+  String get admAnio => 'Año';
+
+  @override
+  String admTotalDato(Object total) {
+    return 'Total: $total';
+  }
+
+  @override
+  String get admInicioTitulo => 'Inicio de administrador';
+
+  @override
+  String get admPacientesRegistrados => 'Pacientes registrados';
+
+  @override
+  String get admConsultoriosActivos => 'Consultorios activos';
+
+  @override
+  String get admUsuariosSistema => 'Usuarios del sistema';
+
+  @override
+  String get admListadoConsultorios => 'Listado de consultorios';
+
+  @override
+  String get admListadoConsultoriosExplicacion =>
+      'Consulta y organiza los consultorios por piso, ID o número.';
+
+  @override
+  String get admBuscarPorId => 'Buscar por ID';
+
+  @override
+  String get admIdConsultorio => 'ID del consultorio';
+
+  @override
+  String get admBuscarPorNumero => 'Buscar por número';
+
+  @override
+  String get admOrdenarPor => 'Ordenar por';
+
+  @override
+  String get admId => 'ID';
+
+  @override
+  String get admOrden => 'Orden';
+
+  @override
+  String get admAscendente => 'Ascendente';
+
+  @override
+  String get admDescendente => 'Descendente';
+
+  @override
+  String admIdPiso(Object id, Object piso) {
+    return 'ID $id · Piso $piso';
+  }
+
+  @override
+  String get admConfirmarCambio => 'Confirmar cambio';
+
+  @override
+  String get admListadoEspecialidades => 'Listado de especialidades médicas';
+
+  @override
+  String get admListadoEspecialidadesExplicacion =>
+      'Consulta todas las especialidades y modifica si requieren pase previo.';
+
+  @override
+  String get admAltaEspecialidadesCorto => 'Alta de especialidades';
+
+  @override
+  String get admPasePrevio => 'Pase previo';
+
+  @override
+  String get admBuscarPorNombre => 'Buscar por nombre';
+
+  @override
+  String get admEscribeEspecialidad => 'Escribe el nombre de una especialidad…';
+
+  @override
+  String get admSinEspecialidadesFiltros =>
+      'No hay especialidades que coincidan con los filtros.';
+
+  @override
+  String get admNoRequierePasePrevio => 'No requiere pase previo';
+
+  @override
+  String get admNoEspecificado => 'No especificado';
+
+  @override
+  String get admConfirmarBaja => 'Confirmar baja';
+
+  @override
+  String admConfirmarBajaTexto(String nombre) {
+    return '¿Quieres dar de baja a $nombre? Si tiene historial, la cuenta se desactiva y se conservan sus datos; si no tiene historial, se elimina el registro y sus datos asociados.';
+  }
+
+  @override
+  String get admDarDeBaja => 'Dar de baja';
+
+  @override
+  String admUsuarioDadoDeBaja(String nombre) {
+    return '$nombre fue dado de baja. Se aplicó la regla RN-09 según su historial.';
+  }
+
+  @override
+  String get admListadoUsuarios => 'Listado de usuarios';
+
+  @override
+  String get admListadoUsuariosExplicacion =>
+      'Consulta y organiza usuarios por género, nombre, cédula, correo y tipo.';
+
+  @override
+  String get admNombreOApellido => 'Nombre o apellido';
+
+  @override
+  String get admBuscarPorCedula => 'Buscar por cédula';
+
+  @override
+  String get admBuscarPorCorreo => 'Buscar por correo';
+
+  @override
+  String get admTodosLosTipos => 'Todos los tipos';
+
+  @override
+  String get admCorreo => 'Correo';
+
+  @override
+  String get admTipo => 'Tipo';
+
+  @override
+  String get admSinUsuariosDisponibles => 'No hay usuarios disponibles.';
+
+  @override
+  String get admSinUsuariosFiltros =>
+      'No hay usuarios que coincidan con los filtros.';
+
+  @override
+  String admIdCi(Object id, String cedula) {
+    return 'ID $id · CI $cedula';
+  }
+
+  @override
+  String get admNoPuedesDarteDeBaja => 'No puedes dar de baja tu propia cuenta';
+
+  @override
+  String admDarDeBajaA(String nombre) {
+    return 'Dar de baja a $nombre';
+  }
+
+  @override
+  String get admInicioDescripcion =>
+      'Módulos y funciones disponibles para administración.';
+
+  @override
+  String get admAltaConsultoriosDescripcion =>
+      'Registra un consultorio indicando su número y el piso en el que se encuentra.';
+
+  @override
+  String get admAltaEspecialidadesDescripcion =>
+      'Incorpora nuevas especialidades de forma individual o masiva.';
+
+  @override
+  String get admAltaPacientesDescripcion =>
+      'Incorpora pacientes al padrón para habilitar su registro.';
+
+  @override
+  String get admAltaUsuariosDescripcion =>
+      'Crea cuentas para administradores, funcionarios y médicos.';
+
+  @override
+  String get admListadoEspecialidadesDescripcion =>
+      'Consulta las especialidades y modifica el requisito de pase previo.';
+
+  @override
+  String get admListadoUsuariosDescripcion =>
+      'Consulta usuarios, combina filtros de género, nombre, cédula y tipo, y ordena los resultados.';
+
+  @override
+  String get admListadoConsultoriosDescripcion =>
+      'Consulta los consultorios por piso, ID y número, y ordena los resultados.';
+
+  @override
+  String get admEstadisticasDescripcion =>
+      'Consulta las cantidades de reservas por mes para un mes o período.';
+
+  @override
+  String get admRegistroAuditoria => 'Registro de auditoría';
+
+  @override
+  String get admAuditoriaDescripcion =>
+      'Consulta las acciones de los usuarios y filtra por fecha, usuario y tipo de usuario.';
+
+  @override
+  String get admVerNovedades => 'Ver novedades';
+
+  @override
+  String admTituloConsultorio(int numero, String piso) {
+    return 'Consultorio $numero - $piso';
+  }
+
+  @override
+  String audImagenes(int cantidad) {
+    String _temp0 = intl.Intl.pluralLogic(
+      cantidad,
+      locale: localeName,
+      other: '$cantidad imágenes',
+      one: '1 imagen',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get audSeRegistro => 'Se registró en el sistema';
+
+  @override
+  String get audCreoCuenta => 'Creó su cuenta de acceso';
+
+  @override
+  String get audActivoCuenta => 'Activó su cuenta';
+
+  @override
+  String get audCanceloReserva => 'Canceló una reserva';
+
+  @override
+  String get audEmitioOrden => 'Emitió una orden';
+
+  @override
+  String get audSuspendioTurno => 'Suspendió un turno';
+
+  @override
+  String get audRehabilitoTurno => 'Rehabilitó un turno';
+
+  @override
+  String get audDioDeBajaUsuario => 'Dio de baja un usuario';
+
+  @override
+  String get audReactivoUsuario => 'Reactivó un usuario';
+
+  @override
+  String get audConsumioPase => 'Consumió un pase';
+
+  @override
+  String get audUsoPase => 'Usó un pase en una reserva';
+
+  @override
+  String get audLiberoPase => 'Liberó un pase';
+
+  @override
+  String audAgregoImagenes(String imagenes) {
+    return 'Agregó $imagenes a un anuncio';
+  }
+
+  @override
+  String audQuitoImagenes(String imagenes) {
+    return 'Quitó $imagenes de un anuncio';
+  }
+
+  @override
+  String audCambioImagenes(int agregadas, int quitadas) {
+    return 'Cambió las imágenes de un anuncio (agregó $agregadas, quitó $quitadas)';
+  }
+
+  @override
+  String audPublicoConImagenes(String imagenes) {
+    return 'Publicó un anuncio con $imagenes';
+  }
+
+  @override
+  String audModificoAnuncioImagenes(String imagenes, int quitadas) {
+    return 'Modificó un anuncio (agregó $imagenes, quitó $quitadas)';
+  }
+
+  @override
+  String get audQuitoSuFoto => 'Quitó su foto de perfil';
+
+  @override
+  String get audCambioSuFoto => 'Cambió su foto de perfil';
+
+  @override
+  String get audQuitoFotoOtro => 'Quitó la foto de perfil de otro usuario';
+
+  @override
+  String get audCambioFotoOtro => 'Cambió la foto de perfil de otro usuario';
+
+  @override
+  String get audModificoSusDatos => 'Modificó sus datos';
+
+  @override
+  String get audModificoDatosOtro => 'Modificó datos de otro usuario';
+
+  @override
+  String get audCreo => 'Creó';
+
+  @override
+  String get audModifico => 'Modificó';
+
+  @override
+  String get audElimino => 'Eliminó';
+
+  @override
+  String audRegistroDe(String verbo, String tabla) {
+    return '$verbo un registro de $tabla';
+  }
+
+  @override
+  String audSistemaProceso(String proceso) {
+    return 'Sistema · $proceso';
+  }
+
+  @override
+  String audUsuarioEliminado(Object id) {
+    return 'Usuario #$id (cuenta eliminada)';
+  }
+
+  @override
+  String get audTurno => 'Turno';
+
+  @override
+  String get audReserva => 'Reserva';
+
+  @override
+  String get audConsulta => 'Consulta';
+
+  @override
+  String get audPase => 'Pase';
+
+  @override
+  String get audFotoPerfil => 'Foto de perfil';
+
+  @override
+  String get comunSi => 'Sí';
+
+  @override
+  String get comunNo => 'No';
+
+  @override
+  String get audCreoReserva => 'Creó una reserva';
+
+  @override
+  String get audModificoReserva => 'Modificó una reserva';
+
+  @override
+  String get audEliminoReserva => 'Eliminó una reserva';
+
+  @override
+  String get audRegistroConsulta => 'Registró una consulta';
+
+  @override
+  String get audModificoConsulta => 'Modificó una consulta';
+
+  @override
+  String get audEliminoConsulta => 'Eliminó una consulta';
+
+  @override
+  String get audOtorgoPase => 'Otorgó un pase';
+
+  @override
+  String get audModificoPase => 'Modificó un pase';
+
+  @override
+  String get audEliminoPase => 'Eliminó un pase';
+
+  @override
+  String get audAltaUsuario => 'Dio de alta un usuario';
+
+  @override
+  String get audModificoUsuario => 'Modificó datos de un usuario';
+
+  @override
+  String get audEliminoUsuario => 'Eliminó un usuario';
+
+  @override
+  String get audRegistroPaciente => 'Registró un paciente';
+
+  @override
+  String get audModificoPaciente => 'Modificó datos de un paciente';
+
+  @override
+  String get audEliminoPaciente => 'Eliminó un paciente';
+
+  @override
+  String get audRegistroMedico => 'Registró un médico';
+
+  @override
+  String get audModificoMedico => 'Modificó datos de un médico';
+
+  @override
+  String get audEliminoMedico => 'Eliminó un médico';
+
+  @override
+  String get audRegistroFuncionario => 'Registró un funcionario';
+
+  @override
+  String get audModificoFuncionario => 'Modificó datos de un funcionario';
+
+  @override
+  String get audEliminoFuncionario => 'Eliminó un funcionario';
+
+  @override
+  String get audRegistroAdministrador => 'Registró un administrador';
+
+  @override
+  String get audModificoAdministrador => 'Modificó datos de un administrador';
+
+  @override
+  String get audEliminoAdministrador => 'Eliminó un administrador';
+
+  @override
+  String get audCreoEspecialidad => 'Creó una especialidad';
+
+  @override
+  String get audModificoEspecialidad => 'Modificó una especialidad';
+
+  @override
+  String get audEliminoEspecialidad => 'Eliminó una especialidad';
+
+  @override
+  String get audAsignoEspecialidad => 'Asignó una especialidad a un médico';
+
+  @override
+  String get audModificoEspecialidadMedico =>
+      'Modificó la especialidad de un médico';
+
+  @override
+  String get audQuitoEspecialidad => 'Quitó una especialidad a un médico';
+
+  @override
+  String get audCreoConsultorio => 'Creó un consultorio';
+
+  @override
+  String get audModificoConsultorio => 'Modificó un consultorio';
+
+  @override
+  String get audEliminoConsultorio => 'Eliminó un consultorio';
+
+  @override
+  String get audCreoTurno => 'Creó un turno';
+
+  @override
+  String get audModificoTurno => 'Modificó un turno';
+
+  @override
+  String get audEliminoTurno => 'Eliminó un turno';
+
+  @override
+  String get audPublicoAnuncio => 'Publicó un anuncio';
+
+  @override
+  String get audModificoAnuncio => 'Modificó un anuncio';
+
+  @override
+  String get audEliminoAnuncio => 'Eliminó un anuncio';
+
+  @override
+  String get audAgregoImagen => 'Agregó una imagen a un anuncio';
+
+  @override
+  String get audModificoImagen => 'Modificó una imagen de un anuncio';
+
+  @override
+  String get audQuitoImagen => 'Quitó una imagen de un anuncio';
+
+  @override
+  String get audAgregoAntecedente =>
+      'Agregó una enfermedad o alergia a un paciente';
+
+  @override
+  String get audModificoAntecedente =>
+      'Modificó una enfermedad o alergia de un paciente';
+
+  @override
+  String get audQuitoAntecedente =>
+      'Quitó una enfermedad o alergia de un paciente';
+
+  @override
+  String get audEspecialidadMedico => 'Especialidad de médico';
+
+  @override
+  String get audAnuncio => 'Anuncio';
+
+  @override
+  String get audImagenAnuncio => 'Imagen de anuncio';
+
+  @override
+  String get audEnfermedadAlergia => 'Enfermedad o alergia';
+
+  @override
+  String get canAntelacion48 =>
+      'Solo se puede cancelar con al menos 48 horas de antelación a la consulta.';
+
+  @override
+  String get canYaCancelada => 'La reserva ya fue cancelada.';
+
+  @override
+  String get canOrdenEmitida =>
+      'La orden ya fue emitida y no puede cancelarse.';
+
+  @override
+  String get canExpiro =>
+      'La reserva expiró por falta de presentación en término y no puede cancelarse.';
+
+  @override
+  String get canYaRealizada =>
+      'La consulta ya se realizó y no se puede cancelar.';
+
+  @override
+  String get domConsultaMedica => 'Consulta médica';
+
+  @override
+  String get domNotificacion => 'Notificación';
+
+  @override
+  String get domPaseVigente => 'Vigente';
+
+  @override
+  String get domPaseVencido => 'Vencido';
+
+  @override
+  String get domPaseUtilizado => 'Utilizado';
+
+  @override
+  String get domReservado => 'Reservado';
+
+  @override
+  String get domCancelado => 'Cancelado';
+
+  @override
+  String get domEmitido => 'Emitido';
+
+  @override
+  String get domExpirado => 'Expirado';
+
+  @override
+  String get domCancelada => 'Cancelada';
+
+  @override
+  String get domEmitida => 'Emitida';
+
+  @override
+  String get domExpirada => 'Expirada';
+
+  @override
+  String get domDisponible => 'Disponible';
+
+  @override
+  String get domSuspendidoTemporal => 'Suspendido temporalmente';
+
+  @override
+  String get domSuspendidoPermanente => 'Suspendido permanentemente';
+
+  @override
+  String domHorarioRango(String horaInicioCorta, String horaFinCorta) {
+    return '$horaInicioCorta a $horaFinCorta';
+  }
+
+  @override
+  String get domFotoFormatos => 'JPG, PNG o WEBP · hasta 2 MB';
+
+  @override
+  String get domFotoObligatoria =>
+      'La foto de perfil es obligatoria y no puede estar vacía.';
+
+  @override
+  String get domFotoPeso => 'La foto de perfil puede pesar hasta 2 MB.';
+
+  @override
+  String get domFotoTipo =>
+      'La foto de perfil debe ser una imagen JPG, PNG o WEBP válida.';
+
+  @override
+  String get datSesionNoValidada => 'No se pudo validar la sesión.';
+
+  @override
+  String get datRecursoNoEncontrado => 'No se encontró el recurso solicitado.';
+
+  @override
+  String get datConflicto => 'La operación entra en conflicto.';
+
+  @override
+  String get datProblemaServidor => 'Ocurrió un problema del servidor.';
+
+  @override
+  String get datDatosInvalidos => 'Los datos enviados no son válidos.';
+
+  @override
+  String get datRegistroSinConfirmar =>
+      'No pudimos confirmar el registro. Contacta a atención al usuario antes de volver a intentarlo.';
+
+  @override
+  String datRegistroCompletado(String nombre, String apellido, String correo) {
+    return 'Registro completado para $nombre $apellido ($correo).';
+  }
+
+  @override
+  String get datCuentaCreadaSinSesion =>
+      'Tu cuenta se creó, pero no se pudo iniciar sesión. Inicia sesión con tu correo y contraseña.';
+
+  @override
+  String get datTuCorreo => 'tu correo';
 }

@@ -10,6 +10,8 @@ import '../../estilos/app_theme.dart';
 import '../componentes_admin/seccion_admin_view.dart';
 import '../navegacion/seccion_admin.dart';
 import 'grafico_torta.dart';
+import '../../../l10n/idioma_app.dart';
+import '../../../l10n/fechas.dart' show nombresMeses;
 
 class EstadisticasAdminView extends StatefulWidget {
   const EstadisticasAdminView({
@@ -28,19 +30,9 @@ class EstadisticasAdminView extends StatefulWidget {
 }
 
 class _EstadisticasAdminViewState extends State<EstadisticasAdminView> {
-  static const _meses = [
-    'Enero',
-    'Febrero',
-    'Marzo',
-    'Abril',
-    'Mayo',
-    'Junio',
-    'Julio',
-    'Agosto',
-    'Septiembre',
-    'Octubre',
-    'Noviembre',
-    'Diciembre',
+  /// Meses con mayúscula inicial en el idioma activo («Enero» / «January»).
+  static List<String> get _meses => [
+    for (final mes in nombresMeses) '${mes[0].toUpperCase()}${mes.substring(1)}',
   ];
 
   EstadisticasRepository? _repositorio;
@@ -85,7 +77,7 @@ class _EstadisticasAdminViewState extends State<EstadisticasAdminView> {
     if (!_periodoValido) {
       setState(() {
         _cargando = false;
-        _error = 'El mes inicial debe ser anterior o igual al mes final.';
+        _error = textosActuales.admMesInicialInvalido;
       });
       return;
     }
@@ -190,21 +182,20 @@ class _EstadisticasAdminViewState extends State<EstadisticasAdminView> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Text(
-              'Estadísticas',
+              textosActuales.admEstadisticas,
               style: Theme.of(context).textTheme.headlineMedium,
             ),
             const SizedBox(height: AppTheme.espacioXs),
-            const Text(
-              'Cantidad de reservas por mes. Las reservas canceladas no se '
-              'incluyen en el conteo.',
+            Text(
+              textosActuales.admEstadisticasExplicacion,
               style: AppTheme.descripcionPagina,
             ),
             const SizedBox(height: AppTheme.espacioLg),
             _filtros(anios),
             if (!_periodoValido) ...[
               const SizedBox(height: AppTheme.espacioSm),
-              const _AvisoEstadisticas(
-                texto: 'El mes inicial debe ser anterior o igual al mes final.',
+              _AvisoEstadisticas(
+                texto: textosActuales.admMesInicialInvalido,
                 esError: true,
               ),
             ],
@@ -223,7 +214,7 @@ class _EstadisticasAdminViewState extends State<EstadisticasAdminView> {
                 child: OutlinedButton.icon(
                   onPressed: _cargando ? null : _cargarReservas,
                   icon: const Icon(Icons.refresh),
-                  label: const Text('Reintentar'),
+                  label: Text(textosActuales.comunReintentar),
                 ),
               ),
             ],
@@ -242,8 +233,8 @@ class _EstadisticasAdminViewState extends State<EstadisticasAdminView> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          const Text(
-                            'Reservas en el período',
+                          Text(
+                            textosActuales.admReservasPeriodo,
                             style: AppTheme.textoAyudaCampo,
                           ),
                           const SizedBox(height: AppTheme.espacioXs),
@@ -267,11 +258,11 @@ class _EstadisticasAdminViewState extends State<EstadisticasAdminView> {
               const SizedBox(height: AppTheme.espacioLg),
               _seccionPorcentajes(),
               const SizedBox(height: AppTheme.espacioLg),
-              Text('Reservas por mes', style: AppTheme.tituloSeccion),
+              Text(textosActuales.admReservasPorMes, style: AppTheme.tituloSeccion),
               const SizedBox(height: AppTheme.espacioMd),
               if (_reservas.isEmpty)
-                const Tarjeta(
-                  child: Text('No hay meses en el período seleccionado.'),
+                Tarjeta(
+                  child: Text(textosActuales.admSinMeses),
                 ),
               for (final reserva in _reservas) ...[
                 const SizedBox(height: AppTheme.espacioSm),
@@ -295,7 +286,7 @@ class _EstadisticasAdminViewState extends State<EstadisticasAdminView> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text('Porcentajes', style: AppTheme.tituloSeccion),
+        Text(textosActuales.admPorcentajes, style: AppTheme.tituloSeccion),
         const SizedBox(height: AppTheme.espacioMd),
         if (_cargandoPorcentajes)
           const LinearProgressIndicator()
@@ -307,16 +298,16 @@ class _EstadisticasAdminViewState extends State<EstadisticasAdminView> {
               final tarjetas = [
                 TarjetaGraficoTorta(
                   key: const ValueKey('torta-reservas-canceladas'),
-                  titulo: 'Reservas',
-                  textoSinDatos: 'No hay reservas en el período.',
+                  titulo: textosActuales.pacReservas,
+                  textoSinDatos: textosActuales.admSinReservasPeriodo,
                   porciones: [
                     PorcionTorta(
-                      etiqueta: 'Canceladas',
+                      etiqueta: textosActuales.admCanceladas,
                       valor: canceladas.canceladas,
                       color: ColoresTorta.naranja,
                     ),
                     PorcionTorta(
-                      etiqueta: 'No canceladas',
+                      etiqueta: textosActuales.admNoCanceladas,
                       valor: canceladas.noCanceladas,
                       color: ColoresTorta.azul,
                     ),
@@ -324,17 +315,17 @@ class _EstadisticasAdminViewState extends State<EstadisticasAdminView> {
                 ),
                 TarjetaGraficoTorta(
                   key: const ValueKey('torta-ocupacion-cupos'),
-                  titulo: 'Cupos',
+                  titulo: textosActuales.admCupos,
                   textoSinDatos:
-                      'Los turnos no ofrecieron cupos en el período.',
+                      textosActuales.admSinCupos,
                   porciones: [
                     PorcionTorta(
-                      etiqueta: 'Reservados',
+                      etiqueta: textosActuales.admReservados,
                       valor: cupos.cuposReservados,
                       color: ColoresTorta.azul,
                     ),
                     PorcionTorta(
-                      etiqueta: 'Libres',
+                      etiqueta: textosActuales.admLibres,
                       valor: cupos.cuposLibres,
                       color: ColoresTorta.naranja,
                     ),
@@ -342,26 +333,26 @@ class _EstadisticasAdminViewState extends State<EstadisticasAdminView> {
                 ),
                 TarjetaGraficoTorta(
                   key: const ValueKey('torta-uso-canales'),
-                  titulo: 'Plataformas usadas por pacientes',
-                  textoSinDatos: 'No hay pacientes.',
+                  titulo: textosActuales.admPlataformas,
+                  textoSinDatos: textosActuales.admSinPacientesPlataforma,
                   porciones: [
                     PorcionTorta(
-                      etiqueta: 'Solo web',
+                      etiqueta: textosActuales.admSoloWeb,
                       valor: uso.soloWeb,
                       color: ColoresTorta.azul,
                     ),
                     PorcionTorta(
-                      etiqueta: 'Solo app móvil',
+                      etiqueta: textosActuales.admSoloApp,
                       valor: uso.soloMovil,
                       color: ColoresTorta.naranja,
                     ),
                     PorcionTorta(
-                      etiqueta: 'Web y app móvil',
+                      etiqueta: textosActuales.admWebYApp,
                       valor: uso.ambas,
                       color: ColoresTorta.verdeAgua,
                     ),
                     PorcionTorta(
-                      etiqueta: 'No usan',
+                      etiqueta: textosActuales.admNoUsan,
                       valor: uso.ninguna,
                       color: ColoresTorta.amarillo,
                     ),
@@ -400,7 +391,7 @@ class _EstadisticasAdminViewState extends State<EstadisticasAdminView> {
     builder: (context, constraints) {
       final inicio = _selectoresFecha(
         prefijo: 'inicio',
-        titulo: 'Desde',
+        titulo: textosActuales.comunDesde,
         anio: _anioInicio,
         mes: _mesInicio,
         anios: anios,
@@ -409,7 +400,7 @@ class _EstadisticasAdminViewState extends State<EstadisticasAdminView> {
       );
       final fin = _selectoresFecha(
         prefijo: 'fin',
-        titulo: 'Hasta',
+        titulo: textosActuales.comunHasta,
         anio: _anioFin,
         mes: _mesFin,
         anios: anios,
@@ -458,7 +449,7 @@ class _EstadisticasAdminViewState extends State<EstadisticasAdminView> {
               key: ValueKey('estadisticas-$prefijo-mes'),
               isExpanded: true,
               initialValue: mes,
-              decoration: const InputDecoration(labelText: 'Mes'),
+              decoration: InputDecoration(labelText: textosActuales.admMes),
               items: [
                 for (var index = 0; index < _meses.length; index++)
                   DropdownMenuItem(
@@ -478,7 +469,7 @@ class _EstadisticasAdminViewState extends State<EstadisticasAdminView> {
               key: ValueKey('estadisticas-$prefijo-anio'),
               isExpanded: true,
               initialValue: anio,
-              decoration: const InputDecoration(labelText: 'Año'),
+              decoration: InputDecoration(labelText: textosActuales.admAnio),
               items: [
                 for (final opcion in anios)
                   DropdownMenuItem(value: opcion, child: Text('$opcion')),

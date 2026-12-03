@@ -6,6 +6,7 @@ import '../../../data/repositories/csv_import_repo.dart';
 import '../../../data/services/api_error.dart';
 import '../../../domain/models/reporte_importacion.dart';
 import '../../estilos/app_theme.dart';
+import '../../../l10n/idioma_app.dart';
 
 class FormularioCargaMasiva extends StatefulWidget {
   const FormularioCargaMasiva({
@@ -43,7 +44,7 @@ class FormularioCargaMasivaState extends State<FormularioCargaMasiva> {
 
       final archivo = archivos.single;
       if (!archivo.name.toLowerCase().endsWith('.csv')) {
-        setState(() => _error = 'No se pudo leer el archivo CSV seleccionado.');
+        setState(() => _error = textosActuales.admErrorLeerCsv);
         return;
       }
       final bytes = await archivo.readAsBytes();
@@ -57,7 +58,7 @@ class FormularioCargaMasivaState extends State<FormularioCargaMasiva> {
     } on PlatformException catch (exception) {
       setState(
         () => _error =
-            'No se pudo seleccionar el archivo CSV: ${exception.message}',
+            textosActuales.admErrorSeleccionarCsv(exception.message ?? exception.code),
       );
     } finally {
       if (mounted) setState(() => _seleccionando = false);
@@ -69,7 +70,7 @@ class FormularioCargaMasivaState extends State<FormularioCargaMasiva> {
     final archivo = _archivo;
     final bytes = _archivoBytes;
     if (archivo == null || bytes == null) {
-      setState(() => _error = 'Selecciona un archivo CSV antes de importar.');
+      setState(() => _error = textosActuales.admSeleccionaCsvAntes);
       return;
     }
 
@@ -126,14 +127,14 @@ class FormularioCargaMasivaState extends State<FormularioCargaMasiva> {
               color: AppTheme.paleta(context).primario,
             ),
             const SizedBox(height: AppTheme.espacioSm + 4),
-            const Text(
-              'Carga masiva mediante archivo CSV',
+            Text(
+              textosActuales.admCargaMasivaCsv,
               textAlign: TextAlign.center,
               style: AppTheme.tituloCargaMasiva,
             ),
             const SizedBox(height: AppTheme.espacioXs + 2),
             Text(
-              'El archivo debe incluir las columnas: ${widget.columnasEsperadas}',
+              textosActuales.admColumnasCsv(widget.columnasEsperadas),
               textAlign: TextAlign.center,
               style: AppTheme.textoAyudaCampo,
             ),
@@ -143,7 +144,7 @@ class FormularioCargaMasivaState extends State<FormularioCargaMasiva> {
                   ? null
                   : _seleccionarArchivo,
               icon: const Icon(Icons.attach_file, size: 18),
-              label: const Text('Seleccionar archivo CSV'),
+              label: Text(textosActuales.admSeleccionarCsv),
               style: OutlinedButton.styleFrom(
                 foregroundColor: AppTheme.paleta(context).primario,
                 side:  BorderSide(color: AppTheme.paleta(context).primario),
@@ -155,7 +156,7 @@ class FormularioCargaMasivaState extends State<FormularioCargaMasiva> {
             ),
             const SizedBox(height: AppTheme.espacioSm),
             Text(
-              _archivo?.name ?? 'Ningún archivo seleccionado',
+              _archivo?.name ?? textosActuales.admNingunArchivo,
               textAlign: TextAlign.center,
               style: AppTheme.nombreArchivoCarga.copyWith(
                 color: _archivo != null
@@ -198,8 +199,7 @@ class _ReporteImportacionView extends StatelessWidget {
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
       Text(
-        'Procesadas: ${reporte.totalFilas} · Altas: ${reporte.filasDadasDeAlta} · '
-        'Rechazadas: ${reporte.filasRechazadas}',
+        textosActuales.admReporteCsv(reporte.totalFilas, reporte.filasDadasDeAlta, reporte.filasRechazadas),
         textAlign: TextAlign.center,
         style: AppTheme.etiquetaCampo,
       ),
@@ -207,7 +207,7 @@ class _ReporteImportacionView extends StatelessWidget {
         Padding(
           padding: const EdgeInsets.only(top: AppTheme.espacioXs),
           child: Text(
-            'Fila ${rechazo.numeroFila}: ${rechazo.motivo}',
+            textosActuales.admFilaRechazada(rechazo.numeroFila, rechazo.motivo),
             style: TextStyle(
               color: AppTheme.colorConPaleta(context, AppTheme.peligro),
             ),

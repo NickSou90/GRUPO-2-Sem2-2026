@@ -6,6 +6,7 @@ import '../../../data/services/sesion_actual.dart';
 import '../../componentes/panel/inicio_panel.dart';
 import '../../estilos/app_theme.dart';
 import '../navegacion/seccion_admin.dart';
+import '../../../l10n/idioma_app.dart';
 
 /// Inicio del administrador: título, indicadores con los totales del
 /// sistema y una tarjeta por módulo («Acceder →»).
@@ -16,8 +17,8 @@ class InicioAdminView extends StatefulWidget {
   final ResumenAdminRepository? repositorio;
   final SesionActual? sesion;
 
-  static const titulo = 'Inicio de administrador';
-  static const subtitulo = 'Módulos y funciones disponibles';
+  static String get titulo => textosActuales.admInicioTitulo;
+  static String get subtitulo => textosActuales.medInicioSubtitulo;
 
   /// Valor que se muestra mientras carga o si un total no está disponible.
   static const sinValor = InicioPanel.sinValor;
@@ -110,28 +111,28 @@ class _InicioAdminViewState extends State<InicioAdminView> {
       indicadores: [
         IndicadorPanel(
           icono: Icons.groups_outlined,
-          etiqueta: 'Pacientes registrados',
+          etiqueta: textosActuales.admPacientesRegistrados,
           valor: InicioPanel.formatear(resumen?.pacientes),
           fondoIcono: AppTheme.verdeAzuladoSuave,
           colorIcono: AppTheme.verdeAzuladoModuloAdmin,
         ),
         IndicadorPanel(
           icono: Icons.domain_outlined,
-          etiqueta: 'Consultorios activos',
+          etiqueta: textosActuales.admConsultoriosActivos,
           valor: InicioPanel.formatear(resumen?.consultorios),
           fondoIcono: AppTheme.verdeAzuladoSuave,
           colorIcono: AppTheme.verdeAzuladoModuloAdmin,
         ),
         IndicadorPanel(
           icono: Icons.layers_outlined,
-          etiqueta: 'Especialidades',
+          etiqueta: textosActuales.medEspecialidades,
           valor: InicioPanel.formatear(resumen?.especialidades),
           fondoIcono: AppTheme.paleta(context).fondoControl,
           colorIcono: AppTheme.azulMarinoModuloAdmin,
         ),
         IndicadorPanel(
           icono: Icons.manage_accounts_outlined,
-          etiqueta: 'Usuarios del sistema',
+          etiqueta: textosActuales.admUsuariosSistema,
           valor: InicioPanel.formatear(resumen?.usuarios),
           fondoIcono: AppTheme.paleta(context).fondoControl,
           colorIcono: AppTheme.azulMarinoModuloAdmin,

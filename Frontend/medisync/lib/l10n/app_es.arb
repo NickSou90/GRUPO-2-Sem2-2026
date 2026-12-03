@@ -1704,5 +1704,634 @@
   },
   "funSinEspecialidad": "Sin especialidad",
   "funErrorListadoConsultorios": "El servidor devolvió un listado de consultorios inválido.",
-  "funErrorDatosConsultorios": "El servidor devolvió datos de consultorios inválidos."
+  "funErrorDatosConsultorios": "El servidor devolvió datos de consultorios inválidos.",
+  "admAccionesCantidad": "{cantidad, plural, =1{1 acción registrada} other{{cantidad} acciones registradas}}",
+  "@admAccionesCantidad": {
+    "placeholders": {
+      "cantidad": {
+        "type": "int"
+      }
+    }
+  },
+  "admAccionesCorto": "{cantidad, plural, =1{1 acción} other{{cantidad} acciones}}",
+  "@admAccionesCorto": {
+    "placeholders": {
+      "cantidad": {
+        "type": "int"
+      }
+    }
+  },
+  "admConsultoriosEncontrados": "{cantidad, plural, =1{1 consultorio encontrado} other{{cantidad} consultorios encontrados}}",
+  "@admConsultoriosEncontrados": {
+    "placeholders": {
+      "cantidad": {
+        "type": "int"
+      }
+    }
+  },
+  "admEspecialidadesEncontradas": "{cantidad, plural, =1{1 especialidad encontrada} other{{cantidad} especialidades encontradas}}",
+  "@admEspecialidadesEncontradas": {
+    "placeholders": {
+      "cantidad": {
+        "type": "int"
+      }
+    }
+  },
+  "admUsuariosEncontrados": "{cantidad, plural, =1{1 usuario encontrado} other{{cantidad} usuarios encontrados}}",
+  "@admUsuariosEncontrados": {
+    "placeholders": {
+      "cantidad": {
+        "type": "int"
+      }
+    }
+  },
+  "admPlantaBaja": "Planta Baja",
+  "admConfirmarCambioPase": "{activar, select, true{¿Quieres activar el pase previo para {especialidad}? Este cambio solo se aplica a nuevas reservas.} other{¿Quieres desactivar el pase previo para {especialidad}? Este cambio solo se aplica a nuevas reservas.}}",
+  "@admConfirmarCambioPase": {
+    "placeholders": {
+      "especialidad": {
+        "type": "String"
+      }
+    }
+  },
+  "admCambioPaseGuardado": "{requiere, select, true{{especialidad}: requiere pase previo. Cambio guardado; aplica a nuevas reservas.} other{{especialidad}: no requiere pase previo. Cambio guardado; aplica a nuevas reservas.}}",
+  "@admCambioPaseGuardado": {
+    "placeholders": {
+      "especialidad": {
+        "type": "String"
+      }
+    }
+  },
+  "admConsultorioRegistrado": "Consultorio {numero} (piso {piso}) registrado con éxito.",
+  "@admConsultorioRegistrado": {
+    "placeholders": {
+      "numero": {
+        "type": "Object"
+      },
+      "piso": {
+        "type": "Object"
+      }
+    }
+  },
+  "admErrorRegistrarConsultorio": "Ocurrió un error inesperado al registrar el consultorio: {error}",
+  "@admErrorRegistrarConsultorio": {
+    "placeholders": {
+      "error": {
+        "type": "Object"
+      }
+    }
+  },
+  "admAltaIndividual": "Alta individual",
+  "admCargaMasiva": "Carga masiva",
+  "admNumeroConsultorio": "Número de consultorio",
+  "admEjemplo101": "Ej. 101",
+  "admNumeroObligatorio": "El número de consultorio es obligatorio",
+  "admEnteroPositivo": "Ingresa un número entero positivo",
+  "admEjemplo1": "Ej. 1",
+  "admPisoObligatorio": "El piso es obligatorio",
+  "admMayorIgualCero": "Ingresa un número mayor o igual a 0",
+  "admPlantaBajaAyuda": "Usa 0 para planta baja.",
+  "admUbicacion": "Ubicación o referencia",
+  "admUbicacionEjemplo": "Ej.: ala norte, sector B…",
+  "admGuardando": "Guardando...",
+  "admConfirmarAlta": "Confirmar alta",
+  "admImportarCsv": "Importar CSV",
+  "admAltaConsultorios": "Alta de consultorios",
+  "admAltaConsultoriosExplicacion": "Registra nuevos consultorios indicando número y piso.",
+  "admVerListadoConsultorios": "Ver listado de consultorios",
+  "admUltimosConsultorios": "Últimos consultorios registrados",
+  "admSinConsultorios": "Todavía no hay consultorios registrados.",
+  "admEspecialidadRegistrada": "Especialidad \"{nombre}\" registrada con éxito.",
+  "@admEspecialidadRegistrada": {
+    "placeholders": {
+      "nombre": {
+        "type": "String"
+      }
+    }
+  },
+  "admErrorRegistrarEspecialidad": "Ocurrió un error inesperado al registrar la especialidad: {error}",
+  "@admErrorRegistrarEspecialidad": {
+    "placeholders": {
+      "error": {
+        "type": "Object"
+      }
+    }
+  },
+  "admNombreEspecialidad": "Nombre de la especialidad",
+  "admEspecialidadEjemplo": "Ej. Neurología, Traumatología...",
+  "admNombreEspecialidadObligatorio": "El nombre de la especialidad es obligatorio",
+  "admDescripcion": "Descripción",
+  "admDescripcionAyuda": "Breve detalle sobre el alcance de la especialidad médica…",
+  "admRequierePasePregunta": "¿Requiere pase previo?",
+  "admRequierePaseAyuda": "Indica si el paciente necesita una orden o derivación previa para solicitar turno.",
+  "admAltaEspecialidades": "Alta de especialidades médicas",
+  "admAltaEspecialidadesExplicacion": "Selecciona el método de registro para incorporar nuevas especialidades",
+  "admVerListadoEspecialidades": "Ver listado de especialidades",
+  "admUltimasEspecialidades": "Últimas especialidades registradas",
+  "admSinEspecialidades": "Todavía no hay especialidades registradas.",
+  "admRequierePasePrevio": "Requiere pase previo",
+  "admPacienteIncorporado": "Paciente \"{nombre} {apellido}\" incorporado al padrón.",
+  "@admPacienteIncorporado": {
+    "placeholders": {
+      "nombre": {
+        "type": "String"
+      },
+      "apellido": {
+        "type": "String"
+      }
+    }
+  },
+  "admPacienteIncorporadoExito": "Paciente \"{nombre} {apellido}\" incorporado al padrón con éxito.",
+  "@admPacienteIncorporadoExito": {
+    "placeholders": {
+      "nombre": {
+        "type": "String"
+      },
+      "apellido": {
+        "type": "String"
+      }
+    }
+  },
+  "admErrorRegistrarPaciente": "Ocurrió un error inesperado al registrar el paciente: {error}",
+  "@admErrorRegistrarPaciente": {
+    "placeholders": {
+      "error": {
+        "type": "Object"
+      }
+    }
+  },
+  "admCamposObligatorios": "Los campos marcados con * son obligatorios.",
+  "admObligatorio": "Obligatorio",
+  "admCedulaObligatoria": "La cédula es obligatoria",
+  "admCedulaDigitos": "La cédula debe contener 7 u 8 dígitos",
+  "admCorreoEjemplo": "nombre@dominio.com",
+  "admCorreoObligatorio": "El correo es obligatorio",
+  "admCorreoInvalido": "Ingresa un correo válido",
+  "admAltaPacientes": "Alta de pacientes",
+  "admAltaPacientesExplicacion": "Incorpora pacientes al padrón de la institución",
+  "admUltimosPacientes": "Últimos pacientes registrados",
+  "admSinPacientes": "Todavía no hay pacientes registrados.",
+  "admUsuarioRegistrado": "Usuario \"{nombre} {apellido}\" ({texto}) registrado con éxito.",
+  "@admUsuarioRegistrado": {
+    "placeholders": {
+      "nombre": {
+        "type": "String"
+      },
+      "apellido": {
+        "type": "String"
+      },
+      "texto": {
+        "type": "String"
+      }
+    }
+  },
+  "admErrorRegistrarUsuario": "Ocurrió un error inesperado al registrar el usuario: {error}",
+  "@admErrorRegistrarUsuario": {
+    "placeholders": {
+      "error": {
+        "type": "Object"
+      }
+    }
+  },
+  "admDominioInstitucional": "Debe pertenecer al dominio institucional (@matute.uk).",
+  "admPerfilUsuario": "Perfil del usuario",
+  "admPerfilUsuarioAyuda": "Define el rol y los permisos del nuevo usuario dentro del sistema.",
+  "admEspecialidadMedica": "Especialidad médica",
+  "admEspecialidadObligatoriaMedico": "La especialidad es obligatoria para el perfil médico",
+  "admAltaUsuarios": "Alta de usuarios",
+  "admAltaUsuariosExplicacion": "Registra médicos, funcionarios y administradores en el sistema",
+  "admVerListadoUsuarios": "Ver listado de usuarios",
+  "admUltimosUsuarios": "Últimos usuarios registrados",
+  "admSinUsuarios": "Todavía no hay usuarios registrados.",
+  "admDesdeElDia": "Desde el día",
+  "admHastaElDia": "Hasta el día",
+  "admAuditoriaExplicacion": "Acciones de los usuarios sobre el sistema: altas, modificaciones y bajas, de la más reciente a la más antigua.",
+  "admUsuario": "Usuario",
+  "admUsuarioAyuda": "Nombre, apellido o cédula",
+  "admTodos": "Todos",
+  "admSinAcciones": "Todavía no hay acciones registradas.",
+  "admSinAccionesFiltros": "No hay acciones que coincidan con los filtros.",
+  "admCargarMas": "Cargar más",
+  "admQuitarFecha": "Quitar fecha «{etiqueta}»",
+  "@admQuitarFecha": {
+    "placeholders": {
+      "etiqueta": {
+        "type": "String"
+      }
+    }
+  },
+  "admCualquierDia": "Cualquier día",
+  "admSistema": "Sistema",
+  "admRequierePaseMedico": "Requiere pase médico previo",
+  "admSinEspecialidadesDisponibles": "No hay especialidades disponibles",
+  "admSeleccionaEspecialidad": "Selecciona una especialidad",
+  "admGuardadoPendiente": "El guardado está pendiente de integración. Los datos de este formulario no se enviarán.",
+  "admCargaIndividual": "Carga individual",
+  "admSeleccionarCsv": "Seleccionar archivo CSV",
+  "admNingunArchivo": "Ningún archivo seleccionado",
+  "admImportacionPendiente": "Solo se selecciona el archivo. La importación está pendiente de implementación.",
+  "admSeleccionSoloWeb": "La selección de archivos está disponible en la versión web.",
+  "admErrorLeerCsv": "No se pudo leer el archivo CSV seleccionado.",
+  "admErrorSeleccionarCsv": "No se pudo seleccionar el archivo CSV: {message}",
+  "@admErrorSeleccionarCsv": {
+    "placeholders": {
+      "message": {
+        "type": "Object"
+      }
+    }
+  },
+  "admSeleccionaCsvAntes": "Selecciona un archivo CSV antes de importar.",
+  "admCargaMasivaCsv": "Carga masiva mediante archivo CSV",
+  "admColumnasCsv": "El archivo debe incluir las columnas: {columnasEsperadas}",
+  "@admColumnasCsv": {
+    "placeholders": {
+      "columnasEsperadas": {
+        "type": "String"
+      }
+    }
+  },
+  "admReporteCsv": "Procesadas: {totalFilas} · Altas: {filasDadasDeAlta} · Rechazadas: {filasRechazadas}",
+  "@admReporteCsv": {
+    "placeholders": {
+      "totalFilas": {
+        "type": "int"
+      },
+      "filasDadasDeAlta": {
+        "type": "int"
+      },
+      "filasRechazadas": {
+        "type": "int"
+      }
+    }
+  },
+  "admFilaRechazada": "Fila {numeroFila}: {motivo}",
+  "@admFilaRechazada": {
+    "placeholders": {
+      "numeroFila": {
+        "type": "int"
+      },
+      "motivo": {
+        "type": "String"
+      }
+    }
+  },
+  "admTituloPestana": "Administrador - MediSync",
+  "admPacientes": "Pacientes",
+  "admUsuarios": "Usuarios",
+  "admAltas": "Altas",
+  "admEstadisticas": "Estadísticas",
+  "admAuditoria": "Auditoría",
+  "admVerListadoCompleto": "Ver listado completo",
+  "admCargandoPuntos": "Cargando…",
+  "admErrorUltimos": "No se pudieron cargar los últimos registros.",
+  "admMesInicialInvalido": "El mes inicial debe ser anterior o igual al mes final.",
+  "admEstadisticasExplicacion": "Cantidad de reservas por mes. Las reservas canceladas no se incluyen en el conteo.",
+  "admReservasPeriodo": "Reservas en el período",
+  "admReservasPorMes": "Reservas por mes",
+  "admSinMeses": "No hay meses en el período seleccionado.",
+  "admPorcentajes": "Porcentajes",
+  "admSinReservasPeriodo": "No hay reservas en el período.",
+  "admCanceladas": "Canceladas",
+  "admNoCanceladas": "No canceladas",
+  "admCupos": "Cupos",
+  "admSinCupos": "Los turnos no ofrecieron cupos en el período.",
+  "admReservados": "Reservados",
+  "admLibres": "Libres",
+  "admPlataformas": "Plataformas usadas por pacientes",
+  "admSinPacientesPlataforma": "No hay pacientes.",
+  "admSoloWeb": "Solo web",
+  "admSoloApp": "Solo app móvil",
+  "admWebYApp": "Web y app móvil",
+  "admNoUsan": "No usan",
+  "admMes": "Mes",
+  "admAnio": "Año",
+  "admTotalDato": "Total: {total}",
+  "@admTotalDato": {
+    "placeholders": {
+      "total": {
+        "type": "Object"
+      }
+    }
+  },
+  "admInicioTitulo": "Inicio de administrador",
+  "admPacientesRegistrados": "Pacientes registrados",
+  "admConsultoriosActivos": "Consultorios activos",
+  "admUsuariosSistema": "Usuarios del sistema",
+  "admListadoConsultorios": "Listado de consultorios",
+  "admListadoConsultoriosExplicacion": "Consulta y organiza los consultorios por piso, ID o número.",
+  "admBuscarPorId": "Buscar por ID",
+  "admIdConsultorio": "ID del consultorio",
+  "admBuscarPorNumero": "Buscar por número",
+  "admOrdenarPor": "Ordenar por",
+  "admId": "ID",
+  "admOrden": "Orden",
+  "admAscendente": "Ascendente",
+  "admDescendente": "Descendente",
+  "admIdPiso": "ID {id} · Piso {piso}",
+  "@admIdPiso": {
+    "placeholders": {
+      "id": {
+        "type": "Object"
+      },
+      "piso": {
+        "type": "Object"
+      }
+    }
+  },
+  "admConfirmarCambio": "Confirmar cambio",
+  "admListadoEspecialidades": "Listado de especialidades médicas",
+  "admListadoEspecialidadesExplicacion": "Consulta todas las especialidades y modifica si requieren pase previo.",
+  "admAltaEspecialidadesCorto": "Alta de especialidades",
+  "admPasePrevio": "Pase previo",
+  "admBuscarPorNombre": "Buscar por nombre",
+  "admEscribeEspecialidad": "Escribe el nombre de una especialidad…",
+  "admSinEspecialidadesFiltros": "No hay especialidades que coincidan con los filtros.",
+  "admNoRequierePasePrevio": "No requiere pase previo",
+  "admNoEspecificado": "No especificado",
+  "admConfirmarBaja": "Confirmar baja",
+  "admConfirmarBajaTexto": "¿Quieres dar de baja a {nombre}? Si tiene historial, la cuenta se desactiva y se conservan sus datos; si no tiene historial, se elimina el registro y sus datos asociados.",
+  "@admConfirmarBajaTexto": {
+    "placeholders": {
+      "nombre": {
+        "type": "String"
+      }
+    }
+  },
+  "admDarDeBaja": "Dar de baja",
+  "admUsuarioDadoDeBaja": "{nombre} fue dado de baja. Se aplicó la regla RN-09 según su historial.",
+  "@admUsuarioDadoDeBaja": {
+    "placeholders": {
+      "nombre": {
+        "type": "String"
+      }
+    }
+  },
+  "admListadoUsuarios": "Listado de usuarios",
+  "admListadoUsuariosExplicacion": "Consulta y organiza usuarios por género, nombre, cédula, correo y tipo.",
+  "admNombreOApellido": "Nombre o apellido",
+  "admBuscarPorCedula": "Buscar por cédula",
+  "admBuscarPorCorreo": "Buscar por correo",
+  "admTodosLosTipos": "Todos los tipos",
+  "admCorreo": "Correo",
+  "admTipo": "Tipo",
+  "admSinUsuariosDisponibles": "No hay usuarios disponibles.",
+  "admSinUsuariosFiltros": "No hay usuarios que coincidan con los filtros.",
+  "admIdCi": "ID {id} · CI {cedula}",
+  "@admIdCi": {
+    "placeholders": {
+      "id": {
+        "type": "Object"
+      },
+      "cedula": {
+        "type": "String"
+      }
+    }
+  },
+  "admNoPuedesDarteDeBaja": "No puedes dar de baja tu propia cuenta",
+  "admDarDeBajaA": "Dar de baja a {nombre}",
+  "@admDarDeBajaA": {
+    "placeholders": {
+      "nombre": {
+        "type": "String"
+      }
+    }
+  },
+  "admInicioDescripcion": "Módulos y funciones disponibles para administración.",
+  "admAltaConsultoriosDescripcion": "Registra un consultorio indicando su número y el piso en el que se encuentra.",
+  "admAltaEspecialidadesDescripcion": "Incorpora nuevas especialidades de forma individual o masiva.",
+  "admAltaPacientesDescripcion": "Incorpora pacientes al padrón para habilitar su registro.",
+  "admAltaUsuariosDescripcion": "Crea cuentas para administradores, funcionarios y médicos.",
+  "admListadoEspecialidadesDescripcion": "Consulta las especialidades y modifica el requisito de pase previo.",
+  "admListadoUsuariosDescripcion": "Consulta usuarios, combina filtros de género, nombre, cédula y tipo, y ordena los resultados.",
+  "admListadoConsultoriosDescripcion": "Consulta los consultorios por piso, ID y número, y ordena los resultados.",
+  "admEstadisticasDescripcion": "Consulta las cantidades de reservas por mes para un mes o período.",
+  "admRegistroAuditoria": "Registro de auditoría",
+  "admAuditoriaDescripcion": "Consulta las acciones de los usuarios y filtra por fecha, usuario y tipo de usuario.",
+  "admVerNovedades": "Ver novedades",
+  "admTituloConsultorio": "Consultorio {numero} - {piso}",
+  "@admTituloConsultorio": {
+    "placeholders": {
+      "numero": {
+        "type": "int"
+      },
+      "piso": {
+        "type": "String"
+      }
+    }
+  },
+  "audImagenes": "{cantidad, plural, =1{1 imagen} other{{cantidad} imágenes}}",
+  "@audImagenes": {
+    "placeholders": {
+      "cantidad": {
+        "type": "int"
+      }
+    }
+  },
+  "audSeRegistro": "Se registró en el sistema",
+  "audCreoCuenta": "Creó su cuenta de acceso",
+  "audActivoCuenta": "Activó su cuenta",
+  "audCanceloReserva": "Canceló una reserva",
+  "audEmitioOrden": "Emitió una orden",
+  "audSuspendioTurno": "Suspendió un turno",
+  "audRehabilitoTurno": "Rehabilitó un turno",
+  "audDioDeBajaUsuario": "Dio de baja un usuario",
+  "audReactivoUsuario": "Reactivó un usuario",
+  "audConsumioPase": "Consumió un pase",
+  "audUsoPase": "Usó un pase en una reserva",
+  "audLiberoPase": "Liberó un pase",
+  "audAgregoImagenes": "Agregó {imagenes} a un anuncio",
+  "@audAgregoImagenes": {
+    "placeholders": {
+      "imagenes": {
+        "type": "String"
+      }
+    }
+  },
+  "audQuitoImagenes": "Quitó {imagenes} de un anuncio",
+  "@audQuitoImagenes": {
+    "placeholders": {
+      "imagenes": {
+        "type": "String"
+      }
+    }
+  },
+  "audCambioImagenes": "Cambió las imágenes de un anuncio (agregó {agregadas}, quitó {quitadas})",
+  "@audCambioImagenes": {
+    "placeholders": {
+      "agregadas": {
+        "type": "int"
+      },
+      "quitadas": {
+        "type": "int"
+      }
+    }
+  },
+  "audPublicoConImagenes": "Publicó un anuncio con {imagenes}",
+  "@audPublicoConImagenes": {
+    "placeholders": {
+      "imagenes": {
+        "type": "String"
+      }
+    }
+  },
+  "audModificoAnuncioImagenes": "Modificó un anuncio (agregó {imagenes}, quitó {quitadas})",
+  "@audModificoAnuncioImagenes": {
+    "placeholders": {
+      "imagenes": {
+        "type": "String"
+      },
+      "quitadas": {
+        "type": "int"
+      }
+    }
+  },
+  "audQuitoSuFoto": "Quitó su foto de perfil",
+  "audCambioSuFoto": "Cambió su foto de perfil",
+  "audQuitoFotoOtro": "Quitó la foto de perfil de otro usuario",
+  "audCambioFotoOtro": "Cambió la foto de perfil de otro usuario",
+  "audModificoSusDatos": "Modificó sus datos",
+  "audModificoDatosOtro": "Modificó datos de otro usuario",
+  "audCreo": "Creó",
+  "audModifico": "Modificó",
+  "audElimino": "Eliminó",
+  "audRegistroDe": "{verbo} un registro de {tabla}",
+  "@audRegistroDe": {
+    "placeholders": {
+      "verbo": {
+        "type": "String"
+      },
+      "tabla": {
+        "type": "String"
+      }
+    }
+  },
+  "audSistemaProceso": "Sistema · {proceso}",
+  "@audSistemaProceso": {
+    "placeholders": {
+      "proceso": {
+        "type": "String"
+      }
+    }
+  },
+  "audUsuarioEliminado": "Usuario #{id} (cuenta eliminada)",
+  "@audUsuarioEliminado": {
+    "placeholders": {
+      "id": {
+        "type": "Object"
+      }
+    }
+  },
+  "audTurno": "Turno",
+  "audReserva": "Reserva",
+  "audConsulta": "Consulta",
+  "audPase": "Pase",
+  "audFotoPerfil": "Foto de perfil",
+  "comunSi": "Sí",
+  "comunNo": "No",
+  "audCreoReserva": "Creó una reserva",
+  "audModificoReserva": "Modificó una reserva",
+  "audEliminoReserva": "Eliminó una reserva",
+  "audRegistroConsulta": "Registró una consulta",
+  "audModificoConsulta": "Modificó una consulta",
+  "audEliminoConsulta": "Eliminó una consulta",
+  "audOtorgoPase": "Otorgó un pase",
+  "audModificoPase": "Modificó un pase",
+  "audEliminoPase": "Eliminó un pase",
+  "audAltaUsuario": "Dio de alta un usuario",
+  "audModificoUsuario": "Modificó datos de un usuario",
+  "audEliminoUsuario": "Eliminó un usuario",
+  "audRegistroPaciente": "Registró un paciente",
+  "audModificoPaciente": "Modificó datos de un paciente",
+  "audEliminoPaciente": "Eliminó un paciente",
+  "audRegistroMedico": "Registró un médico",
+  "audModificoMedico": "Modificó datos de un médico",
+  "audEliminoMedico": "Eliminó un médico",
+  "audRegistroFuncionario": "Registró un funcionario",
+  "audModificoFuncionario": "Modificó datos de un funcionario",
+  "audEliminoFuncionario": "Eliminó un funcionario",
+  "audRegistroAdministrador": "Registró un administrador",
+  "audModificoAdministrador": "Modificó datos de un administrador",
+  "audEliminoAdministrador": "Eliminó un administrador",
+  "audCreoEspecialidad": "Creó una especialidad",
+  "audModificoEspecialidad": "Modificó una especialidad",
+  "audEliminoEspecialidad": "Eliminó una especialidad",
+  "audAsignoEspecialidad": "Asignó una especialidad a un médico",
+  "audModificoEspecialidadMedico": "Modificó la especialidad de un médico",
+  "audQuitoEspecialidad": "Quitó una especialidad a un médico",
+  "audCreoConsultorio": "Creó un consultorio",
+  "audModificoConsultorio": "Modificó un consultorio",
+  "audEliminoConsultorio": "Eliminó un consultorio",
+  "audCreoTurno": "Creó un turno",
+  "audModificoTurno": "Modificó un turno",
+  "audEliminoTurno": "Eliminó un turno",
+  "audPublicoAnuncio": "Publicó un anuncio",
+  "audModificoAnuncio": "Modificó un anuncio",
+  "audEliminoAnuncio": "Eliminó un anuncio",
+  "audAgregoImagen": "Agregó una imagen a un anuncio",
+  "audModificoImagen": "Modificó una imagen de un anuncio",
+  "audQuitoImagen": "Quitó una imagen de un anuncio",
+  "audAgregoAntecedente": "Agregó una enfermedad o alergia a un paciente",
+  "audModificoAntecedente": "Modificó una enfermedad o alergia de un paciente",
+  "audQuitoAntecedente": "Quitó una enfermedad o alergia de un paciente",
+  "audEspecialidadMedico": "Especialidad de médico",
+  "audAnuncio": "Anuncio",
+  "audImagenAnuncio": "Imagen de anuncio",
+  "audEnfermedadAlergia": "Enfermedad o alergia",
+  "canAntelacion48": "Solo se puede cancelar con al menos 48 horas de antelación a la consulta.",
+  "canYaCancelada": "La reserva ya fue cancelada.",
+  "canOrdenEmitida": "La orden ya fue emitida y no puede cancelarse.",
+  "canExpiro": "La reserva expiró por falta de presentación en término y no puede cancelarse.",
+  "canYaRealizada": "La consulta ya se realizó y no se puede cancelar.",
+  "domConsultaMedica": "Consulta médica",
+  "domNotificacion": "Notificación",
+  "domPaseVigente": "Vigente",
+  "domPaseVencido": "Vencido",
+  "domPaseUtilizado": "Utilizado",
+  "domReservado": "Reservado",
+  "domCancelado": "Cancelado",
+  "domEmitido": "Emitido",
+  "domExpirado": "Expirado",
+  "domCancelada": "Cancelada",
+  "domEmitida": "Emitida",
+  "domExpirada": "Expirada",
+  "domDisponible": "Disponible",
+  "domSuspendidoTemporal": "Suspendido temporalmente",
+  "domSuspendidoPermanente": "Suspendido permanentemente",
+  "domHorarioRango": "{horaInicioCorta} a {horaFinCorta}",
+  "@domHorarioRango": {
+    "placeholders": {
+      "horaInicioCorta": {
+        "type": "String"
+      },
+      "horaFinCorta": {
+        "type": "String"
+      }
+    }
+  },
+  "domFotoFormatos": "JPG, PNG o WEBP · hasta 2 MB",
+  "domFotoObligatoria": "La foto de perfil es obligatoria y no puede estar vacía.",
+  "domFotoPeso": "La foto de perfil puede pesar hasta 2 MB.",
+  "domFotoTipo": "La foto de perfil debe ser una imagen JPG, PNG o WEBP válida.",
+  "datSesionNoValidada": "No se pudo validar la sesión.",
+  "datRecursoNoEncontrado": "No se encontró el recurso solicitado.",
+  "datConflicto": "La operación entra en conflicto.",
+  "datProblemaServidor": "Ocurrió un problema del servidor.",
+  "datDatosInvalidos": "Los datos enviados no son válidos.",
+  "datRegistroSinConfirmar": "No pudimos confirmar el registro. Contacta a atención al usuario antes de volver a intentarlo.",
+  "datRegistroCompletado": "Registro completado para {nombre} {apellido} ({correo}).",
+  "@datRegistroCompletado": {
+    "placeholders": {
+      "nombre": {
+        "type": "String"
+      },
+      "apellido": {
+        "type": "String"
+      },
+      "correo": {
+        "type": "String"
+      }
+    }
+  },
+  "datCuentaCreadaSinSesion": "Tu cuenta se creó, pero no se pudo iniciar sesión. Inicia sesión con tu correo y contraseña.",
+  "datTuCorreo": "tu correo"
 }

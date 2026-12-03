@@ -6,6 +6,7 @@ import '../../componentes/acciones_usuario.dart';
 import '../../componentes/panel/fondo_panel.dart';
 import '../../estilos/app_theme.dart';
 import '../componentes_admin/navbar_admin.dart';
+import '../../../l10n/idioma_app.dart';
 
 class AdminShell extends StatelessWidget {
   const AdminShell({
@@ -17,7 +18,7 @@ class AdminShell extends StatelessWidget {
   });
 
   /// Nombre de la cuenta cuando no hay sesión iniciada (tests y demos).
-  static const nombrePorDefecto = 'Administrador';
+  static String get nombrePorDefecto => textosActuales.rolAdministrador;
 
   final SeccionAdmin seccionActual;
   final Widget child;

@@ -1,13 +1,19 @@
 import 'url_foto.dart';
+import '../../l10n/idioma_app.dart';
 
 enum Perfil {
-  paciente('Paciente'),
-  medico('Médico'),
-  funcionario('Funcionario'),
-  administrador('Administrador');
+  paciente,
+  medico,
+  funcionario,
+  administrador;
 
-  const Perfil(this.texto);
-  final String texto;
+  String get texto => switch (this) {
+    Perfil.paciente => textosActuales.rolPaciente,
+    Perfil.medico => textosActuales.rolMedico,
+    Perfil.funcionario => textosActuales.rolFuncionario,
+    Perfil.administrador => textosActuales.rolAdministrador,
+  };
+
 }
 
 // Campos de UsuarioDTO, EspecialidadDTO, ConsultorioDTO y PacienteDTO del proyecto.

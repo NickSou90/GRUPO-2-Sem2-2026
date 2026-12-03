@@ -3,6 +3,7 @@ import '../services/api_error.dart';
 import '../../domain/models/sesion.dart';
 import '../../ui/paciente/movil/plataforma_cliente.dart';
 import 'sesion_repo.dart';
+import '../../l10n/idioma_app.dart';
 
 /// Implementación real: POST /api/auth/login — ruta PÚBLICA
 /// (`permitAll` en WebSecurityConfig): sin header `Authorization`, sin
@@ -39,7 +40,7 @@ class SesionRepoHttp implements SesionRepo {
     if (respuesta['requiereCodigo'] == true) {
       final correoDestino = respuesta['correo'];
       throw CodigoVerificacionRequerido(
-        correoDestino is String ? correoDestino : 'tu correo',
+        correoDestino is String ? correoDestino : textosActuales.datTuCorreo,
       );
     }
     try {
