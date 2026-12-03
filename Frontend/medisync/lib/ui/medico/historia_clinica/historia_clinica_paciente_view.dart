@@ -7,6 +7,7 @@ import '../../componentes/avatar_usuario.dart';
 import '../../estilos/app_theme.dart';
 import '../componentes/lista_historia_clinica.dart';
 import '../componentes/panel_antecedentes.dart';
+import '../../../l10n/idioma_app.dart';
 
 /// Historia clínica de un paciente para el médico (RF-14), abierta desde
 /// «Mis turnos» o «Crear consulta»: todas sus consultas, también las de otros
@@ -32,8 +33,8 @@ class HistoriaClinicaPacienteView extends StatefulWidget {
   final String? nombrePaciente;
   final String? cedulaPaciente;
 
-  static const titulo = 'Historia clínica';
-  static const textoVacio = ListaHistoriaClinica.textoVacio;
+  static String get titulo => textosActuales.pacHistoriaClinica;
+  static String get textoVacio => ListaHistoriaClinica.textoVacio;
 
   @override
   State<HistoriaClinicaPacienteView> createState() =>
@@ -110,7 +111,7 @@ class _HistoriaClinicaPacienteViewState
                   child: TextButton.icon(
                     onPressed: widget.onVolver,
                     icon: const Icon(Icons.arrow_back),
-                    label: const Text('Volver'),
+                    label: Text(textosActuales.comunVolver),
                   ),
                 ),
                 Row(
@@ -130,8 +131,8 @@ class _HistoriaClinicaPacienteViewState
                         crossAxisAlignment: CrossAxisAlignment.start,
                         spacing: AppTheme.espacioXs,
                         children: [
-                          const Text(
-                            'MÉDICO · HISTORIA CLÍNICA',
+                          Text(
+                            textosActuales.medEtiquetaHistoria,
                             style: AppTheme.migaCategoria,
                           ),
                           Text(
@@ -144,9 +145,8 @@ class _HistoriaClinicaPacienteViewState
                             [
                               if (widget.cedulaPaciente case final ci?
                                   when ci.isNotEmpty)
-                                'Cédula: $ci',
-                              'Todas las consultas del paciente, también las '
-                                  'de otros médicos.',
+                                textosActuales.medCedulaDato(ci),
+                              textosActuales.medTodasLasConsultas,
                             ].join(' · '),
                             style: AppTheme.descripcionPagina,
                           ),

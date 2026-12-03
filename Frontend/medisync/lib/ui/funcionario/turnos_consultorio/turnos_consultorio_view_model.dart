@@ -4,6 +4,7 @@ import '../../../data/repositories/turno_repo.dart';
 import '../../../data/services/api_error.dart';
 import '../../../domain/busqueda_texto.dart';
 import '../../../domain/models/turno.dart';
+import '../../../l10n/idioma_app.dart';
 
 class TurnosConsultorioViewModel extends ChangeNotifier {
   TurnosConsultorioViewModel(this._repo);
@@ -35,7 +36,7 @@ class TurnosConsultorioViewModel extends ChangeNotifier {
         .where((consultorio) {
           final nombreGenerado = consultorio.numero == null
               ? ''
-              : 'consultorio ${consultorio.numero}';
+              : textosActuales.funConsultorioMinuscula(consultorio.numero!);
           final coincideNombre =
               nombre.trim().isEmpty ||
               contieneBusqueda(consultorio.texto, nombre) ||
@@ -71,17 +72,17 @@ class TurnosConsultorioViewModel extends ChangeNotifier {
         final ubicacion = consultorio.ubicacion == null
             ? ''
             : ' · ${consultorio.ubicacion}';
-        return 'Consultorio $numero$ubicacion';
+        return textosActuales.funConsultorioConUbicacion(numero, ubicacion);
       }
     }
-    return 'Consultorio #$id';
+    return textosActuales.funConsultorioNumeral(id);
   }
 
   String nombreMedico(int id) {
     for (final medico in _medicos) {
       if (medico.id == id) return medico.texto;
     }
-    return 'Médico #$id';
+    return textosActuales.pacMedicoNumero(id);
   }
 
   /// Foto de perfil del médico; `null` sin foto (se muestran sus iniciales).
@@ -93,11 +94,11 @@ class TurnosConsultorioViewModel extends ChangeNotifier {
   }
 
   String nombreEspecialidad(int? id) {
-    if (id == null) return 'Sin especialidad';
+    if (id == null) return textosActuales.funSinEspecialidad;
     for (final especialidad in _especialidades) {
       if (especialidad.id == id) return especialidad.texto;
     }
-    return 'Especialidad #$id';
+    return textosActuales.pacEspecialidadNumero(id);
   }
 
   void _aviso() {
@@ -126,11 +127,11 @@ class TurnosConsultorioViewModel extends ChangeNotifier {
       _consultorios = const [];
       _consultoriosCargados = false;
     } on FormatException {
-      _error = 'El servidor devolvió un listado de consultorios inválido.';
+      _error = textosActuales.funErrorListadoConsultorios;
       _consultorios = const [];
       _consultoriosCargados = false;
     } on ArgumentError {
-      _error = 'El servidor devolvió datos de consultorios inválidos.';
+      _error = textosActuales.funErrorDatosConsultorios;
       _consultorios = const [];
       _consultoriosCargados = false;
     } finally {
@@ -197,9 +198,9 @@ class TurnosConsultorioViewModel extends ChangeNotifier {
     } on ApiError catch (error) {
       _error = error.mensajeDeBackend;
     } on FormatException {
-      _error = 'El servidor devolvió un listado de turnos inválido.';
+      _error = textosActuales.funErrorListadoTurnos;
     } on ArgumentError {
-      _error = 'El servidor devolvió datos de turnos inválidos.';
+      _error = textosActuales.funErrorDatosTurnos;
     } finally {
       _buscando = false;
       _aviso();

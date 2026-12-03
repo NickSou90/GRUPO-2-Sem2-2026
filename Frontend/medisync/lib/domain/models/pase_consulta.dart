@@ -1,15 +1,17 @@
 import 'catalogos.dart';
 import 'url_foto.dart';
+import '../../l10n/idioma_app.dart';
 
 /// Cómo queda un pase respecto de la consulta que lo origina: a la misma
 /// especialidad de la consulta es una renovación; a otra, una derivación.
 enum TipoPase {
-  renovacion('Renovación de especialidad'),
-  derivacion('Derivación a otra especialidad');
+  renovacion,
+  derivacion;
 
-  const TipoPase(this.titulo);
-
-  final String titulo;
+  String get titulo => switch (this) {
+    TipoPase.renovacion => textosActuales.medRenovacion,
+    TipoPase.derivacion => textosActuales.medDerivacion,
+  };
 
   static TipoPase para({
     required int especialidadPase,
@@ -67,7 +69,7 @@ class PaseSolicitado {
 }
 
 /// «1 mes», «3 meses».
-String textoMeses(int meses) => meses == 1 ? '1 mes' : '$meses meses';
+String textoMeses(int meses) => textosActuales.medMesesCantidad(meses);
 
 /// Pase ya otorgado en una consulta (`GET /api/consultas/{id}/pases`).
 class PaseDeConsulta {
@@ -119,9 +121,9 @@ class PaseDeConsulta {
 
   /// Texto del estado para mostrar.
   String get estadoLegible => switch (estado) {
-    'HABILITADO' => 'Habilitado',
-    'EN_USO' => 'En uso',
-    'CONSUMIDO' => 'Consumido',
+    'HABILITADO' => textosActuales.medPaseHabilitado,
+    'EN_USO' => textosActuales.medPaseEnUso,
+    'CONSUMIDO' => textosActuales.medPaseConsumido,
     _ => estado,
   };
 

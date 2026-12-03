@@ -1597,4 +1597,1313 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get pacSinReservasFiltros =>
       'There are no bookings with those filters.';
+
+  @override
+  String medConsultasCantidad(int cantidad) {
+    String _temp0 = intl.Intl.pluralLogic(
+      cantidad,
+      locale: localeName,
+      other: '$cantidad appointments',
+      one: '1 appointment',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String medReservasPendientes(int cantidad) {
+    String _temp0 = intl.Intl.pluralLogic(
+      cantidad,
+      locale: localeName,
+      other: '$cantidad pending bookings',
+      one: '1 pending booking',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String medPasesCantidad(int cantidad) {
+    String _temp0 = intl.Intl.pluralLogic(
+      cantidad,
+      locale: localeName,
+      other: '$cantidad referrals',
+      one: '1 referral',
+      zero: 'No referrals',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String medPasesOtorgados(int cantidad) {
+    String _temp0 = intl.Intl.pluralLogic(
+      cantidad,
+      locale: localeName,
+      other: '$cantidad referrals were issued.',
+      one: '1 referral was issued.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String medConsultaRegistradaConPases(Object id, int cantidad) {
+    String _temp0 = intl.Intl.pluralLogic(
+      cantidad,
+      locale: localeName,
+      other:
+          'Medical appointment #$id recorded successfully with $cantidad referrals.',
+      one: 'Medical appointment #$id recorded successfully with 1 referral.',
+      zero: 'Medical appointment #$id recorded successfully.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String medReservasDia(int cantidad) {
+    String _temp0 = intl.Intl.pluralLogic(
+      cantidad,
+      locale: localeName,
+      other: '$cantidad bookings for this day',
+      one: '1 booking for this day',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String medReservasCantidad(int cantidad) {
+    String _temp0 = intl.Intl.pluralLogic(
+      cantidad,
+      locale: localeName,
+      other: '$cantidad bookings',
+      one: '1 booking',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String medTurnosCantidad(int cantidad) {
+    String _temp0 = intl.Intl.pluralLogic(
+      cantidad,
+      locale: localeName,
+      other: '$cantidad shifts',
+      one: '1 shift',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String medAgregarALas(String nombre, String lista) {
+    return 'Add “$nombre” to the patient\'s $lista?';
+  }
+
+  @override
+  String medQuitarDeLas(String nombre, String lista) {
+    return 'Remove “$nombre” from the patient\'s $lista?';
+  }
+
+  @override
+  String medVenceEl(String fecha) {
+    return 'Expires on $fecha';
+  }
+
+  @override
+  String medSemanaDel(String inicio, String fin) {
+    return 'Week of $inicio to $fin';
+  }
+
+  @override
+  String medCedulaDato(String ci) {
+    return 'ID: $ci';
+  }
+
+  @override
+  String medConsultaNumero(Object numero) {
+    return 'Appointment · number $numero';
+  }
+
+  @override
+  String get medVolverCrearConsulta => 'Back to “Create appointment”';
+
+  @override
+  String get medSinConsultasPaciente =>
+      'The patient has no recorded appointments.';
+
+  @override
+  String get medErrorDetalleConsulta =>
+      'The appointment details couldn\'t be loaded.';
+
+  @override
+  String medDiagnosticoDato(String diagnostico) {
+    return 'Diagnosis: $diagnostico';
+  }
+
+  @override
+  String get medInicioDescripcion =>
+      'Modules and features available to doctors.';
+
+  @override
+  String get medMisTurnos => 'My shifts';
+
+  @override
+  String get medMisTurnosDescripcion =>
+      'Check your weekly schedule and who booked each shift.';
+
+  @override
+  String get medCrearConsulta => 'Create appointment';
+
+  @override
+  String get medCrearConsultaDescripcion =>
+      'Choose a patient with an issued order and record their appointment.';
+
+  @override
+  String get medOtorgarPase => 'Issue referral';
+
+  @override
+  String get medOtorgarPaseDescripcion =>
+      'Issue a referral to another specialty or renew an existing one.';
+
+  @override
+  String get medNovedadesDescripcion =>
+      'See the institution\'s notices and news.';
+
+  @override
+  String get medPerfilDescripcion =>
+      'View and update your personal information.';
+
+  @override
+  String get medTituloPestana => 'Doctor - MediSync';
+
+  @override
+  String get medCambiosAlConfirmar =>
+      'Changes are saved when you confirm the appointment.';
+
+  @override
+  String get medErrorAntecedentes =>
+      'The illnesses and allergies couldn\'t be loaded.';
+
+  @override
+  String medEscribeAAgregar(String singular) {
+    return 'Type the $singular to add.';
+  }
+
+  @override
+  String medMaximoCaracteres(int maximo) {
+    return 'Allows at most $maximo characters.';
+  }
+
+  @override
+  String get medYaEnLista => 'It\'s already on the list.';
+
+  @override
+  String get comunAgregar => 'Add';
+
+  @override
+  String get comunQuitar => 'Remove';
+
+  @override
+  String get medSeAgregaAlConfirmar =>
+      'Added when the appointment is confirmed';
+
+  @override
+  String get medSeQuitaAlConfirmar =>
+      'Removed when the appointment is confirmed';
+
+  @override
+  String get comunDeshacer => 'Undo';
+
+  @override
+  String medAgregarSingular(String singular) {
+    return 'Add $singular';
+  }
+
+  @override
+  String get medSinConfirmar => 'Not confirmed';
+
+  @override
+  String get medAgregarPase => 'Add referral';
+
+  @override
+  String get medSinEspecialidadesConPase =>
+      'There are no more specialties that require a referral.';
+
+  @override
+  String medIndicaVigencia(int minimo, int maximo) {
+    return 'Enter how long the referral is valid ($minimo to $maximo months).';
+  }
+
+  @override
+  String medVigenciaInvalida(int minimo, int maximo) {
+    return 'The referral must be valid for $minimo to $maximo months.';
+  }
+
+  @override
+  String get medErrorEspecialidades => 'The specialties couldn\'t be loaded.';
+
+  @override
+  String get medSeleccionaEspecialidadPase =>
+      'Select the referral\'s specialty.';
+
+  @override
+  String get medPases => 'Referrals';
+
+  @override
+  String get medPasesExplicacion =>
+      'Add the referrals the patient needs. A referral to the appointment\'s specialty is a renewal; to another one, a referral out.';
+
+  @override
+  String get medConsultaSinPases => 'The appointment has no referrals.';
+
+  @override
+  String get medNuevoPase => 'New referral';
+
+  @override
+  String get medAgregarALista => 'Add to the list';
+
+  @override
+  String get medReintentarEspecialidades => 'Retry specialties';
+
+  @override
+  String get medBuscarEspecialidad => 'Search specialty';
+
+  @override
+  String get medSinCoincidenciasEspecialidad =>
+      'No specialties match the search.';
+
+  @override
+  String get medVigenciaPase => 'Referral validity';
+
+  @override
+  String medVigenciaRango(int minimo, int maximo) {
+    return 'Validity ($minimo to $maximo months)';
+  }
+
+  @override
+  String get medUnMesMenos => 'One month less';
+
+  @override
+  String get medMeses => 'Months';
+
+  @override
+  String get medUnMesMas => 'One month more';
+
+  @override
+  String get medQuitarPase => 'Remove referral';
+
+  @override
+  String get medCrearConsultaExplicacion =>
+      'Today\'s bookings with an issued order that don\'t have an appointment yet. The appointment is recorded on the same day as the booking. Choose the patient to record it.';
+
+  @override
+  String get medSinReservasHoy =>
+      'There are no bookings today with an issued order pending an appointment.';
+
+  @override
+  String get medSinCoincidenciasPaciente => 'No patient matches the search.';
+
+  @override
+  String medHoyNombre(String nombre) {
+    return 'Today · $nombre';
+  }
+
+  @override
+  String medAyerNombre(String nombre) {
+    return 'Yesterday · $nombre';
+  }
+
+  @override
+  String get medBuscarPaciente => 'Search patient by name or ID number';
+
+  @override
+  String get medPacienteSinNombre => 'Patient name not available';
+
+  @override
+  String medCiDato(String ci) {
+    return 'ID $ci';
+  }
+
+  @override
+  String get medHorarioNoInformado => 'Time not provided';
+
+  @override
+  String medNumeroDato(Object numero) {
+    return 'Number $numero';
+  }
+
+  @override
+  String get medVerHistoriaClinica => 'See medical record';
+
+  @override
+  String get medEtiquetaHistoria => 'DOCTOR · MEDICAL RECORD';
+
+  @override
+  String get medTodasLasConsultas =>
+      'All of the patient\'s appointments, including those with other doctors.';
+
+  @override
+  String get medInicioTitulo => 'Doctor home';
+
+  @override
+  String get medInicioSubtitulo => 'Available modules and features';
+
+  @override
+  String get medTurnosAsignados => 'Assigned shifts';
+
+  @override
+  String get medTurnosHabilitados => 'Open shifts';
+
+  @override
+  String get medTurnosHoy => 'Today\'s shifts';
+
+  @override
+  String get medReservasActivas => 'Active bookings';
+
+  @override
+  String medOtorgarPaseExplicacion(int dias) {
+    return 'Appointments you recorded, from newest to oldest. Choose one to add referrals to it (up to $dias days after the appointment); the appointment details don\'t change.';
+  }
+
+  @override
+  String get medSinConsultasRegistradas =>
+      'You haven\'t recorded any appointments yet.';
+
+  @override
+  String get medSinCoincidenciasFiltro => 'No appointment matches the filter.';
+
+  @override
+  String get medFechaConsulta => 'Appointment date';
+
+  @override
+  String get medFiltrarPorFecha => 'Filter by date';
+
+  @override
+  String get medQuitarFiltroFecha => 'Remove date filter';
+
+  @override
+  String get medCargandoPuntos => 'Loading...';
+
+  @override
+  String get medVerMasConsultas => 'See more appointments';
+
+  @override
+  String get medFueraDePlazo => 'Past the deadline for referrals';
+
+  @override
+  String get medAgregarPasesConsulta => 'Add referrals to the appointment';
+
+  @override
+  String get medErrorOtorgarPases =>
+      'The referrals couldn\'t be issued. Try again.';
+
+  @override
+  String get medVolverOtorgarPase => 'Back to “Issue referral”';
+
+  @override
+  String get medEtiquetaPases => 'DOCTOR · REFERRALS';
+
+  @override
+  String get medDatosNoModificables =>
+      'The appointment details can\'t be changed; you can only add referrals to it.';
+
+  @override
+  String get medDatosConsulta => 'Appointment details';
+
+  @override
+  String medPasesOriginados(int dias) {
+    return 'Referrals created by the appointment. You can add more (up to $dias days after the appointment): one to the appointment\'s specialty is a renewal; to another one, a referral out.';
+  }
+
+  @override
+  String medPasesOriginadosFueraPlazo(int dias) {
+    return 'Referrals created by the appointment. More than $dias days have passed since the appointment: no more referrals can be added.';
+  }
+
+  @override
+  String get medOtorgandoPases => 'Issuing referrals…';
+
+  @override
+  String get medConfirmarPases => 'Confirm referrals';
+
+  @override
+  String medErrorInesperadoRegistrar(Object error) {
+    return 'An unexpected error occurred while recording the appointment: $error';
+  }
+
+  @override
+  String get comunOcultar => 'Hide';
+
+  @override
+  String get comunVer => 'Show';
+
+  @override
+  String get medContraerHistoria => 'Collapse medical record';
+
+  @override
+  String get medExpandirHistoria => 'Expand medical record';
+
+  @override
+  String get medEtiquetaConsulta => 'DOCTOR · CLINICAL APPOINTMENT';
+
+  @override
+  String get medRegistrarDatosTitulo => 'Record medical appointment details';
+
+  @override
+  String get medRegistrarDatosExplicacion =>
+      'Record the appointment details in the patient\'s medical record and enter the diagnosis, treatment and follow-up.';
+
+  @override
+  String get medDatosConsultaRealizada =>
+      'Details of the completed appointment';
+
+  @override
+  String get medCedulaPacienteObligatoria => 'Patient ID number *';
+
+  @override
+  String get medCedulaEjemplo =>
+      'If the ID number is 1.234.567-8, enter: 12345678';
+
+  @override
+  String get medIngresaCedula => 'Enter the patient\'s ID number';
+
+  @override
+  String get medCedulaSoloNumeros =>
+      'Enter the ID number using only numbers, dots or a dash';
+
+  @override
+  String get medCedulaDigitos => 'The ID number must have 7 or 8 digits';
+
+  @override
+  String get medIdReservaObligatorio => 'Booking identifier *';
+
+  @override
+  String get medIdReservaEjemplo => 'E.g. 28';
+
+  @override
+  String get medIngresaIdReserva => 'Enter the booking identifier';
+
+  @override
+  String get medIdReservaInvalido => 'Enter a valid booking identifier';
+
+  @override
+  String get medMotivoObligatorio => 'Reason for the appointment *';
+
+  @override
+  String get medMotivoAyuda =>
+      'Describe the reason given by the patient or the cause of the visit…';
+
+  @override
+  String get medIngresaMotivo => 'Enter the reason for the appointment';
+
+  @override
+  String get medDiagnosticoObligatorio => 'Diagnosis *';
+
+  @override
+  String get medDiagnosticoAyuda =>
+      'Clinical diagnosis, medical findings or diagnostic impression…';
+
+  @override
+  String get medIngresaDiagnostico => 'Enter the diagnosis';
+
+  @override
+  String get medTratamientoObligatorio => 'Prescribed treatment *';
+
+  @override
+  String get medTratamientoAyuda =>
+      'Medications, doses, therapeutic guidelines or procedures to follow…';
+
+  @override
+  String get medIngresaTratamiento => 'Enter the prescribed treatment';
+
+  @override
+  String get medSeguimientoObligatorio => 'Follow-up instructions *';
+
+  @override
+  String get medSeguimientoAyuda =>
+      'Warning signs, additional care, planned date of the next check-up…';
+
+  @override
+  String get medIngresaSeguimiento => 'Enter the follow-up instructions';
+
+  @override
+  String get medOtrosDatosOpcional => 'Other details or notes (optional)';
+
+  @override
+  String get medOtrosDatosAyuda => 'Additional notes, relevant history…';
+
+  @override
+  String get medOtorgado => 'Issued';
+
+  @override
+  String get medSeOtorgaAlConfirmar => 'Issued on confirmation';
+
+  @override
+  String medFueraPlazoPases(int dias) {
+    return 'More than $dias days have passed since the appointment: referrals can no longer be issued from it.';
+  }
+
+  @override
+  String get medConsultaRegistrada => 'Appointment recorded';
+
+  @override
+  String get medRegistrandoConsulta => 'Recording appointment…';
+
+  @override
+  String get medConfirmarRegistrar => 'Confirm and record appointment';
+
+  @override
+  String get comunLimpiar => 'Clear';
+
+  @override
+  String get medReservasDeEseDia => 'Bookings for that day';
+
+  @override
+  String get medSeleccionaDia => 'Select a day to see who booked each shift.';
+
+  @override
+  String get medSinTurnosDia => 'You have no shifts this day.';
+
+  @override
+  String medTurnoHorario(String horaInicio, String horaFin) {
+    return 'Shift $horaInicio–$horaFin';
+  }
+
+  @override
+  String get medNadieReservo => 'Nobody booked this shift.';
+
+  @override
+  String get medOrdenEmitida => 'Order issued';
+
+  @override
+  String get medReservada => 'Booked';
+
+  @override
+  String get medTurnosSemana => 'Shifts of the week';
+
+  @override
+  String get medSeleccionarSemana => 'Select a week';
+
+  @override
+  String get medFechaSemana => 'Date of the week';
+
+  @override
+  String get medFechaInvalida => 'Enter a valid date.';
+
+  @override
+  String get medFechaNoDisponible => 'Select an available date.';
+
+  @override
+  String get medSemanaAnterior => 'Previous week';
+
+  @override
+  String get medElegirSemana => 'Choose week';
+
+  @override
+  String get medSemanaSiguiente => 'Next week';
+
+  @override
+  String get medEstaSemana => 'This week';
+
+  @override
+  String get medCargandoReservasSemana => 'Loading the week\'s bookings…';
+
+  @override
+  String get medErrorReservasSemana =>
+      'The week\'s bookings can\'t be calculated. Try again.';
+
+  @override
+  String get medSinDiasRango => 'No days this week match the bookings range.';
+
+  @override
+  String get medSinTurnosSemana => 'You have no open shifts this week.';
+
+  @override
+  String get medMisTurnosExplicacion =>
+      'Choose a day to see who booked each shift. Appointments are recorded from “Create appointment”.';
+
+  @override
+  String get medErrorPacientesTurno =>
+      'The shift\'s patients couldn\'t be loaded.';
+
+  @override
+  String get medCantidadesInvalidas => 'Enter valid booking amounts.';
+
+  @override
+  String get medMinimoSuperaMaximo =>
+      'The minimum can\'t be greater than the maximum.';
+
+  @override
+  String get medReservasPorDia => 'Bookings per day';
+
+  @override
+  String get medReservasPorDiaExplicacion =>
+      'Adds up the bookings of all the day\'s shifts in the selected week.';
+
+  @override
+  String get medMinimoReservas => 'Minimum bookings';
+
+  @override
+  String get medMaximoReservas => 'Maximum bookings';
+
+  @override
+  String get medFiltrarDias => 'Filter days';
+
+  @override
+  String get medLimpiarFiltro => 'Clear filter';
+
+  @override
+  String get medFiltrosAplicados => 'Applied filters:';
+
+  @override
+  String get medSinFiltrosReservas => 'No booking filters';
+
+  @override
+  String medMinimoDato(Object minimo) {
+    return 'Minimum: $minimo bookings/day';
+  }
+
+  @override
+  String medMaximoDato(Object maximo) {
+    return 'Maximum: $maximo bookings/day';
+  }
+
+  @override
+  String get medReintentarPacientes => 'Retry patients';
+
+  @override
+  String get medEspecialidades => 'Specialties';
+
+  @override
+  String get medEspecialidadesExplicacion =>
+      'Search by name and check whether a prior referral is required.';
+
+  @override
+  String get medBuscarEspecialidadNombre => 'Search specialty by name';
+
+  @override
+  String get medSinEspecialidades => 'There are no specialties available.';
+
+  @override
+  String get medSinEspecialidadesNombre =>
+      'No specialties were found with that name.';
+
+  @override
+  String get medRequierePase => 'Requires referral';
+
+  @override
+  String get medNoRequierePase => 'Doesn\'t require a referral';
+
+  @override
+  String medMesesCantidad(int cantidad) {
+    String _temp0 = intl.Intl.pluralLogic(
+      cantidad,
+      locale: localeName,
+      other: '$cantidad months',
+      one: '1 month',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String medPaseDetalle(
+    String tipo,
+    String meses,
+    String fecha,
+    String estado,
+  ) {
+    return '$tipo · ${meses}Expires on $fecha · $estado';
+  }
+
+  @override
+  String get medEnfermedades => 'Illnesses';
+
+  @override
+  String get medEnfermedad => 'illness';
+
+  @override
+  String get medSinEnfermedades => 'No illnesses recorded.';
+
+  @override
+  String get medAlergias => 'Allergies';
+
+  @override
+  String get medAlergia => 'allergy';
+
+  @override
+  String get medSinAlergias => 'No allergies recorded.';
+
+  @override
+  String get medRenovacion => 'Specialty renewal';
+
+  @override
+  String get medDerivacion => 'Referral to another specialty';
+
+  @override
+  String get medPaseHabilitado => 'Active';
+
+  @override
+  String get medPaseEnUso => 'In use';
+
+  @override
+  String get medPaseConsumido => 'Used';
+
+  @override
+  String get funNumerosAsignaran => 'Numbers to be assigned:';
+
+  @override
+  String funReservasEncontradas(int mostradas, int total, num cantidad) {
+    String _temp0 = intl.Intl.pluralLogic(
+      cantidad,
+      locale: localeName,
+      other: 'bookings found',
+      one: 'booking found',
+    );
+    return 'Today\'s bookings · $mostradas of $total $_temp0';
+  }
+
+  @override
+  String funFechaALas(String fecha, String hora) {
+    return '$fecha at $hora';
+  }
+
+  @override
+  String funReservasSeMantienen(int cantidad) {
+    String _temp0 = intl.Intl.pluralLogic(
+      cantidad,
+      locale: localeName,
+      other:
+          '$cantidad confirmed bookings are kept. The suspension starts after the last booked appointment.',
+      one: '1 confirmed booking is kept. The suspension starts after the last booked appointment.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String funNumerosCantidad(int cantidad) {
+    String _temp0 = intl.Intl.pluralLogic(
+      cantidad,
+      locale: localeName,
+      other: '$cantidad numbers',
+      one: '1 number',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String funTurnosAtencionCantidad(int cantidad) {
+    String _temp0 = intl.Intl.pluralLogic(
+      cantidad,
+      locale: localeName,
+      other: '$cantidad service shifts',
+      one: '1 service shift',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String funPiso(Object piso) {
+    return 'Floor $piso';
+  }
+
+  @override
+  String get funEtiquetaAtencionSemanal => 'Staff · Weekly schedule';
+
+  @override
+  String get funAltaTurno => 'New shift';
+
+  @override
+  String get funAltaTurnoExplicacion =>
+      'Register a service schedule that will repeat every week.';
+
+  @override
+  String get funDatosTurno => 'Shift details';
+
+  @override
+  String get funTurnoRegistrado => 'Shift registered';
+
+  @override
+  String get funDiaSemana => 'Day of the week';
+
+  @override
+  String get funHoraInicio => 'Start time';
+
+  @override
+  String get funHoraFin => 'End time';
+
+  @override
+  String get funSeleccionarDia => 'Select day';
+
+  @override
+  String get funSeleccionarMedico => 'Select doctor';
+
+  @override
+  String get funSeleccionarConsultorio => 'Select office';
+
+  @override
+  String get funEspecialidadPrimero => 'Select a specialty first';
+
+  @override
+  String get funSinMedicosEspecialidad =>
+      'There are no doctors registered for this specialty.';
+
+  @override
+  String get funSeleccionaDia => 'Select the day';
+
+  @override
+  String get funSeleccionaEspecialidad => 'Select the specialty';
+
+  @override
+  String get funSeleccionaHora => 'Select the time';
+
+  @override
+  String get funSeleccionaMedico => 'Select the doctor';
+
+  @override
+  String get funSeleccionaConsultorio => 'Select the office';
+
+  @override
+  String get funDarDeAltaTurno => 'Create shift';
+
+  @override
+  String get funVerTurnosAtencion => 'See service shifts';
+
+  @override
+  String get funDia => 'Day';
+
+  @override
+  String get funHorario => 'Time';
+
+  @override
+  String get funNumerosDisponibles => 'Available numbers';
+
+  @override
+  String get funAltaTurnoInvalido =>
+      'Fill in the fields, enter an end time after the start time, and use times on the hour or half hour.';
+
+  @override
+  String get funTurnoDadoDeAlta =>
+      'Shift created. It\'s now available for booking.';
+
+  @override
+  String get funNumerosDetalle => '(1 every 30 minutes)';
+
+  @override
+  String get funInicioDescripcion => 'Modules and features available to staff.';
+
+  @override
+  String get funAltaTurnoDescripcion => 'Register a new weekly service shift.';
+
+  @override
+  String get funSuspenderTurno => 'Suspend shift';
+
+  @override
+  String get funSuspenderTurnoDescripcion =>
+      'Suspend a weekly shift temporarily or permanently.';
+
+  @override
+  String get funHabilitarTurno => 'Reopen shift';
+
+  @override
+  String get funHabilitarTurnoDescripcion =>
+      'Reopen a suspended shift and, if needed, change its weekly day or time.';
+
+  @override
+  String get funTurnosPorConsultorio => 'Shifts by office';
+
+  @override
+  String get funTurnosPorConsultorioDescripcion =>
+      'Filter existing shifts by office and, optionally, by day of the week.';
+
+  @override
+  String get funEmitirOrden => 'Issue order';
+
+  @override
+  String get funEmitirOrdenDescripcion =>
+      'Issue an order from a confirmed booking.';
+
+  @override
+  String get funPerfilDescripcion => 'Available personal information.';
+
+  @override
+  String get funTituloPestana => 'Staff - MediSync';
+
+  @override
+  String get funPdfSoloWeb => 'PDF download is available in the web version.';
+
+  @override
+  String get funCedulaConNumeros => 'Enter an ID number that contains digits.';
+
+  @override
+  String get funIdReservaInvalido => 'Enter a valid booking identifier.';
+
+  @override
+  String funConfirmarEmision(String paciente, String especialidad) {
+    return 'You\'re about to issue the order for $paciente for $especialidad. This action can\'t be undone.';
+  }
+
+  @override
+  String get funOrdenEmitidaPreparando =>
+      'Order issued. Preparing the PDF download…';
+
+  @override
+  String get funOrdenEmitidaDescargada => 'Order issued and PDF downloaded.';
+
+  @override
+  String funPdfNoPermitido(Object error) {
+    return 'The order was issued successfully, but this platform doesn\'t allow downloading the PDF: $error';
+  }
+
+  @override
+  String funPdfNoDescargado(Object error) {
+    return 'The order was issued successfully, but the PDF couldn\'t be downloaded: $error';
+  }
+
+  @override
+  String get funEtiquetaVentanilla => 'STAFF · FRONT DESK';
+
+  @override
+  String get funEmitirOrdenExplicacion =>
+      'Find the booking of the patient at the front desk and issue their service order.';
+
+  @override
+  String get funBuscarReservasHoy => 'Search today\'s bookings';
+
+  @override
+  String get funIdReserva => 'Booking ID';
+
+  @override
+  String get funNombrePaciente => 'Patient name';
+
+  @override
+  String get funBuscarReservas => 'Search bookings';
+
+  @override
+  String get funSinReservasPendientes =>
+      'No bookings pending issue match the search.';
+
+  @override
+  String get funCargarMasReservas => 'Load more bookings';
+
+  @override
+  String funReservaEncontrada(Object identificador) {
+    return 'Booking found · $identificador';
+  }
+
+  @override
+  String get funNumero => 'Number';
+
+  @override
+  String get funEmitirDescargar => 'Issue and download PDF';
+
+  @override
+  String get funEmisionExpirada => 'Issue expired';
+
+  @override
+  String get funListaParaEmitir => 'Ready to issue';
+
+  @override
+  String get funExpiroEmision => 'The issue period expired';
+
+  @override
+  String get funHabilitarTurnoExplicacion =>
+      'Select a temporarily suspended shift. You can keep or change its weekly day and time slot.';
+
+  @override
+  String get funSinTurnosSuspendidos =>
+      'There are no temporarily suspended shifts.';
+
+  @override
+  String funTurnoNumero(Object id) {
+    return 'Shift #$id';
+  }
+
+  @override
+  String funConsultorioMedico(Object consultorioId, Object medicoId) {
+    return 'Office $consultorioId · Doctor $medicoId';
+  }
+
+  @override
+  String get funDiaSemanal => 'Weekly day';
+
+  @override
+  String funInicioDato(String hora) {
+    return 'Start: $hora';
+  }
+
+  @override
+  String funFinDato(String hora) {
+    return 'End: $hora';
+  }
+
+  @override
+  String get funHorasEnPunto =>
+      'Times must be on the hour or half hour. The system will check that the doctor and the office are available.';
+
+  @override
+  String get funHabilitando => 'Reopening…';
+
+  @override
+  String get funErrorListadoTurnos =>
+      'The server returned an invalid list of shifts.';
+
+  @override
+  String get funErrorDatosTurnos => 'The server returned invalid shift data.';
+
+  @override
+  String get funHorarioInvalido =>
+      'The times must be on the hour or half hour, and the end time must be after the start time.';
+
+  @override
+  String funTurnoHabilitado(Object turnoId) {
+    return 'Shift #$turnoId was reopened.';
+  }
+
+  @override
+  String get funErrorRespuestaTurno =>
+      'The server returned an invalid shift response.';
+
+  @override
+  String get funInicioTitulo => 'Staff home';
+
+  @override
+  String get funConsultorios => 'Offices';
+
+  @override
+  String get funTurnosSuspendidos => 'Suspended shifts';
+
+  @override
+  String get funOrdenesPorEmitir => 'Orders to issue';
+
+  @override
+  String get funNovedadPublicada => 'The news item was published successfully.';
+
+  @override
+  String get funNovedadActualizada => 'The news item was updated successfully.';
+
+  @override
+  String get funEliminarNovedad => 'Delete news item';
+
+  @override
+  String funConfirmarEliminarNovedad(String titulo) {
+    return 'Do you want to delete “$titulo”? Its images and videos will also be deleted. This action can\'t be undone.';
+  }
+
+  @override
+  String get funNovedadEliminada => 'The news item was deleted successfully.';
+
+  @override
+  String get funEditarNovedad => 'Edit news item';
+
+  @override
+  String get funPublicando => 'Publishing…';
+
+  @override
+  String get funCrearNovedad => 'Create news item';
+
+  @override
+  String get funGestionNovedades => 'Institutional news management';
+
+  @override
+  String get funGestionNovedadesExplicacion =>
+      'Publish, edit or delete announcements on the institutional board.';
+
+  @override
+  String get funCompletaCampo => 'Fill in this field.';
+
+  @override
+  String get funTextoOArchivo =>
+      'Write some text or attach at least one image or video.';
+
+  @override
+  String funNoSeLeyoArchivo(String name) {
+    return '“$name” couldn\'t be read.';
+  }
+
+  @override
+  String funErrorSeleccionArchivos(Object message) {
+    return 'The files couldn\'t be selected: $message';
+  }
+
+  @override
+  String get funTitulo => 'Title';
+
+  @override
+  String get funTexto => 'Text';
+
+  @override
+  String get funVideoPublicado => 'Published video';
+
+  @override
+  String get funImagenPublicada => 'Published image';
+
+  @override
+  String get funQuitarVideo => 'Remove video';
+
+  @override
+  String get funQuitarImagen => 'Remove image';
+
+  @override
+  String get funAgregarArchivos => 'Add images or videos';
+
+  @override
+  String get funPublicar => 'Publish';
+
+  @override
+  String funReglasArchivos(int cantidadMaxima) {
+    return 'Up to $cantidadMaxima files in total: JPG, PNG or WEBP images (up to 5 MB each) and MP4 or WEBM videos (up to 50 MB each).';
+  }
+
+  @override
+  String get funFormatosArchivos =>
+      'Select JPG, PNG or WEBP images, or MP4 or WEBM videos.';
+
+  @override
+  String get funVideoMaximo => 'Each video can be up to 50 MB.';
+
+  @override
+  String get funImagenMaximo => 'Each image can be up to 5 MB.';
+
+  @override
+  String funMaximoArchivos(int cantidadMaxima) {
+    return 'The news item allows up to $cantidadMaxima files.';
+  }
+
+  @override
+  String get funMaximoTotal =>
+      'New files can\'t exceed 100 MB in total. Publish the videos one at a time or in another edit.';
+
+  @override
+  String get comunConfirmar => 'Confirm';
+
+  @override
+  String get funTipoSuspension => 'Suspension type';
+
+  @override
+  String get funTemporal => 'Temporary';
+
+  @override
+  String get funPermanente => 'Permanent';
+
+  @override
+  String get funRevisarSuspension => 'Review suspension';
+
+  @override
+  String funEntraEnVigor(String fecha) {
+    return 'It will take effect on $fecha.';
+  }
+
+  @override
+  String get funSinReservasPendientes2 =>
+      'There are no pending confirmed bookings. The suspension applies immediately.';
+
+  @override
+  String get funConfirmarSuspension => 'Confirm suspension';
+
+  @override
+  String get funHabilitar => 'Reopen';
+
+  @override
+  String get funSuspenderExplicacion =>
+      'See the weekly shifts and schedule a temporary or permanent suspension.';
+
+  @override
+  String get funTurnosAtencion => 'Service shifts';
+
+  @override
+  String get funBuscarMedicoEspecialidad => 'Search doctor or specialty';
+
+  @override
+  String get funEscribeNombre => 'Type a name or specialty…';
+
+  @override
+  String get funTodosLosDias => 'Every day';
+
+  @override
+  String get funEstadoTurno => 'Shift status';
+
+  @override
+  String get funTodosLosEstados => 'All statuses';
+
+  @override
+  String get funSinTurnosBusqueda => 'No shifts match your search.';
+
+  @override
+  String funSuspensionConfirmada(String fecha) {
+    return 'Suspension confirmed from $fecha. Confirmed bookings are kept.';
+  }
+
+  @override
+  String get funTurnoHabilitadoOk => 'Shift reopened successfully.';
+
+  @override
+  String get funTurnosConsultorioExplicacion =>
+      'Filter offices by name or floor, and their shifts by day of the week.';
+
+  @override
+  String get funSinConsultorios => 'There are no offices available.';
+
+  @override
+  String get funBuscarConsultorio => 'Search office';
+
+  @override
+  String get funNombreUbicacion => 'Name or location';
+
+  @override
+  String get funPisoEtiqueta => 'Floor';
+
+  @override
+  String get funTodosLosPisos => 'All floors';
+
+  @override
+  String get funSinConsultoriosFiltros => 'No offices match the filters.';
+
+  @override
+  String get funSeleccionaUnConsultorio => 'Select an office';
+
+  @override
+  String get funBuscando => 'Searching…';
+
+  @override
+  String get funBuscarTurnos => 'Search shifts';
+
+  @override
+  String get funSinTurnosFiltros =>
+      'There are no shifts for the selected filters.';
+
+  @override
+  String funConsultorioYMedico(String nombreConsultorio, String nombreMedico) {
+    return '$nombreConsultorio · Doctor: $nombreMedico';
+  }
+
+  @override
+  String funEstadoDato(String estado) {
+    return 'Status: $estado';
+  }
+
+  @override
+  String funCuposDato(Object cupos) {
+    return 'Openings: $cupos';
+  }
+
+  @override
+  String funConsultorioMinuscula(Object numero) {
+    return 'office $numero';
+  }
+
+  @override
+  String funConsultorioConUbicacion(Object numero, String ubicacion) {
+    return 'Office $numero$ubicacion';
+  }
+
+  @override
+  String funConsultorioNumeral(Object id) {
+    return 'Office #$id';
+  }
+
+  @override
+  String get funSinEspecialidad => 'No specialty';
+
+  @override
+  String get funErrorListadoConsultorios =>
+      'The server returned an invalid list of offices.';
+
+  @override
+  String get funErrorDatosConsultorios =>
+      'The server returned invalid office data.';
 }

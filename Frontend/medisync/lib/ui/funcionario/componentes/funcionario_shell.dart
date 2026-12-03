@@ -5,6 +5,7 @@ import '../../../data/services/sesion_actual.dart';
 import '../../componentes/panel/fondo_panel.dart';
 import '../../estilos/app_theme.dart';
 import 'navbar_funcionario.dart';
+import '../../../l10n/idioma_app.dart';
 
 /// Marco de las pantallas del funcionario: misma barra, fondo y escala que
 /// el panel del administrador.
@@ -18,7 +19,7 @@ class FuncionarioShell extends StatelessWidget {
   });
 
   /// Nombre de la cuenta cuando no hay sesión iniciada (tests y demos).
-  static const nombrePorDefecto = 'Funcionario';
+  static String get nombrePorDefecto => textosActuales.rolFuncionario;
 
   final SeccionFuncionario seccionActual;
   final Widget child;

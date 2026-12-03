@@ -2845,6 +2845,2070 @@ abstract class AppLocalizations {
   /// In es, this message translates to:
   /// **'No hay reservas con esos filtros.'**
   String get pacSinReservasFiltros;
+
+  /// No description provided for @medConsultasCantidad.
+  ///
+  /// In es, this message translates to:
+  /// **'{cantidad, plural, =1{1 consulta} other{{cantidad} consultas}}'**
+  String medConsultasCantidad(int cantidad);
+
+  /// No description provided for @medReservasPendientes.
+  ///
+  /// In es, this message translates to:
+  /// **'{cantidad, plural, =1{1 reserva pendiente} other{{cantidad} reservas pendientes}}'**
+  String medReservasPendientes(int cantidad);
+
+  /// No description provided for @medPasesCantidad.
+  ///
+  /// In es, this message translates to:
+  /// **'{cantidad, plural, =0{Sin pases} =1{1 pase} other{{cantidad} pases}}'**
+  String medPasesCantidad(int cantidad);
+
+  /// No description provided for @medPasesOtorgados.
+  ///
+  /// In es, this message translates to:
+  /// **'{cantidad, plural, =1{Se otorgó 1 pase.} other{Se otorgaron {cantidad} pases.}}'**
+  String medPasesOtorgados(int cantidad);
+
+  /// No description provided for @medConsultaRegistradaConPases.
+  ///
+  /// In es, this message translates to:
+  /// **'{cantidad, plural, =0{Consulta médica #{id} registrada con éxito.} =1{Consulta médica #{id} registrada con éxito con 1 pase.} other{Consulta médica #{id} registrada con éxito con {cantidad} pases.}}'**
+  String medConsultaRegistradaConPases(Object id, int cantidad);
+
+  /// No description provided for @medReservasDia.
+  ///
+  /// In es, this message translates to:
+  /// **'{cantidad, plural, =1{1 reserva para este día} other{{cantidad} reservas para este día}}'**
+  String medReservasDia(int cantidad);
+
+  /// No description provided for @medReservasCantidad.
+  ///
+  /// In es, this message translates to:
+  /// **'{cantidad, plural, =1{1 reserva} other{{cantidad} reservas}}'**
+  String medReservasCantidad(int cantidad);
+
+  /// No description provided for @medTurnosCantidad.
+  ///
+  /// In es, this message translates to:
+  /// **'{cantidad, plural, =1{1 turno} other{{cantidad} turnos}}'**
+  String medTurnosCantidad(int cantidad);
+
+  /// No description provided for @medAgregarALas.
+  ///
+  /// In es, this message translates to:
+  /// **'¿Agregar «{nombre}» a las {lista} del paciente?'**
+  String medAgregarALas(String nombre, String lista);
+
+  /// No description provided for @medQuitarDeLas.
+  ///
+  /// In es, this message translates to:
+  /// **'¿Quitar «{nombre}» de las {lista} del paciente?'**
+  String medQuitarDeLas(String nombre, String lista);
+
+  /// No description provided for @medVenceEl.
+  ///
+  /// In es, this message translates to:
+  /// **'Vence el {fecha}'**
+  String medVenceEl(String fecha);
+
+  /// No description provided for @medSemanaDel.
+  ///
+  /// In es, this message translates to:
+  /// **'Semana del {inicio} al {fin}'**
+  String medSemanaDel(String inicio, String fin);
+
+  /// No description provided for @medCedulaDato.
+  ///
+  /// In es, this message translates to:
+  /// **'Cédula: {ci}'**
+  String medCedulaDato(String ci);
+
+  /// No description provided for @medConsultaNumero.
+  ///
+  /// In es, this message translates to:
+  /// **'Consulta · número {numero}'**
+  String medConsultaNumero(Object numero);
+
+  /// No description provided for @medVolverCrearConsulta.
+  ///
+  /// In es, this message translates to:
+  /// **'Volver a «Crear consulta»'**
+  String get medVolverCrearConsulta;
+
+  /// No description provided for @medSinConsultasPaciente.
+  ///
+  /// In es, this message translates to:
+  /// **'El paciente no tiene consultas registradas.'**
+  String get medSinConsultasPaciente;
+
+  /// No description provided for @medErrorDetalleConsulta.
+  ///
+  /// In es, this message translates to:
+  /// **'No se pudo cargar el detalle de la consulta.'**
+  String get medErrorDetalleConsulta;
+
+  /// No description provided for @medDiagnosticoDato.
+  ///
+  /// In es, this message translates to:
+  /// **'Diagnóstico: {diagnostico}'**
+  String medDiagnosticoDato(String diagnostico);
+
+  /// No description provided for @medInicioDescripcion.
+  ///
+  /// In es, this message translates to:
+  /// **'Módulos y funciones disponibles para médicos.'**
+  String get medInicioDescripcion;
+
+  /// No description provided for @medMisTurnos.
+  ///
+  /// In es, this message translates to:
+  /// **'Mis turnos'**
+  String get medMisTurnos;
+
+  /// No description provided for @medMisTurnosDescripcion.
+  ///
+  /// In es, this message translates to:
+  /// **'Consulta tu agenda semanal y quién reservó en cada turno.'**
+  String get medMisTurnosDescripcion;
+
+  /// No description provided for @medCrearConsulta.
+  ///
+  /// In es, this message translates to:
+  /// **'Crear consulta'**
+  String get medCrearConsulta;
+
+  /// No description provided for @medCrearConsultaDescripcion.
+  ///
+  /// In es, this message translates to:
+  /// **'Elige un paciente con la orden emitida y registra su consulta.'**
+  String get medCrearConsultaDescripcion;
+
+  /// No description provided for @medOtorgarPase.
+  ///
+  /// In es, this message translates to:
+  /// **'Otorgar pase'**
+  String get medOtorgarPase;
+
+  /// No description provided for @medOtorgarPaseDescripcion.
+  ///
+  /// In es, this message translates to:
+  /// **'Otorga un pase a otra especialidad o renueva uno existente.'**
+  String get medOtorgarPaseDescripcion;
+
+  /// No description provided for @medNovedadesDescripcion.
+  ///
+  /// In es, this message translates to:
+  /// **'Consulta los avisos y novedades de la institución.'**
+  String get medNovedadesDescripcion;
+
+  /// No description provided for @medPerfilDescripcion.
+  ///
+  /// In es, this message translates to:
+  /// **'Consulta y actualiza tu información personal.'**
+  String get medPerfilDescripcion;
+
+  /// No description provided for @medTituloPestana.
+  ///
+  /// In es, this message translates to:
+  /// **'Médico - MediSync'**
+  String get medTituloPestana;
+
+  /// No description provided for @medCambiosAlConfirmar.
+  ///
+  /// In es, this message translates to:
+  /// **'Los cambios se guardan al confirmar la consulta.'**
+  String get medCambiosAlConfirmar;
+
+  /// No description provided for @medErrorAntecedentes.
+  ///
+  /// In es, this message translates to:
+  /// **'No se pudieron cargar las enfermedades y alergias.'**
+  String get medErrorAntecedentes;
+
+  /// No description provided for @medEscribeAAgregar.
+  ///
+  /// In es, this message translates to:
+  /// **'Escribe la {singular} a agregar.'**
+  String medEscribeAAgregar(String singular);
+
+  /// No description provided for @medMaximoCaracteres.
+  ///
+  /// In es, this message translates to:
+  /// **'Admite como máximo {maximo} caracteres.'**
+  String medMaximoCaracteres(int maximo);
+
+  /// No description provided for @medYaEnLista.
+  ///
+  /// In es, this message translates to:
+  /// **'Ya está en la lista.'**
+  String get medYaEnLista;
+
+  /// No description provided for @comunAgregar.
+  ///
+  /// In es, this message translates to:
+  /// **'Agregar'**
+  String get comunAgregar;
+
+  /// No description provided for @comunQuitar.
+  ///
+  /// In es, this message translates to:
+  /// **'Quitar'**
+  String get comunQuitar;
+
+  /// No description provided for @medSeAgregaAlConfirmar.
+  ///
+  /// In es, this message translates to:
+  /// **'Se agrega al confirmar la consulta'**
+  String get medSeAgregaAlConfirmar;
+
+  /// No description provided for @medSeQuitaAlConfirmar.
+  ///
+  /// In es, this message translates to:
+  /// **'Se quita al confirmar la consulta'**
+  String get medSeQuitaAlConfirmar;
+
+  /// No description provided for @comunDeshacer.
+  ///
+  /// In es, this message translates to:
+  /// **'Deshacer'**
+  String get comunDeshacer;
+
+  /// No description provided for @medAgregarSingular.
+  ///
+  /// In es, this message translates to:
+  /// **'Agregar {singular}'**
+  String medAgregarSingular(String singular);
+
+  /// No description provided for @medSinConfirmar.
+  ///
+  /// In es, this message translates to:
+  /// **'Sin confirmar'**
+  String get medSinConfirmar;
+
+  /// No description provided for @medAgregarPase.
+  ///
+  /// In es, this message translates to:
+  /// **'Agregar pase'**
+  String get medAgregarPase;
+
+  /// No description provided for @medSinEspecialidadesConPase.
+  ///
+  /// In es, this message translates to:
+  /// **'No hay más especialidades que requieran pase.'**
+  String get medSinEspecialidadesConPase;
+
+  /// No description provided for @medIndicaVigencia.
+  ///
+  /// In es, this message translates to:
+  /// **'Indica la vigencia del pase (de {minimo} a {maximo} meses).'**
+  String medIndicaVigencia(int minimo, int maximo);
+
+  /// No description provided for @medVigenciaInvalida.
+  ///
+  /// In es, this message translates to:
+  /// **'La vigencia del pase debe ser de {minimo} a {maximo} meses.'**
+  String medVigenciaInvalida(int minimo, int maximo);
+
+  /// No description provided for @medErrorEspecialidades.
+  ///
+  /// In es, this message translates to:
+  /// **'No se pudieron cargar las especialidades.'**
+  String get medErrorEspecialidades;
+
+  /// No description provided for @medSeleccionaEspecialidadPase.
+  ///
+  /// In es, this message translates to:
+  /// **'Selecciona la especialidad del pase.'**
+  String get medSeleccionaEspecialidadPase;
+
+  /// No description provided for @medPases.
+  ///
+  /// In es, this message translates to:
+  /// **'Pases'**
+  String get medPases;
+
+  /// No description provided for @medPasesExplicacion.
+  ///
+  /// In es, this message translates to:
+  /// **'Agrega los pases que necesite el paciente. Un pase a la especialidad de la consulta es una renovación; a otra, una derivación.'**
+  String get medPasesExplicacion;
+
+  /// No description provided for @medConsultaSinPases.
+  ///
+  /// In es, this message translates to:
+  /// **'La consulta no tiene pases.'**
+  String get medConsultaSinPases;
+
+  /// No description provided for @medNuevoPase.
+  ///
+  /// In es, this message translates to:
+  /// **'Nuevo pase'**
+  String get medNuevoPase;
+
+  /// No description provided for @medAgregarALista.
+  ///
+  /// In es, this message translates to:
+  /// **'Agregar a la lista'**
+  String get medAgregarALista;
+
+  /// No description provided for @medReintentarEspecialidades.
+  ///
+  /// In es, this message translates to:
+  /// **'Reintentar especialidades'**
+  String get medReintentarEspecialidades;
+
+  /// No description provided for @medBuscarEspecialidad.
+  ///
+  /// In es, this message translates to:
+  /// **'Buscar especialidad'**
+  String get medBuscarEspecialidad;
+
+  /// No description provided for @medSinCoincidenciasEspecialidad.
+  ///
+  /// In es, this message translates to:
+  /// **'No hay especialidades que coincidan con la búsqueda.'**
+  String get medSinCoincidenciasEspecialidad;
+
+  /// No description provided for @medVigenciaPase.
+  ///
+  /// In es, this message translates to:
+  /// **'Vigencia del pase'**
+  String get medVigenciaPase;
+
+  /// No description provided for @medVigenciaRango.
+  ///
+  /// In es, this message translates to:
+  /// **'Vigencia ({minimo} a {maximo} meses)'**
+  String medVigenciaRango(int minimo, int maximo);
+
+  /// No description provided for @medUnMesMenos.
+  ///
+  /// In es, this message translates to:
+  /// **'Un mes menos'**
+  String get medUnMesMenos;
+
+  /// No description provided for @medMeses.
+  ///
+  /// In es, this message translates to:
+  /// **'Meses'**
+  String get medMeses;
+
+  /// No description provided for @medUnMesMas.
+  ///
+  /// In es, this message translates to:
+  /// **'Un mes más'**
+  String get medUnMesMas;
+
+  /// No description provided for @medQuitarPase.
+  ///
+  /// In es, this message translates to:
+  /// **'Quitar pase'**
+  String get medQuitarPase;
+
+  /// No description provided for @medCrearConsultaExplicacion.
+  ///
+  /// In es, this message translates to:
+  /// **'Reservas de hoy con la orden emitida que todavía no tienen consulta. La consulta se registra el mismo día de la reserva. Elige al paciente para registrarla.'**
+  String get medCrearConsultaExplicacion;
+
+  /// No description provided for @medSinReservasHoy.
+  ///
+  /// In es, this message translates to:
+  /// **'No hay reservas de hoy con la orden emitida pendientes de consulta.'**
+  String get medSinReservasHoy;
+
+  /// No description provided for @medSinCoincidenciasPaciente.
+  ///
+  /// In es, this message translates to:
+  /// **'Ningún paciente coincide con la búsqueda.'**
+  String get medSinCoincidenciasPaciente;
+
+  /// No description provided for @medHoyNombre.
+  ///
+  /// In es, this message translates to:
+  /// **'Hoy · {nombre}'**
+  String medHoyNombre(String nombre);
+
+  /// No description provided for @medAyerNombre.
+  ///
+  /// In es, this message translates to:
+  /// **'Ayer · {nombre}'**
+  String medAyerNombre(String nombre);
+
+  /// No description provided for @medBuscarPaciente.
+  ///
+  /// In es, this message translates to:
+  /// **'Buscar paciente por nombre o cédula'**
+  String get medBuscarPaciente;
+
+  /// No description provided for @medPacienteSinNombre.
+  ///
+  /// In es, this message translates to:
+  /// **'Paciente sin nombre disponible'**
+  String get medPacienteSinNombre;
+
+  /// No description provided for @medCiDato.
+  ///
+  /// In es, this message translates to:
+  /// **'CI {ci}'**
+  String medCiDato(String ci);
+
+  /// No description provided for @medHorarioNoInformado.
+  ///
+  /// In es, this message translates to:
+  /// **'Horario no informado'**
+  String get medHorarioNoInformado;
+
+  /// No description provided for @medNumeroDato.
+  ///
+  /// In es, this message translates to:
+  /// **'Número {numero}'**
+  String medNumeroDato(Object numero);
+
+  /// No description provided for @medVerHistoriaClinica.
+  ///
+  /// In es, this message translates to:
+  /// **'Ver historia clínica'**
+  String get medVerHistoriaClinica;
+
+  /// No description provided for @medEtiquetaHistoria.
+  ///
+  /// In es, this message translates to:
+  /// **'MÉDICO · HISTORIA CLÍNICA'**
+  String get medEtiquetaHistoria;
+
+  /// No description provided for @medTodasLasConsultas.
+  ///
+  /// In es, this message translates to:
+  /// **'Todas las consultas del paciente, también las de otros médicos.'**
+  String get medTodasLasConsultas;
+
+  /// No description provided for @medInicioTitulo.
+  ///
+  /// In es, this message translates to:
+  /// **'Inicio de médico'**
+  String get medInicioTitulo;
+
+  /// No description provided for @medInicioSubtitulo.
+  ///
+  /// In es, this message translates to:
+  /// **'Módulos y funciones disponibles'**
+  String get medInicioSubtitulo;
+
+  /// No description provided for @medTurnosAsignados.
+  ///
+  /// In es, this message translates to:
+  /// **'Turnos asignados'**
+  String get medTurnosAsignados;
+
+  /// No description provided for @medTurnosHabilitados.
+  ///
+  /// In es, this message translates to:
+  /// **'Turnos habilitados'**
+  String get medTurnosHabilitados;
+
+  /// No description provided for @medTurnosHoy.
+  ///
+  /// In es, this message translates to:
+  /// **'Turnos de hoy'**
+  String get medTurnosHoy;
+
+  /// No description provided for @medReservasActivas.
+  ///
+  /// In es, this message translates to:
+  /// **'Reservas activas'**
+  String get medReservasActivas;
+
+  /// No description provided for @medOtorgarPaseExplicacion.
+  ///
+  /// In es, this message translates to:
+  /// **'Consultas que registraste, de la más reciente a la más antigua. Elige una para agregarle pases (hasta {dias} días después de la consulta); los datos de la consulta no se modifican.'**
+  String medOtorgarPaseExplicacion(int dias);
+
+  /// No description provided for @medSinConsultasRegistradas.
+  ///
+  /// In es, this message translates to:
+  /// **'Todavía no registraste consultas.'**
+  String get medSinConsultasRegistradas;
+
+  /// No description provided for @medSinCoincidenciasFiltro.
+  ///
+  /// In es, this message translates to:
+  /// **'Ninguna consulta coincide con el filtro.'**
+  String get medSinCoincidenciasFiltro;
+
+  /// No description provided for @medFechaConsulta.
+  ///
+  /// In es, this message translates to:
+  /// **'Fecha de la consulta'**
+  String get medFechaConsulta;
+
+  /// No description provided for @medFiltrarPorFecha.
+  ///
+  /// In es, this message translates to:
+  /// **'Filtrar por fecha'**
+  String get medFiltrarPorFecha;
+
+  /// No description provided for @medQuitarFiltroFecha.
+  ///
+  /// In es, this message translates to:
+  /// **'Quitar filtro de fecha'**
+  String get medQuitarFiltroFecha;
+
+  /// No description provided for @medCargandoPuntos.
+  ///
+  /// In es, this message translates to:
+  /// **'Cargando...'**
+  String get medCargandoPuntos;
+
+  /// No description provided for @medVerMasConsultas.
+  ///
+  /// In es, this message translates to:
+  /// **'Ver más consultas'**
+  String get medVerMasConsultas;
+
+  /// No description provided for @medFueraDePlazo.
+  ///
+  /// In es, this message translates to:
+  /// **'Fuera de plazo para pases'**
+  String get medFueraDePlazo;
+
+  /// No description provided for @medAgregarPasesConsulta.
+  ///
+  /// In es, this message translates to:
+  /// **'Agregar pases a la consulta'**
+  String get medAgregarPasesConsulta;
+
+  /// No description provided for @medErrorOtorgarPases.
+  ///
+  /// In es, this message translates to:
+  /// **'No se pudieron otorgar los pases. Inténtalo de nuevo.'**
+  String get medErrorOtorgarPases;
+
+  /// No description provided for @medVolverOtorgarPase.
+  ///
+  /// In es, this message translates to:
+  /// **'Volver a «Otorgar pase»'**
+  String get medVolverOtorgarPase;
+
+  /// No description provided for @medEtiquetaPases.
+  ///
+  /// In es, this message translates to:
+  /// **'MÉDICO · PASES'**
+  String get medEtiquetaPases;
+
+  /// No description provided for @medDatosNoModificables.
+  ///
+  /// In es, this message translates to:
+  /// **'Los datos de la consulta no se pueden modificar; solo puedes agregarle pases.'**
+  String get medDatosNoModificables;
+
+  /// No description provided for @medDatosConsulta.
+  ///
+  /// In es, this message translates to:
+  /// **'Datos de la consulta'**
+  String get medDatosConsulta;
+
+  /// No description provided for @medPasesOriginados.
+  ///
+  /// In es, this message translates to:
+  /// **'Pases que originó la consulta. Puedes agregar más (hasta {dias} días después de la consulta): uno a la especialidad de la consulta es una renovación; a otra, una derivación.'**
+  String medPasesOriginados(int dias);
+
+  /// No description provided for @medPasesOriginadosFueraPlazo.
+  ///
+  /// In es, this message translates to:
+  /// **'Pases que originó la consulta. Pasaron más de {dias} días desde la consulta: ya no se le pueden agregar pases.'**
+  String medPasesOriginadosFueraPlazo(int dias);
+
+  /// No description provided for @medOtorgandoPases.
+  ///
+  /// In es, this message translates to:
+  /// **'Otorgando pases…'**
+  String get medOtorgandoPases;
+
+  /// No description provided for @medConfirmarPases.
+  ///
+  /// In es, this message translates to:
+  /// **'Confirmar pases'**
+  String get medConfirmarPases;
+
+  /// No description provided for @medErrorInesperadoRegistrar.
+  ///
+  /// In es, this message translates to:
+  /// **'Ocurrió un error inesperado al registrar la consulta: {error}'**
+  String medErrorInesperadoRegistrar(Object error);
+
+  /// No description provided for @comunOcultar.
+  ///
+  /// In es, this message translates to:
+  /// **'Ocultar'**
+  String get comunOcultar;
+
+  /// No description provided for @comunVer.
+  ///
+  /// In es, this message translates to:
+  /// **'Ver'**
+  String get comunVer;
+
+  /// No description provided for @medContraerHistoria.
+  ///
+  /// In es, this message translates to:
+  /// **'Contraer historia clínica'**
+  String get medContraerHistoria;
+
+  /// No description provided for @medExpandirHistoria.
+  ///
+  /// In es, this message translates to:
+  /// **'Expandir historia clínica'**
+  String get medExpandirHistoria;
+
+  /// No description provided for @medEtiquetaConsulta.
+  ///
+  /// In es, this message translates to:
+  /// **'MÉDICO · CONSULTA CLÍNICA'**
+  String get medEtiquetaConsulta;
+
+  /// No description provided for @medRegistrarDatosTitulo.
+  ///
+  /// In es, this message translates to:
+  /// **'Registrar datos de consulta médica'**
+  String get medRegistrarDatosTitulo;
+
+  /// No description provided for @medRegistrarDatosExplicacion.
+  ///
+  /// In es, this message translates to:
+  /// **'Registra en la historia clínica del paciente los datos de la consulta realizada e indica diagnóstico, tratamiento y seguimiento.'**
+  String get medRegistrarDatosExplicacion;
+
+  /// No description provided for @medDatosConsultaRealizada.
+  ///
+  /// In es, this message translates to:
+  /// **'Datos de la consulta realizada'**
+  String get medDatosConsultaRealizada;
+
+  /// No description provided for @medCedulaPacienteObligatoria.
+  ///
+  /// In es, this message translates to:
+  /// **'Cédula de identidad del paciente *'**
+  String get medCedulaPacienteObligatoria;
+
+  /// No description provided for @medCedulaEjemplo.
+  ///
+  /// In es, this message translates to:
+  /// **'Si la cédula es 1.234.567-8, ingresa: 12345678'**
+  String get medCedulaEjemplo;
+
+  /// No description provided for @medIngresaCedula.
+  ///
+  /// In es, this message translates to:
+  /// **'Ingresa la cédula del paciente'**
+  String get medIngresaCedula;
+
+  /// No description provided for @medCedulaSoloNumeros.
+  ///
+  /// In es, this message translates to:
+  /// **'Ingresa la cédula usando solo números, puntos o guion'**
+  String get medCedulaSoloNumeros;
+
+  /// No description provided for @medCedulaDigitos.
+  ///
+  /// In es, this message translates to:
+  /// **'La cédula debe contener 7 u 8 dígitos numéricos'**
+  String get medCedulaDigitos;
+
+  /// No description provided for @medIdReservaObligatorio.
+  ///
+  /// In es, this message translates to:
+  /// **'Identificador de la reserva *'**
+  String get medIdReservaObligatorio;
+
+  /// No description provided for @medIdReservaEjemplo.
+  ///
+  /// In es, this message translates to:
+  /// **'Ej. 28'**
+  String get medIdReservaEjemplo;
+
+  /// No description provided for @medIngresaIdReserva.
+  ///
+  /// In es, this message translates to:
+  /// **'Ingresa el identificador de la reserva'**
+  String get medIngresaIdReserva;
+
+  /// No description provided for @medIdReservaInvalido.
+  ///
+  /// In es, this message translates to:
+  /// **'Ingresa un identificador de reserva válido'**
+  String get medIdReservaInvalido;
+
+  /// No description provided for @medMotivoObligatorio.
+  ///
+  /// In es, this message translates to:
+  /// **'Motivo de la consulta *'**
+  String get medMotivoObligatorio;
+
+  /// No description provided for @medMotivoAyuda.
+  ///
+  /// In es, this message translates to:
+  /// **'Describe el motivo expresado por el paciente o causa de la atención…'**
+  String get medMotivoAyuda;
+
+  /// No description provided for @medIngresaMotivo.
+  ///
+  /// In es, this message translates to:
+  /// **'Ingresa el motivo de la consulta'**
+  String get medIngresaMotivo;
+
+  /// No description provided for @medDiagnosticoObligatorio.
+  ///
+  /// In es, this message translates to:
+  /// **'Diagnóstico *'**
+  String get medDiagnosticoObligatorio;
+
+  /// No description provided for @medDiagnosticoAyuda.
+  ///
+  /// In es, this message translates to:
+  /// **'Diagnóstico clínico, hallazgos médicos o impresión diagnóstica…'**
+  String get medDiagnosticoAyuda;
+
+  /// No description provided for @medIngresaDiagnostico.
+  ///
+  /// In es, this message translates to:
+  /// **'Ingresa el diagnóstico'**
+  String get medIngresaDiagnostico;
+
+  /// No description provided for @medTratamientoObligatorio.
+  ///
+  /// In es, this message translates to:
+  /// **'Tratamiento indicado *'**
+  String get medTratamientoObligatorio;
+
+  /// No description provided for @medTratamientoAyuda.
+  ///
+  /// In es, this message translates to:
+  /// **'Medicamentos, dosis, pautas terapéuticas o procedimientos a seguir…'**
+  String get medTratamientoAyuda;
+
+  /// No description provided for @medIngresaTratamiento.
+  ///
+  /// In es, this message translates to:
+  /// **'Ingresa el tratamiento indicado'**
+  String get medIngresaTratamiento;
+
+  /// No description provided for @medSeguimientoObligatorio.
+  ///
+  /// In es, this message translates to:
+  /// **'Instrucciones de seguimiento *'**
+  String get medSeguimientoObligatorio;
+
+  /// No description provided for @medSeguimientoAyuda.
+  ///
+  /// In es, this message translates to:
+  /// **'Pautas de alarma, cuidados complementarios, fecha prevista de próximo control…'**
+  String get medSeguimientoAyuda;
+
+  /// No description provided for @medIngresaSeguimiento.
+  ///
+  /// In es, this message translates to:
+  /// **'Ingresa las instrucciones de seguimiento'**
+  String get medIngresaSeguimiento;
+
+  /// No description provided for @medOtrosDatosOpcional.
+  ///
+  /// In es, this message translates to:
+  /// **'Otros datos u observaciones (opcional)'**
+  String get medOtrosDatosOpcional;
+
+  /// No description provided for @medOtrosDatosAyuda.
+  ///
+  /// In es, this message translates to:
+  /// **'Observaciones complementarias, antecedentes relevantes…'**
+  String get medOtrosDatosAyuda;
+
+  /// No description provided for @medOtorgado.
+  ///
+  /// In es, this message translates to:
+  /// **'Otorgado'**
+  String get medOtorgado;
+
+  /// No description provided for @medSeOtorgaAlConfirmar.
+  ///
+  /// In es, this message translates to:
+  /// **'Se otorga al confirmar'**
+  String get medSeOtorgaAlConfirmar;
+
+  /// No description provided for @medFueraPlazoPases.
+  ///
+  /// In es, this message translates to:
+  /// **'Pasaron más de {dias} días desde la consulta: ya no se pueden otorgar pases a partir de ella.'**
+  String medFueraPlazoPases(int dias);
+
+  /// No description provided for @medConsultaRegistrada.
+  ///
+  /// In es, this message translates to:
+  /// **'Consulta registrada'**
+  String get medConsultaRegistrada;
+
+  /// No description provided for @medRegistrandoConsulta.
+  ///
+  /// In es, this message translates to:
+  /// **'Registrando consulta…'**
+  String get medRegistrandoConsulta;
+
+  /// No description provided for @medConfirmarRegistrar.
+  ///
+  /// In es, this message translates to:
+  /// **'Confirmar y registrar consulta'**
+  String get medConfirmarRegistrar;
+
+  /// No description provided for @comunLimpiar.
+  ///
+  /// In es, this message translates to:
+  /// **'Limpiar'**
+  String get comunLimpiar;
+
+  /// No description provided for @medReservasDeEseDia.
+  ///
+  /// In es, this message translates to:
+  /// **'Reservas de ese día'**
+  String get medReservasDeEseDia;
+
+  /// No description provided for @medSeleccionaDia.
+  ///
+  /// In es, this message translates to:
+  /// **'Selecciona un día para ver quién reservó en cada turno.'**
+  String get medSeleccionaDia;
+
+  /// No description provided for @medSinTurnosDia.
+  ///
+  /// In es, this message translates to:
+  /// **'No tienes turnos este día.'**
+  String get medSinTurnosDia;
+
+  /// No description provided for @medTurnoHorario.
+  ///
+  /// In es, this message translates to:
+  /// **'Turno {horaInicio}–{horaFin}'**
+  String medTurnoHorario(String horaInicio, String horaFin);
+
+  /// No description provided for @medNadieReservo.
+  ///
+  /// In es, this message translates to:
+  /// **'Nadie reservó en este turno.'**
+  String get medNadieReservo;
+
+  /// No description provided for @medOrdenEmitida.
+  ///
+  /// In es, this message translates to:
+  /// **'Orden emitida'**
+  String get medOrdenEmitida;
+
+  /// No description provided for @medReservada.
+  ///
+  /// In es, this message translates to:
+  /// **'Reservada'**
+  String get medReservada;
+
+  /// No description provided for @medTurnosSemana.
+  ///
+  /// In es, this message translates to:
+  /// **'Turnos de la semana'**
+  String get medTurnosSemana;
+
+  /// No description provided for @medSeleccionarSemana.
+  ///
+  /// In es, this message translates to:
+  /// **'Seleccionar una semana'**
+  String get medSeleccionarSemana;
+
+  /// No description provided for @medFechaSemana.
+  ///
+  /// In es, this message translates to:
+  /// **'Fecha de la semana'**
+  String get medFechaSemana;
+
+  /// No description provided for @medFechaInvalida.
+  ///
+  /// In es, this message translates to:
+  /// **'Ingresa una fecha válida.'**
+  String get medFechaInvalida;
+
+  /// No description provided for @medFechaNoDisponible.
+  ///
+  /// In es, this message translates to:
+  /// **'Selecciona una fecha disponible.'**
+  String get medFechaNoDisponible;
+
+  /// No description provided for @medSemanaAnterior.
+  ///
+  /// In es, this message translates to:
+  /// **'Semana anterior'**
+  String get medSemanaAnterior;
+
+  /// No description provided for @medElegirSemana.
+  ///
+  /// In es, this message translates to:
+  /// **'Elegir semana'**
+  String get medElegirSemana;
+
+  /// No description provided for @medSemanaSiguiente.
+  ///
+  /// In es, this message translates to:
+  /// **'Semana siguiente'**
+  String get medSemanaSiguiente;
+
+  /// No description provided for @medEstaSemana.
+  ///
+  /// In es, this message translates to:
+  /// **'Esta semana'**
+  String get medEstaSemana;
+
+  /// No description provided for @medCargandoReservasSemana.
+  ///
+  /// In es, this message translates to:
+  /// **'Cargando las reservas de la semana…'**
+  String get medCargandoReservasSemana;
+
+  /// No description provided for @medErrorReservasSemana.
+  ///
+  /// In es, this message translates to:
+  /// **'No se pueden calcular las reservas de la semana. Vuelve a intentarlo.'**
+  String get medErrorReservasSemana;
+
+  /// No description provided for @medSinDiasRango.
+  ///
+  /// In es, this message translates to:
+  /// **'No hay días que cumplan el rango de reservas en esta semana.'**
+  String get medSinDiasRango;
+
+  /// No description provided for @medSinTurnosSemana.
+  ///
+  /// In es, this message translates to:
+  /// **'No tienes turnos habilitados para esta semana.'**
+  String get medSinTurnosSemana;
+
+  /// No description provided for @medMisTurnosExplicacion.
+  ///
+  /// In es, this message translates to:
+  /// **'Elige un día para ver quién reservó en cada turno. Las consultas se cargan desde «Crear consulta».'**
+  String get medMisTurnosExplicacion;
+
+  /// No description provided for @medErrorPacientesTurno.
+  ///
+  /// In es, this message translates to:
+  /// **'No se pudieron cargar los pacientes del turno.'**
+  String get medErrorPacientesTurno;
+
+  /// No description provided for @medCantidadesInvalidas.
+  ///
+  /// In es, this message translates to:
+  /// **'Ingresa cantidades de reservas válidas.'**
+  String get medCantidadesInvalidas;
+
+  /// No description provided for @medMinimoSuperaMaximo.
+  ///
+  /// In es, this message translates to:
+  /// **'El mínimo no puede superar al máximo.'**
+  String get medMinimoSuperaMaximo;
+
+  /// No description provided for @medReservasPorDia.
+  ///
+  /// In es, this message translates to:
+  /// **'Reservas por día'**
+  String get medReservasPorDia;
+
+  /// No description provided for @medReservasPorDiaExplicacion.
+  ///
+  /// In es, this message translates to:
+  /// **'Suma las reservas de todos los turnos del día en la semana seleccionada.'**
+  String get medReservasPorDiaExplicacion;
+
+  /// No description provided for @medMinimoReservas.
+  ///
+  /// In es, this message translates to:
+  /// **'Mínimo de reservas'**
+  String get medMinimoReservas;
+
+  /// No description provided for @medMaximoReservas.
+  ///
+  /// In es, this message translates to:
+  /// **'Máximo de reservas'**
+  String get medMaximoReservas;
+
+  /// No description provided for @medFiltrarDias.
+  ///
+  /// In es, this message translates to:
+  /// **'Filtrar días'**
+  String get medFiltrarDias;
+
+  /// No description provided for @medLimpiarFiltro.
+  ///
+  /// In es, this message translates to:
+  /// **'Limpiar filtro'**
+  String get medLimpiarFiltro;
+
+  /// No description provided for @medFiltrosAplicados.
+  ///
+  /// In es, this message translates to:
+  /// **'Filtros aplicados:'**
+  String get medFiltrosAplicados;
+
+  /// No description provided for @medSinFiltrosReservas.
+  ///
+  /// In es, this message translates to:
+  /// **'Sin filtros de reservas'**
+  String get medSinFiltrosReservas;
+
+  /// No description provided for @medMinimoDato.
+  ///
+  /// In es, this message translates to:
+  /// **'Mínimo: {minimo} reservas/día'**
+  String medMinimoDato(Object minimo);
+
+  /// No description provided for @medMaximoDato.
+  ///
+  /// In es, this message translates to:
+  /// **'Máximo: {maximo} reservas/día'**
+  String medMaximoDato(Object maximo);
+
+  /// No description provided for @medReintentarPacientes.
+  ///
+  /// In es, this message translates to:
+  /// **'Reintentar pacientes'**
+  String get medReintentarPacientes;
+
+  /// No description provided for @medEspecialidades.
+  ///
+  /// In es, this message translates to:
+  /// **'Especialidades'**
+  String get medEspecialidades;
+
+  /// No description provided for @medEspecialidadesExplicacion.
+  ///
+  /// In es, this message translates to:
+  /// **'Busca por nombre y consulta si se requiere pase previo.'**
+  String get medEspecialidadesExplicacion;
+
+  /// No description provided for @medBuscarEspecialidadNombre.
+  ///
+  /// In es, this message translates to:
+  /// **'Buscar especialidad por nombre'**
+  String get medBuscarEspecialidadNombre;
+
+  /// No description provided for @medSinEspecialidades.
+  ///
+  /// In es, this message translates to:
+  /// **'No hay especialidades disponibles.'**
+  String get medSinEspecialidades;
+
+  /// No description provided for @medSinEspecialidadesNombre.
+  ///
+  /// In es, this message translates to:
+  /// **'No se encontraron especialidades con ese nombre.'**
+  String get medSinEspecialidadesNombre;
+
+  /// No description provided for @medRequierePase.
+  ///
+  /// In es, this message translates to:
+  /// **'Requiere pase'**
+  String get medRequierePase;
+
+  /// No description provided for @medNoRequierePase.
+  ///
+  /// In es, this message translates to:
+  /// **'No requiere pase'**
+  String get medNoRequierePase;
+
+  /// No description provided for @medMesesCantidad.
+  ///
+  /// In es, this message translates to:
+  /// **'{cantidad, plural, =1{1 mes} other{{cantidad} meses}}'**
+  String medMesesCantidad(int cantidad);
+
+  /// No description provided for @medPaseDetalle.
+  ///
+  /// In es, this message translates to:
+  /// **'{tipo} · {meses}Vence el {fecha} · {estado}'**
+  String medPaseDetalle(String tipo, String meses, String fecha, String estado);
+
+  /// No description provided for @medEnfermedades.
+  ///
+  /// In es, this message translates to:
+  /// **'Enfermedades'**
+  String get medEnfermedades;
+
+  /// No description provided for @medEnfermedad.
+  ///
+  /// In es, this message translates to:
+  /// **'enfermedad'**
+  String get medEnfermedad;
+
+  /// No description provided for @medSinEnfermedades.
+  ///
+  /// In es, this message translates to:
+  /// **'Sin enfermedades registradas.'**
+  String get medSinEnfermedades;
+
+  /// No description provided for @medAlergias.
+  ///
+  /// In es, this message translates to:
+  /// **'Alergias'**
+  String get medAlergias;
+
+  /// No description provided for @medAlergia.
+  ///
+  /// In es, this message translates to:
+  /// **'alergia'**
+  String get medAlergia;
+
+  /// No description provided for @medSinAlergias.
+  ///
+  /// In es, this message translates to:
+  /// **'Sin alergias registradas.'**
+  String get medSinAlergias;
+
+  /// No description provided for @medRenovacion.
+  ///
+  /// In es, this message translates to:
+  /// **'Renovación de especialidad'**
+  String get medRenovacion;
+
+  /// No description provided for @medDerivacion.
+  ///
+  /// In es, this message translates to:
+  /// **'Derivación a otra especialidad'**
+  String get medDerivacion;
+
+  /// No description provided for @medPaseHabilitado.
+  ///
+  /// In es, this message translates to:
+  /// **'Habilitado'**
+  String get medPaseHabilitado;
+
+  /// No description provided for @medPaseEnUso.
+  ///
+  /// In es, this message translates to:
+  /// **'En uso'**
+  String get medPaseEnUso;
+
+  /// No description provided for @medPaseConsumido.
+  ///
+  /// In es, this message translates to:
+  /// **'Consumido'**
+  String get medPaseConsumido;
+
+  /// No description provided for @funNumerosAsignaran.
+  ///
+  /// In es, this message translates to:
+  /// **'Números que se asignarán:'**
+  String get funNumerosAsignaran;
+
+  /// No description provided for @funReservasEncontradas.
+  ///
+  /// In es, this message translates to:
+  /// **'Reservas de hoy · {mostradas} de {total} {cantidad, plural, =1{reserva encontrada} other{reservas encontradas}}'**
+  String funReservasEncontradas(int mostradas, int total, num cantidad);
+
+  /// No description provided for @funFechaALas.
+  ///
+  /// In es, this message translates to:
+  /// **'{fecha} a las {hora}'**
+  String funFechaALas(String fecha, String hora);
+
+  /// No description provided for @funReservasSeMantienen.
+  ///
+  /// In es, this message translates to:
+  /// **'{cantidad, plural, =1{Se mantiene 1 reserva confirmada. La suspensión comienza después de la última consulta reservada.} other{Se mantienen {cantidad} reservas confirmadas. La suspensión comienza después de la última consulta reservada.}}'**
+  String funReservasSeMantienen(int cantidad);
+
+  /// No description provided for @funNumerosCantidad.
+  ///
+  /// In es, this message translates to:
+  /// **'{cantidad, plural, =1{1 número} other{{cantidad} números}}'**
+  String funNumerosCantidad(int cantidad);
+
+  /// No description provided for @funTurnosAtencionCantidad.
+  ///
+  /// In es, this message translates to:
+  /// **'{cantidad, plural, =1{1 turno de atención} other{{cantidad} turnos de atención}}'**
+  String funTurnosAtencionCantidad(int cantidad);
+
+  /// No description provided for @funPiso.
+  ///
+  /// In es, this message translates to:
+  /// **'Piso {piso}'**
+  String funPiso(Object piso);
+
+  /// No description provided for @funEtiquetaAtencionSemanal.
+  ///
+  /// In es, this message translates to:
+  /// **'Funcionario · Atención semanal'**
+  String get funEtiquetaAtencionSemanal;
+
+  /// No description provided for @funAltaTurno.
+  ///
+  /// In es, this message translates to:
+  /// **'Alta de turno'**
+  String get funAltaTurno;
+
+  /// No description provided for @funAltaTurnoExplicacion.
+  ///
+  /// In es, this message translates to:
+  /// **'Registra un horario de atención que se repetirá cada semana.'**
+  String get funAltaTurnoExplicacion;
+
+  /// No description provided for @funDatosTurno.
+  ///
+  /// In es, this message translates to:
+  /// **'Datos del turno'**
+  String get funDatosTurno;
+
+  /// No description provided for @funTurnoRegistrado.
+  ///
+  /// In es, this message translates to:
+  /// **'Turno registrado'**
+  String get funTurnoRegistrado;
+
+  /// No description provided for @funDiaSemana.
+  ///
+  /// In es, this message translates to:
+  /// **'Día de la semana'**
+  String get funDiaSemana;
+
+  /// No description provided for @funHoraInicio.
+  ///
+  /// In es, this message translates to:
+  /// **'Hora de inicio'**
+  String get funHoraInicio;
+
+  /// No description provided for @funHoraFin.
+  ///
+  /// In es, this message translates to:
+  /// **'Hora de fin'**
+  String get funHoraFin;
+
+  /// No description provided for @funSeleccionarDia.
+  ///
+  /// In es, this message translates to:
+  /// **'Seleccionar día'**
+  String get funSeleccionarDia;
+
+  /// No description provided for @funSeleccionarMedico.
+  ///
+  /// In es, this message translates to:
+  /// **'Seleccionar médico'**
+  String get funSeleccionarMedico;
+
+  /// No description provided for @funSeleccionarConsultorio.
+  ///
+  /// In es, this message translates to:
+  /// **'Seleccionar consultorio'**
+  String get funSeleccionarConsultorio;
+
+  /// No description provided for @funEspecialidadPrimero.
+  ///
+  /// In es, this message translates to:
+  /// **'Selecciona una especialidad primero'**
+  String get funEspecialidadPrimero;
+
+  /// No description provided for @funSinMedicosEspecialidad.
+  ///
+  /// In es, this message translates to:
+  /// **'No hay médicos registrados para esta especialidad.'**
+  String get funSinMedicosEspecialidad;
+
+  /// No description provided for @funSeleccionaDia.
+  ///
+  /// In es, this message translates to:
+  /// **'Selecciona el día'**
+  String get funSeleccionaDia;
+
+  /// No description provided for @funSeleccionaEspecialidad.
+  ///
+  /// In es, this message translates to:
+  /// **'Selecciona la especialidad'**
+  String get funSeleccionaEspecialidad;
+
+  /// No description provided for @funSeleccionaHora.
+  ///
+  /// In es, this message translates to:
+  /// **'Selecciona la hora'**
+  String get funSeleccionaHora;
+
+  /// No description provided for @funSeleccionaMedico.
+  ///
+  /// In es, this message translates to:
+  /// **'Selecciona el médico'**
+  String get funSeleccionaMedico;
+
+  /// No description provided for @funSeleccionaConsultorio.
+  ///
+  /// In es, this message translates to:
+  /// **'Selecciona el consultorio'**
+  String get funSeleccionaConsultorio;
+
+  /// No description provided for @funDarDeAltaTurno.
+  ///
+  /// In es, this message translates to:
+  /// **'Dar de alta turno'**
+  String get funDarDeAltaTurno;
+
+  /// No description provided for @funVerTurnosAtencion.
+  ///
+  /// In es, this message translates to:
+  /// **'Ver turnos de atención'**
+  String get funVerTurnosAtencion;
+
+  /// No description provided for @funDia.
+  ///
+  /// In es, this message translates to:
+  /// **'Día'**
+  String get funDia;
+
+  /// No description provided for @funHorario.
+  ///
+  /// In es, this message translates to:
+  /// **'Horario'**
+  String get funHorario;
+
+  /// No description provided for @funNumerosDisponibles.
+  ///
+  /// In es, this message translates to:
+  /// **'Números disponibles'**
+  String get funNumerosDisponibles;
+
+  /// No description provided for @funAltaTurnoInvalido.
+  ///
+  /// In es, this message translates to:
+  /// **'Completa los campos, indica un horario de fin posterior al inicio y horas en punto o y media.'**
+  String get funAltaTurnoInvalido;
+
+  /// No description provided for @funTurnoDadoDeAlta.
+  ///
+  /// In es, this message translates to:
+  /// **'Turno dado de alta. Ya está disponible para reservar órdenes.'**
+  String get funTurnoDadoDeAlta;
+
+  /// No description provided for @funNumerosDetalle.
+  ///
+  /// In es, this message translates to:
+  /// **'(1 cada 30 minutos)'**
+  String get funNumerosDetalle;
+
+  /// No description provided for @funInicioDescripcion.
+  ///
+  /// In es, this message translates to:
+  /// **'Módulos y funciones disponibles para funcionarios.'**
+  String get funInicioDescripcion;
+
+  /// No description provided for @funAltaTurnoDescripcion.
+  ///
+  /// In es, this message translates to:
+  /// **'Registra un nuevo turno semanal de atención.'**
+  String get funAltaTurnoDescripcion;
+
+  /// No description provided for @funSuspenderTurno.
+  ///
+  /// In es, this message translates to:
+  /// **'Suspender turno'**
+  String get funSuspenderTurno;
+
+  /// No description provided for @funSuspenderTurnoDescripcion.
+  ///
+  /// In es, this message translates to:
+  /// **'Suspende temporal o permanentemente un turno semanal.'**
+  String get funSuspenderTurnoDescripcion;
+
+  /// No description provided for @funHabilitarTurno.
+  ///
+  /// In es, this message translates to:
+  /// **'Habilitar turno'**
+  String get funHabilitarTurno;
+
+  /// No description provided for @funHabilitarTurnoDescripcion.
+  ///
+  /// In es, this message translates to:
+  /// **'Rehabilita un turno suspendido y, si es necesario, cambia el día o el horario semanal.'**
+  String get funHabilitarTurnoDescripcion;
+
+  /// No description provided for @funTurnosPorConsultorio.
+  ///
+  /// In es, this message translates to:
+  /// **'Turnos por consultorio'**
+  String get funTurnosPorConsultorio;
+
+  /// No description provided for @funTurnosPorConsultorioDescripcion.
+  ///
+  /// In es, this message translates to:
+  /// **'Filtra los turnos existentes por consultorio y, opcionalmente, por día de la semana.'**
+  String get funTurnosPorConsultorioDescripcion;
+
+  /// No description provided for @funEmitirOrden.
+  ///
+  /// In es, this message translates to:
+  /// **'Emitir orden'**
+  String get funEmitirOrden;
+
+  /// No description provided for @funEmitirOrdenDescripcion.
+  ///
+  /// In es, this message translates to:
+  /// **'Emite una orden a partir de una reserva confirmada.'**
+  String get funEmitirOrdenDescripcion;
+
+  /// No description provided for @funPerfilDescripcion.
+  ///
+  /// In es, this message translates to:
+  /// **'Información personal disponible.'**
+  String get funPerfilDescripcion;
+
+  /// No description provided for @funTituloPestana.
+  ///
+  /// In es, this message translates to:
+  /// **'Funcionario - MediSync'**
+  String get funTituloPestana;
+
+  /// No description provided for @funPdfSoloWeb.
+  ///
+  /// In es, this message translates to:
+  /// **'La descarga del PDF está disponible en la versión web.'**
+  String get funPdfSoloWeb;
+
+  /// No description provided for @funCedulaConNumeros.
+  ///
+  /// In es, this message translates to:
+  /// **'Ingresa una cédula que contenga números.'**
+  String get funCedulaConNumeros;
+
+  /// No description provided for @funIdReservaInvalido.
+  ///
+  /// In es, this message translates to:
+  /// **'Ingresa un identificador de reserva válido.'**
+  String get funIdReservaInvalido;
+
+  /// No description provided for @funConfirmarEmision.
+  ///
+  /// In es, this message translates to:
+  /// **'Vas a emitir la orden de {paciente} para {especialidad}. Esta acción no se puede deshacer.'**
+  String funConfirmarEmision(String paciente, String especialidad);
+
+  /// No description provided for @funOrdenEmitidaPreparando.
+  ///
+  /// In es, this message translates to:
+  /// **'Orden emitida. Preparando la descarga del PDF…'**
+  String get funOrdenEmitidaPreparando;
+
+  /// No description provided for @funOrdenEmitidaDescargada.
+  ///
+  /// In es, this message translates to:
+  /// **'Orden emitida y PDF descargado.'**
+  String get funOrdenEmitidaDescargada;
+
+  /// No description provided for @funPdfNoPermitido.
+  ///
+  /// In es, this message translates to:
+  /// **'La orden se emitió correctamente, pero esta plataforma no permite descargar el PDF: {error}'**
+  String funPdfNoPermitido(Object error);
+
+  /// No description provided for @funPdfNoDescargado.
+  ///
+  /// In es, this message translates to:
+  /// **'La orden se emitió correctamente, pero no se pudo descargar el PDF: {error}'**
+  String funPdfNoDescargado(Object error);
+
+  /// No description provided for @funEtiquetaVentanilla.
+  ///
+  /// In es, this message translates to:
+  /// **'FUNCIONARIO · ATENCIÓN EN VENTANILLA'**
+  String get funEtiquetaVentanilla;
+
+  /// No description provided for @funEmitirOrdenExplicacion.
+  ///
+  /// In es, this message translates to:
+  /// **'Busca la reserva del paciente que se presenta en ventanilla y emite su orden de atención.'**
+  String get funEmitirOrdenExplicacion;
+
+  /// No description provided for @funBuscarReservasHoy.
+  ///
+  /// In es, this message translates to:
+  /// **'Buscar reservas de hoy'**
+  String get funBuscarReservasHoy;
+
+  /// No description provided for @funIdReserva.
+  ///
+  /// In es, this message translates to:
+  /// **'ID de la reserva'**
+  String get funIdReserva;
+
+  /// No description provided for @funNombrePaciente.
+  ///
+  /// In es, this message translates to:
+  /// **'Nombre del paciente'**
+  String get funNombrePaciente;
+
+  /// No description provided for @funBuscarReservas.
+  ///
+  /// In es, this message translates to:
+  /// **'Buscar reservas'**
+  String get funBuscarReservas;
+
+  /// No description provided for @funSinReservasPendientes.
+  ///
+  /// In es, this message translates to:
+  /// **'No hay reservas pendientes de emisión que coincidan con la búsqueda.'**
+  String get funSinReservasPendientes;
+
+  /// No description provided for @funCargarMasReservas.
+  ///
+  /// In es, this message translates to:
+  /// **'Cargar más reservas'**
+  String get funCargarMasReservas;
+
+  /// No description provided for @funReservaEncontrada.
+  ///
+  /// In es, this message translates to:
+  /// **'Reserva encontrada · {identificador}'**
+  String funReservaEncontrada(Object identificador);
+
+  /// No description provided for @funNumero.
+  ///
+  /// In es, this message translates to:
+  /// **'Número'**
+  String get funNumero;
+
+  /// No description provided for @funEmitirDescargar.
+  ///
+  /// In es, this message translates to:
+  /// **'Emitir y descargar PDF'**
+  String get funEmitirDescargar;
+
+  /// No description provided for @funEmisionExpirada.
+  ///
+  /// In es, this message translates to:
+  /// **'Emisión expirada'**
+  String get funEmisionExpirada;
+
+  /// No description provided for @funListaParaEmitir.
+  ///
+  /// In es, this message translates to:
+  /// **'Lista para emitir'**
+  String get funListaParaEmitir;
+
+  /// No description provided for @funExpiroEmision.
+  ///
+  /// In es, this message translates to:
+  /// **'Expiró la emisión'**
+  String get funExpiroEmision;
+
+  /// No description provided for @funHabilitarTurnoExplicacion.
+  ///
+  /// In es, this message translates to:
+  /// **'Selecciona un turno suspendido temporalmente. Puedes mantener o modificar su día y franja horaria semanal.'**
+  String get funHabilitarTurnoExplicacion;
+
+  /// No description provided for @funSinTurnosSuspendidos.
+  ///
+  /// In es, this message translates to:
+  /// **'No hay turnos suspendidos temporalmente.'**
+  String get funSinTurnosSuspendidos;
+
+  /// No description provided for @funTurnoNumero.
+  ///
+  /// In es, this message translates to:
+  /// **'Turno #{id}'**
+  String funTurnoNumero(Object id);
+
+  /// No description provided for @funConsultorioMedico.
+  ///
+  /// In es, this message translates to:
+  /// **'Consultorio {consultorioId} · Médico {medicoId}'**
+  String funConsultorioMedico(Object consultorioId, Object medicoId);
+
+  /// No description provided for @funDiaSemanal.
+  ///
+  /// In es, this message translates to:
+  /// **'Día semanal'**
+  String get funDiaSemanal;
+
+  /// No description provided for @funInicioDato.
+  ///
+  /// In es, this message translates to:
+  /// **'Inicio: {hora}'**
+  String funInicioDato(String hora);
+
+  /// No description provided for @funFinDato.
+  ///
+  /// In es, this message translates to:
+  /// **'Fin: {hora}'**
+  String funFinDato(String hora);
+
+  /// No description provided for @funHorasEnPunto.
+  ///
+  /// In es, this message translates to:
+  /// **'Las horas deben estar en punto o y media. El sistema verificará que el médico y el consultorio estén disponibles.'**
+  String get funHorasEnPunto;
+
+  /// No description provided for @funHabilitando.
+  ///
+  /// In es, this message translates to:
+  /// **'Habilitando…'**
+  String get funHabilitando;
+
+  /// No description provided for @funErrorListadoTurnos.
+  ///
+  /// In es, this message translates to:
+  /// **'El servidor devolvió un listado de turnos inválido.'**
+  String get funErrorListadoTurnos;
+
+  /// No description provided for @funErrorDatosTurnos.
+  ///
+  /// In es, this message translates to:
+  /// **'El servidor devolvió datos de turnos inválidos.'**
+  String get funErrorDatosTurnos;
+
+  /// No description provided for @funHorarioInvalido.
+  ///
+  /// In es, this message translates to:
+  /// **'El horario debe tener horas en punto o y media, y la hora de fin debe ser posterior a la de inicio.'**
+  String get funHorarioInvalido;
+
+  /// No description provided for @funTurnoHabilitado.
+  ///
+  /// In es, this message translates to:
+  /// **'El turno #{turnoId} quedó habilitado.'**
+  String funTurnoHabilitado(Object turnoId);
+
+  /// No description provided for @funErrorRespuestaTurno.
+  ///
+  /// In es, this message translates to:
+  /// **'El servidor devolvió una respuesta de turno inválida.'**
+  String get funErrorRespuestaTurno;
+
+  /// No description provided for @funInicioTitulo.
+  ///
+  /// In es, this message translates to:
+  /// **'Inicio de funcionario'**
+  String get funInicioTitulo;
+
+  /// No description provided for @funConsultorios.
+  ///
+  /// In es, this message translates to:
+  /// **'Consultorios'**
+  String get funConsultorios;
+
+  /// No description provided for @funTurnosSuspendidos.
+  ///
+  /// In es, this message translates to:
+  /// **'Turnos suspendidos'**
+  String get funTurnosSuspendidos;
+
+  /// No description provided for @funOrdenesPorEmitir.
+  ///
+  /// In es, this message translates to:
+  /// **'Órdenes por emitir'**
+  String get funOrdenesPorEmitir;
+
+  /// No description provided for @funNovedadPublicada.
+  ///
+  /// In es, this message translates to:
+  /// **'La novedad se publicó correctamente.'**
+  String get funNovedadPublicada;
+
+  /// No description provided for @funNovedadActualizada.
+  ///
+  /// In es, this message translates to:
+  /// **'La novedad se actualizó correctamente.'**
+  String get funNovedadActualizada;
+
+  /// No description provided for @funEliminarNovedad.
+  ///
+  /// In es, this message translates to:
+  /// **'Eliminar novedad'**
+  String get funEliminarNovedad;
+
+  /// No description provided for @funConfirmarEliminarNovedad.
+  ///
+  /// In es, this message translates to:
+  /// **'¿Quieres eliminar «{titulo}»? Se borrarán también sus imágenes y videos. Esta acción no se puede deshacer.'**
+  String funConfirmarEliminarNovedad(String titulo);
+
+  /// No description provided for @funNovedadEliminada.
+  ///
+  /// In es, this message translates to:
+  /// **'La novedad se eliminó correctamente.'**
+  String get funNovedadEliminada;
+
+  /// No description provided for @funEditarNovedad.
+  ///
+  /// In es, this message translates to:
+  /// **'Editar novedad'**
+  String get funEditarNovedad;
+
+  /// No description provided for @funPublicando.
+  ///
+  /// In es, this message translates to:
+  /// **'Publicando…'**
+  String get funPublicando;
+
+  /// No description provided for @funCrearNovedad.
+  ///
+  /// In es, this message translates to:
+  /// **'Crear novedad'**
+  String get funCrearNovedad;
+
+  /// No description provided for @funGestionNovedades.
+  ///
+  /// In es, this message translates to:
+  /// **'Gestión de novedades institucionales'**
+  String get funGestionNovedades;
+
+  /// No description provided for @funGestionNovedadesExplicacion.
+  ///
+  /// In es, this message translates to:
+  /// **'Publica, edita o elimina anuncios de la cartelera institucional.'**
+  String get funGestionNovedadesExplicacion;
+
+  /// No description provided for @funCompletaCampo.
+  ///
+  /// In es, this message translates to:
+  /// **'Completa este campo.'**
+  String get funCompletaCampo;
+
+  /// No description provided for @funTextoOArchivo.
+  ///
+  /// In es, this message translates to:
+  /// **'Escribe un texto o adjunta al menos una imagen o video.'**
+  String get funTextoOArchivo;
+
+  /// No description provided for @funNoSeLeyoArchivo.
+  ///
+  /// In es, this message translates to:
+  /// **'No se pudo leer «{name}».'**
+  String funNoSeLeyoArchivo(String name);
+
+  /// No description provided for @funErrorSeleccionArchivos.
+  ///
+  /// In es, this message translates to:
+  /// **'No se pudieron seleccionar los archivos: {message}'**
+  String funErrorSeleccionArchivos(Object message);
+
+  /// No description provided for @funTitulo.
+  ///
+  /// In es, this message translates to:
+  /// **'Título'**
+  String get funTitulo;
+
+  /// No description provided for @funTexto.
+  ///
+  /// In es, this message translates to:
+  /// **'Texto'**
+  String get funTexto;
+
+  /// No description provided for @funVideoPublicado.
+  ///
+  /// In es, this message translates to:
+  /// **'Video publicado'**
+  String get funVideoPublicado;
+
+  /// No description provided for @funImagenPublicada.
+  ///
+  /// In es, this message translates to:
+  /// **'Imagen publicada'**
+  String get funImagenPublicada;
+
+  /// No description provided for @funQuitarVideo.
+  ///
+  /// In es, this message translates to:
+  /// **'Quitar video'**
+  String get funQuitarVideo;
+
+  /// No description provided for @funQuitarImagen.
+  ///
+  /// In es, this message translates to:
+  /// **'Quitar imagen'**
+  String get funQuitarImagen;
+
+  /// No description provided for @funAgregarArchivos.
+  ///
+  /// In es, this message translates to:
+  /// **'Agregar imágenes o videos'**
+  String get funAgregarArchivos;
+
+  /// No description provided for @funPublicar.
+  ///
+  /// In es, this message translates to:
+  /// **'Publicar'**
+  String get funPublicar;
+
+  /// No description provided for @funReglasArchivos.
+  ///
+  /// In es, this message translates to:
+  /// **'Hasta {cantidadMaxima} archivos en total: imágenes JPG, PNG o WEBP (máximo 5 MB cada una) y videos MP4 o WEBM (máximo 50 MB cada uno).'**
+  String funReglasArchivos(int cantidadMaxima);
+
+  /// No description provided for @funFormatosArchivos.
+  ///
+  /// In es, this message translates to:
+  /// **'Selecciona imágenes JPG, PNG o WEBP, o videos MP4 o WEBM.'**
+  String get funFormatosArchivos;
+
+  /// No description provided for @funVideoMaximo.
+  ///
+  /// In es, this message translates to:
+  /// **'Cada video puede pesar hasta 50 MB.'**
+  String get funVideoMaximo;
+
+  /// No description provided for @funImagenMaximo.
+  ///
+  /// In es, this message translates to:
+  /// **'Cada imagen puede pesar hasta 5 MB.'**
+  String get funImagenMaximo;
+
+  /// No description provided for @funMaximoArchivos.
+  ///
+  /// In es, this message translates to:
+  /// **'La novedad admite hasta {cantidadMaxima} archivos.'**
+  String funMaximoArchivos(int cantidadMaxima);
+
+  /// No description provided for @funMaximoTotal.
+  ///
+  /// In es, this message translates to:
+  /// **'Los archivos nuevos no pueden superar los 100 MB en total. Publica los videos de a uno o en otra edición.'**
+  String get funMaximoTotal;
+
+  /// No description provided for @comunConfirmar.
+  ///
+  /// In es, this message translates to:
+  /// **'Confirmar'**
+  String get comunConfirmar;
+
+  /// No description provided for @funTipoSuspension.
+  ///
+  /// In es, this message translates to:
+  /// **'Tipo de suspensión'**
+  String get funTipoSuspension;
+
+  /// No description provided for @funTemporal.
+  ///
+  /// In es, this message translates to:
+  /// **'Temporal'**
+  String get funTemporal;
+
+  /// No description provided for @funPermanente.
+  ///
+  /// In es, this message translates to:
+  /// **'Permanente'**
+  String get funPermanente;
+
+  /// No description provided for @funRevisarSuspension.
+  ///
+  /// In es, this message translates to:
+  /// **'Revisar suspensión'**
+  String get funRevisarSuspension;
+
+  /// No description provided for @funEntraEnVigor.
+  ///
+  /// In es, this message translates to:
+  /// **'Entrará en vigor el {fecha}.'**
+  String funEntraEnVigor(String fecha);
+
+  /// No description provided for @funSinReservasPendientes2.
+  ///
+  /// In es, this message translates to:
+  /// **'No hay reservas confirmadas pendientes. La suspensión se aplica de forma inmediata.'**
+  String get funSinReservasPendientes2;
+
+  /// No description provided for @funConfirmarSuspension.
+  ///
+  /// In es, this message translates to:
+  /// **'Confirmar suspensión'**
+  String get funConfirmarSuspension;
+
+  /// No description provided for @funHabilitar.
+  ///
+  /// In es, this message translates to:
+  /// **'Habilitar'**
+  String get funHabilitar;
+
+  /// No description provided for @funSuspenderExplicacion.
+  ///
+  /// In es, this message translates to:
+  /// **'Consulta los turnos semanales y programa una suspensión temporal o permanente.'**
+  String get funSuspenderExplicacion;
+
+  /// No description provided for @funTurnosAtencion.
+  ///
+  /// In es, this message translates to:
+  /// **'Turnos de atención'**
+  String get funTurnosAtencion;
+
+  /// No description provided for @funBuscarMedicoEspecialidad.
+  ///
+  /// In es, this message translates to:
+  /// **'Buscar médico o especialidad'**
+  String get funBuscarMedicoEspecialidad;
+
+  /// No description provided for @funEscribeNombre.
+  ///
+  /// In es, this message translates to:
+  /// **'Escribe un nombre o especialidad…'**
+  String get funEscribeNombre;
+
+  /// No description provided for @funTodosLosDias.
+  ///
+  /// In es, this message translates to:
+  /// **'Todos los días'**
+  String get funTodosLosDias;
+
+  /// No description provided for @funEstadoTurno.
+  ///
+  /// In es, this message translates to:
+  /// **'Estado del turno'**
+  String get funEstadoTurno;
+
+  /// No description provided for @funTodosLosEstados.
+  ///
+  /// In es, this message translates to:
+  /// **'Todos los estados'**
+  String get funTodosLosEstados;
+
+  /// No description provided for @funSinTurnosBusqueda.
+  ///
+  /// In es, this message translates to:
+  /// **'No hay turnos que coincidan con tu búsqueda.'**
+  String get funSinTurnosBusqueda;
+
+  /// No description provided for @funSuspensionConfirmada.
+  ///
+  /// In es, this message translates to:
+  /// **'Suspensión confirmada desde el {fecha}. Las reservas confirmadas se mantienen.'**
+  String funSuspensionConfirmada(String fecha);
+
+  /// No description provided for @funTurnoHabilitadoOk.
+  ///
+  /// In es, this message translates to:
+  /// **'Turno habilitado correctamente.'**
+  String get funTurnoHabilitadoOk;
+
+  /// No description provided for @funTurnosConsultorioExplicacion.
+  ///
+  /// In es, this message translates to:
+  /// **'Filtra consultorios por nombre o piso y sus turnos por día de la semana.'**
+  String get funTurnosConsultorioExplicacion;
+
+  /// No description provided for @funSinConsultorios.
+  ///
+  /// In es, this message translates to:
+  /// **'No hay consultorios disponibles.'**
+  String get funSinConsultorios;
+
+  /// No description provided for @funBuscarConsultorio.
+  ///
+  /// In es, this message translates to:
+  /// **'Buscar consultorio'**
+  String get funBuscarConsultorio;
+
+  /// No description provided for @funNombreUbicacion.
+  ///
+  /// In es, this message translates to:
+  /// **'Nombre o ubicación'**
+  String get funNombreUbicacion;
+
+  /// No description provided for @funPisoEtiqueta.
+  ///
+  /// In es, this message translates to:
+  /// **'Piso'**
+  String get funPisoEtiqueta;
+
+  /// No description provided for @funTodosLosPisos.
+  ///
+  /// In es, this message translates to:
+  /// **'Todos los pisos'**
+  String get funTodosLosPisos;
+
+  /// No description provided for @funSinConsultoriosFiltros.
+  ///
+  /// In es, this message translates to:
+  /// **'No hay consultorios que coincidan con los filtros.'**
+  String get funSinConsultoriosFiltros;
+
+  /// No description provided for @funSeleccionaUnConsultorio.
+  ///
+  /// In es, this message translates to:
+  /// **'Selecciona un consultorio'**
+  String get funSeleccionaUnConsultorio;
+
+  /// No description provided for @funBuscando.
+  ///
+  /// In es, this message translates to:
+  /// **'Buscando…'**
+  String get funBuscando;
+
+  /// No description provided for @funBuscarTurnos.
+  ///
+  /// In es, this message translates to:
+  /// **'Buscar turnos'**
+  String get funBuscarTurnos;
+
+  /// No description provided for @funSinTurnosFiltros.
+  ///
+  /// In es, this message translates to:
+  /// **'No hay turnos para los filtros seleccionados.'**
+  String get funSinTurnosFiltros;
+
+  /// No description provided for @funConsultorioYMedico.
+  ///
+  /// In es, this message translates to:
+  /// **'{nombreConsultorio} · Médico: {nombreMedico}'**
+  String funConsultorioYMedico(String nombreConsultorio, String nombreMedico);
+
+  /// No description provided for @funEstadoDato.
+  ///
+  /// In es, this message translates to:
+  /// **'Estado: {estado}'**
+  String funEstadoDato(String estado);
+
+  /// No description provided for @funCuposDato.
+  ///
+  /// In es, this message translates to:
+  /// **'Cupos: {cupos}'**
+  String funCuposDato(Object cupos);
+
+  /// No description provided for @funConsultorioMinuscula.
+  ///
+  /// In es, this message translates to:
+  /// **'consultorio {numero}'**
+  String funConsultorioMinuscula(Object numero);
+
+  /// No description provided for @funConsultorioConUbicacion.
+  ///
+  /// In es, this message translates to:
+  /// **'Consultorio {numero}{ubicacion}'**
+  String funConsultorioConUbicacion(Object numero, String ubicacion);
+
+  /// No description provided for @funConsultorioNumeral.
+  ///
+  /// In es, this message translates to:
+  /// **'Consultorio #{id}'**
+  String funConsultorioNumeral(Object id);
+
+  /// No description provided for @funSinEspecialidad.
+  ///
+  /// In es, this message translates to:
+  /// **'Sin especialidad'**
+  String get funSinEspecialidad;
+
+  /// No description provided for @funErrorListadoConsultorios.
+  ///
+  /// In es, this message translates to:
+  /// **'El servidor devolvió un listado de consultorios inválido.'**
+  String get funErrorListadoConsultorios;
+
+  /// No description provided for @funErrorDatosConsultorios.
+  ///
+  /// In es, this message translates to:
+  /// **'El servidor devolvió datos de consultorios inválidos.'**
+  String get funErrorDatosConsultorios;
 }
 
 class _AppLocalizationsDelegate

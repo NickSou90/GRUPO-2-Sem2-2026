@@ -10,6 +10,7 @@ import '../../componentes/pagina_contenido.dart';
 import '../../componentes/tarjeta.dart';
 import '../../estilos/app_theme.dart';
 import '../turnos/agenda_medica.dart';
+import '../../../l10n/idioma_app.dart';
 
 /// «Crear consulta» del médico (CU 5.1): las reservas de sus turnos con la
 /// orden ya emitida en ventanilla, del día de hoy (la consulta se registra el
@@ -38,15 +39,10 @@ class CrearConsultaView extends StatefulWidget {
   /// Reloj para tests; null → hoy.
   final DateTime? hoy;
 
-  static const titulo = 'Crear consulta';
-  static const descripcion =
-      'Reservas de hoy con la orden emitida que todavía no tienen consulta. '
-      'La consulta se registra el mismo día de la reserva. Elige al paciente '
-      'para registrarla.';
-  static const textoVacio =
-      'No hay reservas de hoy con la orden emitida pendientes de consulta.';
-  static const textoSinCoincidencias =
-      'Ningún paciente coincide con la búsqueda.';
+  static String get titulo => textosActuales.medCrearConsulta;
+  static String get descripcion => textosActuales.medCrearConsultaExplicacion;
+  static String get textoVacio => textosActuales.medSinReservasHoy;
+  static String get textoSinCoincidencias => textosActuales.medSinCoincidenciasPaciente;
 
   @override
   State<CrearConsultaView> createState() => _CrearConsultaViewState();
@@ -104,8 +100,8 @@ class _CrearConsultaViewState extends State<CrearConsultaView> {
         '${DiaSemana.values[fecha.weekday - 1].etiqueta} '
         '${DateUtilsAgenda.fechaCorta(fecha)}';
     return switch (dias) {
-      0 => 'Hoy · $nombre',
-      1 => 'Ayer · $nombre',
+      0 => textosActuales.medHoyNombre(nombre),
+      1 => textosActuales.medAyerNombre(nombre),
       _ => nombre,
     };
   }
@@ -129,14 +125,14 @@ class _CrearConsultaViewState extends State<CrearConsultaView> {
               key: const Key('crear-consulta-reintentar'),
               onPressed: _cargar,
               icon: const Icon(Icons.refresh),
-              label: const Text('Reintentar'),
+              label: Text(textosActuales.comunReintentar),
             ),
           ],
         ),
       );
     }
     if (widget.agenda.paraConsulta.isEmpty) {
-      return const Tarjeta(
+      return Tarjeta(
         padding: EdgeInsets.all(AppTheme.espacioMd),
         child: Text(CrearConsultaView.textoVacio),
       );
@@ -152,19 +148,18 @@ class _CrearConsultaViewState extends State<CrearConsultaView> {
       children: [
         TextField(
           key: const Key('crear-consulta-buscar'),
-          decoration: const InputDecoration(
+          decoration: InputDecoration(
             prefixIcon: Icon(Icons.search),
-            labelText: 'Buscar paciente por nombre o cédula',
+            labelText: textosActuales.medBuscarPaciente,
           ),
           onChanged: (valor) => setState(() => _busqueda = valor),
         ),
         Text(
-          '${filtradas.length} '
-          '${filtradas.length == 1 ? 'reserva pendiente' : 'reservas pendientes'}',
+          textosActuales.medReservasPendientes(filtradas.length),
           style: AppTheme.textoAyudaCampo,
         ),
         if (filtradas.isEmpty)
-          const Text(CrearConsultaView.textoSinCoincidencias)
+          Text(CrearConsultaView.textoSinCoincidencias)
         else
           for (final MapEntry(key: dia, value: reservas) in porDia.entries)
             Tarjeta(
@@ -228,14 +223,14 @@ class _FilaReserva extends StatelessWidget {
               )
             : null,
         title: Text(
-          reserva.paciente ?? 'Paciente sin nombre disponible',
+          reserva.paciente ?? textosActuales.medPacienteSinNombre,
           style: AppTheme.etiquetaCampo,
         ),
         subtitle: Text(
           [
-            if (reserva.cedulaPaciente case final ci?) 'CI $ci',
-            reserva.hora ?? 'Horario no informado',
-            'Número ${reserva.numero}',
+            if (reserva.cedulaPaciente case final ci?) textosActuales.medCiDato(ci),
+            reserva.hora ?? textosActuales.medHorarioNoInformado,
+            textosActuales.medNumeroDato(reserva.numero),
             reserva.especialidad,
             reserva.consultorio,
           ].whereType<String>().join(' · '),
@@ -248,7 +243,7 @@ class _FilaReserva extends StatelessWidget {
                 children: [
                   IconButton(
                     key: ValueKey('historia-paciente-${reserva.id}'),
-                    tooltip: 'Ver historia clínica',
+                    tooltip: textosActuales.medVerHistoriaClinica,
                     onPressed: onVerHistoria,
                     icon:  Icon(
                       Icons.history_edu,

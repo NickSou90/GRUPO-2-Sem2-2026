@@ -15,6 +15,7 @@ import '../../componentes/selector_hora_media.dart';
 import '../../componentes/tarjeta.dart';
 import '../../estilos/app_theme.dart';
 import 'alta_turno_view_model.dart';
+import '../../../l10n/idioma_app.dart';
 
 /// Pantalla «Alta de turno» (CU 4.1, actor 📋 Funcionario), según el mock-up
 /// `Alta_de_Turno`.
@@ -41,42 +42,39 @@ class AltaTurnoView extends StatefulWidget {
 class _AltaTurnoViewState extends State<AltaTurnoView> {
   // Textos del mock-up, centralizados como constantes (nada mágico
   // repetido); los de banner los produce el ViewModel (`TextosAltaTurno`).
-  static const _eyebrow = 'Funcionario · Atención semanal';
-  static const _titulo = 'Alta de turno';
-  static const _subtitulo =
-      'Registra un horario de atención que se repetirá cada semana.';
-  static const _tituloDatos = 'Datos del turno';
-  static const _tituloExito = 'Turno registrado';
-  static const _etiquetaDia = 'Día de la semana';
-  static const _etiquetaEspecialidad = 'Especialidad';
-  static const _etiquetaHoraInicio = 'Hora de inicio';
-  static const _etiquetaHoraFin = 'Hora de fin';
-  static const _etiquetaMedico = 'Médico';
-  static const _etiquetaConsultorio = 'Consultorio';
-  static const _placeholderDia = 'Seleccionar día';
-  static const _placeholderEspecialidad = 'Seleccionar especialidad';
-  static const _placeholderMedico = 'Seleccionar médico';
-  static const _placeholderConsultorio = 'Seleccionar consultorio';
-  static const _placeholderMedicoSinEspecialidad =
-      'Selecciona una especialidad primero';
-  static const _ayudaMedicoVacio =
-      'No hay médicos registrados para esta especialidad.';
-  static const _mensajeDia = 'Selecciona el día';
-  static const _mensajeEspecialidad = 'Selecciona la especialidad';
-  static const _mensajeHora = 'Selecciona la hora';
-  static const _mensajeMedico = 'Selecciona el médico';
-  static const _mensajeConsultorio = 'Selecciona el consultorio';
-  static const _botonLimpiar = 'Limpiar';
-  static const _botonAlta = 'Dar de alta turno';
-  static const _botonReintentar = 'Reintentar';
-  static const _botonVerTurnos = 'Ver turnos de atención';
+  static String get _eyebrow => textosActuales.funEtiquetaAtencionSemanal;
+  static String get _titulo => textosActuales.funAltaTurno;
+  static String get _subtitulo => textosActuales.funAltaTurnoExplicacion;
+  static String get _tituloDatos => textosActuales.funDatosTurno;
+  static String get _tituloExito => textosActuales.funTurnoRegistrado;
+  static String get _etiquetaDia => textosActuales.funDiaSemana;
+  static String get _etiquetaEspecialidad => textosActuales.comunEspecialidad;
+  static String get _etiquetaHoraInicio => textosActuales.funHoraInicio;
+  static String get _etiquetaHoraFin => textosActuales.funHoraFin;
+  static String get _etiquetaMedico => textosActuales.rolMedico;
+  static String get _etiquetaConsultorio => textosActuales.comunConsultorio;
+  static String get _placeholderDia => textosActuales.funSeleccionarDia;
+  static String get _placeholderEspecialidad => textosActuales.pacSeleccionarEspecialidad;
+  static String get _placeholderMedico => textosActuales.funSeleccionarMedico;
+  static String get _placeholderConsultorio => textosActuales.funSeleccionarConsultorio;
+  static String get _placeholderMedicoSinEspecialidad => textosActuales.funEspecialidadPrimero;
+  static String get _ayudaMedicoVacio => textosActuales.funSinMedicosEspecialidad;
+  static String get _mensajeDia => textosActuales.funSeleccionaDia;
+  static String get _mensajeEspecialidad => textosActuales.funSeleccionaEspecialidad;
+  static String get _mensajeHora => textosActuales.funSeleccionaHora;
+  static String get _mensajeMedico => textosActuales.funSeleccionaMedico;
+  static String get _mensajeConsultorio => textosActuales.funSeleccionaConsultorio;
+  static String get _botonLimpiar => textosActuales.comunLimpiar;
+  static String get _botonAlta => textosActuales.funDarDeAltaTurno;
+  static String get _botonReintentar => textosActuales.comunReintentar;
+  static String get _botonVerTurnos => textosActuales.funVerTurnosAtencion;
   // Etiquetas del resumen de éxito (mock: <dt> del <dl>).
-  static const _resumenDia = 'Día';
-  static const _resumenHorario = 'Horario';
-  static const _resumenMedico = 'Médico';
-  static const _resumenEspecialidad = 'Especialidad';
-  static const _resumenConsultorio = 'Consultorio';
-  static const _resumenNumeros = 'Números disponibles';
+  static String get _resumenDia => textosActuales.funDia;
+  static String get _resumenHorario => textosActuales.funHorario;
+  static String get _resumenMedico => textosActuales.rolMedico;
+  static String get _resumenEspecialidad => textosActuales.comunEspecialidad;
+  static String get _resumenConsultorio => textosActuales.comunConsultorio;
+  static String get _resumenNumeros => textosActuales.funNumerosDisponibles;
 
   late final AltaTurnoViewModel _modelo;
 
@@ -164,7 +162,7 @@ class _AltaTurnoViewState extends State<AltaTurnoView> {
             padding: const EdgeInsets.symmetric(vertical: AppTheme.espacioMd),
             child: OutlinedButton(
               onPressed: () => _modelo.cargarFormulario(),
-              child: const Text(_botonReintentar),
+              child: Text(_botonReintentar),
             ),
           ),
           _ => _tarjetaFormulario(context),
@@ -268,7 +266,7 @@ class _AltaTurnoViewState extends State<AltaTurnoView> {
               children: [
                 OutlinedButton(
                   onPressed: bloqueado ? null : _limpiar,
-                  child: const Text(_botonLimpiar),
+                  child: Text(_botonLimpiar),
                 ),
                 const SizedBox(width: AppTheme.espacioMd),
                 BotonPrincipal(
@@ -451,7 +449,7 @@ class _AltaTurnoViewState extends State<AltaTurnoView> {
             OutlinedButton(
               onPressed:
                   null, // Se habilita con el merge del CU 4.2 (ruta suspender).
-              child: const Text(_botonVerTurnos),
+              child: Text(_botonVerTurnos),
             ),
           ],
         ),

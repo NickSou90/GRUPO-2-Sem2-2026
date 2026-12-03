@@ -12,6 +12,7 @@ import '../../componentes/tarjeta.dart';
 import '../../estilos/app_theme.dart';
 import '../componentes/seccion_pases.dart';
 import '../turnos/agenda_medica.dart' show DateUtilsAgenda;
+import '../../../l10n/idioma_app.dart';
 
 /// Consulta elegida en «Otorgar pase» (CU 5.2): muestra sus datos clínicos,
 /// que no se pueden modificar, y los pases que ya originó. Se le pueden
@@ -43,7 +44,7 @@ class PasesConsultaView extends StatefulWidget {
   /// Reloj para tests; null → hoy.
   final DateTime? hoy;
 
-  static const titulo = 'Agregar pases a la consulta';
+  static String get titulo => textosActuales.medAgregarPasesConsulta;
 
   @override
   State<PasesConsultaView> createState() => _PasesConsultaViewState();
@@ -102,7 +103,7 @@ class _PasesConsultaViewState extends State<PasesConsultaView> {
         _pendientes = const [];
         _banner = (
           TipoBanner.exito,
-          cantidad == 1 ? 'Se otorgó 1 pase.' : 'Se otorgaron $cantidad pases.',
+          textosActuales.medPasesOtorgados(cantidad),
         );
       });
       widget.onActualizada?.call(_consulta.conCantidadPases(pases.length));
@@ -115,7 +116,7 @@ class _PasesConsultaViewState extends State<PasesConsultaView> {
         setState(
           () => _banner = (
             TipoBanner.error,
-            'No se pudieron otorgar los pases. Inténtalo de nuevo.',
+            textosActuales.medErrorOtorgarPases,
           ),
         );
       }
@@ -148,21 +149,20 @@ class _PasesConsultaViewState extends State<PasesConsultaView> {
                   child: TextButton.icon(
                     onPressed: _guardando ? null : widget.onVolver,
                     icon: const Icon(Icons.arrow_back),
-                    label: const Text('Volver a «Otorgar pase»'),
+                    label: Text(textosActuales.medVolverOtorgarPase),
                   ),
                 ),
-                const Column(
+                Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   spacing: AppTheme.espacioXs,
                   children: [
-                    Text('MÉDICO · PASES', style: AppTheme.migaCategoria),
+                    Text(textosActuales.medEtiquetaPases, style: AppTheme.migaCategoria),
                     Text(
                       PasesConsultaView.titulo,
                       style: AppTheme.tituloPagina,
                     ),
                     Text(
-                      'Los datos de la consulta no se pueden modificar; '
-                      'solo puedes agregarle pases.',
+                      textosActuales.medDatosNoModificables,
                       style: AppTheme.descripcionPagina,
                     ),
                   ],
@@ -203,7 +203,7 @@ class _PasesConsultaViewState extends State<PasesConsultaView> {
           ],
         ),
         Text(
-          'Cédula: ${_consulta.cedulaPaciente}',
+          textosActuales.medCedulaDato(_consulta.cedulaPaciente),
           style: AppTheme.textoAyudaCampo,
         ),
         Text(
@@ -222,14 +222,14 @@ class _PasesConsultaViewState extends State<PasesConsultaView> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: AppTheme.espacioMd,
       children: [
-        const Text('Datos de la consulta', style: AppTheme.tituloSeccion),
+        Text(textosActuales.medDatosConsulta, style: AppTheme.tituloSeccion),
         const Divider(),
-        _DatoClinico('Motivo de la consulta', _consulta.motivo),
-        _DatoClinico('Diagnóstico', _consulta.diagnostico),
-        _DatoClinico('Tratamiento indicado', _consulta.tratamiento),
-        _DatoClinico('Instrucciones de seguimiento', _consulta.seguimiento),
+        _DatoClinico(textosActuales.pacMotivoConsulta, _consulta.motivo),
+        _DatoClinico(textosActuales.pacDiagnostico, _consulta.diagnostico),
+        _DatoClinico(textosActuales.pacTratamientoIndicado, _consulta.tratamiento),
+        _DatoClinico(textosActuales.pacInstruccionesSeguimiento, _consulta.seguimiento),
         if (_consulta.otrosDatos case final otros?)
-          _DatoClinico('Otros datos u observaciones', otros),
+          _DatoClinico(textosActuales.pacOtrosDatos, otros),
       ],
     ),
   );
@@ -245,7 +245,7 @@ class _PasesConsultaViewState extends State<PasesConsultaView> {
             key: const Key('pases-consulta-reintentar'),
             onPressed: _cargar,
             icon: const Icon(Icons.refresh),
-            label: const Text('Reintentar'),
+            label: Text(textosActuales.comunReintentar),
           ),
         ],
       );
@@ -264,13 +264,8 @@ class _PasesConsultaViewState extends State<PasesConsultaView> {
           }),
           habilitado: !_guardando && _consulta.admitePases,
           descripcion: _consulta.admitePases
-              ? 'Pases que originó la consulta. Puedes agregar más (hasta '
-                    '$diasParaOtorgarPases días después de la consulta): uno '
-                    'a la especialidad de la consulta es una renovación; a '
-                    'otra, una derivación.'
-              : 'Pases que originó la consulta. Pasaron más de '
-                    '$diasParaOtorgarPases días desde la consulta: ya no se '
-                    'le pueden agregar pases.',
+              ? textosActuales.medPasesOriginados(diasParaOtorgarPases)
+              : textosActuales.medPasesOriginadosFueraPlazo(diasParaOtorgarPases),
           especialidades: widget.especialidades,
           repositorioEspecialidades: widget.repositorioEspecialidades,
           sesion: widget.sesion,
@@ -285,7 +280,7 @@ class _PasesConsultaViewState extends State<PasesConsultaView> {
               onPressed: _guardando || _pendientes.isEmpty ? null : _confirmar,
               icon: const Icon(Icons.check_circle_outline),
               label: Text(
-                _guardando ? 'Otorgando pases…' : 'Confirmar pases',
+                _guardando ? textosActuales.medOtorgandoPases : textosActuales.medConfirmarPases,
                 textAlign: TextAlign.center,
               ),
             ),

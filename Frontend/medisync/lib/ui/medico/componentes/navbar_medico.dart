@@ -5,68 +5,43 @@ import '../../../data/services/sesion_actual.dart';
 import '../../compartidas/cuenta/seccion_cuenta.dart';
 import '../../componentes/panel/barra_panel.dart';
 import '../../estilos/app_theme.dart';
+import '../../../l10n/idioma_app.dart';
 
 enum SeccionMedico {
-  inicio(
-    'Inicio',
-    RutaApp.medico,
-    descripcion: 'Módulos y funciones disponibles para médicos.',
-    icono: Icons.home_outlined,
-  ),
-  turnos(
-    'Mis turnos',
-    RutaApp.medicoTurnos,
-    descripcion: 'Consulta tu agenda semanal y quién reservó en cada turno.',
-    icono: Icons.calendar_month_outlined,
-  ),
-  crearConsulta(
-    'Crear consulta',
-    RutaApp.medicoCrearConsulta,
-    descripcion:
-        'Elige un paciente con la orden emitida y registra su consulta.',
-    icono: Icons.note_add_outlined,
-  ),
-  otorgarPase(
-    'Otorgar pase',
-    RutaApp.medicoOtorgarPase,
-    descripcion: 'Otorga un pase a otra especialidad o renueva uno existente.',
-    icono: Icons.north_east,
-  ),
-  novedades(
-    'Novedades',
-    RutaApp.medicoNovedades,
-    descripcion: 'Consulta los avisos y novedades de la institución.',
-    icono: Icons.campaign_outlined,
-  ),
-  perfil(
-    'Mi perfil',
-    RutaApp.medicoPerfil,
-    descripcion: 'Consulta y actualiza tu información personal.',
-    icono: Icons.person_outline,
-  ),
-  preferencias(
-    'Preferencias',
-    RutaApp.medicoPreferencias,
-    descripcion: 'Avisos, apariencia e idioma.',
-    icono: Icons.tune,
-  ),
-  seguridad(
-    'Seguridad',
-    RutaApp.medicoSeguridad,
-    descripcion: 'Contraseña y verificación en dos pasos.',
-    icono: Icons.lock_outline,
-  );
+  inicio(RutaApp.medico, icono: Icons.home_outlined),
+  turnos(RutaApp.medicoTurnos, icono: Icons.calendar_month_outlined),
+  crearConsulta(RutaApp.medicoCrearConsulta, icono: Icons.note_add_outlined),
+  otorgarPase(RutaApp.medicoOtorgarPase, icono: Icons.north_east),
+  novedades(RutaApp.medicoNovedades, icono: Icons.campaign_outlined),
+  perfil(RutaApp.medicoPerfil, icono: Icons.person_outline),
+  preferencias(RutaApp.medicoPreferencias, icono: Icons.tune),
+  seguridad(RutaApp.medicoSeguridad, icono: Icons.lock_outline);
 
-  const SeccionMedico(
-    this.texto,
-    this.ruta, {
-    required this.descripcion,
-    required this.icono,
-  });
+  const SeccionMedico(this.ruta, {required this.icono});
 
-  final String texto;
+  String get texto => switch (this) {
+    SeccionMedico.inicio => textosActuales.publicaInicio,
+    SeccionMedico.turnos => textosActuales.medMisTurnos,
+    SeccionMedico.crearConsulta => textosActuales.medCrearConsulta,
+    SeccionMedico.otorgarPase => textosActuales.medOtorgarPase,
+    SeccionMedico.novedades => textosActuales.novedadesTitulo,
+    SeccionMedico.perfil => textosActuales.perfilTitulo,
+    SeccionMedico.preferencias => textosActuales.preferenciasTitulo,
+    SeccionMedico.seguridad => textosActuales.cuentaSeguridad,
+  };
+
+  String get descripcion => switch (this) {
+    SeccionMedico.inicio => textosActuales.medInicioDescripcion,
+    SeccionMedico.turnos => textosActuales.medMisTurnosDescripcion,
+    SeccionMedico.crearConsulta => textosActuales.medCrearConsultaDescripcion,
+    SeccionMedico.otorgarPase => textosActuales.medOtorgarPaseDescripcion,
+    SeccionMedico.novedades => textosActuales.medNovedadesDescripcion,
+    SeccionMedico.perfil => textosActuales.medPerfilDescripcion,
+    SeccionMedico.preferencias => textosActuales.pacPreferenciasDescripcion,
+    SeccionMedico.seguridad => textosActuales.pacSeguridadDescripcion,
+  };
+
   final RutaApp ruta;
-  final String descripcion;
   final IconData icono;
 
   /// Pantalla del área de la cuenta (menú del usuario) que es esta sección,
@@ -91,20 +66,21 @@ class NavbarMedico extends StatelessWidget implements PreferredSizeWidget {
     super.key,
     this.seccionActual = SeccionMedico.inicio,
     this.onSeleccionar,
-    this.nombreUsuario = nombrePorDefecto,
+    String? nombreUsuario,
     this.onAbrirCuenta,
     this.onCerrarSesion,
     this.sesion,
-  });
+  }) : _nombreUsuarioPropio = nombreUsuario;
 
-  static const rotulo = 'Médico - MediSync';
+  static String get rotulo => textosActuales.medTituloPestana;
 
   /// Nombre de la cuenta cuando no hay sesión iniciada (tests y demos).
-  static const nombrePorDefecto = 'Médico';
+  static String get nombrePorDefecto => textosActuales.rolMedico;
 
   final SeccionMedico seccionActual;
   final ValueChanged<SeccionMedico>? onSeleccionar;
-  final String nombreUsuario;
+  final String? _nombreUsuarioPropio;
+  String get nombreUsuario => _nombreUsuarioPropio ?? nombrePorDefecto;
   final ValueChanged<SeccionCuenta>? onAbrirCuenta;
   final VoidCallback? onCerrarSesion;
 
@@ -135,7 +111,7 @@ class NavbarMedico extends StatelessWidget implements PreferredSizeWidget {
   }
 
   Widget _menuCompacto() => PopupMenuButton<int>(
-    tooltip: 'Abrir navegación',
+    tooltip: textosActuales.pacAbrirNavegacion,
     icon: const Icon(Icons.menu),
     onSelected: (indice) => onSeleccionar?.call(_secciones[indice]),
     itemBuilder: (context) => [
