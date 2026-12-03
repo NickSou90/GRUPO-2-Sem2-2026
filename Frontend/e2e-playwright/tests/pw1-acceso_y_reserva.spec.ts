@@ -20,7 +20,7 @@ import { abrirApp, elegirOpcion, esperarRespuesta, iniciarSesion, irA, irAlMesDe
  *
  * Diferencias con el brief, verificadas contra el código:
  * - La confirmación se abre con `pushNamed` (go_router 18): la pantalla
- *   «¡Reserva Confirmada!» aparece, pero la URL sigue en /paciente/reservar-orden.
+ *   «¡Reserva confirmada!» aparece, pero la URL sigue en /paciente/reservar-orden.
  *   No se asserta la URL /paciente/reserva-confirmada.
  * - Una reserva futura cancelada sigue en «Próximas» con el badge «Cancelada»
  *   (las pestañas se cortan por fecha): se verifica el badge, no que la fila desaparezca.
@@ -112,8 +112,8 @@ test('[PW1] [e2e] T1 — el paciente inicia sesión, reserva y cancela (CU 1.1 �
   // ---------------------------------------------------------------- 1. acceso
   await test.step('① landing con la tarjeta de login', async () => {
     await abrirApp(page);
-    await expect(page.getByText('Gestión Médica Inteligente y Conectada').first()).toBeVisible();
-    await expect(page.getByText('Iniciar Sesión').first()).toBeVisible();
+    await expect(page.getByText('Gestión médica inteligente y conectada', { exact: true }).first()).toBeVisible();
+    await expect(page.getByText('Iniciar sesión', { exact: true }).first()).toBeVisible();
   });
 
   // ---------------------------------------------------------------- 2. login por UI (CU 1.1)
@@ -126,8 +126,8 @@ test('[PW1] [e2e] T1 — el paciente inicia sesión, reserva y cancela (CU 1.1 �
   // ---------------------------------------------------------------- 3-4. wizard: especialidad
   await test.step('③④ «Reservar orden» y especialidad E2E', async () => {
     await irA(page, 'Reservar orden', '/paciente/reservar-orden');
-    await expect(page.getByText('Reservar Orden', { exact: true }).first()).toBeVisible();
-    await expect(page.getByText('Seleccione su consulta médica')).toBeVisible();
+    await expect(page.getByText('Reservar orden', { exact: true }).first()).toBeVisible();
+    await expect(page.getByText('Selecciona tu consulta médica', { exact: true })).toBeVisible();
     // La opción se elige por nombre exacto al final: si trajera « · requiere pase»
     // no matchea, y el aviso de abajo delata la especialidad mal provista.
     await elegirOpcion(page, 'Especialidad', MUNDO.especialidad);
@@ -148,7 +148,7 @@ test('[PW1] [e2e] T1 — el paciente inicia sesión, reserva y cancela (CU 1.1 �
   // ---------------------------------------------------------------- 6. calendario
   await test.step('⑥ calendario: mes y día elegidos en el arrange', async () => {
     await expect(page.getByText('Horarios disponibles').first()).toBeVisible();
-    await expect(page.getByText('Elija un día en verde para ver sus horarios.')).toBeVisible();
+    await expect(page.getByText('Elige un día en verde para ver sus horarios.', { exact: true })).toBeVisible();
     await irAlMesDe(page, fecha);
     const celda = page.getByRole('button', { name: new RegExp(`^${Number(fecha.slice(8, 10))}, \\d+ horarios?$`) });
     await expect(celda, `El día ${fecha} ya no está disponible en el calendario.`).toBeVisible();
@@ -174,9 +174,9 @@ test('[PW1] [e2e] T1 — el paciente inicia sesión, reserva y cancela (CU 1.1 �
 
   // ---------------------------------------------------------------- 8. confirmar (cierre CU 2.2)
   let reservaId = 0;
-  await test.step('⑧ «Confirmar Reserva» → «¡Reserva Confirmada!»', async () => {
+  await test.step('⑧ «Confirmar reserva» → «¡Reserva confirmada!»', async () => {
     const reservar = esperarRespuesta(page, 'POST', /\/api\/reservas$/);
-    await page.getByRole('button', { name: 'Confirmar Reserva' }).click();
+    await page.getByRole('button', { name: 'Confirmar reserva' }).click();
     const resp = await reservar;
     if (resp.status() !== 201) {
       throw new Error(`[runId ${runId}] POST /api/reservas respondió HTTP ${resp.status()}: ${await resp.text()}`);
@@ -185,13 +185,13 @@ test('[PW1] [e2e] T1 — el paciente inicia sesión, reserva y cancela (CU 1.1 �
     reservaPendiente = reservaId;
     testInfo.annotations.push({ type: 'reserva', description: `#${reservaId}` });
 
-    await expect(page.getByText('¡Reserva Confirmada!')).toBeVisible();
-    await expect(page.getByText('Su consulta médica fue agendada correctamente.')).toBeVisible();
-    await expect(page.getByText('Detalles de la Reserva')).toBeVisible();
+    await expect(page.getByText('¡Reserva confirmada!', { exact: true })).toBeVisible();
+    await expect(page.getByText('Tu consulta médica fue agendada correctamente.', { exact: true })).toBeVisible();
+    await expect(page.getByText('Detalles de la reserva', { exact: true })).toBeVisible();
     for (const [etiqueta, valor] of [
       ['Especialidad', MUNDO.especialidad],
       ['Médico', MUNDO.medico.nombre],
-      ['Día y Hora', fechaHora],
+      ['Día y hora', fechaHora],
       ['Estado', 'Confirmada'],
     ] as const) {
       await expect(page.getByText(etiqueta, { exact: true }).first(), `Falta el campo «${etiqueta}».`).toBeVisible();

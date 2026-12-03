@@ -12,8 +12,8 @@ import { abrirApp, escribir, esperarRespuesta } from '../harness/e2e_ui';
 /** `detail` del backend (SupabaseAuthIntegration), RNF-09. */
 const DETALLE_CREDENCIALES_INVALIDAS = 'El correo o la contraseña son incorrectos.';
 /** Validación local (textos_iniciar_sesion.dart): banner general o error del campo. */
-const BANNER_VALIDACION = 'Ingrese su correo y contraseña para continuar.';
-const VALIDACION_CLAVE = 'Ingrese una contraseña.';
+const BANNER_VALIDACION = 'Ingresa tu correo y contraseña para continuar.';
+const VALIDACION_CLAVE = 'Ingresa una contraseña.';
 /** La landing queda en «/» o «/#/» según cómo cargue el app. */
 const URL_LANDING = /:\d+\/(#\/?)?$/;
 
