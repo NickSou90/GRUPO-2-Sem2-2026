@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 import '../estilos/app_theme.dart';
+import '../../l10n/idioma_app.dart';
 
 /// Abre el reloj de selección de hora en la grilla de 30 minutos (D-2):
 /// visor «HH : MM», switch AM/PM, esfera analógica (manecilla corta = hora,
@@ -14,7 +15,7 @@ import '../estilos/app_theme.dart';
 Future<TimeOfDay?> mostrarSelectorHoraMedia({
   required BuildContext context,
   TimeOfDay? horaInicial,
-  String titulo = SelectorHoraMedia.tituloPorDefecto,
+  String? titulo,
 }) {
   return showDialog<TimeOfDay>(
     context: context,
@@ -24,15 +25,13 @@ Future<TimeOfDay?> mostrarSelectorHoraMedia({
 
 /// Diálogo con visor «HH : MM», switch AM/PM, esfera y botones de minutos.
 class SelectorHoraMedia extends StatefulWidget {
-  const SelectorHoraMedia({
-    super.key,
-    this.horaInicial,
-    this.titulo = tituloPorDefecto,
-  });
+  /// Sin [titulo], «Seleccionar hora» en el idioma en uso.
+  SelectorHoraMedia({super.key, this.horaInicial, String? titulo})
+    : titulo = titulo ?? tituloPorDefecto;
 
-  static const tituloPorDefecto = 'Seleccionar hora';
-  static const botonCancelar = 'Cancelar';
-  static const botonAceptar = 'Aceptar';
+  static String get tituloPorDefecto => textosActuales.horaSeleccionar;
+  static String get botonCancelar => textosActuales.comunCancelar;
+  static String get botonAceptar => textosActuales.comunAceptar;
   static const textoAm = 'AM';
   static const textoPm = 'PM';
 
@@ -123,14 +122,14 @@ class _SelectorHoraMediaState extends State<SelectorHoraMedia> {
       actions: [
         TextButton(
           onPressed: () => Navigator.of(context).pop(),
-          child: const Text(SelectorHoraMedia.botonCancelar),
+          child: Text(SelectorHoraMedia.botonCancelar),
         ),
         FilledButton(
           key: const Key('selector-hora-aceptar'),
           onPressed: () =>
               Navigator.of(context)
                   .pop(TimeOfDay(hour: _hora, minute: _minuto)),
-          child: const Text(SelectorHoraMedia.botonAceptar),
+          child: Text(SelectorHoraMedia.botonAceptar),
         ),
       ],
     );

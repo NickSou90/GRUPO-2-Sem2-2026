@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import '../../../../domain/reglas_foto_perfil.dart';
 import '../../../estilos/app_theme.dart';
 import '../foto_perfil_view_model.dart';
+import '../../../../l10n/idioma_app.dart';
 
 /// Imagen elegida por el usuario, lista para subir.
 typedef ImagenElegida = ({String nombreArchivo, Uint8List bytes});
@@ -30,7 +31,7 @@ Future<ImagenElegida?> seleccionarFotoConFilePicker() async {
   final archivo = archivos.first;
   final tamano = await archivo.length();
   if (tamano == null) {
-    throw FotoNoValida('No se pudo leer «${archivo.name}».');
+    throw FotoNoValida(textosActuales.fotoNoSeLeyo(archivo.name));
   }
   final error = ReglasFotoPerfil.validarTamano(tamano);
   if (error != null) throw FotoNoValida(error);
@@ -71,7 +72,10 @@ class FotoPerfilEditable extends StatelessWidget {
       return;
     } on PlatformException catch (e) {
       modelo.informarError(
-        'No se pudo abrir el selector de imágenes${e.message == null ? '' : ': ${e.message}'}.',
+        switch (e.message) {
+          final detalle? => textosActuales.fotoSelectorFalloDetalle(detalle),
+          null => textosActuales.fotoSelectorFallo,
+        },
       );
       return;
     }
@@ -90,19 +94,19 @@ class FotoPerfilEditable extends StatelessWidget {
       context: context,
       builder: (dialogo) => AlertDialog(
         icon: Icon(Icons.delete_outline, color: esquema.error),
-        title: const Text('¿Eliminar la foto de perfil?'),
-        content: const Text('En su lugar se mostrarán tus iniciales.'),
+        title: Text(context.textos.fotoEliminarPregunta),
+        content: Text(context.textos.fotoEliminarExplicacion),
         actions: [
           TextButton(
             key: const Key('cancelar-eliminar-foto-perfil'),
             onPressed: () => Navigator.of(dialogo).pop(false),
-            child: const Text('Cancelar'),
+            child: Text(context.textos.comunCancelar),
           ),
           FilledButton(
             key: const Key('confirmar-eliminar-foto-perfil'),
             style: FilledButton.styleFrom(backgroundColor: esquema.error),
             onPressed: () => Navigator.of(dialogo).pop(true),
-            child: const Text('Eliminar'),
+            child: Text(context.textos.comunEliminar),
           ),
         ],
       ),
@@ -206,10 +210,10 @@ class FotoPerfilEditable extends StatelessWidget {
                 ),
           label: Text(
             subiendo
-                ? 'Subiendo…'
+                ? context.textos.fotoSubiendo
                 : modelo.tieneFoto
-                ? 'Cambiar foto'
-                : 'Subir foto',
+                ? context.textos.fotoCambiar
+                : context.textos.fotoSubir,
           ),
         ),
         if (modelo.tieneFoto)
@@ -227,7 +231,11 @@ class FotoPerfilEditable extends StatelessWidget {
             icon: eliminando
                 ? const _Girando()
                 : const Icon(Icons.delete_outline),
-            label: Text(eliminando ? 'Eliminando…' : 'Eliminar'),
+            label: Text(
+              eliminando
+                  ? context.textos.fotoEliminando
+                  : context.textos.comunEliminar,
+            ),
           ),
       ],
     );
@@ -259,7 +267,9 @@ class _AvatarFoto extends StatelessWidget {
         modelo.operacion == OperacionFotoPerfil.eliminando;
 
     return Semantics(
-      label: modelo.tieneFoto ? 'Foto de perfil' : 'Sin foto de perfil',
+      label: modelo.tieneFoto
+          ? context.textos.fotoDePerfil
+          : context.textos.fotoSinFoto,
       image: true,
       child: SizedBox.square(
         dimension: diametro + AppTheme.grosorAnilloAvatar * 2,
@@ -303,7 +313,7 @@ class _AvatarFoto extends StatelessWidget {
                     child: Center(
                       child: CircularProgressIndicator(
                         color: AppTheme.paleta(context).superficie,
-                        semanticsLabel: 'Procesando foto',
+                        semanticsLabel: context.textos.fotoProcesando,
                       ),
                     ),
                   ),
@@ -316,7 +326,9 @@ class _AvatarFoto extends StatelessWidget {
                 dimension: AppTheme.ladoBotonCamaraAvatar,
                 child: IconButton.filled(
                   key: const Key('boton-camara-foto-perfil'),
-                  tooltip: modelo.tieneFoto ? 'Cambiar foto' : 'Subir foto',
+                  tooltip: modelo.tieneFoto
+                      ? context.textos.fotoCambiar
+                      : context.textos.fotoSubir,
                   padding: EdgeInsets.zero,
                   iconSize: AppTheme.iconoTamanoCamaraAvatar,
                   style: IconButton.styleFrom(

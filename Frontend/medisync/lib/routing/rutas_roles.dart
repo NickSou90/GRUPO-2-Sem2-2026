@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 
 import '../domain/models/agenda.dart' show ReservaOrden;
 // Fase HTTP / repos y fábrica del shell del paciente (flujos web + móvil).
+import '../l10n/idioma_app.dart';
 import '../data/repositories/consultas_repo.dart';
 import '../data/repositories/crear_consultas_repo.dart';
 import '../data/repositories/crear_reserva_repo.dart';
@@ -338,7 +339,7 @@ Widget seleccionarShellPaciente(
           : esPerfil
           ? 'Mi perfil'
           : esPreferencias
-          ? PreferenciasView.titulo
+          ? context.textos.preferenciasTitulo
           : esSeguridad
           ? SeguridadView.titulo
           : esReservas
@@ -353,7 +354,7 @@ Widget seleccionarShellPaciente(
           : esPerfil
           ? 'Consulta y actualiza tus datos personales.'
           : esPreferencias
-          ? PreferenciasView.descripcion
+          ? context.textos.preferenciasDescripcion
           : esSeguridad
           ? SeguridadView.descripcion
           : esReservas
@@ -1228,13 +1229,13 @@ Future<void> _cerrarSesion(
   if (!context.mounted) return;
 
   final messenger = ScaffoldMessenger.maybeOf(context);
+  final textos = context.textos;
   context.goNamed(destino.name);
   if (error != null) {
     messenger?.showSnackBar(
       SnackBar(
         content: Text(
-          'Se cerró la sesión en este dispositivo, pero el servidor informó: '
-          '${error.mensajeDeBackend}',
+          textos.cierreSesionAvisoServidor(error.mensajeDeBackend),
         ),
       ),
     );

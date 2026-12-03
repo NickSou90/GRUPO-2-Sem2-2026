@@ -93,7 +93,7 @@ class _RecuperarPasswordMovilViewState
     crossAxisAlignment: CrossAxisAlignment.stretch,
     mainAxisSize: MainAxisSize.min,
     children: [
-      const BannerMensaje(tipo: TipoBanner.exito, texto: textoEnlaceEnviado),
+      BannerMensaje(tipo: TipoBanner.exito, texto: textoEnlaceEnviado),
       const SizedBox(height: AppTheme.espacioLg),
       _BotonAlto(
         child: BotonPrincipal(

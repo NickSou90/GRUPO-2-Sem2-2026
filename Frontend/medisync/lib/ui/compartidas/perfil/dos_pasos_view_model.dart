@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 
 import '../../../data/repositories/dos_pasos_repo.dart';
 import '../../../data/services/api_error.dart';
+import '../../../l10n/idioma_app.dart';
 
 /// Sección «Seguridad» del perfil: estado de la verificación en dos pasos y
 /// los diálogos para activarla (contraseña → código por correo) o
@@ -54,7 +55,9 @@ class DosPasosViewModel extends ChangeNotifier {
 
   /// Activación, paso 1: con la contraseña correcta el backend manda el código.
   Future<bool> solicitarActivacion(String clave) async {
-    if (clave.isEmpty) return _fallar('Ingresa tu contraseña.');
+    if (clave.isEmpty) {
+      return _fallar(textosActuales.comunIngresaTuContrasena);
+    }
     return _ejecutar(() async {
       _correoDelCodigo = await repositorio.solicitarActivacion(clave: clave);
     });
@@ -64,23 +67,24 @@ class DosPasosViewModel extends ChangeNotifier {
   Future<bool> activar(String codigo) async {
     final limpio = codigo.trim();
     if (!_patronCodigo.hasMatch(limpio)) {
-      return _fallar('Ingresa el código de 6 dígitos que te enviamos por correo.');
+      return _fallar(textosActuales.loginValidacionCodigo);
     }
     return _ejecutar(() async {
       await repositorio.activar(codigo: limpio);
       _activa = true;
       _correoDelCodigo = null;
-      _exito = 'Verificación en dos pasos activada. '
-          'La próxima vez que inicies sesión te pediremos un código.';
+      _exito = textosActuales.dosPasosActivada;
     });
   }
 
   Future<bool> desactivar(String clave) async {
-    if (clave.isEmpty) return _fallar('Ingresa tu contraseña.');
+    if (clave.isEmpty) {
+      return _fallar(textosActuales.comunIngresaTuContrasena);
+    }
     return _ejecutar(() async {
       await repositorio.desactivar(clave: clave);
       _activa = false;
-      _exito = 'Verificación en dos pasos desactivada.';
+      _exito = textosActuales.dosPasosDesactivada;
     });
   }
 

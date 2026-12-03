@@ -26,8 +26,8 @@ class NavbarAdmin extends StatelessWidget implements PreferredSizeWidget {
   });
 
   static const rotulo = 'Administrador - MediSync';
-  static const textoMiPerfil = BarraPanel.textoMiPerfil;
-  static const textoCerrarSesion = BarraPanel.textoCerrarSesion;
+  static String get textoMiPerfil => BarraPanel.textoMiPerfil;
+  static String get textoCerrarSesion => BarraPanel.textoCerrarSesion;
   static const claveCuenta = BarraPanel.claveCuenta;
 
   final SeccionAdmin seccionActual;

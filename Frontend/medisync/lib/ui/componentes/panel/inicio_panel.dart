@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../estilos/app_theme.dart';
+import '../../../l10n/idioma_app.dart';
 
 /// Inicio de un panel por rol: título, subtítulo, fila de [indicadores] y
 /// grilla de [modulos] («Acceder →»). Las columnas se adaptan al ancho.
@@ -364,7 +365,7 @@ class TarjetaModuloPanel extends StatelessWidget {
                           mainAxisSize: MainAxisSize.min,
                           children: [
                             Text(
-                              'Acceder',
+                              context.textos.comunAcceder,
                               style: AppTheme.accesoModuloAdmin.copyWith(
                                 color: paleta.primario,
                               ),

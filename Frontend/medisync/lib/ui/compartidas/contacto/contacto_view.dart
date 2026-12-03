@@ -184,7 +184,7 @@ class _ContactoViewState extends State<ContactoView> {
                 color: AppTheme.paleta(context).superficie,
               ),
             )
-          : const Text(TextosContacto.botonEnviar),
+          : Text(TextosContacto.botonEnviar),
     );
 
     return Form(
@@ -202,7 +202,7 @@ class _ContactoViewState extends State<ContactoView> {
             ),
           ),
           const SizedBox(height: AppTheme.espacioSm),
-          const Text(
+          Text(
             TextosContacto.subtitulo,
             style: AppTheme.subtituloTarjetaModal,
           ),

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../estilos/app_theme.dart';
 import 'acciones_usuario.dart';
+import '../../l10n/idioma_app.dart';
 
 class OpcionNavegacion {
   const OpcionNavegacion({
@@ -103,7 +104,7 @@ class BarraNavegacion extends StatelessWidget implements PreferredSizeWidget {
   }
 
   Widget _menuCompacto() => PopupMenuButton<int>(
-    tooltip: 'Abrir navegación',
+    tooltip: textosActuales.publicaAbrirNavegacion,
     icon: const Icon(Icons.menu),
     onSelected: (index) => opciones[index].onSeleccionar?.call(),
     itemBuilder: (context) => [

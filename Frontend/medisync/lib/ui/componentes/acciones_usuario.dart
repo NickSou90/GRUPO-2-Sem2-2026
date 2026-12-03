@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../data/services/sesion_actual.dart';
 import '../estilos/app_theme.dart';
 import 'barra_navegacion.dart';
+import '../../l10n/idioma_app.dart';
 
 /// Nombre a mostrar en la barra: el de la sesión iniciada o, sin sesión
 /// (tests, modo demo), el [porDefecto] del rol.
@@ -73,7 +74,7 @@ class AccionesUsuario extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       children: [
         Tooltip(
-          message: 'Ver mi perfil',
+          message: context.textos.cuentaVerMiPerfil,
           child: TextButton(
             key: const Key('boton-ver-perfil'),
             onPressed: onVerPerfil,
@@ -99,7 +100,7 @@ class AccionesUsuario extends StatelessWidget {
           ),
         ),
         IconButton(
-          tooltip: 'Cerrar sesión',
+          tooltip: context.textos.comunCerrarSesion,
           onPressed: onCerrarSesion,
           icon: const Icon(Icons.logout),
         ),

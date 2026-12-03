@@ -1,0 +1,345 @@
+{
+  "@@locale": "es",
+  "idiomaAutomatico": "Automático (idioma del dispositivo)",
+  "@idiomaAutomatico": {
+    "description": "Opción del selector de idioma que sigue el idioma del dispositivo."
+  },
+  "idiomaNoGuardado": "No se pudo guardar el idioma.",
+  "@idiomaNoGuardado": {
+    "description": "Aviso cuando falla el guardado de la preferencia de idioma."
+  },
+  "temaCambiarAClaro": "Cambiar a modo claro",
+  "temaCambiarAOscuro": "Cambiar a modo oscuro",
+  "temaModoOscuro": "Modo oscuro",
+  "temaModoClaro": "Modo claro",
+  "temaNoGuardado": "No se pudo guardar el modo de color.",
+  "temaNoCargado": "No se pudo cargar la preferencia de color.",
+  "preferenciasTitulo": "Preferencias",
+  "preferenciasDescripcion": "Elige qué avisos recibes, cómo se ve la aplicación y en qué idioma se muestra.",
+  "preferenciasNotificaciones": "Notificaciones",
+  "preferenciasCargando": "Cargando preferencias",
+  "preferenciasApariencia": "Apariencia",
+  "preferenciasModoOscuroAyuda": "Muestra la aplicación con colores oscuros, más cómodos con poca luz.",
+  "preferenciasIdioma": "Idioma",
+  "preferenciasIdiomaApp": "Idioma de la aplicación",
+  "preferenciasIdiomaAyuda": "Textos de menús, pantallas y avisos. En automático se usa el idioma del dispositivo.",
+  "comunCorreoElectronico": "Correo electrónico",
+  "comunContrasena": "Contraseña",
+  "comunMostrarContrasena": "Mostrar contraseña",
+  "comunOcultarContrasena": "Ocultar contraseña",
+  "comunVerificacionDosPasos": "Verificación en dos pasos",
+  "comunVolver": "Volver",
+  "comunNombre": "Nombre",
+  "comunEnviar": "Enviar",
+  "loginTitulo": "Te damos la bienvenida",
+  "loginAccion": "Iniciar sesión",
+  "loginSubtitulo": "Ingresa tus datos para iniciar sesión",
+  "loginPlaceholderCorreo": "tunombre@dominio.com",
+  "loginOlvidePassword": "¿Olvidaste tu contraseña?",
+  "loginIngresar": "Ingresar",
+  "loginPieRegistro": "¿Todavía no tienes cuenta?",
+  "loginAccionRegistro": "Regístrate",
+  "loginValidacionCorreo": "Ingresa un correo válido.",
+  "loginValidacionClave": "Ingresa una contraseña.",
+  "loginBannerValidacion": "Ingresa tu correo y contraseña para continuar.",
+  "loginErrorServidor": "No es posible iniciar sesión en este momento.",
+  "loginPerfilNoPermitido": "El uso de la aplicación móvil es exclusivo de los pacientes. Para ingresar con este usuario, usa la versión web.",
+  "loginExplicacionCodigo": "Enviamos un código de 6 dígitos a {correo}. Vence en 10 minutos.",
+  "@loginExplicacionCodigo": {
+    "placeholders": {
+      "correo": {
+        "type": "String"
+      }
+    }
+  },
+  "loginEtiquetaCodigo": "Código",
+  "loginVerificar": "Verificar",
+  "loginReenviarCodigo": "Reenviar código",
+  "loginValidacionCodigo": "Ingresa el código de 6 dígitos que te enviamos por correo.",
+  "loginCodigoReenviado": "Te enviamos un código nuevo.",
+  "contactoTitulo": "¡Ponte en contacto con nosotros!",
+  "contactoSubtitulo": "Déjanos tu consulta y te responderemos a la brevedad.",
+  "contactoRotuloDireccion": "DIRECCIÓN",
+  "contactoRotuloTelefonos": "TELÉFONOS",
+  "contactoRotuloCorreo": "CORREO",
+  "contactoCampoMensaje": "Comentario o mensaje",
+  "contactoAyudaNombre": "Tu nombre y apellido",
+  "contactoAyudaCorreo": "nombre@ejemplo.com",
+  "contactoAyudaMensaje": "Cuéntanos en qué podemos ayudarte",
+  "contactoErrorNombre": "Ingresa tu nombre",
+  "contactoErrorCorreoVacio": "Ingresa tu correo electrónico",
+  "contactoErrorCorreoInvalido": "Ingresa un correo electrónico válido",
+  "contactoErrorMensaje": "Escribe tu comentario o mensaje",
+  "contactoEnvioExitoso": "¡Gracias! Recibimos tu mensaje y te enviamos una confirmación a tu correo.",
+  "contactoEnvioFallido": "No pudimos enviar tu mensaje. Inténtalo de nuevo.",
+  "inicioTitulo": "Gestión médica inteligente y conectada",
+  "inicioDescripcion": "Centralizamos la atención al paciente y los flujos de trabajo clínicos para clínicas y hospitales modernos. Súmate a la plataforma líder.",
+  "inicioAntetituloNovedades": "Novedades publicadas",
+  "inicioTituloNovedades": "Últimas novedades",
+  "inicioHistoriasClinicas": "Historias clínicas",
+  "inicioReservarConsultas": "Reservar consultas",
+  "inicioTelemedicina": "Telemedicina",
+  "comunCerrar": "Cerrar",
+  "comunCancelar": "Cancelar",
+  "comunIrAlInicio": "Ir al inicio",
+  "comunLogoMediSync": "Logo de MediSync",
+  "comunCompletaTodosLosCampos": "Completa todos los campos.",
+  "loginPrimeraVez": "¿Primera vez?",
+  "loginCrearCuenta": "Crear cuenta",
+  "loginAccesoRapido": "Acceso rápido de prueba:",
+  "claveNuevaEtiqueta": "Nueva contraseña",
+  "claveNuevaPlaceholder": "Ingresa la nueva contraseña",
+  "claveNuevaConfirmarEtiqueta": "Confirmar nueva contraseña",
+  "claveNuevaConfirmarPlaceholder": "Repite la nueva contraseña",
+  "claveAyudaMinimo": "Mínimo {largo} caracteres.",
+  "@claveAyudaMinimo": {
+    "placeholders": {
+      "largo": {
+        "type": "int"
+      }
+    }
+  },
+  "claveNuevaMuyCorta": "La nueva contraseña debe tener al menos {largo} caracteres.",
+  "@claveNuevaMuyCorta": {
+    "placeholders": {
+      "largo": {
+        "type": "int"
+      }
+    }
+  },
+  "claveMuyCorta": "La contraseña debe tener al menos {largo} caracteres.",
+  "@claveMuyCorta": {
+    "placeholders": {
+      "largo": {
+        "type": "int"
+      }
+    }
+  },
+  "claveNuevaNoCoincide": "La confirmación no coincide con la nueva contraseña.",
+  "claveNoCoincide": "La confirmación no coincide con la contraseña.",
+  "recuperarTitulo": "Recuperar contraseña",
+  "recuperarSubtitulo": "Ingresa el correo de tu cuenta y te enviaremos un enlace para definir una nueva contraseña.",
+  "recuperarEnlaceEnviado": "Si el correo corresponde a una cuenta registrada, te enviamos un enlace para restablecer la contraseña. Revisa tu bandeja de entrada y la carpeta de correo no deseado.",
+  "recuperarVolverALogin": "Volver a iniciar sesión",
+  "recuperarEnviarEnlace": "Enviar enlace",
+  "recuperarErrorCorreo": "Ingresa un correo electrónico válido.",
+  "restablecerTitulo": "Restablecer contraseña",
+  "restablecerSubtitulo": "Define la nueva contraseña de tu cuenta. Por seguridad, se cerrarán todas las sesiones abiertas.",
+  "restablecerExito": "Tu contraseña se restableció correctamente. Ya puedes iniciar sesión con la nueva contraseña.",
+  "restablecerEnlaceInvalido": "El enlace de recuperación es inválido. Solicita uno nuevo desde «¿Olvidaste tu contraseña?».",
+  "activarTitulo": "Activar cuenta",
+  "activarSubtitulo": "Te dieron de alta en MediSync. Define la contraseña con la que vas a iniciar sesión.",
+  "activarExito": "Tu cuenta quedó activada. Ya puedes iniciar sesión con tu correo y la contraseña que definiste.",
+  "activarEnlaceInvalido": "El enlace de activación es inválido. Pídele al administrador que te envíe uno nuevo.",
+  "activarPlaceholderClave": "Ingresa tu contraseña",
+  "activarConfirmarEtiqueta": "Confirmar contraseña",
+  "activarConfirmarPlaceholder": "Repite la contraseña",
+  "comunGuardar": "Guardar",
+  "comunGuardarCambios": "Guardar cambios",
+  "comunReintentar": "Reintentar",
+  "comunEliminar": "Eliminar",
+  "comunOpcional": "Opcional",
+  "comunSinEspecificar": "Sin especificar",
+  "comunApellido": "Apellido",
+  "comunTelefono": "Teléfono",
+  "comunGenero": "Género",
+  "comunDomicilio": "Domicilio",
+  "comunSeleccionaOpcion": "Selecciona una opción",
+  "comunIngresaTuContrasena": "Ingresa tu contraseña.",
+  "comunTuContrasenaActual": "Tu contraseña actual",
+  "comunSesionNoIniciada": "No hay una sesión iniciada. Vuelve a iniciar sesión.",
+  "rolPaciente": "Paciente",
+  "rolMedico": "Médico",
+  "rolFuncionario": "Funcionario",
+  "rolAdministrador": "Administrador",
+  "claveCambiar": "Cambiar contraseña",
+  "claveActualEtiqueta": "Contraseña actual",
+  "claveActualPlaceholder": "Ingresa tu contraseña actual",
+  "claveAyudaMinimoDistinta": "Mínimo {largo} caracteres, distinta de la actual.",
+  "@claveAyudaMinimoDistinta": {
+    "placeholders": {
+      "largo": {
+        "type": "int"
+      }
+    }
+  },
+  "claveNuevaIgualActual": "La nueva contraseña debe ser distinta de la actual.",
+  "claveActualizada": "La contraseña se actualizó correctamente.",
+  "dosPasosEtiqueta": "Código por correo",
+  "dosPasosAyuda": "Al iniciar sesión te pediremos un código que enviamos a tu correo.",
+  "dosPasosActivarTitulo": "Activar verificación en dos pasos",
+  "dosPasosDesactivarTitulo": "Desactivar verificación en dos pasos",
+  "dosPasosActivarExplicacion": "Confirma tu contraseña. Te enviaremos un código a tu correo para comprobar que te llega.",
+  "dosPasosDesactivarExplicacion": "Confirma tu contraseña. Al iniciar sesión ya no te pediremos el código.",
+  "dosPasosActivar": "Activar",
+  "dosPasosDesactivar": "Desactivar",
+  "dosPasosEnviarCodigo": "Enviar código",
+  "dosPasosActivada": "Verificación en dos pasos activada. La próxima vez que inicies sesión te pediremos un código.",
+  "dosPasosDesactivada": "Verificación en dos pasos desactivada.",
+  "fotoSubida": "La foto de perfil se actualizó.",
+  "fotoEliminada": "La foto de perfil se eliminó.",
+  "fotoNoSeLeyo": "No se pudo leer «{archivo}».",
+  "@fotoNoSeLeyo": {
+    "placeholders": {
+      "archivo": {
+        "type": "String"
+      }
+    }
+  },
+  "fotoSelectorFallo": "No se pudo abrir el selector de imágenes.",
+  "fotoSelectorFalloDetalle": "No se pudo abrir el selector de imágenes: {detalle}.",
+  "@fotoSelectorFalloDetalle": {
+    "placeholders": {
+      "detalle": {
+        "type": "String"
+      }
+    }
+  },
+  "fotoEliminarPregunta": "¿Eliminar la foto de perfil?",
+  "fotoEliminarExplicacion": "En su lugar se mostrarán tus iniciales.",
+  "fotoSubiendo": "Subiendo…",
+  "fotoCambiar": "Cambiar foto",
+  "fotoSubir": "Subir foto",
+  "fotoEliminando": "Eliminando…",
+  "fotoDePerfil": "Foto de perfil",
+  "fotoSinFoto": "Sin foto de perfil",
+  "fotoProcesando": "Procesando foto",
+  "perfilTitulo": "Mi perfil",
+  "perfilDescripcion": "Consulta y actualiza tus datos personales.",
+  "perfilCargando": "Cargando perfil",
+  "perfilErrorCarga": "No se pudo cargar el perfil.",
+  "perfilDatosCuenta": "Datos de la cuenta",
+  "perfilDatosCuentaAyuda": "Estos datos los gestiona la institución y no se pueden editar.",
+  "perfilTipoUsuario": "Tipo de usuario",
+  "perfilDatosContacto": "Datos de contacto",
+  "perfilModificar": "Modificar información",
+  "perfilTelefonoEjemplo": "Ej. 099 123 456",
+  "perfilDomicilioEjemplo": "Calle, número, apartamento, ciudad",
+  "perfilGuardado": "Los datos del perfil se guardaron correctamente.",
+  "perfilTelefonoLargo": "El teléfono no puede superar los {largo} caracteres.",
+  "@perfilTelefonoLargo": {
+    "placeholders": {
+      "largo": {
+        "type": "int"
+      }
+    }
+  },
+  "perfilDomicilioLargo": "El domicilio no puede superar los {largo} caracteres.",
+  "@perfilDomicilioLargo": {
+    "placeholders": {
+      "largo": {
+        "type": "int"
+      }
+    }
+  },
+  "correoAvisosTitulo": "Recibir notificaciones por correo electrónico",
+  "correoAvisosAyuda": "Avisos de consultas disponibles, pases y recordatorios. Los correos de acceso y recuperación de cuenta seguirán llegando.",
+  "generoMasculino": "Masculino",
+  "generoFemenino": "Femenino",
+  "generoOtro": "Otro",
+  "comunProximamente": "Próximamente",
+  "comunSesionNoActiva": "No hay una sesión activa.",
+  "novedadesTitulo": "Novedades",
+  "novedadesSubtitulo": "Noticias de la institución.",
+  "novedadesVacio": "No hay novedades institucionales disponibles.",
+  "novedadesLeerMas": "Leer más",
+  "novedadesMesesCortos": "ene,feb,mar,abr,may,jun,jul,ago,sep,oct,nov,dic",
+  "novedadesFechaCorta": "{dia} {mes} {anio}",
+  "@novedadesFechaCorta": {
+    "placeholders": {
+      "dia": {
+        "type": "int"
+      },
+      "mes": {
+        "type": "String"
+      },
+      "anio": {
+        "type": "int"
+      }
+    }
+  },
+  "novedadesSoloFuncionarioPublica": "Solo un funcionario puede publicar anuncios.",
+  "novedadesSinSesionPublicar": "No hay una sesión activa para publicar.",
+  "novedadesSoloFuncionarioEdita": "Solo un funcionario puede editar o eliminar anuncios.",
+  "carruselImagenFallo": "No se pudo cargar una imagen de esta novedad.",
+  "carruselArchivoDe": "Archivo {actual} de {total}",
+  "@carruselArchivoDe": {
+    "placeholders": {
+      "actual": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "carruselAnterior": "Imagen anterior",
+  "carruselSiguiente": "Imagen siguiente",
+  "carruselVideoFallo": "No se pudo reproducir el video.",
+  "carruselPausar": "Pausar video",
+  "carruselReproducir": "Reproducir video",
+  "carruselActivarSonido": "Activar sonido",
+  "carruselSilenciar": "Silenciar",
+  "carruselIrAArchivo": "Ir al archivo {numero}",
+  "@carruselIrAArchivo": {
+    "placeholders": {
+      "numero": {
+        "type": "int"
+      }
+    }
+  },
+  "cuentaSeguridad": "Seguridad",
+  "cuentaSeguridadDescripcion": "Administra tu contraseña y la verificación en dos pasos.",
+  "cuentaContrasenaAyuda": "Usa una contraseña que no uses en otros sitios y no la compartas con nadie. Al cambiarla se cierran las demás sesiones abiertas de tu cuenta.",
+  "cuentaAvisosGuardado": "Tu preferencia de avisos por correo se guardó.",
+  "publicaInicio": "Inicio",
+  "publicaContacto": "Contacto",
+  "publicaAbrirNavegacion": "Abrir navegación",
+  "comunAceptar": "Aceptar",
+  "comunBorrar": "Borrar",
+  "comunCargando": "Cargando",
+  "comunCerrarSesion": "Cerrar sesión",
+  "comunAcceder": "Acceder",
+  "comunVolverArriba": "Volver arriba",
+  "comunPendienteImplementacion": "Esta funcionalidad está pendiente de implementación.",
+  "cuentaVerMiPerfil": "Ver mi perfil",
+  "cuentaAbrirMenu": "Abrir menú de la cuenta",
+  "cuentaConfirmarCierre": "¿Quieres cerrar la sesión?",
+  "avatarFotoDe": "Foto de perfil de {nombre}",
+  "@avatarFotoDe": {
+    "placeholders": {
+      "nombre": {
+        "type": "String"
+      }
+    }
+  },
+  "servidorConectando": "Conectando con el servidor… La primera conexión puede tardar hasta 2 minutos.",
+  "horaSeleccionar": "Seleccionar hora",
+  "notificacionesVacio": "No tienes notificaciones.",
+  "notificacionesError": "No se pudieron cargar las notificaciones.",
+  "notificacionesErrorBorrar": "No se pudo borrar. Inténtalo de nuevo.",
+  "notificacionesBorrarTodas": "Borrar todas",
+  "notificacionesConfirmarBorrarTodas": "¿Borrar todas?",
+  "notificacionesBorrarUna": "Borrar notificación",
+  "notificacionesSinLeer": "{titulo}, {cantidad} sin leer",
+  "@notificacionesSinLeer": {
+    "placeholders": {
+      "titulo": {
+        "type": "String"
+      },
+      "cantidad": {
+        "type": "int"
+      }
+    }
+  },
+  "rutaNoEncontrada": "Página no encontrada",
+  "rutaVolverInicioPublico": "Volver al inicio público",
+  "cierreSesionAvisoServidor": "Se cerró la sesión en este dispositivo, pero el servidor informó: {detalle}",
+  "@cierreSesionAvisoServidor": {
+    "placeholders": {
+      "detalle": {
+        "type": "String"
+      }
+    }
+  }
+}

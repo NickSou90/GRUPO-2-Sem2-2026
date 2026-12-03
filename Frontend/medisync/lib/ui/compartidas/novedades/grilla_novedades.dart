@@ -5,25 +5,15 @@ import '../../componentes/tarjeta.dart';
 import '../../estilos/app_theme.dart';
 import 'carrusel_medios.dart';
 import 'novedades_view_model.dart';
+import '../../../l10n/idioma_app.dart';
 
-const _meses = [
-  'ene',
-  'feb',
-  'mar',
-  'abr',
-  'may',
-  'jun',
-  'jul',
-  'ago',
-  'sep',
-  'oct',
-  'nov',
-  'dic',
-];
-
-/// Fecha corta de una novedad, p. ej. «20 nov 2024».
-String fechaCortaNovedad(DateTime fecha) =>
-    '${fecha.day} ${_meses[fecha.month - 1]} ${fecha.year}';
+/// Fecha corta de una novedad en el idioma en uso, p. ej. «20 nov 2024» o
+/// «Nov 20, 2024».
+String fechaCortaNovedad(DateTime fecha) {
+  final textos = textosActuales;
+  final mes = textos.novedadesMesesCortos.split(',')[fecha.month - 1];
+  return textos.novedadesFechaCorta(fecha.day, mes, fecha.year);
+}
 
 /// Novedades de la pantalla pública en tarjetas (imagen, fecha, título,
 /// resumen y «Leer más»): 4 o 3 columnas en escritorio, 2 en anchos medios y 1 en
@@ -73,7 +63,7 @@ class GrillaNovedades extends StatelessWidget {
             TextButton.icon(
               onPressed: modelo!.cargar,
               icon: const Icon(Icons.refresh),
-              label: const Text('Reintentar'),
+              label: Text(context.textos.comunReintentar),
             ),
           ],
         ),
@@ -81,9 +71,7 @@ class GrillaNovedades extends StatelessWidget {
     }
     final novedades = _recientes(modelo?.novedades ?? const <Anuncio>[]);
     if (novedades.isEmpty) {
-      return const Tarjeta(
-        child: Text('No hay novedades institucionales disponibles.'),
-      );
+      return Tarjeta(child: Text(context.textos.novedadesVacio));
     }
 
     return LayoutBuilder(
@@ -225,7 +213,7 @@ class _TarjetaNovedad extends StatelessWidget {
               ),
               iconAlignment: IconAlignment.end,
               icon: const Icon(Icons.chevron_right),
-              label: const Text('Leer más'),
+              label: Text(context.textos.novedadesLeerMas),
             ),
           ),
         ],
@@ -267,7 +255,7 @@ Future<void> mostrarDetalleNovedad(BuildContext context, Anuncio novedad) {
                   ),
                 ),
                 IconButton(
-                  tooltip: 'Cerrar',
+                  tooltip: context.textos.comunCerrar,
                   icon: const Icon(Icons.close),
                   onPressed: () => Navigator.of(dialogContext).pop(),
                 ),

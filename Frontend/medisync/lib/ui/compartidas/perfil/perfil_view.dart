@@ -18,15 +18,16 @@ import '../iniciar_sesion/componentes/banner_error_sesion.dart';
 import 'componentes/foto_perfil_editable.dart';
 import 'foto_perfil_view_model.dart';
 import 'perfil_view_model.dart';
+import '../../../l10n/idioma_app.dart';
 
 /// Valor que se muestra para un dato de contacto vacío.
-const textoSinEspecificar = 'Sin especificar';
+String get textoSinEspecificar => textosActuales.comunSinEspecificar;
 
 String textoPerfil(Perfil perfil) => switch (perfil) {
-  Perfil.PACIENTE => 'Paciente',
-  Perfil.MEDICO => 'Médico',
-  Perfil.FUNCIONARIO => 'Funcionario',
-  Perfil.ADMINISTRADOR => 'Administrador',
+  Perfil.PACIENTE => textosActuales.rolPaciente,
+  Perfil.MEDICO => textosActuales.rolMedico,
+  Perfil.FUNCIONARIO => textosActuales.rolFuncionario,
+  Perfil.ADMINISTRADOR => textosActuales.rolAdministrador,
 };
 
 /// Perfil del usuario autenticado, compartido por los cuatro roles.
@@ -137,8 +138,8 @@ class _PerfilViewState extends State<PerfilView> {
   @override
   Widget build(BuildContext context) {
     return PaginaContenido(
-      titulo: 'Mi perfil',
-      descripcion: 'Consulta y actualiza tus datos personales.',
+      titulo: context.textos.perfilTitulo,
+      descripcion: context.textos.perfilDescripcion,
       child: ListenableBuilder(
         listenable: _modelo,
         builder: (context, _) => Tarjeta(child: _datosPersonales()),
@@ -149,10 +150,12 @@ class _PerfilViewState extends State<PerfilView> {
   Widget _datosPersonales() {
     switch (_modelo.carga) {
       case EstadoCargaPerfil.cargando:
-        return const Padding(
-          padding: EdgeInsets.all(AppTheme.espacioLg),
+        return Padding(
+          padding: const EdgeInsets.all(AppTheme.espacioLg),
           child: Center(
-            child: CircularProgressIndicator(semanticsLabel: 'Cargando perfil'),
+            child: CircularProgressIndicator(
+              semanticsLabel: context.textos.perfilCargando,
+            ),
           ),
         );
       case EstadoCargaPerfil.error:
@@ -160,13 +163,13 @@ class _PerfilViewState extends State<PerfilView> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             BannerErrorSesion(
-              mensaje: _modelo.errorCarga ?? 'No se pudo cargar el perfil.',
+              mensaje: _modelo.errorCarga ?? context.textos.perfilErrorCarga,
             ),
             const SizedBox(height: AppTheme.espacioMd),
             Align(
               alignment: AlignmentDirectional.centerStart,
               child: BotonSecundario(
-                texto: 'Reintentar',
+                texto: context.textos.comunReintentar,
                 onPressed: () =>
                     _modelo.cargar().then((_) => _sincronizarCampos()),
               ),
@@ -181,32 +184,36 @@ class _PerfilViewState extends State<PerfilView> {
   Widget _formulario(DatosPerfil perfil) {
     final perfilSesion = widget.sesion?.sesion?.perfil;
     final deshabilitado = _modelo.guardando;
+    final textos = context.textos;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         _encabezado(perfil, perfilSesion),
         const SizedBox(height: AppTheme.espacioLg),
-        const Text('Datos de la cuenta', style: AppTheme.tituloSeccion),
+        Text(textos.perfilDatosCuenta, style: AppTheme.tituloSeccion),
         const SizedBox(height: AppTheme.espacioXs),
-        const Text(
-          'Estos datos los gestiona la institución y no se pueden editar.',
+        Text(
+          textos.perfilDatosCuentaAyuda,
           style: AppTheme.textoAyudaCampo,
         ),
         const SizedBox(height: AppTheme.espacioMd),
         _grilla([
-          _DatoFijo(etiqueta: 'Nombre', valor: perfil.nombre),
-          _DatoFijo(etiqueta: 'Apellido', valor: perfil.apellido),
-          _DatoFijo(etiqueta: 'Correo electrónico', valor: perfil.email),
+          _DatoFijo(etiqueta: textos.comunNombre, valor: perfil.nombre),
+          _DatoFijo(etiqueta: textos.comunApellido, valor: perfil.apellido),
+          _DatoFijo(
+            etiqueta: textos.comunCorreoElectronico,
+            valor: perfil.email,
+          ),
           if (perfilSesion != null)
             _DatoFijo(
-              etiqueta: 'Tipo de usuario',
+              etiqueta: textos.perfilTipoUsuario,
               valor: textoPerfil(perfilSesion),
             ),
         ]),
         const SizedBox(height: AppTheme.espacioLg),
          Divider(color: AppTheme.paleta(context).borde, height: 1),
         const SizedBox(height: AppTheme.espacioLg),
-        const Text('Datos de contacto', style: AppTheme.tituloSeccion),
+        Text(textos.perfilDatosContacto, style: AppTheme.tituloSeccion),
         const SizedBox(height: AppTheme.espacioMd),
         if (_modelo.banner != null) ...[
           BannerErrorSesion(mensaje: _modelo.banner!),
@@ -225,21 +232,31 @@ class _PerfilViewState extends State<PerfilView> {
   Widget _contacto(DatosPerfil perfil) {
     String valor(String? dato) =>
         dato == null || dato.trim().isEmpty ? textoSinEspecificar : dato;
+    final textos = context.textos;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         _grilla([
-          _DatoFijo(etiqueta: 'Teléfono', valor: valor(perfil.telefono)),
-          _DatoFijo(etiqueta: 'Género', valor: valor(perfil.genero?.texto)),
+          _DatoFijo(
+            etiqueta: textos.comunTelefono,
+            valor: valor(perfil.telefono),
+          ),
+          _DatoFijo(
+            etiqueta: textos.comunGenero,
+            valor: valor(perfil.genero?.texto),
+          ),
         ]),
         const SizedBox(height: AppTheme.espacioMd),
-        _DatoFijo(etiqueta: 'Domicilio', valor: valor(perfil.domicilio)),
+        _DatoFijo(
+          etiqueta: textos.comunDomicilio,
+          valor: valor(perfil.domicilio),
+        ),
         const SizedBox(height: AppTheme.espacioLg),
         Align(
           alignment: AlignmentDirectional.centerEnd,
           child: BotonSecundario(
             key: const Key('boton-modificar-perfil'),
-            texto: 'Modificar información',
+            texto: textos.perfilModificar,
             icono: Icons.edit_outlined,
             onPressed: _modificar,
           ),
@@ -250,12 +267,13 @@ class _PerfilViewState extends State<PerfilView> {
 
   /// Formulario de edición: solo se muestra tras «Modificar información».
   Widget _edicionContacto(bool deshabilitado) {
+    final textos = context.textos;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         _grilla([
           _CampoEditable(
-            etiqueta: 'Teléfono',
+            etiqueta: textos.comunTelefono,
             child: TextField(
               key: const Key('campo-perfil-telefono'),
               controller: _telefono,
@@ -264,20 +282,20 @@ class _PerfilViewState extends State<PerfilView> {
               maxLength: DatosPerfil.largoMaximoTelefono,
               autofillHints: const [AutofillHints.telephoneNumber],
               onChanged: (_) => _modelo.descartarMensajes(),
-              decoration: const InputDecoration(
-                hintText: 'Ej. 099 123 456',
-                prefixIcon: Icon(Icons.phone_outlined),
+              decoration: InputDecoration(
+                hintText: textos.perfilTelefonoEjemplo,
+                prefixIcon: const Icon(Icons.phone_outlined),
                 counterText: '',
               ),
             ),
           ),
           _CampoEditable(
-            etiqueta: 'Género',
+            etiqueta: textos.comunGenero,
             child: DropdownButtonFormField<Genero>(
               key: ValueKey('campo-perfil-genero-$_revision'),
               initialValue: _genero,
               isExpanded: true,
-              hint: const Text('Selecciona una opción'),
+              hint: Text(textos.comunSeleccionaOpcion),
               decoration: const InputDecoration(
                 prefixIcon: Icon(Icons.person_outline),
               ),
@@ -296,7 +314,7 @@ class _PerfilViewState extends State<PerfilView> {
         ]),
         const SizedBox(height: AppTheme.espacioMd),
         _CampoEditable(
-          etiqueta: 'Domicilio',
+          etiqueta: textos.comunDomicilio,
           child: TextField(
             key: const Key('campo-perfil-domicilio'),
             controller: _domicilio,
@@ -305,9 +323,9 @@ class _PerfilViewState extends State<PerfilView> {
             maxLength: DatosPerfil.largoMaximoDomicilio,
             autofillHints: const [AutofillHints.fullStreetAddress],
             onChanged: (_) => _modelo.descartarMensajes(),
-            decoration: const InputDecoration(
-              hintText: 'Calle, número, apartamento, ciudad',
-              prefixIcon: Icon(Icons.home_outlined),
+            decoration: InputDecoration(
+              hintText: textos.perfilDomicilioEjemplo,
+              prefixIcon: const Icon(Icons.home_outlined),
               counterText: '',
             ),
           ),
@@ -321,12 +339,12 @@ class _PerfilViewState extends State<PerfilView> {
             ),
             child: AccionesFormulario(
               secundaria: BotonSecundario(
-                texto: 'Cancelar',
+                texto: textos.comunCancelar,
                 onPressed: deshabilitado ? null : _cancelarEdicion,
               ),
               principal: BotonPrincipal(
                 key: const Key('boton-guardar-perfil'),
-                texto: 'Guardar cambios',
+                texto: textos.comunGuardarCambios,
                 icono: Icons.check,
                 cargando: deshabilitado,
                 onPressed: _guardar,
@@ -445,7 +463,7 @@ class _CampoEditable extends StatelessWidget {
       Row(
         children: [
           Expanded(child: Text(etiqueta, style: AppTheme.etiquetaCampo)),
-          const Text('Opcional', style: AppTheme.etiquetaOpcional),
+          Text(context.textos.comunOpcional, style: AppTheme.etiquetaOpcional),
         ],
       ),
       const SizedBox(height: AppTheme.espacioSm),

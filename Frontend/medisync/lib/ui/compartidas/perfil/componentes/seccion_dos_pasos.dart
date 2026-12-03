@@ -7,6 +7,7 @@ import '../../../componentes/campo_clave.dart';
 import '../../../estilos/app_theme.dart';
 import '../../iniciar_sesion/componentes/banner_error_sesion.dart';
 import '../dos_pasos_view_model.dart';
+import '../../../../l10n/idioma_app.dart';
 
 /// Verificación en dos pasos de la pantalla «Seguridad» (web y móvil):
 /// interruptor del código por correo. Activarla abre un diálogo que pide
@@ -64,7 +65,10 @@ class _SeccionDosPasosState extends State<SeccionDosPasos> {
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text('Verificación en dos pasos', style: widget.estiloTitulo),
+            Text(
+              context.textos.comunVerificacionDosPasos,
+              style: widget.estiloTitulo,
+            ),
             const SizedBox(height: AppTheme.espacioSm),
             Container(
               padding: const EdgeInsets.all(AppTheme.espacioMd),
@@ -75,18 +79,17 @@ class _SeccionDosPasosState extends State<SeccionDosPasos> {
               ),
               child: Row(
                 children: [
-                  const Expanded(
+                  Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          'Código por correo',
+                          context.textos.dosPasosEtiqueta,
                           style: AppTheme.etiquetaCampo,
                         ),
-                        SizedBox(height: AppTheme.espacioXs),
+                        const SizedBox(height: AppTheme.espacioXs),
                         Text(
-                          'Al iniciar sesión te pediremos un código que '
-                          'enviamos a tu correo.',
+                          context.textos.dosPasosAyuda,
                           style: AppTheme.textoAyudaCampo,
                         ),
                       ],
@@ -163,7 +166,7 @@ class _DialogoActivarState extends State<_DialogoActivar> {
         final correo = modelo.correoDelCodigo;
         final pideCodigo = correo != null;
         return AlertDialog(
-          title: const Text('Activar verificación en dos pasos'),
+          title: Text(context.textos.dosPasosActivarTitulo),
           content: SizedBox(
             width: AppTheme.anchoFormulario,
             child: Column(
@@ -172,10 +175,8 @@ class _DialogoActivarState extends State<_DialogoActivar> {
               children: [
                 Text(
                   pideCodigo
-                      ? 'Enviamos un código de 6 dígitos a $correo. '
-                            'Vence en 10 minutos.'
-                      : 'Confirma tu contraseña. Te enviaremos un código a tu '
-                            'correo para comprobar que te llega.',
+                      ? context.textos.loginExplicacionCodigo(correo)
+                      : context.textos.dosPasosActivarExplicacion,
                   style: AppTheme.textoAyudaCampo,
                 ),
                 if (modelo.error case final error?) ...[
@@ -192,8 +193,8 @@ class _DialogoActivarState extends State<_DialogoActivar> {
                     maxLength: 6,
                     autofillHints: const [AutofillHints.oneTimeCode],
                     inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-                    decoration: const InputDecoration(
-                      labelText: 'Código',
+                    decoration: InputDecoration(
+                      labelText: context.textos.loginEtiquetaCodigo,
                       counterText: '',
                     ),
                     onSubmitted: (_) => _activar(),
@@ -201,8 +202,8 @@ class _DialogoActivarState extends State<_DialogoActivar> {
                 else
                   CampoClave(
                     key: const ValueKey('campo-clave-activar-dos-pasos'),
-                    etiqueta: 'Contraseña',
-                    placeholder: 'Tu contraseña actual',
+                    etiqueta: context.textos.comunContrasena,
+                    placeholder: context.textos.comunTuContrasenaActual,
                     controller: _clave,
                     habilitado: !modelo.procesando,
                     autofillHints: const [AutofillHints.password],
@@ -216,14 +217,18 @@ class _DialogoActivarState extends State<_DialogoActivar> {
               onPressed: modelo.procesando
                   ? null
                   : () => Navigator.of(context).pop(),
-              child: const Text('Cancelar'),
+              child: Text(context.textos.comunCancelar),
             ),
             FilledButton(
               key: const ValueKey('boton-confirmar-activar-dos-pasos'),
               onPressed: modelo.procesando
                   ? null
                   : (pideCodigo ? _activar : _enviarCodigo),
-              child: Text(pideCodigo ? 'Activar' : 'Enviar código'),
+              child: Text(
+                pideCodigo
+                    ? context.textos.dosPasosActivar
+                    : context.textos.dosPasosEnviarCodigo,
+              ),
             ),
           ],
         );
@@ -262,16 +267,15 @@ class _DialogoDesactivarState extends State<_DialogoDesactivar> {
       builder: (context, _) {
         final modelo = widget.modelo;
         return AlertDialog(
-          title: const Text('Desactivar verificación en dos pasos'),
+          title: Text(context.textos.dosPasosDesactivarTitulo),
           content: SizedBox(
             width: AppTheme.anchoFormulario,
             child: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                const Text(
-                  'Confirma tu contraseña. Al iniciar sesión ya no te '
-                  'pediremos el código.',
+                Text(
+                  context.textos.dosPasosDesactivarExplicacion,
                   style: AppTheme.textoAyudaCampo,
                 ),
                 if (modelo.error case final error?) ...[
@@ -281,8 +285,8 @@ class _DialogoDesactivarState extends State<_DialogoDesactivar> {
                 const SizedBox(height: AppTheme.espacioMd),
                 CampoClave(
                   key: const ValueKey('campo-clave-desactivar-dos-pasos'),
-                  etiqueta: 'Contraseña',
-                  placeholder: 'Tu contraseña actual',
+                  etiqueta: context.textos.comunContrasena,
+                  placeholder: context.textos.comunTuContrasenaActual,
                   controller: _clave,
                   habilitado: !modelo.procesando,
                   autofillHints: const [AutofillHints.password],
@@ -296,12 +300,12 @@ class _DialogoDesactivarState extends State<_DialogoDesactivar> {
               onPressed: modelo.procesando
                   ? null
                   : () => Navigator.of(context).pop(),
-              child: const Text('Cancelar'),
+              child: Text(context.textos.comunCancelar),
             ),
             FilledButton(
               key: const ValueKey('boton-confirmar-desactivar-dos-pasos'),
               onPressed: modelo.procesando ? null : _desactivar,
-              child: const Text('Desactivar'),
+              child: Text(context.textos.dosPasosDesactivar),
             ),
           ],
         );

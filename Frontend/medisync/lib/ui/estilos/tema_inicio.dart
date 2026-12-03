@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../l10n/idioma_app.dart';
 import 'app_theme.dart';
 
 class TemaInicioController extends ChangeNotifier {
@@ -87,7 +88,8 @@ class SelectorTemaInicio extends StatelessWidget {
     final controlador = TemaInicioScope.maybeOf(context);
     final paleta = AppTheme.paleta(context);
     final oscuro = controlador?.oscuro ?? false;
-    final mensaje = oscuro ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro';
+    final textos = context.textos;
+    final mensaje = oscuro ? textos.temaCambiarAClaro : textos.temaCambiarAOscuro;
     final alternar = controlador == null
         ? null
         : () => alternarConAviso(context, controlador);
@@ -110,7 +112,7 @@ class SelectorTemaInicio extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           Text(
-            'Modo oscuro',
+            textos.temaModoOscuro,
             style: TextStyle(color: paleta.textoSecundario),
           ),
           Switch(
@@ -138,7 +140,7 @@ class SelectorTemaInicio extends StatelessWidget {
       ScaffoldMessenger.maybeOf(context)
         ?..hideCurrentSnackBar()
         ..showSnackBar(
-          const SnackBar(content: Text('No se pudo guardar el modo de color.')),
+          SnackBar(content: Text(context.textos.temaNoGuardado)),
         );
     }
   }
