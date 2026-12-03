@@ -4020,4 +4020,875 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get datTuCorreo => 'tu correo';
+
+  @override
+  String get errErrorInterno => 'Error interno del servidor.';
+
+  @override
+  String get errSolicitudCamposInvalidos =>
+      'La solicitud contiene campos inválidos.';
+
+  @override
+  String errCampoInvalido(String campo, String detalle) {
+    return 'El campo \'$campo\': $detalle';
+  }
+
+  @override
+  String get errJsonInvalido =>
+      'El cuerpo de la solicitud no es un JSON válido.';
+
+  @override
+  String errParametroInvalido(String parametro) {
+    return 'El valor del parámetro \'$parametro\' no es válido.';
+  }
+
+  @override
+  String errParametroFaltante(String parametro) {
+    return 'Falta el parámetro obligatorio \'$parametro\'.';
+  }
+
+  @override
+  String errMetodoNoPermitido(String metodo) {
+    return 'El método $metodo no está permitido para esta ruta.';
+  }
+
+  @override
+  String get errArchivoDemasiadoGrande =>
+      'Cada archivo puede pesar hasta 50 MB y el envío completo hasta 100 MB.';
+
+  @override
+  String get errTokenVencido => 'El token de sesión está vencido.';
+
+  @override
+  String get errTokenInvalido => 'El token de sesión no es válido.';
+
+  @override
+  String get errTokenRequerido => 'Se requiere un token Bearer válido.';
+
+  @override
+  String get errRolNoPermitido => 'El rol del token no permite esta operación.';
+
+  @override
+  String get errFallaAutenticacion =>
+      'La validación de tokens de Supabase no está configurada (SUPABASE_URL).';
+
+  @override
+  String errFallaAlmacenamiento(String status) {
+    return 'No fue posible guardar el archivo (HTTP $status).';
+  }
+
+  @override
+  String errFallaCorreo(String status, String respuesta) {
+    return 'Resend rechazó el correo (HTTP $status): $respuesta';
+  }
+
+  @override
+  String errFallaPush(String codigo, String causa) {
+    return 'El token FCM del dispositivo ya no sirve (código $codigo): $causa';
+  }
+
+  @override
+  String get errCanalInvalido => 'El canal debe ser WEB o MOVIL.';
+
+  @override
+  String errPaginaInvalida(String maximo) {
+    return 'La página debe ser no negativa y el tamaño debe estar entre 1 y $maximo.';
+  }
+
+  @override
+  String get errOrdenInvalido => 'El orden debe ser ASC o DESC.';
+
+  @override
+  String get errTurnoNoCoincide =>
+      'El turno del cuerpo debe coincidir con el turno de la ruta.';
+
+  @override
+  String get errCampoOrdenNoPermitido =>
+      'El campo de ordenamiento no está permitido.';
+
+  @override
+  String get errCsvSoloAdministrador =>
+      'Solo un administrador puede importar archivos CSV.';
+
+  @override
+  String get errCuentaNoActivada =>
+      'La cuenta todavía no fue activada. Actívala desde el enlace enviado a tu correo.';
+
+  @override
+  String get errCredencialesInvalidas =>
+      'El correo o la contraseña son incorrectos.';
+
+  @override
+  String get errCorreoYaRegistrado =>
+      'El correo ya está asociado a una cuenta.';
+
+  @override
+  String get errCuentaYaActivada =>
+      'La cuenta ya fue activada: no necesitas un enlace de activación nuevo.';
+
+  @override
+  String get errClaveIgualActual =>
+      'La nueva contraseña debe ser distinta de la actual.';
+
+  @override
+  String get errClaveInsegura =>
+      'La nueva contraseña no cumple los requisitos mínimos de seguridad.';
+
+  @override
+  String get errReautenticacionRequerida =>
+      'Por seguridad, cierra sesión y vuelve a ingresar antes de cambiar la contraseña.';
+
+  @override
+  String get errSesionInvalida =>
+      'La sesión ya no es válida. Vuelve a iniciar sesión.';
+
+  @override
+  String get errCredencialesObligatorias =>
+      'El correo y la contraseña son obligatorios.';
+
+  @override
+  String get errCuentaDadaDeBaja =>
+      'La cuenta fue dada de baja. Comunícate con la institución.';
+
+  @override
+  String get errCanalNoPermitido =>
+      'La aplicación móvil es exclusiva para pacientes. Ingresa desde la web.';
+
+  @override
+  String get errSinSesionParaCerrar => 'No hay una sesión para cerrar.';
+
+  @override
+  String get errClavesObligatorias =>
+      'La contraseña actual y la nueva son obligatorias.';
+
+  @override
+  String get errClaveActualIncorrecta => 'La contraseña actual es incorrecta.';
+
+  @override
+  String get errCorreoInvalido => 'Ingresa un correo electrónico válido.';
+
+  @override
+  String get errEnlaceRecuperacionInvalido =>
+      'El enlace de recuperación es inválido.';
+
+  @override
+  String get errClaveNuevaObligatoria => 'La nueva contraseña es obligatoria.';
+
+  @override
+  String errClaveNuevaCorta(String minimo) {
+    return 'La nueva contraseña debe tener al menos $minimo caracteres.';
+  }
+
+  @override
+  String get errEnlaceActivacionInvalido =>
+      'El enlace de activación es inválido.';
+
+  @override
+  String get errEnlaceSinCuenta =>
+      'El enlace no corresponde a una cuenta del sistema.';
+
+  @override
+  String get errSesionCerrada => 'La sesión fue cerrada o ya no es válida.';
+
+  @override
+  String get errSesionCuentaInactiva =>
+      'La sesión no corresponde a una cuenta activa.';
+
+  @override
+  String get errSesionSinDosPasos =>
+      'La sesión no completó la verificación en dos pasos.';
+
+  @override
+  String get errSesionSinUsuario =>
+      'La sesión no identifica un usuario válido.';
+
+  @override
+  String get errSesionPerfilNoAutorizado =>
+      'La sesión no tiene un perfil autorizado para esta operación.';
+
+  @override
+  String get errSesionUsuarioInactivo =>
+      'La sesión no corresponde a un usuario activo.';
+
+  @override
+  String get errUsuarioSesionInexistente =>
+      'El usuario de la sesión no existe.';
+
+  @override
+  String get errAuditoriaTablaInvalida =>
+      'La tabla debe ser un nombre en minúsculas, como usuario o reserva_orden.';
+
+  @override
+  String get errAuditoriaFilaSinTabla =>
+      'Para filtrar por fila hay que indicar la tabla.';
+
+  @override
+  String get errAuditoriaUsuarioInvalido =>
+      'El usuario debe ser un id positivo.';
+
+  @override
+  String get errAuditoriaFilaInvalida => 'La fila debe ser un id positivo.';
+
+  @override
+  String get errFechasInvertidas =>
+      'La fecha desde no puede ser posterior a la fecha hasta.';
+
+  @override
+  String errAuditoriaBusquedaLarga(String maximo) {
+    return 'La búsqueda de usuario admite hasta $maximo caracteres.';
+  }
+
+  @override
+  String get errAnuncioDatosObligatorios =>
+      'Los datos del anuncio son obligatorios.';
+
+  @override
+  String errAnuncioInexistente(String id) {
+    return 'No existe el anuncio $id.';
+  }
+
+  @override
+  String get errAnuncioArchivoAjeno =>
+      'Alguno de los archivos a eliminar no pertenece al anuncio.';
+
+  @override
+  String get errAnuncioSoloFuncionario =>
+      'Solo un funcionario puede publicar, editar o eliminar anuncios.';
+
+  @override
+  String get errAnuncioTituloObligatorio =>
+      'El título del anuncio es obligatorio.';
+
+  @override
+  String errAnuncioTituloLargo(String maximo) {
+    return 'El título no puede superar los $maximo caracteres.';
+  }
+
+  @override
+  String get errAnuncioVacio =>
+      'El anuncio debe tener texto o al menos una imagen o video.';
+
+  @override
+  String errAnuncioDemasiadosArchivos(String maximo) {
+    return 'El anuncio admite hasta $maximo archivos entre imágenes y videos.';
+  }
+
+  @override
+  String get errAnuncioArchivoIlegible =>
+      'No se pudo leer uno de los archivos.';
+
+  @override
+  String get errAnuncioImagenPesada => 'Cada imagen puede pesar hasta 5 MB.';
+
+  @override
+  String get errAnuncioVideoPesado => 'Cada video puede pesar hasta 50 MB.';
+
+  @override
+  String get errAnuncioFormatoInvalido =>
+      'Las imágenes deben ser JPG, PNG o WEBP, y los videos MP4 o WEBM.';
+
+  @override
+  String get errEspecialidadDatosObligatorios =>
+      'El request de alta de especialidad no puede ser nulo';
+
+  @override
+  String get errEspecialidadNombreObligatorio =>
+      'El nombre de la especialidad es obligatorio';
+
+  @override
+  String get errEspecialidadNombreLargo =>
+      'El nombre de la especialidad no puede superar los 100 caracteres';
+
+  @override
+  String errEspecialidadDuplicada(String nombre) {
+    return 'Ya existe una especialidad con el nombre: $nombre';
+  }
+
+  @override
+  String get errEspecialidadPaseObligatorio =>
+      'La especialidad y el nuevo valor de pase previo son obligatorios.';
+
+  @override
+  String get errEspecialidadInexistente =>
+      'La especialidad solicitada no existe.';
+
+  @override
+  String get errEspecialidadPaseSoloAdmin =>
+      'Solo un administrador puede configurar el pase previo de una especialidad.';
+
+  @override
+  String get errPacienteDatosObligatorios =>
+      'El request de alta de paciente no puede ser nulo';
+
+  @override
+  String errPacienteDuplicado(String cedula) {
+    return 'Ya existe un paciente con la cédula: $cedula';
+  }
+
+  @override
+  String get errCorreoDeOtroUsuario =>
+      'El correo ya está asociado a otro usuario';
+
+  @override
+  String get errPacienteOCorreoDuplicado =>
+      'Ya existe un paciente con esa cédula o un usuario con ese correo';
+
+  @override
+  String get errConsultorioDatosObligatorios =>
+      'El request de alta de consultorio no puede ser nulo';
+
+  @override
+  String get errConsultorioNumeroInvalido =>
+      'El número de consultorio debe ser un entero positivo';
+
+  @override
+  String get errConsultorioPisoNegativo =>
+      'El piso del consultorio no puede ser negativo';
+
+  @override
+  String get errConsultorioUbicacionLarga =>
+      'La ubicación no puede superar los 100 caracteres';
+
+  @override
+  String errConsultorioDuplicado(String numero, String piso) {
+    return 'Ya existe un consultorio con el número $numero en el piso $piso';
+  }
+
+  @override
+  String errContactoNombreLargo(String maximo) {
+    return 'El nombre puede tener hasta $maximo caracteres.';
+  }
+
+  @override
+  String errContactoMensajeLargo(String maximo) {
+    return 'El mensaje puede tener hasta $maximo caracteres.';
+  }
+
+  @override
+  String get errDemasiadosMensajes =>
+      'Se enviaron demasiados mensajes. Inténtalo de nuevo más tarde.';
+
+  @override
+  String get errCsvObligatorio =>
+      'El archivo CSV es obligatorio y no puede estar vacío.';
+
+  @override
+  String get errCsvExtension =>
+      'El archivo seleccionado debe tener extensión .csv.';
+
+  @override
+  String get errCsvSinEncabezado => 'El archivo CSV no contiene encabezado.';
+
+  @override
+  String get errCsvCodificacion =>
+      'El archivo CSV debe estar codificado en UTF-8.';
+
+  @override
+  String get errCsvIlegible => 'No se pudo leer el archivo CSV.';
+
+  @override
+  String errCsvEncabezadoInvalido(String columnas) {
+    return 'El encabezado no coincide con el formato esperado: $columnas.';
+  }
+
+  @override
+  String get errCsvComillas =>
+      'El CSV contiene caracteres después de un campo entre comillas.';
+
+  @override
+  String get errDosPasosYaActiva =>
+      'La verificación en dos pasos ya está activa.';
+
+  @override
+  String get errDosPasosNoActiva =>
+      'La verificación en dos pasos no está activa.';
+
+  @override
+  String get errDemasiadosCodigos =>
+      'Se enviaron demasiados códigos en la última hora. Espera un rato e inténtalo de nuevo.';
+
+  @override
+  String get errCodigoDosPasosFaltante =>
+      'Ingresa el código de 6 dígitos que te enviamos por correo.';
+
+  @override
+  String get errCodigoDosPasosVencido =>
+      'El código venció o ya no es válido. Pide uno nuevo.';
+
+  @override
+  String get errClaveFaltante => 'Ingresa tu contraseña.';
+
+  @override
+  String get errClaveIncorrecta => 'La contraseña es incorrecta.';
+
+  @override
+  String errAnioFueraDeRango(String minimo, String maximo) {
+    return 'El año debe estar entre $minimo y $maximo.';
+  }
+
+  @override
+  String get errFechasObligatorias =>
+      'Las fechas desde y hasta son obligatorias.';
+
+  @override
+  String errPeriodoFueraDeRango(String minimo, String maximo) {
+    return 'El período debe estar entre los años $minimo y $maximo.';
+  }
+
+  @override
+  String get errCedulaNoValidada =>
+      'No se pudo validar la cédula de identidad del paciente.';
+
+  @override
+  String get errReservaInexistente => 'La reserva indicada no existe.';
+
+  @override
+  String get errReservaDeOtroMedico =>
+      'La reserva no corresponde a un turno del médico autenticado.';
+
+  @override
+  String get errReservaDeOtroPaciente =>
+      'La reserva no corresponde al paciente indicado.';
+
+  @override
+  String get errConsultaSinOrden =>
+      'Solo se registra la consulta de una reserva con la orden emitida en ventanilla.';
+
+  @override
+  String get errConsultaNoRealizada =>
+      'La consulta de esa reserva todavía no se realizó.';
+
+  @override
+  String get errConsultaOtroDia =>
+      'La consulta solo se puede registrar el mismo día de la reserva.';
+
+  @override
+  String get errConsultaYaRegistrada =>
+      'La reserva ya tiene una consulta registrada.';
+
+  @override
+  String get errPasesVacios => 'Agrega al menos un pase.';
+
+  @override
+  String get errPacienteConsultaInactivo =>
+      'El paciente de la consulta no está activo.';
+
+  @override
+  String get errConsultaIdObligatorio =>
+      'El identificador de la consulta es obligatorio.';
+
+  @override
+  String get errConsultaInexistente => 'La consulta no existe.';
+
+  @override
+  String get errSoloMedico =>
+      'Solo un médico autenticado puede realizar esta operación.';
+
+  @override
+  String get errSesionSinMedico => 'La sesión no identifica un médico válido.';
+
+  @override
+  String get errSesionMedicoInactivo =>
+      'La sesión no corresponde a un médico activo.';
+
+  @override
+  String get errConsultaDatosObligatorios =>
+      'La cédula, la reserva, el motivo, el diagnóstico, el tratamiento y las instrucciones de seguimiento son obligatorios.';
+
+  @override
+  String errConsultaCampoLargo(String maximo) {
+    return 'Cada campo de la consulta admite como máximo $maximo caracteres.';
+  }
+
+  @override
+  String get errAntecedentesDemasiados =>
+      'Demasiados cambios en las enfermedades o alergias del paciente.';
+
+  @override
+  String get errAntecedenteVacio =>
+      'El nombre de una enfermedad o alergia no puede estar vacío.';
+
+  @override
+  String errAntecedenteLargo(String maximo) {
+    return 'El nombre de una enfermedad o alergia admite como máximo $maximo caracteres.';
+  }
+
+  @override
+  String get errPacienteIdObligatorio =>
+      'El identificador del paciente es obligatorio.';
+
+  @override
+  String get errHistoriaDeOtroMedico =>
+      'Solo puedes consultar la historia clínica de tus pacientes.';
+
+  @override
+  String get errNotificacionInexistente => 'La notificación no existe.';
+
+  @override
+  String get errPacienteANotificarInexistente =>
+      'El paciente a notificar no existe.';
+
+  @override
+  String errPaseFueraDePlazo(String dias) {
+    return 'Solo se pueden otorgar pases hasta $dias días después de la consulta.';
+  }
+
+  @override
+  String get errPaseSinEspecialidad => 'Indica la especialidad de cada pase.';
+
+  @override
+  String errPaseNoRequerido(String especialidad) {
+    return 'La especialidad $especialidad no requiere pase.';
+  }
+
+  @override
+  String errPaseDuplicado(String especialidad) {
+    return 'Hay más de un pase para la especialidad $especialidad.';
+  }
+
+  @override
+  String get errPaseVigenciaObligatoria =>
+      'La vigencia del pase es obligatoria.';
+
+  @override
+  String errPaseVigenciaInvalida(String minimo, String maximo) {
+    return 'La vigencia del pase debe ser de $minimo a $maximo meses.';
+  }
+
+  @override
+  String get errPaseSinConsulta =>
+      'Para otorgar un pase, el paciente debe tener una consulta registrada contigo.';
+
+  @override
+  String get errPaseSoloMedico =>
+      'Solo un médico autenticado puede otorgar pases.';
+
+  @override
+  String get errPaseCedulaEspecialidadObligatorias =>
+      'La cédula del paciente y la especialidad son obligatorias.';
+
+  @override
+  String errSoloPaciente(String accion) {
+    return 'Solo un paciente autenticado puede $accion.';
+  }
+
+  @override
+  String get errSesionSinPaciente =>
+      'La sesión no identifica un paciente válido.';
+
+  @override
+  String errSoloPacienteActivo(String accion) {
+    return 'Solo un paciente con cuenta activa puede $accion.';
+  }
+
+  @override
+  String get errReservaDatosObligatorios =>
+      'El turno, la fecha y la hora son obligatorios.';
+
+  @override
+  String get errTurnoInexistente => 'El turno solicitado no existe.';
+
+  @override
+  String get errTurnoIncompleto =>
+      'El turno no tiene médico y especialidad configurados.';
+
+  @override
+  String get errEspecialidadTurnoInexistente =>
+      'La especialidad del turno ya no existe.';
+
+  @override
+  String get errReservaDuplicada =>
+      'Ya tienes una reserva para ese turno en esa fecha.';
+
+  @override
+  String get errTurnoSinCupos =>
+      'El turno no tiene cupos disponibles para esa fecha.';
+
+  @override
+  String get errHoraFueraDeGrilla =>
+      'La hora indicada no corresponde a la grilla del turno.';
+
+  @override
+  String get errHoraNoDisponible =>
+      'La hora seleccionada ya no está disponible para esa fecha.';
+
+  @override
+  String get errPaseRequerido =>
+      'La especialidad requiere un pase habilitado y vigente.';
+
+  @override
+  String get errTurnoHoyCerrado =>
+      'El turno de hoy ya no admite reservas: no queda tiempo para presentarse en ventanilla.';
+
+  @override
+  String get errTurnoNoDisponibleFecha =>
+      'El turno no está disponible para la fecha indicada.';
+
+  @override
+  String get errReservaIdObligatorio =>
+      'El identificador de la reserva es obligatorio.';
+
+  @override
+  String get errReservaExpiradaNoCancelable =>
+      'La reserva expiró por falta de presentación en término y no puede cancelarse.';
+
+  @override
+  String get errCancelacionFueraDePlazo =>
+      'Solo se puede cancelar con al menos 48 horas de antelación a la consulta.';
+
+  @override
+  String get errOrdenIdObligatorio =>
+      'El identificador de orden es obligatorio.';
+
+  @override
+  String get errOrdenInexistente =>
+      'El identificador no corresponde a una orden válida.';
+
+  @override
+  String get errOrdenOtroDia =>
+      'La orden no corresponde al día de hoy y no puede emitirse.';
+
+  @override
+  String get errReservaExpirada =>
+      'La reserva expiró: no se presentó al menos 15 minutos antes de la consulta.';
+
+  @override
+  String get errOrdenYaEmitida =>
+      'La orden ya fue emitida o la reserva fue cancelada.';
+
+  @override
+  String get errOrdenTurnoInvalido =>
+      'La reserva no tiene un turno válido para emitir la orden.';
+
+  @override
+  String get errOrdenFueraDePlazo =>
+      'La orden no puede emitirse: debe presentarse al menos 15 minutos antes de la consulta.';
+
+  @override
+  String get errOrdenPaseInexistente =>
+      'El pase asociado a la reserva ya no existe.';
+
+  @override
+  String get errOrdenPaseNoDisponible =>
+      'El pase asociado ya no está disponible para esta orden.';
+
+  @override
+  String get errSoloFuncionario =>
+      'Solo un funcionario autenticado puede emitir órdenes.';
+
+  @override
+  String get errSesionSinFuncionario =>
+      'La sesión no identifica un funcionario válido.';
+
+  @override
+  String get errSoloFuncionarioActivo =>
+      'Solo un funcionario activo puede emitir órdenes.';
+
+  @override
+  String get errConsultorioInexistente =>
+      'El consultorio seleccionado no existe.';
+
+  @override
+  String get errEspecialidadNoAsignada =>
+      'La especialidad no está asignada al médico seleccionado.';
+
+  @override
+  String get errConsultorioOcupado =>
+      'El consultorio ya está ocupado en ese día y horario.';
+
+  @override
+  String get errMedicoOcupado =>
+      'El médico ya tiene un turno asignado en ese día y horario.';
+
+  @override
+  String get errSuspensionTipoObligatorio =>
+      'El tipo de suspensión es obligatorio.';
+
+  @override
+  String get errSuspensionDatosObligatorios =>
+      'Turno, tipo, fecha confirmada y huella de reservas de la previsualización son obligatorios.';
+
+  @override
+  String get errSuspensionReservasCambiaron =>
+      'Las reservas cambiaron desde la previsualización. Vuelve a previsualizar la suspensión.';
+
+  @override
+  String get errSuspensionFechaNoCoincide =>
+      'La fecha confirmada no coincide con la fecha de vigencia calculada para las reservas actuales.';
+
+  @override
+  String get errTurnoYaHabilitado =>
+      'El turno ya está habilitado: solo se pueden habilitar turnos suspendidos.';
+
+  @override
+  String get errHorarioInvertido =>
+      'La hora de inicio debe ser anterior a la hora de fin.';
+
+  @override
+  String get errConsultorioIdObligatorio =>
+      'El identificador del consultorio es obligatorio.';
+
+  @override
+  String get errTurnosVacios => 'Indica al menos un turno.';
+
+  @override
+  String errDemasiadosTurnos(String maximo) {
+    return 'Se pueden consultar hasta $maximo turnos por vez.';
+  }
+
+  @override
+  String errAgendaDemasiadosDias(String maximo) {
+    return 'La agenda abarca como máximo $maximo días.';
+  }
+
+  @override
+  String get errPacientesTurnoNoAutorizado =>
+      'Solo médicos y funcionarios pueden consultar pacientes del turno.';
+
+  @override
+  String get errFechaObligatoria => 'La fecha es obligatoria.';
+
+  @override
+  String get errPacientesTurnoOtroMedico =>
+      'Solo el médico asignado al turno puede consultar sus pacientes.';
+
+  @override
+  String get errTurnoDatosObligatorios =>
+      'Todos los datos del turno son obligatorios.';
+
+  @override
+  String get errTurnoHorasInvalidas =>
+      'Las horas del turno deben caer en punto o y media (00 o 30 minutos).';
+
+  @override
+  String get errRangoReservasInvalido =>
+      'El rango de cantidad de reservas no es válido.';
+
+  @override
+  String get errMedicoInexistente => 'El médico seleccionado no existe.';
+
+  @override
+  String get errMedicoInactivo =>
+      'El usuario seleccionado no es un médico activo.';
+
+  @override
+  String get errPerfilDatosObligatorios =>
+      'Los datos de perfil no pueden ser nulos.';
+
+  @override
+  String get errPerfilAjeno => 'Solo puedes editar tu propio perfil.';
+
+  @override
+  String errTelefonoLargo(String maximo) {
+    return 'El teléfono no puede superar los $maximo caracteres.';
+  }
+
+  @override
+  String errDomicilioLargo(String maximo) {
+    return 'El domicilio no puede superar los $maximo caracteres.';
+  }
+
+  @override
+  String get errPreferenciaSoloPacientes =>
+      'La preferencia de notificaciones solo corresponde a pacientes.';
+
+  @override
+  String get errRegistroDatosObligatorios =>
+      'Los datos de registro son obligatorios.';
+
+  @override
+  String get errCedulaNoEnPadron =>
+      'La cédula no corresponde a un paciente del padrón.';
+
+  @override
+  String get errPacienteYaRegistrado =>
+      'El paciente ya tiene una cuenta registrada.';
+
+  @override
+  String get errCedulaOCorreoRegistrado =>
+      'La cédula o el correo ya tienen una cuenta registrada.';
+
+  @override
+  String get errCedulaInvalida => 'La cédula debe contener 7 u 8 dígitos.';
+
+  @override
+  String get errClaveObligatoria => 'La contraseña es obligatoria.';
+
+  @override
+  String get errClaveCorta =>
+      'La contraseña debe contener al menos 8 caracteres.';
+
+  @override
+  String get errAltaDatosObligatorios => 'Los datos de alta son obligatorios.';
+
+  @override
+  String get errPerfilObligatorio => 'El perfil es obligatorio.';
+
+  @override
+  String get errAltaPacientePorPadron =>
+      'El alta de pacientes se realiza por el padrón de pacientes.';
+
+  @override
+  String get errNombreObligatorio => 'El nombre es obligatorio.';
+
+  @override
+  String get errApellidoObligatorio => 'El apellido es obligatorio.';
+
+  @override
+  String errCorreoFueraDeDominio(String dominio) {
+    return 'El correo debe pertenecer al dominio institucional $dominio';
+  }
+
+  @override
+  String get errEspecialidadObligatoriaMedico =>
+      'La especialidad es obligatoria para el perfil médico.';
+
+  @override
+  String get errUsuarioCedulaDuplicada =>
+      'Ya existe un usuario con la cédula indicada para ese perfil.';
+
+  @override
+  String get errUsuarioCorreoDuplicado =>
+      'Ya existe un usuario con el correo indicado.';
+
+  @override
+  String get errUsuarioIdObligatorio => 'El ID de usuario es obligatorio.';
+
+  @override
+  String get errUsuarioInexistente => 'El usuario no existe.';
+
+  @override
+  String get errPacienteActivacionPorSitio =>
+      'Los pacientes no se activan por enlace: completan su registro desde el sitio.';
+
+  @override
+  String get errCuentaYaActiva => 'La cuenta ya está activa.';
+
+  @override
+  String get errCuentaSinAutenticacion =>
+      'La cuenta no tiene usuario en el servicio de autenticación: debe darse de baja y volver a darse de alta.';
+
+  @override
+  String get errBajaPropia => 'No puedes darte de baja a ti mismo.';
+
+  @override
+  String get errFotoObligatoria =>
+      'La foto de perfil es obligatoria y no puede estar vacía.';
+
+  @override
+  String get errFotoPesada => 'La foto de perfil puede pesar hasta 2 MB.';
+
+  @override
+  String get errFotoIlegible => 'No se pudo leer la foto de perfil.';
+
+  @override
+  String get errFotoFormato =>
+      'La foto de perfil debe ser una imagen JPG, PNG o WEBP válida.';
+
+  @override
+  String get errFotoTipoNoCoincide =>
+      'El tipo declarado de la foto no coincide con su contenido real.';
+
+  @override
+  String get datSinConexion => 'No se pudo conectar con el servidor.';
 }
