@@ -1,7 +1,8 @@
 import 'dart:typed_data';
+import '../../../l10n/idioma_app.dart';
 
 Future<void> descargarPdf(String nombreArchivo, Uint8List bytes) async {
   throw UnsupportedError(
-    'La descarga del PDF está disponible en la versión web.',
+    textosActuales.funPdfSoloWeb,
   );
 }

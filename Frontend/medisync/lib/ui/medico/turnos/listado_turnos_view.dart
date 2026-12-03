@@ -11,6 +11,7 @@ import '../../estilos/app_theme.dart';
 import 'agenda_medica.dart';
 import 'consultas_dia_view.dart';
 import 'turnos_asignados_view.dart';
+import '../../../l10n/idioma_app.dart';
 
 class ListadoTurnosView extends StatefulWidget {
   const ListadoTurnosView({
@@ -32,7 +33,7 @@ class ListadoTurnosView extends StatefulWidget {
     this.onVerHistoria,
   });
 
-  static const tituloSemana = 'Turnos de la semana';
+  static String get tituloSemana => textosActuales.medTurnosSemana;
 
   /// Abre la historia clínica del paciente de una reserva; null → sin botón.
   final ValueChanged<ReservaOrden>? onVerHistoria;
@@ -85,12 +86,12 @@ class _ListadoTurnosViewState extends State<ListadoTurnosView> {
       initialDate: fecha,
       firstDate: DateTime(fecha.year - 100),
       lastDate: DateTime(fecha.year + 100, 12, 31),
-      helpText: 'Seleccionar una semana',
-      cancelText: 'Cancelar',
-      confirmText: 'Aceptar',
-      fieldLabelText: 'Fecha de la semana',
-      errorFormatText: 'Ingrese una fecha válida.',
-      errorInvalidText: 'Seleccione una fecha disponible.',
+      helpText: textosActuales.medSeleccionarSemana,
+      cancelText: textosActuales.comunCancelar,
+      confirmText: textosActuales.comunAceptar,
+      fieldLabelText: textosActuales.medFechaSemana,
+      errorFormatText: textosActuales.medFechaInvalida,
+      errorInvalidText: textosActuales.medFechaNoDisponible,
     );
     if (mounted && elegida != null) _seleccion.cambiarSemana(elegida);
   }
@@ -100,7 +101,7 @@ class _ListadoTurnosViewState extends State<ListadoTurnosView> {
     final controles = Row(
       children: [
         IconButton(
-          tooltip: 'Semana anterior',
+          tooltip: textosActuales.medSemanaAnterior,
           onPressed: () => _seleccion.cambiarSemana(
             DateTime(inicio.year, inicio.month, inicio.day - 7),
           ),
@@ -108,18 +109,18 @@ class _ListadoTurnosViewState extends State<ListadoTurnosView> {
         ),
         Expanded(
           child: Tooltip(
-            message: 'Elegir semana',
+            message: textosActuales.medElegirSemana,
             child: OutlinedButton(
               onPressed: _elegirSemana,
               child: Text(
-                'Semana del ${DateUtilsAgenda.fechaCorta(inicio)} al ${DateUtilsAgenda.fechaCorta(_seleccion.finSemana)}',
+                textosActuales.medSemanaDel(DateUtilsAgenda.fechaCorta(inicio), DateUtilsAgenda.fechaCorta(_seleccion.finSemana)),
                 textAlign: TextAlign.center,
               ),
             ),
           ),
         ),
         IconButton(
-          tooltip: 'Semana siguiente',
+          tooltip: textosActuales.medSemanaSiguiente,
           onPressed: () => _seleccion.cambiarSemana(
             DateTime(inicio.year, inicio.month, inicio.day + 7),
           ),
@@ -129,7 +130,7 @@ class _ListadoTurnosViewState extends State<ListadoTurnosView> {
     );
     final actual = TextButton(
       onPressed: () => _seleccion.cambiarSemana(DateTime.now()),
-      child: const Text('Esta semana'),
+      child: Text(textosActuales.medEstaSemana),
     );
     return compacto
         ? Column(
@@ -155,20 +156,20 @@ class _ListadoTurnosViewState extends State<ListadoTurnosView> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: AppTheme.espacioMd,
       children: [
-        const Text(
+        Text(
           ListadoTurnosView.tituloSemana,
           style: AppTheme.tituloSeccion,
         ),
         if (!widget.consultasDisponibles)
           Text(
-            widget.cargandoConsultas ? 'Cargando las reservas de la semana…' : 'No se pueden calcular las reservas de la semana. Reintente la carga.',
+            widget.cargandoConsultas ? textosActuales.medCargandoReservasSemana : textosActuales.medErrorReservasSemana,
           )
         else if (dias.isEmpty && hayDiasConTurnos)
-          const Text(
-            'No hay días que cumplan el rango de reservas en esta semana.',
+          Text(
+            textosActuales.medSinDiasRango,
           )
         else if (dias.isEmpty)
-          const Text('No tiene turnos habilitados para esta semana.')
+          Text(textosActuales.medSinTurnosSemana)
         else
           ConstrainedBox(
             constraints: const BoxConstraints(
@@ -204,8 +205,8 @@ class _ListadoTurnosViewState extends State<ListadoTurnosView> {
                     style: AppTheme.etiquetaCampo,
                   ),
                   subtitle: Text(
-                    '${turnosDia.length} ${turnosDia.length == 1 ? 'turno' : 'turnos'}'
-                    ' · $cantidad ${cantidad == 1 ? 'reserva' : 'reservas'}',
+                    '${textosActuales.medTurnosCantidad(turnosDia.length)}'
+                    ' · ${textosActuales.medReservasCantidad(cantidad)}',
                     style: AppTheme.textoAyudaCampo,
                   ),
                   trailing: seleccionado
@@ -299,14 +300,12 @@ class _ListadoTurnosViewState extends State<ListadoTurnosView> {
                         spacing: AppTheme.espacioLg,
                         children: [
                           if (!widget.embebido)
-                            const Text(
-                              'Mis turnos',
+                            Text(
+                              textosActuales.medMisTurnos,
                               style: AppTheme.tituloPagina,
                             ),
-                          const Text(
-                            'Elija un día para ver quién reservó en cada '
-                            'turno. Las consultas se cargan desde «Crear '
-                            'Consulta».',
+                          Text(
+                            textosActuales.medMisTurnosExplicacion,
                             style: AppTheme.descripcionPagina,
                           ),
                           _selectorSemana(

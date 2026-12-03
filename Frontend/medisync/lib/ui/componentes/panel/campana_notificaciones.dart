@@ -7,6 +7,7 @@ import '../../../data/services/api_client.dart';
 import '../../../data/services/sesion_actual.dart';
 import '../../../domain/models/notificacion.dart';
 import '../../estilos/app_theme.dart';
+import '../../../l10n/idioma_app.dart';
 
 /// Campana de notificaciones de la barra de los paneles (todos los perfiles).
 ///
@@ -22,13 +23,16 @@ class CampanaNotificaciones extends StatefulWidget {
 
   static const clave = ValueKey('panel-notificaciones');
   static const claveIndicadorNoLeidas = ValueKey('notificaciones-no-leidas');
-  static const textoTitulo = 'Notificaciones';
-  static const textoVacio = 'No tiene notificaciones.';
-  static const textoError = 'No se pudieron cargar las notificaciones.';
-  static const textoErrorBorrar = 'No se pudo borrar. Inténtelo de nuevo.';
-  static const textoBorrarTodas = 'Borrar todas';
-  static const textoConfirmarBorrarTodas = '¿Borrar todas?';
-  static const textoBorrarUna = 'Borrar notificación';
+  static String get textoTitulo => textosActuales.preferenciasNotificaciones;
+  static String get textoVacio => textosActuales.notificacionesVacio;
+  static String get textoError => textosActuales.notificacionesError;
+  static String get textoErrorBorrar =>
+      textosActuales.notificacionesErrorBorrar;
+  static String get textoBorrarTodas =>
+      textosActuales.notificacionesBorrarTodas;
+  static String get textoConfirmarBorrarTodas =>
+      textosActuales.notificacionesConfirmarBorrarTodas;
+  static String get textoBorrarUna => textosActuales.notificacionesBorrarUna;
   static const claveBorrarTodas = ValueKey('notificaciones-borrar-todas');
   static const claveConfirmarBorrarTodas = ValueKey(
     'notificaciones-confirmar-borrar-todas',
@@ -197,7 +201,7 @@ class _CampanaNotificacionesState extends State<CampanaNotificaciones> {
         height: kMinInteractiveDimension,
         child: Row(
           children: [
-            const Expanded(
+            Expanded(
               child: Text(
                 CampanaNotificaciones.textoTitulo,
                 maxLines: 1,
@@ -209,7 +213,7 @@ class _CampanaNotificacionesState extends State<CampanaNotificaciones> {
               TextButton(
                 key: CampanaNotificaciones.claveBorrarTodas,
                 onPressed: () => setState(() => _confirmandoBorrarTodas = true),
-                child: const Text(CampanaNotificaciones.textoBorrarTodas),
+                child: Text(CampanaNotificaciones.textoBorrarTodas),
               ),
           ],
         ),
@@ -242,7 +246,7 @@ class _CampanaNotificacionesState extends State<CampanaNotificaciones> {
               TextButton(
                 onPressed: () =>
                     setState(() => _confirmandoBorrarTodas = false),
-                child: const Text('Cancelar'),
+                child: Text(context.textos.comunCancelar),
               ),
               TextButton(
                 key: CampanaNotificaciones.claveConfirmarBorrarTodas,
@@ -250,7 +254,7 @@ class _CampanaNotificacionesState extends State<CampanaNotificaciones> {
                 style: TextButton.styleFrom(
                   foregroundColor: esquema.onErrorContainer,
                 ),
-                child: const Text('Borrar'),
+                child: Text(context.textos.comunBorrar),
               ),
             ],
           ),
@@ -311,19 +315,22 @@ class _CampanaNotificacionesState extends State<CampanaNotificaciones> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Text(
+            Text(
               CampanaNotificaciones.textoError,
               textAlign: TextAlign.center,
               style: AppTheme.mensajeNotificacion,
             ),
             const SizedBox(height: AppTheme.espacioSm),
-            TextButton(onPressed: _cargar, child: const Text('Reintentar')),
+            TextButton(
+              onPressed: _cargar,
+              child: Text(context.textos.comunReintentar),
+            ),
           ],
         ),
       );
     } else if (notificaciones!.isEmpty) {
-      cuerpo = const Padding(
-        padding: EdgeInsets.all(AppTheme.espacioLg),
+      cuerpo = Padding(
+        padding: const EdgeInsets.all(AppTheme.espacioLg),
         child: Text(
           CampanaNotificaciones.textoVacio,
           textAlign: TextAlign.center,
@@ -392,7 +399,10 @@ class _CampanaNotificacionesState extends State<CampanaNotificaciones> {
   @override
   Widget build(BuildContext context) {
     final etiqueta = _noLeidas > 0
-        ? '${CampanaNotificaciones.textoTitulo}, $_noLeidas sin leer'
+        ? context.textos.notificacionesSinLeer(
+            CampanaNotificaciones.textoTitulo,
+            _noLeidas,
+          )
         : CampanaNotificaciones.textoTitulo;
     return MenuAnchor(
       alignmentOffset: const Offset(0, AppTheme.espacioXs),

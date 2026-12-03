@@ -16,6 +16,7 @@ import 'componentes/dialogo_habilitacion.dart';
 import 'componentes/dialogo_suspension.dart';
 import 'componentes/tarjeta_turno.dart';
 import 'suspender_turno_view_model.dart';
+import '../../../l10n/idioma_app.dart';
 
 /// Pantalla del CU 4.2 «Suspender turno» (mock-up `Suspender_Turno`):
 /// listado de turnos de atención con búsqueda por médico o especialidad,
@@ -92,7 +93,7 @@ class _SuspenderTurnoViewState extends State<SuspenderTurnoView> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    'Funcionario · Atención semanal',
+                    textosActuales.funEtiquetaAtencionSemanal,
                     style: TextStyle(
                       color: AppTheme.paleta(context).primario,
                       fontSize: 12,
@@ -101,7 +102,7 @@ class _SuspenderTurnoViewState extends State<SuspenderTurnoView> {
                     ),
                   ),
                   const SizedBox(height: AppTheme.espacioSm),
-                  Text('Suspender turno', style: temas.headlineLarge),
+                  Text(textosActuales.funSuspenderTurno, style: temas.headlineLarge),
                   const SizedBox(height: AppTheme.espacioMd),
                   if (banner != null) ...[
                     BannerMensaje(
@@ -113,8 +114,7 @@ class _SuspenderTurnoViewState extends State<SuspenderTurnoView> {
                     const SizedBox(height: AppTheme.espacioMd),
                   ],
                   Text(
-                    'Consulta los turnos semanales y programa una '
-                    'suspensión temporal o permanente.',
+                    textosActuales.funSuspenderExplicacion,
                     style: temas.bodyMedium,
                   ),
                   const SizedBox(height: AppTheme.espacioMd),
@@ -132,7 +132,7 @@ class _SuspenderTurnoViewState extends State<SuspenderTurnoView> {
                                 RutaApp.funcionarioAltaTurno.name,
                               ),
                               icon: const Icon(Icons.add_circle_outline),
-                              label: const Text('Alta de turno'),
+                              label: Text(textosActuales.funAltaTurno),
                             );
                             if (constraints.maxWidth < 420) {
                               return Column(
@@ -140,7 +140,7 @@ class _SuspenderTurnoViewState extends State<SuspenderTurnoView> {
                                 spacing: AppTheme.espacioSm,
                                 children: [
                                   Text(
-                                    'Turnos de atención',
+                                    textosActuales.funTurnosAtencion,
                                     style: temas.titleLarge,
                                   ),
                                   boton,
@@ -151,7 +151,7 @@ class _SuspenderTurnoViewState extends State<SuspenderTurnoView> {
                               children: [
                                 Expanded(
                                   child: Text(
-                                    'Turnos de atención',
+                                    textosActuales.funTurnosAtencion,
                                     style: temas.titleLarge,
                                   ),
                                 ),
@@ -163,10 +163,10 @@ class _SuspenderTurnoViewState extends State<SuspenderTurnoView> {
                         ),
                         const SizedBox(height: AppTheme.espacioMd),
                         CampoFormulario(
-                          etiqueta: 'Buscar médico o especialidad',
+                          etiqueta: textosActuales.funBuscarMedicoEspecialidad,
                           // `CampoFormulario` no expone placeholder: el
                           // hint del mock va como texto de ayuda.
-                          ayuda: 'Escriba un nombre o especialidad...',
+                          ayuda: textosActuales.funEscribeNombre,
                           icono: Icons.search,
                           onChanged: _viewModel.buscar,
                         ),
@@ -184,13 +184,13 @@ class _SuspenderTurnoViewState extends State<SuspenderTurnoView> {
                                 SizedBox(
                                   width: anchoCampo,
                                   child: CampoSelector<DiaSemana?>(
-                                    etiqueta: 'Día de la semana',
-                                    textoVacio: 'Todos los días',
+                                    etiqueta: textosActuales.funDiaSemana,
+                                    textoVacio: textosActuales.funTodosLosDias,
                                     valor: _viewModel.diaFiltro,
                                     items: [
-                                      const OpcionSelector<DiaSemana?>(
+                                      OpcionSelector<DiaSemana?>(
                                         null,
-                                        'Todos los días',
+                                        textosActuales.funTodosLosDias,
                                       ),
                                       for (final dia in DiaSemana.values)
                                         OpcionSelector<DiaSemana?>(
@@ -204,13 +204,13 @@ class _SuspenderTurnoViewState extends State<SuspenderTurnoView> {
                                 SizedBox(
                                   width: anchoCampo,
                                   child: CampoSelector<EstadoTurno?>(
-                                    etiqueta: 'Estado del turno',
-                                    textoVacio: 'Todos los estados',
+                                    etiqueta: textosActuales.funEstadoTurno,
+                                    textoVacio: textosActuales.funTodosLosEstados,
                                     valor: _viewModel.estadoFiltro,
                                     items: [
-                                      const OpcionSelector<EstadoTurno?>(
+                                      OpcionSelector<EstadoTurno?>(
                                         null,
-                                        'Todos los estados',
+                                        textosActuales.funTodosLosEstados,
                                       ),
                                       for (final estado in EstadoTurno.values)
                                         OpcionSelector<EstadoTurno?>(
@@ -230,7 +230,7 @@ class _SuspenderTurnoViewState extends State<SuspenderTurnoView> {
                   ),
                   const SizedBox(height: AppTheme.espacioMd),
                   Text(
-                    '${turnos.length} turno(s) de atención',
+                    textosActuales.funTurnosAtencionCantidad(turnos.length),
                     style: temas.bodyMedium,
                   ),
                   const SizedBox(height: AppTheme.espacioMd),
@@ -238,7 +238,7 @@ class _SuspenderTurnoViewState extends State<SuspenderTurnoView> {
                     Tarjeta(
                       child: Center(
                         child: Text(
-                          'No hay turnos que coincidan con su búsqueda.',
+                          textosActuales.funSinTurnosBusqueda,
                           style: temas.bodyMedium,
                           textAlign: TextAlign.center,
                         ),

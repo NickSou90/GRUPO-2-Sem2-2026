@@ -975,7 +975,7 @@ void main() {
           (p) async => detalleDe(
             409,
             'No se pudo reservar el turno',
-            'Ya tiene una reserva para ese turno en esa fecha.',
+            'Ya tienes una reserva para ese turno en esa fecha.',
           ),
         ),
         ahora: () => ahoraFija,
@@ -986,7 +986,7 @@ void main() {
         ErrorConflicto,
       );
       expect(error.mensajeDeBackend,
-          'Ya tiene una reserva para ese turno en esa fecha.');
+          'Ya tienes una reserva para ese turno en esa fecha.');
       expect(error.status, 409);
     });
 

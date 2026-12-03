@@ -5,6 +5,7 @@ import '../../../domain/models/pase_paciente.dart';
 import '../../componentes/pagina_contenido.dart';
 import '../../estilos/app_theme.dart';
 import 'mis_pases_view_model.dart';
+import '../../../l10n/idioma_app.dart';
 
 /// «Mis pases» del paciente (web y móvil): los pases que le otorgaron sus
 /// médicos, para qué especialidad son, hasta cuándo valen y si hoy le sirven
@@ -23,11 +24,9 @@ class MisPasesView extends StatefulWidget {
   final PasesPacienteRepo repositorio;
   final bool movil;
 
-  static const titulo = 'Mis pases';
-  static const descripcion =
-      'Los pases los otorga su médico. Con un pase vigente puede reservar en '
-      'las especialidades que lo requieren, hasta su fecha de vencimiento.';
-  static const textoVacio = 'Todavía no tiene pases asignados.';
+  static String get titulo => textosActuales.pacMisPases;
+  static String get descripcion => textosActuales.pacMisPasesExplicacion;
+  static String get textoVacio => textosActuales.pacSinPases;
 
   @override
   State<MisPasesView> createState() => _MisPasesViewState();
@@ -51,10 +50,10 @@ class _MisPasesViewState extends State<MisPasesView> {
   Widget _contenido() {
     final pases = _modelo.pases;
     if (pases == null && _modelo.cargando) {
-      return const Padding(
+      return Padding(
         padding: EdgeInsets.all(AppTheme.espacioLg),
         child: Center(
-          child: CircularProgressIndicator(semanticsLabel: 'Cargando pases'),
+          child: CircularProgressIndicator(semanticsLabel: textosActuales.pacCargandoPases),
         ),
       );
     }
@@ -75,7 +74,7 @@ class _MisPasesViewState extends State<MisPasesView> {
               key: const Key('mis-pases-reintentar'),
               onPressed: _modelo.cargar,
               icon: const Icon(Icons.refresh),
-              label: const Text('Reintentar'),
+              label: Text(textosActuales.comunReintentar),
             ),
           ],
         ),
@@ -144,10 +143,10 @@ class TarjetaPase extends StatelessWidget {
   String get _textoVencimiento {
     final fecha = fechaCortaPase(pase.fechaVencimiento);
     return switch (pase.situacion) {
-      SituacionPase.vencido => 'Venció el $fecha',
-      SituacionPase.consumido => 'Se usó en una orden emitida',
-      SituacionPase.enUso => 'Lo usa una reserva activa · vence el $fecha',
-      SituacionPase.vigente => 'Vence el $fecha',
+      SituacionPase.vencido => textosActuales.pacPaseVencio(fecha),
+      SituacionPase.consumido => textosActuales.pacPaseUsado,
+      SituacionPase.enUso => textosActuales.pacPaseEnUsoVence(fecha),
+      SituacionPase.vigente => textosActuales.pacPaseVenceEl(fecha),
     };
   }
 
@@ -186,7 +185,7 @@ class TarjetaPase extends StatelessWidget {
                 ),
                 if (pase.medico case final medico?)
                   Text(
-                    'Otorgado por $medico',
+                    textosActuales.pacOtorgadoPor(medico),
                     style: AppTheme.textoDescripcionAccionMovil,
                   ),
               ],

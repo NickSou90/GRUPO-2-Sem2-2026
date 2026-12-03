@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../estilos/app_theme.dart';
+import '../../l10n/idioma_app.dart';
 
 /// Botón principal en forma de píldora con fondo en fundido de colores
 /// ([degradado]). Mientras [cargando], muestra un indicador y no se puede
@@ -45,7 +46,7 @@ class BotonDegradado extends StatelessWidget {
                   child: CircularProgressIndicator(
                     strokeWidth: 2,
                     color: AppTheme.paleta(context).superficie,
-                    semanticsLabel: 'Cargando',
+                    semanticsLabel: context.textos.comunCargando,
                   ),
                 )
               : Text(texto, textAlign: TextAlign.center),

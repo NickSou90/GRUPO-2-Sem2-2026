@@ -84,7 +84,7 @@ void main() {
 
         // Cabecera (marca + slots) y contenido de la ruta.
         expect(find.byKey(const ValueKey('medisync-logo')), findsOneWidget);
-        expect(find.text('mediSync'), findsOneWidget);
+        expect(find.text('MediSync'), findsOneWidget);
         expect(find.text('PORTAL DEL PACIENTE'), findsOneWidget);
         expect(find.text('Hola, Romina'), findsOneWidget);
         expect(find.text('Contenido de la ruta'), findsOneWidget);

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../../estilos/app_theme.dart';
+import '../../../../l10n/idioma_app.dart';
 
 /// Un acceso rápido del mock-up (chip por rol con credenciales DE PRUEBA).
 /// Los datos viven FUERA del widget (decisión D-FE1, §10): puro visual.
@@ -36,7 +37,7 @@ class ChipsAccesoRapido extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       children: [
          Text(
-          'Acceso rápido de prueba:',
+          context.textos.loginAccesoRapido,
           style: TextStyle(fontSize: 12, color: AppTheme.paleta(context).textoAtenuado),
         ),
         const SizedBox(height: AppTheme.espacioXs),

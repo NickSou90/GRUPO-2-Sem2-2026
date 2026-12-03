@@ -1,14 +1,20 @@
 import 'package:flutter/foundation.dart';
 
+import '../../l10n/idioma_app.dart';
+
 /// Género — espejo del enum `Genero` del backend (`model/Genero.java`).
 /// Los nombres viajan tal cual en el JSON: NO se renombran.
 enum Genero {
-  MASCULINO('Masculino'), // ignore: constant_identifier_names
-  FEMENINO('Femenino'), // ignore: constant_identifier_names
-  OTRO('Otro'); // ignore: constant_identifier_names
+  MASCULINO, // ignore: constant_identifier_names
+  FEMENINO, // ignore: constant_identifier_names
+  OTRO; // ignore: constant_identifier_names
 
-  const Genero(this.texto);
-  final String texto;
+  /// Nombre para mostrar, en el idioma en uso.
+  String get texto => switch (this) {
+    MASCULINO => textosActuales.generoMasculino,
+    FEMENINO => textosActuales.generoFemenino,
+    OTRO => textosActuales.generoOtro,
+  };
 
   /// `null` si el valor falta o no se reconoce (el dato es opcional).
   static Genero? desdeNombre(Object? valor) {

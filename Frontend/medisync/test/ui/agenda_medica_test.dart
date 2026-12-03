@@ -151,7 +151,7 @@ void main() {
           findsOneWidget,
         );
         expect(
-          find.text('Seleccione un día para ver quién reservó en cada turno.'),
+          find.text('Selecciona un día para ver quién reservó en cada turno.'),
           findsOneWidget,
         );
         expect(find.byType(ListTile), findsNWidgets(3));

@@ -5,6 +5,7 @@ import '../../componentes/tarjeta.dart';
 import '../../estilos/app_theme.dart';
 import 'carrusel_medios.dart';
 import 'novedades_view_model.dart';
+import '../../../l10n/idioma_app.dart';
 
 class ListaNovedades extends StatelessWidget {
   const ListaNovedades({super.key, this.modelo, this.acciones});
@@ -28,7 +29,7 @@ class ListaNovedades extends StatelessWidget {
             TextButton.icon(
               onPressed: modelo!.cargar,
               icon: const Icon(Icons.refresh),
-              label: const Text('Reintentar'),
+              label: Text(context.textos.comunReintentar),
             ),
           ],
         ),
@@ -36,9 +37,7 @@ class ListaNovedades extends StatelessWidget {
     }
     final novedades = modelo?.novedades ?? const <Anuncio>[];
     if (novedades.isEmpty) {
-      return const Tarjeta(
-        child: Text('No hay novedades institucionales disponibles.'),
-      );
+      return Tarjeta(child: Text(context.textos.novedadesVacio));
     }
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,

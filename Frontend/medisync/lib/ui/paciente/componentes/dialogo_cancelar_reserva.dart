@@ -5,6 +5,7 @@ import '../../componentes/banner_mensaje.dart';
 import '../../componentes/boton_principal.dart';
 import '../../componentes/tarjeta.dart';
 import '../../estilos/app_theme.dart';
+import '../../../l10n/idioma_app.dart';
 
 /// Confirmación de cancelación (RF-09). Diálogo auto-gestionado:
 /// muestra la fila (título «Cancelar reserva», detalle [tituloDetalle]),
@@ -95,7 +96,7 @@ class _DialogoCancelarReservaState extends State<DialogoCancelarReserva> {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('Cancelar reserva', style: temas.titleLarge),
+          Text(textosActuales.pacCancelarReserva, style: temas.titleLarge),
           const SizedBox(height: AppTheme.espacioSm),
           Text(widget.tituloDetalle, style: temas.bodyMedium),
           if (_error != null) ...[
@@ -115,11 +116,11 @@ class _DialogoCancelarReservaState extends State<DialogoCancelarReserva> {
               OutlinedButton(
                 key: const ValueKey('reservas-dialogo-volver'),
                 onPressed: _cargando ? null : _volver,
-                child: const Text('Volver'),
+                child: Text(textosActuales.comunVolver),
               ),
               BotonPrincipal(
                 key: const ValueKey('reservas-dialogo-confirmar'),
-                texto: 'Confirmar cancelación',
+                texto: textosActuales.pacConfirmarCancelacion,
                 cargando: _cargando,
                 onPressed: _cargando ? null : _confirmar,
               ),
@@ -156,7 +157,7 @@ class DialogoMotivoNoCancelable {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'No se puede cancelar',
+                  textosActuales.pacNoSePuedeCancelar,
                   style: Theme.of(contexto).textTheme.titleLarge,
                 ),
                 const SizedBox(height: AppTheme.espacioSm),
@@ -171,7 +172,7 @@ class DialogoMotivoNoCancelable {
                   runSpacing: AppTheme.espacioSm,
                   children: [
                     BotonPrincipal(
-                      texto: 'Entendido',
+                      texto: textosActuales.comunEntendido,
                       onPressed: () => Navigator.of(contexto).pop(),
                     ),
                   ],

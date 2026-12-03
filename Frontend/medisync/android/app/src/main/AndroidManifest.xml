@@ -2,7 +2,7 @@
     <!-- Sin esto, las APK release fallan con SocketException EPERM (errno 1). -->
     <uses-permission android:name="android.permission.INTERNET"/>
     <application
-        android:label="medisync"
+        android:label="MediSync"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
         <activity

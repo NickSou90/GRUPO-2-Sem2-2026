@@ -210,7 +210,7 @@ void main() {
       expect(find.text('PORTAL DEL PACIENTE'), findsOneWidget);
       expect(find.text('Hola, Romina'), findsOneWidget);
       // Secciones del portal (los datos vienen de los seeds demo).
-      expect(find.text('¿Qué necesita hacer?'), findsOneWidget);
+      expect(find.text('¿Qué necesitas hacer?'), findsOneWidget);
       expect(find.text('Mis reservas'), findsOneWidget);
       expect(find.text('Historia clínica'), findsOneWidget);
       // «Mi perfil» y «Cerrar sesión» ya no están en el portal (viven en el
@@ -219,7 +219,7 @@ void main() {
       expect(find.text('Cerrar sesión'), findsNothing);
       expect(find.text('Perfil'), findsNothing);
       // Resumen con los 4 indicadores de la web.
-      expect(find.text('Su resumen'), findsOneWidget);
+      expect(find.text('Tu resumen'), findsOneWidget);
       expect(find.byKey(const Key('indicador-cant-pases')), findsOneWidget);
       expect(
         find.byKey(const Key('indicador-consultas-realizadas')),
@@ -356,7 +356,7 @@ void main() {
       // reservas» + subtítulo; la vista NO repite encabezado.
       expect(find.text('Mis reservas'), findsOneWidget);
       expect(
-        find.text('Gestione sus consultas agendadas y realizadas.'),
+        find.text('Gestiona tus consultas agendadas y realizadas.'),
         findsOneWidget,
       );
       // El cuerpo es el panel (solapas de siempre, key del mockup).

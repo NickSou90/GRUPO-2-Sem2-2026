@@ -3,14 +3,17 @@ import 'package:flutter/material.dart';
 import '../../componentes/barra_navegacion.dart';
 import '../../estilos/app_theme.dart';
 import '../../estilos/tema_inicio.dart';
+import '../../../l10n/idioma_app.dart';
 
 enum SeccionPublica {
-  inicio('Inicio'),
-  novedades('Novedades');
+  inicio,
+  novedades;
 
-  const SeccionPublica(this.texto);
-
-  final String texto;
+  /// Nombre del enlace, en el idioma en uso.
+  String get texto => switch (this) {
+    inicio => textosActuales.publicaInicio,
+    novedades => textosActuales.novedadesTitulo,
+  };
 }
 
 /// Barra de la pantalla pública (antes de iniciar sesión).
@@ -30,8 +33,8 @@ class NavbarPublica extends StatelessWidget implements PreferredSizeWidget {
     this.onContacto,
   });
 
-  static const textoContacto = 'Contacto';
-  static const avisoPendiente = 'Próximamente';
+  static String get textoContacto => textosActuales.publicaContacto;
+  static String get avisoPendiente => textosActuales.comunProximamente;
 
   /// Margen de seguridad ante diferencias de métricas entre plataformas.
   static const _holgura = AppTheme.espacioMd;
@@ -90,7 +93,7 @@ class NavbarPublica extends StatelessWidget implements PreferredSizeWidget {
     }
     ScaffoldMessenger.maybeOf(context)
       ?..hideCurrentSnackBar()
-      ..showSnackBar(const SnackBar(content: Text(avisoPendiente)));
+      ..showSnackBar(SnackBar(content: Text(avisoPendiente)));
   }
 
   Widget _enlace(BuildContext context, SeccionPublica seccion) {
@@ -125,7 +128,7 @@ class NavbarPublica extends StatelessWidget implements PreferredSizeWidget {
   }
 
   Widget _menuCompacto(BuildContext context) => PopupMenuButton<int>(
-    tooltip: 'Abrir navegación',
+    tooltip: context.textos.publicaAbrirNavegacion,
     icon: Icon(Icons.menu, color: AppTheme.paleta(context).texto),
     onSelected: (indice) => onSeleccionar?.call(SeccionPublica.values[indice]),
     itemBuilder: (context) => [
@@ -159,7 +162,7 @@ class NavbarPublica extends StatelessWidget implements PreferredSizeWidget {
         shape: const StadiumBorder(),
         textStyle: AppTheme.textoPildoraBarraPublica,
       ),
-      child: const Text(textoContacto, maxLines: 1),
+      child: Text(textoContacto, maxLines: 1),
     );
   }
 

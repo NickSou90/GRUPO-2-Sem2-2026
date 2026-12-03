@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../estilos/app_theme.dart';
 import 'dialogo_cancelar_reserva.dart';
+import '../../../l10n/idioma_app.dart';
 
 /// Botón «Cancelar» de una reserva (RF-09). Si la evaluación lo permite,
 /// es un botón ACTIVO (secundario-peligro: borde y texto `peligro`) y
@@ -23,7 +24,7 @@ class BotonCancelarReserva extends StatelessWidget {
   final VoidCallback? onCancelar;
 
   /// Copy congelada del botón por fila (§5.7).
-  static const _etiqueta = 'Cancelar';
+  static String get _etiqueta => textosActuales.comunCancelar;
 
   @override
   Widget build(BuildContext context) {
@@ -46,7 +47,7 @@ class BotonCancelarReserva extends StatelessWidget {
           color: permitida ? AppTheme.peligro : AppTheme.bordeDeshabilitado,
         ),
       ),
-      child: const Text(_etiqueta),
+      child: Text(_etiqueta),
     );
   }
 }

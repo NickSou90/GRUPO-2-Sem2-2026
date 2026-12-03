@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart';
 import '../../../data/repositories/foto_perfil_repo.dart';
 import '../../../data/services/api_error.dart';
 import '../../../domain/reglas_foto_perfil.dart';
+import '../../../l10n/idioma_app.dart';
 
 /// Qué está haciendo la foto en este momento (bloquea los botones).
 enum OperacionFotoPerfil { ninguna, cargando, subiendo, eliminando }
@@ -19,8 +20,8 @@ class FotoPerfilViewModel extends ChangeNotifier {
     this.alCambiar,
   });
 
-  static const textoSubida = 'La foto de perfil se actualizó.';
-  static const textoEliminada = 'La foto de perfil se eliminó.';
+  static String get textoSubida => textosActuales.fotoSubida;
+  static String get textoEliminada => textosActuales.fotoEliminada;
 
   final FotoPerfilRepo repositorio;
 

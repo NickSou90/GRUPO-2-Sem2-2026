@@ -43,7 +43,7 @@ void main() {
         id: 'cons-04',
         pacienteId: 'pac-01',
         medico: 'Médico',
-        especialidad: 'Consulta Médica',
+        especialidad: 'Consulta médica',
         fecha: DateTime(2026, 9, 10, 9),
       );
 
@@ -145,7 +145,7 @@ void main() {
         'especialidad': null,
       });
 
-      expect(consulta.especialidad, 'Consulta Médica');
+      expect(consulta.especialidad, 'Consulta médica');
     });
 
     test('Faltan id y fechaISO (claves esenciales) → ArgumentError', () {

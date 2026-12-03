@@ -325,6 +325,7 @@ public class GlobalExceptionHandler {
         problema.setType(URI.create(PREFIJO_TYPE + slug));
         problema.setTitle(titulo);
         problema.setInstance(URI.create(request.getRequestURI()));
+        CatalogoErrores.agregarCodigo(problema, slug);
         return problema;
     }
 

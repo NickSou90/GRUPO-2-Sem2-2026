@@ -92,7 +92,7 @@ void main() {
 
     // encabezado y contador literal del view model
     expect(find.text('Funcionario · Atención semanal'), findsOneWidget);
-    expect(find.text('8 turno(s) de atención'), findsOneWidget);
+    expect(find.text('8 turnos de atención'), findsOneWidget);
     expect(find.text('Turnos de atención'), findsOneWidget);
 
     // títulos resueltos por ID desde los catálogos del fake
@@ -122,7 +122,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Dra. María Ortega — Pediatría'), findsOneWidget);
-    expect(find.text('1 turno(s) de atención'), findsOneWidget);
+    expect(find.text('1 turno de atención'), findsOneWidget);
     expect(find.text('Dr. Orlando Fernández — Terapia'), findsNothing);
     expect(tester.takeException(), isNull);
   });
@@ -139,7 +139,7 @@ void main() {
     expect(find.text('Dr. Orlando Fernández — Terapia'), findsOneWidget);
     expect(find.text('Dr. Felipe Benítez — Terapia'), findsOneWidget);
     expect(find.text('Dra. María Ortega — Pediatría'), findsNothing);
-    expect(find.text('2 turno(s) de atención'), findsOneWidget);
+    expect(find.text('2 turnos de atención'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
@@ -152,7 +152,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Dra. María Ortega — Pediatría'), findsOneWidget);
-    expect(find.text('1 turno(s) de atención'), findsOneWidget);
+    expect(find.text('1 turno de atención'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
@@ -166,7 +166,7 @@ void main() {
     await tester.tap(find.text('Miércoles').last);
     await tester.pumpAndSettle();
 
-    expect(find.text('2 turno(s) de atención'), findsOneWidget);
+    expect(find.text('2 turnos de atención'), findsOneWidget);
     expect(find.text('Dr. Orlando Fernández — Terapia'), findsOneWidget);
     expect(find.text('Dr. Gonzalo Morales — Urología'), findsOneWidget);
     expect(find.text('Dra. María Ortega — Pediatría'), findsNothing);
@@ -188,7 +188,7 @@ void main() {
     await tester.tap(find.text('Suspendido permanentemente').last);
     await tester.pumpAndSettle();
 
-    expect(find.text('1 turno(s) de atención'), findsOneWidget);
+    expect(find.text('1 turno de atención'), findsOneWidget);
     expect(find.text('Dr. Andrés Silva — Psiquiatría'), findsOneWidget);
     expect(find.text('Dr. Orlando Fernández — Terapia'), findsNothing);
     expect(tester.takeException(), isNull);
@@ -205,7 +205,7 @@ void main() {
     await tester.tap(find.text('Suspendido temporalmente').last);
     await tester.pumpAndSettle();
 
-    expect(find.text('1 turno(s) de atención'), findsOneWidget);
+    expect(find.text('1 turno de atención'), findsOneWidget);
     expect(find.text('Dra. Laura Méndez — Oftalmología'), findsOneWidget);
     expect(find.text('Dra. María Ortega — Pediatría'), findsNothing);
     expect(tester.takeException(), isNull);
@@ -219,9 +219,9 @@ void main() {
     await tester.enterText(campoBusqueda, 'zzz');
     await tester.pumpAndSettle();
 
-    expect(find.text('0 turno(s) de atención'), findsOneWidget);
+    expect(find.text('0 turnos de atención'), findsOneWidget);
     expect(
-      find.text('No hay turnos que coincidan con su búsqueda.'),
+      find.text('No hay turnos que coincidan con tu búsqueda.'),
       findsOneWidget,
     );
     expect(find.text('Dra. María Ortega — Pediatría'), findsNothing);

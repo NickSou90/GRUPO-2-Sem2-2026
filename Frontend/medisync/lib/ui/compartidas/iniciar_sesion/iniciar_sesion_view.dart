@@ -24,6 +24,7 @@ import 'componentes/enlaces_ayuda_login.dart';
 import 'componentes/paso_codigo_verificacion.dart';
 import 'iniciar_sesion_view_model.dart';
 import 'textos_iniciar_sesion.dart';
+import '../../../l10n/idioma_app.dart';
 
 /// §8.2 del plan: tras el éxito la vista redirige según el perfil devuelto
 /// (domain no importa routing: el switch vive ACÁ, en la vista).
@@ -335,14 +336,14 @@ class _IniciarSesionViewState extends State<IniciarSesionView> {
       children: [
         Row(
           children: [
-            const Expanded(
+            Expanded(
               child: Text(
                 TextosIniciarSesion.tituloVentana,
                 style: AppTheme.tituloTarjetaModal,
               ),
             ),
             IconButton(
-              tooltip: 'Cerrar',
+              tooltip: context.textos.comunCerrar,
               icon: const Icon(Icons.close),
               onPressed: _cerrar,
             ),
@@ -421,7 +422,7 @@ class _IniciarSesionViewState extends State<IniciarSesionView> {
                       ),
                     ),
                     IconButton(
-                      tooltip: 'Cerrar',
+                      tooltip: context.textos.comunCerrar,
                       icon: const Icon(Icons.close),
                       onPressed: _cerrar,
                     ),

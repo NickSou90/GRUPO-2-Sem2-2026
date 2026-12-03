@@ -5,6 +5,7 @@ import '../../../data/repositories/perfil_repo_http.dart';
 import '../../../data/services/api_client.dart';
 import '../../../data/services/sesion_actual.dart';
 import '../../../domain/models/sesion.dart';
+import '../../../l10n/idioma_app.dart';
 import '../../componentes/banner_mensaje.dart';
 import '../../componentes/pagina_contenido.dart';
 import '../../estilos/app_theme.dart';
@@ -14,24 +15,14 @@ import '../perfil/componentes/preferencia_correo.dart';
 import 'preferencias_view_model.dart';
 import 'tarjeta_cuenta.dart';
 
-/// Idiomas que ofrecerá la aplicación.
-enum IdiomaApp {
-  espanol('Español'),
-  ingles('English');
-
-  const IdiomaApp(this.texto);
-
-  final String texto;
-}
-
 /// «Preferencias» del área de la cuenta (web y móvil).
 ///
 /// - Notificaciones (solo pacientes): los avisos por correo, que se guardan
 ///   apenas se toca el interruptor.
 /// - Apariencia: el modo oscuro, el mismo que se cambia desde el menú de la
 ///   cuenta ([TemaInicioController]); se guarda en el dispositivo.
-/// - Idioma: por ahora es un placeholder, con la opción deshabilitada y
-///   marcada como «Próximamente», hasta que se implemente el inglés.
+/// - Idioma: automático (el del dispositivo), español o inglés
+///   ([IdiomaController]); se guarda en el dispositivo.
 ///
 /// El repo inyectado es para tests; si no, se usa el HTTP real con el JWT de
 /// [sesion].
@@ -42,15 +33,6 @@ class PreferenciasView extends StatefulWidget {
     this.repositorioPerfil,
     this.movil = false,
   });
-
-  static const titulo = 'Preferencias';
-  static const descripcion =
-      'Elija qué avisos recibe, cómo se ve la aplicación y en qué idioma se '
-      'muestra.';
-  static const textoProximamente = 'Próximamente';
-  static const avisoProximamente =
-      'El cambio de idioma todavía no está disponible. Lo habilitaremos en '
-      'una próxima versión.';
 
   static const claveModoOscuro = Key('preferencias-modo-oscuro');
   static const claveIdioma = Key('preferencias-idioma');
@@ -100,9 +82,10 @@ class _PreferenciasViewState extends State<PreferenciasView> {
   Widget build(BuildContext context) {
     final movil = widget.movil;
     final separacion = movil ? AppTheme.espacioMd : AppTheme.espacioLg;
+    final textos = context.textos;
     return PaginaContenido(
-      titulo: PreferenciasView.titulo,
-      descripcion: PreferenciasView.descripcion,
+      titulo: textos.preferenciasTitulo,
+      descripcion: textos.preferenciasDescripcion,
       mostrarEncabezado: !movil,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -122,24 +105,16 @@ class _PreferenciasViewState extends State<PreferenciasView> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                TituloTarjetaCuenta('Apariencia', movil: movil),
+                TituloTarjetaCuenta(textos.preferenciasApariencia, movil: movil),
                 const SizedBox(height: AppTheme.espacioMd),
                 _Opcion(
                   icono: Icons.dark_mode_outlined,
-                  etiqueta: 'Modo oscuro',
-                  ayuda:
-                      'Muestra la aplicación con colores oscuros, más '
-                      'cómodos con poca luz.',
-                  proximamente: false,
+                  etiqueta: textos.temaModoOscuro,
+                  ayuda: textos.preferenciasModoOscuroAyuda,
                   control: _interruptorModoOscuro(context),
                 ),
               ],
             ),
-          ),
-          SizedBox(height: separacion),
-          const BannerMensaje(
-            tipo: TipoBanner.informacion,
-            texto: PreferenciasView.avisoProximamente,
           ),
           SizedBox(height: separacion),
           TarjetaCuenta(
@@ -147,34 +122,19 @@ class _PreferenciasViewState extends State<PreferenciasView> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                TituloTarjetaCuenta('Idioma', movil: movil),
+                TituloTarjetaCuenta(textos.preferenciasIdioma, movil: movil),
                 const SizedBox(height: AppTheme.espacioMd),
-                const _Opcion(
+                _Opcion(
                   icono: Icons.language,
-                  etiqueta: 'Idioma de la aplicación',
-                  ayuda: 'Textos de menús, pantallas y avisos.',
+                  etiqueta: textos.preferenciasIdiomaApp,
+                  ayuda: textos.preferenciasIdiomaAyuda,
                 ),
                 const SizedBox(height: AppTheme.espacioMd),
                 ConstrainedBox(
                   constraints: const BoxConstraints(
                     maxWidth: AppTheme.anchoFormulario,
                   ),
-                  child: DropdownButtonFormField<IdiomaApp>(
-                    key: PreferenciasView.claveIdioma,
-                    initialValue: IdiomaApp.espanol,
-                    isExpanded: true,
-                    decoration: const InputDecoration(
-                      prefixIcon: Icon(Icons.translate),
-                    ),
-                    items: [
-                      for (final idioma in IdiomaApp.values)
-                        DropdownMenuItem(
-                          value: idioma,
-                          child: Text(idioma.texto),
-                        ),
-                    ],
-                    onChanged: null,
-                  ),
+                  child: _selectorIdioma(context),
                 ),
               ],
             ),
@@ -182,6 +142,54 @@ class _PreferenciasViewState extends State<PreferenciasView> {
         ],
       ),
     );
+  }
+
+  /// Selector del idioma, atado al [IdiomaController] de la app. Sin
+  /// controlador (algunos tests) queda deshabilitado en «Automático».
+  Widget _selectorIdioma(BuildContext context) {
+    final idioma = IdiomaScope.maybeOf(context);
+    Widget selector(PreferenciaIdioma valor) =>
+        DropdownButtonFormField<PreferenciaIdioma>(
+          key: PreferenciasView.claveIdioma,
+          initialValue: valor,
+          isExpanded: true,
+          decoration: const InputDecoration(prefixIcon: Icon(Icons.translate)),
+          items: [
+            for (final opcion in PreferenciaIdioma.values)
+              DropdownMenuItem(
+                value: opcion,
+                child: Text(
+                  opcion.nombrePropio ?? context.textos.idiomaAutomatico,
+                ),
+              ),
+          ],
+          onChanged: idioma == null
+              ? null
+              : (nueva) => _cambiarIdioma(context, idioma, nueva),
+        );
+    if (idioma == null) return selector(PreferenciaIdioma.automatico);
+    return ListenableBuilder(
+      listenable: idioma,
+      builder: (context, _) => selector(idioma.preferencia),
+    );
+  }
+
+  Future<void> _cambiarIdioma(
+    BuildContext context,
+    IdiomaController idioma,
+    PreferenciaIdioma? nueva,
+  ) async {
+    if (nueva == null) return;
+    try {
+      await idioma.cambiar(nueva);
+    } on Exception {
+      if (!context.mounted) return;
+      ScaffoldMessenger.maybeOf(context)
+        ?..hideCurrentSnackBar()
+        ..showSnackBar(
+          SnackBar(content: Text(context.textos.idiomaNoGuardado)),
+        );
+    }
   }
 
   /// Interruptor del modo oscuro, atado al mismo controlador que el menú de
@@ -210,14 +218,17 @@ class _PreferenciasViewState extends State<PreferenciasView> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        TituloTarjetaCuenta('Notificaciones', movil: widget.movil),
+        TituloTarjetaCuenta(
+          context.textos.preferenciasNotificaciones,
+          movil: widget.movil,
+        ),
         const SizedBox(height: AppTheme.espacioMd),
         if (modelo.cargando)
-          const Padding(
-            padding: EdgeInsets.all(AppTheme.espacioMd),
+          Padding(
+            padding: const EdgeInsets.all(AppTheme.espacioMd),
             child: Center(
               child: CircularProgressIndicator(
-                semanticsLabel: 'Cargando preferencias',
+                semanticsLabel: context.textos.preferenciasCargando,
               ),
             ),
           )
@@ -242,8 +253,7 @@ class _PreferenciasViewState extends State<PreferenciasView> {
   }
 }
 
-/// Fila de una opción: ícono, etiqueta (con la marca «Próximamente» si la
-/// opción todavía no está disponible), ayuda y, a la derecha, el [control]
+/// Fila de una opción: ícono, etiqueta, ayuda y, a la derecha, el [control]
 /// si lo tiene.
 class _Opcion extends StatelessWidget {
   const _Opcion({
@@ -251,14 +261,12 @@ class _Opcion extends StatelessWidget {
     required this.etiqueta,
     required this.ayuda,
     this.control,
-    this.proximamente = true,
   });
 
   final IconData icono;
   final String etiqueta;
   final String ayuda;
   final Widget? control;
-  final bool proximamente;
 
   @override
   Widget build(BuildContext context) {
@@ -271,15 +279,7 @@ class _Opcion extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Wrap(
-                spacing: AppTheme.espacioSm,
-                runSpacing: AppTheme.espacioXs,
-                crossAxisAlignment: WrapCrossAlignment.center,
-                children: [
-                  Text(etiqueta, style: AppTheme.etiquetaCampo),
-                  if (proximamente) const _MarcaProximamente(),
-                ],
-              ),
+              Text(etiqueta, style: AppTheme.etiquetaCampo),
               const SizedBox(height: AppTheme.espacioXs),
               Text(ayuda, style: AppTheme.textoAyudaCampo),
             ],
@@ -292,24 +292,4 @@ class _Opcion extends StatelessWidget {
       ],
     );
   }
-}
-
-class _MarcaProximamente extends StatelessWidget {
-  const _MarcaProximamente();
-
-  @override
-  Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.symmetric(
-      horizontal: AppTheme.espacioSm,
-      vertical: AppTheme.espacioXs / 2,
-    ),
-    decoration: BoxDecoration(
-      color: AppTheme.paleta(context).primarioSuave,
-      borderRadius: BorderRadius.circular(AppTheme.radioPildora),
-    ),
-    child: Text(
-      PreferenciasView.textoProximamente,
-      style: AppTheme.etiquetaOpcional.copyWith(color: AppTheme.paleta(context).primario),
-    ),
-  );
 }

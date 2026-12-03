@@ -4,6 +4,7 @@ import '../../../../componentes/avatar_usuario.dart';
 import '../../../../estilos/app_theme.dart';
 import '../reservar_orden_movil_view_model.dart';
 import 'fechas_es.dart';
+import '../../../../../l10n/fechas.dart' show fechaConDiaSinAnio;
 import '../textos_reserva_orden.dart';
 
 /// Tarjeta de médico del wizard (`renderMedicos` del mockup móvil): botón de
@@ -83,8 +84,7 @@ class TarjetaMedicoMovil extends StatelessWidget {
                   const SizedBox(height: AppTheme.espacioXs + 2),
                   Text(
                     '${TextosReservaOrden.prefijoProximoDisponible}'
-                    '${nombreDiaSemana(proximo.fecha)} '
-                    '${fechaLargaSinAnio(proximo.fecha)} · '
+                    '${fechaConDiaSinAnio(proximo.fecha)} · '
                     '${horaCorta(proximo.fechaHora)} h',
                     style: AppTheme.estiloConPaleta(
                       context,

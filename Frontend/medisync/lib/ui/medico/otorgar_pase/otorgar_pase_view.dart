@@ -11,6 +11,7 @@ import '../../componentes/pagina_contenido.dart';
 import '../../componentes/tarjeta.dart';
 import '../../estilos/app_theme.dart';
 import '../turnos/agenda_medica.dart';
+import '../../../l10n/idioma_app.dart';
 
 /// «Otorgar pase» del médico (CU 5.2): las consultas que registró, de la más
 /// reciente a la más vieja, con filtro por paciente (nombre o cédula) y por
@@ -38,14 +39,10 @@ class OtorgarPaseView extends StatefulWidget {
   /// Espera desde la última tecla antes de buscar.
   final Duration demoraBusqueda;
 
-  static const titulo = 'Otorgar pase';
-  static const descripcion =
-      'Consultas que usted registró, de la más reciente a la más antigua. '
-      'Elija una para agregarle pases (hasta $diasParaOtorgarPases días '
-      'después de la consulta); los datos de la consulta no se modifican.';
-  static const textoVacio = 'Todavía no registró consultas.';
-  static const textoSinCoincidencias =
-      'Ninguna consulta coincide con el filtro.';
+  static String get titulo => textosActuales.medOtorgarPase;
+  static String get descripcion => textosActuales.medOtorgarPaseExplicacion(diasParaOtorgarPases);
+  static String get textoVacio => textosActuales.medSinConsultasRegistradas;
+  static String get textoSinCoincidencias => textosActuales.medSinCoincidenciasFiltro;
 
   @override
   State<OtorgarPaseView> createState() => _OtorgarPaseViewState();
@@ -136,7 +133,7 @@ class _OtorgarPaseViewState extends State<OtorgarPaseView> {
       initialDate: actual != null && !actual.isAfter(hoy) ? actual : hoy,
       firstDate: DateTime(hoy.year - 5),
       lastDate: hoy,
-      helpText: 'Fecha de la consulta',
+      helpText: textosActuales.medFechaConsulta,
     );
     if (!mounted || elegida == null) return;
     _agenda.fechaRealizadas = elegida;
@@ -156,8 +153,8 @@ class _OtorgarPaseViewState extends State<OtorgarPaseView> {
         '${DiaSemana.values[fecha.weekday - 1].etiqueta} '
         '${DateUtilsAgenda.fechaCorta(fecha)}';
     return switch (dias) {
-      0 => 'Hoy · $nombre',
-      1 => 'Ayer · $nombre',
+      0 => textosActuales.medHoyNombre(nombre),
+      1 => textosActuales.medAyerNombre(nombre),
       _ => nombre,
     };
   }
@@ -168,9 +165,9 @@ class _OtorgarPaseViewState extends State<OtorgarPaseView> {
         key: const Key('otorgar-pase-buscar'),
         controller: _busqueda,
         onChanged: _alEscribir,
-        decoration: const InputDecoration(
+        decoration: InputDecoration(
           prefixIcon: Icon(Icons.search),
-          labelText: 'Buscar paciente por nombre o cédula',
+          labelText: textosActuales.medBuscarPaciente,
         ),
       );
       final fecha = _agenda.fechaRealizadas;
@@ -184,15 +181,15 @@ class _OtorgarPaseViewState extends State<OtorgarPaseView> {
               icon: const Icon(Icons.event_outlined),
               label: Text(
                 fecha == null
-                    ? 'Filtrar por fecha'
-                    : 'Fecha: ${DateUtilsAgenda.fechaCorta(fecha)}',
+                    ? textosActuales.medFiltrarPorFecha
+                    : textosActuales.pacFechaDato(DateUtilsAgenda.fechaCorta(fecha)),
               ),
             ),
           ),
           if (fecha != null)
             IconButton(
               key: const Key('otorgar-pase-quitar-fecha'),
-              tooltip: 'Quitar filtro de fecha',
+              tooltip: textosActuales.medQuitarFiltroFecha,
               onPressed: _quitarFecha,
               icon: const Icon(Icons.close),
             ),
@@ -235,7 +232,7 @@ class _OtorgarPaseViewState extends State<OtorgarPaseView> {
               key: const Key('otorgar-pase-reintentar'),
               onPressed: _cargar,
               icon: const Icon(Icons.refresh),
-              label: const Text('Reintentar'),
+              label: Text(textosActuales.comunReintentar),
             ),
           ],
         ),
@@ -262,7 +259,7 @@ class _OtorgarPaseViewState extends State<OtorgarPaseView> {
       children: [
         if (_cargando) const LinearProgressIndicator(),
         Text(
-          '$total ${total == 1 ? 'consulta' : 'consultas'}',
+          textosActuales.medConsultasCantidad(total),
           style: AppTheme.textoAyudaCampo,
         ),
         for (final MapEntry(key: dia, value: delDia) in porDia.entries)
@@ -289,7 +286,7 @@ class _OtorgarPaseViewState extends State<OtorgarPaseView> {
               key: const Key('otorgar-pase-cargar-mas'),
               onPressed: _cargandoMas ? null : () => _cargar(mas: true),
               icon: const Icon(Icons.expand_more),
-              label: Text(_cargandoMas ? 'Cargando...' : 'Ver más consultas'),
+              label: Text(_cargandoMas ? textosActuales.medCargandoPuntos : textosActuales.medVerMasConsultas),
             ),
           ),
       ],
@@ -333,15 +330,11 @@ class _FilaConsulta extends StatelessWidget {
         title: Text(consulta.nombrePaciente, style: AppTheme.etiquetaCampo),
         subtitle: Text(
           [
-            'CI ${consulta.cedulaPaciente}',
+            textosActuales.medCiDato(consulta.cedulaPaciente),
             ?consulta.hora,
             consulta.especialidad,
-            switch (pases) {
-              0 => 'Sin pases',
-              1 => '1 pase',
-              _ => '$pases pases',
-            },
-            if (!consulta.admitePases) 'Fuera de plazo para pases',
+            textosActuales.medPasesCantidad(pases),
+            if (!consulta.admitePases) textosActuales.medFueraDePlazo,
           ].join(' · '),
           style: AppTheme.textoAyudaCampo,
         ),

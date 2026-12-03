@@ -95,9 +95,9 @@ void main() {
     await montar(tester, datos: datosFija());
 
     // Encabezado: check verde + título + subtítulo + badge de código.
-    expect(find.text('¡Reserva Confirmada!'), findsOneWidget);
+    expect(find.text('¡Reserva confirmada!'), findsOneWidget);
     expect(
-      find.text('Su consulta médica fue agendada correctamente.'),
+      find.text('Tu consulta médica fue agendada correctamente.'),
       findsOneWidget,
     );
     expect(find.text('Código: #MS-74990'), findsOneWidget);
@@ -105,21 +105,21 @@ void main() {
 
     // Bloque «Datos del Paciente» (viene del repo por el paquete; el demo
     // trae el triplete completo, SIN hardcodear en la vista).
-    expect(find.text('Datos del Paciente'), findsOneWidget);
+    expect(find.text('Datos del paciente'), findsOneWidget);
     expect(find.text('Nombre completo'), findsOneWidget);
     expect(find.text('Romina Oliveira'), findsOneWidget);
-    expect(find.text('Cédula de Identidad'), findsOneWidget);
+    expect(find.text('Cédula de identidad'), findsOneWidget);
     expect(find.text('4.821.934-2'), findsOneWidget);
-    expect(find.text('Email de contacto'), findsOneWidget);
+    expect(find.text('Correo de contacto'), findsOneWidget);
     expect(find.text('paciente@medisync.com'), findsOneWidget);
 
     // Bloque «Detalles de la Reserva» con los datos de la reserva.
-    expect(find.text('Detalles de la Reserva'), findsOneWidget);
+    expect(find.text('Detalles de la reserva'), findsOneWidget);
     expect(find.text('Especialidad'), findsOneWidget);
     expect(find.text('Terapia'), findsOneWidget);
     expect(find.text('Médico'), findsOneWidget);
     expect(find.text('Dr. Orlando Fernández'), findsOneWidget);
-    expect(find.text('Día y Hora'), findsOneWidget);
+    expect(find.text('Día y hora'), findsOneWidget);
     // `formatearReservaTurno` del mockup con la hora de la franja.
     expect(
       find.text('Miércoles 18 de noviembre de 2026, 09:00'),
@@ -136,7 +136,7 @@ void main() {
     // Nota informativa de ventanilla (15 minutos).
     expect(
       find.text(
-        'Guarde el código #MS-74990 y preséntelo en ventanilla '
+        'Guarda el código #MS-74990 y preséntalo en ventanilla '
         'al menos 15 minutos antes de la consulta.',
       ),
       findsOneWidget,
@@ -148,9 +148,9 @@ void main() {
       (tester) async {
     await montar(tester, datos: datosFija(conPaciente: false));
 
-    expect(find.text('Datos del Paciente'), findsNothing);
+    expect(find.text('Datos del paciente'), findsNothing);
     expect(find.text('Sin dato'), findsNothing);
-    expect(find.text('Detalles de la Reserva'), findsOneWidget);
+    expect(find.text('Detalles de la reserva'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
@@ -163,8 +163,8 @@ void main() {
     // ruta del wizard a secas dejaría la pila `[Wizard]` sin Inicio (el
     // back cerraría la app). La vista reproduce el patrón reset+apilar de
     // la fachada: goNamed(paciente) + pushNamed(pacienteReservarOrden).
-    await tester.ensureVisible(find.text('Nueva Reserva'));
-    await tester.tap(find.text('Nueva Reserva'));
+    await tester.ensureVisible(find.text('Nueva reserva'));
+    await tester.tap(find.text('Nueva reserva'));
     await tester.pumpAndSettle();
 
     // GEOMETRÍA congelada: 2 matches — Inicio (leaf del goNamed) debajo y
@@ -209,8 +209,8 @@ void main() {
       1,
     );
 
-    await tester.ensureVisible(find.text('Ir al Inicio'));
-    await tester.tap(find.text('Ir al Inicio'));
+    await tester.ensureVisible(find.text('Ir al inicio'));
+    await tester.tap(find.text('Ir al inicio'));
     await tester.pumpAndSettle();
 
     expect(
@@ -226,7 +226,7 @@ void main() {
       await tester.binding.setSurfaceSize(Size(ancho, 800));
       addTearDown(() => tester.binding.setSurfaceSize(null));
       await montar(tester, datos: datosFija());
-      await tester.ensureVisible(find.text('Ir al Inicio'));
+      await tester.ensureVisible(find.text('Ir al inicio'));
       expect(tester.takeException(), isNull);
     });
   }

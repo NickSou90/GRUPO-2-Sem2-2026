@@ -1,37 +1,49 @@
 import 'package:flutter/material.dart';
 
-/// Textos de la pantalla pública «Contacto».
+import '../../../l10n/idioma_app.dart';
+
+/// Textos de la pantalla pública «Contacto», en el idioma en uso.
 abstract final class TextosContacto {
-  static const titulo = '¡Póngase en contacto con nosotros!';
-  static const subtitulo =
-      'Déjenos su consulta y le responderemos a la brevedad.';
+  static String get titulo => textosActuales.contactoTitulo;
+  static String get subtitulo => textosActuales.contactoSubtitulo;
 
   /// Datos institucionales del centro: (icono, rótulo, valor).
   ///
   /// PENDIENTE: valores de referencia; reemplazar por los datos reales del
   /// centro (o traerlos del backend cuando exista el endpoint).
-  static const datos = <(IconData, String, String)>[
-    (Icons.location_on_outlined, 'DIRECCIÓN', 'Av. Italia 2500, Montevideo'),
-    (Icons.phone_outlined, 'TELÉFONOS', '2400 0000 – 2401 0000'),
-    (Icons.mail_outline, 'MAIL', 'proyectomedisync@gmail.com'),
+  static List<(IconData, String, String)> get datos => [
+    (
+      Icons.location_on_outlined,
+      textosActuales.contactoRotuloDireccion,
+      'Av. Italia 2500, Montevideo',
+    ),
+    (
+      Icons.phone_outlined,
+      textosActuales.contactoRotuloTelefonos,
+      '2400 0000 – 2401 0000',
+    ),
+    (
+      Icons.mail_outline,
+      textosActuales.contactoRotuloCorreo,
+      'proyectomedisync@gmail.com',
+    ),
   ];
 
-  static const campoNombre = 'Nombre';
-  static const campoCorreo = 'Correo electrónico';
-  static const campoMensaje = 'Comentario o mensaje';
+  static String get campoNombre => textosActuales.comunNombre;
+  static String get campoCorreo => textosActuales.comunCorreoElectronico;
+  static String get campoMensaje => textosActuales.contactoCampoMensaje;
 
-  static const ayudaNombre = 'Su nombre y apellido';
-  static const ayudaCorreo = 'nombre@ejemplo.com';
-  static const ayudaMensaje = 'Cuéntenos en qué podemos ayudarle';
+  static String get ayudaNombre => textosActuales.contactoAyudaNombre;
+  static String get ayudaCorreo => textosActuales.contactoAyudaCorreo;
+  static String get ayudaMensaje => textosActuales.contactoAyudaMensaje;
 
-  static const errorNombre = 'Ingrese su nombre';
-  static const errorCorreoVacio = 'Ingrese su correo electrónico';
-  static const errorCorreoInvalido = 'Ingrese un correo electrónico válido';
-  static const errorMensaje = 'Escriba su comentario o mensaje';
+  static String get errorNombre => textosActuales.contactoErrorNombre;
+  static String get errorCorreoVacio => textosActuales.contactoErrorCorreoVacio;
+  static String get errorCorreoInvalido =>
+      textosActuales.contactoErrorCorreoInvalido;
+  static String get errorMensaje => textosActuales.contactoErrorMensaje;
 
-  static const botonEnviar = 'Enviar';
-  static const envioExitoso =
-      '¡Gracias! Recibimos su mensaje y le enviamos una confirmación a su correo.';
-  static const envioFallido =
-      'No pudimos enviar su mensaje. Intente nuevamente.';
+  static String get botonEnviar => textosActuales.comunEnviar;
+  static String get envioExitoso => textosActuales.contactoEnvioExitoso;
+  static String get envioFallido => textosActuales.contactoEnvioFallido;
 }

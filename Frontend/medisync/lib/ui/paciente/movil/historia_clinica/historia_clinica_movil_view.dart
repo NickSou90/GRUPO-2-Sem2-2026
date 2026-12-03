@@ -9,6 +9,7 @@ import 'componentes/alerta_nueva_consulta.dart';
 import 'componentes/estado_vacio_consultas.dart';
 import 'componentes/tarjeta_consulta_historia.dart';
 import 'historia_clinica_movil_view_model.dart';
+import '../../../../l10n/idioma_app.dart';
 
 /// Pantalla de Historia Clínica del paciente (web y móvil, RF-12/RF-13, F1):
 /// alerta info de notificación no leída (campana, una sola vez por sesión),
@@ -95,7 +96,7 @@ class _HistoriaClinicaMovilViewState extends State<HistoriaClinicaMovilView> {
       initialDate: inicial,
       firstDate: desde ? DateTime(1900) : (otra ?? DateTime(1900)),
       lastDate: desde ? (otra ?? hoy) : hoy,
-      helpText: desde ? 'Fecha desde' : 'Fecha hasta',
+      helpText: desde ? textosActuales.pacFechaDesde : textosActuales.pacFechaHasta,
     );
     if (fecha == null || !mounted) return;
     await _modelo.actualizarFiltros(
@@ -123,7 +124,7 @@ class _HistoriaClinicaMovilViewState extends State<HistoriaClinicaMovilView> {
       );
 
   String _fechaCorta(DateTime? fecha) {
-    if (fecha == null) return 'Cualquier fecha';
+    if (fecha == null) return textosActuales.pacCualquierFecha;
     return '${fecha.day.toString().padLeft(2, '0')}/'
         '${fecha.month.toString().padLeft(2, '0')}/${fecha.year}';
   }
@@ -156,12 +157,12 @@ class _HistoriaClinicaMovilViewState extends State<HistoriaClinicaMovilView> {
               children: [
                 if (widget.mostrarEncabezadoPagina) ...[
                   Text(
-                    'Historia clínica',
+                    textosActuales.pacHistoriaClinica,
                     style: Theme.of(context).textTheme.headlineLarge,
                   ),
                   const SizedBox(height: AppTheme.espacioSm),
                   Text(
-                    'Consulte la información de sus consultas realizadas.',
+                    textosActuales.pacHistoriaClinicaDescripcion,
                     style: AppTheme.descripcionPagina,
                   ),
                   const SizedBox(height: AppTheme.espacioLg),
@@ -230,14 +231,14 @@ class _HistoriaClinicaMovilViewState extends State<HistoriaClinicaMovilView> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text('Buscar consultas', style: AppTheme.tituloSeccion),
+          Text(textosActuales.pacBuscarConsultas, style: AppTheme.tituloSeccion),
           const SizedBox(height: AppTheme.espacioSm),
           CampoSelector<int?>(
-            etiqueta: 'Especialidad del médico',
-            textoVacio: 'Todas las especialidades',
+            etiqueta: textosActuales.pacEspecialidadMedico,
+            textoVacio: textosActuales.pacTodasEspecialidades,
             valor: _modelo.especialidadIdFiltro,
             items: [
-              const OpcionSelector<int?>(null, 'Todas las especialidades'),
+              OpcionSelector<int?>(null, textosActuales.pacTodasEspecialidades),
               for (final especialidad in _modelo.especialidades)
                 OpcionSelector<int?>(especialidad.id, especialidad.nombre),
             ],
@@ -251,27 +252,27 @@ class _HistoriaClinicaMovilViewState extends State<HistoriaClinicaMovilView> {
               OutlinedButton.icon(
                 onPressed: () => _seleccionarFecha(desde: true),
                 icon: const Icon(Icons.calendar_today_outlined),
-                label: Text('Desde: ${_fechaCorta(_modelo.desdeFiltro)}'),
+                label: Text(textosActuales.pacDesdeDato(_fechaCorta(_modelo.desdeFiltro))),
               ),
               OutlinedButton.icon(
                 onPressed: () => _seleccionarFecha(desde: false),
                 icon: const Icon(Icons.event_outlined),
-                label: Text('Hasta: ${_fechaCorta(_modelo.hastaFiltro)}'),
+                label: Text(textosActuales.pacHastaDato(_fechaCorta(_modelo.hastaFiltro))),
               ),
             ],
           ),
           const SizedBox(height: AppTheme.espacioSm),
           CampoSelector<OrdenConsultasHistoria>(
-            etiqueta: 'Ordenar por fecha',
+            etiqueta: textosActuales.pacOrdenarPorFecha,
             valor: _modelo.orden,
-            items: const [
+            items: [
               OpcionSelector(
                 OrdenConsultasHistoria.descendente,
-                'Más recientes primero',
+                textosActuales.pacMasRecientes,
               ),
               OpcionSelector(
                 OrdenConsultasHistoria.ascendente,
-                'Más antiguas primero',
+                textosActuales.pacMasAntiguas,
               ),
             ],
             onChanged: _actualizarOrden,
@@ -290,7 +291,7 @@ class _HistoriaClinicaMovilViewState extends State<HistoriaClinicaMovilView> {
                   orden: _modelo.orden,
                 ),
                 icon: const Icon(Icons.filter_alt_off_outlined),
-                label: const Text('Limpiar filtros'),
+                label: Text(textosActuales.pacLimpiarFiltros),
               ),
             ),
           ],
@@ -312,7 +313,7 @@ class _HistoriaClinicaMovilViewState extends State<HistoriaClinicaMovilView> {
             mainAxisSize: MainAxisSize.min,
             children: [
               Text(
-                'Consultas realizadas',
+                textosActuales.pacConsultasRealizadas,
                 style: AppTheme.estiloConPaleta(
                   context,
                   AppTheme.tituloSeccionConsultasMovil,
@@ -320,7 +321,7 @@ class _HistoriaClinicaMovilViewState extends State<HistoriaClinicaMovilView> {
               ),
               const SizedBox(height: 4),
               Text(
-                'De la más reciente a la más antigua',
+                textosActuales.pacDeMasReciente,
                 style: AppTheme.estiloConPaleta(
                   context,
                   AppTheme.textoHintMovil,
@@ -340,7 +341,7 @@ class _HistoriaClinicaMovilViewState extends State<HistoriaClinicaMovilView> {
             borderRadius: BorderRadius.circular(AppTheme.radioInsignia),
           ),
           child: Text(
-            '$cantidad ${cantidad == 1 ? 'consulta' : 'consultas'}',
+            textosActuales.pacConsultasCantidad(cantidad),
             maxLines: 1,
             style: AppTheme.estiloConPaleta(
               context,
@@ -399,7 +400,7 @@ class _BannerError extends StatelessWidget {
             child: TextButton.icon(
               onPressed: onReintentar,
               icon: const Icon(Icons.refresh, size: AppTheme.iconoTamanoTab),
-              label: const Text('Reintentar'),
+              label: Text(textosActuales.comunReintentar),
             ),
           ),
         ],

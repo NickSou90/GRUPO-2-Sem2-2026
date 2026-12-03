@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
 import '../../../estilos/app_theme.dart';
 import '../textos_iniciar_sesion.dart';
+import '../../../../l10n/idioma_app.dart';
 
-/// Cabecera del login — mock-up F1: logo 80px, «Bienvenido», subtítulo.
+/// Cabecera del login — mock-up F1: logo 80px, «Te damos la bienvenida», subtítulo.
 class CabeceraLogin extends StatelessWidget {
   const CabeceraLogin({super.key});
 
@@ -16,7 +17,7 @@ class CabeceraLogin extends StatelessWidget {
           width: 80,
           height: 80,
           fit: BoxFit.contain,
-          semanticLabel: 'Logo de MediSync',
+          semanticLabel: context.textos.comunLogoMediSync,
         ),
         const SizedBox(height: AppTheme.espacioSm),
         Text(TextosIniciarSesion.titulo, style: AppTheme.tituloTarjetaModal),

@@ -7,6 +7,7 @@ import '../../../data/services/sesion_actual.dart';
 import '../../componentes/panel/inicio_panel.dart';
 import '../../estilos/app_theme.dart';
 import '../componentes/navbar_funcionario.dart';
+import '../../../l10n/idioma_app.dart';
 
 /// Inicio del funcionario: mismo diseño que el del administrador, con los
 /// totales de consultorios, turnos y órdenes por emitir, y una tarjeta por
@@ -26,8 +27,8 @@ class InicioFuncionarioView extends StatefulWidget {
   final TurnoRepo? repositorioTurnos;
   final SesionActual? sesion;
 
-  static const titulo = 'Inicio de funcionario';
-  static const subtitulo = 'Módulos y funciones disponibles';
+  static String get titulo => textosActuales.funInicioTitulo;
+  static String get subtitulo => textosActuales.medInicioSubtitulo;
 
   @override
   State<InicioFuncionarioView> createState() => _InicioFuncionarioViewState();
@@ -100,28 +101,28 @@ class _InicioFuncionarioViewState extends State<InicioFuncionarioView> {
       indicadores: [
         IndicadorPanel(
           icono: Icons.domain_outlined,
-          etiqueta: 'Consultorios:',
+          etiqueta: textosActuales.funConsultorios,
           valor: InicioPanel.formatear(resumen?.consultorios),
           fondoIcono: AppTheme.verdeAzuladoSuave,
           colorIcono: AppTheme.verdeAzuladoModuloAdmin,
         ),
         IndicadorPanel(
           icono: Icons.event_available_outlined,
-          etiqueta: 'Turnos Habilitados:',
+          etiqueta: textosActuales.medTurnosHabilitados,
           valor: InicioPanel.formatear(resumen?.turnosHabilitados),
           fondoIcono: AppTheme.verdeAzuladoSuave,
           colorIcono: AppTheme.verdeAzuladoModuloAdmin,
         ),
         IndicadorPanel(
           icono: Icons.event_busy_outlined,
-          etiqueta: 'Turnos Suspendidos:',
+          etiqueta: textosActuales.funTurnosSuspendidos,
           valor: InicioPanel.formatear(resumen?.turnosSuspendidos),
           fondoIcono: AppTheme.paleta(context).fondoControl,
           colorIcono: AppTheme.azulMarinoModuloAdmin,
         ),
         IndicadorPanel(
           icono: Icons.receipt_long_outlined,
-          etiqueta: 'Órdenes por Emitir:',
+          etiqueta: textosActuales.funOrdenesPorEmitir,
           valor: InicioPanel.formatear(resumen?.ordenesPorEmitir),
           fondoIcono: AppTheme.paleta(context).fondoControl,
           colorIcono: AppTheme.azulMarinoModuloAdmin,

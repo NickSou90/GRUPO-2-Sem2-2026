@@ -19,6 +19,8 @@ import '../movil/reservar_orden/componentes/fechas_es.dart';
 import '../pases/aviso_pases_por_vencer.dart';
 import '../pases/mis_pases_view_model.dart';
 import '../reservas/componentes/insignia_estado_reserva.dart';
+import '../../../l10n/idioma_app.dart';
+import '../../../l10n/fechas.dart' show fechaConDia;
 
 /// Portal de ESCRITORIO del paciente (RF-06 + fase web RF-10/M5): tarjeta
 /// «Próxima consulta» hidratada con el MISMO `InicioPacienteMovilViewModel`
@@ -51,12 +53,12 @@ class InicioPacienteView extends StatefulWidget {
     this.repositorioPases,
   });
 
-  /// Pases del paciente: de ellos sale el indicador «Cant. Pases» (los
+  /// Pases del paciente: de ellos sale el indicador «Pases vigentes» (los
   /// vigentes). `null` (tests/demos) → el indicador queda en «—».
   final PasesPacienteRepo? repositorioPases;
 
-  static const titulo = 'Inicio de paciente';
-  static const subtitulo = 'Su espacio de atención y novedades institucionales';
+  static String get titulo => textosActuales.pacInicioTitulo;
+  static String get subtitulo => textosActuales.pacInicioSubtitulo;
 
   /// Historia clínica del shell: de ella sale el total de consultas
   /// realizadas. `null` (tests/demos) → el indicador queda en «—».
@@ -94,7 +96,7 @@ class _InicioPacienteViewState extends State<InicioPacienteView> {
     _pases?.cargar();
   }
 
-  /// Pases del paciente (indicador «Cant. Pases»); null sin repo.
+  /// Pases del paciente (indicador «Pases vigentes»); null sin repo.
   late final MisPasesViewModel? _pases = widget.repositorioPases == null
       ? null
       : MisPasesViewModel(widget.repositorioPases!);
@@ -145,7 +147,7 @@ class _InicioPacienteViewState extends State<InicioPacienteView> {
                   const SizedBox(width: AppTheme.espacioMd),
                   Expanded(
                     child: Text(
-                      'Próxima consulta',
+                      textosActuales.pacProximaConsulta,
                       style: Theme.of(context).textTheme.titleLarge,
                     ),
                   ),
@@ -176,7 +178,7 @@ class _InicioPacienteViewState extends State<InicioPacienteView> {
                     const SizedBox(width: AppTheme.espacioSm),
                     Flexible(
                       child: Text(
-                        'Buscando su próxima consulta…',
+                        textosActuales.pacBuscandoProximaConsulta,
                         style: AppTheme.textoDetalleMeta.copyWith(
                           color: AppTheme.paleta(context).textoSecundario,
                         ),
@@ -187,7 +189,7 @@ class _InicioPacienteViewState extends State<InicioPacienteView> {
               else if (consulta == null)
                 // Vacío de SIEMPRE (también cuando la carga degrada por
                 // ApiError — el portal no se bloquea).
-                const Text('No hay próximas consultas disponibles.')
+                Text(textosActuales.pacSinProximasConsultas)
               else ...[
                 Row(
                   children: [
@@ -198,13 +200,13 @@ class _InicioPacienteViewState extends State<InicioPacienteView> {
                       radio: AppTheme.radioAvatarListaChico,
                     ),
                     const SizedBox(width: AppTheme.espacioSm),
-                    Expanded(child: Text('Médico: ${consulta.medico}')),
+                    Expanded(child: Text(textosActuales.pacMedicoDato(consulta.medico))),
                   ],
                 ),
-                Text('Especialidad: ${consulta.especialidad}'),
-                Text('Fecha: ${_fechaLargaConHora(consulta.reserva.fecha)}'),
-                Text('Consultorio: ${consulta.consultorio}'),
-                Text('Código: ${consulta.codigo}'),
+                Text(textosActuales.pacEspecialidadDato(consulta.especialidad)),
+                Text(textosActuales.pacFechaDato(_fechaLargaConHora(consulta.reserva.fecha))),
+                Text(textosActuales.pacConsultorioDato(consulta.consultorio)),
+                Text(textosActuales.pacCodigo(consulta.codigo)),
                 Center(
                   child: TextButton(
                     key: InicioPacienteView.claveCta,
@@ -214,7 +216,7 @@ class _InicioPacienteViewState extends State<InicioPacienteView> {
                       foregroundColor: AppTheme.paleta(context).primario,
                     ),
                     child: Text(
-                      'Ver todas mis reservas',
+                      textosActuales.pacVerTodasReservas,
                       style: AppTheme.textoEnlacePrimarioMovil.copyWith(
                         color: AppTheme.paleta(context).primario,
                       ),
@@ -237,7 +239,7 @@ class _InicioPacienteViewState extends State<InicioPacienteView> {
     final conHora = fecha.hour != 0 || fecha.minute != 0;
     return conHora
         ? diaYHora(fecha)
-        : '${nombreDiaSemana(fecha)} ${fechaLarga(fecha)}';
+        : fechaConDia(fecha);
   }
 
   /// Pie del panel: aviso de pases por vencer y «Próxima consulta». Las
@@ -274,7 +276,7 @@ class _InicioPacienteViewState extends State<InicioPacienteView> {
               key: const Key('indicador-cant-pases'),
               onTap: () => context.goNamed(RutaApp.pacientePases.name),
               icono: Icons.verified_outlined,
-              etiqueta: 'Cant. Pases:',
+              etiqueta: textosActuales.pacPasesVigentes,
               valor: InicioPanel.formatear(
                 cantidadPasesVigentes(_pases?.pases),
               ),
@@ -283,14 +285,14 @@ class _InicioPacienteViewState extends State<InicioPacienteView> {
             ),
             IndicadorPanel(
               icono: Icons.event_available_outlined,
-              etiqueta: 'Reservas Próximas:',
+              etiqueta: textosActuales.pacReservasProximas,
               valor: _total(() => _modelo.reservasProximas),
               fondoIcono: AppTheme.paleta(context).acentoPublicoSuave,
               colorIcono: AppTheme.paleta(context).acentoPublicoOscuro,
             ),
             IndicadorPanel(
               icono: Icons.receipt_long_outlined,
-              etiqueta: 'Órdenes Emitidas:',
+              etiqueta: textosActuales.pacOrdenesEmitidas,
               valor: _total(
                 () => todas.where(
                   (vista) => vista.reserva.estado == EstadoReserva.EMITIDO,
@@ -301,7 +303,7 @@ class _InicioPacienteViewState extends State<InicioPacienteView> {
             ),
             IndicadorPanel(
               icono: Icons.assignment_outlined,
-              etiqueta: 'Consultas Realizadas:',
+              etiqueta: textosActuales.pacConsultasRealizadas,
               valor: InicioPanel.formatear(_consultasRealizadas),
               fondoIcono: AppTheme.paleta(context).fondoControl,
               colorIcono: AppTheme.paleta(context).primario,

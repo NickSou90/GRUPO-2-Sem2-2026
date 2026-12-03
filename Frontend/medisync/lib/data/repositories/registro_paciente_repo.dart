@@ -1,5 +1,6 @@
 import '../services/api_client.dart';
 import '../services/api_error.dart';
+import '../../l10n/idioma_app.dart';
 
 abstract interface class RegistroPacienteRepository {
   Future<String> registrar({
@@ -38,10 +39,10 @@ class RegistroPacienteRepositoryHttp implements RegistroPacienteRepository {
         nombre is! String ||
         apellido is! String ||
         correo is! String) {
-      throw const ErrorServidor(
-        'No pudimos confirmar el registro. Contacte a atención al usuario antes de volver a intentarlo.',
+      throw ErrorServidor(
+        textosActuales.datRegistroSinConfirmar,
       );
     }
-    return 'Registro completado para $nombre $apellido ($correo).';
+    return textosActuales.datRegistroCompletado(nombre, apellido, correo);
   }
 }

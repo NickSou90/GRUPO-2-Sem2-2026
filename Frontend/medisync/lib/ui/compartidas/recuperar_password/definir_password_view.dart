@@ -7,22 +7,32 @@ import '../../estilos/app_theme.dart';
 import '../iniciar_sesion/componentes/banner_error_sesion.dart';
 import '../perfil/cambiar_password_view_model.dart';
 import 'recuperar_password_view_model.dart';
+import '../../../l10n/idioma_app.dart';
 
 /// Textos y claves de widget que distinguen cada pantalla de
 /// [PantallaDefinirPassword] (restablecer en RF-04, activar en RF-27).
+///
+/// Los campos son del idioma en uso: se arma en cada `build`.
 class TextosDefinirPassword {
-  const TextosDefinirPassword({
+  TextosDefinirPassword({
     required this.titulo,
     required this.subtitulo,
     required this.textoExito,
     required this.textoBoton,
-    this.etiquetaCampo = 'Nueva contraseña',
-    this.placeholderCampo = 'Ingrese la nueva contraseña',
-    this.etiquetaConfirmacion = 'Confirmar nueva contraseña',
-    this.placeholderConfirmacion = 'Repita la nueva contraseña',
+    String? etiquetaCampo,
+    String? placeholderCampo,
+    String? etiquetaConfirmacion,
+    String? placeholderConfirmacion,
     required this.prefijoClaves,
     required this.claveBoton,
-  });
+  }) : etiquetaCampo = etiquetaCampo ?? textosActuales.claveNuevaEtiqueta,
+       placeholderCampo =
+           placeholderCampo ?? textosActuales.claveNuevaPlaceholder,
+       etiquetaConfirmacion =
+           etiquetaConfirmacion ?? textosActuales.claveNuevaConfirmarEtiqueta,
+       placeholderConfirmacion =
+           placeholderConfirmacion ??
+           textosActuales.claveNuevaConfirmarPlaceholder;
 
   final String titulo;
   final String subtitulo;
@@ -141,7 +151,7 @@ class _PantallaDefinirPasswordState extends State<PantallaDefinirPassword> {
           const SizedBox(height: AppTheme.espacioLg),
           BotonPrincipal(
             key: const Key('boton-ir-al-inicio'),
-            texto: 'Ir al inicio',
+            texto: context.textos.comunIrAlInicio,
             onPressed: widget.onIrAlInicio,
           ),
         ] else if (!_modelo.enlaceValido) ...[
@@ -149,7 +159,7 @@ class _PantallaDefinirPasswordState extends State<PantallaDefinirPassword> {
           const SizedBox(height: AppTheme.espacioLg),
           BotonPrincipal(
             key: const Key('boton-ir-al-inicio'),
-            texto: 'Ir al inicio',
+            texto: context.textos.comunIrAlInicio,
             onPressed: widget.onIrAlInicio,
           ),
         ] else ...[
@@ -165,9 +175,9 @@ class _PantallaDefinirPasswordState extends State<PantallaDefinirPassword> {
                   key: Key('campo-${textos.prefijoClaves}-nueva'),
                   etiqueta: textos.etiquetaCampo,
                   placeholder: textos.placeholderCampo,
-                  ayuda:
-                      'Mínimo ${CambiarPasswordViewModel.largoMinimo} '
-                      'caracteres.',
+                  ayuda: context.textos.claveAyudaMinimo(
+                    CambiarPasswordViewModel.largoMinimo,
+                  ),
                   controller: _nueva,
                   habilitado: !_modelo.enviando,
                   autofillHints: const [AutofillHints.newPassword],
@@ -190,7 +200,7 @@ class _PantallaDefinirPasswordState extends State<PantallaDefinirPassword> {
           const SizedBox(height: AppTheme.espacioLg),
           AccionesFormulario(
             secundaria: BotonSecundario(
-              texto: 'Cancelar',
+              texto: context.textos.comunCancelar,
               onPressed: _modelo.enviando ? null : widget.onIrAlInicio,
             ),
             principal: BotonPrincipal(

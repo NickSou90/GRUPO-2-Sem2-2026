@@ -1,12 +1,13 @@
 import 'package:flutter/material.dart';
+import '../../l10n/idioma_app.dart';
 
 /// Diálogo que pide confirmar «Cerrar sesión» antes de cerrarla, desde el
 /// menú de la cuenta (web y móvil).
 abstract final class ConfirmarCierreSesion {
-  static const titulo = 'Cerrar sesión';
-  static const mensaje = '¿Desea cerrar la sesión?';
-  static const textoCancelar = 'Cancelar';
-  static const textoConfirmar = 'Cerrar sesión';
+  static String get titulo => textosActuales.comunCerrarSesion;
+  static String get mensaje => textosActuales.cuentaConfirmarCierre;
+  static String get textoCancelar => textosActuales.comunCancelar;
+  static String get textoConfirmar => textosActuales.comunCerrarSesion;
   static const claveConfirmar = Key('confirmar-cerrar-sesion');
   static const claveCancelar = Key('cancelar-cerrar-sesion');
 
@@ -19,18 +20,18 @@ abstract final class ConfirmarCierreSesion {
     final confirmado = await showDialog<bool>(
       context: context,
       builder: (dialogo) => AlertDialog(
-        title: const Text(titulo),
-        content: const Text(mensaje),
+        title: Text(titulo),
+        content: Text(mensaje),
         actions: [
           TextButton(
             key: claveCancelar,
             onPressed: () => Navigator.pop(dialogo, false),
-            child: const Text(textoCancelar),
+            child: Text(textoCancelar),
           ),
           FilledButton(
             key: claveConfirmar,
             onPressed: () => Navigator.pop(dialogo, true),
-            child: const Text(textoConfirmar),
+            child: Text(textoConfirmar),
           ),
         ],
       ),

@@ -354,7 +354,7 @@ class ReservaRepoMock implements ReservaRepo {
     //    del paciente demo por turno+fecha).
     if (enFecha.any((r) => r.pacienteId == _datos.idPaciente)) {
       throw const ErrorConflicto(
-        'Ya tiene una reserva para ese turno en esa fecha.',
+        'Ya tienes una reserva para ese turno en esa fecha.',
         409,
       );
     }

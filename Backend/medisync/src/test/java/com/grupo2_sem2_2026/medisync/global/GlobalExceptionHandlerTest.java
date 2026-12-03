@@ -62,7 +62,8 @@ class GlobalExceptionHandlerTest {
             .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
             .andExpect(jsonPath("$.type").value(PREFIJO_TYPE + "datos-invalidos"))
             .andExpect(jsonPath("$.title").value("Solicitud inválida"))
-            .andExpect(jsonPath("$.detail").value("El email no tiene un formato válido."));
+            .andExpect(jsonPath("$.detail").value("El email no tiene un formato válido."))
+            .andExpect(jsonPath("$.codigo").value("DATOS_INVALIDOS"));
     }
 
     @Test
@@ -74,7 +75,9 @@ class GlobalExceptionHandlerTest {
             .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
             .andExpect(jsonPath("$.detail").value("El campo 'email': no debe estar vacío"))
             .andExpect(jsonPath("$.campo").value("email"))
-            .andExpect(jsonPath("$.errores[0]").value("email: no debe estar vacío"));
+            .andExpect(jsonPath("$.errores[0]").value("email: no debe estar vacío"))
+            .andExpect(jsonPath("$.codigo").value("CAMPO_INVALIDO"))
+            .andExpect(jsonPath("$.parametros.campo").value("email"));
     }
 
     @Test
@@ -84,7 +87,8 @@ class GlobalExceptionHandlerTest {
                 .content("{\"email\": "))
             .andExpect(status().isBadRequest())
             .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
-            .andExpect(jsonPath("$.detail").value("El cuerpo de la solicitud no es un JSON válido."));
+            .andExpect(jsonPath("$.detail").value("El cuerpo de la solicitud no es un JSON válido."))
+            .andExpect(jsonPath("$.codigo").value("JSON_INVALIDO"));
     }
 
     @Test

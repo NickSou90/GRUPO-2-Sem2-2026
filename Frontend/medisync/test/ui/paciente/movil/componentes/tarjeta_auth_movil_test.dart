@@ -13,9 +13,9 @@ void main() {
         home: Scaffold(
           body: Center(
             child: TarjetaAuthMovil(
-              titulo: 'Bienvenido',
-              subtitulo: 'Ingresá para gestionar tus consultas',
-              textoAccionPrincipal: 'Iniciar Sesión',
+              titulo: 'Te damos la bienvenida',
+              subtitulo: 'Ingresa para gestionar tus consultas',
+              textoAccionPrincipal: 'Iniciar sesión',
               onAccionPrincipal: () => accion++,
               child: const TextField(
                 decoration: InputDecoration(labelText: 'Correo'),
@@ -27,12 +27,12 @@ void main() {
     );
 
     expect(find.byType(TextField), findsOneWidget);
-    expect(find.text('Bienvenido'), findsOneWidget);
-    expect(find.text('Ingresá para gestionar tus consultas'), findsOneWidget);
-    expect(find.text('Iniciar Sesión'), findsOneWidget);
+    expect(find.text('Te damos la bienvenida'), findsOneWidget);
+    expect(find.text('Ingresa para gestionar tus consultas'), findsOneWidget);
+    expect(find.text('Iniciar sesión'), findsOneWidget);
     expect(find.byType(FilledButton), findsOneWidget);
 
-    await tester.tap(find.text('Iniciar Sesión'));
+    await tester.tap(find.text('Iniciar sesión'));
     await tester.pump();
     expect(accion, 1);
     expect(tester.takeException(), isNull);

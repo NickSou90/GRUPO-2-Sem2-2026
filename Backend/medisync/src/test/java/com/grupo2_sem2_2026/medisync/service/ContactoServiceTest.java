@@ -49,7 +49,7 @@ class ContactoServiceTest {
                 .contains("Hola,<br>quisiera saber &lt;algo&gt;")
                 .doesNotContain("<algo>");
 
-        verify(envio).enviarCorreo("ana@mail.uy", "Recibimos su mensaje - MediSync",
+        verify(envio).enviarCorreo("ana@mail.uy", "Recibimos tu mensaje - MediSync",
                 ContactoService.CONFIRMACION_HTML);
     }
 
@@ -76,13 +76,13 @@ class ContactoServiceTest {
     @Test
     void rechazaCamposVaciosCorreoInvalidoYTextosDemasiadoLargos() {
         assertThatThrownBy(() -> servicio.enviarMensaje(null))
-                .isInstanceOf(DatosInvalidosException.class).hasMessage("Ingrese su nombre.");
+                .isInstanceOf(DatosInvalidosException.class).hasMessage("Ingresa tu nombre.");
         assertThatThrownBy(() -> servicio.enviarMensaje(new ContactoRequest("Ana", " ", "Hola")))
-                .isInstanceOf(DatosInvalidosException.class).hasMessage("Ingrese su correo electrónico.");
+                .isInstanceOf(DatosInvalidosException.class).hasMessage("Ingresa tu correo electrónico.");
         assertThatThrownBy(() -> servicio.enviarMensaje(new ContactoRequest("Ana", "ana@mail.uy", "")))
-                .isInstanceOf(DatosInvalidosException.class).hasMessage("Escriba su comentario o mensaje.");
+                .isInstanceOf(DatosInvalidosException.class).hasMessage("Escribe tu comentario o mensaje.");
         assertThatThrownBy(() -> servicio.enviarMensaje(new ContactoRequest("Ana", "ana@example.com", "Hola")))
-                .isInstanceOf(DatosInvalidosException.class).hasMessage("Ingrese un correo electrónico válido.");
+                .isInstanceOf(DatosInvalidosException.class).hasMessage("Ingresa un correo electrónico válido.");
         assertThatThrownBy(() -> servicio.enviarMensaje(new ContactoRequest(
                 "A".repeat(ContactoService.LARGO_MAXIMO_NOMBRE + 1), "ana@mail.uy", "Hola")))
                 .isInstanceOf(DatosInvalidosException.class);
@@ -117,7 +117,7 @@ class ContactoServiceTest {
 
         assertThatThrownBy(() -> servicio.enviarMensaje(new ContactoRequest("Otra", "otra@mail.uy", "Hola")))
                 .isInstanceOf(DemasiadosMensajesException.class)
-                .hasMessage("Se enviaron demasiados mensajes. Inténtelo de nuevo más tarde.");
+                .hasMessage("Se enviaron demasiados mensajes. Inténtalo de nuevo más tarde.");
     }
 
     @Test

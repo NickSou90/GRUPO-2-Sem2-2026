@@ -7,6 +7,8 @@ import '../../componentes/boton_cancelar_reserva.dart';
 import '../../movil/presentacion_reserva.dart';
 import '../../movil/reservar_orden/componentes/fechas_es.dart';
 import 'insignia_estado_reserva.dart';
+import '../../../../l10n/idioma_app.dart';
+import '../../../../l10n/fechas.dart' show fechaConDia;
 
 /// «consulta-card» del mockup de Historia Clínica (RF-10 web, plan M2):
 /// tarjeta blanca con borde de página, radio estándar y HUD de hover
@@ -57,7 +59,7 @@ class _TarjetaReservaState extends State<TarjetaReserva> {
     final conHora = fecha.hour != 0 || fecha.minute != 0;
     return conHora
         ? diaYHora(fecha)
-        : '${nombreDiaSemana(fecha)} ${fechaLarga(fecha)}';
+        : fechaConDia(fecha);
   }
 
   /// Precheck de presentación del botón «Cancelar» (RF-09 — SOLO filas con
@@ -130,7 +132,7 @@ class _TarjetaReservaState extends State<TarjetaReserva> {
                   runSpacing: AppTheme.espacioDetallesReserva,
                   children: [
                     _itemDetalle(
-                      'MÉDICO',
+                      textosActuales.pacEtiquetaMedico,
                       vista.medico,
                       itemAncho,
                       avatar: AvatarPersona(
@@ -140,11 +142,11 @@ class _TarjetaReservaState extends State<TarjetaReserva> {
                         radio: AppTheme.radioAvatarListaChico,
                       ),
                     ),
-                    _itemDetalle('ESPECIALIDAD', vista.especialidad, itemAncho),
-                    _itemDetalle('CONSULTORIO', vista.consultorio, itemAncho),
-                    _itemDetalle('CÓDIGO', vista.codigo, itemAncho),
+                    _itemDetalle(textosActuales.pacEtiquetaEspecialidad, vista.especialidad, itemAncho),
+                    _itemDetalle(textosActuales.pacEtiquetaConsultorio, vista.consultorio, itemAncho),
+                    _itemDetalle(textosActuales.pacEtiquetaCodigo, vista.codigo, itemAncho),
                     _itemDetalle(
-                      'NÚMERO EN TURNO',
+                      textosActuales.pacEtiquetaNumeroTurno,
                       '${vista.reserva.numeroEnTurno}',
                       itemAncho,
                     ),

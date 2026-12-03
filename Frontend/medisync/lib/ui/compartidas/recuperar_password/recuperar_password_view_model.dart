@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 
 import '../../../data/repositories/cuenta_repo.dart';
 import '../../../data/services/api_error.dart';
+import '../../../l10n/idioma_app.dart';
 import '../perfil/cambiar_password_view_model.dart';
 
 enum EstadoRecuperacion { inactivo, enviando, error, exito }
@@ -58,7 +59,7 @@ class SolicitarRecuperacionViewModel extends _ModeloRecuperacion {
 
   static final RegExp _patronCorreo = RegExp(r'^[^\s@]+@[^\s@]+\.[^\s@]+$');
 
-  static const errorCorreo = 'Ingrese un correo electrónico válido.';
+  static String get errorCorreo => textosActuales.recuperarErrorCorreo;
 
   Future<void> enviar(String correo) async {
     if (enviando) return;
@@ -82,28 +83,34 @@ abstract class DefinirPasswordViewModel extends _ModeloRecuperacion {
   String get mensajeEnlaceInvalido;
 
   /// Cómo se nombra la contraseña en los mensajes de validación: «nueva
-  /// contraseña» al restablecer; «contraseña» al activar, porque el usuario
-  /// todavía no tiene ninguna.
-  String get nombreCampo => 'nueva contraseña';
+  /// contraseña» al restablecer (`true`); «contraseña» al activar (`false`),
+  /// porque el usuario todavía no tiene ninguna.
+  bool get esClaveNueva => true;
 
   bool get enlaceValido => (token ?? '').trim().isNotEmpty;
 
   /// Primer error de validación o `null`; replica las reglas del backend.
-  /// [campo] es el nombre de la contraseña en los mensajes ([nombreCampo]).
+  /// [claveNueva] elige el nombre de la contraseña en los mensajes
+  /// ([esClaveNueva]).
   static String? validar({
     required String nueva,
     required String confirmacion,
-    String campo = 'nueva contraseña',
+    bool claveNueva = true,
   }) {
+    final textos = textosActuales;
+    const largo = CambiarPasswordViewModel.largoMinimo;
     if (nueva.isEmpty || confirmacion.isEmpty) {
-      return 'Complete todos los campos.';
+      return textos.comunCompletaTodosLosCampos;
     }
-    if (nueva.length < CambiarPasswordViewModel.largoMinimo) {
-      return 'La $campo debe tener al menos '
-          '${CambiarPasswordViewModel.largoMinimo} caracteres.';
+    if (nueva.length < largo) {
+      return claveNueva
+          ? textos.claveNuevaMuyCorta(largo)
+          : textos.claveMuyCorta(largo);
     }
     if (nueva != confirmacion) {
-      return 'La confirmación no coincide con la $campo.';
+      return claveNueva
+          ? textos.claveNuevaNoCoincide
+          : textos.claveNoCoincide;
     }
     return null;
   }
@@ -120,7 +127,7 @@ abstract class DefinirPasswordViewModel extends _ModeloRecuperacion {
     final error = validar(
       nueva: nueva,
       confirmacion: confirmacion,
-      campo: nombreCampo,
+      claveNueva: esClaveNueva,
     );
     if (error != null) return _fallar(error);
     await _ejecutar(() => _enviarAlBackend(token!.trim(), nueva));
@@ -131,9 +138,7 @@ abstract class DefinirPasswordViewModel extends _ModeloRecuperacion {
 class RestablecerPasswordViewModel extends DefinirPasswordViewModel {
   RestablecerPasswordViewModel({required super.repositorio, super.token});
 
-  static const errorEnlace =
-      'El enlace de recuperación es inválido. Solicite uno nuevo desde '
-      '«¿Olvidó su contraseña?».';
+  static String get errorEnlace => textosActuales.restablecerEnlaceInvalido;
 
   /// Se mantiene por compatibilidad con los usos existentes.
   static String? validar({
@@ -162,15 +167,13 @@ class RestablecerPasswordViewModel extends DefinirPasswordViewModel {
 class ActivarCuentaViewModel extends DefinirPasswordViewModel {
   ActivarCuentaViewModel({required super.repositorio, super.token});
 
-  static const errorEnlace =
-      'El enlace de activación es inválido. Pedile al administrador que te '
-      'envíe uno nuevo.';
+  static String get errorEnlace => textosActuales.activarEnlaceInvalido;
 
   @override
   String get mensajeEnlaceInvalido => errorEnlace;
 
   @override
-  String get nombreCampo => 'contraseña';
+  bool get esClaveNueva => false;
 
   @override
   Future<void> _enviarAlBackend(String token, String nueva) =>

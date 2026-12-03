@@ -52,21 +52,21 @@ class ContactoControllerTest {
 
     @Test
     void datosInvalidosResponde400ConElMensaje() throws Exception {
-        doThrow(new DatosInvalidosException("Ingrese un correo electrónico válido."))
+        doThrow(new DatosInvalidosException("Ingresa un correo electrónico válido."))
                 .when(contactoService).enviarMensaje(any());
 
         mockMvc.perform(post("/api/contacto").contentType(MediaType.APPLICATION_JSON).content(CUERPO))
                 .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.detail").value("Ingrese un correo electrónico válido."));
+                .andExpect(jsonPath("$.detail").value("Ingresa un correo electrónico válido."));
     }
 
     @Test
     void superarElLimiteResponde429() throws Exception {
-        doThrow(new DemasiadosMensajesException("Se enviaron demasiados mensajes. Inténtelo de nuevo más tarde."))
+        doThrow(new DemasiadosMensajesException("Se enviaron demasiados mensajes. Inténtalo de nuevo más tarde."))
                 .when(contactoService).enviarMensaje(any());
 
         mockMvc.perform(post("/api/contacto").contentType(MediaType.APPLICATION_JSON).content(CUERPO))
                 .andExpect(status().isTooManyRequests())
-                .andExpect(jsonPath("$.detail").value("Se enviaron demasiados mensajes. Inténtelo de nuevo más tarde."));
+                .andExpect(jsonPath("$.detail").value("Se enviaron demasiados mensajes. Inténtalo de nuevo más tarde."));
     }
 }

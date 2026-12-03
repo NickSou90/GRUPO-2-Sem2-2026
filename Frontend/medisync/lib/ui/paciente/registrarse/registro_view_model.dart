@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 
 import '../../../data/repositories/registro_paciente_repo.dart';
 import '../../../data/services/api_error.dart';
+import '../../../l10n/idioma_app.dart';
 
 class RegistroViewModel extends ChangeNotifier {
   RegistroViewModel({required this.repositorio});
@@ -34,13 +35,12 @@ class RegistroViewModel extends ChangeNotifier {
       _enviado = true;
     } on ErrorConexion {
       _error =
-          'No pudimos confirmar el registro. Verifique su conexión. '
-          'Si el problema continúa, contacte a atención al usuario.';
+          textosActuales.pacRegistroSinConfirmar;
     } on ApiError catch (error) {
       _error = error.mensajeDeBackend;
     } on Exception {
       _error =
-          'No pudimos completar el registro. Contacte a atención al usuario.';
+          textosActuales.pacRegistroFallo;
     } finally {
       _enviando = false;
       if (!_descartado) notifyListeners();

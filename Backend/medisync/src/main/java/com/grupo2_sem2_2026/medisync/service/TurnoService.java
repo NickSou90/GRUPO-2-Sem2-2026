@@ -210,7 +210,7 @@ public class TurnoService {
         List<ReservaOrden> reservas = reservasPendientes(request.turnoId());
         if (!huellaReservas(reservas).equals(request.huellaReservasConfirmadas())) {
             throw new DatosInvalidosException(
-                    "Las reservas cambiaron desde la previsualización. Vuelva a previsualizar la suspensión."
+                    "Las reservas cambiaron desde la previsualización. Vuelve a previsualizar la suspensión."
             );
         }
         LocalDate fechaCalculada = calcularFechaEntradaEnVigor(turno, reservas);
@@ -327,7 +327,7 @@ public class TurnoService {
         List<Long> ids = turnoIds == null ? List.of()
                 : turnoIds.stream().filter(Objects::nonNull).distinct().toList();
         if (ids.isEmpty()) {
-            throw new DatosInvalidosException("Indique al menos un turno.");
+            throw new DatosInvalidosException("Indica al menos un turno.");
         }
         if (ids.size() > MAX_TURNOS_AGENDA) {
             throw new DatosInvalidosException(

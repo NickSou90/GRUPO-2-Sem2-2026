@@ -5,6 +5,7 @@ import '../../compartidas/cuenta/seccion_cuenta.dart';
 import '../../componentes/panel/barra_panel.dart';
 import '../../estilos/app_theme.dart';
 import '../navegacion/seccion_admin.dart';
+import '../../../l10n/idioma_app.dart';
 
 export '../navegacion/seccion_admin.dart';
 
@@ -19,20 +20,21 @@ class NavbarAdmin extends StatelessWidget implements PreferredSizeWidget {
     super.key,
     this.seccionActual = SeccionAdmin.inicio,
     this.onSeleccionar,
-    this.nombreUsuario = 'Administrador',
+    String? nombreUsuario,
     this.onCerrarSesion,
     this.onAbrirCuenta,
     this.sesion,
-  });
+  }) : _nombreUsuarioPropio = nombreUsuario;
 
-  static const rotulo = 'Administrador - MediSync';
-  static const textoMiPerfil = BarraPanel.textoMiPerfil;
-  static const textoCerrarSesion = BarraPanel.textoCerrarSesion;
+  static String get rotulo => textosActuales.admTituloPestana;
+  static String get textoMiPerfil => BarraPanel.textoMiPerfil;
+  static String get textoCerrarSesion => BarraPanel.textoCerrarSesion;
   static const claveCuenta = BarraPanel.claveCuenta;
 
   final SeccionAdmin seccionActual;
   final ValueChanged<SeccionAdmin>? onSeleccionar;
-  final String nombreUsuario;
+  final String? _nombreUsuarioPropio;
+  String get nombreUsuario => _nombreUsuarioPropio ?? textosActuales.rolAdministrador;
   final VoidCallback? onCerrarSesion;
   final ValueChanged<SeccionCuenta>? onAbrirCuenta;
 
@@ -40,22 +42,22 @@ class NavbarAdmin extends StatelessWidget implements PreferredSizeWidget {
   /// (o sus iniciales); sin sesión, el ícono genérico de persona.
   final SesionActual? sesion;
 
-  static const _altas = [
-    (seccion: SeccionAdmin.altaPacientes, texto: 'Pacientes'),
-    (seccion: SeccionAdmin.altaUsuarios, texto: 'Usuarios'),
-    (seccion: SeccionAdmin.altaEspecialidades, texto: 'Especialidades'),
-    (seccion: SeccionAdmin.altaConsultorios, texto: 'Consultorios'),
+  static List<({SeccionAdmin seccion, String texto})> get _altas => [
+    (seccion: SeccionAdmin.altaPacientes, texto: textosActuales.admPacientes),
+    (seccion: SeccionAdmin.altaUsuarios, texto: textosActuales.admUsuarios),
+    (seccion: SeccionAdmin.altaEspecialidades, texto: textosActuales.medEspecialidades),
+    (seccion: SeccionAdmin.altaConsultorios, texto: textosActuales.funConsultorios),
   ];
 
   /// Textos de la barra extendida, en el mismo orden que [_opciones].
-  static const _textosExtendidos = [
-    'Inicio',
-    'Altas',
-    'Especialidades',
-    'Usuarios',
-    'Consultorios',
-    'Estadísticas',
-    'Novedades',
+  static List<String> get _textosExtendidos => [
+    textosActuales.publicaInicio,
+    textosActuales.admAltas,
+    textosActuales.medEspecialidades,
+    textosActuales.admUsuarios,
+    textosActuales.funConsultorios,
+    textosActuales.admEstadisticas,
+    textosActuales.novedadesTitulo,
   ];
 
   @override
@@ -88,7 +90,7 @@ class NavbarAdmin extends StatelessWidget implements PreferredSizeWidget {
       (alta) => alta.seccion == seccionActual,
     );
     return [
-      _opcion(context, SeccionAdmin.inicio, 'Inicio', conIcono: !extendida),
+      _opcion(context, SeccionAdmin.inicio, textosActuales.publicaInicio, conIcono: !extendida),
       Semantics(
         key: const ValueKey('admin-nav-altas'),
         selected: altaSeleccionada,
@@ -104,43 +106,43 @@ class NavbarAdmin extends StatelessWidget implements PreferredSizeWidget {
             for (final alta in _altas)
               _opcion(context, alta.seccion, alta.texto),
           ],
-          child: const Text('Altas'),
+          child: Text(textosActuales.admAltas),
         ),
       ),
       _opcion(
         context,
         SeccionAdmin.listadoEspecialidades,
-        'Especialidades',
+        textosActuales.medEspecialidades,
         conIcono: !extendida,
       ),
       _opcion(
         context,
         SeccionAdmin.listadoUsuarios,
-        'Usuarios',
+        textosActuales.admUsuarios,
         conIcono: !extendida,
       ),
       _opcion(
         context,
         SeccionAdmin.listadoConsultorios,
-        'Consultorios',
+        textosActuales.funConsultorios,
         conIcono: !extendida,
       ),
       _opcion(
         context,
         SeccionAdmin.estadisticas,
-        'Estadísticas',
+        textosActuales.admEstadisticas,
         conIcono: !extendida,
       ),
       _opcion(
         context,
         SeccionAdmin.auditoria,
-        'Auditoría',
+        textosActuales.admAuditoria,
         conIcono: !extendida,
       ),
       _opcion(
         context,
         SeccionAdmin.novedades,
-        'Novedades',
+        textosActuales.novedadesTitulo,
         conIcono: !extendida,
       ),
     ];
@@ -169,7 +171,7 @@ class NavbarAdmin extends StatelessWidget implements PreferredSizeWidget {
       opcionesCompactas: MenuAnchor(
         menuChildren: _opciones(context),
         builder: (context, controlador, child) => IconButton(
-          tooltip: 'Abrir navegación',
+          tooltip: textosActuales.pacAbrirNavegacion,
           onPressed: () =>
               controlador.isOpen ? controlador.close() : controlador.open(),
           icon: const Icon(Icons.menu),

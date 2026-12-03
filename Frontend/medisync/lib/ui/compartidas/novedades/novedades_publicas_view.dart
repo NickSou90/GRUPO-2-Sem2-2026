@@ -6,6 +6,7 @@ import '../../estilos/app_theme.dart';
 import '../componentes/navbar_publica.dart';
 import 'lista_novedades.dart';
 import 'novedades_view_model.dart';
+import '../../../l10n/idioma_app.dart';
 
 /// Página pública de novedades (antes de iniciar sesión): todas las
 /// novedades de la institución completas (imágenes, videos y texto).
@@ -20,8 +21,8 @@ class NovedadesPublicasView extends StatelessWidget {
     this.onContacto,
   });
 
-  static const titulo = 'Novedades';
-  static const subtitulo = 'Noticias de la institución.';
+  static String get titulo => textosActuales.novedadesTitulo;
+  static String get subtitulo => textosActuales.novedadesSubtitulo;
 
   final NovedadesViewModel? modelo;
   final ValueChanged<SeccionPublica>? onSeleccionar;

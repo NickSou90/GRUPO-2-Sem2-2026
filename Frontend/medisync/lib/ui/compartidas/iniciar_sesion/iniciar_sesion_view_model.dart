@@ -14,9 +14,9 @@ class IniciarSesionViewModel extends ChangeNotifier {
   IniciarSesionViewModel({
     required this.repositorio,
     this.perfilesPermitidos,
-    this.mensajePerfilNoPermitido = TextosIniciarSesion.bannerPerfilNoPermitido,
+    String? mensajePerfilNoPermitido,
     this.revocarSesionRechazada,
-  });
+  }) : _mensajePropio = mensajePerfilNoPermitido;
 
   final SesionRepo repositorio;
 
@@ -24,7 +24,11 @@ class IniciarSesionViewModel extends ChangeNotifier {
   /// El login móvil lo restringe a PACIENTE: otro perfil queda en error con
   /// [mensajePerfilNoPermitido] y su sesión NO se expone a la vista.
   final Set<Perfil>? perfilesPermitidos;
-  final String mensajePerfilNoPermitido;
+  final String? _mensajePropio;
+
+  /// Sin valor propio, el texto por defecto en el idioma en uso.
+  String get mensajePerfilNoPermitido =>
+      _mensajePropio ?? TextosIniciarSesion.bannerPerfilNoPermitido;
 
   /// Cierre best-effort de la sesión que el backend ya abrió para un perfil
   /// rechazado (sus errores se ignoran: el rechazo en la UI ya ocurrió).

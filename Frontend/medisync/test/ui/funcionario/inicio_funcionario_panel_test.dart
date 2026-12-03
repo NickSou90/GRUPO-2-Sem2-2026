@@ -82,7 +82,7 @@ void main() {
   testWidgets('Los indicadores muestran los totales', (tester) async {
     await _abrir(tester, repositorio: const _ResumenFijo(_resumen));
 
-    expect(find.text('Turnos Habilitados:'), findsOneWidget);
+    expect(find.text('Turnos habilitados'), findsOneWidget);
     expect(find.text('6'), findsOneWidget);
     expect(find.text('1.240'), findsOneWidget);
     expect(find.text('2'), findsOneWidget);

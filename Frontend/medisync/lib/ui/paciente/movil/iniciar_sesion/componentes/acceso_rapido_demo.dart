@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../../estilos/app_theme.dart';
 import '../textos_iniciar_sesion_movil.dart';
+import '../../../../../l10n/idioma_app.dart';
 
 /// DECISIÓN DE PUERTO (plan móvil 1, M3): las chips de acceso rápido son un
 /// PORT (copia 1:1) de `lib/ui/compartidas/iniciar_sesion/componentes/
@@ -81,21 +82,21 @@ class ChipsAccesoRapido extends StatelessWidget {
 /// errores de `SesionRepoDemo`, que dirige por el PREFIJO del correo):
 /// los 4 chips de rol del mock + los 3 prefijos de error del repo demo.
 /// ES MÓVIL-ONLY: no se toca nada en la web.
-const accesosRapidoDemo = <AccesoRapidoItem>[
+List<AccesoRapidoItem> get accesosRapidoDemo => [
   AccesoRapidoItem(
-    etiqueta: 'Paciente',
+    etiqueta: textosActuales.rolPaciente,
     icono: Icons.person_outline,
     correo: 'paciente@medisync.com',
     clave: '123',
   ),
   AccesoRapidoItem(
-    etiqueta: 'Médico',
+    etiqueta: textosActuales.rolMedico,
     icono: Icons.medical_services_outlined,
     correo: 'medico@medisync.com',
     clave: '123',
   ),
   AccesoRapidoItem(
-    etiqueta: 'Funcionario',
+    etiqueta: textosActuales.rolFuncionario,
     icono: Icons.badge_outlined,
     correo: 'funcionario@medisync.com',
     clave: '123',
@@ -108,19 +109,19 @@ const accesosRapidoDemo = <AccesoRapidoItem>[
     clave: '123',
   ),
   AccesoRapidoItem(
-    etiqueta: 'Error de credenciales',
+    etiqueta: textosActuales.pacDemoErrorCredenciales,
     icono: Icons.error_outline,
     correo: 'error@medisync.com',
     clave: '123',
   ),
   AccesoRapidoItem(
-    etiqueta: 'Cuenta sin activar',
+    etiqueta: textosActuales.pacDemoCuentaSinActivar,
     icono: Icons.no_accounts,
     correo: 'error-bloqueo@medisync.com',
     clave: '123',
   ),
   AccesoRapidoItem(
-    etiqueta: 'Falla de servicio',
+    etiqueta: textosActuales.pacDemoFallaServicio,
     icono: Icons.cloud_off,
     correo: 'falla-servicio@medisync.com',
     clave: '123',

@@ -8,6 +8,7 @@ import 'package:flutter/material.dart';
 import '../../../../domain/models/disponibilidad.dart';
 import '../../../estilos/app_theme.dart';
 import '../reservar_orden_view_model.dart';
+import '../../../../l10n/idioma_app.dart';
 
 class CalendarioDisponibilidad extends StatefulWidget {
   const CalendarioDisponibilidad({
@@ -24,7 +25,7 @@ class CalendarioDisponibilidad extends StatefulWidget {
   /// días se pintan de morado y no se pueden elegir. null = no aplica.
   final bool Function(DateTime fecha)? sinPaseValido;
 
-  static const textoSinPaseValido = 'No hay pase válido para este turno';
+  static String get textoSinPaseValido => textosActuales.pacSinPaseValido;
 
   /// Días con al menos un horario libre (los demás se muestran en gris).
   final List<DiaDisponible> dias;
@@ -133,7 +134,7 @@ class _CalendarioDisponibilidadState extends State<CalendarioDisponibilidad> {
             children: [
               IconButton(
                 key: CalendarioDisponibilidad.claveMesAnterior,
-                tooltip: 'Mes anterior',
+                tooltip: textosActuales.pacMesAnterior,
                 onPressed: puedeRetroceder ? () => _moverMes(-1) : null,
                 icon: const Icon(Icons.chevron_left),
               ),
@@ -147,7 +148,7 @@ class _CalendarioDisponibilidadState extends State<CalendarioDisponibilidad> {
               ),
               IconButton(
                 key: CalendarioDisponibilidad.claveMesSiguiente,
-                tooltip: 'Mes siguiente',
+                tooltip: textosActuales.pacMesSiguiente,
                 onPressed: puedeAvanzar ? () => _moverMes(1) : null,
                 icon: const Icon(Icons.chevron_right),
               ),
@@ -191,17 +192,17 @@ class _CalendarioDisponibilidadState extends State<CalendarioDisponibilidad> {
               _Referencia(
                 color: esquema.tertiaryContainer,
                 borde: esquema.onTertiaryContainer,
-                texto: 'Con cupos disponibles',
+                texto: textosActuales.pacConCupos,
               ),
               _Referencia(
                 color: esquema.errorContainer,
                 borde: esquema.onErrorContainer,
-                texto: 'Sin cupos disponibles',
+                texto: textosActuales.pacSinCupos,
               ),
               _Referencia(
                 color: paleta.fondoControl,
                 borde: paleta.borde,
-                texto: 'Sin turno',
+                texto: textosActuales.pacSinTurno,
               ),
               if (widget.sinPaseValido != null)
                 _Referencia(
@@ -254,13 +255,15 @@ class _CalendarioDisponibilidadState extends State<CalendarioDisponibilidad> {
       selected: elegido,
       enabled: disponible != null,
       label: sinPase
-          ? '${fecha.day}, ${CalendarioDisponibilidad.textoSinPaseValido.toLowerCase()}'
+          ? textosActuales.pacDiaSinPase(fecha.day)
           : completo
-          ? '${fecha.day}, sin cupos disponibles'
+          ? textosActuales.pacDiaSinCupos(fecha.day)
           : disponible == null
-          ? '${fecha.day}, sin turno'
-          : '${fecha.day}, ${disponible.total} '
-              '${disponible.total == 1 ? 'horario' : 'horarios'}',
+          ? textosActuales.pacDiaSinTurno(fecha.day)
+          : textosActuales.pacDiaHorarios(
+              fecha.day,
+              textosActuales.pacHorarios(disponible.total),
+            ),
       excludeSemantics: true,
       child: Material(
         key: CalendarioDisponibilidad.claveDia(fecha),

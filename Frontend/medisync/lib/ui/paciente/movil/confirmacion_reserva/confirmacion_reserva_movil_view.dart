@@ -13,6 +13,7 @@ import '../reservar_orden/componentes/fechas_es.dart';
 import '../reservar_orden/textos_reserva_orden.dart';
 import '../../reservar_orden/reservar_orden_view_model.dart';
 import 'componentes/tarjeta_datos.dart';
+import '../../../../l10n/idioma_app.dart';
 
 /// Pantalla «¡Reserva Confirmada!» del mockup móvil (`Paciente/movil/
 /// Confirmacion_Reserva`, plan móvil 2 §2.5/M4): check verde de 72px, badge
@@ -106,13 +107,13 @@ class ConfirmacionReservaMovilView extends StatelessWidget {
               context.pushNamed(RutaApp.pacienteReservarOrden.name);
             },
             icon: const Icon(Icons.add_circle_outline, size: 20),
-            label: const Text('Nueva Reserva'),
+            label: Text(textosActuales.pacNuevaReserva),
           ),
           const SizedBox(height: AppTheme.espacioSm),
           FilledButton.icon(
             onPressed: () => context.goNamed(RutaApp.paciente.name),
             icon: const Icon(Icons.home, size: 20),
-            label: const Text('Ir al Inicio'),
+            label: Text(textosActuales.comunIrAlInicio),
           ),
         ],
       ),
@@ -142,12 +143,12 @@ class ConfirmacionReservaMovilView extends StatelessWidget {
       items: [
         ItemInformacion(
           TextosReservaOrden.campoEspecialidad,
-          datos.nombreEspecialidad ?? 'Especialidad #${datos.reserva.especialidadId ?? '?'}',
+          datos.nombreEspecialidad ?? textosActuales.pacEspecialidadNumero(datos.reserva.especialidadId ?? '?'),
         ),
         ItemInformacion(
           TextosReservaOrden.campoMedico,
           datos.nombreMedico ??
-              'Médico #${datos.reserva.medicoId ?? '?'}',
+              textosActuales.pacMedicoNumero(datos.reserva.medicoId ?? '?'),
         ),
         // Valor resaltado (text-primary del mockup).
         ItemInformacion(
@@ -156,7 +157,7 @@ class ConfirmacionReservaMovilView extends StatelessWidget {
         ),
         ItemInformacion(
           TextosReservaOrden.campoConsultorio,
-          datos.nombreConsultorio ?? 'Consultorio ?',
+          datos.nombreConsultorio ?? textosActuales.pacConsultorioDesconocido,
         ),
         ItemInformacion(
           TextosReservaOrden.campoNumeroAtencion,

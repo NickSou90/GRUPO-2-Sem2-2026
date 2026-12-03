@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../data/services/estado_servidor.dart';
 import '../estilos/app_theme.dart';
 import 'banner_mensaje.dart';
+import '../../l10n/idioma_app.dart';
 
 /// Muestra sobre cualquier pantalla el aviso de que el servidor se está
 /// despertando (ver [EstadoServidor]). Se monta una sola vez, en el
@@ -15,8 +16,7 @@ class AvisoConexionServidor extends StatelessWidget {
   /// Por defecto, la instancia compartida que usan los `ApiClient`.
   final EstadoServidor? estado;
 
-  static const texto =
-      'Conectando con el servidor… La primera conexión puede tardar hasta 2 minutos.';
+  static String get texto => textosActuales.servidorConectando;
 
   @override
   Widget build(BuildContext context) {
@@ -36,7 +36,7 @@ class AvisoConexionServidor extends StatelessWidget {
                   padding: const EdgeInsets.all(AppTheme.espacioSm),
                   child: Semantics(
                     liveRegion: true,
-                    child: const BannerMensaje(
+                    child: BannerMensaje(
                       tipo: TipoBanner.informacion,
                       texto: texto,
                     ),

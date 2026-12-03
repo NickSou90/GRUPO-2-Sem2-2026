@@ -23,6 +23,8 @@ import '../../../data/services/api_error.dart';
 import '../../../domain/busqueda_texto.dart';
 import '../../../domain/models/preview_suspension.dart';
 import '../../../domain/models/turno.dart';
+import '../../../l10n/idioma_app.dart';
+import '../../../l10n/fechas.dart' show fechaLargaTexto;
 
 /// Tipo del banner global de la pantalla (la vista lo mapea a `TipoBanner`).
 enum TipoAviso { exito, error }
@@ -50,22 +52,7 @@ enum ResultadoAccion {
   cerrar,
 }
 
-/// Meses en español para `formatearFechaTurno` (formateo local es-UY, sin
-/// dependencias nuevas: `pubspec.yaml` no se toca).
-const List<String> _mesesDelAnio = [
-  'enero',
-  'febrero',
-  'marzo',
-  'abril',
-  'mayo',
-  'junio',
-  'julio',
-  'agosto',
-  'septiembre',
-  'octubre',
-  'noviembre',
-  'diciembre',
-];
+
 
 /// Formatea una fecha `yyyy-MM-dd` (LocalDate del contrato) como
 /// «28 de octubre de 2026», igual que `formatearFechaTurno` del mock-up
@@ -75,12 +62,13 @@ String formatearFechaTurno(String fecha) {
   if (partes.length != 3) {
     return fecha;
   }
+  final anio = int.tryParse(partes[0]);
   final mes = int.tryParse(partes[1]);
   final dia = int.tryParse(partes[2]);
-  if (mes == null || dia == null || mes < 1 || mes > 12) {
+  if (anio == null || mes == null || dia == null || mes < 1 || mes > 12) {
     return fecha;
   }
-  return '$dia de ${_mesesDelAnio[mes - 1]} de ${partes[0]}';
+  return fechaLargaTexto(DateTime(anio, mes, dia));
 }
 
 class SuspenderTurnoViewModel extends ChangeNotifier {
@@ -358,9 +346,7 @@ class SuspenderTurnoViewModel extends ChangeNotifier {
     _banner = AvisoPantalla(
       tipo: TipoAviso.exito,
       texto:
-          'Suspensión confirmada desde el '
-          '${formatearFechaTurno(fechaEntradaEnVigor)}. '
-          'Las reservas confirmadas se mantienen.',
+          textosActuales.funSuspensionConfirmada(formatearFechaTurno(fechaEntradaEnVigor)),
     );
     _reemplazarTurno(actualizado);
     return ResultadoAccion.exito;
@@ -397,9 +383,9 @@ class SuspenderTurnoViewModel extends ChangeNotifier {
       return ResultadoAccion.error;
     }
     _habilitandoTurno = false;
-    _banner = const AvisoPantalla(
+    _banner = AvisoPantalla(
       tipo: TipoAviso.exito,
-      texto: 'Turno habilitado correctamente.',
+      texto: textosActuales.funTurnoHabilitadoOk,
     );
     _reemplazarTurno(actualizado);
     return ResultadoAccion.exito;

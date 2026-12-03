@@ -164,14 +164,14 @@ void main() {
 
       // Tarjeta: logo + títulos del mock ("Bienvenido…").
       expect(find.byKey(const ValueKey('medisync-logo-auth')), findsOneWidget);
-      expect(find.text('Bienvenido'), findsOneWidget);
+      expect(find.text('Te damos la bienvenida'), findsOneWidget);
       expect(
-        find.text('Ingrese sus datos para iniciar sesión'),
+        find.text('Ingresa tus datos para iniciar sesión'),
         findsOneWidget,
       );
       // Campos con etiqueta en bloque + placeholder del mock.
       expect(find.byType(TextFormField), findsNWidgets(2));
-      expect(find.text('Email'), findsOneWidget);
+      expect(find.text('Correo electrónico'), findsOneWidget);
       expect(find.text('tunombre@dominio.com'), findsOneWidget);
       expect(find.text('Contraseña'), findsOneWidget);
       expect(find.text('••••••••'), findsOneWidget);
@@ -180,7 +180,7 @@ void main() {
       expect(campos.first.keyboardType, TextInputType.emailAddress);
       expect(campos.last.obscureText, isTrue);
       // Botón primario + link de registro (par del registro móvil).
-      expect(find.text('Iniciar Sesión'), findsOneWidget);
+      expect(find.text('Iniciar sesión'), findsOneWidget);
       expect(find.text('¿Primera vez?'), findsOneWidget);
       expect(find.text('Crear cuenta'), findsOneWidget);
       // Auth FUERA del shell: nada de tab bar.
@@ -199,7 +199,7 @@ void main() {
       await tester.pumpAndSettle();
 
       // Validador del form (port del web view): mensaje exacto + banner.
-      expect(find.text('Ingrese un correo válido.'), findsOneWidget);
+      expect(find.text('Ingresa un correo válido.'), findsOneWidget);
       expect(find.byType(BannerErrorSesion), findsNothing);
       expect(repo.llamadas, 0);
       expect(tester.takeException(), isNull);
@@ -215,7 +215,7 @@ void main() {
       await _tocarIniciarSesion(tester);
       await tester.pumpAndSettle();
 
-      expect(find.text('Ingrese un correo válido.'), findsOneWidget);
+      expect(find.text('Ingresa un correo válido.'), findsOneWidget);
       expect(repo.llamadas, 0);
       expect(tester.takeException(), isNull);
     });
@@ -230,7 +230,7 @@ void main() {
       await _tocarIniciarSesion(tester);
       await tester.pumpAndSettle();
 
-      expect(find.text('Ingrese una contraseña.'), findsOneWidget);
+      expect(find.text('Ingresa una contraseña.'), findsOneWidget);
       expect(repo.llamadas, 0);
       expect(tester.takeException(), isNull);
     });
@@ -337,7 +337,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byType(TextFormField), findsNWidgets(2));
       expect(find.byType(BannerErrorSesion), findsNothing);
-      expect(find.text('Bienvenido'), findsOneWidget);
+      expect(find.text('Te damos la bienvenida'), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
   });
@@ -375,7 +375,7 @@ void main() {
         RutaApp.paciente.path,
       );
       expect(find.text('destino-paciente'), findsOneWidget);
-      expect(find.text('Bienvenido'), findsNothing);
+      expect(find.text('Te damos la bienvenida'), findsNothing);
       expect(tester.takeException(), isNull);
     });
 
@@ -444,7 +444,7 @@ void main() {
 
       expect(router.routeInformationProvider.value.uri.path, '/paciente');
       expect(find.text('destino-paciente'), findsOneWidget);
-      expect(find.text('Bienvenido'), findsNothing);
+      expect(find.text('Te damos la bienvenida'), findsNothing);
       expect(tester.takeException(), isNull);
     });
 

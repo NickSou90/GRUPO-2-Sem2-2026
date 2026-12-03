@@ -10,6 +10,7 @@ import '../../../domain/models/pase_consulta.dart';
 import '../../componentes/mostrar_al_aparecer.dart';
 import '../../estilos/app_theme.dart';
 import '../turnos/agenda_medica.dart' show DateUtilsAgenda;
+import '../../../l10n/idioma_app.dart';
 
 /// Pases de una consulta (CU 5.1 y CU 5.2): muestra los ya otorgados y los
 /// agregados sin confirmar, y debajo la opción «Agregar pase». Al elegirla
@@ -28,13 +29,13 @@ class SeccionPases extends StatefulWidget {
     required this.onCambiar,
     this.otorgados = const [],
     this.habilitado = true,
-    this.estadoPendientes = 'Sin confirmar',
+    String? estadoPendientes,
     this.descripcion,
     this.especialidades,
     this.repositorioEspecialidades,
     this.sesion,
     this.hoy,
-  });
+  }) : _estadoPendientesPropio = estadoPendientes;
 
   /// Especialidad de la consulta: un pase a ella es una renovación.
   final int? especialidadConsultaId;
@@ -49,7 +50,8 @@ class SeccionPases extends StatefulWidget {
 
   /// Cómo se muestra el estado de [pendientes] (p. ej. «Otorgado» una vez
   /// confirmada la consulta).
-  final String estadoPendientes;
+  final String? _estadoPendientesPropio;
+  String get estadoPendientes => _estadoPendientesPropio ?? textosActuales.medSinConfirmar;
   final String? descripcion;
 
   /// Especialidades ya cargadas (tests o caché); null → se piden al abrir.
@@ -60,15 +62,10 @@ class SeccionPases extends StatefulWidget {
   /// Reloj para tests; null → hoy.
   final DateTime? hoy;
 
-  static const textoAgregar = 'Agregar pase';
-  static const textoSinEspecialidades =
-      'No hay más especialidades que requieran pase.';
-  static const textoSinVigencia =
-      'Indique la vigencia del pase (de $mesesVigenciaMinimaPase a '
-      '$mesesVigenciaMaximaPase meses).';
-  static const textoVigenciaFueraDeRango =
-      'La vigencia del pase debe ser de $mesesVigenciaMinimaPase a '
-      '$mesesVigenciaMaximaPase meses.';
+  static String get textoAgregar => textosActuales.medAgregarPase;
+  static String get textoSinEspecialidades => textosActuales.medSinEspecialidadesConPase;
+  static String get textoSinVigencia => textosActuales.medIndicaVigencia(mesesVigenciaMinimaPase, mesesVigenciaMaximaPase);
+  static String get textoVigenciaFueraDeRango => textosActuales.medVigenciaInvalida(mesesVigenciaMinimaPase, mesesVigenciaMaximaPase);
 
   @override
   State<SeccionPases> createState() => _SeccionPasesState();
@@ -114,7 +111,7 @@ class _SeccionPasesState extends State<SeccionPases> {
     } catch (_) {
       if (mounted) {
         setState(
-          () => _errorCarga = 'No se pudieron cargar las especialidades.',
+          () => _errorCarga = textosActuales.medErrorEspecialidades,
         );
       }
     } finally {
@@ -166,7 +163,7 @@ class _SeccionPasesState extends State<SeccionPases> {
   Future<void> _agregar() async {
     final especialidad = _seleccionada;
     if (especialidad == null) {
-      setState(() => _errorPanel = 'Seleccione la especialidad del pase.');
+      setState(() => _errorPanel = textosActuales.medSeleccionaEspecialidadPase);
       return;
     }
     setState(() => _errorPanel = null);
@@ -209,19 +206,17 @@ class _SeccionPasesState extends State<SeccionPases> {
           crossAxisAlignment: CrossAxisAlignment.start,
           spacing: AppTheme.espacioXs,
           children: [
-            const Text('Pases', style: AppTheme.tituloSeccion),
+            Text(textosActuales.medPases, style: AppTheme.tituloSeccion),
             Text(
               widget.descripcion ??
-                  'Agregue los pases que necesite el paciente. Un pase a la '
-                      'especialidad de la consulta es una renovación; a otra, '
-                      'una derivación.',
+                  textosActuales.medPasesExplicacion,
               style: AppTheme.textoAyudaCampo,
             ),
           ],
         ),
         if (!hayPases && !widget.habilitado)
-          const Text(
-            'La consulta no tiene pases.',
+          Text(
+            textosActuales.medConsultaSinPases,
             style: AppTheme.textoAyudaCampo,
           ),
         for (final pase in widget.otorgados)
@@ -256,7 +251,7 @@ class _SeccionPasesState extends State<SeccionPases> {
                     key: const Key('agregar-pase'),
                     onPressed: _abrir,
                     icon: const Icon(Icons.add),
-                    label: const Text(SeccionPases.textoAgregar),
+                    label: Text(SeccionPases.textoAgregar),
                   ),
                 ),
       ],
@@ -275,7 +270,7 @@ class _SeccionPasesState extends State<SeccionPases> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         spacing: AppTheme.espacioSm,
         children: [
-          const Text('Nuevo pase', style: AppTheme.etiquetaCampo),
+          Text(textosActuales.medNuevoPase, style: AppTheme.etiquetaCampo),
           ..._listaEspecialidades(),
           if (_seleccionada case final especialidad?) ...[
             Text(
@@ -291,13 +286,13 @@ class _SeccionPasesState extends State<SeccionPases> {
               final cancelar = OutlinedButton(
                 key: const Key('pase-cancelar'),
                 onPressed: _cerrar,
-                child: const Text('Cancelar'),
+                child: Text(textosActuales.comunCancelar),
               );
               final agregar = FilledButton.icon(
                 key: const Key('pase-agregar'),
                 onPressed: _agregar,
                 icon: const Icon(Icons.add_task),
-                label: const Text('Agregar a la lista'),
+                label: Text(textosActuales.medAgregarALista),
               );
               if (espacio.maxWidth < AppTheme.anchoMovil) {
                 return Column(
@@ -331,7 +326,7 @@ class _SeccionPasesState extends State<SeccionPases> {
           child: TextButton.icon(
             onPressed: _cargar,
             icon: const Icon(Icons.refresh),
-            label: const Text('Reintentar especialidades'),
+            label: Text(textosActuales.medReintentarEspecialidades),
           ),
         ),
       ];
@@ -342,8 +337,8 @@ class _SeccionPasesState extends State<SeccionPases> {
         key: const Key('pase-buscar-especialidad'),
         controller: _busqueda,
         onChanged: (_) => setState(() {}),
-        decoration: const InputDecoration(
-          hintText: 'Buscar especialidad',
+        decoration: InputDecoration(
+          hintText: textosActuales.medBuscarEspecialidad,
           prefixIcon: Icon(Icons.search),
         ),
       ),
@@ -360,7 +355,7 @@ class _SeccionPasesState extends State<SeccionPases> {
                 child: Text(
                   _busqueda.text.trim().isEmpty
                       ? SeccionPases.textoSinEspecialidades
-                      : 'No hay especialidades que coincidan con la búsqueda.',
+                      : textosActuales.medSinCoincidenciasEspecialidad,
                   style: AppTheme.textoAyudaCampo,
                 ),
               )
@@ -474,7 +469,7 @@ class _DialogoVigenciaPaseState extends State<_DialogoVigenciaPase> {
   @override
   Widget build(BuildContext context) => AlertDialog(
     key: const Key('pase-dialogo-vigencia'),
-    title: const Text('Vigencia del pase', textAlign: TextAlign.center),
+    title: Text(textosActuales.medVigenciaPase, textAlign: TextAlign.center),
     content: ConstrainedBox(
       constraints: const BoxConstraints(maxWidth: 420),
       child: Column(
@@ -508,13 +503,13 @@ class _DialogoVigenciaPaseState extends State<_DialogoVigenciaPase> {
       OutlinedButton(
         key: const Key('pase-vigencia-cancelar'),
         onPressed: () => Navigator.of(context).pop(),
-        child: const Text('Cancelar'),
+        child: Text(textosActuales.comunCancelar),
       ),
       FilledButton.icon(
         key: const Key('pase-confirmar-vigencia'),
         onPressed: _confirmar,
         icon: const Icon(Icons.add_task),
-        label: const Text('Agregar'),
+        label: Text(textosActuales.comunAgregar),
       ),
     ],
   );
@@ -548,9 +543,8 @@ class _DialogoVigenciaPaseState extends State<_DialogoVigenciaPase> {
       crossAxisAlignment: CrossAxisAlignment.center,
       spacing: AppTheme.espacioXs,
       children: [
-        const Text(
-          'Vigencia ($mesesVigenciaMinimaPase a $mesesVigenciaMaximaPase '
-          'meses)',
+        Text(
+          textosActuales.medVigenciaRango(mesesVigenciaMinimaPase, mesesVigenciaMaximaPase),
           textAlign: TextAlign.center,
           style: AppTheme.etiquetaCampo,
         ),
@@ -560,7 +554,7 @@ class _DialogoVigenciaPaseState extends State<_DialogoVigenciaPase> {
           children: [
             IconButton.outlined(
               key: const Key('pase-meses-menos'),
-              tooltip: 'Un mes menos',
+              tooltip: textosActuales.medUnMesMenos,
               style: _estiloBotonMeses(context),
               onPressed: meses != null && meses > mesesVigenciaMinimaPase
                   ? () => _sumarMeses(-1)
@@ -579,15 +573,15 @@ class _DialogoVigenciaPaseState extends State<_DialogoVigenciaPase> {
                   LengthLimitingTextInputFormatter(2),
                 ],
                 onChanged: (_) => setState(() => _error = null),
-                decoration: const InputDecoration(
-                  hintText: 'Meses',
+                decoration: InputDecoration(
+                  hintText: textosActuales.medMeses,
                   isDense: true,
                 ),
               ),
             ),
             IconButton.outlined(
               key: const Key('pase-meses-mas'),
-              tooltip: 'Un mes más',
+              tooltip: textosActuales.medUnMesMas,
               style: _estiloBotonMeses(context),
               onPressed: meses == null || meses < mesesVigenciaMaximaPase
                   ? () => _sumarMeses(1)
@@ -598,8 +592,7 @@ class _DialogoVigenciaPaseState extends State<_DialogoVigenciaPase> {
         ),
         if (_mesesValidos(meses))
           Text(
-            'Vence el '
-            '${DateUtilsAgenda.fechaCorta(vencimientoPorMeses(widget.hoy, meses!))}',
+            textosActuales.medVenceEl(DateUtilsAgenda.fechaCorta(vencimientoPorMeses(widget.hoy, meses!))),
             key: const Key('pase-vence-el'),
             style: AppTheme.textoAyudaCampo,
           ),
@@ -652,10 +645,12 @@ class _FilaPase extends StatelessWidget {
               children: [
                 Text(especialidad, style: AppTheme.etiquetaCampo),
                 Text(
-                  '${tipo.titulo} · '
-                  '${meses != null ? '${textoMeses(meses!)} · ' : ''}'
-                  'Vence el '
-                  '${DateUtilsAgenda.fechaCorta(vencimiento)} · $estado',
+                  textosActuales.medPaseDetalle(
+                    tipo.titulo,
+                    meses != null ? '${textoMeses(meses!)} · ' : '',
+                    DateUtilsAgenda.fechaCorta(vencimiento),
+                    estado,
+                  ),
                   style: AppTheme.textoAyudaCampo,
                 ),
               ],
@@ -663,7 +658,7 @@ class _FilaPase extends StatelessWidget {
           ),
           if (onQuitar != null)
             IconButton(
-              tooltip: 'Quitar pase',
+              tooltip: textosActuales.medQuitarPase,
               onPressed: onQuitar,
               icon: const Icon(Icons.close),
             ),

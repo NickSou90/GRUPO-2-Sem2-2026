@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../../estilos/app_theme.dart';
+import '../../../../../l10n/idioma_app.dart';
 
 /// Estado vacío del historial (`#sinConsultas` del mockup): tarjeta de
 /// superficie con el ícono grande de clipboard, el mensaje fuerte y la
@@ -28,7 +29,7 @@ class EstadoVacioConsultas extends StatelessWidget {
           ),
           const SizedBox(height: AppTheme.espacioSm),
           Text(
-            'Todavía no hay consultas registradas.',
+            textosActuales.pacSinConsultasRegistradas,
             textAlign: TextAlign.center,
             style: AppTheme.estiloConPaleta(
               context,
@@ -37,8 +38,7 @@ class EstadoVacioConsultas extends StatelessWidget {
           ),
           const SizedBox(height: AppTheme.espacioXs),
           Text(
-            'Cuando un médico registre los datos de su consulta, podrá '
-            'verlos aquí.',
+            textosActuales.pacSinConsultasRegistradasDetalle,
             textAlign: TextAlign.center,
             style: AppTheme.estiloConPaleta(
               context,

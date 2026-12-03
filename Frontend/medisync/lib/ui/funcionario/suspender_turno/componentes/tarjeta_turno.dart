@@ -5,6 +5,7 @@ import '../../../componentes/avatar_usuario.dart';
 import '../../../componentes/tarjeta.dart';
 import '../../../estilos/app_theme.dart';
 import 'badge_estado_turno.dart';
+import '../../../../l10n/idioma_app.dart';
 
 /// Tarjeta del listado «Turnos de atención» (`.surface-card` del mock-up):
 /// título H3 «{médico} — {especialidad}», [BadgeEstadoTurno], línea de
@@ -77,19 +78,19 @@ class TarjetaTurno extends StatelessWidget {
           const SizedBox(height: AppTheme.espacioSm),
           Text(
             '${turno.diaSemana.etiqueta} · ${turno.franja} · $textoConsultorio · '
-            '${turno.capacidadMaxima} números',
+            '${textosActuales.funNumerosCantidad(turno.capacidadMaxima)}',
             style: temas.bodyMedium,
           ),
           const SizedBox(height: AppTheme.espacioMd),
           if (turno.estado == EstadoTurno.HABILITADO)
             OutlinedButton(
               onPressed: onSuspender == null ? null : () => onSuspender!(turno),
-              child: const Text('Suspender turno'),
+              child: Text(textosActuales.funSuspenderTurno),
             )
           else
             OutlinedButton(
               onPressed: onHabilitar == null ? null : () => onHabilitar!(turno),
-              child: const Text('Habilitar'),
+              child: Text(textosActuales.funHabilitar),
             ),
         ],
       ),

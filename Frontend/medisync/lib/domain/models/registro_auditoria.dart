@@ -5,6 +5,7 @@
 // `domain/descripcion_auditoria.dart`.
 import 'catalogos.dart';
 import 'url_foto.dart';
+import '../../l10n/idioma_app.dart';
 
 /// Operación registrada por el trigger de la base (transporte en inglés).
 enum OperacionAuditoria {
@@ -26,14 +27,22 @@ enum OperacionAuditoria {
 /// Opciones del filtro «Tipo de usuario»: los cuatro perfiles más las
 /// acciones automáticas del sistema (registro público, recordatorios…).
 enum TipoUsuarioAuditoria {
-  paciente('Paciente', Perfil.paciente),
-  medico('Médico', Perfil.medico),
-  funcionario('Funcionario', Perfil.funcionario),
-  administrador('Administrador', Perfil.administrador),
-  sistema('Sistema', null);
+  paciente(Perfil.paciente),
+  medico(Perfil.medico),
+  funcionario(Perfil.funcionario),
+  administrador(Perfil.administrador),
+  sistema(null);
 
-  const TipoUsuarioAuditoria(this.texto, this.perfil);
-  final String texto;
+  const TipoUsuarioAuditoria(this.perfil);
+
+  String get texto => switch (this) {
+    TipoUsuarioAuditoria.paciente => textosActuales.rolPaciente,
+    TipoUsuarioAuditoria.medico => textosActuales.rolMedico,
+    TipoUsuarioAuditoria.funcionario => textosActuales.rolFuncionario,
+    TipoUsuarioAuditoria.administrador => textosActuales.rolAdministrador,
+    TipoUsuarioAuditoria.sistema => textosActuales.admSistema,
+  };
+
 
   /// Perfil del actor; null para [sistema].
   final Perfil? perfil;

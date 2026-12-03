@@ -1,6 +1,7 @@
 // Agrupación del registro de auditoría para listarlo: primero por día y,
 // dentro de cada día, por persona (o proceso del sistema). Función pura.
 import 'models/registro_auditoria.dart';
+import '../l10n/fechas.dart' show nombreDia;
 
 /// Acciones de un mismo autor en un mismo día, de la más reciente a la más
 /// antigua.
@@ -58,21 +59,11 @@ String _claveAutor(RegistroAuditoria registro) => registro.esSistema
     ? 'sistema:${registro.procesoSistema ?? ''}'
     : 'usuario:${registro.usuarioId ?? '?'}';
 
-const _diasSemana = [
-  'Lunes',
-  'Martes',
-  'Miércoles',
-  'Jueves',
-  'Viernes',
-  'Sábado',
-  'Domingo',
-];
-
 String _dos(int valor) => valor.toString().padLeft(2, '0');
 
 /// «Viernes 20/11/2026».
 String tituloDiaAuditoria(DateTime dia) =>
-    '${_diasSemana[dia.weekday - 1]} ${_dos(dia.day)}/${_dos(dia.month)}/${dia.year}';
+    '${nombreDia(dia)} ${_dos(dia.day)}/${_dos(dia.month)}/${dia.year}';
 
 /// «10:30».
 String horaAuditoria(DateTime fecha) => '${_dos(fecha.hour)}:${_dos(fecha.minute)}';

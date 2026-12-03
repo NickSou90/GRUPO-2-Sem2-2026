@@ -10,6 +10,7 @@ import '../../../componentes/boton_principal.dart';
 import '../../../componentes/campo_clave.dart';
 import '../../../estilos/app_theme.dart';
 import '../componentes/tarjeta_auth_movil.dart';
+import '../../../../l10n/idioma_app.dart';
 
 /// RF-04 paso 1 en móvil — pantalla «Recuperar contraseña» (sin tab bar),
 /// abierta desde «¿Olvidó su contraseña?» del login móvil.
@@ -75,10 +76,9 @@ class _RecuperarPasswordMovilViewState
             child: ListenableBuilder(
               listenable: _modelo,
               builder: (context, _) => TarjetaAuthMovil(
-                titulo: 'Recuperar contraseña',
+                titulo: textosActuales.recuperarTitulo,
                 subtitulo:
-                    'Ingrese el correo de su cuenta y le enviaremos un '
-                    'enlace para definir una nueva contraseña.',
+                    textosActuales.pacRecuperarExplicacion,
                 child: _modelo.exito ? _confirmacion() : _formulario(),
               ),
             ),
@@ -93,12 +93,12 @@ class _RecuperarPasswordMovilViewState
     crossAxisAlignment: CrossAxisAlignment.stretch,
     mainAxisSize: MainAxisSize.min,
     children: [
-      const BannerMensaje(tipo: TipoBanner.exito, texto: textoEnlaceEnviado),
+      BannerMensaje(tipo: TipoBanner.exito, texto: textoEnlaceEnviado),
       const SizedBox(height: AppTheme.espacioLg),
       _BotonAlto(
         child: BotonPrincipal(
           key: const Key('boton-volver-login-movil'),
-          texto: 'Volver a iniciar sesión',
+          texto: textosActuales.pacVolverIniciarSesion,
           onPressed: widget.alVolver,
         ),
       ),
@@ -113,9 +113,9 @@ class _RecuperarPasswordMovilViewState
         BannerErrorSesion(mensaje: banner),
         const SizedBox(height: AppTheme.espacioMd),
       ],
-      const Padding(
+      Padding(
         padding: EdgeInsets.only(bottom: AppTheme.espacioSm),
-        child: Text('Email', style: AppTheme.etiquetaCampo),
+        child: Text(textosActuales.comunCorreoElectronico, style: AppTheme.etiquetaCampo),
       ),
       TextField(
         key: const Key('campo-correo-recuperacion-movil'),
@@ -127,8 +127,8 @@ class _RecuperarPasswordMovilViewState
         autofillHints: const [AutofillHints.email],
         onChanged: (_) => _modelo.descartarBanner(),
         onSubmitted: (_) => _enviar(),
-        decoration: const InputDecoration(
-          hintText: 'nombre@correo.com',
+        decoration: InputDecoration(
+          hintText: textosActuales.pacCorreoEjemplo,
           prefixIcon: Icon(Icons.email_outlined),
           constraints: BoxConstraints(minHeight: AppTheme.altoTapMinimo),
         ),
@@ -138,7 +138,7 @@ class _RecuperarPasswordMovilViewState
       _BotonAlto(
         child: BotonPrincipal(
           key: const Key('boton-enviar-recuperacion-movil'),
-          texto: 'Enviar enlace',
+          texto: textosActuales.pacEnviarEnlace,
           icono: Icons.send_outlined,
           cargando: _modelo.enviando,
           onPressed: _enviar,
@@ -148,7 +148,7 @@ class _RecuperarPasswordMovilViewState
       _BotonAlto(
         child: BotonSecundario(
           key: const Key('boton-volver-recuperacion-movil'),
-          texto: 'Volver',
+          texto: textosActuales.comunVolver,
           onPressed: _modelo.enviando ? null : widget.alVolver,
         ),
       ),

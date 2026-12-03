@@ -13,6 +13,7 @@ import '../componentes_admin/formulario_carga_masiva.dart';
 import '../componentes_admin/panel_ultimos_registros.dart';
 import '../componentes_admin/seccion_admin_view.dart';
 import '../navegacion/seccion_admin.dart';
+import '../../../l10n/idioma_app.dart';
 
 enum _MetodoRegistro { individual, masivo }
 
@@ -92,13 +93,13 @@ class _AltaEspecialidadesViewState extends State<AltaEspecialidadesView> {
           _versionUltimos++;
           _banner = (
             TipoBanner.exito,
-            'Especialidad "${creada.nombre}" registrada con éxito.',
+            textosActuales.admEspecialidadRegistrada(creada.nombre),
           );
         });
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(
-              'Especialidad "${creada.nombre}" registrada con éxito.',
+              textosActuales.admEspecialidadRegistrada(creada.nombre),
             ),
             backgroundColor: AppTheme.exito,
             behavior: SnackBarBehavior.floating,
@@ -120,7 +121,7 @@ class _AltaEspecialidadesViewState extends State<AltaEspecialidadesView> {
       } catch (error) {
         if (!mounted) return;
         final mensaje =
-            'Ocurrió un error inesperado al registrar la especialidad: $error';
+            textosActuales.admErrorRegistrarEspecialidad(error);
         setState(() {
           _banner = (TipoBanner.error, mensaje);
         });
@@ -157,14 +158,14 @@ class _AltaEspecialidadesViewState extends State<AltaEspecialidadesView> {
             child: _opcionMetodo(
               metodo: _MetodoRegistro.individual,
               icono: Icons.add_circle_outline,
-              titulo: 'Alta Individual',
+              titulo: textosActuales.admAltaIndividual,
             ),
           ),
           Expanded(
             child: _opcionMetodo(
               metodo: _MetodoRegistro.masivo,
               icono: Icons.description_outlined,
-              titulo: 'Carga Masiva',
+              titulo: textosActuales.admCargaMasiva,
             ),
           ),
         ],
@@ -233,12 +234,12 @@ class _AltaEspecialidadesViewState extends State<AltaEspecialidadesView> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const EtiquetaCampoRequerida(texto: 'Nombre de la especialidad'),
+          EtiquetaCampoRequerida(texto: textosActuales.admNombreEspecialidad),
           const SizedBox(height: AppTheme.espacioSm),
           TextFormField(
             controller: _nombreController,
             decoration:  InputDecoration(
-              hintText: 'Ej. Neurología, Traumatología...',
+              hintText: textosActuales.admEspecialidadEjemplo,
               hintStyle: TextStyle(color: AppTheme.paleta(context).textoAtenuado, fontSize: 14),
               filled: true,
               fillColor: AppTheme.paleta(context).superficie,
@@ -257,18 +258,18 @@ class _AltaEspecialidadesViewState extends State<AltaEspecialidadesView> {
             ),
             validator: (valor) {
               if (valor == null || valor.trim().isEmpty) {
-                return 'El nombre de la especialidad es obligatorio';
+                return textosActuales.admNombreEspecialidadObligatorio;
               }
               return null;
             },
           ),
           const SizedBox(height: AppTheme.espacioLg - 4),
           Row(
-            children: const [
+            children: [
               Expanded(
-                child: Text('Descripción', style: AppTheme.etiquetaCampo),
+                child: Text(textosActuales.admDescripcion, style: AppTheme.etiquetaCampo),
               ),
-              Text('Opcional', style: AppTheme.etiquetaOpcional),
+              Text(textosActuales.comunOpcional, style: AppTheme.etiquetaOpcional),
             ],
           ),
           const SizedBox(height: AppTheme.espacioSm),
@@ -278,7 +279,7 @@ class _AltaEspecialidadesViewState extends State<AltaEspecialidadesView> {
             maxLines: 4,
             decoration:  InputDecoration(
               hintText:
-                  'Breve detalle sobre el alcance de la especialidad médica...',
+                  textosActuales.admDescripcionAyuda,
               hintStyle: TextStyle(color: AppTheme.paleta(context).textoAtenuado, fontSize: 14),
               filled: true,
               fillColor: AppTheme.paleta(context).superficie,
@@ -312,14 +313,14 @@ class _AltaEspecialidadesViewState extends State<AltaEspecialidadesView> {
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
-                    children: const [
+                    children: [
                       Text(
-                        '¿Requiere pase previo?',
+                        textosActuales.admRequierePasePregunta,
                         style: AppTheme.etiquetaCampo,
                       ),
                       SizedBox(height: AppTheme.espacioXs),
                       Text(
-                        'Indique si el paciente necesita una orden o derivación previa para solicitar turno.',
+                        textosActuales.admRequierePaseAyuda,
                         style: AppTheme.textoAyudaCampo,
                       ),
                     ],
@@ -365,8 +366,8 @@ class _AltaEspecialidadesViewState extends State<AltaEspecialidadesView> {
           borderRadius: BorderRadius.circular(AppTheme.radioCampo),
         ),
       ),
-      child: const Text(
-        'Limpiar',
+      child: Text(
+        textosActuales.comunLimpiar,
         style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
       ),
     );
@@ -390,10 +391,10 @@ class _AltaEspecialidadesViewState extends State<AltaEspecialidadesView> {
             ),
       label: Text(
         _guardando
-            ? 'Guardando...'
+            ? textosActuales.admGuardando
             : (_metodo == _MetodoRegistro.individual
-                  ? 'Confirmar Alta'
-                  : 'Importar CSV'),
+                  ? textosActuales.admConfirmarAlta
+                  : textosActuales.admImportarCsv),
         style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
       ),
       style: FilledButton.styleFrom(
@@ -461,14 +462,14 @@ class _AltaEspecialidadesViewState extends State<AltaEspecialidadesView> {
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    const Text(
-                      'Alta de Especialidades Médicas',
+                    Text(
+                      textosActuales.admAltaEspecialidades,
                       textAlign: TextAlign.center,
                       style: AppTheme.tituloTarjetaModal,
                     ),
                     const SizedBox(height: AppTheme.espacioXs + 2),
-                    const Text(
-                      'Seleccione el método de registro para incorporar nuevas especialidades',
+                    Text(
+                      textosActuales.admAltaEspecialidadesExplicacion,
                       textAlign: TextAlign.center,
                       style: AppTheme.subtituloTarjetaModal,
                     ),
@@ -497,8 +498,8 @@ class _AltaEspecialidadesViewState extends State<AltaEspecialidadesView> {
                         style: TextButton.styleFrom(
                           foregroundColor: AppTheme.paleta(context).primario,
                         ),
-                        child: const Text(
-                          'Ver listado de especialidades',
+                        child: Text(
+                          textosActuales.admVerListadoEspecialidades,
                           style: TextStyle(
                             fontSize: 13,
                             fontWeight: FontWeight.w500,
@@ -513,8 +514,8 @@ class _AltaEspecialidadesViewState extends State<AltaEspecialidadesView> {
           },
         ),
         panel: PanelUltimosRegistros(
-          titulo: 'Últimas especialidades registradas',
-          textoVacio: 'Todavía no hay especialidades registradas.',
+          titulo: textosActuales.admUltimasEspecialidades,
+          textoVacio: textosActuales.admSinEspecialidades,
           version: _versionUltimos,
           onVerListado: () =>
               context.goNamed(RutaApp.adminListadoEspecialidades.name),
@@ -526,7 +527,7 @@ class _AltaEspecialidadesViewState extends State<AltaEspecialidadesView> {
                 (
                   titulo: e.nombre,
                   detalle: e.descripcion,
-                  etiqueta: e.requierePase ? 'Requiere pase previo' : null,
+                  etiqueta: e.requierePase ? textosActuales.admRequierePasePrevio : null,
                 ),
             ];
           },

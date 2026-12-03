@@ -15,6 +15,7 @@ import '../componentes_admin/formulario_carga_masiva.dart';
 import '../componentes_admin/panel_ultimos_registros.dart';
 import '../componentes_admin/seccion_admin_view.dart';
 import '../navegacion/seccion_admin.dart';
+import '../../../l10n/idioma_app.dart';
 
 enum _MetodoRegistroU { individual, masivo }
 
@@ -145,15 +146,13 @@ class _AltaUsuariosViewState extends State<AltaUsuariosView> {
           _versionUltimos++;
           _banner = (
             TipoBanner.exito,
-            'Usuario "${nuevoUsuario.nombre} ${nuevoUsuario.apellido}" '
-                '(${nuevoUsuario.perfil.texto}) registrado con éxito.',
+            textosActuales.admUsuarioRegistrado(nuevoUsuario.nombre, nuevoUsuario.apellido, nuevoUsuario.perfil.texto),
           );
         });
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(
-              'Usuario "${nuevoUsuario.nombre} ${nuevoUsuario.apellido}" '
-              '(${nuevoUsuario.perfil.texto}) registrado con éxito.',
+              textosActuales.admUsuarioRegistrado(nuevoUsuario.nombre, nuevoUsuario.apellido, nuevoUsuario.perfil.texto),
             ),
             backgroundColor: AppTheme.exito,
             behavior: SnackBarBehavior.floating,
@@ -175,7 +174,7 @@ class _AltaUsuariosViewState extends State<AltaUsuariosView> {
       } catch (error) {
         if (!mounted) return;
         final mensaje =
-            'Ocurrió un error inesperado al registrar el usuario: $error';
+            textosActuales.admErrorRegistrarUsuario(error);
         setState(() {
           _banner = (TipoBanner.error, mensaje);
         });
@@ -212,14 +211,14 @@ class _AltaUsuariosViewState extends State<AltaUsuariosView> {
             child: _opcionMetodo(
               _MetodoRegistroU.individual,
               Icons.add_circle_outline,
-              'Alta individual',
+              textosActuales.admAltaIndividual,
             ),
           ),
           Expanded(
             child: _opcionMetodo(
               _MetodoRegistroU.masivo,
               Icons.description_outlined,
-              'Carga masiva',
+              textosActuales.admCargaMasiva,
             ),
           ),
         ],
@@ -292,8 +291,8 @@ class _AltaUsuariosViewState extends State<AltaUsuariosView> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const Text(
-            'Los campos marcados con * son obligatorios.',
+          Text(
+            textosActuales.admCamposObligatorios,
             style: AppTheme.textoAyudaCampo,
           ),
           const SizedBox(height: AppTheme.espacioMd),
@@ -305,12 +304,12 @@ class _AltaUsuariosViewState extends State<AltaUsuariosView> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    const EtiquetaCampoRequerida(texto: 'Nombre'),
+                    EtiquetaCampoRequerida(texto: textosActuales.comunNombre),
                     const SizedBox(height: AppTheme.espacioSm),
                     TextFormField(
                       controller: _nombreController,
                       decoration:  InputDecoration(
-                        hintText: 'Nombre',
+                        hintText: textosActuales.comunNombre,
                         hintStyle: TextStyle(
                           color: AppTheme.paleta(context).textoAtenuado,
                           fontSize: 14,
@@ -326,7 +325,7 @@ class _AltaUsuariosViewState extends State<AltaUsuariosView> {
                         focusedBorder: focusBorde,
                       ),
                       validator: (v) => (v == null || v.trim().isEmpty)
-                          ? 'Obligatorio'
+                          ? textosActuales.admObligatorio
                           : null,
                     ),
                   ],
@@ -337,12 +336,12 @@ class _AltaUsuariosViewState extends State<AltaUsuariosView> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    const EtiquetaCampoRequerida(texto: 'Apellido'),
+                    EtiquetaCampoRequerida(texto: textosActuales.comunApellido),
                     const SizedBox(height: AppTheme.espacioSm),
                     TextFormField(
                       controller: _apellidoController,
                       decoration:  InputDecoration(
-                        hintText: 'Apellido',
+                        hintText: textosActuales.comunApellido,
                         hintStyle: TextStyle(
                           color: AppTheme.paleta(context).textoAtenuado,
                           fontSize: 14,
@@ -358,7 +357,7 @@ class _AltaUsuariosViewState extends State<AltaUsuariosView> {
                         focusedBorder: focusBorde,
                       ),
                       validator: (v) => (v == null || v.trim().isEmpty)
-                          ? 'Obligatorio'
+                          ? textosActuales.admObligatorio
                           : null,
                     ),
                   ],
@@ -368,13 +367,13 @@ class _AltaUsuariosViewState extends State<AltaUsuariosView> {
           ),
           const SizedBox(height: AppTheme.espacioMd),
           // Cédula
-          const EtiquetaCampoRequerida(texto: 'Cédula'),
+          EtiquetaCampoRequerida(texto: textosActuales.pacCedula),
           const SizedBox(height: AppTheme.espacioSm),
           TextFormField(
             controller: _cedulaController,
             keyboardType: TextInputType.text,
             decoration:  InputDecoration(
-              hintText: 'Si la cédula es 1.234.567-8, ingresa: 12345678',
+              hintText: textosActuales.medCedulaEjemplo,
               hintStyle: TextStyle(color: AppTheme.paleta(context).textoAtenuado, fontSize: 14),
               filled: true,
               fillColor: AppTheme.paleta(context).superficie,
@@ -388,18 +387,18 @@ class _AltaUsuariosViewState extends State<AltaUsuariosView> {
             ),
             validator: (v) {
               if (v == null || v.trim().isEmpty) {
-                return 'La cédula es obligatoria';
+                return textosActuales.admCedulaObligatoria;
               }
               final soloDigitos = v.replaceAll(RegExp(r'[^0-9]'), '');
               if (soloDigitos.length < 7 || soloDigitos.length > 8) {
-                return 'La cédula debe contener 7 u 8 dígitos numéricos';
+                return textosActuales.medCedulaDigitos;
               }
               return null;
             },
           ),
           const SizedBox(height: AppTheme.espacioMd),
           // Correo electrónico
-          const EtiquetaCampoRequerida(texto: 'Correo electrónico'),
+          EtiquetaCampoRequerida(texto: textosActuales.comunCorreoElectronico),
           const SizedBox(height: AppTheme.espacioSm),
           TextFormField(
             controller: _emailController,
@@ -419,25 +418,25 @@ class _AltaUsuariosViewState extends State<AltaUsuariosView> {
             ),
             validator: (v) {
               if (v == null || v.trim().isEmpty) {
-                return 'El correo es obligatorio';
+                return textosActuales.admCorreoObligatorio;
               }
               if (!v.contains('@')) {
-                return 'Ingrese un correo válido';
+                return textosActuales.admCorreoInvalido;
               }
               return null;
             },
           ),
           const SizedBox(height: AppTheme.espacioXs),
-          const Text(
-            'Debe pertenecer al dominio institucional (@matute.uk).',
+          Text(
+            textosActuales.admDominioInstitucional,
             style: AppTheme.textoAyudaCampo,
           ),
           const SizedBox(height: AppTheme.espacioLg - 4),
           // Selector de perfil
-          const EtiquetaCampoRequerida(texto: 'Perfil del usuario'),
+          EtiquetaCampoRequerida(texto: textosActuales.admPerfilUsuario),
           const SizedBox(height: AppTheme.espacioSm),
-          const Text(
-            'Defina el rol y los permisos del nuevo usuario dentro del sistema.',
+          Text(
+            textosActuales.admPerfilUsuarioAyuda,
             style: AppTheme.textoAyudaCampo,
           ),
           const SizedBox(height: AppTheme.espacioSm + 4),
@@ -457,7 +456,7 @@ class _AltaUsuariosViewState extends State<AltaUsuariosView> {
           // Si el perfil es Médico, selector de especialidad
           if (_perfilSeleccionado == Perfil.medico) ...[
             const SizedBox(height: AppTheme.espacioMd),
-            const EtiquetaCampoRequerida(texto: 'Especialidad médica'),
+            EtiquetaCampoRequerida(texto: textosActuales.admEspecialidadMedica),
             const SizedBox(height: AppTheme.espacioSm),
             if (_cargandoEspecialidades)
               const Padding(
@@ -486,7 +485,7 @@ class _AltaUsuariosViewState extends State<AltaUsuariosView> {
                   ),
                 ),
                 hint:  Text(
-                  'Seleccionar especialidad',
+                  textosActuales.pacSeleccionarEspecialidad,
                   style: TextStyle(color: AppTheme.paleta(context).textoAtenuado, fontSize: 14),
                 ),
                 items: [
@@ -500,7 +499,7 @@ class _AltaUsuariosViewState extends State<AltaUsuariosView> {
                     setState(() => _especialidadSeleccionada = val),
                 validator: (val) {
                   if (_perfilSeleccionado == Perfil.medico && val == null) {
-                    return 'La especialidad es obligatoria para el perfil médico';
+                    return textosActuales.admEspecialidadObligatoriaMedico;
                   }
                   return null;
                 },
@@ -569,8 +568,8 @@ class _AltaUsuariosViewState extends State<AltaUsuariosView> {
           borderRadius: BorderRadius.circular(AppTheme.radioCampo),
         ),
       ),
-      child: const Text(
-        'Limpiar',
+      child: Text(
+        textosActuales.comunLimpiar,
         style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
       ),
     );
@@ -594,10 +593,10 @@ class _AltaUsuariosViewState extends State<AltaUsuariosView> {
             ),
       label: Text(
         _guardando
-            ? 'Guardando...'
+            ? textosActuales.admGuardando
             : (_metodo == _MetodoRegistroU.individual
-                  ? 'Confirmar alta'
-                  : 'Importar CSV'),
+                  ? textosActuales.admConfirmarAlta
+                  : textosActuales.admImportarCsv),
         style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
       ),
       style: FilledButton.styleFrom(
@@ -665,14 +664,14 @@ class _AltaUsuariosViewState extends State<AltaUsuariosView> {
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    const Text(
-                      'Alta de Usuarios',
+                    Text(
+                      textosActuales.admAltaUsuarios,
                       textAlign: TextAlign.center,
                       style: AppTheme.tituloTarjetaModal,
                     ),
                     const SizedBox(height: AppTheme.espacioXs + 2),
-                    const Text(
-                      'Registre médicos, funcionarios y administradores en el sistema',
+                    Text(
+                      textosActuales.admAltaUsuariosExplicacion,
                       textAlign: TextAlign.center,
                       style: AppTheme.subtituloTarjetaModal,
                     ),
@@ -699,8 +698,8 @@ class _AltaUsuariosViewState extends State<AltaUsuariosView> {
                         style: TextButton.styleFrom(
                           foregroundColor: AppTheme.paleta(context).primario,
                         ),
-                        child: const Text(
-                          'Ver listado de usuarios',
+                        child: Text(
+                          textosActuales.admVerListadoUsuarios,
                           style: TextStyle(
                             fontSize: 13,
                             fontWeight: FontWeight.w500,
@@ -715,8 +714,8 @@ class _AltaUsuariosViewState extends State<AltaUsuariosView> {
           },
         ),
         panel: PanelUltimosRegistros(
-          titulo: 'Últimos usuarios registrados',
-          textoVacio: 'Todavía no hay usuarios registrados.',
+          titulo: textosActuales.admUltimosUsuarios,
+          textoVacio: textosActuales.admSinUsuarios,
           version: _versionUltimos,
           onVerListado: () =>
               context.goNamed(RutaApp.adminListadoUsuarios.name),

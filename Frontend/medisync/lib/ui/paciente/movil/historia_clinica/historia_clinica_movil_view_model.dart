@@ -7,6 +7,7 @@ import '../../../../data/services/api_error.dart';
 import '../../../../domain/models/catalogos.dart';
 import '../../../../domain/models/consulta_clinica.dart';
 import '../../../../domain/models/filtro_historia_clinica.dart';
+import '../../../../l10n/idioma_app.dart';
 
 /// Estado del ViewModel de la Historia Clínica móvil (RF-12/RF-13, plan
 /// móvil 3 §5): máquina de estados `cargando / listo / error(banner)` PLUS
@@ -112,8 +113,7 @@ class HistoriaClinicaMovilViewModel extends ChangeNotifier {
       _error = error.message;
     } catch (_) {
       _error =
-          'No pudimos cargar las especialidades. Revise su conexión e '
-          'intente de nuevo.';
+          textosActuales.pacErrorEspecialidades;
     }
 
     try {
@@ -128,8 +128,7 @@ class HistoriaClinicaMovilViewModel extends ChangeNotifier {
       // Estado error(banner): la lista queda como estaba (con datos de la
       // carga anterior, si hubo). Con el mock nunca ocurre; con HTTP sí.
       _error =
-          'No pudimos cargar sus consultas. Revise su conexión e '
-          'intente de nuevo.';
+          textosActuales.pacErrorConsultas;
     }
     _cargando = false;
     _notificar();
@@ -156,8 +155,7 @@ class HistoriaClinicaMovilViewModel extends ChangeNotifier {
       _error = error.message;
     } catch (_) {
       _error =
-          'No pudimos buscar sus consultas. Revise su conexión e '
-          'intente de nuevo.';
+          textosActuales.pacErrorBuscarConsultas;
     } finally {
       _cargando = false;
       _notificar();
@@ -209,7 +207,7 @@ class HistoriaClinicaMovilViewModel extends ChangeNotifier {
       // Shape parcial del detalle RF-13 (no mapea — revisión M1 del plan
       // 7): mensaje amable FIJO por tarjeta (jamás crasheo ni texto
       // técnico en el tile, jamás reenvolver) — el aislamiento igual.
-      _erroresDetalle[id] = 'El detalle de esta consulta no llegó bien.';
+      _erroresDetalle[id] = textosActuales.pacDetalleConsultaMal;
     } on ApiError catch (errorDeApi) {
       _erroresDetalle[id] = errorDeApi.mensajeDeBackend;
     } finally {
