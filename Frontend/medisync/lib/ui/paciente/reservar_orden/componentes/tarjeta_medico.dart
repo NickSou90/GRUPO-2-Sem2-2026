@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 
 import '../../../componentes/avatar_usuario.dart';
 import '../../../estilos/app_theme.dart';
+import '../../../../l10n/idioma_app.dart';
 
 class TarjetaMedico extends StatelessWidget {
   const TarjetaMedico({
@@ -76,8 +77,8 @@ class TarjetaMedico extends StatelessWidget {
                     const SizedBox(height: AppTheme.espacioXs),
                     Text(
                       proximoTexto == null
-                          ? 'Sin disponibilidad en las próximas cuatro semanas'
-                          : 'Próximo disponible: $proximoTexto',
+                          ? textosActuales.pacSinDisponibilidad
+                          : textosActuales.pacProximoDisponible(proximoTexto!),
                       style: proximoTexto == null
                           ? AppTheme.etiquetaOpcional
                           : AppTheme.estiloConPaleta(

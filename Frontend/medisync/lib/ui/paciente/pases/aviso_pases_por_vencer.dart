@@ -4,6 +4,7 @@ import '../../../domain/models/pase_paciente.dart';
 import '../../componentes/banner_mensaje.dart';
 import '../../estilos/app_theme.dart';
 import 'mis_pases_view.dart' show fechaCortaPase;
+import '../../../l10n/idioma_app.dart';
 
 /// Aviso del inicio (web y móvil) por cada pase vigente que vence en los
 /// próximos [diasAvisoVencimientoPase] días: «Su pase de Cardiología vence
@@ -29,14 +30,11 @@ class AvisoPasesPorVencer extends StatelessWidget {
 
   static String texto(PasePaciente pase, DateTime hoy) {
     final dias = diasParaVencer(pase, hoy);
-    final cuando = switch (dias) {
-      0 => 'vence hoy',
-      1 => 'vence mañana',
-      _ => 'vence en $dias días',
-    };
-    return 'Tu pase de ${pase.especialidad} $cuando '
-        '(${fechaCortaPase(pase.fechaVencimiento)}). Si lo necesitas, '
-        'pide a tu médico que lo renueve.';
+    return textosActuales.pacPasePorVencer(
+      pase.especialidad,
+      textosActuales.pacPaseVence(dias),
+      fechaCortaPase(pase.fechaVencimiento),
+    );
   }
 
   @override
@@ -62,7 +60,7 @@ class AvisoPasesPorVencer extends StatelessWidget {
             child: TextButton.icon(
               onPressed: verPases,
               icon: const Icon(Icons.verified_outlined, size: 18),
-              label: const Text('Ver mis pases'),
+              label: Text(textosActuales.pacVerMisPases),
             ),
           ),
       ],

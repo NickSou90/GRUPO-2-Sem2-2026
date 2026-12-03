@@ -5,6 +5,7 @@ import '../../../../../ui/componentes/avatar_usuario.dart';
 import '../../../../../ui/estilos/app_theme.dart';
 import '../../componentes/tarjeta_consulta.dart';
 import 'item_detalle_clinico.dart';
+import '../../../../../l10n/idioma_app.dart';
 
 /// Mapeo de ícono por especialidad (F1, `iconoPorEspecialidad` del
 /// script.js, con Material Icons): oftalm → ojo (visibility);
@@ -38,7 +39,7 @@ Widget insigniaRealizada(ColorScheme esquema) => Container(
     borderRadius: BorderRadius.circular(AppTheme.radioInsignia),
   ),
   child: Text(
-    'Realizada',
+    textosActuales.pacRealizada,
     maxLines: 1,
     style: AppTheme.textoInsigniaConsulta.copyWith(
       color: esquema.onTertiaryContainer,
@@ -214,7 +215,7 @@ class _TarjetaConsultaHistoriaState extends State<TarjetaConsultaHistoria> {
                           // §5.2: «Fecha y Hora» (demo, hora real) vs
                           // «Fecha» (HTTP, LocalDate — sin hora inventada).
                           Text(
-                            consulta.traeHora ? 'Fecha y hora' : 'Fecha',
+                            consulta.traeHora ? textosActuales.pacFechaYHoraEtiqueta : textosActuales.comunFecha,
                             style: AppTheme.textoEtiquetaInformacion,
                           ),
                           Text(
@@ -238,7 +239,7 @@ class _TarjetaConsultaHistoriaState extends State<TarjetaConsultaHistoria> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            'Médico',
+                            textosActuales.rolMedico,
                             style: AppTheme.textoEtiquetaInformacion,
                           ),
                           Row(
@@ -285,7 +286,7 @@ class _TarjetaConsultaHistoriaState extends State<TarjetaConsultaHistoria> {
                   duration: AppTheme.duracionChevronDetalle,
                   child: const Icon(Icons.expand_more),
                 ),
-                label: Text(_expandido ? 'Ocultar detalles' : 'Ver detalles'),
+                label: Text(_expandido ? textosActuales.pacOcultarDetalles : textosActuales.pacVerDetalles),
               ),
             ),
           ),
@@ -332,7 +333,7 @@ class _TarjetaConsultaHistoriaState extends State<TarjetaConsultaHistoria> {
     // Vengo SIN nada: vacío mini del tile (§5.4 — caja estado vacío casa).
     return [
       Text(
-        'Sin detalles clínicos registrados.',
+        textosActuales.pacSinDetallesClinicos,
         textAlign: TextAlign.center,
         style: AppTheme.estiloConPaleta(
           context,
@@ -383,7 +384,7 @@ class _TarjetaConsultaHistoriaState extends State<TarjetaConsultaHistoria> {
           child: TextButton.icon(
             onPressed: widget.onReintentarDetalle,
             icon: const Icon(Icons.refresh, size: AppTheme.iconoTamanoTab),
-            label: const Text('Reintentar'),
+            label: Text(textosActuales.comunReintentar),
           ),
         ),
       ],

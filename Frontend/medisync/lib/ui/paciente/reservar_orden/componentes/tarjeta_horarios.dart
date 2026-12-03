@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import '../../../../domain/models/disponibilidad.dart';
 import '../../../estilos/app_theme.dart';
 import '../reservar_orden_view_model.dart';
+import '../../../../l10n/idioma_app.dart';
 
 class PanelHorariosDia extends StatelessWidget {
   const PanelHorariosDia({
@@ -46,7 +47,7 @@ class PanelHorariosDia extends StatelessWidget {
                   bottom: AppTheme.espacioXs,
                 ),
                 child: Text(
-                  grupo.consultorio ?? 'Consultorio ${grupo.consultorioId}',
+                  grupo.consultorio ?? textosActuales.pacConsultorioNumero(grupo.consultorioId),
                   style: AppTheme.textoAyudaCampo,
                 ),
               ),

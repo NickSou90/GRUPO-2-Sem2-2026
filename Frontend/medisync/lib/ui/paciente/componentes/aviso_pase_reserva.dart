@@ -4,6 +4,7 @@ import '../../../domain/models/pase_paciente.dart';
 import '../../componentes/banner_mensaje.dart';
 import '../../estilos/app_theme.dart';
 import '../pases/mis_pases_view.dart' show fechaCortaPase;
+import '../../../l10n/idioma_app.dart';
 
 /// Aviso del wizard de reserva (web y móvil) sobre el pase de la
 /// especialidad elegida: si no lo requiere, si el paciente tiene uno que
@@ -21,26 +22,18 @@ class AvisoPaseReserva extends StatelessWidget {
 
   static const clave = Key('aviso-pase-reserva');
   static const claveVerPases = Key('aviso-pase-ver-mis-pases');
-  static const textoVerPases = 'Ver mis pases';
+  static String get textoVerPases => textosActuales.pacVerMisPases;
 
-  static const textoNoRequiere = 'Esta especialidad no requiere pase.';
-  static const textoRequiereSinDatos =
-      'Esta especialidad requiere un pase vigente otorgado por tu médico.';
-  static const textoSinPase =
-      'Esta especialidad requiere un pase vigente y no tienes uno. '
-      'Pídeselo a tu médico para poder reservar.';
-  static const textoEnUso =
-      'Esta especialidad requiere pase y el tuyo ya lo usa otra reserva '
-      'activa. Si cancelas esa reserva, el pase vuelve a quedar disponible.';
+  static String get textoNoRequiere => textosActuales.pacPaseNoRequerido;
+  static String get textoRequiereSinDatos => textosActuales.pacPaseRequerido;
+  static String get textoSinPase => textosActuales.pacPaseSinPase;
+  static String get textoEnUso => textosActuales.pacPaseEnUso;
 
   static String textoTienePase(DateTime vence) =>
-      'Esta especialidad requiere pase. Tienes uno vigente hasta el '
-      '${fechaCortaPase(vence)}.';
+      textosActuales.pacPaseVigenteHasta(fechaCortaPase(vence));
 
   static String textoVenceAntes(DateTime vence) =>
-      'Esta especialidad requiere pase y el tuyo vence el '
-      '${fechaCortaPase(vence)}, antes del día elegido. Elige un día hasta '
-      'esa fecha.';
+      textosActuales.pacPaseVenceAntes(fechaCortaPase(vence));
 
   @override
   Widget build(BuildContext context) {
@@ -75,7 +68,7 @@ class AvisoPaseReserva extends StatelessWidget {
               key: claveVerPases,
               onPressed: verPases,
               icon: const Icon(Icons.verified_outlined, size: 18),
-              label: const Text(textoVerPases),
+              label: Text(textoVerPases),
             ),
           ),
       ],
@@ -143,8 +136,8 @@ class EtiquetaEspecialidadReserva extends StatelessWidget {
   /// Estilo del nombre (el de la lista donde se muestra).
   final TextStyle? estilo;
 
-  static const marcaRequierePase = ' · requiere pase';
-  static const marcaTienePase = ' · tienes pase';
+  static String get marcaRequierePase => ' · ${textosActuales.pacRequierePase}';
+  static String get marcaTienePase => ' · ${textosActuales.pacTienesPase}';
 
   @override
   Widget build(BuildContext context) {

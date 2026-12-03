@@ -9,6 +9,8 @@ import 'componentes/barra_filtros_reservas.dart';
 import 'componentes/estado_vacio_reservas.dart';
 import 'componentes/tarjeta_reserva.dart';
 import 'reservas_view_model.dart';
+import '../../../l10n/idioma_app.dart';
+import '../../../l10n/fechas.dart' show fechaConDia;
 
 /// Pestaña de escritorio «Reservas» del paciente (RF-10, plan web M2/M3):
 /// tarjeta blanca centrada (maxWidth 760px, look&feel del mockup de
@@ -98,8 +100,8 @@ class _ReservasViewState extends State<ReservasView> {
       ),
       child: Row(
         children: [
-          solapa('Próximas', VistaReservas.proximas),
-          solapa('Pasadas', VistaReservas.pasadas),
+          solapa(textosActuales.pacProximas, VistaReservas.proximas),
+          solapa(textosActuales.pacPasadas, VistaReservas.pasadas),
         ],
       ),
     );
@@ -116,8 +118,8 @@ class _ReservasViewState extends State<ReservasView> {
             alignment: Alignment.centerLeft,
             child: Text(
               _modelo.solapa == VistaReservas.proximas
-                  ? 'Reservas próximas'
-                  : 'Reservas pasadas',
+                  ? textosActuales.pacReservasProximas
+                  : textosActuales.pacReservasPasadas,
               style: AppTheme.tituloSeccion,
             ),
           ),
@@ -129,7 +131,7 @@ class _ReservasViewState extends State<ReservasView> {
             borderRadius: BorderRadius.circular(AppTheme.radioInsignia),
           ),
           child: Text(
-            total == 1 ? '1 reserva' : '$total reservas',
+            textosActuales.pacReservasCantidad(total),
             style: AppTheme.estiloConPaleta(
               context,
               AppTheme.textoInsigniaContador,
@@ -153,7 +155,7 @@ class _ReservasViewState extends State<ReservasView> {
           child: TextButton.icon(
             onPressed: _modelo.reintentar,
             icon: const Icon(Icons.refresh),
-            label: const Text('Reintentar'),
+            label: Text(textosActuales.comunReintentar),
           ),
         ),
       ],
@@ -187,25 +189,25 @@ class _ReservasViewState extends State<ReservasView> {
     final conHora = fecha.hour != 0 || fecha.minute != 0;
     return conHora
         ? diaYHora(fecha)
-        : '${nombreDiaSemana(fecha)} ${fechaLarga(fecha)}';
+        : fechaConDia(fecha);
   }
 
   /// Estado vacío según pestaña y filtros (plan M2).
   Widget _estadoVacio() {
     final (titulo, hint) = switch (_modelo.solapa) {
       VistaReservas.proximas => (
-        'Todavía no tienes reservas próximas.',
-        'Cuando agendes una consulta, la verás aquí.',
+        textosActuales.pacSinReservasProximas,
+        textosActuales.pacSinReservasProximasDetalle,
       ),
       VistaReservas.pasadas =>
         _modelo.hayFiltrosActivos
             ? (
-                'No hay reservas en el rango seleccionado.',
-                'Intenta ampliar el rango de fechas o cambiar los filtros.',
+                textosActuales.pacSinReservasRango,
+                textosActuales.pacSinReservasRangoDetalle,
               )
             : (
-                'No hay reservas pasadas todavía.',
-                'Cuando tus consultas se realicen, aparecerán aquí.',
+                textosActuales.pacSinReservasPasadas,
+                textosActuales.pacSinReservasPasadasDetalle,
               ),
     };
     return EstadoVacioReservas(titulo: titulo, hint: hint);
@@ -230,9 +232,9 @@ class _ReservasViewState extends State<ReservasView> {
           ),
         ),
         const SizedBox(width: AppTheme.espacioSm),
-        const Flexible(
+        Flexible(
           child: Text(
-            'Buscando tus reservas…',
+            textosActuales.pacBuscandoReservas,
             style: AppTheme.textoDetalleMeta,
           ),
         ),
@@ -268,15 +270,14 @@ class _ReservasViewState extends State<ReservasView> {
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      const Text(
-                        'Reservas',
+                      Text(
+                        textosActuales.pacReservas,
                         textAlign: TextAlign.center,
                         style: AppTheme.tituloTarjetaModal,
                       ),
                       const SizedBox(height: AppTheme.espacioXs + 2),
-                      const Text(
-                        'Todo el historial de tus consultas ordenadas '
-                        'por fecha, con filtros de especialidad y orden.',
+                      Text(
+                        textosActuales.pacReservasSubtitulo,
                         textAlign: TextAlign.center,
                         style: AppTheme.subtituloTarjetaModal,
                       ),

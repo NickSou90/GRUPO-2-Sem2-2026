@@ -21,7 +21,7 @@ class ResumenSeleccionMovil extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const Text(
+        Text(
           TextosReservaOrden.etiquetaResumen,
           style: AppTheme.etiquetaCampo,
         ),

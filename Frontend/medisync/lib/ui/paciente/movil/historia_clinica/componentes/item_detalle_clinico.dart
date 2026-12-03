@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../../../domain/models/consulta_clinica.dart';
 import '../../../../../ui/estilos/app_theme.dart';
+import '../../../../../l10n/idioma_app.dart';
 
 /// Ítem del bloque de detalles clínicos (`.consulta-detalle-item` del
 /// mockup): caja `fondo` con borde, etiqueta primaria en mayúsculas con su
@@ -86,17 +87,17 @@ class DetalleClinico {
 /// motivo (chat-left-text), diagnóstico (clipboard2-pulse), tratamiento
 /// (capsule) e instrucciones (arrow-repeat).
 List<DetalleClinico> detallesClinicosDe(ConsultaClinica consulta) => [
-  DetalleClinico('Motivo de la consulta', Icons.chat, consulta.motivo),
-  DetalleClinico('Diagnóstico', Icons.assignment, consulta.diagnostico),
-  DetalleClinico('Tratamiento indicado', Icons.medication, consulta.tratamiento),
+  DetalleClinico(textosActuales.pacMotivoConsulta, Icons.chat, consulta.motivo),
+  DetalleClinico(textosActuales.pacDiagnostico, Icons.assignment, consulta.diagnostico),
+  DetalleClinico(textosActuales.pacTratamientoIndicado, Icons.medication, consulta.tratamiento),
   DetalleClinico(
-    'Instrucciones de seguimiento',
+    textosActuales.pacInstruccionesSeguimiento,
     Icons.repeat,
     consulta.instrucciones,
   ),
   // Campo opcional del formulario: solo aparece si el médico lo completó.
   DetalleClinico(
-    'Otros datos u observaciones',
+    textosActuales.pacOtrosDatos,
     Icons.notes,
     consulta.otrosDatos,
   ),

@@ -45,7 +45,7 @@ class SelectorEspecialidadMovil extends StatelessWidget {
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            const Text(
+            Text(
               TextosReservaOrden.etiquetaEspecialidad,
               style: AppTheme.etiquetaCampo,
             ),

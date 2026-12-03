@@ -10,6 +10,7 @@ import '../../componentes/campo_formulario.dart';
 import '../../componentes/tarjeta.dart';
 import '../../estilos/app_theme.dart';
 import 'registro_view_model.dart';
+import '../../../l10n/idioma_app.dart';
 
 Future<void> mostrarRegistro(
   BuildContext context, {
@@ -99,11 +100,11 @@ class _RegistroViewState extends State<RegistroView> {
                 Row(
                   children: [
                     Expanded(
-                      child: Text('Registrarse', style: AppTheme.tituloSeccion),
+                      child: Text(textosActuales.pacRegistrarse, style: AppTheme.tituloSeccion),
                     ),
                     if (widget.onCerrar != null)
                       IconButton(
-                        tooltip: 'Cerrar',
+                        tooltip: textosActuales.comunCerrar,
                         onPressed: widget.onCerrar,
                         icon: const Icon(Icons.close),
                       ),
@@ -116,35 +117,35 @@ class _RegistroViewState extends State<RegistroView> {
                     color: AppTheme.colorConPaleta(context, AppTheme.exito),
                   ),
                   const SizedBox(height: AppTheme.espacioSm),
-                  const Text('Cuenta creada', style: AppTheme.tituloSeccion),
+                  Text(textosActuales.pacCuentaCreada, style: AppTheme.tituloSeccion),
                   const SizedBox(height: AppTheme.espacioSm),
-                  const Text(
-                    'Te registraste con éxito. Para acceder a tu cuenta, inicia sesión con tu correo y contraseña.',
+                  Text(
+                    textosActuales.pacCuentaCreadaDetalle,
                   ),
                   if (widget.onCerrar != null) ...[
                     const SizedBox(height: AppTheme.espacioLg),
-                    BotonPrincipal(texto: 'Listo', onPressed: widget.onCerrar),
+                    BotonPrincipal(texto: textosActuales.comunListo, onPressed: widget.onCerrar),
                   ],
                 ] else ...[
                   const SizedBox(height: AppTheme.espacioSm),
-                  const Text('Completa el formulario para crear tu cuenta.'),
+                  Text(textosActuales.pacRegistroIntro),
                   const SizedBox(height: AppTheme.espacioLg),
                   CampoFormulario(
-                    etiqueta: 'Cédula de identidad',
+                    etiqueta: textosActuales.comunCedula,
                     habilitado: !_viewModel.enviando,
-                    ayuda: 'Ingresa 7 u 8 dígitos, sin puntos ni guiones.',
+                    ayuda: textosActuales.pacCedulaAyuda,
                     icono: Icons.person_outline,
                     keyboardType: TextInputType.number,
                     textInputAction: TextInputAction.next,
                     onSaved: (valor) => _ci = valor!.trim(),
                     validator: (valor) =>
                         !RegExp(r'^\d{7,8}$').hasMatch(valor?.trim() ?? '')
-                        ? 'Ingresa una cédula de 7 u 8 dígitos.'
+                        ? textosActuales.pacCedulaInvalida
                         : null,
                   ),
                   const SizedBox(height: AppTheme.espacioMd),
                   CampoFormulario(
-                    etiqueta: 'Correo electrónico',
+                    etiqueta: textosActuales.comunCorreoElectronico,
                     habilitado: !_viewModel.enviando,
                     autofillHints: const [AutofillHints.email],
                     icono: Icons.email_outlined,
@@ -156,11 +157,11 @@ class _RegistroViewState extends State<RegistroView> {
                             RegExp(r'^[^\s@]+@[^\s@]+\.[^\s@]+$')
                                 .hasMatch(valor?.trim() ?? '')
                         ? null
-                        : 'Ingresa un correo válido.',
+                        : textosActuales.pacCorreoInvalido,
                   ),
                   const SizedBox(height: AppTheme.espacioMd),
                   CampoFormulario(
-                    etiqueta: 'Contraseña',
+                    etiqueta: textosActuales.comunContrasena,
                     habilitado: !_viewModel.enviando,
                     autofillHints: const [AutofillHints.newPassword],
                     icono: Icons.lock_outline,
@@ -169,12 +170,12 @@ class _RegistroViewState extends State<RegistroView> {
                     onChanged: (valor) => _contrasena = valor,
                     onSaved: (valor) => _contrasena = valor!,
                     validator: (valor) => (valor?.length ?? 0) < 8
-                        ? 'Ingresa al menos 8 caracteres.'
+                        ? textosActuales.pacClaveMinimo8
                         : null,
                   ),
                   const SizedBox(height: AppTheme.espacioMd),
                   CampoFormulario(
-                    etiqueta: 'Confirmar contraseña',
+                    etiqueta: textosActuales.pacConfirmarContrasena,
                     habilitado: !_viewModel.enviando,
                     autofillHints: const [AutofillHints.newPassword],
                     icono: Icons.lock_outline,
@@ -182,16 +183,16 @@ class _RegistroViewState extends State<RegistroView> {
                     textInputAction: TextInputAction.done,
                     onFieldSubmitted: (_) => _enviar(),
                     validator: (valor) => valor == null || valor.isEmpty
-                        ? 'Confirma tu contraseña.'
+                        ? textosActuales.pacConfirmaContrasena
                         : valor != _contrasena
-                        ? 'Las contraseñas no coinciden.'
+                        ? textosActuales.pacContrasenasNoCoinciden
                         : null,
                   ),
                   const SizedBox(height: AppTheme.espacioLg),
                   BotonPrincipal(
                     texto: _viewModel.enviando
-                        ? 'Creando cuenta…'
-                        : 'Crear cuenta',
+                        ? textosActuales.pacCreandoCuenta
+                        : textosActuales.pacCrearCuenta,
                     cargando: _viewModel.enviando,
                     onPressed: _enviar,
                   ),

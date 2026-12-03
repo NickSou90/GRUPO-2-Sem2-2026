@@ -18,6 +18,7 @@ import '../../../../domain/models/catalogo_reserva.dart';
 import '../../../../domain/models/disponibilidad.dart';
 import '../../../../domain/models/filtro_historial.dart';
 import '../../../../domain/models/reserva.dart';
+import '../../../l10n/idioma_app.dart';
 
 /// Vista de presentación de una `Reserva` para las pantallas móviles
 /// (portal, hoja «Mis reservas» y ticket de confirmación). Inmutable y sin
@@ -73,7 +74,7 @@ class VistaReserva {
       reserva.nombreEspecialidad ??
       turnoReservado?.nombreEspecialidad ??
       _nombreEspecialidadDeCatalogo() ??
-      'Especialidad #${reserva.especialidadId ?? turnoReservado?.especialidadId ?? '?'}';
+      textosActuales.pacEspecialidadNumero(reserva.especialidadId ?? turnoReservado?.especialidadId ?? '?');
 
   /// Consultorio: nombre del turno; si no, del catálogo («Consultorio N»
   /// con el `ReferenciaConsultorio.nombre` ya resuelto por el repo); último
@@ -90,7 +91,7 @@ class VistaReserva {
   String get medico =>
       reserva.nombreMedico ??
       turnoReservado?.nombreMedico ??
-      'Médico #${reserva.medicoId ?? turnoReservado?.medicoId ?? '?'}';
+      textosActuales.pacMedicoNumero(reserva.medicoId ?? turnoReservado?.medicoId ?? '?');
 
   /// Foto del médico: la de la reserva o la del turno de contexto; `null`
   /// muestra sus iniciales.
@@ -99,7 +100,7 @@ class VistaReserva {
 
   /// Línea de lugar del mockup: «Consultorio 3 · Orden MS-74921 · Número 7».
   String get lugar =>
-      '$consultorio · Orden $codigo · Número ${reserva.numeroEnTurno}';
+      textosActuales.pacLugarReserva(consultorio, codigo, reserva.numeroEnTurno);
 
   String? _nombreEspecialidadDeCatalogo() {
     final id = reserva.especialidadId ?? turnoReservado?.especialidadId;
@@ -124,7 +125,7 @@ class VistaReserva {
   /// guard del routing).
   String _consultorioFallback() {
     final id = turnoReservado?.consultorioId;
-    return id == null ? 'Consultorio ?' : 'Consultorio $id';
+    return id == null ? textosActuales.pacConsultorioDesconocido : textosActuales.pacConsultorioNumero(id);
   }
 }
 

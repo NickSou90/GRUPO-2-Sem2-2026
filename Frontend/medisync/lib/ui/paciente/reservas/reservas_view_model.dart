@@ -8,6 +8,7 @@ import '../../../domain/models/catalogo_reserva.dart';
 import '../../../domain/models/disponibilidad.dart';
 import '../../../domain/models/filtro_historial.dart';
 import '../movil/presentacion_reserva.dart';
+import '../../../l10n/idioma_app.dart';
 
 /// Pestañas de «Reservas» (plan RF-10 web D2): la SEGMENTACIÓN la hace el
 /// backend por FECHA pura — «Próximas» consulta con `desde = HOY` (inclusivo;
@@ -359,7 +360,7 @@ final Map<VistaReservas, _Servido> _servidos = {};
   Future<void> cancelarReserva({required int reservaId}) async {
     await _repositorio.cancelarReserva(pacienteId, reservaId: reservaId);
     await reintentar();
-    _avisoExito = 'La reserva fue cancelada.';
+    _avisoExito = textosActuales.pacReservaCancelada;
     _notificar();
   }
 

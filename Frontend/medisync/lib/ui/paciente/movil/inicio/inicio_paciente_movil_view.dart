@@ -18,6 +18,7 @@ import '../presentacion_reserva.dart';
 import '../../pases/aviso_pases_por_vencer.dart';
 import '../../pases/mis_pases_view_model.dart';
 import 'inicio_paciente_movil_view_model.dart';
+import '../../../../l10n/idioma_app.dart';
 
 /// Tarjeta de consulta lista para el resumen del portal («Tu próxima
 /// consulta»): el lugar/especialidad vienen de la presentación
@@ -28,7 +29,7 @@ TarjetaConsulta tarjetaConsultaDe({required VistaReserva vista}) =>
       key: ValueKey(vista.codigo),
       fecha: vista.reserva.fecha,
       especialidad: vista.especialidad,
-      etiquetaEstado: 'Consulta agendada',
+      etiquetaEstado: textosActuales.pacConsultaAgendada,
       lugar: vista.lugar,
     );
 
@@ -44,7 +45,7 @@ Widget estadoVacioConsultas(BuildContext context) {
     ),
     alignment: Alignment.center,
     child: Text(
-      'Todavía no tienes consultas agendadas.',
+      textosActuales.pacSinConsultasAgendadas,
       textAlign: TextAlign.center,
       style: AppTheme.textoEstadoVacioMovil.copyWith(color: paleta.texto),
     ),
@@ -236,7 +237,7 @@ class _InicioPacienteMovilViewState extends State<InicioPacienteMovilView>
         // Fachada móvil (cota de pila; el acceso es consumible).
         onTap: () => abrirPantallaMovil(context, RutaApp.pacientePases),
         icono: Icons.verified_outlined,
-        etiqueta: 'Pases vigentes',
+        etiqueta: textosActuales.pacPasesVigentes,
         valor: InicioPanel.formatear(cantidadPasesVigentes(_pases?.pases)),
         fondoIcono: paleta.acentoPublicoSuave,
         colorIcono: paleta.acentoPublicoOscuro,
@@ -244,7 +245,7 @@ class _InicioPacienteMovilViewState extends State<InicioPacienteMovilView>
       IndicadorPanel(
         key: const Key('indicador-reservas-proximas'),
         icono: Icons.event_available_outlined,
-        etiqueta: 'Reservas próximas',
+        etiqueta: textosActuales.pacReservasProximas,
         valor: _total(_modelo.reservasProximas),
         fondoIcono: paleta.acentoPublicoSuave,
         colorIcono: paleta.acentoPublicoOscuro,
@@ -252,7 +253,7 @@ class _InicioPacienteMovilViewState extends State<InicioPacienteMovilView>
       IndicadorPanel(
         key: const Key('indicador-ordenes-emitidas'),
         icono: Icons.receipt_long_outlined,
-        etiqueta: 'Órdenes emitidas',
+        etiqueta: textosActuales.pacOrdenesEmitidas,
         valor: _total(
           todas.where((v) => v.reserva.estado == EstadoReserva.EMITIDO),
         ),
@@ -262,7 +263,7 @@ class _InicioPacienteMovilViewState extends State<InicioPacienteMovilView>
       IndicadorPanel(
         key: const Key('indicador-consultas-realizadas'),
         icono: Icons.assignment_outlined,
-        etiqueta: 'Consultas realizadas',
+        etiqueta: textosActuales.pacConsultasRealizadas,
         valor: InicioPanel.formatear(_consultasRealizadas),
         fondoIcono: paleta.fondoControl,
         colorIcono: paleta.primario,
@@ -325,7 +326,7 @@ class _InicioPacienteMovilViewState extends State<InicioPacienteMovilView>
             const SizedBox(height: AppTheme.espacioEntreSeccionesMovil),
           ],
           Text(
-            'Tu próxima consulta',
+            textosActuales.pacTuProximaConsulta,
             style: AppTheme.tituloSeccionMovil.copyWith(
               color: AppTheme.paleta(context).texto,
             ),
@@ -337,7 +338,7 @@ class _InicioPacienteMovilViewState extends State<InicioPacienteMovilView>
             estadoVacioConsultas(context),
           const SizedBox(height: AppTheme.espacioEntreSeccionesMovil),
           Text(
-            '¿Qué necesitas hacer?',
+            textosActuales.pacQueNecesitas,
             style: AppTheme.tituloSeccionMovil.copyWith(
               color: AppTheme.paleta(context).texto,
             ),
@@ -345,8 +346,8 @@ class _InicioPacienteMovilViewState extends State<InicioPacienteMovilView>
           const SizedBox(height: AppTheme.espacioEntreSeccionesMovil),
           // Atajo principal (M5.2): Reservar orden.
           TarjetaAccionMovil.principal(
-            titulo: 'Reservar orden',
-            descripcion: 'Agenda una consulta con uno de nuestros médicos',
+            titulo: textosActuales.pacReservarOrden,
+            descripcion: textosActuales.pacAgendaConsulta,
             icono: Icons.calendar_month,
             // Fachada móvil: el atajo empuja el destino sobre el portal
             // (el back del wizard vuelve acá; tabs se recorren con la
@@ -358,7 +359,7 @@ class _InicioPacienteMovilViewState extends State<InicioPacienteMovilView>
           _accesos(),
           const SizedBox(height: AppTheme.espacioEntreSeccionesMovil),
           Text(
-            'Tu resumen',
+            textosActuales.pacTuResumen,
             style: AppTheme.tituloSeccionMovil.copyWith(
               color: AppTheme.paleta(context).texto,
             ),
@@ -378,8 +379,8 @@ class _InicioPacienteMovilViewState extends State<InicioPacienteMovilView>
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
       TarjetaAccionMovil(
-        titulo: 'Mis reservas',
-        descripcion: 'Revisa tus reservas próximas y pasadas, o cancela una.',
+        titulo: textosActuales.pacMisReservas,
+        descripcion: textosActuales.pacReservasDescripcion,
         icono: Icons.watch_later,
         // Plan móvil 10 (ETA 4, decisión 5 de §5): navega por la fachada
         // con SEMÁNTICA DE TAB (`irATabMovil`, NO `abrirPantallaMovil`, que
@@ -389,8 +390,8 @@ class _InicioPacienteMovilViewState extends State<InicioPacienteMovilView>
       ),
       const SizedBox(height: AppTheme.espacioAcceso),
       TarjetaAccionMovil(
-        titulo: 'Historia clínica',
-        descripcion: 'Consulta la información de tus consultas realizadas.',
+        titulo: textosActuales.pacHistoriaClinica,
+        descripcion: textosActuales.pacHistoriaClinicaDescripcion,
         icono: Icons.assignment,
         // Fachada móvil (cota de pila; el acceso es consumible).
         onTap: () =>
@@ -398,16 +399,16 @@ class _InicioPacienteMovilViewState extends State<InicioPacienteMovilView>
       ),
       const SizedBox(height: AppTheme.espacioAcceso),
       TarjetaAccionMovil(
-        titulo: 'Mis pases',
-        descripcion: 'Mira tus pases a especialidades y cuándo vencen.',
+        titulo: textosActuales.pacMisPases,
+        descripcion: textosActuales.pacMisPasesDescripcion,
         icono: Icons.verified_outlined,
         // Fachada móvil (cota de pila; el acceso es consumible).
         onTap: () => abrirPantallaMovil(context, RutaApp.pacientePases),
       ),
       const SizedBox(height: AppTheme.espacioAcceso),
       TarjetaAccionMovil(
-        titulo: 'Novedades',
-        descripcion: 'Avisos y novedades de la institución.',
+        titulo: textosActuales.novedadesTitulo,
+        descripcion: textosActuales.pacNovedadesDescripcion,
         icono: Icons.campaign,
         // Fachada móvil (cota de pila; el acceso es consumible).
         onTap: () => abrirPantallaMovil(context, RutaApp.pacienteNovedades),

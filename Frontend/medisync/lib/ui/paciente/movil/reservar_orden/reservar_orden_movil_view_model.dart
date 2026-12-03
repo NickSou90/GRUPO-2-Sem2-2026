@@ -9,6 +9,7 @@ import '../../../../domain/models/disponibilidad.dart';
 import '../../../../domain/models/reserva.dart';
 import 'textos_reserva_orden.dart';
 import '../../reservar_orden/reservar_orden_view_model.dart';
+import '../../../../l10n/idioma_app.dart';
 
 /// Máquina de estados del wizard «Reservar Orden» móvil (plan móvil 2 §5,
 /// unificada en M1.4 del plan Móvil 4 con la CASCADA de la web CU 2.2):
@@ -135,7 +136,7 @@ class ReservarOrdenMovilViewModel extends ChangeNotifier {
 
   /// Texto del error de envío sin selección (texto exacto del mockup;
   /// vive centralizado en `TextosReservaOrden`, alias por compat. de tests).
-  static const mensajeSinSeleccion = TextosReservaOrden.mensajeSinSeleccion;
+  static String get mensajeSinSeleccion => TextosReservaOrden.mensajeSinSeleccion;
 
   /// Carga inicial del CASCADA (M1.4): catálogo + turnos habilitados del
   /// repo; las especialidades visibles salen de los turnos (con los nombres
@@ -176,7 +177,7 @@ class ReservarOrdenMovilViewModel extends ChangeNotifier {
     for (final especialidad in _catalogo?.especialidades ?? const []) {
       if (especialidad.id == especialidadId) return especialidad.nombre;
     }
-    return 'Especialidad #$especialidadId';
+    return textosActuales.pacEspecialidadNumero(especialidadId);
   }
 
   /// Especialidad del catálogo que corresponde al nombre [nombre] del menú
@@ -216,7 +217,7 @@ class ReservarOrdenMovilViewModel extends ChangeNotifier {
     for (final consultorio in _catalogo?.consultorios ?? const []) {
       if (consultorio.id == consultorioId) return consultorio.nombre;
     }
-    return 'Consultorio $consultorioId';
+    return textosActuales.pacConsultorioNumero(consultorioId);
   }
 
   // ─── Cascada de selección ─────────────────────────────────────────────────
@@ -298,7 +299,7 @@ class ReservarOrdenMovilViewModel extends ChangeNotifier {
         medicosCalculados.add(
           MedicoAgenda(
             id: medicoId,
-            nombre: turnos.first.nombreMedico ?? 'Médico #$medicoId',
+            nombre: turnos.first.nombreMedico ?? textosActuales.pacMedicoNumero(medicoId),
             urlFoto: turnos.first.urlFotoMedico,
             consultorios: (consultoriosPorMedico[medicoId] ?? const {}).toList()
               ..sort(),
@@ -525,7 +526,7 @@ class ReservarOrdenMovilViewModel extends ChangeNotifier {
         nombreEspecialidad:
             turno == null ? null : _nombreEspecialidadDe(turno),
         nombreMedico: turno?.nombreMedico ??
-            (reserva.medicoId == null ? null : 'Médico #${reserva.medicoId}'),
+            (reserva.medicoId == null ? null : textosActuales.pacMedicoNumero(reserva.medicoId!)),
         nombreConsultorio: turno == null
             ? null
             : (turno.nombreConsultorio ??

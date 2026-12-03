@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../domain/models/filtro_historial.dart';
 import '../../estilos/app_theme.dart';
+import '../../../l10n/idioma_app.dart';
 
 /// Control de ORDEN del listado de reservas (pestaña «Reservas», web y
 /// móvil): pills segmentadas para el CRITERIO («Creadas recientemente» /
@@ -44,16 +45,16 @@ class SelectorOrdenReservas extends StatelessWidget {
   static const claveDireccion = Key('orden-reservas-direccion');
 
   /// Texto de la pill de orden por creación.
-  static const textoCreadas = 'Creadas recientemente';
+  static String get textoCreadas => textosActuales.pacOrdenCreadas;
 
   /// Texto de la pill de orden por fecha de la consulta.
-  static const textoFecha = 'Por fecha';
+  static String get textoFecha => textosActuales.pacOrdenPorFecha;
 
   /// Tooltip / etiqueta accesible del botón según la dirección vigente.
   static String textoDireccion(OrdenHistorial direccion) =>
       direccion == OrdenHistorial.ascendente
-      ? 'Orden ascendente'
-      : 'Orden descendente';
+      ? textosActuales.pacOrdenAscendente
+      : textosActuales.pacOrdenDescendente;
 
   @override
   Widget build(BuildContext context) {

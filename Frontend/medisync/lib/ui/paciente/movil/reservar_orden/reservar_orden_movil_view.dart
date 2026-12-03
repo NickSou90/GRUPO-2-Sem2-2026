@@ -26,6 +26,7 @@ import 'componentes/resumen_seleccion_movil.dart';
 import 'componentes/fechas_es.dart';
 import 'reservar_orden_movil_view_model.dart';
 import 'textos_reserva_orden.dart';
+import '../../../../l10n/idioma_app.dart';
 
 /// Wizard «Reservar Orden» móvil (plan móvil 2 §2, M2/M3 — mockup
 /// `Paciente/movil/Reservar_Orden`): dropdown de especialidad, tarjetas de
@@ -262,7 +263,7 @@ class _ReservarOrdenMovilViewState extends State<ReservarOrdenMovilView> {
                 onPressed: modelo.enviando || avisoBloqueaReserva(_avisoPase)
                     ? null
                     : _confirmar,
-                child: const Text(TextosReservaOrden.botonConfirmar),
+                child: Text(TextosReservaOrden.botonConfirmar),
               ),
             ),
           ],
@@ -279,7 +280,7 @@ class _ReservarOrdenMovilViewState extends State<ReservarOrdenMovilView> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const Text(
+          Text(
             TextosReservaOrden.etiquetaMedico,
             style: AppTheme.etiquetaCampo,
           ),
@@ -313,9 +314,9 @@ class _ReservarOrdenMovilViewState extends State<ReservarOrdenMovilView> {
         children: [
           Row(
             children: [
-              const Expanded(
+              Expanded(
                 child: Text(
-                  'Horarios disponibles',
+                  textosActuales.pacHorariosDisponibles,
                   style: AppTheme.etiquetaCampo,
                 ),
               ),
@@ -335,7 +336,7 @@ class _ReservarOrdenMovilViewState extends State<ReservarOrdenMovilView> {
                     child: Text(
                       // `formatearReservaTurno` del mockup: «5 de noviembre
                       // de 2026, 10:30».
-                      '${fechaLarga(elegido.fecha)}, ${horaCorta(elegido.fechaHora)}',
+                      textosActuales.pacFechaYHora(fechaLarga(elegido.fecha), horaCorta(elegido.fechaHora)),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: AppTheme.textoInsignia,
@@ -384,7 +385,7 @@ class _ReservarOrdenMovilViewState extends State<ReservarOrdenMovilView> {
                 seleccionar: modelo.elegirHorario,
               )
             else
-              const Text(
+              Text(
                 TextosReservaOrden.elegirDiaCalendario,
                 style: AppTheme.subtituloCabeceraMovil,
               ),

@@ -1,36 +1,35 @@
+import '../../../../l10n/idioma_app.dart';
+
 /// CU 2.1 (plan móvil 1, §2.1) — textos de la pantalla "Registrarse" móvil.
 /// Port de F1 (`Mock-Ups-mediSync/src/Paciente/movil/Registrarse/index.html`
 /// + `script.js`): TODOS los textos viven acá (nada
 /// hardcodeado en las vistas).
 abstract final class TextosRegistrarseMovil {
   // ─── Tarjeta (logo + títulos) ────────────────────────────────────────────
-  static const titulo = 'Crea tu cuenta';
-  static const subtitulo =
-      'Regístrate con la cédula y el correo dados de alta en la institución';
+  static String get titulo => textosActuales.pacCreaTuCuenta;
+  static String get subtitulo => textosActuales.pacRegistroMovilIntro;
 
   // ─── Campo cédula ────────────────────────────────────────────────────────
-  static const etiquetaCedula = 'Cédula';
-  static const hintCedula =
-      'Complétala, incluido el dígito verificador. Puedes usar puntos y guion.';
+  static String get etiquetaCedula => textosActuales.pacCedula;
+  static String get hintCedula => textosActuales.pacCedulaMovilAyuda;
   static const placeholderCedula = '4.821.934-2';
 
   // ─── Campo correo ────────────────────────────────────────────────────────
-  static const etiquetaCorreo = 'Correo electrónico';
-  static const placeholderCorreo = 'tunombre@dominio.com';
+  static String get etiquetaCorreo => textosActuales.comunCorreoElectronico;
+  static String get placeholderCorreo => textosActuales.pacCorreoEjemploTuNombre;
 
   // ─── Campo contraseña ────────────────────────────────────────────────────
-  static const etiquetaContrasenia = 'Contraseña';
+  static String get etiquetaContrasenia => textosActuales.comunContrasena;
   static const placeholderContrasenia = '••••••••';
 
   // ─── Acciones y links ────────────────────────────────────────────────────
-  static const botonCrearCuenta = 'Crear cuenta';
-  static const promptYaTenesCuenta = '¿Ya tienes cuenta?';
-  static const linkIniciarSesion = 'Inicia sesión';
+  static String get botonCrearCuenta => textosActuales.pacCrearCuenta;
+  static String get promptYaTenesCuenta => textosActuales.pacYaTienesCuenta;
+  static String get linkIniciarSesion => textosActuales.pacIniciaSesion;
 
   // ─── Cartel de éxito (alert-verde del mock, `alertExito`) ────────────────
-  static const cartelExito = '¡Cuenta creada con éxito! Redirigiendo…';
+  static String get cartelExito => textosActuales.pacCuentaCreadaRedirigiendo;
 
   // ─── Validación preventiva local (`submit` con campos vacíos, script.js) ─
-  static const bannerCamposObligatorios =
-      'Completa todos los campos obligatorios.';
+  static String get bannerCamposObligatorios => textosActuales.pacCompletaObligatorios;
 }

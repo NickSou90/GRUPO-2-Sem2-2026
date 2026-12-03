@@ -18,6 +18,7 @@ import '../../../componentes/banner_mensaje.dart';
 import '../../../componentes/boton_principal.dart';
 import '../../../componentes/campo_clave.dart';
 import '../../../estilos/app_theme.dart';
+import '../../../../l10n/idioma_app.dart';
 
 /// RF-05 en móvil — «Mi perfil» del paciente (desde el menú del avatar).
 ///
@@ -147,10 +148,10 @@ class _PerfilMovilViewState extends State<PerfilMovilView> {
   Widget _datosPersonales() {
     switch (_modelo.carga) {
       case EstadoCargaPerfil.cargando:
-        return const Padding(
+        return Padding(
           padding: EdgeInsets.all(AppTheme.espacioLg),
           child: Center(
-            child: CircularProgressIndicator(semanticsLabel: 'Cargando perfil'),
+            child: CircularProgressIndicator(semanticsLabel: textosActuales.pacCargandoPerfil),
           ),
         );
       case EstadoCargaPerfil.error:
@@ -158,13 +159,13 @@ class _PerfilMovilViewState extends State<PerfilMovilView> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             BannerErrorSesion(
-              mensaje: _modelo.errorCarga ?? 'No se pudo cargar el perfil.',
+              mensaje: _modelo.errorCarga ?? textosActuales.pacErrorPerfil,
             ),
             const SizedBox(height: AppTheme.espacioMd),
             _BotonAnchoCompleto(
               child: BotonSecundario(
                 key: const Key('boton-reintentar-perfil-movil'),
-                texto: 'Reintentar',
+                texto: textosActuales.comunReintentar,
                 icono: Icons.refresh,
                 onPressed: () =>
                     _modelo.cargar().then((_) => _sincronizarCampos()),
@@ -184,27 +185,27 @@ class _PerfilMovilViewState extends State<PerfilMovilView> {
       children: [
         _encabezado(perfil, perfilSesion),
         const SizedBox(height: AppTheme.espacioLg),
-        const Text('Datos de la cuenta', style: AppTheme.tituloSeccionMovil),
+        Text(textosActuales.pacDatosCuenta, style: AppTheme.tituloSeccionMovil),
         const SizedBox(height: AppTheme.espacioXs),
-        const Text(
-          'Estos datos los gestiona la institución y no se pueden editar.',
+        Text(
+          textosActuales.pacDatosCuentaDetalle,
           style: AppTheme.textoAyudaCampo,
         ),
         const SizedBox(height: AppTheme.espacioMd),
         _apilar([
-          _DatoFijo(etiqueta: 'Nombre', valor: perfil.nombre),
-          _DatoFijo(etiqueta: 'Apellido', valor: perfil.apellido),
-          _DatoFijo(etiqueta: 'Correo electrónico', valor: perfil.email),
+          _DatoFijo(etiqueta: textosActuales.comunNombre, valor: perfil.nombre),
+          _DatoFijo(etiqueta: textosActuales.comunApellido, valor: perfil.apellido),
+          _DatoFijo(etiqueta: textosActuales.comunCorreoElectronico, valor: perfil.email),
           if (perfilSesion != null)
             _DatoFijo(
-              etiqueta: 'Tipo de usuario',
+              etiqueta: textosActuales.pacTipoUsuario,
               valor: textoPerfil(perfilSesion),
             ),
         ]),
         const SizedBox(height: AppTheme.espacioLg),
         const Divider(height: 1),
         const SizedBox(height: AppTheme.espacioLg),
-        const Text('Datos de contacto', style: AppTheme.tituloSeccionMovil),
+        Text(textosActuales.pacDatosContacto, style: AppTheme.tituloSeccionMovil),
         const SizedBox(height: AppTheme.espacioMd),
         if (_modelo.banner case final banner?) ...[
           BannerErrorSesion(mensaje: banner),
@@ -265,15 +266,15 @@ class _PerfilMovilViewState extends State<PerfilMovilView> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         _apilar([
-          _DatoFijo(etiqueta: 'Teléfono', valor: valor(perfil.telefono)),
-          _DatoFijo(etiqueta: 'Género', valor: valor(perfil.genero?.texto)),
-          _DatoFijo(etiqueta: 'Domicilio', valor: valor(perfil.domicilio)),
+          _DatoFijo(etiqueta: textosActuales.comunTelefono, valor: valor(perfil.telefono)),
+          _DatoFijo(etiqueta: textosActuales.comunGenero, valor: valor(perfil.genero?.texto)),
+          _DatoFijo(etiqueta: textosActuales.comunDomicilio, valor: valor(perfil.domicilio)),
         ]),
         const SizedBox(height: AppTheme.espacioLg),
         _BotonAnchoCompleto(
           child: BotonSecundario(
             key: const Key('boton-modificar-perfil-movil'),
-            texto: 'Modificar información',
+            texto: textosActuales.pacModificarInformacion,
             icono: Icons.edit_outlined,
             onPressed: _modificar,
           ),
@@ -289,7 +290,7 @@ class _PerfilMovilViewState extends State<PerfilMovilView> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         _CampoEditable(
-          etiqueta: 'Teléfono',
+          etiqueta: textosActuales.comunTelefono,
           child: TextField(
             key: const Key('campo-perfil-telefono-movil'),
             controller: _telefono,
@@ -299,8 +300,8 @@ class _PerfilMovilViewState extends State<PerfilMovilView> {
             maxLength: DatosPerfil.largoMaximoTelefono,
             autofillHints: const [AutofillHints.telephoneNumber],
             onChanged: (_) => _modelo.descartarMensajes(),
-            decoration: const InputDecoration(
-              hintText: 'Ej. 099 123 456',
+            decoration: InputDecoration(
+              hintText: textosActuales.pacTelefonoEjemplo,
               prefixIcon: Icon(Icons.phone_outlined),
               counterText: '',
               constraints: BoxConstraints(minHeight: AppTheme.altoTapMinimo),
@@ -309,12 +310,12 @@ class _PerfilMovilViewState extends State<PerfilMovilView> {
         ),
         const SizedBox(height: AppTheme.espacioMd),
         _CampoEditable(
-          etiqueta: 'Género',
+          etiqueta: textosActuales.comunGenero,
           child: DropdownButtonFormField<Genero>(
             key: ValueKey('campo-perfil-genero-movil-$_revision'),
             initialValue: _genero,
             isExpanded: true,
-            hint: const Text('Selecciona una opción'),
+            hint: Text(textosActuales.comunSeleccionaOpcion),
             decoration: const InputDecoration(
               prefixIcon: Icon(Icons.person_outline),
             ),
@@ -332,7 +333,7 @@ class _PerfilMovilViewState extends State<PerfilMovilView> {
         ),
         const SizedBox(height: AppTheme.espacioMd),
         _CampoEditable(
-          etiqueta: 'Domicilio',
+          etiqueta: textosActuales.comunDomicilio,
           child: TextField(
             key: const Key('campo-perfil-domicilio-movil'),
             controller: _domicilio,
@@ -343,8 +344,8 @@ class _PerfilMovilViewState extends State<PerfilMovilView> {
             autofillHints: const [AutofillHints.fullStreetAddress],
             onChanged: (_) => _modelo.descartarMensajes(),
             onSubmitted: (_) => _guardar(),
-            decoration: const InputDecoration(
-              hintText: 'Calle, número, apartamento, ciudad',
+            decoration: InputDecoration(
+              hintText: textosActuales.pacDomicilioEjemplo,
               prefixIcon: Icon(Icons.home_outlined),
               counterText: '',
               constraints: BoxConstraints(minHeight: AppTheme.altoTapMinimo),
@@ -355,7 +356,7 @@ class _PerfilMovilViewState extends State<PerfilMovilView> {
         _BotonAnchoCompleto(
           child: BotonPrincipal(
             key: const Key('boton-guardar-perfil-movil'),
-            texto: 'Guardar cambios',
+            texto: textosActuales.comunGuardarCambios,
             icono: Icons.check,
             cargando: deshabilitado,
             onPressed: _guardar,
@@ -365,7 +366,7 @@ class _PerfilMovilViewState extends State<PerfilMovilView> {
         _BotonAnchoCompleto(
           child: BotonSecundario(
             key: const Key('boton-cancelar-perfil-movil'),
-            texto: 'Cancelar',
+            texto: textosActuales.comunCancelar,
             onPressed: deshabilitado ? null : _cancelarEdicion,
           ),
         ),
@@ -456,7 +457,7 @@ class _CampoEditable extends StatelessWidget {
       Row(
         children: [
           Expanded(child: Text(etiqueta, style: AppTheme.etiquetaCampo)),
-          const Text('Opcional', style: AppTheme.etiquetaOpcional),
+          Text(textosActuales.comunOpcional, style: AppTheme.etiquetaOpcional),
         ],
       ),
       const SizedBox(height: AppTheme.espacioSm),

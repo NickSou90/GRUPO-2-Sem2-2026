@@ -3,8 +3,9 @@ import 'package:flutter/material.dart';
 import '../../../../../../domain/models/disponibilidad.dart';
 import '../../../../estilos/app_theme.dart';
 import 'chips_horas.dart';
-import 'fechas_es.dart';
+import '../../../../../l10n/fechas.dart' show fechaConDiaSinAnio;
 import '../textos_reserva_orden.dart';
+import '../../../../../l10n/idioma_app.dart';
 
 /// Horarios del día elegido en el calendario del wizard móvil: cabecera
 /// «{día} {fecha} · N horarios» y las horas agrupadas por consultorio
@@ -41,7 +42,7 @@ class PanelHorariosDiaMovil extends StatelessWidget {
 
   /// Titular del panel: «Miércoles 4 de noviembre · 11 horarios».
   static String titulo(DiaDisponible dia) =>
-      '${nombreDiaSemana(dia.fecha)} ${fechaLargaSinAnio(dia.fecha)} · '
+      '${fechaConDiaSinAnio(dia.fecha)} · '
       '${dia.total}'
       '${dia.total == 1 ? TextosReservaOrden.sufijoDiaSingular : TextosReservaOrden.sufijoDiaPlural}';
 
@@ -75,7 +76,7 @@ class PanelHorariosDiaMovil extends StatelessWidget {
             // cae a «Consultorio <id>».
             if (dia.grupos.length > 1) ...[
               Text(
-                grupo.consultorio ?? 'Consultorio ${grupo.consultorioId}',
+                grupo.consultorio ?? textosActuales.pacConsultorioNumero(grupo.consultorioId),
                 style: AppTheme.textoLugarConsulta,
               ),
               const SizedBox(height: AppTheme.espacioXs + 4),

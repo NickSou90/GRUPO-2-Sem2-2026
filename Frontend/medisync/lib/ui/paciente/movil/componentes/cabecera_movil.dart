@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../estilos/app_theme.dart';
+import '../../../../l10n/idioma_app.dart';
 
 /// Cabecera compacta del shell móvil (`.msmov-header` del mockup, F2):
 /// fondo `primarioSuave`, borde inferior `borde` y marca con logo + "mediSync".
@@ -43,7 +44,7 @@ class CabeceraMovil extends StatelessWidget {
       width: AppTheme.tamanoLogoMovil,
       height: AppTheme.tamanoLogoMovil,
       fit: BoxFit.contain,
-      semanticLabel: 'Logo de MediSync',
+      semanticLabel: textosActuales.comunLogoMediSync,
     );
     return DecoratedBox(
       decoration: BoxDecoration(

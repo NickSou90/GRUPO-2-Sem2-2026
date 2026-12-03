@@ -160,24 +160,24 @@ Widget _vistaAdmin(
 /// ruta `/paciente/reservar-orden` sigue existiendo como pantalla apilada
 /// del shell (la FAB de la ETA 3 y el atajo del portal la abren; aquí
 /// simplemente ya nadie la muestra como tab).
-const _destinosTabPaciente = [
+List<DestinoTabMovil> get _destinosTabPaciente => [
   DestinoTabMovil(
-    etiqueta: 'Inicio',
+    etiqueta: textosActuales.publicaInicio,
     icono: Icons.home,
     ruta: RutaApp.paciente,
   ),
   DestinoTabMovil(
-    etiqueta: 'Reservas',
+    etiqueta: textosActuales.pacReservas,
     icono: Icons.calendar_month,
     ruta: RutaApp.pacienteReservas,
   ),
   DestinoTabMovil(
-    etiqueta: 'Historia',
+    etiqueta: textosActuales.pacTabHistoria,
     icono: Icons.assignment,
     ruta: RutaApp.pacienteHistoriaClinica,
   ),
   DestinoTabMovil(
-    etiqueta: 'Novedades',
+    etiqueta: textosActuales.novedadesTitulo,
     icono: Icons.campaign,
     ruta: RutaApp.pacienteNovedades,
   ),
@@ -303,7 +303,7 @@ Widget seleccionarShellPaciente(
     if (esReservas && pantallaRealEncima == RutaApp.pacienteReservas) {
       accionFlotante = FloatingActionButton.extended(
         key: const Key('reservas-fab-crear'),
-        tooltip: 'Crear nueva reserva',
+        tooltip: textosActuales.pacCrearNuevaReserva,
         backgroundColor: AppTheme.paleta(context).primario,
         foregroundColor: AppTheme.paleta(context).superficie,
         elevation: AppTheme.elevacionAccionFlotante,
@@ -312,8 +312,8 @@ Widget seleccionarShellPaciente(
         ),
         extendedPadding: AppTheme.paddingAccionFlotante,
         icon: const Icon(Icons.add),
-        label: const Text(
-          'Crear nueva reserva',
+        label: Text(
+          textosActuales.pacCrearNuevaReserva,
           style: AppTheme.textoAccionFlotante,
         ),
         onPressed: () => abrirPantallaMovil(
@@ -332,37 +332,37 @@ Widget seleccionarShellPaciente(
       // FAB extendido de la pestaña Reservas (ETA 3); null en el resto.
       floatingActionButton: accionFlotante,
       // Encabezado del portal: solo en la ruta de inicio (M5.4).
-      eyebrow: esPortal ? 'Portal del paciente' : null,
+      eyebrow: esPortal ? textosActuales.pacPortal : null,
       saludo: esPortal ? saludoPacienteDe(sesion) : null,
       titulo: esHistoria
-          ? 'Historia clínica'
+          ? textosActuales.pacHistoriaClinica
           : esPerfil
-          ? 'Mi perfil'
+          ? textosActuales.perfilTitulo
           : esPreferencias
           ? context.textos.preferenciasTitulo
           : esSeguridad
           ? SeguridadView.titulo
           : esReservas
-          ? 'Mis reservas'
+          ? textosActuales.pacMisReservas
           : esNovedades
-          ? 'Novedades'
+          ? textosActuales.novedadesTitulo
           : esPases
           ? MisPasesView.titulo
           : null,
       subtitulo: esHistoria
-          ? 'Consulta la información de tus consultas realizadas.'
+          ? textosActuales.pacHistoriaClinicaDescripcion
           : esPerfil
-          ? 'Consulta y actualiza tus datos personales.'
+          ? textosActuales.pacPerfilDescripcion
           : esPreferencias
           ? context.textos.preferenciasDescripcion
           : esSeguridad
           ? SeguridadView.descripcion
           : esReservas
-          ? 'Gestiona tus consultas agendadas y realizadas.'
+          ? textosActuales.pacMisReservasDescripcion
           : esNovedades
-          ? 'Avisos y novedades de la institución.'
+          ? textosActuales.pacNovedadesDescripcion
           : esPases
-          ? 'Pases a especialidades y cuándo vencen.'
+          ? textosActuales.pacPasesDescripcionCorta
           : null,
       sesion: sesion,
       // Se apilan sobre Inicio (como las pestañas): el back vuelve a Inicio.

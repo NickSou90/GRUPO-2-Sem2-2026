@@ -19,22 +19,20 @@ import '../../../data/services/api_error.dart';
 import '../../../domain/models/catalogo_reserva.dart';
 import '../../../domain/models/disponibilidad.dart';
 import '../../../domain/models/reserva.dart';
-import '../../../domain/models/turno.dart';
 import '../../componentes/banner_mensaje.dart';
+import '../../../l10n/idioma_app.dart';
+import '../../../l10n/fechas.dart' as fechas;
 
 /// Textos que la lógica produce (transcripciones del mock-up/plan §8).
 abstract final class TextosReservarOrden {
   /// Banner al confirmar sin horario elegido (display del mock).
-  static const String bannerSinSeleccion =
-      'Selecciona especialidad, médico y horario para confirmar la reserva.';
+  static String get bannerSinSeleccion => textosActuales.pacSeleccionaParaConfirmar;
 
   /// Texto del slot «Próximo disponible» sin agenda.
-  static const String textoSinDisponibilidad =
-      'Sin disponibilidad en las próximas cuatro semanas';
+  static String get textoSinDisponibilidad => textosActuales.pacSinDisponibilidad;
 
   /// Mensaje cuando la agenda del médico quedó vacía (cupo/suspensión).
-  static const String textoSinHorarios =
-      'No hay horarios disponibles para este médico en las próximas cuatro semanas.';
+  static String get textoSinHorarios => textosActuales.pacSinHorariosMedico;
 }
 
 /// Estados de carga de la pantalla: `cargando` (catálogo en vuelo), `listo`
@@ -163,58 +161,38 @@ class ReservarOrdenViewModel extends ChangeNotifier {
       _horarioElegido == null ? null : textoDelHorario(_horarioElegido!);
 
   // -- Formateo es-UY (el proyecto NO depende de `intl`) -------------------
-  static String nombreDia(DateTime fecha) =>
-      DiaSemana.values[fecha.weekday - 1].etiqueta;
+  static String nombreDia(DateTime fecha) => fechas.nombreDia(fecha);
 
   /// Encabezado del calendario: «Noviembre 2026».
-  static String tituloMes(DateTime mes) {
-    final nombre = _nombreMes(mes.month);
-    return '${nombre[0].toUpperCase()}${nombre.substring(1)} ${mes.year}';
-  }
-
-  static String _nombreMes(int mes) => switch (mes) {
-        1 => 'enero',
-        2 => 'febrero',
-        3 => 'marzo',
-        4 => 'abril',
-        5 => 'mayo',
-        6 => 'junio',
-        7 => 'julio',
-        8 => 'agosto',
-        9 => 'septiembre',
-        10 => 'octubre',
-        11 => 'noviembre',
-        _ => 'diciembre',
-      };
+  static String tituloMes(DateTime mes) => fechas.mesYAnio(mes);
 
   /// «28 de octubre de 2026» (resumen, badge y tarjeta de fecha).
-  static String fechaLarga(DateTime fecha) =>
-      '${fecha.day} de ${_nombreMes(fecha.month)} de ${fecha.year}';
+  static String fechaLarga(DateTime fecha) => fechas.fechaLargaTexto(fecha);
 
-  /// «28 de October» (línea «Próximo disponible» del mock, sin año).
-  static String fechaCorta(DateTime fecha) =>
-      '${fecha.day} de ${_nombreMes(fecha.month)}';
+  /// «28 de octubre» (línea «Próximo disponible», sin año).
+  static String fechaCorta(DateTime fecha) => fechas.fechaDiaMes(fecha);
 
   /// Titular de la tarjeta de fecha: «Miércoles 28 de octubre de 2026 · 11 ho
   /// rarios» con el plural correcto.
   static String textoFechaTarjeta(DiaDisponible dia) =>
-      '${nombreDia(dia.fecha)} ${fechaLarga(dia.fecha)} · '
-      '${dia.total} ${dia.total == 1 ? 'horario' : 'horarios'}';
+      '${fechas.fechaConDia(dia.fecha)} · '
+      '${textosActuales.pacHorarios(dia.total)}';
 
   /// Cuerpo de la línea del mock sin el prefijo: «Miércoles 28 de octubre · 09:00 h» (la vista antepone «Próximo disponible:»).
   static String textoProximo(HorarioDisponible horario) =>
-      '${nombreDia(horario.fecha)} ${fechaCorta(horario.fecha)} · '
-      '${horario.hora} h';
+      '${fechas.fechaConDiaSinAnio(horario.fecha)} · ${horario.hora} h';
 
   /// Resumen elegido: «Miércoles 28 de octubre de 2026, 09:00».
   static String textoDelHorario(HorarioDisponible horario) =>
-      '${nombreDia(horario.fecha)} ${fechaLarga(horario.fecha)}, '
-      '${horario.hora}';
+      textosActuales.pacFechaYHora(
+        fechas.fechaConDia(horario.fecha),
+        horario.hora,
+      );
 
   /// Badge de la sección horarios con la selección actual (mock):
   /// «28 de octubre de 2026, 09:00» — misma trama sin el nombre del día.
   static String textoBadgeSeleccion(HorarioDisponible horario) =>
-      '${fechaLarga(horario.fecha)}, ${horario.hora}';
+      textosActuales.pacFechaYHora(fechaLarga(horario.fecha), horario.hora);
 
   /// Ordena por fecha+hora del mock (los hijos van sin distinción extra).
   static DateTime _momentoDe(HorarioDisponible horario) {
@@ -306,7 +284,7 @@ class ReservarOrdenViewModel extends ChangeNotifier {
         medicos.add(
           MedicoDisponibilidad(
             medicoId: entrada.key,
-            nombre: entrada.value.first.nombreMedico ?? 'Médico #${entrada.key}',
+            nombre: entrada.value.first.nombreMedico ?? textosActuales.pacMedicoNumero(entrada.key),
             urlFoto: entrada.value.first.urlFotoMedico,
             consultorios: [
               for (final turno in entrada.value)
@@ -412,7 +390,7 @@ class ReservarOrdenViewModel extends ChangeNotifier {
         horaInicioTurno: horario.hora,
         nombreEspecialidad: _nombreEspecialidadDel(turno, reserva),
         nombreMedico: turno?.nombreMedico ??
-            (reserva.medicoId == null ? null : 'Médico #${reserva.medicoId}'),
+            (reserva.medicoId == null ? null : textosActuales.pacMedicoNumero(reserva.medicoId!)),
         nombreConsultorio:
             turno == null ? null : turno.nombreConsultorio ?? _nombreDeConsultorio(turno.consultorioId),
         datosPaciente: datosPaciente,
@@ -450,18 +428,18 @@ class ReservarOrdenViewModel extends ChangeNotifier {
     final delTurno = turno?.nombreEspecialidad;
     if (delTurno != null) return delTurno;
     final id = reserva.especialidadId ?? turno?.especialidadId;
-    if (id == null) return 'Especialidad #?'; // no debería ocurrir en cascada
+    if (id == null) return textosActuales.pacEspecialidadDesconocida; // no debería ocurrir en cascada
     for (final especialidad in _catalogo?.especialidades ?? const []) {
       if (especialidad.id == id) return especialidad.nombre;
     }
-    return 'Especialidad #$id';
+    return textosActuales.pacEspecialidadNumero(id);
   }
 
   String _nombreDeConsultorio(int consultorioId) {
     for (final consultorio in _catalogo?.consultorios ?? const []) {
       if (consultorio.id == consultorioId) return consultorio.nombre;
     }
-    return 'Consultorio $consultorioId';
+    return textosActuales.pacConsultorioNumero(consultorioId);
   }
 
   /// Llena el caché con la agenda de los [turnos] que todavía no la tienen,

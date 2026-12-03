@@ -12,6 +12,7 @@ dispositivo (si no es español ni inglés, español); el usuario puede elegirlo 
 | `app_en.arb` | Los mismos textos en inglés. |
 | `app_localizations*.dart` | **Generados** a partir de los `.arb`. No editarlos a mano. |
 | `idioma_app.dart` | Elección de idioma (`IdiomaController`), resolución y la extensión `context.textos`. |
+| `fechas.dart` | Nombres de días y meses y fechas escritas («5 de noviembre de 2026» / «November 5, 2026») en el idioma activo. Usarlo en vez de listas de meses propias. |
 | `../../l10n.yaml` | Configuración del generador. |
 
 ## Agregar un texto
