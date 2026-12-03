@@ -69,7 +69,7 @@ class _PasoCodigoVerificacionState extends State<PasoCodigoVerificacion> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         if (widget.mostrarTitulo) ...[
-          const Text(
+          Text(
             TextosIniciarSesion.tituloCodigo,
             style: AppTheme.tituloTarjetaModal,
             textAlign: TextAlign.center,
@@ -101,10 +101,12 @@ class _PasoCodigoVerificacionState extends State<PasoCodigoVerificacion> {
           autofillHints: const [AutofillHints.oneTimeCode],
           inputFormatters: [FilteringTextInputFormatter.digitsOnly],
           style: const TextStyle(fontSize: 22, letterSpacing: 8),
-          decoration: const InputDecoration(
+          decoration: InputDecoration(
             labelText: TextosIniciarSesion.etiquetaCodigo,
             counterText: '',
-            constraints: BoxConstraints(minHeight: AppTheme.altoTapMinimo),
+            constraints: const BoxConstraints(
+              minHeight: AppTheme.altoTapMinimo,
+            ),
           ),
           onChanged: (_) => widget.onCambio?.call(),
           onSubmitted: (_) => _verificar(),
@@ -124,13 +126,13 @@ class _PasoCodigoVerificacionState extends State<PasoCodigoVerificacion> {
             TextButton(
               key: const ValueKey('boton-reenviar-codigo'),
               onPressed: widget.cargando ? null : widget.onReenviar,
-              child: const Text(TextosIniciarSesion.reenviarCodigo),
+              child: Text(TextosIniciarSesion.reenviarCodigo),
             ),
             const Text('·', style: AppTheme.textoAyudaCampo),
             TextButton(
               key: const ValueKey('boton-volver-login'),
               onPressed: widget.cargando ? null : widget.onVolver,
-              child: const Text(TextosIniciarSesion.volver),
+              child: Text(TextosIniciarSesion.volver),
             ),
           ],
         ),

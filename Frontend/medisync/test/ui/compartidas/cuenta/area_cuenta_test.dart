@@ -7,6 +7,7 @@ import 'package:medisync/data/services/api_error.dart';
 import 'package:medisync/data/services/sesion_actual.dart';
 import 'package:medisync/domain/models/datos_perfil.dart';
 import 'package:medisync/domain/models/sesion.dart';
+import 'package:medisync/l10n/idioma_app.dart';
 import 'package:medisync/ui/compartidas/cuenta/marco_cuenta.dart';
 import 'package:medisync/ui/compartidas/cuenta/preferencias_view.dart';
 import 'package:medisync/ui/compartidas/cuenta/preferencias_view_model.dart';
@@ -343,12 +344,13 @@ void main() {
       });
     }
 
-    testWidgets('solo el idioma queda como «Próximamente»', (tester) async {
+    testWidgets('sin controladores, tema e idioma quedan deshabilitados', (
+      tester,
+    ) async {
       await _montar(tester, const PreferenciasView());
 
-      expect(find.text(PreferenciasView.titulo), findsOneWidget);
-      expect(find.text(PreferenciasView.avisoProximamente), findsOneWidget);
-      expect(find.text(PreferenciasView.textoProximamente), findsOneWidget);
+      expect(find.text('Preferencias'), findsOneWidget);
+      expect(find.text('Próximamente'), findsNothing);
 
       // Sin controlador del tema el interruptor no tiene a quién avisar.
       final modoOscuro = tester.widget<Switch>(
@@ -357,9 +359,9 @@ void main() {
       expect(modoOscuro.value, isFalse);
       expect(modoOscuro.onChanged, isNull);
 
-      expect(find.text('Español'), findsOneWidget);
-      final idioma = tester.widget<DropdownButton<IdiomaApp>>(
-        find.byType(DropdownButton<IdiomaApp>),
+      expect(find.text('Automático (idioma del dispositivo)'), findsOneWidget);
+      final idioma = tester.widget<DropdownButton<PreferenciaIdioma>>(
+        find.byType(DropdownButton<PreferenciaIdioma>),
       );
       expect(idioma.onChanged, isNull);
     });
@@ -392,7 +394,7 @@ void main() {
 
     testWidgets('en móvil no repite el título de la cabecera', (tester) async {
       await _montar(tester, const PreferenciasView(movil: true), ancho: 360);
-      expect(find.text(PreferenciasView.titulo), findsNothing);
+      expect(find.text('Preferencias'), findsNothing);
       expect(find.byKey(PreferenciasView.claveModoOscuro), findsOneWidget);
     });
   });

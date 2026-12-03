@@ -10,6 +10,7 @@ import '../../estilos/app_theme.dart';
 import '../perfil/cambiar_password_view.dart';
 import '../perfil/componentes/seccion_dos_pasos.dart';
 import 'tarjeta_cuenta.dart';
+import '../../../l10n/idioma_app.dart';
 
 /// «Seguridad» del área de la cuenta (web y móvil): el cambio de contraseña
 /// (RF-03) y la verificación en dos pasos. Es el único lugar desde donde se
@@ -26,9 +27,8 @@ class SeguridadView extends StatefulWidget {
     this.movil = false,
   });
 
-  static const titulo = 'Seguridad';
-  static const descripcion =
-      'Administra tu contraseña y la verificación en dos pasos.';
+  static String get titulo => textosActuales.cuentaSeguridad;
+  static String get descripcion => textosActuales.cuentaSeguridadDescripcion;
 
   final SesionActual? sesion;
   final CuentaRepo? repositorioCuenta;
@@ -53,7 +53,7 @@ class _SeguridadViewState extends State<SeguridadView> {
 
   void _avisarPasswordCambiada() {
     ScaffoldMessenger.maybeOf(context)
-        ?.showSnackBar(const SnackBar(content: Text(textoPasswordActualizada)));
+        ?.showSnackBar(SnackBar(content: Text(textoPasswordActualizada)));
   }
 
   @override
@@ -72,12 +72,13 @@ class _SeguridadViewState extends State<SeguridadView> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                TituloTarjetaCuenta('Contraseña', movil: movil),
+                TituloTarjetaCuenta(
+                  context.textos.comunContrasena,
+                  movil: movil,
+                ),
                 const SizedBox(height: AppTheme.espacioSm),
-                const Text(
-                  'Usa una contraseña que no uses en otros sitios y no la '
-                  'compartas con nadie. Al cambiarla se cierran las demás '
-                  'sesiones abiertas de tu cuenta.',
+                Text(
+                  context.textos.cuentaContrasenaAyuda,
                   style: AppTheme.textoAyudaCampo,
                 ),
                 SizedBox(height: separacion),

@@ -31,6 +31,11 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
+  # Idiomas de la aplicación (gen-l10n con archivos .arb en lib/l10n).
+  flutter_localizations:
+    sdk: flutter
+  # Versión fijada por flutter_localizations.
+  intl: any
 
   # Acceso HTTP del ApiClient (lib/data/services/api_client.dart)
   http: ^1.5.0
@@ -72,6 +77,9 @@ flutter:
   # included with your application, so that you can use the icons in
   # the material Icons class.
   uses-material-design: true
+
+  # Genera AppLocalizations desde lib/l10n (configuración en l10n.yaml).
+  generate: true
 
   assets:
     - assets/images/medisync_logo.png

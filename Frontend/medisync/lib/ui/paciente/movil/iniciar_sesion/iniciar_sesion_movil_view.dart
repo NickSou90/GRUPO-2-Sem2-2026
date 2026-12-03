@@ -221,7 +221,7 @@ class _IniciarSesionMovilViewState extends State<IniciarSesionMovilView> {
     textInputAction: TextInputAction.next,
     onChanged: (_) => _modelo.descartarBanner(),
     autofillHints: const [AutofillHints.email],
-    decoration: const _DecoracionCampo(
+    decoration: _DecoracionCampo(
       placeholder: TextosIniciarSesionMovil.placeholderCorreo,
     ),
     validator: _validarCorreo,
@@ -293,7 +293,7 @@ class _IniciarSesionMovilViewState extends State<IniciarSesionMovilView> {
           child: Center(
             child: _modelo.ingresando
                 ? const _CargandoIngreso()
-                : const Text(
+                : Text(
                     TextosIniciarSesionMovil.botonIniciarSesion,
                     style: AppTheme.textoBoton,
                   ),

@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 
 import '../../../data/repositories/cuenta_repo.dart';
 import '../../../data/services/api_error.dart';
+import '../../../l10n/idioma_app.dart';
 
 enum EstadoCambioPassword { inactivo, enviando, error, exito }
 
@@ -52,17 +53,18 @@ class CambiarPasswordViewModel extends ChangeNotifier {
     required String nueva,
     required String confirmacion,
   }) {
+    final textos = textosActuales;
     if (actual.isEmpty || nueva.isEmpty || confirmacion.isEmpty) {
-      return 'Completa todos los campos.';
+      return textos.comunCompletaTodosLosCampos;
     }
     if (nueva.length < largoMinimo) {
-      return 'La nueva contraseña debe tener al menos $largoMinimo caracteres.';
+      return textos.claveNuevaMuyCorta(largoMinimo);
     }
     if (nueva == actual) {
-      return 'La nueva contraseña debe ser distinta de la actual.';
+      return textos.claveNuevaIgualActual;
     }
     if (nueva != confirmacion) {
-      return 'La confirmación no coincide con la nueva contraseña.';
+      return textos.claveNuevaNoCoincide;
     }
     return null;
   }

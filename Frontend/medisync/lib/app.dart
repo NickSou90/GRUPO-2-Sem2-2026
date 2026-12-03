@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import 'data/services/notificaciones_push.dart';
 import 'data/services/sesion_actual.dart';
+import 'l10n/idioma_app.dart';
 import 'routing/app_router.dart';
 import 'ui/componentes/aviso_conexion_servidor.dart';
 import 'ui/estilos/app_theme.dart';
@@ -30,6 +31,13 @@ class _MediSyncAppState extends State<MediSyncApp> {
   final _temaInicio = TemaInicioController();
   late final _cargaTemaInicio = _temaInicio.cargar();
   bool _avisoErrorTemaMostrado = false;
+
+  /// Idioma elegido en «Preferencias»; si falla la carga queda en automático.
+  final _idioma = IdiomaController();
+  late final _cargaIdioma = _idioma.cargar().catchError((Object _) {});
+
+  /// Una sola espera para las dos preferencias del dispositivo.
+  late final _cargaPreferencias = Future.wait([_cargaTemaInicio, _cargaIdioma]);
 
   /// Registra el token de push al iniciar sesión un paciente y lo da de
   /// baja al cerrarla (RF-35). Con la app abierta, el push se muestra como
@@ -75,6 +83,7 @@ class _MediSyncAppState extends State<MediSyncApp> {
     _router.dispose();
     _novedades.dispose();
     _temaInicio.dispose();
+    _idioma.dispose();
     _sesion.dispose();
     super.dispose();
   }
@@ -82,7 +91,7 @@ class _MediSyncAppState extends State<MediSyncApp> {
   @override
   Widget build(BuildContext context) {
     return AnimatedBuilder(
-      animation: _temaInicio,
+      animation: Listenable.merge([_temaInicio, _idioma]),
       builder: (context, _) => MaterialApp.router(
         title: 'MediSync',
         debugShowCheckedModeBanner: false,
@@ -90,25 +99,33 @@ class _MediSyncAppState extends State<MediSyncApp> {
         theme: AppTheme.claro,
         darkTheme: AppTheme.temaInicio(oscuro: true),
         themeMode: _temaInicio.oscuro ? ThemeMode.dark : ThemeMode.light,
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        locale: _idioma.locale,
+        localeListResolutionCallback: resolverIdioma,
         routerConfig: _router,
         // Aviso global mientras el backend se despierta (EstadoServidor).
         builder: (context, child) => FutureBuilder<void>(
-          future: _cargaTemaInicio,
+          future: _cargaPreferencias,
           builder: (context, estadoTema) {
             if (estadoTema.hasError && !_avisoErrorTemaMostrado) {
               _avisoErrorTemaMostrado = true;
+              final aviso = context.textos.temaNoCargado;
               WidgetsBinding.instance.addPostFrameCallback((_) {
                 _mensajero.currentState?.showSnackBar(
-                  const SnackBar(
-                    content: Text('No se pudo cargar la preferencia de color.'),
-                  ),
+                  SnackBar(content: Text(aviso)),
                 );
               });
             }
-            return TemaInicioScope(
-              controller: _temaInicio,
-              child: AvisoConexionServidor(
-                child: child ?? const SizedBox.shrink(),
+            return IdiomaScope(
+              controller: _idioma,
+              child: TemaInicioScope(
+                controller: _temaInicio,
+                child: IdiomaActual(
+                  child: AvisoConexionServidor(
+                    child: child ?? const SizedBox.shrink(),
+                  ),
+                ),
               ),
             );
           },

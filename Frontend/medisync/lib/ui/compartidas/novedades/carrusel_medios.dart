@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import '../../../domain/models/anuncio.dart';
 import '../../estilos/app_theme.dart';
 import 'controlador_video.dart';
+import '../../../l10n/idioma_app.dart';
 
 /// Imágenes y videos de una novedad en modo carrusel (RF-06).
 ///
@@ -188,9 +189,9 @@ class _CarruselMediosState extends State<CarruselMedios> {
       image: widget.proveedorImagen(medio.url),
       width: double.infinity,
       fit: BoxFit.contain,
-      errorBuilder: (context, error, stackTrace) => const Center(
+      errorBuilder: (context, error, stackTrace) => Center(
         child: Text(
-          'No se pudo cargar una imagen de esta novedad.',
+          context.textos.carruselImagenFallo,
           textAlign: TextAlign.center,
         ),
       ),
@@ -225,20 +226,23 @@ class _CarruselMediosState extends State<CarruselMedios> {
                     _programarAvance();
                   },
                   itemBuilder: (context, indice) => Semantics(
-                    label: 'Archivo ${indice + 1} de $_cantidad',
+                    label: context.textos.carruselArchivoDe(
+                      indice + 1,
+                      _cantidad,
+                    ),
                     child: _medio(indice),
                   ),
                 ),
                 if (_cantidad > 1) ...[
                   _Flecha(
                     alineacion: Alignment.centerLeft,
-                    tooltip: 'Imagen anterior',
+                    tooltip: context.textos.carruselAnterior,
                     icono: Icons.chevron_left,
                     onPressed: () => _irA(_actual - 1, manual: true),
                   ),
                   _Flecha(
                     alineacion: Alignment.centerRight,
-                    tooltip: 'Imagen siguiente',
+                    tooltip: context.textos.carruselSiguiente,
                     icono: Icons.chevron_right,
                     onPressed: () => _irA(_actual + 1, manual: true),
                   ),
@@ -364,9 +368,9 @@ class _ReproductorVideoState extends State<_ReproductorVideo> {
   @override
   Widget build(BuildContext context) {
     if (_video.conError) {
-      return const _AvisoVideo(
+      return _AvisoVideo(
         icono: Icons.videocam_off_outlined,
-        texto: 'No se pudo reproducir el video.',
+        texto: context.textos.carruselVideoFallo,
       );
     }
     if (!_video.listo) {
@@ -392,8 +396,8 @@ class _ReproductorVideoState extends State<_ReproductorVideo> {
             children: [
               _BotonVideo(
                 tooltip: _video.reproduciendo
-                    ? 'Pausar video'
-                    : 'Reproducir video',
+                    ? context.textos.carruselPausar
+                    : context.textos.carruselReproducir,
                 icono: _video.reproduciendo ? Icons.pause : Icons.play_arrow,
                 onPressed: () => _video.reproduciendo
                     ? _video.pausar()
@@ -401,7 +405,9 @@ class _ReproductorVideoState extends State<_ReproductorVideo> {
               ),
               const SizedBox(width: AppTheme.espacioXs),
               _BotonVideo(
-                tooltip: _video.silenciado ? 'Activar sonido' : 'Silenciar',
+                tooltip: _video.silenciado
+                    ? context.textos.carruselActivarSonido
+                    : context.textos.carruselSilenciar,
                 icono: _video.silenciado ? Icons.volume_off : Icons.volume_up,
                 onPressed: () => _video.silenciar(!_video.silenciado),
               ),
@@ -486,7 +492,7 @@ class _Puntos extends StatelessWidget {
         Semantics(
           button: true,
           selected: indice == actual,
-          label: 'Ir al archivo ${indice + 1}',
+          label: context.textos.carruselIrAArchivo(indice + 1),
           child: InkWell(
             key: ValueKey('punto-carrusel-$indice'),
             customBorder: const CircleBorder(),

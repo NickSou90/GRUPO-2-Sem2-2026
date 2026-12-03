@@ -10,6 +10,7 @@ import '../avatar_usuario.dart';
 import '../confirmar_cierre_sesion.dart';
 import '../barra_navegacion.dart';
 import 'campana_notificaciones.dart';
+import '../../../l10n/idioma_app.dart';
 
 /// Barra superior de los paneles por rol (administrador, funcionario).
 ///
@@ -36,8 +37,8 @@ class BarraPanel extends StatelessWidget implements PreferredSizeWidget {
     this.repositorioNotificaciones,
   });
 
-  static const textoMiPerfil = 'Mi perfil';
-  static const textoCerrarSesion = 'Cerrar sesión';
+  static String get textoMiPerfil => textosActuales.perfilTitulo;
+  static String get textoCerrarSesion => textosActuales.comunCerrarSesion;
   static const claveCuenta = ValueKey('panel-menu-cuenta');
 
   /// Ancho que necesitan las opciones con [textos], medido con el estilo de
@@ -498,7 +499,11 @@ class _CuentaPanelState extends State<_CuentaPanel> {
             tema.oscuro ? Icons.light_mode_outlined : Icons.dark_mode_outlined,
             size: 20,
           ),
-          child: Text(tema.oscuro ? 'Modo claro' : 'Modo oscuro'),
+          child: Text(
+            tema.oscuro
+                ? context.textos.temaModoClaro
+                : context.textos.temaModoOscuro,
+          ),
         ),
       MenuItemButton(
         onPressed: medir
@@ -510,7 +515,7 @@ class _CuentaPanelState extends State<_CuentaPanel> {
                 widget.onCerrarSesion,
               ),
         leadingIcon: const Icon(Icons.logout, size: 20),
-        child: const Text(BarraPanel.textoCerrarSesion),
+        child: Text(BarraPanel.textoCerrarSesion),
       ),
     ];
   }
@@ -552,7 +557,7 @@ class _CuentaPanelState extends State<_CuentaPanel> {
         mainAxisSize: MainAxisSize.min,
         children: [
           Tooltip(
-            message: 'Abrir menú de la cuenta',
+            message: context.textos.cuentaAbrirMenu,
             child: InkWell(
               key: BarraPanel.claveCuenta,
               borderRadius: BorderRadius.circular(AppTheme.radioPildora),

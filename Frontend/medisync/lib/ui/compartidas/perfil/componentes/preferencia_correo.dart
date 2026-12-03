@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/widget_previews.dart';
 
 import '../../../estilos/app_theme.dart';
+import '../../../../l10n/idioma_app.dart';
 
 /// Muestra la preferencia de correo del paciente en lectura o edición.
 class PreferenciaCorreo extends StatelessWidget {
@@ -29,9 +30,9 @@ class PreferenciaCorreo extends StatelessWidget {
       children: [
         Row(
           children: [
-            const Expanded(
+            Expanded(
               child: Text(
-                'Recibir notificaciones por correo electrónico',
+                context.textos.correoAvisosTitulo,
                 style: AppTheme.etiquetaCampo,
               ),
             ),
@@ -59,9 +60,8 @@ class PreferenciaCorreo extends StatelessWidget {
           ],
         ),
         const SizedBox(height: AppTheme.espacioXs),
-        const Text(
-          'Avisos de consultas disponibles, pases y recordatorios. '
-          'Los correos de acceso y recuperación de cuenta seguirán llegando.',
+        Text(
+          context.textos.correoAvisosAyuda,
           style: AppTheme.textoAyudaCampo,
         ),
       ],

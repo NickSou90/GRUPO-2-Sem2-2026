@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../l10n/idioma_app.dart';
 
 class BotonPrincipal extends StatelessWidget {
   const BotonPrincipal({
@@ -24,7 +25,7 @@ class BotonPrincipal extends StatelessWidget {
         child: CircularProgressIndicator(
           strokeWidth: 2,
           color: Theme.of(context).colorScheme.primary,
-          semanticsLabel: 'Cargando',
+          semanticsLabel: context.textos.comunCargando,
         ),
       );
     } else {

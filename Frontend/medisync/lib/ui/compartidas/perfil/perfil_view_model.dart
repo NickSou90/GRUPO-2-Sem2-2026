@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart';
 import '../../../data/repositories/perfil_repo.dart';
 import '../../../data/services/api_error.dart';
 import '../../../domain/models/datos_perfil.dart';
+import '../../../l10n/idioma_app.dart';
 
 enum EstadoCargaPerfil { cargando, listo, error }
 
@@ -16,10 +17,8 @@ enum EstadoCargaPerfil { cargando, listo, error }
 class PerfilViewModel extends ChangeNotifier {
   PerfilViewModel({required this.repositorio, required this.usuarioId});
 
-  static const errorSinSesion =
-      'No hay una sesión iniciada. Vuelve a iniciar sesión.';
-  static const textoGuardado =
-      'Los datos del perfil se guardaron correctamente.';
+  static String get errorSinSesion => textosActuales.comunSesionNoIniciada;
+  static String get textoGuardado => textosActuales.perfilGuardado;
 
   final PerfilRepo repositorio;
 
@@ -67,12 +66,14 @@ class PerfilViewModel extends ChangeNotifier {
     required String domicilio,
   }) {
     if (telefono.trim().length > DatosPerfil.largoMaximoTelefono) {
-      return 'El teléfono no puede superar los '
-          '${DatosPerfil.largoMaximoTelefono} caracteres.';
+      return textosActuales.perfilTelefonoLargo(
+        DatosPerfil.largoMaximoTelefono,
+      );
     }
     if (domicilio.trim().length > DatosPerfil.largoMaximoDomicilio) {
-      return 'El domicilio no puede superar los '
-          '${DatosPerfil.largoMaximoDomicilio} caracteres.';
+      return textosActuales.perfilDomicilioLargo(
+        DatosPerfil.largoMaximoDomicilio,
+      );
     }
     return null;
   }
