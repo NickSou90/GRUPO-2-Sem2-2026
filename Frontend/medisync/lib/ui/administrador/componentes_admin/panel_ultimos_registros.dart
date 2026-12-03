@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../estilos/app_theme.dart';
+import '../../../l10n/idioma_app.dart';
 
 /// Un registro del panel: título, detalle opcional y etiqueta opcional
 /// (p. ej. «Activo», «Médico»).
@@ -91,9 +92,9 @@ class PanelUltimosRegistros extends StatefulWidget {
     this.version = 0,
   });
 
-  static const textoVerListado = 'Ver listado completo';
-  static const textoCargando = 'Cargando…';
-  static const textoError = 'No se pudieron cargar los últimos registros.';
+  static String get textoVerListado => textosActuales.admVerListadoCompleto;
+  static String get textoCargando => textosActuales.admCargandoPuntos;
+  static String get textoError => textosActuales.admErrorUltimos;
 
   final String titulo;
   final Future<List<ItemUltimoRegistro>> Function() cargar;
@@ -287,7 +288,10 @@ class _FilaRegistro extends StatelessWidget {
 
 /// «Consultorio 104 - Piso 1»; el piso 0 se muestra como «Planta Baja».
 String tituloConsultorio(int numero, int piso) =>
-    'Consultorio $numero - ${piso == 0 ? 'Planta Baja' : 'Piso $piso'}';
+    textosActuales.admTituloConsultorio(
+      numero,
+      piso == 0 ? textosActuales.admPlantaBaja : textosActuales.funPiso(piso),
+    );
 
 /// «ACTIVO» → «Activo» (estado de un usuario tal como lo manda el backend).
 String? estadoLegible(String? estado) {

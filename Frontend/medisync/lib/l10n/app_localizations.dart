@@ -4909,6 +4909,1840 @@ abstract class AppLocalizations {
   /// In es, this message translates to:
   /// **'El servidor devolvió datos de consultorios inválidos.'**
   String get funErrorDatosConsultorios;
+
+  /// No description provided for @admAccionesCantidad.
+  ///
+  /// In es, this message translates to:
+  /// **'{cantidad, plural, =1{1 acción registrada} other{{cantidad} acciones registradas}}'**
+  String admAccionesCantidad(int cantidad);
+
+  /// No description provided for @admAccionesCorto.
+  ///
+  /// In es, this message translates to:
+  /// **'{cantidad, plural, =1{1 acción} other{{cantidad} acciones}}'**
+  String admAccionesCorto(int cantidad);
+
+  /// No description provided for @admConsultoriosEncontrados.
+  ///
+  /// In es, this message translates to:
+  /// **'{cantidad, plural, =1{1 consultorio encontrado} other{{cantidad} consultorios encontrados}}'**
+  String admConsultoriosEncontrados(int cantidad);
+
+  /// No description provided for @admEspecialidadesEncontradas.
+  ///
+  /// In es, this message translates to:
+  /// **'{cantidad, plural, =1{1 especialidad encontrada} other{{cantidad} especialidades encontradas}}'**
+  String admEspecialidadesEncontradas(int cantidad);
+
+  /// No description provided for @admUsuariosEncontrados.
+  ///
+  /// In es, this message translates to:
+  /// **'{cantidad, plural, =1{1 usuario encontrado} other{{cantidad} usuarios encontrados}}'**
+  String admUsuariosEncontrados(int cantidad);
+
+  /// No description provided for @admPlantaBaja.
+  ///
+  /// In es, this message translates to:
+  /// **'Planta Baja'**
+  String get admPlantaBaja;
+
+  /// No description provided for @admConfirmarCambioPase.
+  ///
+  /// In es, this message translates to:
+  /// **'{activar, select, true{¿Quieres activar el pase previo para {especialidad}? Este cambio solo se aplica a nuevas reservas.} other{¿Quieres desactivar el pase previo para {especialidad}? Este cambio solo se aplica a nuevas reservas.}}'**
+  String admConfirmarCambioPase(String especialidad, String activar);
+
+  /// No description provided for @admCambioPaseGuardado.
+  ///
+  /// In es, this message translates to:
+  /// **'{requiere, select, true{{especialidad}: requiere pase previo. Cambio guardado; aplica a nuevas reservas.} other{{especialidad}: no requiere pase previo. Cambio guardado; aplica a nuevas reservas.}}'**
+  String admCambioPaseGuardado(String especialidad, String requiere);
+
+  /// No description provided for @admConsultorioRegistrado.
+  ///
+  /// In es, this message translates to:
+  /// **'Consultorio {numero} (piso {piso}) registrado con éxito.'**
+  String admConsultorioRegistrado(Object numero, Object piso);
+
+  /// No description provided for @admErrorRegistrarConsultorio.
+  ///
+  /// In es, this message translates to:
+  /// **'Ocurrió un error inesperado al registrar el consultorio: {error}'**
+  String admErrorRegistrarConsultorio(Object error);
+
+  /// No description provided for @admAltaIndividual.
+  ///
+  /// In es, this message translates to:
+  /// **'Alta individual'**
+  String get admAltaIndividual;
+
+  /// No description provided for @admCargaMasiva.
+  ///
+  /// In es, this message translates to:
+  /// **'Carga masiva'**
+  String get admCargaMasiva;
+
+  /// No description provided for @admNumeroConsultorio.
+  ///
+  /// In es, this message translates to:
+  /// **'Número de consultorio'**
+  String get admNumeroConsultorio;
+
+  /// No description provided for @admEjemplo101.
+  ///
+  /// In es, this message translates to:
+  /// **'Ej. 101'**
+  String get admEjemplo101;
+
+  /// No description provided for @admNumeroObligatorio.
+  ///
+  /// In es, this message translates to:
+  /// **'El número de consultorio es obligatorio'**
+  String get admNumeroObligatorio;
+
+  /// No description provided for @admEnteroPositivo.
+  ///
+  /// In es, this message translates to:
+  /// **'Ingresa un número entero positivo'**
+  String get admEnteroPositivo;
+
+  /// No description provided for @admEjemplo1.
+  ///
+  /// In es, this message translates to:
+  /// **'Ej. 1'**
+  String get admEjemplo1;
+
+  /// No description provided for @admPisoObligatorio.
+  ///
+  /// In es, this message translates to:
+  /// **'El piso es obligatorio'**
+  String get admPisoObligatorio;
+
+  /// No description provided for @admMayorIgualCero.
+  ///
+  /// In es, this message translates to:
+  /// **'Ingresa un número mayor o igual a 0'**
+  String get admMayorIgualCero;
+
+  /// No description provided for @admPlantaBajaAyuda.
+  ///
+  /// In es, this message translates to:
+  /// **'Usa 0 para planta baja.'**
+  String get admPlantaBajaAyuda;
+
+  /// No description provided for @admUbicacion.
+  ///
+  /// In es, this message translates to:
+  /// **'Ubicación o referencia'**
+  String get admUbicacion;
+
+  /// No description provided for @admUbicacionEjemplo.
+  ///
+  /// In es, this message translates to:
+  /// **'Ej.: ala norte, sector B…'**
+  String get admUbicacionEjemplo;
+
+  /// No description provided for @admGuardando.
+  ///
+  /// In es, this message translates to:
+  /// **'Guardando...'**
+  String get admGuardando;
+
+  /// No description provided for @admConfirmarAlta.
+  ///
+  /// In es, this message translates to:
+  /// **'Confirmar alta'**
+  String get admConfirmarAlta;
+
+  /// No description provided for @admImportarCsv.
+  ///
+  /// In es, this message translates to:
+  /// **'Importar CSV'**
+  String get admImportarCsv;
+
+  /// No description provided for @admAltaConsultorios.
+  ///
+  /// In es, this message translates to:
+  /// **'Alta de consultorios'**
+  String get admAltaConsultorios;
+
+  /// No description provided for @admAltaConsultoriosExplicacion.
+  ///
+  /// In es, this message translates to:
+  /// **'Registra nuevos consultorios indicando número y piso.'**
+  String get admAltaConsultoriosExplicacion;
+
+  /// No description provided for @admVerListadoConsultorios.
+  ///
+  /// In es, this message translates to:
+  /// **'Ver listado de consultorios'**
+  String get admVerListadoConsultorios;
+
+  /// No description provided for @admUltimosConsultorios.
+  ///
+  /// In es, this message translates to:
+  /// **'Últimos consultorios registrados'**
+  String get admUltimosConsultorios;
+
+  /// No description provided for @admSinConsultorios.
+  ///
+  /// In es, this message translates to:
+  /// **'Todavía no hay consultorios registrados.'**
+  String get admSinConsultorios;
+
+  /// No description provided for @admEspecialidadRegistrada.
+  ///
+  /// In es, this message translates to:
+  /// **'Especialidad \"{nombre}\" registrada con éxito.'**
+  String admEspecialidadRegistrada(String nombre);
+
+  /// No description provided for @admErrorRegistrarEspecialidad.
+  ///
+  /// In es, this message translates to:
+  /// **'Ocurrió un error inesperado al registrar la especialidad: {error}'**
+  String admErrorRegistrarEspecialidad(Object error);
+
+  /// No description provided for @admNombreEspecialidad.
+  ///
+  /// In es, this message translates to:
+  /// **'Nombre de la especialidad'**
+  String get admNombreEspecialidad;
+
+  /// No description provided for @admEspecialidadEjemplo.
+  ///
+  /// In es, this message translates to:
+  /// **'Ej. Neurología, Traumatología...'**
+  String get admEspecialidadEjemplo;
+
+  /// No description provided for @admNombreEspecialidadObligatorio.
+  ///
+  /// In es, this message translates to:
+  /// **'El nombre de la especialidad es obligatorio'**
+  String get admNombreEspecialidadObligatorio;
+
+  /// No description provided for @admDescripcion.
+  ///
+  /// In es, this message translates to:
+  /// **'Descripción'**
+  String get admDescripcion;
+
+  /// No description provided for @admDescripcionAyuda.
+  ///
+  /// In es, this message translates to:
+  /// **'Breve detalle sobre el alcance de la especialidad médica…'**
+  String get admDescripcionAyuda;
+
+  /// No description provided for @admRequierePasePregunta.
+  ///
+  /// In es, this message translates to:
+  /// **'¿Requiere pase previo?'**
+  String get admRequierePasePregunta;
+
+  /// No description provided for @admRequierePaseAyuda.
+  ///
+  /// In es, this message translates to:
+  /// **'Indica si el paciente necesita una orden o derivación previa para solicitar turno.'**
+  String get admRequierePaseAyuda;
+
+  /// No description provided for @admAltaEspecialidades.
+  ///
+  /// In es, this message translates to:
+  /// **'Alta de especialidades médicas'**
+  String get admAltaEspecialidades;
+
+  /// No description provided for @admAltaEspecialidadesExplicacion.
+  ///
+  /// In es, this message translates to:
+  /// **'Selecciona el método de registro para incorporar nuevas especialidades'**
+  String get admAltaEspecialidadesExplicacion;
+
+  /// No description provided for @admVerListadoEspecialidades.
+  ///
+  /// In es, this message translates to:
+  /// **'Ver listado de especialidades'**
+  String get admVerListadoEspecialidades;
+
+  /// No description provided for @admUltimasEspecialidades.
+  ///
+  /// In es, this message translates to:
+  /// **'Últimas especialidades registradas'**
+  String get admUltimasEspecialidades;
+
+  /// No description provided for @admSinEspecialidades.
+  ///
+  /// In es, this message translates to:
+  /// **'Todavía no hay especialidades registradas.'**
+  String get admSinEspecialidades;
+
+  /// No description provided for @admRequierePasePrevio.
+  ///
+  /// In es, this message translates to:
+  /// **'Requiere pase previo'**
+  String get admRequierePasePrevio;
+
+  /// No description provided for @admPacienteIncorporado.
+  ///
+  /// In es, this message translates to:
+  /// **'Paciente \"{nombre} {apellido}\" incorporado al padrón.'**
+  String admPacienteIncorporado(String nombre, String apellido);
+
+  /// No description provided for @admPacienteIncorporadoExito.
+  ///
+  /// In es, this message translates to:
+  /// **'Paciente \"{nombre} {apellido}\" incorporado al padrón con éxito.'**
+  String admPacienteIncorporadoExito(String nombre, String apellido);
+
+  /// No description provided for @admErrorRegistrarPaciente.
+  ///
+  /// In es, this message translates to:
+  /// **'Ocurrió un error inesperado al registrar el paciente: {error}'**
+  String admErrorRegistrarPaciente(Object error);
+
+  /// No description provided for @admCamposObligatorios.
+  ///
+  /// In es, this message translates to:
+  /// **'Los campos marcados con * son obligatorios.'**
+  String get admCamposObligatorios;
+
+  /// No description provided for @admObligatorio.
+  ///
+  /// In es, this message translates to:
+  /// **'Obligatorio'**
+  String get admObligatorio;
+
+  /// No description provided for @admCedulaObligatoria.
+  ///
+  /// In es, this message translates to:
+  /// **'La cédula es obligatoria'**
+  String get admCedulaObligatoria;
+
+  /// No description provided for @admCedulaDigitos.
+  ///
+  /// In es, this message translates to:
+  /// **'La cédula debe contener 7 u 8 dígitos'**
+  String get admCedulaDigitos;
+
+  /// No description provided for @admCorreoEjemplo.
+  ///
+  /// In es, this message translates to:
+  /// **'nombre@dominio.com'**
+  String get admCorreoEjemplo;
+
+  /// No description provided for @admCorreoObligatorio.
+  ///
+  /// In es, this message translates to:
+  /// **'El correo es obligatorio'**
+  String get admCorreoObligatorio;
+
+  /// No description provided for @admCorreoInvalido.
+  ///
+  /// In es, this message translates to:
+  /// **'Ingresa un correo válido'**
+  String get admCorreoInvalido;
+
+  /// No description provided for @admAltaPacientes.
+  ///
+  /// In es, this message translates to:
+  /// **'Alta de pacientes'**
+  String get admAltaPacientes;
+
+  /// No description provided for @admAltaPacientesExplicacion.
+  ///
+  /// In es, this message translates to:
+  /// **'Incorpora pacientes al padrón de la institución'**
+  String get admAltaPacientesExplicacion;
+
+  /// No description provided for @admUltimosPacientes.
+  ///
+  /// In es, this message translates to:
+  /// **'Últimos pacientes registrados'**
+  String get admUltimosPacientes;
+
+  /// No description provided for @admSinPacientes.
+  ///
+  /// In es, this message translates to:
+  /// **'Todavía no hay pacientes registrados.'**
+  String get admSinPacientes;
+
+  /// No description provided for @admUsuarioRegistrado.
+  ///
+  /// In es, this message translates to:
+  /// **'Usuario \"{nombre} {apellido}\" ({texto}) registrado con éxito.'**
+  String admUsuarioRegistrado(String nombre, String apellido, String texto);
+
+  /// No description provided for @admErrorRegistrarUsuario.
+  ///
+  /// In es, this message translates to:
+  /// **'Ocurrió un error inesperado al registrar el usuario: {error}'**
+  String admErrorRegistrarUsuario(Object error);
+
+  /// No description provided for @admDominioInstitucional.
+  ///
+  /// In es, this message translates to:
+  /// **'Debe pertenecer al dominio institucional (@matute.uk).'**
+  String get admDominioInstitucional;
+
+  /// No description provided for @admPerfilUsuario.
+  ///
+  /// In es, this message translates to:
+  /// **'Perfil del usuario'**
+  String get admPerfilUsuario;
+
+  /// No description provided for @admPerfilUsuarioAyuda.
+  ///
+  /// In es, this message translates to:
+  /// **'Define el rol y los permisos del nuevo usuario dentro del sistema.'**
+  String get admPerfilUsuarioAyuda;
+
+  /// No description provided for @admEspecialidadMedica.
+  ///
+  /// In es, this message translates to:
+  /// **'Especialidad médica'**
+  String get admEspecialidadMedica;
+
+  /// No description provided for @admEspecialidadObligatoriaMedico.
+  ///
+  /// In es, this message translates to:
+  /// **'La especialidad es obligatoria para el perfil médico'**
+  String get admEspecialidadObligatoriaMedico;
+
+  /// No description provided for @admAltaUsuarios.
+  ///
+  /// In es, this message translates to:
+  /// **'Alta de usuarios'**
+  String get admAltaUsuarios;
+
+  /// No description provided for @admAltaUsuariosExplicacion.
+  ///
+  /// In es, this message translates to:
+  /// **'Registra médicos, funcionarios y administradores en el sistema'**
+  String get admAltaUsuariosExplicacion;
+
+  /// No description provided for @admVerListadoUsuarios.
+  ///
+  /// In es, this message translates to:
+  /// **'Ver listado de usuarios'**
+  String get admVerListadoUsuarios;
+
+  /// No description provided for @admUltimosUsuarios.
+  ///
+  /// In es, this message translates to:
+  /// **'Últimos usuarios registrados'**
+  String get admUltimosUsuarios;
+
+  /// No description provided for @admSinUsuarios.
+  ///
+  /// In es, this message translates to:
+  /// **'Todavía no hay usuarios registrados.'**
+  String get admSinUsuarios;
+
+  /// No description provided for @admDesdeElDia.
+  ///
+  /// In es, this message translates to:
+  /// **'Desde el día'**
+  String get admDesdeElDia;
+
+  /// No description provided for @admHastaElDia.
+  ///
+  /// In es, this message translates to:
+  /// **'Hasta el día'**
+  String get admHastaElDia;
+
+  /// No description provided for @admAuditoriaExplicacion.
+  ///
+  /// In es, this message translates to:
+  /// **'Acciones de los usuarios sobre el sistema: altas, modificaciones y bajas, de la más reciente a la más antigua.'**
+  String get admAuditoriaExplicacion;
+
+  /// No description provided for @admUsuario.
+  ///
+  /// In es, this message translates to:
+  /// **'Usuario'**
+  String get admUsuario;
+
+  /// No description provided for @admUsuarioAyuda.
+  ///
+  /// In es, this message translates to:
+  /// **'Nombre, apellido o cédula'**
+  String get admUsuarioAyuda;
+
+  /// No description provided for @admTodos.
+  ///
+  /// In es, this message translates to:
+  /// **'Todos'**
+  String get admTodos;
+
+  /// No description provided for @admSinAcciones.
+  ///
+  /// In es, this message translates to:
+  /// **'Todavía no hay acciones registradas.'**
+  String get admSinAcciones;
+
+  /// No description provided for @admSinAccionesFiltros.
+  ///
+  /// In es, this message translates to:
+  /// **'No hay acciones que coincidan con los filtros.'**
+  String get admSinAccionesFiltros;
+
+  /// No description provided for @admCargarMas.
+  ///
+  /// In es, this message translates to:
+  /// **'Cargar más'**
+  String get admCargarMas;
+
+  /// No description provided for @admQuitarFecha.
+  ///
+  /// In es, this message translates to:
+  /// **'Quitar fecha «{etiqueta}»'**
+  String admQuitarFecha(String etiqueta);
+
+  /// No description provided for @admCualquierDia.
+  ///
+  /// In es, this message translates to:
+  /// **'Cualquier día'**
+  String get admCualquierDia;
+
+  /// No description provided for @admSistema.
+  ///
+  /// In es, this message translates to:
+  /// **'Sistema'**
+  String get admSistema;
+
+  /// No description provided for @admRequierePaseMedico.
+  ///
+  /// In es, this message translates to:
+  /// **'Requiere pase médico previo'**
+  String get admRequierePaseMedico;
+
+  /// No description provided for @admSinEspecialidadesDisponibles.
+  ///
+  /// In es, this message translates to:
+  /// **'No hay especialidades disponibles'**
+  String get admSinEspecialidadesDisponibles;
+
+  /// No description provided for @admSeleccionaEspecialidad.
+  ///
+  /// In es, this message translates to:
+  /// **'Selecciona una especialidad'**
+  String get admSeleccionaEspecialidad;
+
+  /// No description provided for @admGuardadoPendiente.
+  ///
+  /// In es, this message translates to:
+  /// **'El guardado está pendiente de integración. Los datos de este formulario no se enviarán.'**
+  String get admGuardadoPendiente;
+
+  /// No description provided for @admCargaIndividual.
+  ///
+  /// In es, this message translates to:
+  /// **'Carga individual'**
+  String get admCargaIndividual;
+
+  /// No description provided for @admSeleccionarCsv.
+  ///
+  /// In es, this message translates to:
+  /// **'Seleccionar archivo CSV'**
+  String get admSeleccionarCsv;
+
+  /// No description provided for @admNingunArchivo.
+  ///
+  /// In es, this message translates to:
+  /// **'Ningún archivo seleccionado'**
+  String get admNingunArchivo;
+
+  /// No description provided for @admImportacionPendiente.
+  ///
+  /// In es, this message translates to:
+  /// **'Solo se selecciona el archivo. La importación está pendiente de implementación.'**
+  String get admImportacionPendiente;
+
+  /// No description provided for @admSeleccionSoloWeb.
+  ///
+  /// In es, this message translates to:
+  /// **'La selección de archivos está disponible en la versión web.'**
+  String get admSeleccionSoloWeb;
+
+  /// No description provided for @admErrorLeerCsv.
+  ///
+  /// In es, this message translates to:
+  /// **'No se pudo leer el archivo CSV seleccionado.'**
+  String get admErrorLeerCsv;
+
+  /// No description provided for @admErrorSeleccionarCsv.
+  ///
+  /// In es, this message translates to:
+  /// **'No se pudo seleccionar el archivo CSV: {message}'**
+  String admErrorSeleccionarCsv(Object message);
+
+  /// No description provided for @admSeleccionaCsvAntes.
+  ///
+  /// In es, this message translates to:
+  /// **'Selecciona un archivo CSV antes de importar.'**
+  String get admSeleccionaCsvAntes;
+
+  /// No description provided for @admCargaMasivaCsv.
+  ///
+  /// In es, this message translates to:
+  /// **'Carga masiva mediante archivo CSV'**
+  String get admCargaMasivaCsv;
+
+  /// No description provided for @admColumnasCsv.
+  ///
+  /// In es, this message translates to:
+  /// **'El archivo debe incluir las columnas: {columnasEsperadas}'**
+  String admColumnasCsv(String columnasEsperadas);
+
+  /// No description provided for @admReporteCsv.
+  ///
+  /// In es, this message translates to:
+  /// **'Procesadas: {totalFilas} · Altas: {filasDadasDeAlta} · Rechazadas: {filasRechazadas}'**
+  String admReporteCsv(
+    int totalFilas,
+    int filasDadasDeAlta,
+    int filasRechazadas,
+  );
+
+  /// No description provided for @admFilaRechazada.
+  ///
+  /// In es, this message translates to:
+  /// **'Fila {numeroFila}: {motivo}'**
+  String admFilaRechazada(int numeroFila, String motivo);
+
+  /// No description provided for @admTituloPestana.
+  ///
+  /// In es, this message translates to:
+  /// **'Administrador - MediSync'**
+  String get admTituloPestana;
+
+  /// No description provided for @admPacientes.
+  ///
+  /// In es, this message translates to:
+  /// **'Pacientes'**
+  String get admPacientes;
+
+  /// No description provided for @admUsuarios.
+  ///
+  /// In es, this message translates to:
+  /// **'Usuarios'**
+  String get admUsuarios;
+
+  /// No description provided for @admAltas.
+  ///
+  /// In es, this message translates to:
+  /// **'Altas'**
+  String get admAltas;
+
+  /// No description provided for @admEstadisticas.
+  ///
+  /// In es, this message translates to:
+  /// **'Estadísticas'**
+  String get admEstadisticas;
+
+  /// No description provided for @admAuditoria.
+  ///
+  /// In es, this message translates to:
+  /// **'Auditoría'**
+  String get admAuditoria;
+
+  /// No description provided for @admVerListadoCompleto.
+  ///
+  /// In es, this message translates to:
+  /// **'Ver listado completo'**
+  String get admVerListadoCompleto;
+
+  /// No description provided for @admCargandoPuntos.
+  ///
+  /// In es, this message translates to:
+  /// **'Cargando…'**
+  String get admCargandoPuntos;
+
+  /// No description provided for @admErrorUltimos.
+  ///
+  /// In es, this message translates to:
+  /// **'No se pudieron cargar los últimos registros.'**
+  String get admErrorUltimos;
+
+  /// No description provided for @admMesInicialInvalido.
+  ///
+  /// In es, this message translates to:
+  /// **'El mes inicial debe ser anterior o igual al mes final.'**
+  String get admMesInicialInvalido;
+
+  /// No description provided for @admEstadisticasExplicacion.
+  ///
+  /// In es, this message translates to:
+  /// **'Cantidad de reservas por mes. Las reservas canceladas no se incluyen en el conteo.'**
+  String get admEstadisticasExplicacion;
+
+  /// No description provided for @admReservasPeriodo.
+  ///
+  /// In es, this message translates to:
+  /// **'Reservas en el período'**
+  String get admReservasPeriodo;
+
+  /// No description provided for @admReservasPorMes.
+  ///
+  /// In es, this message translates to:
+  /// **'Reservas por mes'**
+  String get admReservasPorMes;
+
+  /// No description provided for @admSinMeses.
+  ///
+  /// In es, this message translates to:
+  /// **'No hay meses en el período seleccionado.'**
+  String get admSinMeses;
+
+  /// No description provided for @admPorcentajes.
+  ///
+  /// In es, this message translates to:
+  /// **'Porcentajes'**
+  String get admPorcentajes;
+
+  /// No description provided for @admSinReservasPeriodo.
+  ///
+  /// In es, this message translates to:
+  /// **'No hay reservas en el período.'**
+  String get admSinReservasPeriodo;
+
+  /// No description provided for @admCanceladas.
+  ///
+  /// In es, this message translates to:
+  /// **'Canceladas'**
+  String get admCanceladas;
+
+  /// No description provided for @admNoCanceladas.
+  ///
+  /// In es, this message translates to:
+  /// **'No canceladas'**
+  String get admNoCanceladas;
+
+  /// No description provided for @admCupos.
+  ///
+  /// In es, this message translates to:
+  /// **'Cupos'**
+  String get admCupos;
+
+  /// No description provided for @admSinCupos.
+  ///
+  /// In es, this message translates to:
+  /// **'Los turnos no ofrecieron cupos en el período.'**
+  String get admSinCupos;
+
+  /// No description provided for @admReservados.
+  ///
+  /// In es, this message translates to:
+  /// **'Reservados'**
+  String get admReservados;
+
+  /// No description provided for @admLibres.
+  ///
+  /// In es, this message translates to:
+  /// **'Libres'**
+  String get admLibres;
+
+  /// No description provided for @admPlataformas.
+  ///
+  /// In es, this message translates to:
+  /// **'Plataformas usadas por pacientes'**
+  String get admPlataformas;
+
+  /// No description provided for @admSinPacientesPlataforma.
+  ///
+  /// In es, this message translates to:
+  /// **'No hay pacientes.'**
+  String get admSinPacientesPlataforma;
+
+  /// No description provided for @admSoloWeb.
+  ///
+  /// In es, this message translates to:
+  /// **'Solo web'**
+  String get admSoloWeb;
+
+  /// No description provided for @admSoloApp.
+  ///
+  /// In es, this message translates to:
+  /// **'Solo app móvil'**
+  String get admSoloApp;
+
+  /// No description provided for @admWebYApp.
+  ///
+  /// In es, this message translates to:
+  /// **'Web y app móvil'**
+  String get admWebYApp;
+
+  /// No description provided for @admNoUsan.
+  ///
+  /// In es, this message translates to:
+  /// **'No usan'**
+  String get admNoUsan;
+
+  /// No description provided for @admMes.
+  ///
+  /// In es, this message translates to:
+  /// **'Mes'**
+  String get admMes;
+
+  /// No description provided for @admAnio.
+  ///
+  /// In es, this message translates to:
+  /// **'Año'**
+  String get admAnio;
+
+  /// No description provided for @admTotalDato.
+  ///
+  /// In es, this message translates to:
+  /// **'Total: {total}'**
+  String admTotalDato(Object total);
+
+  /// No description provided for @admInicioTitulo.
+  ///
+  /// In es, this message translates to:
+  /// **'Inicio de administrador'**
+  String get admInicioTitulo;
+
+  /// No description provided for @admPacientesRegistrados.
+  ///
+  /// In es, this message translates to:
+  /// **'Pacientes registrados'**
+  String get admPacientesRegistrados;
+
+  /// No description provided for @admConsultoriosActivos.
+  ///
+  /// In es, this message translates to:
+  /// **'Consultorios activos'**
+  String get admConsultoriosActivos;
+
+  /// No description provided for @admUsuariosSistema.
+  ///
+  /// In es, this message translates to:
+  /// **'Usuarios del sistema'**
+  String get admUsuariosSistema;
+
+  /// No description provided for @admListadoConsultorios.
+  ///
+  /// In es, this message translates to:
+  /// **'Listado de consultorios'**
+  String get admListadoConsultorios;
+
+  /// No description provided for @admListadoConsultoriosExplicacion.
+  ///
+  /// In es, this message translates to:
+  /// **'Consulta y organiza los consultorios por piso, ID o número.'**
+  String get admListadoConsultoriosExplicacion;
+
+  /// No description provided for @admBuscarPorId.
+  ///
+  /// In es, this message translates to:
+  /// **'Buscar por ID'**
+  String get admBuscarPorId;
+
+  /// No description provided for @admIdConsultorio.
+  ///
+  /// In es, this message translates to:
+  /// **'ID del consultorio'**
+  String get admIdConsultorio;
+
+  /// No description provided for @admBuscarPorNumero.
+  ///
+  /// In es, this message translates to:
+  /// **'Buscar por número'**
+  String get admBuscarPorNumero;
+
+  /// No description provided for @admOrdenarPor.
+  ///
+  /// In es, this message translates to:
+  /// **'Ordenar por'**
+  String get admOrdenarPor;
+
+  /// No description provided for @admId.
+  ///
+  /// In es, this message translates to:
+  /// **'ID'**
+  String get admId;
+
+  /// No description provided for @admOrden.
+  ///
+  /// In es, this message translates to:
+  /// **'Orden'**
+  String get admOrden;
+
+  /// No description provided for @admAscendente.
+  ///
+  /// In es, this message translates to:
+  /// **'Ascendente'**
+  String get admAscendente;
+
+  /// No description provided for @admDescendente.
+  ///
+  /// In es, this message translates to:
+  /// **'Descendente'**
+  String get admDescendente;
+
+  /// No description provided for @admIdPiso.
+  ///
+  /// In es, this message translates to:
+  /// **'ID {id} · Piso {piso}'**
+  String admIdPiso(Object id, Object piso);
+
+  /// No description provided for @admConfirmarCambio.
+  ///
+  /// In es, this message translates to:
+  /// **'Confirmar cambio'**
+  String get admConfirmarCambio;
+
+  /// No description provided for @admListadoEspecialidades.
+  ///
+  /// In es, this message translates to:
+  /// **'Listado de especialidades médicas'**
+  String get admListadoEspecialidades;
+
+  /// No description provided for @admListadoEspecialidadesExplicacion.
+  ///
+  /// In es, this message translates to:
+  /// **'Consulta todas las especialidades y modifica si requieren pase previo.'**
+  String get admListadoEspecialidadesExplicacion;
+
+  /// No description provided for @admAltaEspecialidadesCorto.
+  ///
+  /// In es, this message translates to:
+  /// **'Alta de especialidades'**
+  String get admAltaEspecialidadesCorto;
+
+  /// No description provided for @admPasePrevio.
+  ///
+  /// In es, this message translates to:
+  /// **'Pase previo'**
+  String get admPasePrevio;
+
+  /// No description provided for @admBuscarPorNombre.
+  ///
+  /// In es, this message translates to:
+  /// **'Buscar por nombre'**
+  String get admBuscarPorNombre;
+
+  /// No description provided for @admEscribeEspecialidad.
+  ///
+  /// In es, this message translates to:
+  /// **'Escribe el nombre de una especialidad…'**
+  String get admEscribeEspecialidad;
+
+  /// No description provided for @admSinEspecialidadesFiltros.
+  ///
+  /// In es, this message translates to:
+  /// **'No hay especialidades que coincidan con los filtros.'**
+  String get admSinEspecialidadesFiltros;
+
+  /// No description provided for @admNoRequierePasePrevio.
+  ///
+  /// In es, this message translates to:
+  /// **'No requiere pase previo'**
+  String get admNoRequierePasePrevio;
+
+  /// No description provided for @admNoEspecificado.
+  ///
+  /// In es, this message translates to:
+  /// **'No especificado'**
+  String get admNoEspecificado;
+
+  /// No description provided for @admConfirmarBaja.
+  ///
+  /// In es, this message translates to:
+  /// **'Confirmar baja'**
+  String get admConfirmarBaja;
+
+  /// No description provided for @admConfirmarBajaTexto.
+  ///
+  /// In es, this message translates to:
+  /// **'¿Quieres dar de baja a {nombre}? Si tiene historial, la cuenta se desactiva y se conservan sus datos; si no tiene historial, se elimina el registro y sus datos asociados.'**
+  String admConfirmarBajaTexto(String nombre);
+
+  /// No description provided for @admDarDeBaja.
+  ///
+  /// In es, this message translates to:
+  /// **'Dar de baja'**
+  String get admDarDeBaja;
+
+  /// No description provided for @admUsuarioDadoDeBaja.
+  ///
+  /// In es, this message translates to:
+  /// **'{nombre} fue dado de baja. Se aplicó la regla RN-09 según su historial.'**
+  String admUsuarioDadoDeBaja(String nombre);
+
+  /// No description provided for @admListadoUsuarios.
+  ///
+  /// In es, this message translates to:
+  /// **'Listado de usuarios'**
+  String get admListadoUsuarios;
+
+  /// No description provided for @admListadoUsuariosExplicacion.
+  ///
+  /// In es, this message translates to:
+  /// **'Consulta y organiza usuarios por género, nombre, cédula, correo y tipo.'**
+  String get admListadoUsuariosExplicacion;
+
+  /// No description provided for @admNombreOApellido.
+  ///
+  /// In es, this message translates to:
+  /// **'Nombre o apellido'**
+  String get admNombreOApellido;
+
+  /// No description provided for @admBuscarPorCedula.
+  ///
+  /// In es, this message translates to:
+  /// **'Buscar por cédula'**
+  String get admBuscarPorCedula;
+
+  /// No description provided for @admBuscarPorCorreo.
+  ///
+  /// In es, this message translates to:
+  /// **'Buscar por correo'**
+  String get admBuscarPorCorreo;
+
+  /// No description provided for @admTodosLosTipos.
+  ///
+  /// In es, this message translates to:
+  /// **'Todos los tipos'**
+  String get admTodosLosTipos;
+
+  /// No description provided for @admCorreo.
+  ///
+  /// In es, this message translates to:
+  /// **'Correo'**
+  String get admCorreo;
+
+  /// No description provided for @admTipo.
+  ///
+  /// In es, this message translates to:
+  /// **'Tipo'**
+  String get admTipo;
+
+  /// No description provided for @admSinUsuariosDisponibles.
+  ///
+  /// In es, this message translates to:
+  /// **'No hay usuarios disponibles.'**
+  String get admSinUsuariosDisponibles;
+
+  /// No description provided for @admSinUsuariosFiltros.
+  ///
+  /// In es, this message translates to:
+  /// **'No hay usuarios que coincidan con los filtros.'**
+  String get admSinUsuariosFiltros;
+
+  /// No description provided for @admIdCi.
+  ///
+  /// In es, this message translates to:
+  /// **'ID {id} · CI {cedula}'**
+  String admIdCi(Object id, String cedula);
+
+  /// No description provided for @admNoPuedesDarteDeBaja.
+  ///
+  /// In es, this message translates to:
+  /// **'No puedes dar de baja tu propia cuenta'**
+  String get admNoPuedesDarteDeBaja;
+
+  /// No description provided for @admDarDeBajaA.
+  ///
+  /// In es, this message translates to:
+  /// **'Dar de baja a {nombre}'**
+  String admDarDeBajaA(String nombre);
+
+  /// No description provided for @admInicioDescripcion.
+  ///
+  /// In es, this message translates to:
+  /// **'Módulos y funciones disponibles para administración.'**
+  String get admInicioDescripcion;
+
+  /// No description provided for @admAltaConsultoriosDescripcion.
+  ///
+  /// In es, this message translates to:
+  /// **'Registra un consultorio indicando su número y el piso en el que se encuentra.'**
+  String get admAltaConsultoriosDescripcion;
+
+  /// No description provided for @admAltaEspecialidadesDescripcion.
+  ///
+  /// In es, this message translates to:
+  /// **'Incorpora nuevas especialidades de forma individual o masiva.'**
+  String get admAltaEspecialidadesDescripcion;
+
+  /// No description provided for @admAltaPacientesDescripcion.
+  ///
+  /// In es, this message translates to:
+  /// **'Incorpora pacientes al padrón para habilitar su registro.'**
+  String get admAltaPacientesDescripcion;
+
+  /// No description provided for @admAltaUsuariosDescripcion.
+  ///
+  /// In es, this message translates to:
+  /// **'Crea cuentas para administradores, funcionarios y médicos.'**
+  String get admAltaUsuariosDescripcion;
+
+  /// No description provided for @admListadoEspecialidadesDescripcion.
+  ///
+  /// In es, this message translates to:
+  /// **'Consulta las especialidades y modifica el requisito de pase previo.'**
+  String get admListadoEspecialidadesDescripcion;
+
+  /// No description provided for @admListadoUsuariosDescripcion.
+  ///
+  /// In es, this message translates to:
+  /// **'Consulta usuarios, combina filtros de género, nombre, cédula y tipo, y ordena los resultados.'**
+  String get admListadoUsuariosDescripcion;
+
+  /// No description provided for @admListadoConsultoriosDescripcion.
+  ///
+  /// In es, this message translates to:
+  /// **'Consulta los consultorios por piso, ID y número, y ordena los resultados.'**
+  String get admListadoConsultoriosDescripcion;
+
+  /// No description provided for @admEstadisticasDescripcion.
+  ///
+  /// In es, this message translates to:
+  /// **'Consulta las cantidades de reservas por mes para un mes o período.'**
+  String get admEstadisticasDescripcion;
+
+  /// No description provided for @admRegistroAuditoria.
+  ///
+  /// In es, this message translates to:
+  /// **'Registro de auditoría'**
+  String get admRegistroAuditoria;
+
+  /// No description provided for @admAuditoriaDescripcion.
+  ///
+  /// In es, this message translates to:
+  /// **'Consulta las acciones de los usuarios y filtra por fecha, usuario y tipo de usuario.'**
+  String get admAuditoriaDescripcion;
+
+  /// No description provided for @admVerNovedades.
+  ///
+  /// In es, this message translates to:
+  /// **'Ver novedades'**
+  String get admVerNovedades;
+
+  /// No description provided for @admTituloConsultorio.
+  ///
+  /// In es, this message translates to:
+  /// **'Consultorio {numero} - {piso}'**
+  String admTituloConsultorio(int numero, String piso);
+
+  /// No description provided for @audImagenes.
+  ///
+  /// In es, this message translates to:
+  /// **'{cantidad, plural, =1{1 imagen} other{{cantidad} imágenes}}'**
+  String audImagenes(int cantidad);
+
+  /// No description provided for @audSeRegistro.
+  ///
+  /// In es, this message translates to:
+  /// **'Se registró en el sistema'**
+  String get audSeRegistro;
+
+  /// No description provided for @audCreoCuenta.
+  ///
+  /// In es, this message translates to:
+  /// **'Creó su cuenta de acceso'**
+  String get audCreoCuenta;
+
+  /// No description provided for @audActivoCuenta.
+  ///
+  /// In es, this message translates to:
+  /// **'Activó su cuenta'**
+  String get audActivoCuenta;
+
+  /// No description provided for @audCanceloReserva.
+  ///
+  /// In es, this message translates to:
+  /// **'Canceló una reserva'**
+  String get audCanceloReserva;
+
+  /// No description provided for @audEmitioOrden.
+  ///
+  /// In es, this message translates to:
+  /// **'Emitió una orden'**
+  String get audEmitioOrden;
+
+  /// No description provided for @audSuspendioTurno.
+  ///
+  /// In es, this message translates to:
+  /// **'Suspendió un turno'**
+  String get audSuspendioTurno;
+
+  /// No description provided for @audRehabilitoTurno.
+  ///
+  /// In es, this message translates to:
+  /// **'Rehabilitó un turno'**
+  String get audRehabilitoTurno;
+
+  /// No description provided for @audDioDeBajaUsuario.
+  ///
+  /// In es, this message translates to:
+  /// **'Dio de baja un usuario'**
+  String get audDioDeBajaUsuario;
+
+  /// No description provided for @audReactivoUsuario.
+  ///
+  /// In es, this message translates to:
+  /// **'Reactivó un usuario'**
+  String get audReactivoUsuario;
+
+  /// No description provided for @audConsumioPase.
+  ///
+  /// In es, this message translates to:
+  /// **'Consumió un pase'**
+  String get audConsumioPase;
+
+  /// No description provided for @audUsoPase.
+  ///
+  /// In es, this message translates to:
+  /// **'Usó un pase en una reserva'**
+  String get audUsoPase;
+
+  /// No description provided for @audLiberoPase.
+  ///
+  /// In es, this message translates to:
+  /// **'Liberó un pase'**
+  String get audLiberoPase;
+
+  /// No description provided for @audAgregoImagenes.
+  ///
+  /// In es, this message translates to:
+  /// **'Agregó {imagenes} a un anuncio'**
+  String audAgregoImagenes(String imagenes);
+
+  /// No description provided for @audQuitoImagenes.
+  ///
+  /// In es, this message translates to:
+  /// **'Quitó {imagenes} de un anuncio'**
+  String audQuitoImagenes(String imagenes);
+
+  /// No description provided for @audCambioImagenes.
+  ///
+  /// In es, this message translates to:
+  /// **'Cambió las imágenes de un anuncio (agregó {agregadas}, quitó {quitadas})'**
+  String audCambioImagenes(int agregadas, int quitadas);
+
+  /// No description provided for @audPublicoConImagenes.
+  ///
+  /// In es, this message translates to:
+  /// **'Publicó un anuncio con {imagenes}'**
+  String audPublicoConImagenes(String imagenes);
+
+  /// No description provided for @audModificoAnuncioImagenes.
+  ///
+  /// In es, this message translates to:
+  /// **'Modificó un anuncio (agregó {imagenes}, quitó {quitadas})'**
+  String audModificoAnuncioImagenes(String imagenes, int quitadas);
+
+  /// No description provided for @audQuitoSuFoto.
+  ///
+  /// In es, this message translates to:
+  /// **'Quitó su foto de perfil'**
+  String get audQuitoSuFoto;
+
+  /// No description provided for @audCambioSuFoto.
+  ///
+  /// In es, this message translates to:
+  /// **'Cambió su foto de perfil'**
+  String get audCambioSuFoto;
+
+  /// No description provided for @audQuitoFotoOtro.
+  ///
+  /// In es, this message translates to:
+  /// **'Quitó la foto de perfil de otro usuario'**
+  String get audQuitoFotoOtro;
+
+  /// No description provided for @audCambioFotoOtro.
+  ///
+  /// In es, this message translates to:
+  /// **'Cambió la foto de perfil de otro usuario'**
+  String get audCambioFotoOtro;
+
+  /// No description provided for @audModificoSusDatos.
+  ///
+  /// In es, this message translates to:
+  /// **'Modificó sus datos'**
+  String get audModificoSusDatos;
+
+  /// No description provided for @audModificoDatosOtro.
+  ///
+  /// In es, this message translates to:
+  /// **'Modificó datos de otro usuario'**
+  String get audModificoDatosOtro;
+
+  /// No description provided for @audCreo.
+  ///
+  /// In es, this message translates to:
+  /// **'Creó'**
+  String get audCreo;
+
+  /// No description provided for @audModifico.
+  ///
+  /// In es, this message translates to:
+  /// **'Modificó'**
+  String get audModifico;
+
+  /// No description provided for @audElimino.
+  ///
+  /// In es, this message translates to:
+  /// **'Eliminó'**
+  String get audElimino;
+
+  /// No description provided for @audRegistroDe.
+  ///
+  /// In es, this message translates to:
+  /// **'{verbo} un registro de {tabla}'**
+  String audRegistroDe(String verbo, String tabla);
+
+  /// No description provided for @audSistemaProceso.
+  ///
+  /// In es, this message translates to:
+  /// **'Sistema · {proceso}'**
+  String audSistemaProceso(String proceso);
+
+  /// No description provided for @audUsuarioEliminado.
+  ///
+  /// In es, this message translates to:
+  /// **'Usuario #{id} (cuenta eliminada)'**
+  String audUsuarioEliminado(Object id);
+
+  /// No description provided for @audTurno.
+  ///
+  /// In es, this message translates to:
+  /// **'Turno'**
+  String get audTurno;
+
+  /// No description provided for @audReserva.
+  ///
+  /// In es, this message translates to:
+  /// **'Reserva'**
+  String get audReserva;
+
+  /// No description provided for @audConsulta.
+  ///
+  /// In es, this message translates to:
+  /// **'Consulta'**
+  String get audConsulta;
+
+  /// No description provided for @audPase.
+  ///
+  /// In es, this message translates to:
+  /// **'Pase'**
+  String get audPase;
+
+  /// No description provided for @audFotoPerfil.
+  ///
+  /// In es, this message translates to:
+  /// **'Foto de perfil'**
+  String get audFotoPerfil;
+
+  /// No description provided for @comunSi.
+  ///
+  /// In es, this message translates to:
+  /// **'Sí'**
+  String get comunSi;
+
+  /// No description provided for @comunNo.
+  ///
+  /// In es, this message translates to:
+  /// **'No'**
+  String get comunNo;
+
+  /// No description provided for @audCreoReserva.
+  ///
+  /// In es, this message translates to:
+  /// **'Creó una reserva'**
+  String get audCreoReserva;
+
+  /// No description provided for @audModificoReserva.
+  ///
+  /// In es, this message translates to:
+  /// **'Modificó una reserva'**
+  String get audModificoReserva;
+
+  /// No description provided for @audEliminoReserva.
+  ///
+  /// In es, this message translates to:
+  /// **'Eliminó una reserva'**
+  String get audEliminoReserva;
+
+  /// No description provided for @audRegistroConsulta.
+  ///
+  /// In es, this message translates to:
+  /// **'Registró una consulta'**
+  String get audRegistroConsulta;
+
+  /// No description provided for @audModificoConsulta.
+  ///
+  /// In es, this message translates to:
+  /// **'Modificó una consulta'**
+  String get audModificoConsulta;
+
+  /// No description provided for @audEliminoConsulta.
+  ///
+  /// In es, this message translates to:
+  /// **'Eliminó una consulta'**
+  String get audEliminoConsulta;
+
+  /// No description provided for @audOtorgoPase.
+  ///
+  /// In es, this message translates to:
+  /// **'Otorgó un pase'**
+  String get audOtorgoPase;
+
+  /// No description provided for @audModificoPase.
+  ///
+  /// In es, this message translates to:
+  /// **'Modificó un pase'**
+  String get audModificoPase;
+
+  /// No description provided for @audEliminoPase.
+  ///
+  /// In es, this message translates to:
+  /// **'Eliminó un pase'**
+  String get audEliminoPase;
+
+  /// No description provided for @audAltaUsuario.
+  ///
+  /// In es, this message translates to:
+  /// **'Dio de alta un usuario'**
+  String get audAltaUsuario;
+
+  /// No description provided for @audModificoUsuario.
+  ///
+  /// In es, this message translates to:
+  /// **'Modificó datos de un usuario'**
+  String get audModificoUsuario;
+
+  /// No description provided for @audEliminoUsuario.
+  ///
+  /// In es, this message translates to:
+  /// **'Eliminó un usuario'**
+  String get audEliminoUsuario;
+
+  /// No description provided for @audRegistroPaciente.
+  ///
+  /// In es, this message translates to:
+  /// **'Registró un paciente'**
+  String get audRegistroPaciente;
+
+  /// No description provided for @audModificoPaciente.
+  ///
+  /// In es, this message translates to:
+  /// **'Modificó datos de un paciente'**
+  String get audModificoPaciente;
+
+  /// No description provided for @audEliminoPaciente.
+  ///
+  /// In es, this message translates to:
+  /// **'Eliminó un paciente'**
+  String get audEliminoPaciente;
+
+  /// No description provided for @audRegistroMedico.
+  ///
+  /// In es, this message translates to:
+  /// **'Registró un médico'**
+  String get audRegistroMedico;
+
+  /// No description provided for @audModificoMedico.
+  ///
+  /// In es, this message translates to:
+  /// **'Modificó datos de un médico'**
+  String get audModificoMedico;
+
+  /// No description provided for @audEliminoMedico.
+  ///
+  /// In es, this message translates to:
+  /// **'Eliminó un médico'**
+  String get audEliminoMedico;
+
+  /// No description provided for @audRegistroFuncionario.
+  ///
+  /// In es, this message translates to:
+  /// **'Registró un funcionario'**
+  String get audRegistroFuncionario;
+
+  /// No description provided for @audModificoFuncionario.
+  ///
+  /// In es, this message translates to:
+  /// **'Modificó datos de un funcionario'**
+  String get audModificoFuncionario;
+
+  /// No description provided for @audEliminoFuncionario.
+  ///
+  /// In es, this message translates to:
+  /// **'Eliminó un funcionario'**
+  String get audEliminoFuncionario;
+
+  /// No description provided for @audRegistroAdministrador.
+  ///
+  /// In es, this message translates to:
+  /// **'Registró un administrador'**
+  String get audRegistroAdministrador;
+
+  /// No description provided for @audModificoAdministrador.
+  ///
+  /// In es, this message translates to:
+  /// **'Modificó datos de un administrador'**
+  String get audModificoAdministrador;
+
+  /// No description provided for @audEliminoAdministrador.
+  ///
+  /// In es, this message translates to:
+  /// **'Eliminó un administrador'**
+  String get audEliminoAdministrador;
+
+  /// No description provided for @audCreoEspecialidad.
+  ///
+  /// In es, this message translates to:
+  /// **'Creó una especialidad'**
+  String get audCreoEspecialidad;
+
+  /// No description provided for @audModificoEspecialidad.
+  ///
+  /// In es, this message translates to:
+  /// **'Modificó una especialidad'**
+  String get audModificoEspecialidad;
+
+  /// No description provided for @audEliminoEspecialidad.
+  ///
+  /// In es, this message translates to:
+  /// **'Eliminó una especialidad'**
+  String get audEliminoEspecialidad;
+
+  /// No description provided for @audAsignoEspecialidad.
+  ///
+  /// In es, this message translates to:
+  /// **'Asignó una especialidad a un médico'**
+  String get audAsignoEspecialidad;
+
+  /// No description provided for @audModificoEspecialidadMedico.
+  ///
+  /// In es, this message translates to:
+  /// **'Modificó la especialidad de un médico'**
+  String get audModificoEspecialidadMedico;
+
+  /// No description provided for @audQuitoEspecialidad.
+  ///
+  /// In es, this message translates to:
+  /// **'Quitó una especialidad a un médico'**
+  String get audQuitoEspecialidad;
+
+  /// No description provided for @audCreoConsultorio.
+  ///
+  /// In es, this message translates to:
+  /// **'Creó un consultorio'**
+  String get audCreoConsultorio;
+
+  /// No description provided for @audModificoConsultorio.
+  ///
+  /// In es, this message translates to:
+  /// **'Modificó un consultorio'**
+  String get audModificoConsultorio;
+
+  /// No description provided for @audEliminoConsultorio.
+  ///
+  /// In es, this message translates to:
+  /// **'Eliminó un consultorio'**
+  String get audEliminoConsultorio;
+
+  /// No description provided for @audCreoTurno.
+  ///
+  /// In es, this message translates to:
+  /// **'Creó un turno'**
+  String get audCreoTurno;
+
+  /// No description provided for @audModificoTurno.
+  ///
+  /// In es, this message translates to:
+  /// **'Modificó un turno'**
+  String get audModificoTurno;
+
+  /// No description provided for @audEliminoTurno.
+  ///
+  /// In es, this message translates to:
+  /// **'Eliminó un turno'**
+  String get audEliminoTurno;
+
+  /// No description provided for @audPublicoAnuncio.
+  ///
+  /// In es, this message translates to:
+  /// **'Publicó un anuncio'**
+  String get audPublicoAnuncio;
+
+  /// No description provided for @audModificoAnuncio.
+  ///
+  /// In es, this message translates to:
+  /// **'Modificó un anuncio'**
+  String get audModificoAnuncio;
+
+  /// No description provided for @audEliminoAnuncio.
+  ///
+  /// In es, this message translates to:
+  /// **'Eliminó un anuncio'**
+  String get audEliminoAnuncio;
+
+  /// No description provided for @audAgregoImagen.
+  ///
+  /// In es, this message translates to:
+  /// **'Agregó una imagen a un anuncio'**
+  String get audAgregoImagen;
+
+  /// No description provided for @audModificoImagen.
+  ///
+  /// In es, this message translates to:
+  /// **'Modificó una imagen de un anuncio'**
+  String get audModificoImagen;
+
+  /// No description provided for @audQuitoImagen.
+  ///
+  /// In es, this message translates to:
+  /// **'Quitó una imagen de un anuncio'**
+  String get audQuitoImagen;
+
+  /// No description provided for @audAgregoAntecedente.
+  ///
+  /// In es, this message translates to:
+  /// **'Agregó una enfermedad o alergia a un paciente'**
+  String get audAgregoAntecedente;
+
+  /// No description provided for @audModificoAntecedente.
+  ///
+  /// In es, this message translates to:
+  /// **'Modificó una enfermedad o alergia de un paciente'**
+  String get audModificoAntecedente;
+
+  /// No description provided for @audQuitoAntecedente.
+  ///
+  /// In es, this message translates to:
+  /// **'Quitó una enfermedad o alergia de un paciente'**
+  String get audQuitoAntecedente;
+
+  /// No description provided for @audEspecialidadMedico.
+  ///
+  /// In es, this message translates to:
+  /// **'Especialidad de médico'**
+  String get audEspecialidadMedico;
+
+  /// No description provided for @audAnuncio.
+  ///
+  /// In es, this message translates to:
+  /// **'Anuncio'**
+  String get audAnuncio;
+
+  /// No description provided for @audImagenAnuncio.
+  ///
+  /// In es, this message translates to:
+  /// **'Imagen de anuncio'**
+  String get audImagenAnuncio;
+
+  /// No description provided for @audEnfermedadAlergia.
+  ///
+  /// In es, this message translates to:
+  /// **'Enfermedad o alergia'**
+  String get audEnfermedadAlergia;
+
+  /// No description provided for @canAntelacion48.
+  ///
+  /// In es, this message translates to:
+  /// **'Solo se puede cancelar con al menos 48 horas de antelación a la consulta.'**
+  String get canAntelacion48;
+
+  /// No description provided for @canYaCancelada.
+  ///
+  /// In es, this message translates to:
+  /// **'La reserva ya fue cancelada.'**
+  String get canYaCancelada;
+
+  /// No description provided for @canOrdenEmitida.
+  ///
+  /// In es, this message translates to:
+  /// **'La orden ya fue emitida y no puede cancelarse.'**
+  String get canOrdenEmitida;
+
+  /// No description provided for @canExpiro.
+  ///
+  /// In es, this message translates to:
+  /// **'La reserva expiró por falta de presentación en término y no puede cancelarse.'**
+  String get canExpiro;
+
+  /// No description provided for @canYaRealizada.
+  ///
+  /// In es, this message translates to:
+  /// **'La consulta ya se realizó y no se puede cancelar.'**
+  String get canYaRealizada;
+
+  /// No description provided for @domConsultaMedica.
+  ///
+  /// In es, this message translates to:
+  /// **'Consulta médica'**
+  String get domConsultaMedica;
+
+  /// No description provided for @domNotificacion.
+  ///
+  /// In es, this message translates to:
+  /// **'Notificación'**
+  String get domNotificacion;
+
+  /// No description provided for @domPaseVigente.
+  ///
+  /// In es, this message translates to:
+  /// **'Vigente'**
+  String get domPaseVigente;
+
+  /// No description provided for @domPaseVencido.
+  ///
+  /// In es, this message translates to:
+  /// **'Vencido'**
+  String get domPaseVencido;
+
+  /// No description provided for @domPaseUtilizado.
+  ///
+  /// In es, this message translates to:
+  /// **'Utilizado'**
+  String get domPaseUtilizado;
+
+  /// No description provided for @domReservado.
+  ///
+  /// In es, this message translates to:
+  /// **'Reservado'**
+  String get domReservado;
+
+  /// No description provided for @domCancelado.
+  ///
+  /// In es, this message translates to:
+  /// **'Cancelado'**
+  String get domCancelado;
+
+  /// No description provided for @domEmitido.
+  ///
+  /// In es, this message translates to:
+  /// **'Emitido'**
+  String get domEmitido;
+
+  /// No description provided for @domExpirado.
+  ///
+  /// In es, this message translates to:
+  /// **'Expirado'**
+  String get domExpirado;
+
+  /// No description provided for @domCancelada.
+  ///
+  /// In es, this message translates to:
+  /// **'Cancelada'**
+  String get domCancelada;
+
+  /// No description provided for @domEmitida.
+  ///
+  /// In es, this message translates to:
+  /// **'Emitida'**
+  String get domEmitida;
+
+  /// No description provided for @domExpirada.
+  ///
+  /// In es, this message translates to:
+  /// **'Expirada'**
+  String get domExpirada;
+
+  /// No description provided for @domDisponible.
+  ///
+  /// In es, this message translates to:
+  /// **'Disponible'**
+  String get domDisponible;
+
+  /// No description provided for @domSuspendidoTemporal.
+  ///
+  /// In es, this message translates to:
+  /// **'Suspendido temporalmente'**
+  String get domSuspendidoTemporal;
+
+  /// No description provided for @domSuspendidoPermanente.
+  ///
+  /// In es, this message translates to:
+  /// **'Suspendido permanentemente'**
+  String get domSuspendidoPermanente;
+
+  /// No description provided for @domHorarioRango.
+  ///
+  /// In es, this message translates to:
+  /// **'{horaInicioCorta} a {horaFinCorta}'**
+  String domHorarioRango(String horaInicioCorta, String horaFinCorta);
+
+  /// No description provided for @domFotoFormatos.
+  ///
+  /// In es, this message translates to:
+  /// **'JPG, PNG o WEBP · hasta 2 MB'**
+  String get domFotoFormatos;
+
+  /// No description provided for @domFotoObligatoria.
+  ///
+  /// In es, this message translates to:
+  /// **'La foto de perfil es obligatoria y no puede estar vacía.'**
+  String get domFotoObligatoria;
+
+  /// No description provided for @domFotoPeso.
+  ///
+  /// In es, this message translates to:
+  /// **'La foto de perfil puede pesar hasta 2 MB.'**
+  String get domFotoPeso;
+
+  /// No description provided for @domFotoTipo.
+  ///
+  /// In es, this message translates to:
+  /// **'La foto de perfil debe ser una imagen JPG, PNG o WEBP válida.'**
+  String get domFotoTipo;
+
+  /// No description provided for @datSesionNoValidada.
+  ///
+  /// In es, this message translates to:
+  /// **'No se pudo validar la sesión.'**
+  String get datSesionNoValidada;
+
+  /// No description provided for @datRecursoNoEncontrado.
+  ///
+  /// In es, this message translates to:
+  /// **'No se encontró el recurso solicitado.'**
+  String get datRecursoNoEncontrado;
+
+  /// No description provided for @datConflicto.
+  ///
+  /// In es, this message translates to:
+  /// **'La operación entra en conflicto.'**
+  String get datConflicto;
+
+  /// No description provided for @datProblemaServidor.
+  ///
+  /// In es, this message translates to:
+  /// **'Ocurrió un problema del servidor.'**
+  String get datProblemaServidor;
+
+  /// No description provided for @datDatosInvalidos.
+  ///
+  /// In es, this message translates to:
+  /// **'Los datos enviados no son válidos.'**
+  String get datDatosInvalidos;
+
+  /// No description provided for @datRegistroSinConfirmar.
+  ///
+  /// In es, this message translates to:
+  /// **'No pudimos confirmar el registro. Contacta a atención al usuario antes de volver a intentarlo.'**
+  String get datRegistroSinConfirmar;
+
+  /// No description provided for @datRegistroCompletado.
+  ///
+  /// In es, this message translates to:
+  /// **'Registro completado para {nombre} {apellido} ({correo}).'**
+  String datRegistroCompletado(String nombre, String apellido, String correo);
+
+  /// No description provided for @datCuentaCreadaSinSesion.
+  ///
+  /// In es, this message translates to:
+  /// **'Tu cuenta se creó, pero no se pudo iniciar sesión. Inicia sesión con tu correo y contraseña.'**
+  String get datCuentaCreadaSinSesion;
+
+  /// No description provided for @datTuCorreo.
+  ///
+  /// In es, this message translates to:
+  /// **'tu correo'**
+  String get datTuCorreo;
 }
 
 class _AppLocalizationsDelegate

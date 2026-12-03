@@ -1,4 +1,5 @@
 import 'url_foto.dart';
+import '../../l10n/idioma_app.dart';
 
 /// Consulta médica realizada del paciente (RF-12/RF-13, plan móvil 3 §4.1):
 /// registro written-side del médico (CU 3.5.1) visto desde la Historia
@@ -110,8 +111,8 @@ class ConsultaClinica {
       id: id,
       pacienteId: json['pacienteId'] as String? ?? '',
       medico:
-          (json['medicoNombre'] ?? json['medico'] ?? 'Médico').toString(),
-      especialidad: (json['especialidad'] ?? 'Consulta médica').toString(),
+          (json['medicoNombre'] ?? json['medico'] ?? textosActuales.rolMedico).toString(),
+      especialidad: (json['especialidad'] ?? textosActuales.domConsultaMedica).toString(),
       fecha: fecha,
       motivo: campoClinico('motivo'),
       diagnostico: campoClinico('diagnostico'),
@@ -183,9 +184,9 @@ class ConsultaClinica {
       medico:
           campoClinico(json['nombreMedico']) ??
           campoClinico(json['medico']) ??
-          'Médico', // mismo fallback del `desdeJson` vigente.
+          textosActuales.rolMedico, // mismo fallback del `desdeJson` vigente.
       especialidad:
-          campoClinico(json['especialidad']) ?? 'Consulta médica',
+          campoClinico(json['especialidad']) ?? textosActuales.domConsultaMedica,
       fecha: fecha,
       diagnostico: campoClinico(json['diagnostico']),
       // El resumen RF-12 NO trae los otros clínicos (vienen del RF-13):
@@ -257,8 +258,8 @@ class ConsultaClinica {
     return ConsultaClinica(
       id: id,
       pacienteId: '', // §5.2: nadie lo lee (listado ni detalle).
-      medico: medicoVisible() ?? 'Médico',
-      especialidad: especialidad ?? 'Consulta médica',
+      medico: medicoVisible() ?? textosActuales.rolMedico,
+      especialidad: especialidad ?? textosActuales.domConsultaMedica,
       fecha: fecha,
       motivo: campoClinico(json['motivoConsulta']),
       diagnostico: campoClinico(json['diagnostico']),

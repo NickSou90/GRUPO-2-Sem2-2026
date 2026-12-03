@@ -21,6 +21,7 @@ import '../../domain/models/turno.dart'; // DiaSemana — enums del contrato
 import '../../domain/models/url_foto.dart';
 import '../services/api_client.dart';
 import 'reserva_repo.dart';
+import '../../l10n/idioma_app.dart';
 
 class ReservaRepoHttp implements ReservaRepo {
   ReservaRepoHttp(this._api, {DateTime Function()? ahora})
@@ -367,7 +368,7 @@ class ReservaRepoHttp implements ReservaRepo {
     // Misma convención de [_consultorioDe]: «Consultorio N» por número.
     final nombreConsultorio = consultorio is Map<String, Object?>
         ? switch (_intDe(consultorio['numero']) ?? _intDe(consultorio['id'])) {
-            final int numero => 'Consultorio $numero',
+            final int numero => textosActuales.pacConsultorioNumero(numero),
             null => null,
           }
         : null;
@@ -466,7 +467,7 @@ class ReservaRepoHttp implements ReservaRepo {
     final numero = _intDe(json['numero']);
     // Nombre de presentación (misma convención del formulario-alta CU 4.1):
     // siempre «Consultorio N»; la ubicación es descripción, no nombre.
-    return ReferenciaConsultorio(id: id, nombre: 'Consultorio ${numero ?? id}');
+    return ReferenciaConsultorio(id: id, nombre: textosActuales.pacConsultorioNumero(numero ?? id));
   }
 
   TurnoReservable _turnoReservableDe(Map<String, Object?> json) =>

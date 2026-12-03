@@ -10,6 +10,7 @@ import '../../componentes/tarjeta.dart';
 import '../../estilos/app_theme.dart';
 import '../componentes_admin/seccion_admin_view.dart';
 import '../navegacion/seccion_admin.dart';
+import '../../../l10n/idioma_app.dart';
 
 class ListadoUsuariosView extends StatefulWidget {
   const ListadoUsuariosView({
@@ -106,31 +107,28 @@ class _ListadoUsuariosViewState extends State<ListadoUsuariosView> {
       '${usuario.nombre} ${usuario.apellido}'.trim();
 
   String _etiquetaGenero(String? genero) => switch (genero?.toUpperCase()) {
-    'MASCULINO' => 'Masculino',
-    'FEMENINO' => 'Femenino',
-    'OTRO' => 'Otro',
-    _ => 'No especificado',
+    'MASCULINO' => textosActuales.generoMasculino,
+    'FEMENINO' => textosActuales.generoFemenino,
+    'OTRO' => textosActuales.generoOtro,
+    _ => textosActuales.admNoEspecificado,
   };
 
   Future<void> _confirmarBaja(Usuario usuario) async {
     final confirmar = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Confirmar baja'),
+        title: Text(textosActuales.admConfirmarBaja),
         content: Text(
-          '¿Quieres dar de baja a ${_nombreCompleto(usuario)}? '
-          'Si tiene historial, la cuenta se desactiva y se conservan sus datos; '
-          'si no tiene historial, se elimina el registro y sus datos '
-          'asociados.',
+          textosActuales.admConfirmarBajaTexto(_nombreCompleto(usuario)),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
-            child: const Text('Cancelar'),
+            child: Text(textosActuales.comunCancelar),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(context, true),
-            child: const Text('Dar de baja'),
+            child: Text(textosActuales.admDarDeBaja),
           ),
         ],
       ),
@@ -150,8 +148,7 @@ class _ListadoUsuariosViewState extends State<ListadoUsuariosView> {
             .where((item) => item.id != usuario.id)
             .toList(growable: false);
         _mensaje =
-            '${_nombreCompleto(usuario)} fue dado de baja. Se aplicó la '
-            'regla RN-09 según su historial.';
+            textosActuales.admUsuarioDadoDeBaja(_nombreCompleto(usuario));
       });
     } on ApiError catch (error) {
       if (mounted) setState(() => _error = error.mensajeDeBackend);
@@ -209,12 +206,12 @@ class _ListadoUsuariosViewState extends State<ListadoUsuariosView> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Text(
-              'Listado de usuarios',
+              textosActuales.admListadoUsuarios,
               style: Theme.of(context).textTheme.headlineMedium,
             ),
             const SizedBox(height: AppTheme.espacioXs),
-            const Text(
-              'Consulta y organiza usuarios por género, nombre, cédula, correo y tipo.',
+            Text(
+              textosActuales.admListadoUsuariosExplicacion,
               style: AppTheme.descripcionPagina,
             ),
             const SizedBox(height: AppTheme.espacioLg),
@@ -223,9 +220,9 @@ class _ListadoUsuariosViewState extends State<ListadoUsuariosView> {
                 final filtroNombre = TextField(
                   key: const ValueKey('filtro-usuario-nombre'),
                   controller: _busquedaNombreController,
-                  decoration: const InputDecoration(
-                    labelText: 'Buscar por nombre',
-                    hintText: 'Nombre o apellido',
+                  decoration: InputDecoration(
+                    labelText: textosActuales.admBuscarPorNombre,
+                    hintText: textosActuales.admNombreOApellido,
                     prefixIcon: Icon(Icons.search),
                   ),
                   onChanged: (valor) => setState(() => _busquedaNombre = valor),
@@ -233,9 +230,9 @@ class _ListadoUsuariosViewState extends State<ListadoUsuariosView> {
                 final filtroCedula = TextField(
                   key: const ValueKey('filtro-usuario-cedula'),
                   controller: _busquedaCedulaController,
-                  decoration: const InputDecoration(
-                    labelText: 'Buscar por cédula',
-                    hintText: 'Cédula de identidad',
+                  decoration: InputDecoration(
+                    labelText: textosActuales.admBuscarPorCedula,
+                    hintText: textosActuales.comunCedula,
                     prefixIcon: Icon(Icons.badge_outlined),
                   ),
                   keyboardType: TextInputType.number,
@@ -245,21 +242,21 @@ class _ListadoUsuariosViewState extends State<ListadoUsuariosView> {
                   key: const ValueKey('filtro-usuario-genero'),
                   isExpanded: true,
                   initialValue: _genero ?? 'todos',
-                  decoration: const InputDecoration(labelText: 'Género'),
-                  items: const [
-                    DropdownMenuItem(value: 'todos', child: Text('Todos')),
+                  decoration: InputDecoration(labelText: textosActuales.comunGenero),
+                  items: [
+                    DropdownMenuItem(value: 'todos', child: Text(textosActuales.admTodos)),
                     DropdownMenuItem(
                       value: 'MASCULINO',
-                      child: Text('Masculino'),
+                      child: Text(textosActuales.generoMasculino),
                     ),
                     DropdownMenuItem(
                       value: 'FEMENINO',
-                      child: Text('Femenino'),
+                      child: Text(textosActuales.generoFemenino),
                     ),
-                    DropdownMenuItem(value: 'OTRO', child: Text('Otro')),
+                    DropdownMenuItem(value: 'OTRO', child: Text(textosActuales.generoOtro)),
                     DropdownMenuItem(
                       value: _sinGenero,
-                      child: Text('No especificado'),
+                      child: Text(textosActuales.admNoEspecificado),
                     ),
                   ],
                   onChanged: (valor) => setState(
@@ -295,9 +292,9 @@ class _ListadoUsuariosViewState extends State<ListadoUsuariosView> {
             TextField(
               key: const ValueKey('filtro-usuario-correo'),
               controller: _busquedaCorreoController,
-              decoration: const InputDecoration(
-                labelText: 'Buscar por correo',
-                hintText: 'Correo electrónico',
+              decoration: InputDecoration(
+                labelText: textosActuales.admBuscarPorCorreo,
+                hintText: textosActuales.comunCorreoElectronico,
                 prefixIcon: Icon(Icons.alternate_email),
               ),
               keyboardType: TextInputType.emailAddress,
@@ -308,11 +305,11 @@ class _ListadoUsuariosViewState extends State<ListadoUsuariosView> {
               key: const ValueKey('filtro-usuario-perfil'),
               isExpanded: true,
               initialValue: _perfil?.name ?? 'todos',
-              decoration: const InputDecoration(labelText: 'Tipo de usuario'),
+              decoration: InputDecoration(labelText: textosActuales.pacTipoUsuario),
               items: [
-                const DropdownMenuItem(
+                DropdownMenuItem(
                   value: 'todos',
-                  child: Text('Todos los tipos'),
+                  child: Text(textosActuales.admTodosLosTipos),
                 ),
                 for (final perfil in Perfil.values)
                   DropdownMenuItem(
@@ -333,17 +330,17 @@ class _ListadoUsuariosViewState extends State<ListadoUsuariosView> {
                   key: const ValueKey('orden-usuario-campo'),
                   isExpanded: true,
                   initialValue: _ordenCampo,
-                  decoration: const InputDecoration(labelText: 'Ordenar por'),
-                  items: const [
+                  decoration: InputDecoration(labelText: textosActuales.admOrdenarPor),
+                  items: [
                     DropdownMenuItem(
                       value: 'apellido',
-                      child: Text('Apellido'),
+                      child: Text(textosActuales.comunApellido),
                     ),
-                    DropdownMenuItem(value: 'nombre', child: Text('Nombre')),
-                    DropdownMenuItem(value: 'cedula', child: Text('Cédula')),
-                    DropdownMenuItem(value: 'correo', child: Text('Correo')),
-                    DropdownMenuItem(value: 'genero', child: Text('Género')),
-                    DropdownMenuItem(value: 'perfil', child: Text('Tipo')),
+                    DropdownMenuItem(value: 'nombre', child: Text(textosActuales.comunNombre)),
+                    DropdownMenuItem(value: 'cedula', child: Text(textosActuales.pacCedula)),
+                    DropdownMenuItem(value: 'correo', child: Text(textosActuales.admCorreo)),
+                    DropdownMenuItem(value: 'genero', child: Text(textosActuales.comunGenero)),
+                    DropdownMenuItem(value: 'perfil', child: Text(textosActuales.admTipo)),
                   ],
                   onChanged: (valor) {
                     if (valor != null) setState(() => _ordenCampo = valor);
@@ -353,10 +350,10 @@ class _ListadoUsuariosViewState extends State<ListadoUsuariosView> {
                   key: const ValueKey('orden-usuario-direccion'),
                   isExpanded: true,
                   initialValue: _ordenAscendente ? 'asc' : 'desc',
-                  decoration: const InputDecoration(labelText: 'Orden'),
-                  items: const [
-                    DropdownMenuItem(value: 'asc', child: Text('Ascendente')),
-                    DropdownMenuItem(value: 'desc', child: Text('Descendente')),
+                  decoration: InputDecoration(labelText: textosActuales.admOrden),
+                  items: [
+                    DropdownMenuItem(value: 'asc', child: Text(textosActuales.admAscendente)),
+                    DropdownMenuItem(value: 'desc', child: Text(textosActuales.admDescendente)),
                   ],
                   onChanged: (valor) {
                     if (valor != null) {
@@ -394,7 +391,7 @@ class _ListadoUsuariosViewState extends State<ListadoUsuariosView> {
                         _perfil == null
                     ? null
                     : _limpiarFiltros,
-                child: const Text('Limpiar filtros'),
+                child: Text(textosActuales.pacLimpiarFiltros),
               ),
             ),
             if (_error != null) ...[
@@ -416,15 +413,14 @@ class _ListadoUsuariosViewState extends State<ListadoUsuariosView> {
                 child: OutlinedButton.icon(
                   onPressed: _cargando ? null : _cargarUsuarios,
                   icon: const Icon(Icons.refresh),
-                  label: const Text('Reintentar'),
+                  label: Text(textosActuales.comunReintentar),
                 ),
               ),
             ],
             if (!_cargando && (_error == null || _usuarios.isNotEmpty)) ...[
               const SizedBox(height: AppTheme.espacioMd),
               Text(
-                '${resultados.length} '
-                '${resultados.length == 1 ? 'usuario encontrado' : 'usuarios encontrados'}',
+                textosActuales.admUsuariosEncontrados(resultados.length),
                 style: AppTheme.textoAyudaCampo,
               ),
               const SizedBox(height: AppTheme.espacioSm),
@@ -433,8 +429,8 @@ class _ListadoUsuariosViewState extends State<ListadoUsuariosView> {
                   padding: const EdgeInsets.all(AppTheme.espacioMd),
                   child: Text(
                     _usuarios.isEmpty
-                        ? 'No hay usuarios disponibles.'
-                        : 'No hay usuarios que coincidan con los filtros.',
+                        ? textosActuales.admSinUsuariosDisponibles
+                        : textosActuales.admSinUsuariosFiltros,
                   ),
                 ),
               for (final usuario in resultados) ...[
@@ -460,7 +456,7 @@ class _ListadoUsuariosViewState extends State<ListadoUsuariosView> {
                               style: AppTheme.etiquetaCampo,
                             ),
                             const SizedBox(height: AppTheme.espacioXs),
-                            Text('ID ${usuario.id} · CI ${usuario.cedula}'),
+                            Text(textosActuales.admIdCi(usuario.id, usuario.cedula)),
                             Text(
                               usuario.email,
                               key: ValueKey('correo-usuario-${usuario.id}'),
@@ -472,7 +468,7 @@ class _ListadoUsuariosViewState extends State<ListadoUsuariosView> {
                             if (usuario.estado != null) ...[
                               const SizedBox(height: AppTheme.espacioXs),
                               Text(
-                                'Estado: ${usuario.estado}',
+                                textosActuales.funEstadoDato('${usuario.estado}'),
                                 style: AppTheme.textoAyudaCampo,
                               ),
                             ],
@@ -482,8 +478,8 @@ class _ListadoUsuariosViewState extends State<ListadoUsuariosView> {
                       const SizedBox(width: AppTheme.espacioSm),
                       Tooltip(
                         message: _esUsuarioActual(usuario)
-                            ? 'No puedes dar de baja tu propia cuenta'
-                            : 'Dar de baja a ${_nombreCompleto(usuario)}',
+                            ? textosActuales.admNoPuedesDarteDeBaja
+                            : textosActuales.admDarDeBajaA(_nombreCompleto(usuario)),
                         child: IconButton(
                           key: ValueKey('dar-baja-usuario-${usuario.id}'),
                           onPressed:
@@ -504,7 +500,7 @@ class _ListadoUsuariosViewState extends State<ListadoUsuariosView> {
                                   ),
                                 )
                               : const Icon(Icons.person_remove_outlined),
-                          tooltip: 'Dar de baja',
+                          tooltip: textosActuales.admDarDeBaja,
                         ),
                       ),
                     ],

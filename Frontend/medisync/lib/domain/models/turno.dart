@@ -1,5 +1,6 @@
 import 'url_foto.dart';
 import '../../l10n/fechas.dart' show nombresDias;
+import '../../l10n/idioma_app.dart';
 
 // ignore_for_file: constant_identifier_names
 //
@@ -38,13 +39,15 @@ enum DiaSemana {
 
 /// `EstadoTurno` backend: {HABILITADO, SUSPENDIDO_TEMPORAL, SUSPENDIDO_PERMANENTE}.
 enum EstadoTurno {
-  HABILITADO('Disponible'),
-  SUSPENDIDO_TEMPORAL('Suspendido temporalmente'),
-  SUSPENDIDO_PERMANENTE('Suspendido permanentemente');
+  HABILITADO,
+  SUSPENDIDO_TEMPORAL,
+  SUSPENDIDO_PERMANENTE;
 
-  const EstadoTurno(this.etiqueta);
-
-  final String etiqueta;
+  String get etiqueta => switch (this) {
+    EstadoTurno.HABILITADO => textosActuales.domDisponible,
+    EstadoTurno.SUSPENDIDO_TEMPORAL => textosActuales.domSuspendidoTemporal,
+    EstadoTurno.SUSPENDIDO_PERMANENTE => textosActuales.domSuspendidoPermanente,
+  };
 
   static EstadoTurno desdeJson(String valor) {
     for (final estado in values) {
@@ -58,12 +61,13 @@ enum EstadoTurno {
 
 /// `TipoSuspension` backend: {TEMPORAL, PERMANENTE}.
 enum TipoSuspension {
-  TEMPORAL('Temporal'),
-  PERMANENTE('Permanente');
+  TEMPORAL,
+  PERMANENTE;
 
-  const TipoSuspension(this.etiqueta);
-
-  final String etiqueta;
+  String get etiqueta => switch (this) {
+    TipoSuspension.TEMPORAL => textosActuales.funTemporal,
+    TipoSuspension.PERMANENTE => textosActuales.funPermanente,
+  };
 
   static TipoSuspension desdeJson(String valor) {
     for (final tipo in values) {
@@ -117,7 +121,7 @@ class Turno {
   String get horaFinCorta => _horaCorta(horaFin);
 
   /// Franja de presentación: «09:00 a 12:00».
-  String get franja => '$horaInicioCorta a $horaFinCorta';
+  String get franja => textosActuales.domHorarioRango(horaInicioCorta, horaFinCorta);
 
   /// Horas de la grilla en formato corto «HH:mm», mismo criterio que
   /// `_horaCorta`. Para la presentación del listado del CU 4.2 (en SU rama):
@@ -240,7 +244,7 @@ class DatosFormularioAlta {
       final numero = (c['numero'] as num).toInt();
       return Referencia(
         id: (c['id'] as num).toInt(),
-        texto: 'Consultorio $numero',
+        texto: textosActuales.pacConsultorioNumero(numero),
         numero: numero,
         piso: (c['piso'] as num?)?.toInt(),
         ubicacion: ubicacion == null || ubicacion.isEmpty ? null : ubicacion,
