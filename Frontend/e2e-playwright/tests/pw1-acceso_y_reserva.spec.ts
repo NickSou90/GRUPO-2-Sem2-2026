@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 import {
   ahoraMontevideo,
   anotar,
@@ -22,6 +22,13 @@ import { abrirApp, elegirOpcion, esperarRespuesta, iniciarSesion, irA, irAlMesDe
  * - La confirmación se abre con `pushNamed` (go_router 18): la pantalla
  *   «¡Reserva Confirmada!» aparece, pero la URL sigue en /paciente/reservar-orden.
  *   No se asserta la URL /paciente/reserva-confirmada.
+ * - Una reserva futura cancelada sigue en «Próximas» con el badge «Cancelada»
+ *   (las pestañas se cortan por fecha): se verifica el badge, no que la fila desaparezca.
+ * - El título del diálogo viaja en el nombre accesible de su grupo
+ *   («Cancelar reserva <fecha, HH:mm>»), no como texto suelto.
+ *
+ * Deuda de accesibilidad (PR aparte, no se parchea el app): la celda del
+ * calendario no expone `onTap` en su semántica; se toca con puntero real.
  */
 
 const VENTANA_AGENDA_DIAS = 28; // DIAS_AGENDA_POR_DEFECTO (TurnoService)
@@ -145,15 +152,23 @@ test('[PW1] [e2e] T1 — el paciente inicia sesión, reserva y cancela (CU 1.1 �
     await irAlMesDe(page, fecha);
     const celda = page.getByRole('button', { name: new RegExp(`^${Number(fecha.slice(8, 10))}, \\d+ horarios?$`) });
     await expect(celda, `El día ${fecha} ya no está disponible en el calendario.`).toBeVisible();
-    await celda.click();
-    await expect(page.getByText(new RegExp(`^${fechaConDia(fecha)} · \\d+ horarios?$`))).toBeVisible();
+    // DEUDA a11y (PR aparte): la celda es `Semantics(excludeSemantics: true)` sin
+    // `onTap`, así que el «tap» de accesibilidad no llega al InkWell. Se toca con un
+    // gesto de puntero real, como un usuario con mouse (mismo recurso que `elegirHora`).
+    const panelDia = page.getByText(new RegExp(`^${fechaConDia(fecha)} · \\d+ horarios?$`));
+    await expect(async () => {
+      if (!(await panelDia.isVisible())) await tocarConPuntero(page, celda);
+      await expect(panelDia).toBeVisible({ timeout: 5_000 });
+    }, `Tocar el día ${fecha} no abrió sus horarios.`).toPass({ timeout: 30_000 });
     await expect(page.getByRole('button', { name: hora, exact: true })).toBeVisible();
   });
 
   // ---------------------------------------------------------------- 7. hora
   await test.step('⑦ hora y resumen «Fecha y horario elegidos»', async () => {
-    await page.getByRole('button', { name: hora, exact: true }).click();
-    await expect(page.getByText('Fecha y horario elegidos')).toBeVisible();
+    await expect(async () => {
+      await page.getByRole('button', { name: hora, exact: true }).click();
+      await expect(page.getByText('Fecha y horario elegidos')).toBeVisible({ timeout: 3_000 });
+    }, `Tocar la hora ${hora} no mostró el resumen.`).toPass({ timeout: 30_000 });
     await expect(page.getByText(fechaHora).first(), `El resumen no muestra «${fechaHora}».`).toBeVisible();
   });
 
@@ -211,15 +226,22 @@ test('[PW1] [e2e] T1 — el paciente inicia sesión, reserva y cancela (CU 1.1 �
   await test.step('⑪ cancelación por UI (teardown, RF-09)', async () => {
     await (await botonCancelarDe(page, reservaId)).click();
     const dialogo = page.getByRole('alertdialog').or(page.getByRole('dialog')).first();
-    await expect(dialogo.getByText('Cancelar reserva', { exact: true })).toBeVisible();
+    // El título viaja en el nombre accesible del grupo: «Cancelar reserva <fecha, HH:mm>».
+    await expect(dialogo.getByRole('group', { name: `Cancelar reserva ${fechaHora}` })).toBeVisible();
     await expect(dialogo.getByRole('button', { name: 'Volver' })).toBeVisible();
     const cancelar = esperarRespuesta(page, 'DELETE', `/api/reservas/${reservaId}`);
     await dialogo.getByRole('button', { name: 'Confirmar cancelación' }).click();
     expect((await cancelar).status(), `DELETE /api/reservas/${reservaId} debía responder 204.`).toBe(204);
     reservaPendiente = undefined;
     await expect(page.getByText('La reserva fue cancelada.')).toBeVisible();
-    // Puede seguir en «Pasadas» con badge «Cancelada»: no es fallo.
-    await expect(page.getByText(`MS-${reservaId}`, { exact: true })).toHaveCount(0);
+    // Diferencia con el brief (manda el código, reservas_view_model.dart): las
+    // pestañas se cortan por FECHA, así que una reserva futura cancelada sigue en
+    // «Próximas» con el badge «Cancelada». Se verifica el badge de ESTA fila.
+    await expect
+      .poll(async () => (await filaDeReserva(page, reservaId)).estado, {
+        message: `La fila MS-${reservaId} debía pasar a «Cancelada».`,
+      })
+      .toBe('Cancelada');
   });
 
   // ---------------------------------------------------------------- 12. estado final por API
@@ -229,6 +251,24 @@ test('[PW1] [e2e] T1 — el paciente inicia sesión, reserva y cancela (CU 1.1 �
 });
 
 // ------------------------------------------------------------------ helpers del spec
+
+/**
+ * Toque con puntero real sobre el centro del elemento. Un `click()` sobre un nodo
+ * de semántica llega a Flutter como acción de accesibilidad; un arrastre corto
+ * entra como gesto de puntero y lo atiende el InkWell aunque el nodo no exponga `onTap`.
+ */
+async function tocarConPuntero(page: Page, elemento: Locator) {
+  await elemento.scrollIntoViewIfNeeded();
+  const caja = await elemento.boundingBox();
+  if (!caja) throw new Error(`[runId ${runId}] El elemento a tocar no tiene posición en pantalla.`);
+  const x = caja.x + caja.width / 2;
+  const y = caja.y + caja.height / 2;
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await page.mouse.move(x + 1, y + 1, { steps: 2 });
+  await page.mouse.move(x, y, { steps: 2 });
+  await page.mouse.up();
+}
 
 /**
  * Encabezado y badge de la fila de una reserva en «Reservas». Cada fila se lee

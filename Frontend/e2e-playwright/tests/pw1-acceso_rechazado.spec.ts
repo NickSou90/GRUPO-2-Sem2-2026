@@ -58,12 +58,14 @@ test('[PW1] [e2e] T2 — credenciales inválidas muestran el detail del backend 
   });
 
   await test.step('⑤ validación local: solo el correo y «Ingresar»', async () => {
-    // Se vacía la contraseña (el correo ya quedó cargado del paso anterior).
-    await clave.click();
-    await page.keyboard.press('ControlOrMeta+A');
-    await page.keyboard.press('Delete');
+    // Formulario limpio: se recarga la landing en vez de vaciar la contraseña.
+    // Vaciar a teclazos no es confiable en Flutter web: el <input> del DOM se
+    // vacía, pero el app puede re-sincronizar el valor desde su propio estado.
+    // `goto('/#/')` sobre la misma URL solo cambia el hash y no recarga: hace falta reload.
+    await page.reload();
+    await abrirApp(page);
+    await escribir(page, correo, cuentas.paciente.email);
     await expect(clave).toHaveValue('');
-    await expect(correo).toHaveValue(cuentas.paciente.email);
     await ingresar.click();
     // El app valida de las dos formas: banner general o error del campo. Se anota cuál apareció.
     const bannerGeneral = page.getByText(BANNER_VALIDACION, { exact: true }).first();
