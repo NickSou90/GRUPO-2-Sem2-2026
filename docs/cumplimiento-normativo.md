@@ -2,6 +2,8 @@
 
 Este documento explica qué leyes uruguayas alcanzan a MediSync, cómo las cumple el sistema hoy y qué falta. Está pensado para el equipo y para la defensa: cada requisito se cuenta en tres partes, **qué pide la norma**, **cómo lo maneja MediSync** y **qué falta**.
 
+Los ajustes que resuelven lo que faltaba están en PRs aparte (ver el [plan de ajustes](#plan-de-ajustes)). Donde dice "al mergear #N", el estado vale una vez que ese PR entre a `main`.
+
 > No es asesoramiento legal. Es un análisis técnico hecho por el equipo a partir del texto de las normas y de los criterios publicados por la URCDP (Unidad Reguladora y de Control de Datos Personales). Estado al 04/12/2026.
 
 ## Resumen
@@ -11,12 +13,12 @@ Este documento explica qué leyes uruguayas alcanzan a MediSync, cómo las cumpl
 | [Reserva de la historia clínica](#3-reserva-de-la-historia-clínica-quién-ve-qué) | Cumple | Cada perfil ve solo lo suyo; el médico solo ve pacientes que reservaron con él |
 | [Conservación de la historia clínica](#4-conservación-de-la-historia-clínica-y-bajas) | Cumple | Si hay historial, la baja es lógica y no se borra nada |
 | [Seguridad técnica](#6-seguridad-de-los-datos) | Cumple | Contraseñas en Supabase Auth, 2FA opcional, HTTPS, base cerrada al público |
-| [Auditoría de cambios](#7-trazabilidad-quién-hizo-qué) | Parcial | Se registra quién cambia qué, pero no quién *lee* las historias clínicas, y se guardan nombres de enfermedades |
-| [Backups](#8-backups) | Parcial | Diarios, privados y por 7 días, pero sin cifrar |
+| [Auditoría de cambios](#7-trazabilidad-quién-hizo-qué) | Cumple al mergear [#150](https://github.com/NickSou90/GRUPO-2-Sem2-2026/pull/150) y [#151](https://github.com/NickSou90/GRUPO-2-Sem2-2026/pull/151) | Se registra quién cambia qué y quién *lee* cada historia clínica, sin copiar nombres de enfermedades |
+| [Backups](#8-backups) | Cumple al mergear [#149](https://github.com/NickSou90/GRUPO-2-Sem2-2026/pull/149) | Diarios, privados, por 7 días y cifrados con AES-256 |
 | [Notificaciones](#9-notificaciones-por-correo-y-push) | Cumple | No mandan datos clínicos; nombrar la especialidad fue una decisión explícita |
-| [Derechos del titular](#5-derechos-del-titular-acceso-rectificación-supresión) | Parcial | El paciente ve su historia y edita parte de su perfil; falta un canal formal para el resto |
-| [Datos fuera de Uruguay](#10-datos-alojados-fuera-de-uruguay) | Parcial | Render y Resend están cubiertos; Supabase no está confirmado |
-| [Aviso de privacidad y consentimiento](#1-datos-sensibles-y-consentimiento) | Falta | El registro no muestra ningún aviso ni pide aceptación |
+| [Derechos del titular](#5-derechos-del-titular-acceso-rectificación-supresión) | Cumple al mergear [#152](https://github.com/NickSou90/GRUPO-2-Sem2-2026/pull/152) | El paciente ve su historia y quién la consultó, edita parte de su perfil, y la política explica cómo pedir el resto |
+| [Datos fuera de Uruguay](#10-datos-alojados-fuera-de-uruguay) | Parcial | Render y Resend están en el DPF; el resto queda cubierto por el consentimiento de la política ([#152](https://github.com/NickSou90/GRUPO-2-Sem2-2026/pull/152)). Falta el DPA de Supabase |
+| [Aviso de privacidad y consentimiento](#1-datos-sensibles-y-consentimiento) | Cumple al mergear [#152](https://github.com/NickSou90/GRUPO-2-Sem2-2026/pull/152) | Política de privacidad (es/en), casilla en el registro y aviso al entrar para quien ya tenía cuenta; se guarda versión y fecha |
 | [Obligaciones de la institución](#12-obligaciones-de-la-institución-que-opere-medisync) | Fuera del código | Registro ante la URCDP, delegado, evaluación de impacto, aviso de incidentes |
 
 El [plan de ajustes](#plan-de-ajustes) al final lista cómo se resolvería cada punto pendiente.
@@ -62,15 +64,22 @@ Que los servidores estén en EE.UU. no cambia la ley aplicable: los datos son de
 - Los pacientes entran al sistema por el **padrón** que carga la institución (alta individual o CSV). Solo una persona que ya está en el padrón puede registrarse, así que el sistema no junta datos de desconocidos.
 - El registro pide cédula, correo y contraseña. No pide ningún dato de salud: los datos clínicos los carga el médico durante la consulta.
 
-**Qué falta.** No hay aviso de privacidad ni casilla de aceptación, y no queda guardado que el paciente aceptó. Ver ajuste **E**.
+**Qué faltaba.** No había aviso de privacidad ni casilla de aceptación, y no quedaba guardado que el paciente aceptó.
+
+**Cómo se resuelve (ajuste E, [#152](https://github.com/NickSou90/GRUPO-2-Sem2-2026/pull/152)).**
+- El registro (web y móvil) tiene una casilla "Leí y acepto la política de privacidad" con enlace al texto completo. Sin marcarla no se crea la cuenta, y el backend también lo controla (`aceptaPrivacidad`).
+- Se guarda en `paciente` **qué versión** aceptó y **cuándo** (migración V20). Eso es la prueba del consentimiento.
+- Quien ya tenía cuenta, o todos cuando la política cambia, ve al entrar un aviso que no se cierra sin aceptar; la otra salida es cerrar sesión.
+- Como el paciente se autentica con su cuenta, el consentimiento en línea vale como "escrito" según el criterio de la URCDP.
+- Detalle técnico: [docs/api/politica-privacidad.md](api/politica-privacidad.md).
 
 ### 2. Deber de informar
 
 **Qué pide la norma.** Al recolectar datos hay que informar quién es el responsable, para qué se usan, a quién se comunican, si es obligatorio darlos y cómo ejercer los derechos (Ley 18.331, art. 13).
 
-**Cómo lo maneja MediSync.** Hoy no lo maneja.
+**Cómo lo maneja MediSync (ajuste E, [#152](https://github.com/NickSou90/GRUPO-2-Sem2-2026/pull/152)).** La política de privacidad, en español e inglés, se abre desde el registro y desde el aviso del portal. Tiene diez secciones: quién es el responsable (la institución), qué datos se guardan, para qué, quién puede verlos, qué servicios se usan y que están en EE.UU., cuánto se conservan, cómo ejercer los derechos (y el reclamo ante la URCDP), cómo se protegen, qué pasa si la política cambia y el consentimiento.
 
-**Qué falta.** Una página pública de **política de privacidad**, enlazada desde el registro y desde el pie de la web, que explique esos puntos y nombre a los proveedores que alojan datos (ver punto 10). Ver ajuste **E**.
+**Qué falta.** Que la institución complete sus datos de contacto como responsable cuando opere el sistema (punto 12). Opcional: un enlace a la política en el pie de la web pública.
 
 ### 3. Reserva de la historia clínica (quién ve qué)
 
@@ -109,8 +118,11 @@ Que los servidores estén en EE.UU. no cambia la ley aplicable: los datos son de
 - **Rectificación:** el paciente edita teléfono, domicilio y género desde su perfil (RF-05). El resto de los datos (nombre, cédula, correo) los corrige el administrador.
 - **Supresión:** la hace el administrador con la baja de usuario (punto 4). Si hay historia clínica, se conserva por obligación legal y se le explica al paciente.
 
+- **Cómo pedir el resto:** la política ([#152](https://github.com/NickSou90/GRUPO-2-Sem2-2026/pull/152)) indica que se pide por el formulario de Contacto, que la institución tiene cinco días hábiles para responder, que la historia clínica no se puede suprimir y que se puede reclamar ante la URCDP.
+- **Quién vio su historia:** con el ajuste D ([#151](https://github.com/NickSou90/GRUPO-2-Sem2-2026/pull/151)) el paciente puede consultar qué médicos abrieron su historia clínica y cuándo (`GET /api/historia-clinica/mia/accesos`).
+
 **Qué falta.**
-- Documentar en la política de privacidad **cómo** se pide cada derecho (por ejemplo, el formulario de Contacto o un correo de la institución) y en qué plazos se responde.
+- Pantalla en la app para que el paciente vea esos accesos (el endpoint ya está).
 - Opcional: un botón para descargar la historia clínica (copia).
 
 ### 6. Seguridad de los datos
@@ -143,9 +155,11 @@ Que los servidores estén en EE.UU. no cambia la ley aplicable: los datos son de
 
 Para `consulta` se omiten a propósito motivo, diagnóstico, tratamiento e indicaciones: queda quién cargó la consulta y cuándo, sin copiar su contenido. El administrador consulta la auditoría desde `GET /api/auditoria`.
 
-**Qué falta.**
-- **Las enfermedades y alergias quedan copiadas en la auditoría.** El trigger de `antecedente_paciente` (V14) no omite la columna `nombre`, así que el administrador puede verlas desde la auditoría. Ver ajuste **A**.
-- **No se registran las lecturas.** Si alguien mira una historia clínica, no queda rastro. Ver ajuste **D**.
+**Qué faltaba y cómo se resuelve.**
+- **Las enfermedades y alergias quedaban copiadas en la auditoría.** El trigger de `antecedente_paciente` (V14) no omitía la columna `nombre`. El ajuste **A** ([#150](https://github.com/NickSou90/GRUPO-2-Sem2-2026/pull/150), migración V18) la omite desde ahora y la borra de los registros que ya existían; queda quién agregó o quitó un antecedente y cuándo, sin decir cuál.
+- **No se registraban las lecturas.** El ajuste **D** ([#151](https://github.com/NickSou90/GRUPO-2-Sem2-2026/pull/151), migración V19) guarda en `acceso_historia_clinica` cada vez que un médico o funcionario abre una historia clínica, los antecedentes o una consulta: quién, con qué perfil, de qué paciente, cuándo y **si se le permitió o se le negó**. Las lecturas del propio paciente no se registran. El administrador lo consulta con filtros en `GET /api/historia-clinica/accesos` y el paciente ve los suyos ([docs/api/accesos-historia-clinica.md](api/accesos-historia-clinica.md)).
+
+**Qué falta.** Las pantallas de la app para consultar los accesos (administrador y paciente); los endpoints ya están.
 
 ### 8. Backups
 
@@ -153,7 +167,11 @@ Para `consulta` se omiten a propósito motivo, diagnóstico, tratamiento e indic
 
 **Cómo lo maneja MediSync.** Un workflow de GitHub Actions hace un backup completo cada día (RF-36, [docs/backups.md](backups.md)). Se guarda en el repositorio privado, solo lo descarga el equipo, y GitHub lo borra a los 7 días.
 
-**Qué falta.** El backup está **sin cifrar**: incluye historias clínicas, correos y los hashes de contraseñas. Si se filtrara, habría que avisar a la URCDP (punto 11). Ver ajuste **B**.
+**Qué faltaba.** El backup estaba **sin cifrar**: incluye historias clínicas, correos y los hashes de contraseñas. Si se filtrara, habría que avisar a la URCDP (punto 11).
+
+**Cómo se resuelve (ajuste B, [#149](https://github.com/NickSou90/GRUPO-2-Sem2-2026/pull/149)).** El workflow cifra el backup con AES-256 (`openssl`, clave derivada con PBKDF2) antes de subirlo, comprueba que se puede descifrar y borra la copia sin cifrar. La clave es el secret `BACKUP_PASSPHRASE` de GitHub, que se guarda también **fuera** de GitHub (si se pierde, los backups no se pueden abrir). Cómo descifrar en Windows: [docs/backups.md](backups.md).
+
+**Qué falta.** Que el dueño del repositorio cargue el secret `BACKUP_PASSPHRASE` antes de mergear #149 (sin él, el workflow falla a propósito).
 
 ### 9. Notificaciones por correo y push
 
@@ -184,7 +202,7 @@ Los avisos siguen sin incluir diagnósticos, tratamientos ni ningún otro conten
 
 **Qué falta.**
 - Confirmar cada proveedor en la lista oficial del DPF (dataprivacyframework.gov/list).
-- Para Supabase: firmar su DPA o cubrir el envío con el consentimiento del paciente (ajuste **E**).
+- Para Supabase: firmar su DPA. Mientras tanto, la política ([#152](https://github.com/NickSou90/GRUPO-2-Sem2-2026/pull/152)) nombra a cada proveedor y su país, y el paciente consiente expresamente el envío (Ley 18.331, art. 23, excepción por consentimiento).
 
 ### 11. Incidentes de seguridad
 
@@ -208,13 +226,17 @@ Estas no se resuelven con código: le tocan al centro de salud que use el sistem
 
 ## Plan de ajustes
 
-| # | Ajuste | Tamaño | Resuelve |
+| # | Ajuste | Resuelve | PR |
 |---|---|---|---|
-| A | Migración que deja de copiar en la auditoría el nombre de enfermedades y alergias, y lo quita de los registros existentes | Chico | Punto 7 |
-| B | Cifrar el backup diario con una clave guardada como secret de GitHub (`openssl`, que ya viene con Git para Windows) | Chico | Punto 8 |
+| A | Migración V18: la auditoría deja de copiar el nombre de enfermedades y alergias, y se quita de los registros existentes | Punto 7 | [#150](https://github.com/NickSou90/GRUPO-2-Sem2-2026/pull/150) |
+| B | Backup diario cifrado con AES-256 y clave en el secret `BACKUP_PASSPHRASE` | Punto 8 | [#149](https://github.com/NickSou90/GRUPO-2-Sem2-2026/pull/149) — **no mergear** hasta cargar el secret |
 | C | ~~Correos y push sin la especialidad~~: **descartado**, ver la decisión del punto 9 | — | — |
-| D | Registro de cada lectura de historia clínica (quién, cuándo, qué paciente) con consulta para el administrador | Medio | Puntos 3 y 7 |
-| E | Política de privacidad (es/en) + casilla de aceptación en el registro, guardando fecha y versión; pedirla también en el primer ingreso de pacientes cargados por padrón | Medio-grande | Puntos 1, 2, 5 y 10 |
+| D | Migración V19: registro de cada lectura de historia clínica (quién, cuándo, qué paciente, permitida o negada), consulta para el administrador y para el paciente | Puntos 3, 5 y 7 | [#151](https://github.com/NickSou90/GRUPO-2-Sem2-2026/pull/151) |
+| E | Migración V20: política de privacidad (es/en), casilla en el registro, aviso al entrar para cuentas anteriores, versión y fecha de aceptación guardadas | Puntos 1, 2, 5 y 10 | [#152](https://github.com/NickSou90/GRUPO-2-Sem2-2026/pull/152) |
+
+**Orden de merge:** #150 → #151 → #152, por las migraciones V18 → V19 → V20 (Flyway rechaza una migración con número menor que la última aplicada). #149 es independiente, pero el texto de la política ya habla de backups cifrados y del registro de accesos, así que conviene que #149 y #151 entren antes o junto con #152.
+
+**Pendiente después de los PRs:** pantallas de la app para ver los accesos a la historia clínica (administrador y paciente).
 
 Lo de las secciones 10 (confirmar proveedores), 11 (protocolo) y 12 queda documentado acá y corresponde a la institución.
 
