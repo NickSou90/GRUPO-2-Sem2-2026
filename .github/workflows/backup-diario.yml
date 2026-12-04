@@ -1,4 +1,5 @@
 # RF-36: backup completo diario de la base de datos (Supabase), con copias de los últimos 7 días.
+# El archivo se guarda cifrado (secret BACKUP_PASSPHRASE).
 # Cómo restaurar: docs/backups.md
 name: Backup diario
 
@@ -20,12 +21,18 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
-      - name: Verificar que el secret esté cargado
+      - name: Verificar que los secrets estén cargados
         env:
           SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+          BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
         run: |
           if [ -z "$SUPABASE_DB_URL" ]; then
             echo "::error::Falta el secret SUPABASE_DB_URL (ver docs/backups.md)."
+            exit 1
+          fi
+          # Sin clave no se hace el backup: es mejor que falle a que suba datos de salud sin cifrar.
+          if [ ${#BACKUP_PASSPHRASE} -lt 20 ]; then
+            echo "::error::Falta el secret BACKUP_PASSPHRASE o tiene menos de 20 caracteres (ver docs/backups.md)."
             exit 1
           fi
 
@@ -59,11 +66,26 @@ jobs:
           echo "CARPETA=$carpeta" >> "$GITHUB_ENV"
           ls -lh "$carpeta" "$carpeta.tar.gz"
 
+      # Datos de salud (Ley 18.331 art. 18): el artifact se guarda cifrado con AES-256 y una clave
+      # derivada de BACKUP_PASSPHRASE (PBKDF2). Restaurar: docs/backups.md.
+      - name: Cifrar el backup
+        env:
+          BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+        run: |
+          set -euo pipefail
+          openssl enc -aes-256-cbc -pbkdf2 -iter 600000 -salt -pass env:BACKUP_PASSPHRASE \
+            -in "$CARPETA.tar.gz" -out "$CARPETA.tar.gz.enc"
+          # Comprobar que se puede descifrar antes de borrar la copia sin cifrar
+          openssl enc -d -aes-256-cbc -pbkdf2 -iter 600000 -pass env:BACKUP_PASSPHRASE \
+            -in "$CARPETA.tar.gz.enc" | tar -tzf - > /dev/null
+          rm -rf "$CARPETA" "$CARPETA.tar.gz"
+          ls -lh "$CARPETA.tar.gz.enc"
+
       - name: Guardar el backup (se borra solo a los 7 días)
         uses: actions/upload-artifact@v4
         with:
           name: ${{ env.CARPETA }}
-          path: ${{ env.CARPETA }}.tar.gz
+          path: ${{ env.CARPETA }}.tar.gz.enc
           retention-days: 7
           compression-level: 0
           if-no-files-found: error
