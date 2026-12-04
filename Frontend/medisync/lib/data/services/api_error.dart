@@ -73,7 +73,21 @@ class ErrorServidor extends ApiError {
 /// No hay reintentos automáticos: la política de reintento vive en el
 /// repositorio o en el ViewModel.
 class ErrorConexion extends ApiError {
-  const ErrorConexion([super.mensajeDeBackend]);
+  /// Detalle técnico del fallo (p. ej. `ClientException: Failed to fetch`),
+  /// solo para depurar: la UI muestra siempre [mensajeDeBackend].
+  final String? causa;
+
+  const ErrorConexion([super.mensajeDeBackend]) : causa = null;
+
+  /// Fallo del transporte: guarda la excepción como [causa] y deja el
+  /// mensaje traducido por defecto, para no mostrar el texto técnico.
+  ErrorConexion.porFallo(Object excepcion)
+      : causa = excepcion.toString(),
+        super(null);
+
+  @override
+  String toString() =>
+      causa == null ? super.toString() : '${super.toString()} (causa: $causa)';
 
   @override
   String get mensajePorDefecto => textosActuales.datSinConexion;

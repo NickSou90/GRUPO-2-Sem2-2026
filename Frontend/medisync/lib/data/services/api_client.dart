@@ -291,7 +291,7 @@ class ApiClient {
       rethrow;
     } on Exception catch (e) {
       // incl. SocketException (nativo) y ClientException de http (web y nativo)
-      throw ErrorConexion(e.toString());
+      throw ErrorConexion.porFallo(e);
     } finally {
       if (avisarCarga) estado.terminarPedido();
     }
