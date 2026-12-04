@@ -273,6 +273,7 @@ public final class CatalogoErrores {
         entrada("PREFERENCIA_SOLO_PACIENTES", "La preferencia de notificaciones solo corresponde a pacientes."),
         entrada("REGISTRO_DATOS_OBLIGATORIOS", "Los datos de registro son obligatorios."),
         entrada("CEDULA_NO_EN_PADRON", "La cédula no corresponde a un paciente del padrón."),
+        entrada("PRIVACIDAD_NO_ACEPTADA", "Para registrarte debes aceptar la política de privacidad."),
         entrada("PACIENTE_YA_REGISTRADO", "El paciente ya tiene una cuenta registrada."),
         entrada("CEDULA_O_CORREO_REGISTRADO", "La cédula o el correo ya tienen una cuenta registrada."),
         entrada("CEDULA_INVALIDA", "La cédula debe contener 7 u 8 dígitos."),

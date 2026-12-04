@@ -11,6 +11,7 @@ import '../../../../data/services/api_client.dart';
 import '../../../../data/services/sesion_actual.dart';
 import '../../../../routing/ruta_app.dart';
 import '../../../compartidas/iniciar_sesion/componentes/banner_error_sesion.dart';
+import '../../../compartidas/privacidad/politica_privacidad.dart';
 import '../../../estilos/app_theme.dart';
 import '../componentes/tarjeta_auth_movil.dart';
 import 'registrarse_movil_view_model.dart';
@@ -74,6 +75,8 @@ class _RegistrarseMovilViewState extends State<RegistrarseMovilView> {
   final _correo = TextEditingController();
   final _contrasenia = TextEditingController();
   Timer? _temporizadorExito;
+  // Ley 18.331 art. 9: sin aceptar la política no se puede crear la cuenta.
+  bool _aceptaPrivacidad = false;
 
   @override
   void initState() {
@@ -163,6 +166,14 @@ class _RegistrarseMovilViewState extends State<RegistrarseMovilView> {
                     _campoCorreo(),
                     _campoEtiqueta(TextosRegistrarseMovil.etiquetaContrasenia),
                     _campoContrasenia(),
+                    const SizedBox(height: AppTheme.espacioSm),
+                    CasillaPoliticaPrivacidad(
+                      valor: _aceptaPrivacidad,
+                      onChanged: _modelo.enviando
+                          ? null
+                          : (valor) =>
+                                setState(() => _aceptaPrivacidad = valor),
+                    ),
                     _botonCrearCuenta(),
                     _linkIniciarSesion(),
                   ],
@@ -238,7 +249,7 @@ class _RegistrarseMovilViewState extends State<RegistrarseMovilView> {
       ),
       child: FilledButton(
         key: const ValueKey('boton-crear-cuenta'),
-        onPressed: _modelo.enviando ? null : _enviar,
+        onPressed: _modelo.enviando || !_aceptaPrivacidad ? null : _enviar,
         child: SizedBox(
           height: AppTheme.altoTapMinimo - AppTheme.espacioMd,
           // `Center` acá: el `SizedBox` de 32px fija la altura del botón en
@@ -279,9 +290,7 @@ class _RegistrarseMovilViewState extends State<RegistrarseMovilView> {
           // atomicidad del submit que el botón "Crear cuenta".
           onTap: _modelo.enviando ? null : widget.alPedirIniciarSesion,
           child: Padding(
-            padding: const EdgeInsets.symmetric(
-              horizontal: AppTheme.espacioXs,
-            ),
+            padding: const EdgeInsets.symmetric(horizontal: AppTheme.espacioXs),
             child: Text(
               TextosRegistrarseMovil.linkIniciarSesion,
               style: AppTheme.estiloConPaleta(
@@ -345,10 +354,7 @@ class _CartelExito extends StatelessWidget {
       ),
       child: Text(
         TextosRegistrarseMovil.cartelExito,
-        style: TextStyle(
-          fontSize: 13,
-          color: esquema.onTertiaryContainer,
-        ),
+        style: TextStyle(fontSize: 13, color: esquema.onTertiaryContainer),
       ),
     );
   }

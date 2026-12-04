@@ -43,6 +43,7 @@ void main() {
         'ci': '48765432',
         'email': 'maria@correo.uy',
         'password': 'clave-segura',
+        'aceptaPrivacidad': true,
       });
       expect(
         mensaje,

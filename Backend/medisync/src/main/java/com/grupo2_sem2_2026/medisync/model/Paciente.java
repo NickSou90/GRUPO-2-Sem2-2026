@@ -6,6 +6,8 @@ import jakarta.persistence.Table;
 import lombok.Getter;
 import lombok.Setter;
 
+import java.time.OffsetDateTime;
+
 /**
  * Paciente del sistema (Modelo de Dominio Final.drawio.xml).
  *
@@ -41,4 +43,18 @@ public class Paciente extends Usuario {
     /** Inició sesión al menos una vez desde la app móvil (estadística de uso de canales). */
     @Column(name = "usa_movil", nullable = false)
     private boolean usaMovil;
+
+    /** Versión de la política de privacidad que aceptó (V20); {@code null} si nunca aceptó. */
+    @Column(name = "privacidad_version", length = 20)
+    private String privacidadVersion;
+
+    /** Cuándo aceptó {@link #privacidadVersion} (V20). */
+    @Column(name = "privacidad_aceptada_en")
+    private OffsetDateTime privacidadAceptadaEn;
+
+    /** Registra la aceptación de la política de privacidad vigente. */
+    public void aceptarPoliticaPrivacidad(String version, OffsetDateTime cuando) {
+        this.privacidadVersion = version;
+        this.privacidadAceptadaEn = cuando;
+    }
 }

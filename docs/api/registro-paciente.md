@@ -6,7 +6,10 @@ Es una ruta pública: no requiere ni procesa un token Bearer previo.
 
 ## Solicitud y respuesta
 
-La solicitud contiene `ci`, `email` y `password`. La cédula debe tener 7 u 8
+La solicitud contiene `ci`, `email`, `password` y `aceptaPrivacidad`. Sin
+`"aceptaPrivacidad": true` el alta se rechaza con `400` (Ley 18.331, art. 9:
+consentimiento expreso; ver [política de privacidad](politica-privacidad.md)).
+La cédula debe tener 7 u 8
 dígitos y la contraseña al menos 8 caracteres. Se recortan los espacios de la
 cédula y del correo; el correo se normaliza a minúsculas. La contraseña se
 transmite únicamente a Supabase Auth, sin recortarla ni almacenarla en las
@@ -27,7 +30,8 @@ La respuesta no contiene contraseñas ni tokens de sesión.
    Una respuesta de usuario ofuscado con `identities: []` se trata como cuenta
    duplicada, no como una cuenta nueva.
 5. Se actualiza la misma fila `usuario`: `auth_id`, `email`, `activo=true`;
-   y su fila `paciente`: `registrado=true`. No se duplica al paciente ni se
+   y su fila `paciente`: `registrado=true`, `privacidad_version` (la vigente)
+   y `privacidad_aceptada_en`. No se duplica al paciente ni se
    reemplazan su nombre, apellido u otros datos del padrón.
 6. `saveAndFlush` verifica las restricciones de PostgreSQL. La transacción
    debe confirmarse antes de devolver éxito al navegador.

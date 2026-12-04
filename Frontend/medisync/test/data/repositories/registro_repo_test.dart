@@ -66,6 +66,7 @@ void main() {
           'ci': '12345678',
           'email': 'paciente@example.com',
           'password': ' clave-segura ',
+          'aceptaPrivacidad': true,
         });
         return _registroOk();
       });

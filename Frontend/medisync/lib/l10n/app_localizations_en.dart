@@ -4847,4 +4847,118 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get datSinConexion => 'Couldn\'t connect to the server.';
+
+  @override
+  String get errPrivacidadNoAceptada =>
+      'To sign up you must accept the privacy policy.';
+
+  @override
+  String get privTitulo => 'Privacy policy';
+
+  @override
+  String privVigenteDesde(String fecha) {
+    return 'In effect since $fecha';
+  }
+
+  @override
+  String get privAceptoLa => 'I have read and accept the';
+
+  @override
+  String get privEnlace => 'privacy policy';
+
+  @override
+  String get privDebesAceptar =>
+      'To create your account you must accept the privacy policy.';
+
+  @override
+  String get privAvisoTitulo => 'Privacy policy';
+
+  @override
+  String get privAvisoTexto =>
+      'To keep using MediSync, please read and accept our privacy policy. It explains what data about you we keep, who can see it and what your rights are.';
+
+  @override
+  String get privLeer => 'Read the policy';
+
+  @override
+  String get privAcepto => 'I accept';
+
+  @override
+  String get privErrorAceptar =>
+      'Your acceptance couldn\'t be saved. Please try again.';
+
+  @override
+  String get privIntro =>
+      'This policy explains how your personal data is handled in MediSync, under Uruguay\'s Personal Data Protection Law 18.331 and Patients\' Rights Law 18.335.';
+
+  @override
+  String get privSecResponsableTitulo => '1. Who is responsible for your data';
+
+  @override
+  String get privSecResponsableTexto =>
+      'The healthcare institution that treats you is responsible for your data. MediSync is the system it uses to manage your bookings, shifts and medical record. You can reach the institution through the Contact form.';
+
+  @override
+  String get privSecDatosTitulo => '2. What data we keep';
+
+  @override
+  String get privSecDatosTexto =>
+      '• Identification and contact: ID number, name, email, phone, address, gender, date of birth and profile photo.\n• Your schedule: bookings, shifts, orders and referrals.\n• Your medical record: reason for each visit, diagnosis, treatment, instructions, conditions and allergies. These are health data, which the law considers sensitive.\n• Security data: sessions, verification codes and your device identifier for notifications.';
+
+  @override
+  String get privSecFinesTitulo => '3. What we use it for';
+
+  @override
+  String get privSecFinesTexto =>
+      'To care for you: scheduling your visits, issuing your orders and keeping your medical record. Also to remind you of your visits and referrals, protect your account and produce internal statistics that don\'t identify you. We don\'t use your data for advertising and we don\'t sell it.';
+
+  @override
+  String get privSecAccesoTitulo => '4. Who can see it';
+
+  @override
+  String get privSecAccesoTexto =>
+      '• You see all your data and your medical record.\n• A doctor only sees your medical record if you have or had a booking with them.\n• Staff manage shifts and orders and don\'t see your medical record.\n• Administrators manage the system and don\'t see your medical record.\nEvery time someone other than you views your medical record, it is logged.';
+
+  @override
+  String get privSecExteriorTitulo =>
+      '5. Services we use and data outside Uruguay';
+
+  @override
+  String get privSecExteriorTexto =>
+      'To work, MediSync uses these services, all in the United States: Supabase (database and accounts), Render (server), Resend (email), Google Firebase (phone notifications) and GitHub (encrypted backups). By accepting this policy you authorize your data to be stored and processed in those services, with the safeguards required by Uruguayan law.';
+
+  @override
+  String get privSecConservacionTitulo => '6. How long we keep it';
+
+  @override
+  String get privSecConservacionTexto =>
+      'Your medical record is kept even if you close your account, because health regulations require it. The rest of your data is kept while you have an account with the institution.';
+
+  @override
+  String get privSecDerechosTitulo => '7. Your rights';
+
+  @override
+  String get privSecDerechosTexto =>
+      'You can request access to, correction, update or deletion of your data. You can always see your medical record in the app, and you can edit your phone, address and gender in your profile. For anything else, write through the Contact form: the institution has five business days to reply. Your medical record can\'t be deleted, because it must be kept. If you aren\'t satisfied, you can file a complaint with the Personal Data Regulatory and Control Unit (URCDP).';
+
+  @override
+  String get privSecSeguridadTitulo => '8. How we protect your data';
+
+  @override
+  String get privSecSeguridadTexto =>
+      'Your password is stored encrypted and no one can see it. You can turn on two-step verification. All communication is encrypted, the database isn\'t reachable from the Internet and backups are stored encrypted.';
+
+  @override
+  String get privSecCambiosTitulo => '9. Changes to this policy';
+
+  @override
+  String get privSecCambiosTexto =>
+      'If the policy changes, we\'ll ask you to read and accept it again the next time you sign in.';
+
+  @override
+  String get privSecConsentimientoTitulo => '10. Your consent';
+
+  @override
+  String get privSecConsentimientoTexto =>
+      'By accepting, you give your express consent for the institution to process your data, including health data, for the purposes described in this policy.';
 }

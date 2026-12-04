@@ -8,6 +8,7 @@ import '../../../data/services/token_provider.dart';
 import '../../componentes/boton_principal.dart';
 import '../../componentes/campo_formulario.dart';
 import '../../componentes/tarjeta.dart';
+import '../../compartidas/privacidad/politica_privacidad.dart';
 import '../../estilos/app_theme.dart';
 import 'registro_view_model.dart';
 import '../../../l10n/idioma_app.dart';
@@ -50,6 +51,7 @@ class _RegistroViewState extends State<RegistroView> {
   String _ci = '';
   String _correo = '';
   String _contrasena = '';
+  bool _aceptaPrivacidad = false;
 
   @override
   void initState() {
@@ -100,7 +102,10 @@ class _RegistroViewState extends State<RegistroView> {
                 Row(
                   children: [
                     Expanded(
-                      child: Text(textosActuales.pacRegistrarse, style: AppTheme.tituloSeccion),
+                      child: Text(
+                        textosActuales.pacRegistrarse,
+                        style: AppTheme.tituloSeccion,
+                      ),
                     ),
                     if (widget.onCerrar != null)
                       IconButton(
@@ -117,14 +122,18 @@ class _RegistroViewState extends State<RegistroView> {
                     color: AppTheme.colorConPaleta(context, AppTheme.exito),
                   ),
                   const SizedBox(height: AppTheme.espacioSm),
-                  Text(textosActuales.pacCuentaCreada, style: AppTheme.tituloSeccion),
-                  const SizedBox(height: AppTheme.espacioSm),
                   Text(
-                    textosActuales.pacCuentaCreadaDetalle,
+                    textosActuales.pacCuentaCreada,
+                    style: AppTheme.tituloSeccion,
                   ),
+                  const SizedBox(height: AppTheme.espacioSm),
+                  Text(textosActuales.pacCuentaCreadaDetalle),
                   if (widget.onCerrar != null) ...[
                     const SizedBox(height: AppTheme.espacioLg),
-                    BotonPrincipal(texto: textosActuales.comunListo, onPressed: widget.onCerrar),
+                    BotonPrincipal(
+                      texto: textosActuales.comunListo,
+                      onPressed: widget.onCerrar,
+                    ),
                   ],
                 ] else ...[
                   const SizedBox(height: AppTheme.espacioSm),
@@ -187,6 +196,23 @@ class _RegistroViewState extends State<RegistroView> {
                         : valor != _contrasena
                         ? textosActuales.pacContrasenasNoCoinciden
                         : null,
+                  ),
+                  const SizedBox(height: AppTheme.espacioMd),
+                  // Ley 18.331 art. 9: consentimiento expreso e informado.
+                  FormField<bool>(
+                    initialValue: _aceptaPrivacidad,
+                    validator: (valor) =>
+                        valor == true ? null : textosActuales.privDebesAceptar,
+                    builder: (campo) => CasillaPoliticaPrivacidad(
+                      valor: campo.value ?? false,
+                      error: campo.errorText,
+                      onChanged: _viewModel.enviando
+                          ? null
+                          : (valor) {
+                              campo.didChange(valor);
+                              _aceptaPrivacidad = valor;
+                            },
+                    ),
                   ),
                   const SizedBox(height: AppTheme.espacioLg),
                   BotonPrincipal(

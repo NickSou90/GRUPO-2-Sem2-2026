@@ -21,6 +21,7 @@ import org.springframework.core.io.ClassPathResource;
 import org.springframework.http.MediaType;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
+import com.grupo2_sem2_2026.medisync.service.PoliticaPrivacidad;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.datasource.DataSourceTransactionManager;
 import org.springframework.jdbc.datasource.init.ResourceDatabasePopulator;
@@ -180,6 +181,11 @@ class RegistroPacientePersistenciaTest {
         assertEquals(true, fila.get("activo"));
         assertEquals(true, fila.get("registrado"));
         assertEquals(1, jdbc.queryForObject("select count(*) from usuario where ci = ? and tipo = 'PACIENTE'", Integer.class, ci));
+        // V20: queda constancia de la versión de la política de privacidad aceptada y cuándo
+        assertEquals(PoliticaPrivacidad.VERSION_VIGENTE, jdbc.queryForObject(
+                "select privacidad_version from paciente where id = ?", String.class, id));
+        assertEquals(1, jdbc.queryForObject(
+                "select count(*) from paciente where id = ? and privacidad_aceptada_en is not null", Integer.class, id));
         verify(auth, never()).eliminarCuenta(any());
         mvc.perform(post("/api/pacientes/registro").contentType(MediaType.APPLICATION_JSON)
                         .content(json(ci, CORREO)))
@@ -342,10 +348,11 @@ class RegistroPacientePersistenciaTest {
     }
 
     private RegistroPacienteRequest solicitud() {
-        return new RegistroPacienteRequest(CI, CORREO, "Clave-Test-2026");
+        return new RegistroPacienteRequest(CI, CORREO, "Clave-Test-2026", true);
     }
 
     private String json(String ci, String correo) {
-        return "{\"ci\":\"%s\",\"email\":\"%s\",\"password\":\"Clave-Test-2026\"}".formatted(ci, correo);
+        return "{\"ci\":\"%s\",\"email\":\"%s\",\"password\":\"Clave-Test-2026\",\"aceptaPrivacidad\":true}"
+                .formatted(ci, correo);
     }
 }

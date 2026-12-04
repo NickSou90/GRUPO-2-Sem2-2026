@@ -8069,6 +8069,198 @@ abstract class AppLocalizations {
   /// In es, this message translates to:
   /// **'No se pudo conectar con el servidor.'**
   String get datSinConexion;
+
+  /// No description provided for @errPrivacidadNoAceptada.
+  ///
+  /// In es, this message translates to:
+  /// **'Para registrarte debes aceptar la política de privacidad.'**
+  String get errPrivacidadNoAceptada;
+
+  /// No description provided for @privTitulo.
+  ///
+  /// In es, this message translates to:
+  /// **'Política de privacidad'**
+  String get privTitulo;
+
+  /// No description provided for @privVigenteDesde.
+  ///
+  /// In es, this message translates to:
+  /// **'Vigente desde el {fecha}'**
+  String privVigenteDesde(String fecha);
+
+  /// No description provided for @privAceptoLa.
+  ///
+  /// In es, this message translates to:
+  /// **'Leí y acepto la'**
+  String get privAceptoLa;
+
+  /// No description provided for @privEnlace.
+  ///
+  /// In es, this message translates to:
+  /// **'política de privacidad'**
+  String get privEnlace;
+
+  /// No description provided for @privDebesAceptar.
+  ///
+  /// In es, this message translates to:
+  /// **'Para crear tu cuenta debes aceptar la política de privacidad.'**
+  String get privDebesAceptar;
+
+  /// No description provided for @privAvisoTitulo.
+  ///
+  /// In es, this message translates to:
+  /// **'Política de privacidad'**
+  String get privAvisoTitulo;
+
+  /// No description provided for @privAvisoTexto.
+  ///
+  /// In es, this message translates to:
+  /// **'Para seguir usando MediSync necesitamos que leas y aceptes nuestra política de privacidad. Explica qué datos tuyos guardamos, quién puede verlos y cuáles son tus derechos.'**
+  String get privAvisoTexto;
+
+  /// No description provided for @privLeer.
+  ///
+  /// In es, this message translates to:
+  /// **'Leer la política'**
+  String get privLeer;
+
+  /// No description provided for @privAcepto.
+  ///
+  /// In es, this message translates to:
+  /// **'Acepto'**
+  String get privAcepto;
+
+  /// No description provided for @privErrorAceptar.
+  ///
+  /// In es, this message translates to:
+  /// **'No se pudo guardar tu aceptación. Intenta de nuevo.'**
+  String get privErrorAceptar;
+
+  /// No description provided for @privIntro.
+  ///
+  /// In es, this message translates to:
+  /// **'Esta política explica cómo se tratan tus datos personales en MediSync, según la Ley 18.331 de Protección de Datos Personales y la Ley 18.335 de Derechos de los Pacientes de Uruguay.'**
+  String get privIntro;
+
+  /// No description provided for @privSecResponsableTitulo.
+  ///
+  /// In es, this message translates to:
+  /// **'1. Quién es responsable de tus datos'**
+  String get privSecResponsableTitulo;
+
+  /// No description provided for @privSecResponsableTexto.
+  ///
+  /// In es, this message translates to:
+  /// **'La institución de salud que te atiende es la responsable de tus datos. MediSync es el sistema con el que gestiona tus reservas, turnos e historia clínica. Puedes comunicarte con la institución desde el formulario de Contacto.'**
+  String get privSecResponsableTexto;
+
+  /// No description provided for @privSecDatosTitulo.
+  ///
+  /// In es, this message translates to:
+  /// **'2. Qué datos guardamos'**
+  String get privSecDatosTitulo;
+
+  /// No description provided for @privSecDatosTexto.
+  ///
+  /// In es, this message translates to:
+  /// **'• Identificación y contacto: cédula, nombre, correo, teléfono, domicilio, género, fecha de nacimiento y foto de perfil.\n• Tu agenda: reservas, turnos, órdenes y pases.\n• Tu historia clínica: motivo de cada consulta, diagnóstico, tratamiento, indicaciones, enfermedades y alergias. Son datos de salud, que la ley considera sensibles.\n• Datos de seguridad: sesiones, códigos de verificación y el identificador de tu dispositivo para las notificaciones.'**
+  String get privSecDatosTexto;
+
+  /// No description provided for @privSecFinesTitulo.
+  ///
+  /// In es, this message translates to:
+  /// **'3. Para qué los usamos'**
+  String get privSecFinesTitulo;
+
+  /// No description provided for @privSecFinesTexto.
+  ///
+  /// In es, this message translates to:
+  /// **'Para atenderte: agendar tus consultas, emitir tus órdenes y llevar tu historia clínica. También para avisarte de tus consultas y pases, proteger tu cuenta y elaborar estadísticas internas que no te identifican. No usamos tus datos para publicidad ni los vendemos.'**
+  String get privSecFinesTexto;
+
+  /// No description provided for @privSecAccesoTitulo.
+  ///
+  /// In es, this message translates to:
+  /// **'4. Quién puede verlos'**
+  String get privSecAccesoTitulo;
+
+  /// No description provided for @privSecAccesoTexto.
+  ///
+  /// In es, this message translates to:
+  /// **'• Tú ves todos tus datos y tu historia clínica.\n• Un médico solo ve tu historia clínica si tienes o tuviste una reserva con él.\n• Los funcionarios gestionan turnos y órdenes y no ven tu historia clínica.\n• Los administradores gestionan el sistema y no ven tu historia clínica.\nQueda registrado cada vez que alguien que no eres tú consulta tu historia clínica.'**
+  String get privSecAccesoTexto;
+
+  /// No description provided for @privSecExteriorTitulo.
+  ///
+  /// In es, this message translates to:
+  /// **'5. Servicios que usamos y datos fuera de Uruguay'**
+  String get privSecExteriorTitulo;
+
+  /// No description provided for @privSecExteriorTexto.
+  ///
+  /// In es, this message translates to:
+  /// **'Para funcionar, MediSync usa estos servicios, todos en Estados Unidos: Supabase (base de datos y cuentas), Render (servidor), Resend (correos), Firebase de Google (notificaciones en el celular) y GitHub (copias de seguridad cifradas). Al aceptar esta política autorizas que tus datos se guarden y procesen en esos servicios, con las garantías que exige la ley uruguaya.'**
+  String get privSecExteriorTexto;
+
+  /// No description provided for @privSecConservacionTitulo.
+  ///
+  /// In es, this message translates to:
+  /// **'6. Cuánto tiempo los conservamos'**
+  String get privSecConservacionTitulo;
+
+  /// No description provided for @privSecConservacionTexto.
+  ///
+  /// In es, this message translates to:
+  /// **'La historia clínica se conserva aunque des de baja tu cuenta, porque la normativa de salud obliga a conservarla. El resto de tus datos se mantiene mientras tengas cuenta en la institución.'**
+  String get privSecConservacionTexto;
+
+  /// No description provided for @privSecDerechosTitulo.
+  ///
+  /// In es, this message translates to:
+  /// **'7. Tus derechos'**
+  String get privSecDerechosTitulo;
+
+  /// No description provided for @privSecDerechosTexto.
+  ///
+  /// In es, this message translates to:
+  /// **'Puedes pedir acceso, rectificación, actualización o supresión de tus datos. Tu historia clínica la ves siempre desde la app, y tu teléfono, domicilio y género los editas en tu perfil. Para todo lo demás escribe por el formulario de Contacto: la institución tiene cinco días hábiles para responder. La historia clínica no se puede suprimir, por la obligación de conservarla. Si no quedas conforme, puedes reclamar ante la Unidad Reguladora y de Control de Datos Personales (URCDP).'**
+  String get privSecDerechosTexto;
+
+  /// No description provided for @privSecSeguridadTitulo.
+  ///
+  /// In es, this message translates to:
+  /// **'8. Cómo protegemos tus datos'**
+  String get privSecSeguridadTitulo;
+
+  /// No description provided for @privSecSeguridadTexto.
+  ///
+  /// In es, this message translates to:
+  /// **'Tu contraseña se guarda cifrada y nadie puede verla. Puedes activar la verificación en dos pasos. Toda la comunicación viaja cifrada, la base de datos no es accesible desde Internet y las copias de seguridad se guardan cifradas.'**
+  String get privSecSeguridadTexto;
+
+  /// No description provided for @privSecCambiosTitulo.
+  ///
+  /// In es, this message translates to:
+  /// **'9. Cambios en esta política'**
+  String get privSecCambiosTitulo;
+
+  /// No description provided for @privSecCambiosTexto.
+  ///
+  /// In es, this message translates to:
+  /// **'Si la política cambia, te pediremos que vuelvas a leerla y aceptarla la próxima vez que ingreses.'**
+  String get privSecCambiosTexto;
+
+  /// No description provided for @privSecConsentimientoTitulo.
+  ///
+  /// In es, this message translates to:
+  /// **'10. Tu consentimiento'**
+  String get privSecConsentimientoTitulo;
+
+  /// No description provided for @privSecConsentimientoTexto.
+  ///
+  /// In es, this message translates to:
+  /// **'Al aceptar das tu consentimiento expreso para que la institución trate tus datos, incluidos los de salud, con los fines descritos en esta política.'**
+  String get privSecConsentimientoTexto;
 }
 
 class _AppLocalizationsDelegate

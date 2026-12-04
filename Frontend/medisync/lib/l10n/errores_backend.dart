@@ -208,6 +208,7 @@ String? traducirErrorBackend(String? codigo, Map<String, Object?>? parametros) {
     'PREFERENCIA_SOLO_PACIENTES' => t.errPreferenciaSoloPacientes,
     'REGISTRO_DATOS_OBLIGATORIOS' => t.errRegistroDatosObligatorios,
     'CEDULA_NO_EN_PADRON' => t.errCedulaNoEnPadron,
+    'PRIVACIDAD_NO_ACEPTADA' => t.errPrivacidadNoAceptada,
     'PACIENTE_YA_REGISTRADO' => t.errPacienteYaRegistrado,
     'CEDULA_O_CORREO_REGISTRADO' => t.errCedulaOCorreoRegistrado,
     'CEDULA_INVALIDA' => t.errCedulaInvalida,

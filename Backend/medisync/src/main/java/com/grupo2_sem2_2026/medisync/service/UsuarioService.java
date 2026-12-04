@@ -51,6 +51,8 @@ import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.web.multipart.MultipartFile;
 
+import java.time.Clock;
+import java.time.OffsetDateTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -85,6 +87,8 @@ public class UsuarioService {
     private final EnlacesFront enlacesFront;
     /** Sufijo que exige RN-07, con la arroba (por ejemplo {@code @matute.uk}). */
     private final String dominioInstitucional;
+    /** Hora de la aceptación de la política de privacidad en el registro (V20). */
+    private Clock reloj = Clock.systemUTC();
 
     public UsuarioService(
             UsuarioRepository usuarioRepository,
@@ -109,6 +113,11 @@ public class UsuarioService {
                 ? DOMINIO_INSTITUCIONAL_POR_DEFECTO
                 : dominioInstitucional.trim().toLowerCase();
         this.dominioInstitucional = dominio.startsWith("@") ? dominio : "@" + dominio;
+    }
+
+    /** Solo para pruebas. */
+    void setReloj(Clock reloj) {
+        this.reloj = reloj;
     }
 
     /** Soporte RF-05 — datos del perfil del usuario autenticado (precarga del formulario). */
@@ -218,6 +227,10 @@ public class UsuarioService {
         String email = request.email() == null ? null : request.email().trim().toLowerCase(Locale.ROOT);
         String password = request.password();
         validarDatosRegistro(ci, email, password);
+        // Ley 18.331 art. 9 y 18: consentimiento expreso para tratar datos de salud (V20)
+        if (!Boolean.TRUE.equals(request.aceptaPrivacidad())) {
+            throw new DatosInvalidosException("Para registrarte debes aceptar la política de privacidad.");
+        }
 
         Paciente paciente = usuarioRepository.bloquearPacientePorCiParaRegistro(ci)
                 .orElseThrow(() -> new PacienteInexistenteException(
@@ -242,6 +255,7 @@ public class UsuarioService {
             paciente.setCorreo(email);
             paciente.setActivo(true);
             paciente.setRegistrado(true);
+            paciente.aceptarPoliticaPrivacidad(PoliticaPrivacidad.VERSION_VIGENTE, OffsetDateTime.now(reloj));
             Paciente pacienteRegistrado = (Paciente) usuarioRepository.saveAndFlush(paciente);
             if (pacienteRegistrado == null || pacienteRegistrado.getId() == null) {
                 throw new IllegalStateException("No se pudo persistir el registro del paciente.");

@@ -21,6 +21,10 @@ import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.hibernate.exception.ConstraintViolationException;
 
+import java.time.Clock;
+import java.time.Instant;
+import java.time.OffsetDateTime;
+import java.time.ZoneOffset;
 import java.util.Optional;
 import java.util.UUID;
 import java.sql.SQLException;
@@ -63,7 +67,7 @@ class RegistroPacienteTest {
                 .thenAnswer(invocation -> invocation.getArgument(0));
 
         RegistroPacienteResponse response = usuarioService.registrarPaciente(
-                new RegistroPacienteRequest("11111111", "ana.perez@example.uy", "Passw0rd!")
+                new RegistroPacienteRequest("11111111", "ana.perez@example.uy", "Passw0rd!", true)
         );
 
         ArgumentCaptor<Paciente> pacienteGuardado = ArgumentCaptor.forClass(Paciente.class);
@@ -90,7 +94,7 @@ class RegistroPacienteTest {
         when(usuarioRepository.bloquearPacientePorCiParaRegistro("11111111")).thenReturn(Optional.empty());
 
         assertThrows(PacienteInexistenteException.class, () -> usuarioService.registrarPaciente(
-                new RegistroPacienteRequest("11111111", "ana.perez@example.uy", "Passw0rd!")
+                new RegistroPacienteRequest("11111111", "ana.perez@example.uy", "Passw0rd!", true)
         ));
 
         verifyNoInteractions(supabaseAuthIntegration);
@@ -103,7 +107,7 @@ class RegistroPacienteTest {
         when(usuarioRepository.existsByEmailEnOtroUsuario("ana.perez@example.uy", 42L)).thenReturn(true);
 
         assertThrows(CuentaYaRegistradaException.class, () -> usuarioService.registrarPaciente(
-                new RegistroPacienteRequest("11111111", "ana.perez@example.uy", "Passw0rd!")
+                new RegistroPacienteRequest("11111111", "ana.perez@example.uy", "Passw0rd!", true)
         ));
 
         verifyNoInteractions(supabaseAuthIntegration);
@@ -117,7 +121,7 @@ class RegistroPacienteTest {
         when(usuarioRepository.bloquearPacientePorCiParaRegistro("11111111")).thenReturn(Optional.of(paciente));
 
         assertThrows(CuentaYaRegistradaException.class, () -> usuarioService.registrarPaciente(
-                new RegistroPacienteRequest("11111111", "ana.perez@example.uy", "Passw0rd!")
+                new RegistroPacienteRequest("11111111", "ana.perez@example.uy", "Passw0rd!", true)
         ));
 
         verifyNoInteractions(supabaseAuthIntegration);
@@ -133,7 +137,7 @@ class RegistroPacienteTest {
                 .registrarCuenta("ana.perez@example.uy", "Passw0rd!");
 
         assertThrows(FallaServicioAuthException.class, () -> usuarioService.registrarPaciente(
-                new RegistroPacienteRequest("11111111", "ana.perez@example.uy", "Passw0rd!")
+                new RegistroPacienteRequest("11111111", "ana.perez@example.uy", "Passw0rd!", true)
         ));
 
         verify(usuarioRepository, never()).save(any(Paciente.class));
@@ -142,7 +146,7 @@ class RegistroPacienteTest {
     @Test
     void rechazaDatosInvalidosAntesDeConsultarElPadron() {
         assertThrows(DatosInvalidosException.class, () -> usuarioService.registrarPaciente(
-                new RegistroPacienteRequest("ci-invalida", "email-invalido", "")
+                new RegistroPacienteRequest("ci-invalida", "email-invalido", "", true)
         ));
 
         verifyNoInteractions(supabaseAuthIntegration);
@@ -158,16 +162,16 @@ class RegistroPacienteTest {
     @Test
     void rechazaCadaCampoObligatorioSiFalta() {
         assertThrows(DatosInvalidosException.class, () -> usuarioService.registrarPaciente(
-                new RegistroPacienteRequest(null, "ana.perez@example.uy", "Passw0rd!")
+                new RegistroPacienteRequest(null, "ana.perez@example.uy", "Passw0rd!", true)
         ));
         assertThrows(DatosInvalidosException.class, () -> usuarioService.registrarPaciente(
-                new RegistroPacienteRequest("11111111", null, "Passw0rd!")
+                new RegistroPacienteRequest("11111111", null, "Passw0rd!", true)
         ));
         assertThrows(DatosInvalidosException.class, () -> usuarioService.registrarPaciente(
-                new RegistroPacienteRequest("11111111", "ana.perez@example.uy", null)
+                new RegistroPacienteRequest("11111111", "ana.perez@example.uy", null, true)
         ));
         assertThrows(DatosInvalidosException.class, () -> usuarioService.registrarPaciente(
-                new RegistroPacienteRequest("11111111", "ana.perez@example.uy", "   ")
+                new RegistroPacienteRequest("11111111", "ana.perez@example.uy", "   ", true)
         ));
 
         verifyNoInteractions(usuarioRepository, supabaseAuthIntegration);
@@ -176,10 +180,10 @@ class RegistroPacienteTest {
     @Test
     void rechazaCedulasFueraDeLongitudPermitida() {
         assertThrows(DatosInvalidosException.class, () -> usuarioService.registrarPaciente(
-                new RegistroPacienteRequest("123456", "ana.perez@example.uy", "Passw0rd!")
+                new RegistroPacienteRequest("123456", "ana.perez@example.uy", "Passw0rd!", true)
         ));
         assertThrows(DatosInvalidosException.class, () -> usuarioService.registrarPaciente(
-                new RegistroPacienteRequest("123456789", "ana.perez@example.uy", "Passw0rd!")
+                new RegistroPacienteRequest("123456789", "ana.perez@example.uy", "Passw0rd!", true)
         ));
 
         verifyNoInteractions(usuarioRepository, supabaseAuthIntegration);
@@ -190,7 +194,7 @@ class RegistroPacienteTest {
         String emailDemasiadoLargo = "a".repeat(244) + "@example.uy";
 
         assertThrows(DatosInvalidosException.class, () -> usuarioService.registrarPaciente(
-                new RegistroPacienteRequest("11111111", emailDemasiadoLargo, "Passw0rd!")
+                new RegistroPacienteRequest("11111111", emailDemasiadoLargo, "Passw0rd!", true)
         ));
 
         verifyNoInteractions(usuarioRepository, supabaseAuthIntegration);
@@ -206,7 +210,7 @@ class RegistroPacienteTest {
         when(usuarioRepository.saveAndFlush(paciente)).thenReturn(paciente);
 
         RegistroPacienteResponse response = usuarioService.registrarPaciente(
-                new RegistroPacienteRequest(" 11111111 ", " Ana.Perez@Example.UY ", "Passw0rd!")
+                new RegistroPacienteRequest(" 11111111 ", " Ana.Perez@Example.UY ", "Passw0rd!", true)
         );
 
         verify(usuarioRepository).bloquearPacientePorCiParaRegistro("11111111");
@@ -225,7 +229,7 @@ class RegistroPacienteTest {
         when(usuarioRepository.saveAndFlush(paciente)).thenReturn(null);
 
         assertThrows(IllegalStateException.class, () -> usuarioService.registrarPaciente(
-                new RegistroPacienteRequest("11111111", "ana.perez@example.uy", "Passw0rd!")
+                new RegistroPacienteRequest("11111111", "ana.perez@example.uy", "Passw0rd!", true)
         ));
         verify(supabaseAuthIntegration).eliminarCuenta(SUPABASE_USER_ID);
     }
@@ -242,7 +246,7 @@ class RegistroPacienteTest {
         when(usuarioRepository.saveAndFlush(paciente)).thenReturn(paciente);
 
         RegistroPacienteResponse response = usuarioService.registrarPaciente(
-                new RegistroPacienteRequest("11111111", "ana.perez@example.uy", "Passw0rd!")
+                new RegistroPacienteRequest("11111111", "ana.perez@example.uy", "Passw0rd!", true)
         );
 
         assertEquals(42L, response.usuarioId());
@@ -261,8 +265,31 @@ class RegistroPacienteTest {
     @Test
     void rechazaContrasenaCortaAntesDeConsultarDependencias() {
         assertThrows(DatosInvalidosException.class, () -> usuarioService.registrarPaciente(
-                new RegistroPacienteRequest("11111111", "ana.perez@example.uy", "corta")));
+                new RegistroPacienteRequest("11111111", "ana.perez@example.uy", "corta", true)));
         verifyNoInteractions(usuarioRepository, supabaseAuthIntegration);
+    }
+
+    @Test
+    void sinAceptarLaPoliticaDePrivacidadNoSeRegistraNiSeConsultanDependencias() {
+        for (Boolean acepta : new Boolean[]{false, null}) {
+            DatosInvalidosException error = assertThrows(DatosInvalidosException.class, () ->
+                    usuarioService.registrarPaciente(
+                            new RegistroPacienteRequest("11111111", "ana.perez@example.uy", "Passw0rd!", acepta)));
+            assertEquals("Para registrarte debes aceptar la política de privacidad.", error.getMessage());
+        }
+        verifyNoInteractions(usuarioRepository, supabaseAuthIntegration);
+    }
+
+    @Test
+    void elRegistroGuardaLaVersionAceptadaDeLaPoliticaYCuando() {
+        Paciente paciente = prepararAlta();
+        when(usuarioRepository.saveAndFlush(paciente)).thenReturn(paciente);
+        usuarioService.setReloj(Clock.fixed(Instant.parse("2026-12-04T13:00:00Z"), ZoneOffset.UTC));
+
+        usuarioService.registrarPaciente(solicitud());
+
+        assertEquals(PoliticaPrivacidad.VERSION_VIGENTE, paciente.getPrivacidadVersion());
+        assertEquals(OffsetDateTime.parse("2026-12-04T13:00:00Z"), paciente.getPrivacidadAceptadaEn());
     }
 
     @Test
@@ -344,7 +371,7 @@ class RegistroPacienteTest {
     }
 
     private RegistroPacienteRequest solicitud() {
-        return new RegistroPacienteRequest("11111111", "ana.perez@example.uy", "Passw0rd!");
+        return new RegistroPacienteRequest("11111111", "ana.perez@example.uy", "Passw0rd!", true);
     }
 
     private Paciente prepararAlta() {
