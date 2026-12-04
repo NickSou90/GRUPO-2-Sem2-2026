@@ -18,7 +18,7 @@ class AvisoConexionServidor extends StatelessWidget {
 
   static String get texto => textosActuales.servidorConectando;
 
-  static const textoCargando = 'Cargando… Puede tardar unos segundos.';
+  static String get textoCargando => textosActuales.servidorCargando;
 
   @override
   Widget build(BuildContext context) {

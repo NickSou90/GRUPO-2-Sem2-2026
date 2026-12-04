@@ -703,6 +703,9 @@ class AppLocalizationsEs extends AppLocalizations {
       'Conectando con el servidor… La primera conexión puede tardar hasta 2 minutos.';
 
   @override
+  String get servidorCargando => 'Cargando… Puede tardar unos segundos.';
+
+  @override
   String get horaSeleccionar => 'Seleccionar hora';
 
   @override

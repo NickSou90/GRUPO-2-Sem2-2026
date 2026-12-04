@@ -1346,6 +1346,12 @@ abstract class AppLocalizations {
   /// **'Conectando con el servidor… La primera conexión puede tardar hasta 2 minutos.'**
   String get servidorConectando;
 
+  /// No description provided for @servidorCargando.
+  ///
+  /// In es, this message translates to:
+  /// **'Cargando… Puede tardar unos segundos.'**
+  String get servidorCargando;
+
   /// No description provided for @horaSeleccionar.
   ///
   /// In es, this message translates to:
