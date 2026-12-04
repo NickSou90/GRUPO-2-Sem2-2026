@@ -1161,6 +1161,7 @@
   "errAuditoriaFilaSinTabla": "To filter by row you must enter the table.",
   "errAuditoriaUsuarioInvalido": "The user must be a positive id.",
   "errAuditoriaFilaInvalida": "The row must be a positive id.",
+  "errAccesosPacienteInvalido": "The patient must be a positive id.",
   "errFechasInvertidas": "The from date can't be after the to date.",
   "errAuditoriaBusquedaLarga": "The user search allows up to {maximo} characters.",
   "errAnuncioDatosObligatorios": "The announcement details are required.",

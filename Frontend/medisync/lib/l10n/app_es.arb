@@ -2460,6 +2460,7 @@
   "errAuditoriaFilaSinTabla": "Para filtrar por fila hay que indicar la tabla.",
   "errAuditoriaUsuarioInvalido": "El usuario debe ser un id positivo.",
   "errAuditoriaFilaInvalida": "La fila debe ser un id positivo.",
+  "errAccesosPacienteInvalido": "El paciente debe ser un id positivo.",
   "errFechasInvertidas": "La fecha desde no puede ser posterior a la fecha hasta.",
   "errAuditoriaBusquedaLarga": "La búsqueda de usuario admite hasta {maximo} caracteres.",
   "@errAuditoriaBusquedaLarga": {

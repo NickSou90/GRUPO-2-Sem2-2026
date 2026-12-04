@@ -16,6 +16,7 @@ import com.grupo2_sem2_2026.medisync.model.EstadoPase;
 import com.grupo2_sem2_2026.medisync.model.Perfil;
 import com.grupo2_sem2_2026.medisync.service.AuthService;
 import com.grupo2_sem2_2026.medisync.service.HistoriaClinicaService;
+import com.grupo2_sem2_2026.medisync.service.RegistroAccesosHistoriaClinicaService;
 import com.grupo2_sem2_2026.medisync.service.ReservaService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -59,6 +60,8 @@ class ConsultaPaseControllerTest {
 
     @MockitoBean
     private HistoriaClinicaService historiaClinicaService;
+    @MockitoBean
+    private RegistroAccesosHistoriaClinicaService registroAccesos;
     @MockitoBean
     private ReservaService reservaService;
     // dependencias de la cadena real de seguridad

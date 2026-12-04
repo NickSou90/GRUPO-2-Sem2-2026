@@ -206,7 +206,8 @@ class AuditoriaTriggerIntegrationTest {
         List<String> sinTrigger = jdbc.queryForList("select c.relname from pg_class c "
                 + "join pg_namespace n on n.oid = c.relnamespace "
                 + "where n.nspname = 'public' and c.relkind in ('r', 'p') "
-                + "and c.relname not in ('auditoria', 'flyway_schema_history') "
+                // acceso_historia_clinica (V19) es un registro en sí, como auditoria
+                + "and c.relname not in ('auditoria', 'acceso_historia_clinica', 'flyway_schema_history') "
                 + "and not exists (select 1 from pg_trigger t where t.tgrelid = c.oid and t.tgname = 'trg_auditoria') "
                 + "order by 1", String.class);
         assertEquals(List.of(), sinTrigger, "tablas de public sin trigger de auditoría (ver V5)");

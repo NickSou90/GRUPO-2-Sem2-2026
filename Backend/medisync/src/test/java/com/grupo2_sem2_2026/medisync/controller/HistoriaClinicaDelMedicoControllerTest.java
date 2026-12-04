@@ -16,6 +16,7 @@ import com.grupo2_sem2_2026.medisync.model.Perfil;
 import org.springframework.http.MediaType;
 import com.grupo2_sem2_2026.medisync.service.AuthService;
 import com.grupo2_sem2_2026.medisync.service.HistoriaClinicaService;
+import com.grupo2_sem2_2026.medisync.service.RegistroAccesosHistoriaClinicaService;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -62,6 +63,8 @@ class HistoriaClinicaDelMedicoControllerTest {
 
     @MockitoBean
     private HistoriaClinicaService historiaClinicaService;
+    @MockitoBean
+    private RegistroAccesosHistoriaClinicaService registroAccesos;
     @MockitoBean
     private JwtDecoder supabaseJwtDecoder;
     @MockitoBean

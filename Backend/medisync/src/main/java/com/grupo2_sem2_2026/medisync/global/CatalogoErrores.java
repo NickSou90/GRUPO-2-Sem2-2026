@@ -119,6 +119,7 @@ public final class CatalogoErrores {
         entrada("AUDITORIA_FILA_SIN_TABLA", "Para filtrar por fila hay que indicar la tabla."),
         entrada("AUDITORIA_USUARIO_INVALIDO", "El usuario debe ser un id positivo."),
         entrada("AUDITORIA_FILA_INVALIDA", "La fila debe ser un id positivo."),
+        entrada("ACCESOS_PACIENTE_INVALIDO", "El paciente debe ser un id positivo."),
         entrada("FECHAS_INVERTIDAS", "La fecha desde no puede ser posterior a la fecha hasta."),
         entrada("FECHAS_INVERTIDAS", "La fecha 'desde' no puede ser posterior a 'hasta'."),
         entrada("FECHAS_INVERTIDAS", "La fecha 'hasta' no puede ser anterior a 'desde'."),

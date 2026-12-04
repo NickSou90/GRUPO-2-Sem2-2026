@@ -4233,6 +4233,10 @@ class AppLocalizationsEs extends AppLocalizations {
   String get errAuditoriaFilaInvalida => 'La fila debe ser un id positivo.';
 
   @override
+  String get errAccesosPacienteInvalido =>
+      'El paciente debe ser un id positivo.';
+
+  @override
   String get errFechasInvertidas =>
       'La fecha desde no puede ser posterior a la fecha hasta.';
 

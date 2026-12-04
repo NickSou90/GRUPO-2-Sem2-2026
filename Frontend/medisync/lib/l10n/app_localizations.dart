@@ -7068,6 +7068,12 @@ abstract class AppLocalizations {
   /// **'La fila debe ser un id positivo.'**
   String get errAuditoriaFilaInvalida;
 
+  /// No description provided for @errAccesosPacienteInvalido.
+  ///
+  /// In es, this message translates to:
+  /// **'El paciente debe ser un id positivo.'**
+  String get errAccesosPacienteInvalido;
+
   /// No description provided for @errFechasInvertidas.
   ///
   /// In es, this message translates to:
