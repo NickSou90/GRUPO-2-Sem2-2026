@@ -188,11 +188,11 @@ class TurnoControllerTest {
     @Test
     void agendaConDatosInvalidosDelServicioResponde400() throws Exception {
         when(turnoService.agendaDeLote(any(), any(), any(), any()))
-                .thenThrow(new com.grupo2_sem2_2026.medisync.exception.DatosInvalidosException("Indique al menos un turno."));
+                .thenThrow(new com.grupo2_sem2_2026.medisync.exception.DatosInvalidosException("Indica al menos un turno."));
 
         mockMvc.perform(get("/api/turnos/agenda").with(authentication(AUTENTICACION)))
                 .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.detail").value("Indique al menos un turno."));
+                .andExpect(jsonPath("$.detail").value("Indica al menos un turno."));
     }
 
     @Test

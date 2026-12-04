@@ -1,3 +1,5 @@
+import '../../l10n/idioma_app.dart';
+
 /// Notificación de la interfaz (campana de la barra): el mismo aviso que el
 /// usuario recibe por correo o push. Los avisos de cuenta (activación,
 /// recuperación de contraseña) solo dicen que el enlace se envió al correo.
@@ -11,7 +13,7 @@ class Notificacion {
   });
 
   /// Título cuando el backend no lo trae (notificaciones viejas).
-  static const tituloPorDefecto = 'Notificación';
+  static String get tituloPorDefecto => textosActuales.domNotificacion;
 
   final int id;
   final String titulo;

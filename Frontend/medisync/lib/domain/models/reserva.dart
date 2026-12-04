@@ -1,3 +1,5 @@
+import '../../l10n/idioma_app.dart';
+
 // ignore_for_file: constant_identifier_names
 //
 // Reserva de orden (CU 2.2). Contrato del backend `ReservaDTO` mergeado en
@@ -59,14 +61,19 @@ class Reserva {
 }
 
 enum EstadoReserva {
-  RESERVADO('Confirmada'),
-  CANCELADO('Cancelada'),
-  EMITIDO('Emitida'),
+  RESERVADO,
+  CANCELADO,
+  EMITIDO,
   /// RN-15: no se presentó en ventanilla en plazo; el backend la expira solo.
-  EXPIRADO('Expirada');
+  EXPIRADO;
 
-  const EstadoReserva(this.etiqueta);
-  final String etiqueta; // presentación es-UY (badge del mock); transporte = name
+  /// Texto del badge en el idioma activo; el transporte usa `name`.
+  String get etiqueta => switch (this) {
+    EstadoReserva.RESERVADO => textosActuales.pacConfirmada,
+    EstadoReserva.CANCELADO => textosActuales.domCancelada,
+    EstadoReserva.EMITIDO => textosActuales.domEmitida,
+    EstadoReserva.EXPIRADO => textosActuales.domExpirada,
+  };
 
   static EstadoReserva desdeJson(String valor) => switch (valor) {
         'RESERVADO' => RESERVADO,

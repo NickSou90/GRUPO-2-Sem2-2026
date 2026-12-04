@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 
 import '../../../data/repositories/perfil_repo.dart';
 import '../../../data/services/api_error.dart';
+import '../../../l10n/idioma_app.dart';
 
 /// Preferencia de avisos por correo del paciente (pantalla «Preferencias»).
 ///
@@ -11,9 +12,8 @@ import '../../../data/services/api_error.dart';
 class PreferenciasViewModel extends ChangeNotifier {
   PreferenciasViewModel({required this.repositorio, required this.usuarioId});
 
-  static const textoGuardado = 'Su preferencia de avisos por correo se guardó.';
-  static const errorSinSesion =
-      'No hay una sesión iniciada. Vuelva a iniciar sesión.';
+  static String get textoGuardado => textosActuales.cuentaAvisosGuardado;
+  static String get errorSinSesion => textosActuales.comunSesionNoIniciada;
 
   final PerfilRepo repositorio;
 

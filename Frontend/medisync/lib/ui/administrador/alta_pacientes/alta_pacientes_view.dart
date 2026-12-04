@@ -9,11 +9,13 @@ import '../../../data/services/sesion_actual.dart';
 import '../../../domain/models/catalogos.dart';
 import '../../../routing/ruta_app.dart';
 import '../../componentes/banner_mensaje.dart';
+import '../../componentes/etiqueta_campo_requerida.dart';
 import '../../estilos/app_theme.dart';
 import '../componentes_admin/formulario_carga_masiva.dart';
 import '../componentes_admin/panel_ultimos_registros.dart';
 import '../componentes_admin/seccion_admin_view.dart';
 import '../navegacion/seccion_admin.dart';
+import '../../../l10n/idioma_app.dart';
 
 enum _MetodoRegistro { individual, masivo }
 
@@ -111,14 +113,13 @@ class _AltaPacientesViewState extends State<AltaPacientesView> {
           _versionUltimos++;
           _banner = (
             TipoBanner.exito,
-            'Paciente "${paciente.nombre} ${paciente.apellido}" incorporado al padrón.',
+            textosActuales.admPacienteIncorporado(paciente.nombre, paciente.apellido),
           );
         });
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(
-              'Paciente "${paciente.nombre} ${paciente.apellido}" '
-              'incorporado al padrón con éxito.',
+              textosActuales.admPacienteIncorporadoExito(paciente.nombre, paciente.apellido),
             ),
             backgroundColor: AppTheme.exito,
             behavior: SnackBarBehavior.floating,
@@ -140,7 +141,7 @@ class _AltaPacientesViewState extends State<AltaPacientesView> {
       } catch (error) {
         if (!mounted) return;
         final mensaje =
-            'Ocurrió un error inesperado al registrar el paciente: $error';
+            textosActuales.admErrorRegistrarPaciente(error);
         setState(() {
           _banner = (TipoBanner.error, mensaje);
         });
@@ -167,7 +168,7 @@ class _AltaPacientesViewState extends State<AltaPacientesView> {
   Widget _selectorMetodo() {
     return Container(
       decoration: BoxDecoration(
-        color: AppTheme.fondoControl,
+        color: AppTheme.paleta(context).fondoControl,
         borderRadius: BorderRadius.circular(AppTheme.radio),
       ),
       padding: const EdgeInsets.all(AppTheme.espacioXs),
@@ -177,14 +178,14 @@ class _AltaPacientesViewState extends State<AltaPacientesView> {
             child: _opcionMetodo(
               _MetodoRegistro.individual,
               Icons.add_circle_outline,
-              'Alta individual',
+              textosActuales.admAltaIndividual,
             ),
           ),
           Expanded(
             child: _opcionMetodo(
               _MetodoRegistro.masivo,
               Icons.description_outlined,
-              'Carga masiva',
+              textosActuales.admCargaMasiva,
             ),
           ),
         ],
@@ -204,9 +205,9 @@ class _AltaPacientesViewState extends State<AltaPacientesView> {
           horizontal: AppTheme.espacioSm,
         ),
         decoration: BoxDecoration(
-          color: sel ? AppTheme.superficie : Colors.transparent,
+          color: sel ? AppTheme.paleta(context).superficie : Colors.transparent,
           borderRadius: BorderRadius.circular(AppTheme.radioCampo),
-          border: sel ? Border.all(color: AppTheme.borde) : null,
+          border: sel ? Border.all(color: AppTheme.paleta(context).borde) : null,
           boxShadow: sel ? AppTheme.sombraPestanaActiva : null,
         ),
         child: FittedBox(
@@ -217,13 +218,16 @@ class _AltaPacientesViewState extends State<AltaPacientesView> {
               Icon(
                 icono,
                 size: 18,
-                color: sel ? AppTheme.primario : AppTheme.textoSecundario,
+                color: sel ? AppTheme.paleta(context).primario : AppTheme.paleta(context).textoSecundario,
               ),
               const SizedBox(width: AppTheme.espacioSm),
               Text(
                 titulo,
                 style: sel
-                    ? AppTheme.textoPestanaActiva
+                    ? AppTheme.estiloConPaleta(
+                        context,
+                        AppTheme.textoPestanaActiva,
+                      )
                     : AppTheme.textoPestanaInactiva,
               ),
             ],
@@ -234,13 +238,13 @@ class _AltaPacientesViewState extends State<AltaPacientesView> {
   }
 
   Widget _formularioIndividual() {
-    const bordeEstilo = OutlineInputBorder(
+    final bordeEstilo = OutlineInputBorder(
       borderRadius: BorderRadius.all(Radius.circular(AppTheme.radioCampo)),
-      borderSide: BorderSide(color: AppTheme.borde),
+      borderSide: BorderSide(color: AppTheme.paleta(context).borde),
     );
-    const focusBorde = OutlineInputBorder(
+    final focusBorde = OutlineInputBorder(
       borderRadius: BorderRadius.all(Radius.circular(AppTheme.radioCampo)),
-      borderSide: BorderSide(color: AppTheme.primario, width: 1.5),
+      borderSide: BorderSide(color: AppTheme.paleta(context).primario, width: 1.5),
     );
 
     return Form(
@@ -248,8 +252,8 @@ class _AltaPacientesViewState extends State<AltaPacientesView> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const Text(
-            'Los campos marcados con * son obligatorios.',
+          Text(
+            textosActuales.admCamposObligatorios,
             style: AppTheme.textoAyudaCampo,
           ),
           const SizedBox(height: AppTheme.espacioMd),
@@ -261,32 +265,18 @@ class _AltaPacientesViewState extends State<AltaPacientesView> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    RichText(
-                      text: const TextSpan(
-                        text: 'Nombre ',
-                        style: AppTheme.etiquetaCampo,
-                        children: [
-                          TextSpan(
-                            text: '*',
-                            style: TextStyle(
-                              color: AppTheme.peligro,
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
+                    EtiquetaCampoRequerida(texto: textosActuales.comunNombre),
                     const SizedBox(height: AppTheme.espacioSm),
                     TextFormField(
                       controller: _nombreController,
-                      decoration: const InputDecoration(
-                        hintText: 'Nombre',
+                      decoration:  InputDecoration(
+                        hintText: textosActuales.comunNombre,
                         hintStyle: TextStyle(
-                          color: AppTheme.textoAtenuado,
+                          color: AppTheme.paleta(context).textoAtenuado,
                           fontSize: 14,
                         ),
                         filled: true,
-                        fillColor: AppTheme.superficie,
+                        fillColor: AppTheme.paleta(context).superficie,
                         contentPadding: EdgeInsets.symmetric(
                           horizontal: AppTheme.espacioMd - 2,
                           vertical: AppTheme.espacioSm + 4,
@@ -296,7 +286,7 @@ class _AltaPacientesViewState extends State<AltaPacientesView> {
                         focusedBorder: focusBorde,
                       ),
                       validator: (v) => (v == null || v.trim().isEmpty)
-                          ? 'Obligatorio'
+                          ? textosActuales.admObligatorio
                           : null,
                     ),
                   ],
@@ -307,32 +297,18 @@ class _AltaPacientesViewState extends State<AltaPacientesView> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    RichText(
-                      text: const TextSpan(
-                        text: 'Apellido ',
-                        style: AppTheme.etiquetaCampo,
-                        children: [
-                          TextSpan(
-                            text: '*',
-                            style: TextStyle(
-                              color: AppTheme.peligro,
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
+                    EtiquetaCampoRequerida(texto: textosActuales.comunApellido),
                     const SizedBox(height: AppTheme.espacioSm),
                     TextFormField(
                       controller: _apellidoController,
-                      decoration: const InputDecoration(
-                        hintText: 'Apellido',
+                      decoration:  InputDecoration(
+                        hintText: textosActuales.comunApellido,
                         hintStyle: TextStyle(
-                          color: AppTheme.textoAtenuado,
+                          color: AppTheme.paleta(context).textoAtenuado,
                           fontSize: 14,
                         ),
                         filled: true,
-                        fillColor: AppTheme.superficie,
+                        fillColor: AppTheme.paleta(context).superficie,
                         contentPadding: EdgeInsets.symmetric(
                           horizontal: AppTheme.espacioMd - 2,
                           vertical: AppTheme.espacioSm + 4,
@@ -342,7 +318,7 @@ class _AltaPacientesViewState extends State<AltaPacientesView> {
                         focusedBorder: focusBorde,
                       ),
                       validator: (v) => (v == null || v.trim().isEmpty)
-                          ? 'Obligatorio'
+                          ? textosActuales.admObligatorio
                           : null,
                     ),
                   ],
@@ -352,30 +328,16 @@ class _AltaPacientesViewState extends State<AltaPacientesView> {
           ),
           const SizedBox(height: AppTheme.espacioMd),
           // Cédula
-          RichText(
-            text: const TextSpan(
-              text: 'Cédula ',
-              style: AppTheme.etiquetaCampo,
-              children: [
-                TextSpan(
-                  text: '*',
-                  style: TextStyle(
-                    color: AppTheme.peligro,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-              ],
-            ),
-          ),
+          EtiquetaCampoRequerida(texto: textosActuales.pacCedula),
           const SizedBox(height: AppTheme.espacioSm),
           TextFormField(
             controller: _cedulaController,
             keyboardType: TextInputType.text,
-            decoration: const InputDecoration(
-              hintText: 'Si la cédula es 1.234.567-8, ingresa: 12345678',
-              hintStyle: TextStyle(color: AppTheme.textoAtenuado, fontSize: 14),
+            decoration:  InputDecoration(
+              hintText: textosActuales.medCedulaEjemplo,
+              hintStyle: TextStyle(color: AppTheme.paleta(context).textoAtenuado, fontSize: 14),
               filled: true,
-              fillColor: AppTheme.superficie,
+              fillColor: AppTheme.paleta(context).superficie,
               contentPadding: EdgeInsets.symmetric(
                 horizontal: AppTheme.espacioMd - 2,
                 vertical: AppTheme.espacioSm + 4,
@@ -386,41 +348,27 @@ class _AltaPacientesViewState extends State<AltaPacientesView> {
             ),
             validator: (v) {
               if (v == null || v.trim().isEmpty) {
-                return 'La cédula es obligatoria';
+                return textosActuales.admCedulaObligatoria;
               }
               final soloDigitos = v.replaceAll(RegExp(r'[^0-9]'), '');
               if (soloDigitos.length < 7 || soloDigitos.length > 8) {
-                return 'La cédula debe contener 7 u 8 dígitos';
+                return textosActuales.admCedulaDigitos;
               }
               return null;
             },
           ),
           const SizedBox(height: AppTheme.espacioMd),
           // Correo electrónico
-          RichText(
-            text: const TextSpan(
-              text: 'Correo electrónico ',
-              style: AppTheme.etiquetaCampo,
-              children: [
-                TextSpan(
-                  text: '*',
-                  style: TextStyle(
-                    color: AppTheme.peligro,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-              ],
-            ),
-          ),
+          EtiquetaCampoRequerida(texto: textosActuales.comunCorreoElectronico),
           const SizedBox(height: AppTheme.espacioSm),
           TextFormField(
             controller: _emailController,
             keyboardType: TextInputType.emailAddress,
-            decoration: const InputDecoration(
-              hintText: 'nombre@dominio.com',
-              hintStyle: TextStyle(color: AppTheme.textoAtenuado, fontSize: 14),
+            decoration:  InputDecoration(
+              hintText: textosActuales.admCorreoEjemplo,
+              hintStyle: TextStyle(color: AppTheme.paleta(context).textoAtenuado, fontSize: 14),
               filled: true,
-              fillColor: AppTheme.superficie,
+              fillColor: AppTheme.paleta(context).superficie,
               contentPadding: EdgeInsets.symmetric(
                 horizontal: AppTheme.espacioMd - 2,
                 vertical: AppTheme.espacioSm + 4,
@@ -431,10 +379,10 @@ class _AltaPacientesViewState extends State<AltaPacientesView> {
             ),
             validator: (v) {
               if (v == null || v.trim().isEmpty) {
-                return 'El correo es obligatorio';
+                return textosActuales.admCorreoObligatorio;
               }
               if (!v.contains('@')) {
-                return 'Ingrese un correo válido';
+                return textosActuales.admCorreoInvalido;
               }
               return null;
             },
@@ -457,16 +405,19 @@ class _AltaPacientesViewState extends State<AltaPacientesView> {
     final botonLimpiar = OutlinedButton(
       onPressed: _guardando ? null : () => _limpiar(),
       style: OutlinedButton.styleFrom(
-        foregroundColor: AppTheme.textoBotonSecundario,
-        backgroundColor: AppTheme.superficie,
+        foregroundColor: AppTheme.colorConPaleta(
+          context,
+          AppTheme.textoBotonSecundario,
+        ),
+        backgroundColor: AppTheme.paleta(context).superficie,
         side: const BorderSide(color: AppTheme.bordeBotonSecundario),
         padding: const EdgeInsets.symmetric(vertical: 14),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(AppTheme.radioCampo),
         ),
       ),
-      child: const Text(
-        'Limpiar',
+      child: Text(
+        textosActuales.comunLimpiar,
         style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
       ),
     );
@@ -474,12 +425,12 @@ class _AltaPacientesViewState extends State<AltaPacientesView> {
     final botonConfirmar = FilledButton.icon(
       onPressed: _guardando ? null : _confirmarAlta,
       icon: _guardando
-          ? const SizedBox(
+          ?  SizedBox(
               width: 18,
               height: 18,
               child: CircularProgressIndicator(
                 strokeWidth: 2,
-                color: AppTheme.superficie,
+                color: AppTheme.paleta(context).superficie,
               ),
             )
           : Icon(
@@ -490,15 +441,15 @@ class _AltaPacientesViewState extends State<AltaPacientesView> {
             ),
       label: Text(
         _guardando
-            ? 'Guardando...'
+            ? textosActuales.admGuardando
             : (_metodo == _MetodoRegistro.individual
-                  ? 'Confirmar alta'
-                  : 'Importar CSV'),
+                  ? textosActuales.admConfirmarAlta
+                  : textosActuales.admImportarCsv),
         style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
       ),
       style: FilledButton.styleFrom(
-        backgroundColor: AppTheme.primario,
-        foregroundColor: AppTheme.superficie,
+        backgroundColor: AppTheme.paleta(context).primario,
+        foregroundColor: AppTheme.paleta(context).superficie,
         padding: const EdgeInsets.symmetric(vertical: 14),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(AppTheme.radioCampo),
@@ -552,11 +503,11 @@ class _AltaPacientesViewState extends State<AltaPacientesView> {
                 children: [
                   Container(
                     decoration: BoxDecoration(
-                      color: AppTheme.superficie,
+                      color: AppTheme.paleta(context).superficie,
                       borderRadius: BorderRadius.circular(
                         AppTheme.radioTarjeta,
                       ),
-                      border: Border.all(color: AppTheme.borde),
+                      border: Border.all(color: AppTheme.paleta(context).borde),
                       boxShadow: AppTheme.sombraTarjeta,
                     ),
                     padding: EdgeInsets.symmetric(
@@ -567,14 +518,14 @@ class _AltaPacientesViewState extends State<AltaPacientesView> {
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        const Text(
-                          'Alta de Pacientes',
+                        Text(
+                          textosActuales.admAltaPacientes,
                           textAlign: TextAlign.center,
                           style: AppTheme.tituloTarjetaModal,
                         ),
                         const SizedBox(height: AppTheme.espacioXs + 2),
-                        const Text(
-                          'Incorpora pacientes al padrón de la institución',
+                        Text(
+                          textosActuales.admAltaPacientesExplicacion,
                           textAlign: TextAlign.center,
                           style: AppTheme.subtituloTarjetaModal,
                         ),
@@ -604,8 +555,8 @@ class _AltaPacientesViewState extends State<AltaPacientesView> {
           },
         ),
         panel: PanelUltimosRegistros(
-          titulo: 'Últimos pacientes registrados',
-          textoVacio: 'Todavía no hay pacientes registrados.',
+          titulo: textosActuales.admUltimosPacientes,
+          textoVacio: textosActuales.admSinPacientes,
           version: _versionUltimos,
           onVerListado: () =>
               context.goNamed(RutaApp.adminListadoUsuarios.name),
@@ -618,7 +569,7 @@ class _AltaPacientesViewState extends State<AltaPacientesView> {
               for (final p in pacientes)
                 (
                   titulo: '${p.nombre} ${p.apellido}',
-                  detalle: 'CI ${p.cedula}',
+                  detalle: textosActuales.medCiDato(p.cedula),
                   etiqueta: estadoLegible(p.estado),
                 ),
             ];

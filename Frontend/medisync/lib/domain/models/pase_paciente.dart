@@ -1,3 +1,5 @@
+import '../../l10n/idioma_app.dart';
+
 /// Pase de un paciente tal como lo devuelve `GET /api/pases`
 /// (`PasePacienteDTO` del backend).
 ///
@@ -81,19 +83,24 @@ class PasePaciente {
 /// Cómo está un pase para el paciente.
 enum SituacionPase {
   /// Sirve hoy para reservar.
-  vigente('Vigente'),
+  vigente,
 
   /// Ya lo usa una reserva activa (vuelve a estar disponible si la cancela).
-  enUso('En uso'),
+  enUso,
 
   /// Pasó su fecha de vencimiento.
-  vencido('Vencido'),
+  vencido,
 
   /// Ya se usó en una orden emitida.
-  consumido('Utilizado');
+  consumido;
 
-  const SituacionPase(this.etiqueta);
-  final String etiqueta;
+  String get etiqueta => switch (this) {
+    SituacionPase.vigente => textosActuales.domPaseVigente,
+    SituacionPase.enUso => textosActuales.medPaseEnUso,
+    SituacionPase.vencido => textosActuales.domPaseVencido,
+    SituacionPase.consumido => textosActuales.domPaseUtilizado,
+  };
+
 }
 
 /// Resultado de cruzar la especialidad elegida en la reserva con los pases
@@ -161,7 +168,7 @@ AvisoPase evaluarPaseParaReserva({
   return const AvisoPase(EstadoPaseReserva.sinPase);
 }
 
-/// Cantidad de pases que hoy sirven para reservar (indicador «Cant. Pases»
+/// Cantidad de pases que hoy sirven para reservar (indicador «Pases vigentes»
 /// del inicio); null si los pases no se pudieron leer.
 int? cantidadPasesVigentes(List<PasePaciente>? pases) =>
     pases?.where((pase) => pase.situacion == SituacionPase.vigente).length;

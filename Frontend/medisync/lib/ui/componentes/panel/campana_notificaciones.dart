@@ -7,6 +7,7 @@ import '../../../data/services/api_client.dart';
 import '../../../data/services/sesion_actual.dart';
 import '../../../domain/models/notificacion.dart';
 import '../../estilos/app_theme.dart';
+import '../../../l10n/idioma_app.dart';
 
 /// Campana de notificaciones de la barra de los paneles (todos los perfiles).
 ///
@@ -22,13 +23,16 @@ class CampanaNotificaciones extends StatefulWidget {
 
   static const clave = ValueKey('panel-notificaciones');
   static const claveIndicadorNoLeidas = ValueKey('notificaciones-no-leidas');
-  static const textoTitulo = 'Notificaciones';
-  static const textoVacio = 'No tiene notificaciones.';
-  static const textoError = 'No se pudieron cargar las notificaciones.';
-  static const textoErrorBorrar = 'No se pudo borrar. Inténtelo de nuevo.';
-  static const textoBorrarTodas = 'Borrar todas';
-  static const textoConfirmarBorrarTodas = '¿Borrar todas?';
-  static const textoBorrarUna = 'Borrar notificación';
+  static String get textoTitulo => textosActuales.preferenciasNotificaciones;
+  static String get textoVacio => textosActuales.notificacionesVacio;
+  static String get textoError => textosActuales.notificacionesError;
+  static String get textoErrorBorrar =>
+      textosActuales.notificacionesErrorBorrar;
+  static String get textoBorrarTodas =>
+      textosActuales.notificacionesBorrarTodas;
+  static String get textoConfirmarBorrarTodas =>
+      textosActuales.notificacionesConfirmarBorrarTodas;
+  static String get textoBorrarUna => textosActuales.notificacionesBorrarUna;
   static const claveBorrarTodas = ValueKey('notificaciones-borrar-todas');
   static const claveConfirmarBorrarTodas = ValueKey(
     'notificaciones-confirmar-borrar-todas',
@@ -182,6 +186,7 @@ class _CampanaNotificacionesState extends State<CampanaNotificaciones> {
   /// Cabecera: título y «Borrar todas»; al pedirlo, la confirmación va en
   /// una franja propia debajo (con lugar para el texto en dos líneas).
   Widget _cabecera() {
+    final esquema = Theme.of(context).colorScheme;
     final puedeBorrar =
         _repositorio != null && (_notificaciones?.isNotEmpty ?? false);
     final titulo = Padding(
@@ -196,7 +201,7 @@ class _CampanaNotificacionesState extends State<CampanaNotificaciones> {
         height: kMinInteractiveDimension,
         child: Row(
           children: [
-            const Expanded(
+            Expanded(
               child: Text(
                 CampanaNotificaciones.textoTitulo,
                 maxLines: 1,
@@ -208,7 +213,7 @@ class _CampanaNotificacionesState extends State<CampanaNotificaciones> {
               TextButton(
                 key: CampanaNotificaciones.claveBorrarTodas,
                 onPressed: () => setState(() => _confirmandoBorrarTodas = true),
-                child: const Text(CampanaNotificaciones.textoBorrarTodas),
+                child: Text(CampanaNotificaciones.textoBorrarTodas),
               ),
           ],
         ),
@@ -221,7 +226,7 @@ class _CampanaNotificacionesState extends State<CampanaNotificaciones> {
       children: [
         titulo,
         Container(
-          color: AppTheme.peligroSuave,
+          color: esquema.errorContainer,
           padding: const EdgeInsets.fromLTRB(
             AppTheme.espacioMd,
             AppTheme.espacioXs,
@@ -230,22 +235,26 @@ class _CampanaNotificacionesState extends State<CampanaNotificaciones> {
           ),
           child: Row(
             children: [
-              const Expanded(
+              Expanded(
                 child: Text(
                   CampanaNotificaciones.textoConfirmarBorrarTodas,
-                  style: AppTheme.mensajeNotificacion,
+                  style: AppTheme.mensajeNotificacion.copyWith(
+                    color: esquema.onErrorContainer,
+                  ),
                 ),
               ),
               TextButton(
                 onPressed: () =>
                     setState(() => _confirmandoBorrarTodas = false),
-                child: const Text('Cancelar'),
+                child: Text(context.textos.comunCancelar),
               ),
               TextButton(
                 key: CampanaNotificaciones.claveConfirmarBorrarTodas,
                 onPressed: _borrarTodas,
-                style: TextButton.styleFrom(foregroundColor: AppTheme.peligro),
-                child: const Text('Borrar'),
+                style: TextButton.styleFrom(
+                  foregroundColor: esquema.onErrorContainer,
+                ),
+                child: Text(context.textos.comunBorrar),
               ),
             ],
           ),
@@ -259,10 +268,10 @@ class _CampanaNotificacionesState extends State<CampanaNotificaciones> {
     return Stack(
       clipBehavior: Clip.none,
       children: [
-        const Icon(
+         Icon(
           Icons.notifications_none_outlined,
           size: AppTheme.iconoTamanoCampana,
-          color: AppTheme.texto,
+          color: AppTheme.paleta(context).texto,
         ),
         if (hayNoLeidas)
           Positioned(
@@ -273,10 +282,10 @@ class _CampanaNotificacionesState extends State<CampanaNotificaciones> {
               width: AppTheme.ladoIndicadorNoLeidas,
               height: AppTheme.ladoIndicadorNoLeidas,
               decoration: BoxDecoration(
-                color: AppTheme.primario,
+                color: AppTheme.paleta(context).primario,
                 shape: BoxShape.circle,
                 border: Border.all(
-                  color: AppTheme.superficie,
+                  color: AppTheme.paleta(context).superficie,
                   width: AppTheme.grosorAnilloIndicadorNoLeidas,
                 ),
               ),
@@ -288,6 +297,7 @@ class _CampanaNotificacionesState extends State<CampanaNotificaciones> {
 
   Widget _panel() {
     final notificaciones = _notificaciones;
+    final esquema = Theme.of(context).colorScheme;
     final Widget cuerpo;
     if (_cargando || (notificaciones == null && !_error)) {
       cuerpo = const Padding(
@@ -305,19 +315,22 @@ class _CampanaNotificacionesState extends State<CampanaNotificaciones> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Text(
+            Text(
               CampanaNotificaciones.textoError,
               textAlign: TextAlign.center,
               style: AppTheme.mensajeNotificacion,
             ),
             const SizedBox(height: AppTheme.espacioSm),
-            TextButton(onPressed: _cargar, child: const Text('Reintentar')),
+            TextButton(
+              onPressed: _cargar,
+              child: Text(context.textos.comunReintentar),
+            ),
           ],
         ),
       );
     } else if (notificaciones!.isEmpty) {
-      cuerpo = const Padding(
-        padding: EdgeInsets.all(AppTheme.espacioLg),
+      cuerpo = Padding(
+        padding: const EdgeInsets.all(AppTheme.espacioLg),
         child: Text(
           CampanaNotificaciones.textoVacio,
           textAlign: TextAlign.center,
@@ -334,7 +347,7 @@ class _CampanaNotificacionesState extends State<CampanaNotificaciones> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               for (var i = 0; i < notificaciones.length; i++) ...[
-                if (i > 0) const Divider(height: 1, color: AppTheme.borde),
+                if (i > 0)  Divider(height: 1, color: AppTheme.paleta(context).borde),
                 _ItemNotificacion(
                   key: ValueKey(notificaciones[i].id),
                   notificacion: notificaciones[i],
@@ -361,17 +374,19 @@ class _CampanaNotificacionesState extends State<CampanaNotificaciones> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             _cabecera(),
-            const Divider(height: 1, color: AppTheme.borde),
+             Divider(height: 1, color: AppTheme.paleta(context).borde),
             if (_errorBorrar)
               Container(
-                color: AppTheme.peligroSuave,
+                color: esquema.errorContainer,
                 padding: const EdgeInsets.symmetric(
                   horizontal: AppTheme.espacioMd,
                   vertical: AppTheme.espacioSm,
                 ),
-                child: const Text(
+                child: Text(
                   CampanaNotificaciones.textoErrorBorrar,
-                  style: AppTheme.textoErrorNotificacion,
+                  style: AppTheme.textoErrorNotificacion.copyWith(
+                    color: esquema.onErrorContainer,
+                  ),
                 ),
               ),
             cuerpo,
@@ -384,7 +399,10 @@ class _CampanaNotificacionesState extends State<CampanaNotificaciones> {
   @override
   Widget build(BuildContext context) {
     final etiqueta = _noLeidas > 0
-        ? '${CampanaNotificaciones.textoTitulo}, $_noLeidas sin leer'
+        ? context.textos.notificacionesSinLeer(
+            CampanaNotificaciones.textoTitulo,
+            _noLeidas,
+          )
         : CampanaNotificaciones.textoTitulo;
     return MenuAnchor(
       alignmentOffset: const Offset(0, AppTheme.espacioXs),
@@ -465,8 +483,8 @@ class _ItemNotificacion extends StatelessWidget {
               margin: const EdgeInsets.only(top: AppTheme.espacioXs),
               width: AppTheme.ladoIndicadorNoLeidas - 2,
               height: AppTheme.ladoIndicadorNoLeidas - 2,
-              decoration: const BoxDecoration(
-                color: AppTheme.primario,
+              decoration:  BoxDecoration(
+                color: AppTheme.paleta(context).primario,
                 shape: BoxShape.circle,
               ),
             ),
@@ -477,10 +495,10 @@ class _ItemNotificacion extends StatelessWidget {
               tooltip: CampanaNotificaciones.textoBorrarUna,
               onPressed: borrar,
               visualDensity: VisualDensity.compact,
-              icon: const Icon(
+              icon:  Icon(
                 Icons.close,
                 size: AppTheme.iconoTamanoBorrarNotificacion,
-                color: AppTheme.textoSecundario,
+                color: AppTheme.paleta(context).textoSecundario,
               ),
             )
           else

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../domain/models/antecedentes_paciente.dart';
 import '../../componentes/tarjeta.dart';
 import '../../estilos/app_theme.dart';
+import '../../../l10n/idioma_app.dart';
 
 /// Enfermedades y alergias del paciente, una tarjeta por lista. Va a la
 /// izquierda de la historia clínica (solo lectura) y del formulario de la
@@ -36,8 +37,7 @@ class PanelAntecedentes extends StatelessWidget {
   /// Se llama después de cada cambio en [cambios].
   final VoidCallback? onCambiar;
 
-  static const textoCambiosPendientes =
-      'Los cambios se guardan al confirmar la consulta.';
+  static String get textoCambiosPendientes => textosActuales.medCambiosAlConfirmar;
 
   @override
   Widget build(BuildContext context) {
@@ -55,7 +55,7 @@ class PanelAntecedentes extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              error ?? 'No se pudieron cargar las enfermedades y alergias.',
+              error ?? textosActuales.medErrorAntecedentes,
               style: AppTheme.textoErrorCampo,
             ),
             if (onReintentar != null)
@@ -63,7 +63,7 @@ class PanelAntecedentes extends StatelessWidget {
                 key: const Key('antecedentes-reintentar'),
                 onPressed: onReintentar,
                 icon: const Icon(Icons.refresh),
-                label: const Text('Reintentar'),
+                label: Text(textosActuales.comunReintentar),
               ),
           ],
         ),
@@ -87,7 +87,7 @@ class PanelAntecedentes extends StatelessWidget {
             onCambiar: onCambiar,
           ),
         if (hayCambios)
-          const Text(textoCambiosPendientes, style: AppTheme.textoAyudaCampo),
+          Text(textoCambiosPendientes, style: AppTheme.textoAyudaCampo),
       ],
     );
   }
@@ -150,12 +150,12 @@ class _SeccionAntecedentesState extends State<_SeccionAntecedentes> {
       context: context,
       builder: (context) => AlertDialog(
         title: Text(titulo),
-        content: const Text(PanelAntecedentes.textoCambiosPendientes),
+        content: Text(PanelAntecedentes.textoCambiosPendientes),
         actions: [
           TextButton(
             key: const Key('antecedente-cancelar'),
             onPressed: () => Navigator.pop(context, false),
-            child: const Text('Cancelar'),
+            child: Text(textosActuales.comunCancelar),
           ),
           FilledButton(
             key: const Key('antecedente-confirmar'),
@@ -173,12 +173,12 @@ class _SeccionAntecedentesState extends State<_SeccionAntecedentes> {
     if (cambios == null || !widget.editable) return;
     final nombre = _campo.text.trim();
     if (nombre.isEmpty) {
-      setState(() => _errorCampo = 'Escriba la $_singular a agregar.');
+      setState(() => _errorCampo = textosActuales.medEscribeAAgregar(_singular));
       return;
     }
     if (nombre.length > _largoMaximo) {
       setState(
-        () => _errorCampo = 'Admite como máximo $_largoMaximo caracteres.',
+        () => _errorCampo = textosActuales.medMaximoCaracteres(_largoMaximo),
       );
       return;
     }
@@ -188,14 +188,13 @@ class _SeccionAntecedentesState extends State<_SeccionAntecedentes> {
         .firstOrNull;
     if (cambios.estaAgregado(nombre) ||
         (guardado != null && !cambios.estaQuitado(guardado))) {
-      setState(() => _errorCampo = 'Ya está en la lista.');
+      setState(() => _errorCampo = textosActuales.medYaEnLista);
       return;
     }
     setState(() => _errorCampo = null);
     if (!await _confirmar(
-      '¿Agregar «$nombre» a las ${widget.tipo.titulo.toLowerCase()} del '
-          'paciente?',
-      'Agregar',
+      textosActuales.medAgregarALas(nombre, widget.tipo.titulo.toLowerCase()),
+      textosActuales.comunAgregar,
     )) {
       return;
     }
@@ -217,9 +216,8 @@ class _SeccionAntecedentesState extends State<_SeccionAntecedentes> {
     final cambios = widget.cambios;
     if (cambios == null || !widget.editable) return;
     if (!await _confirmar(
-      '¿Quitar «$nombre» de las ${widget.tipo.titulo.toLowerCase()} del '
-          'paciente?',
-      'Quitar',
+      textosActuales.medQuitarDeLas(nombre, widget.tipo.titulo.toLowerCase()),
+      textosActuales.comunQuitar,
     )) {
       return;
     }
@@ -256,7 +254,7 @@ class _SeccionAntecedentesState extends State<_SeccionAntecedentes> {
                 widget.tipo == TipoAntecedente.enfermedad
                     ? Icons.medical_information_outlined
                     : Icons.warning_amber_rounded,
-                color: AppTheme.primario,
+                color: AppTheme.paleta(context).primario,
               ),
               Expanded(
                 child: Text(widget.tipo.titulo, style: AppTheme.tituloSeccion),
@@ -276,8 +274,8 @@ class _SeccionAntecedentesState extends State<_SeccionAntecedentes> {
   Widget _fila(String nombre, _Estado estado) {
     final aviso = switch (estado) {
       _Estado.guardado => null,
-      _Estado.agregado => 'Se agrega al confirmar la consulta',
-      _Estado.quitado => 'Se quita al confirmar la consulta',
+      _Estado.agregado => textosActuales.medSeAgregaAlConfirmar,
+      _Estado.quitado => textosActuales.medSeQuitaAlConfirmar,
     };
     return Row(
       key: ValueKey('antecedente-$_singular-$nombre'),
@@ -301,14 +299,17 @@ class _SeccionAntecedentesState extends State<_SeccionAntecedentes> {
         if (widget.editable)
           estado == _Estado.quitado
               ? IconButton(
-                  tooltip: 'Deshacer',
+                  tooltip: textosActuales.comunDeshacer,
                   onPressed: () => _deshacer(nombre),
                   icon: const Icon(Icons.undo),
                 )
               : IconButton(
-                  tooltip: 'Quitar',
+                  tooltip: textosActuales.comunQuitar,
                   onPressed: () => _quitar(nombre, estado),
-                  icon: const Icon(Icons.close, color: AppTheme.peligro),
+                  icon: Icon(
+                    Icons.close,
+                    color: AppTheme.colorConPaleta(context, AppTheme.peligro),
+                  ),
                 ),
       ],
     );
@@ -325,7 +326,7 @@ class _SeccionAntecedentesState extends State<_SeccionAntecedentes> {
           textInputAction: TextInputAction.done,
           decoration: InputDecoration(
             isDense: true,
-            hintText: 'Agregar $_singular',
+            hintText: textosActuales.medAgregarSingular(_singular),
             errorText: _errorCampo,
             errorMaxLines: 2,
           ),
@@ -337,7 +338,7 @@ class _SeccionAntecedentesState extends State<_SeccionAntecedentes> {
       ),
       IconButton.filledTonal(
         key: ValueKey('antecedente-agregar-$_singular'),
-        tooltip: 'Agregar $_singular',
+        tooltip: textosActuales.medAgregarSingular(_singular),
         onPressed: _agregar,
         icon: const Icon(Icons.add),
       ),

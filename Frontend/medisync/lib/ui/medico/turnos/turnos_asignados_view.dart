@@ -16,6 +16,7 @@ import '../../../domain/models/turno.dart';
 import '../../componentes/pagina_contenido.dart';
 import '../../componentes/tarjeta.dart';
 import '../../estilos/app_theme.dart';
+import '../../../l10n/idioma_app.dart';
 
 class TurnosAsignadosView extends StatefulWidget {
   const TurnosAsignadosView({
@@ -171,7 +172,7 @@ class _TurnosAsignadosViewState extends State<TurnosAsignadosView> {
               .where((e) => e.id == turno.especialidadId)
               .firstOrNull
               ?.nombre,
-          consultorio: 'Consultorio ${turno.consultorioId}',
+          consultorio: textosActuales.pacConsultorioNumero(turno.consultorioId),
         ),
     ];
   }
@@ -222,7 +223,7 @@ class _TurnosAsignadosViewState extends State<TurnosAsignadosView> {
       if (mounted && solicitud == _solicitudPacientes) {
         setState(
           () => _errorPacientes =
-              'No se pudieron cargar los pacientes del turno.',
+              textosActuales.medErrorPacientesTurno,
         );
       }
     } finally {
@@ -238,11 +239,11 @@ class _TurnosAsignadosViewState extends State<TurnosAsignadosView> {
     final maximo = int.tryParse(_maximoController.text);
     if ((_minimoController.text.isNotEmpty && minimo == null) ||
         (_maximoController.text.isNotEmpty && maximo == null)) {
-      setState(() => _errorFiltro = 'Ingrese cantidades de reservas válidas.');
+      setState(() => _errorFiltro = textosActuales.medCantidadesInvalidas);
       return;
     }
     if (minimo != null && maximo != null && minimo > maximo) {
-      setState(() => _errorFiltro = 'El mínimo no puede superar al máximo.');
+      setState(() => _errorFiltro = textosActuales.medMinimoSuperaMaximo);
       return;
     }
     setState(() {
@@ -272,7 +273,7 @@ class _TurnosAsignadosViewState extends State<TurnosAsignadosView> {
         .toList(growable: false);
 
     return PaginaContenido(
-      titulo: 'Mis turnos',
+      titulo: textosActuales.medMisTurnos,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -300,10 +301,10 @@ class _TurnosAsignadosViewState extends State<TurnosAsignadosView> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const Text('Reservas por día', style: AppTheme.etiquetaCampo),
+        Text(textosActuales.medReservasPorDia, style: AppTheme.etiquetaCampo),
         const SizedBox(height: AppTheme.espacioXs),
-        const Text(
-          'Suma las reservas de todos los turnos del día en la semana seleccionada.',
+        Text(
+          textosActuales.medReservasPorDiaExplicacion,
           style: AppTheme.textoAyudaCampo,
         ),
         const SizedBox(height: AppTheme.espacioMd),
@@ -311,19 +312,19 @@ class _TurnosAsignadosViewState extends State<TurnosAsignadosView> {
           builder: (context, constraints) {
             final campos = [
               Expanded(
-                child: _campoCantidad(_minimoController, 'Mínimo de reservas'),
+                child: _campoCantidad(_minimoController, textosActuales.medMinimoReservas),
               ),
               const SizedBox(width: AppTheme.espacioMd),
               Expanded(
-                child: _campoCantidad(_maximoController, 'Máximo de reservas'),
+                child: _campoCantidad(_maximoController, textosActuales.medMaximoReservas),
               ),
             ];
             return constraints.maxWidth < AppTheme.anchoMovil
                 ? Column(
                     children: [
-                      _campoCantidad(_minimoController, 'Mínimo de reservas'),
+                      _campoCantidad(_minimoController, textosActuales.medMinimoReservas),
                       const SizedBox(height: AppTheme.espacioSm),
-                      _campoCantidad(_maximoController, 'Máximo de reservas'),
+                      _campoCantidad(_maximoController, textosActuales.medMaximoReservas),
                     ],
                   )
                 : Row(children: campos);
@@ -337,11 +338,11 @@ class _TurnosAsignadosViewState extends State<TurnosAsignadosView> {
             FilledButton.icon(
               onPressed: _consultasDisponibles ? _aplicarFiltroConsultas : null,
               icon: const Icon(Icons.filter_list),
-              label: const Text('Filtrar días'),
+              label: Text(textosActuales.medFiltrarDias),
             ),
             OutlinedButton(
               onPressed: _consultasDisponibles ? _limpiarFiltroConsultas : null,
-              child: const Text('Limpiar filtro'),
+              child: Text(textosActuales.medLimpiarFiltro),
             ),
           ],
         ),
@@ -351,16 +352,16 @@ class _TurnosAsignadosViewState extends State<TurnosAsignadosView> {
           runSpacing: AppTheme.espacioSm,
           crossAxisAlignment: WrapCrossAlignment.center,
           children: [
-            const Text('Filtros aplicados:', style: AppTheme.textoAyudaCampo),
+            Text(textosActuales.medFiltrosAplicados, style: AppTheme.textoAyudaCampo),
             if (_minimoAplicado == null && _maximoAplicado == null)
-              const Text(
-                'Sin filtros de reservas',
+              Text(
+                textosActuales.medSinFiltrosReservas,
                 style: AppTheme.textoAyudaCampo,
               ),
             if (_minimoAplicado != null)
-              Chip(label: Text('Mínimo: $_minimoAplicado reservas/día')),
+              Chip(label: Text(textosActuales.medMinimoDato(_minimoAplicado!))),
             if (_maximoAplicado != null)
-              Chip(label: Text('Máximo: $_maximoAplicado reservas/día')),
+              Chip(label: Text(textosActuales.medMaximoDato(_maximoAplicado!))),
           ],
         ),
         if (_errorFiltro != null) ...[
@@ -375,7 +376,7 @@ class _TurnosAsignadosViewState extends State<TurnosAsignadosView> {
             child: TextButton.icon(
               onPressed: _cargandoTurnos ? null : _cargarTurnos,
               icon: const Icon(Icons.refresh),
-              label: const Text('Reintentar'),
+              label: Text(textosActuales.comunReintentar),
             ),
           ),
         ],
@@ -388,7 +389,7 @@ class _TurnosAsignadosViewState extends State<TurnosAsignadosView> {
           _mensajeError(_errorPacientes!),
           TextButton(
             onPressed: _cargarPacientes,
-            child: const Text('Reintentar pacientes'),
+            child: Text(textosActuales.medReintentarPacientes),
           ),
         ],
       ],
@@ -426,7 +427,7 @@ class _TurnosAsignadosViewState extends State<TurnosAsignadosView> {
                 children: [
                   Expanded(
                     child: Text(
-                      'Especialidades',
+                      textosActuales.medEspecialidades,
                       style: AppTheme.tituloSeccion,
                     ),
                   ),
@@ -434,7 +435,7 @@ class _TurnosAsignadosViewState extends State<TurnosAsignadosView> {
                     _especialidadesExpandidas
                         ? Icons.expand_less
                         : Icons.expand_more,
-                    color: AppTheme.textoSecundario,
+                    color: AppTheme.paleta(context).textoSecundario,
                   ),
                 ],
               ),
@@ -452,15 +453,15 @@ class _TurnosAsignadosViewState extends State<TurnosAsignadosView> {
   ) {
     return [
       const SizedBox(height: AppTheme.espacioXs),
-      const Text(
-        'Busque por nombre y consulte si se requiere pase previo.',
+      Text(
+        textosActuales.medEspecialidadesExplicacion,
         style: AppTheme.descripcionPagina,
       ),
       const SizedBox(height: AppTheme.espacioMd),
       TextField(
-        decoration: const InputDecoration(
+        decoration: InputDecoration(
           prefixIcon: Icon(Icons.search),
-          labelText: 'Buscar especialidad por nombre',
+          labelText: textosActuales.medBuscarEspecialidadNombre,
         ),
         onChanged: (valor) => setState(() => _busquedaEspecialidad = valor),
       ),
@@ -472,7 +473,7 @@ class _TurnosAsignadosViewState extends State<TurnosAsignadosView> {
           child: TextButton.icon(
             onPressed: _cargandoEspecialidades ? null : _cargarEspecialidades,
             icon: const Icon(Icons.refresh),
-            label: const Text('Reintentar'),
+            label: Text(textosActuales.comunReintentar),
           ),
         ),
       ] else if (_cargandoEspecialidades && _especialidades.isEmpty)
@@ -483,9 +484,9 @@ class _TurnosAsignadosViewState extends State<TurnosAsignadosView> {
           ),
         )
       else if (_especialidades.isEmpty)
-        const Text('No hay especialidades disponibles.')
+        Text(textosActuales.medSinEspecialidades)
       else if (especialidadesFiltradas.isEmpty)
-        const Text('No se encontraron especialidades con ese nombre.')
+        Text(textosActuales.medSinEspecialidadesNombre)
       else
         for (final especialidad in especialidadesFiltradas)
           ListTile(
@@ -495,24 +496,32 @@ class _TurnosAsignadosViewState extends State<TurnosAsignadosView> {
             subtitle: Chip(
               label: Text(
                 especialidad.requierePase
-                    ? 'Requiere pase'
-                    : 'No requiere pase',
+                    ? textosActuales.medRequierePase
+                    : textosActuales.medNoRequierePase,
               ),
               backgroundColor: especialidad.requierePase
-                  ? AppTheme.primarioSuave
-                  : AppTheme.fondoCaja,
+                  ? AppTheme.paleta(context).primarioSuave
+                  : AppTheme.paleta(context).fondoCaja,
             ),
           ),
     ];
   }
 
-  Widget _mensajeError(String mensaje) => Container(
-    padding: const EdgeInsets.all(AppTheme.espacioMd),
-    decoration: BoxDecoration(
-      color: AppTheme.peligroSuave,
-      borderRadius: BorderRadius.circular(AppTheme.radio),
-      border: Border.all(color: AppTheme.peligro),
-    ),
-    child: Text(mensaje, style: AppTheme.textoErrorCampo),
-  );
+  Widget _mensajeError(String mensaje) {
+    final esquema = Theme.of(context).colorScheme;
+    return Container(
+      padding: const EdgeInsets.all(AppTheme.espacioMd),
+      decoration: BoxDecoration(
+        color: esquema.errorContainer,
+        borderRadius: BorderRadius.circular(AppTheme.radio),
+        border: Border.all(color: esquema.error),
+      ),
+      child: Text(
+        mensaje,
+        style: AppTheme.textoErrorCampo.copyWith(
+          color: esquema.onErrorContainer,
+        ),
+      ),
+    );
+  }
 }

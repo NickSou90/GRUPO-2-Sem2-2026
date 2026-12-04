@@ -667,7 +667,7 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      final volver = tester.getTopLeft(find.text('Volver a Crear Consulta'));
+      final volver = tester.getTopLeft(find.text('Volver a «Crear consulta»'));
       final cedula = tester.getTopLeft(find.text('Cédula: 12345678'));
       final titulo = tester.getTopLeft(
         find.text('Registrar datos de consulta médica'),
@@ -682,7 +682,7 @@ void main() {
         tester.getTopLeft(find.text('Registrar datos de consulta médica')).dy,
         lessThan(titulo.dy),
       );
-      expect(tester.getTopLeft(find.text('Volver a Crear Consulta')), volver);
+      expect(tester.getTopLeft(find.text('Volver a «Crear consulta»')), volver);
       expect(tester.getTopLeft(find.text('Cédula: 12345678')), cedula);
       expect(tester.takeException(), isNull);
     },
@@ -743,7 +743,7 @@ void main() {
         tester.getCenter(datos).dx,
         moreOrLessEquals(tester.getCenter(encabezado).dx, epsilon: 1),
       );
-      final volver = tester.getTopLeft(find.text('Volver a Crear Consulta'));
+      final volver = tester.getTopLeft(find.text('Volver a «Crear consulta»'));
 
       // Desplazar el formulario no mueve las otras columnas ni el encabezado.
       final enfermedades = tester.getTopLeft(find.text('Enfermedades')).dy;
@@ -753,7 +753,7 @@ void main() {
       );
       await tester.pumpAndSettle();
       expect(tester.getTopLeft(find.text('Enfermedades')).dy, enfermedades);
-      expect(tester.getTopLeft(find.text('Volver a Crear Consulta')), volver);
+      expect(tester.getTopLeft(find.text('Volver a «Crear consulta»')), volver);
 
       final antes = tester
           .getSize(find.byKey(const Key('consulta-columna-historia')))
@@ -919,7 +919,7 @@ void main() {
         find.byKey(const ValueKey('acceso-medico-crearConsulta')),
         findsOneWidget,
       );
-      await pulsar(tester, find.widgetWithText(TextButton, 'Crear Consulta'));
+      await pulsar(tester, find.widgetWithText(TextButton, 'Crear consulta'));
       expect(
         router.routeInformationProvider.value.uri.path,
         RutaApp.medicoCrearConsulta.path,
@@ -930,7 +930,7 @@ void main() {
             w is Semantics &&
             w.properties.selected == true &&
             w.child is Text &&
-            (w.child! as Text).data == 'Crear Consulta',
+            (w.child! as Text).data == 'Crear consulta',
       );
       expect(marcada, findsOneWidget);
       expect(tester.takeException(), isNull);

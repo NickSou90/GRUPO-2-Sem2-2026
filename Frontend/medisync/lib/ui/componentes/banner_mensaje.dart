@@ -27,12 +27,12 @@ class BannerMensaje extends StatelessWidget {
         frente = esquema.onErrorContainer;
         icono = Icons.error_outline;
       case TipoBanner.exito:
-        fondo = const Color(0xFFEDF8F0);
-        frente = AppTheme.exito;
+        fondo = esquema.tertiaryContainer;
+        frente = esquema.onTertiaryContainer;
         icono = Icons.check_circle_outline;
       case TipoBanner.informacion:
-        fondo = AppTheme.primarioSuave;
-        frente = AppTheme.informacion;
+        fondo = esquema.secondaryContainer;
+        frente = esquema.onSecondaryContainer;
         icono = Icons.info_outline;
     }
 

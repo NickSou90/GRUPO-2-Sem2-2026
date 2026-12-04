@@ -5,6 +5,7 @@ import '../../../../../ui/componentes/avatar_usuario.dart';
 import '../../../../../ui/estilos/app_theme.dart';
 import '../../componentes/tarjeta_consulta.dart';
 import 'item_detalle_clinico.dart';
+import '../../../../../l10n/idioma_app.dart';
 
 /// Mapeo de ícono por especialidad (F1, `iconoPorEspecialidad` del
 /// script.js, con Material Icons): oftalm → ojo (visibility);
@@ -28,19 +29,21 @@ IconData iconoPorEspecialidad(String especialidad) {
 
 /// Insignia verde del estado "Realizada" (bg-success-subtle del mockup;
 /// el texto usa el token verde `textoInsigniaConsulta` del plan móvil 0).
-Widget insigniaRealizada() => Container(
+Widget insigniaRealizada(ColorScheme esquema) => Container(
   padding: const EdgeInsets.symmetric(
     horizontal: AppTheme.espacioMd,
     vertical: AppTheme.espacioXs + 2,
   ),
   decoration: BoxDecoration(
-    color: AppTheme.fondoInsigniaExito,
+    color: esquema.tertiaryContainer,
     borderRadius: BorderRadius.circular(AppTheme.radioInsignia),
   ),
-  child: const Text(
-    'Realizada',
+  child: Text(
+    textosActuales.pacRealizada,
     maxLines: 1,
-    style: AppTheme.textoInsigniaConsulta,
+    style: AppTheme.textoInsigniaConsulta.copyWith(
+      color: esquema.onTertiaryContainer,
+    ),
   ),
 );
 
@@ -151,12 +154,13 @@ class _TarjetaConsultaHistoriaState extends State<TarjetaConsultaHistoria> {
   @override
   Widget build(BuildContext context) {
     final consulta = widget.consulta;
+    final esquema = Theme.of(context).colorScheme;
     return Container(
       padding: const EdgeInsets.only(bottom: AppTheme.espacioXs + 2),
       decoration: BoxDecoration(
-        color: AppTheme.superficie,
+        color: AppTheme.paleta(context).superficie,
         borderRadius: BorderRadius.circular(AppTheme.radio),
-        border: Border.all(color: AppTheme.borde),
+        border: Border.all(color: AppTheme.paleta(context).borde),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -179,7 +183,7 @@ class _TarjetaConsultaHistoriaState extends State<TarjetaConsultaHistoria> {
                     Icon(
                       iconoPorEspecialidad(consulta.especialidad),
                       size: AppTheme.iconoTamanoTileChico,
-                      color: AppTheme.primario,
+                      color: AppTheme.paleta(context).primario,
                     ),
                     const SizedBox(width: AppTheme.espacioAcceso),
                     Expanded(
@@ -187,11 +191,14 @@ class _TarjetaConsultaHistoriaState extends State<TarjetaConsultaHistoria> {
                         consulta.especialidad,
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
-                        style: AppTheme.textoEspecialidadConsulta,
+                        style: AppTheme.estiloConPaleta(
+                          context,
+                          AppTheme.textoEspecialidadConsulta,
+                        ),
                       ),
                     ),
                     const SizedBox(width: AppTheme.espacioAcceso),
-                    insigniaRealizada(),
+                    insigniaRealizada(esquema),
                   ],
                 ),
                 // Datos esenciales en 2 columnas ("Fecha y Hora" / "Médico");
@@ -208,7 +215,7 @@ class _TarjetaConsultaHistoriaState extends State<TarjetaConsultaHistoria> {
                           // §5.2: «Fecha y Hora» (demo, hora real) vs
                           // «Fecha» (HTTP, LocalDate — sin hora inventada).
                           Text(
-                            consulta.traeHora ? 'Fecha y Hora' : 'Fecha',
+                            consulta.traeHora ? textosActuales.pacFechaYHoraEtiqueta : textosActuales.comunFecha,
                             style: AppTheme.textoEtiquetaInformacion,
                           ),
                           Text(
@@ -232,7 +239,7 @@ class _TarjetaConsultaHistoriaState extends State<TarjetaConsultaHistoria> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            'Médico',
+                            textosActuales.rolMedico,
                             style: AppTheme.textoEtiquetaInformacion,
                           ),
                           Row(
@@ -279,7 +286,7 @@ class _TarjetaConsultaHistoriaState extends State<TarjetaConsultaHistoria> {
                   duration: AppTheme.duracionChevronDetalle,
                   child: const Icon(Icons.expand_more),
                 ),
-                label: Text(_expandido ? 'Ocultar detalles' : 'Ver detalles'),
+                label: Text(_expandido ? textosActuales.pacOcultarDetalles : textosActuales.pacVerDetalles),
               ),
             ),
           ),
@@ -325,10 +332,13 @@ class _TarjetaConsultaHistoriaState extends State<TarjetaConsultaHistoria> {
     if (campos.isNotEmpty) return campos;
     // Vengo SIN nada: vacío mini del tile (§5.4 — caja estado vacío casa).
     return [
-      const Text(
-        'Sin detalles clínicos registrados.',
+      Text(
+        textosActuales.pacSinDetallesClinicos,
         textAlign: TextAlign.center,
-        style: AppTheme.textoEstadoVacioMovil,
+        style: AppTheme.estiloConPaleta(
+          context,
+          AppTheme.textoEstadoVacioMovil,
+        ),
       ),
     ];
   }
@@ -336,12 +346,14 @@ class _TarjetaConsultaHistoriaState extends State<TarjetaConsultaHistoria> {
   /// Mini-banner de error DEL tile (estilo `_BannerError` de la pantalla,
   /// compacto): caja `peligroSuave` + texto `mensajeDeBackend` tal cual +
   /// «Reintentar» → [TarjetaConsultaHistoria.onReintentarDetalle].
-  Widget _miniBannerError(String mensaje) => Container(
+  Widget _miniBannerError(String mensaje) {
+    final esquema = Theme.of(context).colorScheme;
+    return Container(
     padding: const EdgeInsets.all(AppTheme.espacioSm),
     decoration: BoxDecoration(
-      color: AppTheme.peligroSuave,
+      color: esquema.errorContainer,
       borderRadius: BorderRadius.circular(AppTheme.radioCampo),
-      border: Border.all(color: AppTheme.peligro),
+      border: Border.all(color: esquema.error),
     ),
     child: Column(
       mainAxisSize: MainAxisSize.min,
@@ -350,14 +362,19 @@ class _TarjetaConsultaHistoriaState extends State<TarjetaConsultaHistoria> {
         Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Icon(
+            Icon(
               Icons.error_outline,
               size: AppTheme.iconoTamanoTab,
-              color: AppTheme.peligro,
+              color: esquema.onErrorContainer,
             ),
             const SizedBox(width: AppTheme.espacioAcceso),
             Expanded(
-              child: Text(mensaje, style: AppTheme.textoBannerPeligroMovil),
+              child: Text(
+                mensaje,
+                style: AppTheme.textoBannerPeligroMovil.copyWith(
+                  color: esquema.onErrorContainer,
+                ),
+              ),
             ),
           ],
         ),
@@ -367,10 +384,11 @@ class _TarjetaConsultaHistoriaState extends State<TarjetaConsultaHistoria> {
           child: TextButton.icon(
             onPressed: widget.onReintentarDetalle,
             icon: const Icon(Icons.refresh, size: AppTheme.iconoTamanoTab),
-            label: const Text('Reintentar'),
+            label: Text(textosActuales.comunReintentar),
           ),
         ),
       ],
     ),
   );
+  }
 }

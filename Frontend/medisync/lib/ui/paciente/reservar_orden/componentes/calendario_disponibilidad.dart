@@ -8,6 +8,7 @@ import 'package:flutter/material.dart';
 import '../../../../domain/models/disponibilidad.dart';
 import '../../../estilos/app_theme.dart';
 import '../reservar_orden_view_model.dart';
+import '../../../../l10n/idioma_app.dart';
 
 class CalendarioDisponibilidad extends StatefulWidget {
   const CalendarioDisponibilidad({
@@ -24,7 +25,7 @@ class CalendarioDisponibilidad extends StatefulWidget {
   /// días se pintan de morado y no se pueden elegir. null = no aplica.
   final bool Function(DateTime fecha)? sinPaseValido;
 
-  static const textoSinPaseValido = 'No hay pase válido para este turno';
+  static String get textoSinPaseValido => textosActuales.pacSinPaseValido;
 
   /// Días con al menos un horario libre (los demás se muestran en gris).
   final List<DiaDisponible> dias;
@@ -104,6 +105,8 @@ class _CalendarioDisponibilidadState extends State<CalendarioDisponibilidad> {
 
   @override
   Widget build(BuildContext context) {
+    final esquema = Theme.of(context).colorScheme;
+    final paleta = AppTheme.paleta(context);
     final puedeRetroceder = _mes.isAfter(_primerMes);
     final puedeAvanzar = _mes.isBefore(_ultimoMes);
     final diasDelMes = DateTime(_mes.year, _mes.month + 1, 0).day;
@@ -120,9 +123,9 @@ class _CalendarioDisponibilidadState extends State<CalendarioDisponibilidad> {
     return Container(
       padding: const EdgeInsets.all(AppTheme.espacioMd),
       decoration: BoxDecoration(
-        color: AppTheme.superficie,
+        color: AppTheme.paleta(context).superficie,
         borderRadius: BorderRadius.circular(AppTheme.radio),
-        border: Border.all(color: AppTheme.borde),
+        border: Border.all(color: AppTheme.paleta(context).borde),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -131,7 +134,7 @@ class _CalendarioDisponibilidadState extends State<CalendarioDisponibilidad> {
             children: [
               IconButton(
                 key: CalendarioDisponibilidad.claveMesAnterior,
-                tooltip: 'Mes anterior',
+                tooltip: textosActuales.pacMesAnterior,
                 onPressed: puedeRetroceder ? () => _moverMes(-1) : null,
                 icon: const Icon(Icons.chevron_left),
               ),
@@ -145,7 +148,7 @@ class _CalendarioDisponibilidadState extends State<CalendarioDisponibilidad> {
               ),
               IconButton(
                 key: CalendarioDisponibilidad.claveMesSiguiente,
-                tooltip: 'Mes siguiente',
+                tooltip: textosActuales.pacMesSiguiente,
                 onPressed: puedeAvanzar ? () => _moverMes(1) : null,
                 icon: const Icon(Icons.chevron_right),
               ),
@@ -186,26 +189,26 @@ class _CalendarioDisponibilidadState extends State<CalendarioDisponibilidad> {
             spacing: AppTheme.espacioMd,
             runSpacing: AppTheme.espacioXs,
             children: [
-              const _Referencia(
-                color: AppTheme.fondoDiaDisponible,
-                borde: AppTheme.textoDiaDisponible,
-                texto: 'Con cupos disponibles',
+              _Referencia(
+                color: esquema.tertiaryContainer,
+                borde: esquema.onTertiaryContainer,
+                texto: textosActuales.pacConCupos,
               ),
-              const _Referencia(
-                color: AppTheme.fondoDiaCompleto,
-                borde: AppTheme.textoDiaCompleto,
-                texto: 'Sin cupos disponibles',
+              _Referencia(
+                color: esquema.errorContainer,
+                borde: esquema.onErrorContainer,
+                texto: textosActuales.pacSinCupos,
               ),
-              const _Referencia(
-                color: AppTheme.fondoDiaSinDisponibilidad,
-                borde: AppTheme.borde,
-                texto: 'Sin turno',
+              _Referencia(
+                color: paleta.fondoControl,
+                borde: paleta.borde,
+                texto: textosActuales.pacSinTurno,
               ),
               if (widget.sinPaseValido != null)
-                const _Referencia(
+                _Referencia(
                   key: ValueKey('leyenda-sin-pase'),
-                  color: AppTheme.fondoDiaSinPase,
-                  borde: AppTheme.textoDiaSinPase,
+                  color: esquema.secondaryContainer,
+                  borde: esquema.onSecondaryContainer,
                   texto: CalendarioDisponibilidad.textoSinPaseValido,
                 ),
             ],
@@ -216,6 +219,8 @@ class _CalendarioDisponibilidadState extends State<CalendarioDisponibilidad> {
   }
 
   Widget _celdaDia(DateTime fecha) {
+    final esquema = Theme.of(context).colorScheme;
+    final paleta = AppTheme.paleta(context);
     final conCupo = _disponibleEn(fecha);
     // RN-02: con cupo pero sin pase válido para esa fecha → morado y no
     // seleccionable (el paciente ve por qué no lo deja).
@@ -230,33 +235,35 @@ class _CalendarioDisponibilidadState extends State<CalendarioDisponibilidad> {
     final Color fondo;
     final Color texto;
     if (sinPase) {
-      fondo = AppTheme.fondoDiaSinPase;
-      texto = AppTheme.textoDiaSinPase;
+      fondo = esquema.secondaryContainer;
+      texto = esquema.onSecondaryContainer;
     } else if (completo) {
-      fondo = AppTheme.fondoDiaCompleto;
-      texto = AppTheme.textoDiaCompleto;
+      fondo = esquema.errorContainer;
+      texto = esquema.onErrorContainer;
     } else if (disponible == null) {
-      fondo = AppTheme.fondoDiaSinDisponibilidad;
-      texto = AppTheme.textoDiaSinDisponibilidad;
+      fondo = paleta.fondoControl;
+      texto = paleta.textoSecundario;
     } else if (elegido) {
-      fondo = AppTheme.fondoDiaElegido;
-      texto = AppTheme.superficie;
+      fondo = esquema.primary;
+      texto = esquema.onPrimary;
     } else {
-      fondo = AppTheme.fondoDiaDisponible;
-      texto = AppTheme.textoDiaDisponible;
+      fondo = esquema.tertiaryContainer;
+      texto = esquema.onTertiaryContainer;
     }
     return Semantics(
       button: disponible != null,
       selected: elegido,
       enabled: disponible != null,
       label: sinPase
-          ? '${fecha.day}, ${CalendarioDisponibilidad.textoSinPaseValido.toLowerCase()}'
+          ? textosActuales.pacDiaSinPase(fecha.day)
           : completo
-          ? '${fecha.day}, sin cupos disponibles'
+          ? textosActuales.pacDiaSinCupos(fecha.day)
           : disponible == null
-          ? '${fecha.day}, sin turno'
-          : '${fecha.day}, ${disponible.total} '
-              '${disponible.total == 1 ? 'horario' : 'horarios'}',
+          ? textosActuales.pacDiaSinTurno(fecha.day)
+          : textosActuales.pacDiaHorarios(
+              fecha.day,
+              textosActuales.pacHorarios(disponible.total),
+            ),
       excludeSemantics: true,
       child: Material(
         key: CalendarioDisponibilidad.claveDia(fecha),

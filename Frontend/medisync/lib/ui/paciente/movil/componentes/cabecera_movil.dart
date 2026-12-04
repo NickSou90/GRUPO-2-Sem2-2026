@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../estilos/app_theme.dart';
+import '../../../../l10n/idioma_app.dart';
 
 /// Cabecera compacta del shell móvil (`.msmov-header` del mockup, F2):
 /// fondo `primarioSuave`, borde inferior `borde` y marca con logo + "mediSync".
@@ -35,10 +36,20 @@ class CabeceraMovil extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final paleta = AppTheme.paleta(context);
+    final oscuro = Theme.of(context).brightness == Brightness.dark;
+    final logo = Image.asset(
+      'assets/images/medisync_logo.png',
+      key: const ValueKey('medisync-logo'),
+      width: AppTheme.tamanoLogoMovil,
+      height: AppTheme.tamanoLogoMovil,
+      fit: BoxFit.contain,
+      semanticLabel: textosActuales.comunLogoMediSync,
+    );
     return DecoratedBox(
-      decoration: const BoxDecoration(
-        color: AppTheme.primarioSuave,
-        border: Border(bottom: BorderSide(color: AppTheme.borde)),
+      decoration: BoxDecoration(
+        color: paleta.primarioSuave,
+        border: Border(bottom: BorderSide(color: paleta.borde)),
       ),
       child: Padding(
         padding: const EdgeInsets.fromLTRB(
@@ -58,16 +69,22 @@ class CabeceraMovil extends StatelessWidget {
             children: [
               Row(
                 children: [
-                  Image.asset(
-                    'assets/images/medisync_logo.png',
-                    key: const ValueKey('medisync-logo'),
-                    width: AppTheme.tamanoLogoMovil,
-                    height: AppTheme.tamanoLogoMovil,
-                    fit: BoxFit.contain,
-                    semanticLabel: 'Logo de mediSync',
-                  ),
+                  oscuro
+                      ? ColorFiltered(
+                          colorFilter: ColorFilter.mode(
+                            paleta.primario,
+                            BlendMode.srcIn,
+                          ),
+                          child: logo,
+                        )
+                      : logo,
                   const SizedBox(width: AppTheme.espacioSm),
-                  const Text('mediSync', style: AppTheme.textoMarcaMovil),
+                  Text(
+                    'MediSync',
+                    style: AppTheme.textoMarcaMovil.copyWith(
+                      color: paleta.primario,
+                    ),
+                  ),
                   if (accion != null) ...[const Spacer(), accion!],
                 ],
               ),
@@ -78,14 +95,25 @@ class CabeceraMovil extends StatelessWidget {
                   ),
                   child: Text(
                     eyebrow!.toUpperCase(),
-                    style: AppTheme.textoEyebrowMovil,
+                    style: AppTheme.textoEyebrowMovil.copyWith(
+                      color: paleta.textoSecundario,
+                    ),
                   ),
                 ),
-              if (saludo != null) Text(saludo!, style: AppTheme.saludoMovil),
+              if (saludo != null)
+                Text(
+                  saludo!,
+                  style: AppTheme.saludoMovil.copyWith(color: paleta.texto),
+                ),
               if (titulo != null)
                 Padding(
                   padding: const EdgeInsets.only(top: AppTheme.espacioSm),
-                  child: Text(titulo!, style: AppTheme.tituloPaginaMovil),
+                  child: Text(
+                    titulo!,
+                    style: AppTheme.tituloPaginaMovil.copyWith(
+                      color: paleta.texto,
+                    ),
+                  ),
                 ),
               if (subtitulo != null)
                 Padding(
@@ -94,7 +122,9 @@ class CabeceraMovil extends StatelessWidget {
                   ),
                   child: Text(
                     subtitulo!,
-                    style: AppTheme.subtituloCabeceraMovil,
+                    style: AppTheme.subtituloCabeceraMovil.copyWith(
+                      color: paleta.textoSecundario,
+                    ),
                   ),
                 ),
             ],

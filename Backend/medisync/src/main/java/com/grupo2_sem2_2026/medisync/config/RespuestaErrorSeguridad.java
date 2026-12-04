@@ -1,5 +1,6 @@
 package com.grupo2_sem2_2026.medisync.config;
 
+import com.grupo2_sem2_2026.medisync.global.CatalogoErrores;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
@@ -44,6 +45,7 @@ final class RespuestaErrorSeguridad {
         problema.setType(URI.create("https://medisync.com/errors/" + tipoError));
         problema.setTitle(titulo);
         problema.setInstance(URI.create(request.getRequestURI()));
+        CatalogoErrores.agregarCodigo(problema, tipoError);
         response.setStatus(estado);
         response.setContentType(MediaType.APPLICATION_PROBLEM_JSON_VALUE);
         PROBLEM_MAPPER.writeValue(response.getOutputStream(), problema);

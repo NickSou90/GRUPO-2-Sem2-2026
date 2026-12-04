@@ -8,13 +8,11 @@ import '../../componentes/campo_formulario.dart';
 import '../../estilos/app_theme.dart';
 import '../iniciar_sesion/componentes/banner_error_sesion.dart';
 import 'recuperar_password_view_model.dart';
+import '../../../l10n/idioma_app.dart';
 
 /// Confirmación neutra del paso 1: el backend responde igual exista o no la
 /// cuenta (RNF-09), así que la UI tampoco lo revela.
-const textoEnlaceEnviado =
-    'Si el correo corresponde a una cuenta registrada, le enviamos un enlace '
-    'para restablecer la contraseña. Revise su bandeja de entrada y la '
-    'carpeta de correo no deseado.';
+String get textoEnlaceEnviado => textosActuales.recuperarEnlaceEnviado;
 
 /// RF-04 paso 1 — pop-up «¿Olvidó su contraseña?». Se abre encima del
 /// pop-up de inicio de sesión; «Volver» lo cierra y deja el login a la vista.
@@ -31,7 +29,7 @@ Future<void> mostrarRecuperarPassword(
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(AppTheme.radioTarjeta),
       ),
-      backgroundColor: AppTheme.superficie,
+      backgroundColor: AppTheme.paleta(context).superficie,
       child: SingleChildScrollView(
         child: RecuperarPasswordView(
           repositorio: repositorio,
@@ -87,28 +85,27 @@ class _RecuperarPasswordViewState extends State<RecuperarPasswordView> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              const Text(
-                'Recuperar contraseña',
+              Text(
+                context.textos.recuperarTitulo,
                 textAlign: TextAlign.center,
                 style: AppTheme.tituloTarjetaModal,
               ),
               const SizedBox(height: AppTheme.espacioSm),
-              const Text(
-                'Ingrese el correo de su cuenta y le enviaremos un enlace '
-                'para definir una nueva contraseña.',
+              Text(
+                context.textos.recuperarSubtitulo,
                 textAlign: TextAlign.center,
                 style: AppTheme.subtituloTarjetaModal,
               ),
               const SizedBox(height: AppTheme.espacioLg),
               if (_modelo.exito) ...[
-                const BannerMensaje(
+                BannerMensaje(
                   tipo: TipoBanner.exito,
                   texto: textoEnlaceEnviado,
                 ),
                 const SizedBox(height: AppTheme.espacioLg),
                 BotonPrincipal(
                   key: const Key('boton-volver-login'),
-                  texto: 'Volver a iniciar sesión',
+                  texto: context.textos.recuperarVolverALogin,
                   onPressed: widget.onCerrar,
                 ),
               ] else ...[
@@ -118,7 +115,7 @@ class _RecuperarPasswordViewState extends State<RecuperarPasswordView> {
                 ],
                 CampoFormulario(
                   key: const Key('campo-correo-recuperacion'),
-                  etiqueta: 'Email',
+                  etiqueta: context.textos.comunCorreoElectronico,
                   icono: Icons.email_outlined,
                   controller: _correo,
                   keyboardType: TextInputType.emailAddress,
@@ -131,12 +128,12 @@ class _RecuperarPasswordViewState extends State<RecuperarPasswordView> {
                 const SizedBox(height: AppTheme.espacioLg),
                 AccionesFormulario(
                   secundaria: BotonSecundario(
-                    texto: 'Volver',
+                    texto: context.textos.comunVolver,
                     onPressed: _modelo.enviando ? null : widget.onCerrar,
                   ),
                   principal: BotonPrincipal(
                     key: const Key('boton-enviar-recuperacion'),
-                    texto: 'Enviar enlace',
+                    texto: context.textos.recuperarEnviarEnlace,
                     icono: Icons.send_outlined,
                     cargando: _modelo.enviando,
                     onPressed: _enviar,

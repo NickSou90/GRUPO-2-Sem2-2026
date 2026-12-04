@@ -8,6 +8,7 @@ import '../../../domain/models/catalogo_reserva.dart';
 import '../../../domain/models/disponibilidad.dart';
 import '../../../domain/models/filtro_historial.dart';
 import '../movil/presentacion_reserva.dart';
+import '../../../l10n/idioma_app.dart';
 
 /// Pestañas de «Reservas» (plan RF-10 web D2): la SEGMENTACIÓN la hace el
 /// backend por FECHA pura — «Próximas» consulta con `desde = HOY` (inclusivo;
@@ -331,6 +332,17 @@ final Map<VistaReservas, _Servido> _servidos = {};
   Future<void> reintentar() =>
       _consultar(_filtroCompuesto(), forzar: true);
 
+  /// Fuerza una lectura nueva del listado tras un cambio externo, como la
+  /// creación de una reserva. Si la pestaña aún no se montó, carga también
+  /// el contexto que necesitan las tarjetas.
+  Future<void> refrescar() async {
+    if (_epoca == 0) {
+      await cargar();
+      return;
+    }
+    await _consultar(_filtroCompuesto(), forzar: true);
+  }
+
   /// RF-09 — cancela una reserva (`DELETE /api/reservas/{id}`) y refresca
   /// la solapa activa.
   ///
@@ -348,7 +360,7 @@ final Map<VistaReservas, _Servido> _servidos = {};
   Future<void> cancelarReserva({required int reservaId}) async {
     await _repositorio.cancelarReserva(pacienteId, reservaId: reservaId);
     await reintentar();
-    _avisoExito = 'La reserva fue cancelada.';
+    _avisoExito = textosActuales.pacReservaCancelada;
     _notificar();
   }
 

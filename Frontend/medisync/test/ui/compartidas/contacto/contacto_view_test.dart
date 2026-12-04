@@ -62,6 +62,43 @@ void main() {
     });
   }
 
+  testWidgets('Contacto adapta textos e iconos al tema oscuro', (tester) async {
+    await tester.binding.setSurfaceSize(const Size(1280, 900));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.temaInicio(oscuro: true, publico: true),
+        home: const ContactoView(),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final titulo = tester.widget<Text>(find.text(TextosContacto.titulo));
+    final (icono, rotulo, _) = TextosContacto.datos.first;
+    final textoRotulo = tester.widget<Text>(find.text(rotulo));
+    final textoValor = tester
+        .widgetList<SelectableText>(find.byType(SelectableText))
+        .first;
+    final iconoContacto = tester.widget<Icon>(find.byIcon(icono));
+
+    expect(titulo.style!.color, PaletaInicio.oscura.texto);
+    expect(textoRotulo.style!.color, PaletaInicio.oscura.texto);
+    expect(textoValor.style!.color, PaletaInicio.oscura.textoSecundario);
+    expect(iconoContacto.color, PaletaInicio.oscura.acentoPublicoBrillante);
+    expect(
+      _contraste(titulo.style!.color!, PaletaInicio.oscura.superficie),
+      greaterThanOrEqualTo(4.5),
+    );
+    expect(
+      _contraste(textoValor.style!.color!, PaletaInicio.oscura.superficie),
+      greaterThanOrEqualTo(4.5),
+    );
+    expect(
+      _contraste(iconoContacto.color!, PaletaInicio.oscura.superficie),
+      greaterThanOrEqualTo(3),
+    );
+  });
+
   testWidgets('Valida los campos obligatorios y el formato del correo', (
     tester,
   ) async {
@@ -229,4 +266,14 @@ void main() {
     expect(find.byType(InicioView), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
+}
+
+double _contraste(Color primero, Color segundo) {
+  final luminanciaAlta = primero.computeLuminance() > segundo.computeLuminance()
+      ? primero.computeLuminance()
+      : segundo.computeLuminance();
+  final luminanciaBaja = primero.computeLuminance() < segundo.computeLuminance()
+      ? primero.computeLuminance()
+      : segundo.computeLuminance();
+  return (luminanciaAlta + 0.05) / (luminanciaBaja + 0.05);
 }

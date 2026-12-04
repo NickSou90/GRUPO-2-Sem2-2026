@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../../../ui/estilos/app_theme.dart';
+import '../../../../../l10n/idioma_app.dart';
 
 /// Alerta info de "nueva consulta registrada" (`#alertNotificaciones` del
 /// mockup, role=status): campana + título fuerte + el mensaje de la
@@ -14,22 +15,23 @@ class AlertaNuevaConsulta extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final esquema = Theme.of(context).colorScheme;
     return Container(
       // .alert.alert-info: fondo/borde tenue de información + padding x2.
       padding: const EdgeInsets.all(AppTheme.espacioMd),
       decoration: BoxDecoration(
-        color: AppTheme.fondoAlertInformacion,
+        color: esquema.secondaryContainer,
         borderRadius: BorderRadius.circular(AppTheme.radio),
-        border: Border.all(color: AppTheme.bordeAlertInformacion),
+        border: Border.all(color: esquema.outline),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           // bi-bell-fill
-          const Icon(
+          Icon(
             Icons.notifications,
             size: AppTheme.iconoTamanoTab,
-            color: AppTheme.textoAlertInformacion,
+            color: esquema.onSecondaryContainer,
           ),
           const SizedBox(width: AppTheme.espacioAcceso),
           Expanded(
@@ -37,8 +39,18 @@ class AlertaNuevaConsulta extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisSize: MainAxisSize.min,
               children: [
-                Text('Nueva consulta registrada', style: AppTheme.textoTitularAlertInformacion),
-                Text(mensaje, style: AppTheme.textoMensajeAlertInformacion),
+                Text(
+                  textosActuales.pacNuevaConsultaRegistrada,
+                  style: AppTheme.textoTitularAlertInformacion.copyWith(
+                    color: esquema.onSecondaryContainer,
+                  ),
+                ),
+                Text(
+                  mensaje,
+                  style: AppTheme.textoMensajeAlertInformacion.copyWith(
+                    color: esquema.onSecondaryContainer,
+                  ),
+                ),
               ],
             ),
           ),

@@ -8,6 +8,7 @@ import '../../../data/services/api_error.dart';
 import '../../../data/services/sesion_actual.dart';
 import '../../../domain/models/anuncio.dart';
 import '../../../domain/models/sesion.dart';
+import '../../../l10n/idioma_app.dart';
 
 class NovedadesViewModel extends ChangeNotifier {
   NovedadesViewModel({SesionActual? sesion, AnuncioRepository? repositorio})
@@ -69,11 +70,11 @@ class NovedadesViewModel extends ChangeNotifier {
     required List<ImagenAnuncioAdjunta> imagenes,
   }) async {
     if (_sesion?.sesion?.perfil != Perfil.FUNCIONARIO) {
-      throw const ErrorSesion('Solo un funcionario puede publicar anuncios.');
+      throw ErrorSesion(textosActuales.novedadesSoloFuncionarioPublica);
     }
     final repositorio = _repositorio;
     if (repositorio == null) {
-      throw const ErrorSesion('No hay una sesión activa para publicar.');
+      throw ErrorSesion(textosActuales.novedadesSinSesionPublicar);
     }
 
     _publicando = true;
@@ -126,13 +127,11 @@ class NovedadesViewModel extends ChangeNotifier {
     Future<void> Function(AnuncioRepository repositorio) operacion,
   ) async {
     if (_sesion?.sesion?.perfil != Perfil.FUNCIONARIO) {
-      throw const ErrorSesion(
-        'Solo un funcionario puede editar o eliminar anuncios.',
-      );
+      throw ErrorSesion(textosActuales.novedadesSoloFuncionarioEdita);
     }
     final repositorio = _repositorio;
     if (repositorio == null) {
-      throw const ErrorSesion('No hay una sesión activa.');
+      throw ErrorSesion(textosActuales.comunSesionNoActiva);
     }
     if (!_procesando.add(id)) return;
     notifyListeners();

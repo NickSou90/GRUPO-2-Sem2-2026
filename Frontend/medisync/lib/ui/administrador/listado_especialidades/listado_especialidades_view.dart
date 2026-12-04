@@ -11,6 +11,7 @@ import '../../componentes/tarjeta.dart';
 import '../../estilos/app_theme.dart';
 import '../componentes_admin/seccion_admin_view.dart';
 import '../navegacion/seccion_admin.dart';
+import '../../../l10n/idioma_app.dart';
 
 class ListadoEspecialidadesView extends StatefulWidget {
   const ListadoEspecialidadesView({
@@ -85,20 +86,21 @@ class _ListadoEspecialidadesViewState extends State<ListadoEspecialidadesView> {
     final confirmar = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Confirmar cambio'),
+        title: Text(textosActuales.admConfirmarCambio),
         content: Text(
-          '¿Desea ${requierePase ? 'activar' : 'desactivar'} el pase previo '
-          'para ${especialidad.nombre}? Este cambio solo se aplica a nuevas '
-          'reservas.',
+          textosActuales.admConfirmarCambioPase(
+            requierePase.toString(),
+            especialidad.nombre,
+          ),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
-            child: const Text('Cancelar'),
+            child: Text(textosActuales.comunCancelar),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(context, true),
-            child: const Text('Confirmar'),
+            child: Text(textosActuales.comunConfirmar),
           ),
         ],
       ),
@@ -122,9 +124,10 @@ class _ListadoEspecialidadesViewState extends State<ListadoEspecialidadesView> {
             if (item.id == actualizada.id) actualizada else item,
         ];
         _mensaje =
-            '${actualizada.nombre}: '
-            '${actualizada.requierePase ? 'requiere' : 'no requiere'} pase '
-            'previo. Cambio guardado; aplica a nuevas reservas.';
+            textosActuales.admCambioPaseGuardado(
+              actualizada.requierePase.toString(),
+              actualizada.nombre,
+            );
       });
     } on ApiError catch (error) {
       if (mounted) setState(() => _error = error.mensajeDeBackend);
@@ -184,13 +187,12 @@ class _ListadoEspecialidadesViewState extends State<ListadoEspecialidadesView> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'Listado de Especialidades Médicas',
+                      textosActuales.admListadoEspecialidades,
                       style: Theme.of(context).textTheme.headlineMedium,
                     ),
                     const SizedBox(height: AppTheme.espacioXs),
-                    const Text(
-                      'Consulta todas las especialidades y modifica si '
-                      'requieren pase previo.',
+                    Text(
+                      textosActuales.admListadoEspecialidadesExplicacion,
                       style: AppTheme.descripcionPagina,
                     ),
                   ],
@@ -199,7 +201,7 @@ class _ListadoEspecialidadesViewState extends State<ListadoEspecialidadesView> {
                   onPressed: () =>
                       context.goNamed(RutaApp.adminAltaEspecialidades.name),
                   icon: const Icon(Icons.add_circle_outline),
-                  label: const Text('Alta de especialidades'),
+                  label: Text(textosActuales.admAltaEspecialidadesCorto),
                 );
                 if (compacto) {
                   return Column(
@@ -231,19 +233,19 @@ class _ListadoEspecialidadesViewState extends State<ListadoEspecialidadesView> {
                       : _filtroPase!
                       ? 'con'
                       : 'sin',
-                  decoration: const InputDecoration(labelText: 'Pase previo'),
-                  items: const [
+                  decoration: InputDecoration(labelText: textosActuales.admPasePrevio),
+                  items: [
                     DropdownMenuItem(
                       value: 'todas',
-                      child: Text('Todas las especialidades'),
+                      child: Text(textosActuales.pacTodasEspecialidades),
                     ),
                     DropdownMenuItem(
                       value: 'con',
-                      child: Text('Requiere pase'),
+                      child: Text(textosActuales.medRequierePase),
                     ),
                     DropdownMenuItem(
                       value: 'sin',
-                      child: Text('No requiere pase'),
+                      child: Text(textosActuales.medNoRequierePase),
                     ),
                   ],
                   onChanged: (valor) => setState(
@@ -255,9 +257,9 @@ class _ListadoEspecialidadesViewState extends State<ListadoEspecialidadesView> {
                   ),
                 );
                 final busqueda = TextField(
-                  decoration: const InputDecoration(
-                    labelText: 'Buscar por nombre',
-                    hintText: 'Escriba el nombre de una especialidad...',
+                  decoration: InputDecoration(
+                    labelText: textosActuales.admBuscarPorNombre,
+                    hintText: textosActuales.admEscribeEspecialidad,
                     prefixIcon: Icon(Icons.search),
                   ),
                   onChanged: (valor) => setState(() => _busqueda = valor),
@@ -288,15 +290,15 @@ class _ListadoEspecialidadesViewState extends State<ListadoEspecialidadesView> {
                   key: const ValueKey('orden-especialidades-campo'),
                   isExpanded: true,
                   initialValue: _ordenCampo,
-                  decoration: const InputDecoration(labelText: 'Ordenar por'),
-                  items: const [
+                  decoration: InputDecoration(labelText: textosActuales.admOrdenarPor),
+                  items: [
                     DropdownMenuItem(
                       value: 'nombre',
-                      child: Text('Nombre'),
+                      child: Text(textosActuales.comunNombre),
                     ),
                     DropdownMenuItem(
                       value: 'pase',
-                      child: Text('Pase previo'),
+                      child: Text(textosActuales.admPasePrevio),
                     ),
                   ],
                   onChanged: (valor) {
@@ -309,15 +311,15 @@ class _ListadoEspecialidadesViewState extends State<ListadoEspecialidadesView> {
                   key: const ValueKey('orden-especialidades-direccion'),
                   isExpanded: true,
                   initialValue: _ordenAscendente ? 'asc' : 'desc',
-                  decoration: const InputDecoration(labelText: 'Orden'),
-                  items: const [
+                  decoration: InputDecoration(labelText: textosActuales.admOrden),
+                  items: [
                     DropdownMenuItem(
                       value: 'asc',
-                      child: Text('Ascendente'),
+                      child: Text(textosActuales.admAscendente),
                     ),
                     DropdownMenuItem(
                       value: 'desc',
-                      child: Text('Descendente'),
+                      child: Text(textosActuales.admDescendente),
                     ),
                   ],
                   onChanged: (valor) {
@@ -352,7 +354,7 @@ class _ListadoEspecialidadesViewState extends State<ListadoEspecialidadesView> {
                 onPressed: _busqueda.isEmpty && _filtroPase == null
                     ? null
                     : _limpiarFiltros,
-                child: const Text('Limpiar filtros'),
+                child: Text(textosActuales.pacLimpiarFiltros),
               ),
             ),
             if (_mensaje != null) ...[
@@ -374,7 +376,7 @@ class _ListadoEspecialidadesViewState extends State<ListadoEspecialidadesView> {
                 child: OutlinedButton.icon(
                   onPressed: _cargando ? null : _cargarEspecialidades,
                   icon: const Icon(Icons.refresh),
-                  label: const Text('Reintentar'),
+                  label: Text(textosActuales.comunReintentar),
                 ),
               ),
             ],
@@ -382,8 +384,7 @@ class _ListadoEspecialidadesViewState extends State<ListadoEspecialidadesView> {
                 (_error == null || _especialidades.isNotEmpty)) ...[
               const SizedBox(height: AppTheme.espacioMd),
               Text(
-                '${resultados.length} '
-                '${resultados.length == 1 ? 'especialidad encontrada' : 'especialidades encontradas'}',
+                textosActuales.admEspecialidadesEncontradas(resultados.length),
                 style: AppTheme.textoAyudaCampo,
               ),
               const SizedBox(height: AppTheme.espacioSm),
@@ -392,8 +393,8 @@ class _ListadoEspecialidadesViewState extends State<ListadoEspecialidadesView> {
                   padding: const EdgeInsets.all(AppTheme.espacioMd),
                   child: Text(
                     _especialidades.isEmpty
-                        ? 'No hay especialidades disponibles.'
-                        : 'No hay especialidades que coincidan con los filtros.',
+                        ? textosActuales.medSinEspecialidades
+                        : textosActuales.admSinEspecialidadesFiltros,
                   ),
                 ),
               for (final especialidad in resultados) ...[
@@ -436,7 +437,7 @@ class _TarjetaEspecialidad extends StatelessWidget {
             ),
             DecoratedBox(
               decoration: BoxDecoration(
-                color: AppTheme.primarioSuave,
+                color: AppTheme.paleta(context).primarioSuave,
                 borderRadius: BorderRadius.circular(AppTheme.radioInsignia),
               ),
               child: Padding(
@@ -446,8 +447,8 @@ class _TarjetaEspecialidad extends StatelessWidget {
                 ),
                 child: Text(
                   especialidad.requierePase
-                      ? 'Requiere pase previo'
-                      : 'No requiere pase previo',
+                      ? textosActuales.admRequierePasePrevio
+                      : textosActuales.admNoRequierePasePrevio,
                   style: AppTheme.textoInsignia,
                 ),
               ),
@@ -466,7 +467,7 @@ class _TarjetaEspecialidad extends StatelessWidget {
               onChanged: cargando ? null : onChanged,
             ),
             const SizedBox(width: AppTheme.espacioXs),
-            const Expanded(child: Text('Requiere pase previo')),
+            Expanded(child: Text(textosActuales.admRequierePasePrevio)),
             if (cargando) ...[
               const SizedBox(width: AppTheme.espacioSm),
               const SizedBox(
@@ -498,7 +499,7 @@ class _Aviso extends StatelessWidget {
         border: Border.all(color: color.withValues(alpha: 0.25)),
         borderRadius: BorderRadius.circular(AppTheme.radio),
       ),
-      child: Text(texto, style: TextStyle(color: AppTheme.texto)),
+      child: Text(texto, style: TextStyle(color: AppTheme.paleta(context).texto)),
     );
   }
 }

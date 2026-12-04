@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../../estilos/app_theme.dart';
+import '../../../../../l10n/idioma_app.dart';
 
 /// Estado vacío del historial (`#sinConsultas` del mockup): tarjeta de
 /// superficie con el ícono grande de clipboard, el mensaje fuerte y la
@@ -13,31 +14,36 @@ class EstadoVacioConsultas extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(AppTheme.espacioLg),
       decoration: BoxDecoration(
-        color: AppTheme.superficie,
+        color: AppTheme.paleta(context).superficie,
         borderRadius: BorderRadius.circular(AppTheme.radio),
-        border: Border.all(color: AppTheme.borde),
+        border: Border.all(color: AppTheme.paleta(context).borde),
       ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
           // bi-clipboard2 (fs-3 text-primary).
-          const Icon(
+          Icon(
             Icons.assignment,
             size: AppTheme.tamanoIconoEstadoVacio,
-            color: AppTheme.primario,
+            color: AppTheme.paleta(context).primario,
           ),
           const SizedBox(height: AppTheme.espacioSm),
-          const Text(
-            'Todavía no hay consultas registradas.',
+          Text(
+            textosActuales.pacSinConsultasRegistradas,
             textAlign: TextAlign.center,
-            style: AppTheme.textoEstadoVacioFuerte,
+            style: AppTheme.estiloConPaleta(
+              context,
+              AppTheme.textoEstadoVacioFuerte,
+            ),
           ),
           const SizedBox(height: AppTheme.espacioXs),
-          const Text(
-            'Cuando un médico registre los datos de su consulta, podrá '
-            'verlos aquí.',
+          Text(
+            textosActuales.pacSinConsultasRegistradasDetalle,
             textAlign: TextAlign.center,
-            style: AppTheme.textoEstadoVacioMovil,
+            style: AppTheme.estiloConPaleta(
+              context,
+              AppTheme.textoEstadoVacioMovil,
+            ),
           ),
         ],
       ),

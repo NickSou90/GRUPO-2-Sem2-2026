@@ -126,7 +126,7 @@ class _RegistrarseMovilViewState extends State<RegistrarseMovilView> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppTheme.fondo,
+      backgroundColor: AppTheme.paleta(context).fondo,
       resizeToAvoidBottomInset: true,
       body: SafeArea(
         child: Center(
@@ -209,7 +209,7 @@ class _RegistrarseMovilViewState extends State<RegistrarseMovilView> {
     textInputAction: TextInputAction.next,
     onChanged: (_) => _modelo.descartarBanner(),
     autofillHints: const [AutofillHints.email],
-    decoration: const _DecoracionCampo(
+    decoration: _DecoracionCampo(
       placeholder: TextosRegistrarseMovil.placeholderCorreo,
     ),
   );
@@ -248,7 +248,7 @@ class _RegistrarseMovilViewState extends State<RegistrarseMovilView> {
           child: Center(
             child: _modelo.enviando
                 ? const _CargandoCreacion()
-                : const Text(
+                : Text(
                     TextosRegistrarseMovil.botonCrearCuenta,
                     style: AppTheme.textoBoton,
                   ),
@@ -278,11 +278,16 @@ class _RegistrarseMovilViewState extends State<RegistrarseMovilView> {
           // B1: mientras `enviando` el link NO navega — mismo criterio de
           // atomicidad del submit que el botón "Crear cuenta".
           onTap: _modelo.enviando ? null : widget.alPedirIniciarSesion,
-          child: const Padding(
-            padding: EdgeInsets.symmetric(horizontal: AppTheme.espacioXs),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(
+              horizontal: AppTheme.espacioXs,
+            ),
             child: Text(
               TextosRegistrarseMovil.linkIniciarSesion,
-              style: AppTheme.textoEnlacePrimarioMovil,
+              style: AppTheme.estiloConPaleta(
+                context,
+                AppTheme.textoEnlacePrimarioMovil,
+              ),
             ),
           ),
         ),
@@ -327,6 +332,7 @@ class _CartelExito extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final esquema = Theme.of(context).colorScheme;
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.symmetric(
@@ -334,12 +340,15 @@ class _CartelExito extends StatelessWidget {
         vertical: AppTheme.espacioSm,
       ),
       decoration: BoxDecoration(
-        color: AppTheme.exitoSuave,
+        color: esquema.tertiaryContainer,
         borderRadius: BorderRadius.circular(AppTheme.radioCampo),
       ),
-      child: const Text(
+      child: Text(
         TextosRegistrarseMovil.cartelExito,
-        style: TextStyle(fontSize: 13, color: AppTheme.exito),
+        style: TextStyle(
+          fontSize: 13,
+          color: esquema.onTertiaryContainer,
+        ),
       ),
     );
   }

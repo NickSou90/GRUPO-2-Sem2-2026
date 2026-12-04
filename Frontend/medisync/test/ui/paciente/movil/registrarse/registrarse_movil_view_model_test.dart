@@ -79,7 +79,7 @@ void main() {
       final modelo = RegistrarseMovilViewModel(repositorio: repo);
 
       await modelo.registrar(cedula: '', correo: 'x@y.com', contrasenia: '123');
-      expect(modelo.banner, 'Por favor, complete todos los campos obligatorios.');
+      expect(modelo.banner, 'Completa todos los campos obligatorios.');
       expect(modelo.estado, EstadoRegistrarse.error);
 
       await modelo.registrar(
@@ -87,7 +87,7 @@ void main() {
         correo: 'x@y.com',
         contrasenia: '',
       );
-      expect(modelo.banner, 'Por favor, complete todos los campos obligatorios.');
+      expect(modelo.banner, 'Completa todos los campos obligatorios.');
 
       // Máscara ligera: cédula con SOLO puntos/guion/espacios es vacía.
       await modelo.registrar(
@@ -95,7 +95,7 @@ void main() {
         correo: 'x@y.com',
         contrasenia: '123',
       );
-      expect(modelo.banner, 'Por favor, complete todos los campos obligatorios.');
+      expect(modelo.banner, 'Completa todos los campos obligatorios.');
 
       // El repo nunca fue consultado.
       expect(repo.llamadas, 0);
@@ -123,9 +123,9 @@ void main() {
     test('error del repo: banner con el mensaje EXACTO y estado error',
         () async {
       const mensajeMock =
-          'No está habilitado para registrarse. La cédula y el correo deben '
-          'coincidir con el padrón de la institución. Comuníquese con la '
-          'institución para revisar sus datos.';
+          'No estás habilitado para registrarte. La cédula y el correo deben '
+          'coincidir con el padrón de la institución. Comunícate con la '
+          'institución para revisar tus datos.';
       final modelo = RegistrarseMovilViewModel(
         repositorio: _RegistroRepoFalso(
           error: const ErrorDatosInvalidos(mensajeMock, 400),

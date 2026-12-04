@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
 import '../../../estilos/app_theme.dart';
+import '../../../../l10n/fechas.dart' show fechaDiaMes;
+import '../../../../l10n/idioma_app.dart';
 
 /// Tarjeta "próxima consulta" del portal móvil (`.inicio-consulta`, F1):
 /// tile de fecha (mes abreviado ES + día), insignia verde del estado,
@@ -11,9 +13,9 @@ class TarjetaConsulta extends StatelessWidget {
     required this.fecha,
     required this.especialidad,
     required this.lugar,
-    this.etiquetaEstado = 'Consulta agendada',
+    String? etiquetaEstado,
     this.pie,
-  });
+  }) : _etiquetaPropia = etiquetaEstado;
 
   /// Fecha y hora de la consulta (se usa para el tile y formato largo).
   final DateTime fecha;
@@ -21,7 +23,9 @@ class TarjetaConsulta extends StatelessWidget {
   final String lugar;
 
   /// Insignia del estado, en verde (mock: "Consulta agendada").
-  final String etiquetaEstado;
+  final String? _etiquetaPropia;
+  String get etiquetaEstado =>
+      _etiquetaPropia ?? textosActuales.pacConsultaAgendada;
 
   /// Slot opcional del pie (RF-09, plan móvil 9 §4.2): la hoja «Mis
   /// reservas» y la sección «Historial de reservas» lo llenan con el
@@ -30,66 +34,35 @@ class TarjetaConsulta extends StatelessWidget {
   /// usos actuales no se rompen.
   final Widget? pie;
 
-  static const _mesesAbreviados = [
-    'ENE',
-    'FEB',
-    'MAR',
-    'ABR',
-    'MAY',
-    'JUN',
-    'JUL',
-    'AGO',
-    'SEP',
-    'OCT',
-    'NOV',
-    'DIC',
-  ];
+  /// Mes abreviado en mayúsculas del tile («NOV» / «NOV»).
+  static List<String> get _mesesAbreviados => textosActuales
+      .novedadesMesesCortos
+      .split(',')
+      .map((mes) => mes.toUpperCase())
+      .toList();
 
-  static const _mesesLargos = [
-    'enero',
-    'febrero',
-    'marzo',
-    'abril',
-    'mayo',
-    'junio',
-    'julio',
-    'agosto',
-    'septiembre',
-    'octubre',
-    'noviembre',
-    'diciembre',
-  ];
-
-  static const _diasSemana = [
-    'lunes',
-    'martes',
-    'miércoles',
-    'jueves',
-    'viernes',
-    'sábado',
-    'domingo',
-  ];
-
-  /// "viernes 6 de noviembre, 10:30 h" (formato corto del mockup en es).
+  /// "viernes 6 de noviembre, 10:30 h" (formato corto del mockup).
   static String formatearFechaLarga(DateTime fecha) =>
-      '${_diasSemana[fecha.weekday - 1]} ${fecha.day} de '
-      '${_mesesLargos[fecha.month - 1]}, '
-      '${fecha.hour.toString().padLeft(2, '0')}:'
-      '${fecha.minute.toString().padLeft(2, '0')} h';
+      textosActuales.pacFechaHoraTarjeta(
+        textosActuales.fechaDiasEnFrase.split(',')[fecha.weekday - 1],
+        fechaDiaMes(fecha),
+        '${fecha.hour.toString().padLeft(2, '0')}:'
+            '${fecha.minute.toString().padLeft(2, '0')}',
+      );
 
   /// "3 de octubre" (fecha de novedad del mockup: día + mes largo).
-  static String formatearDiaMes(DateTime fecha) =>
-      '${fecha.day} de ${_mesesLargos[fecha.month - 1]}';
+  static String formatearDiaMes(DateTime fecha) => fechaDiaMes(fecha);
 
   @override
   Widget build(BuildContext context) {
+    final paleta = AppTheme.paleta(context);
     final fechaLarga = formatearFechaLarga(fecha);
     return Container(
       padding: const EdgeInsets.all(AppTheme.espacioMd),
       decoration: BoxDecoration(
-        color: AppTheme.superficie,
+        color: paleta.superficie,
         borderRadius: BorderRadius.circular(AppTheme.radio),
-        border: Border.all(color: AppTheme.borde),
+        border: Border.all(color: paleta.borde),
       ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -108,9 +81,9 @@ class TarjetaConsulta extends StatelessWidget {
                     vertical: AppTheme.espacioSm,
                   ),
                   decoration: BoxDecoration(
-                    color: AppTheme.primarioSuave,
+                    color: paleta.primarioSuave,
                     borderRadius: BorderRadius.circular(AppTheme.radioCampo),
-                    border: Border.all(color: AppTheme.borde),
+                    border: Border.all(color: paleta.borde),
                   ),
                   alignment: Alignment.center,
                   child: Column(
@@ -118,11 +91,15 @@ class TarjetaConsulta extends StatelessWidget {
                     children: [
                       Text(
                         _mesesAbreviados[fecha.month - 1],
-                        style: AppTheme.textoMesTileFecha,
+                        style: AppTheme.textoMesTileFecha.copyWith(
+                          color: paleta.primario,
+                        ),
                       ),
                       Text(
                         fecha.day.toString(),
-                        style: AppTheme.textoDiaTileFecha,
+                        style: AppTheme.textoDiaTileFecha.copyWith(
+                          color: paleta.texto,
+                        ),
                       ),
                     ],
                   ),
@@ -143,20 +120,24 @@ class TarjetaConsulta extends StatelessWidget {
                         especialidad,
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
-                        style: AppTheme.textoEspecialidadConsulta,
+                        style: AppTheme.textoEspecialidadConsulta.copyWith(
+                          color: paleta.texto,
+                        ),
                       ),
                       Text(
                         fechaLarga,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: AppTheme.textoFechaLargaConsulta,
+                        style: AppTheme.textoFechaLargaConsulta.copyWith(
+                          color: paleta.textoSecundario,
+                        ),
                       ),
                       Row(
                         children: [
                           Icon(
                             Icons.place,
                             size: AppTheme.iconoTamanoLugar,
-                            color: AppTheme.textoSecundario,
+                            color: paleta.textoSecundario,
                           ),
                           const SizedBox(width: AppTheme.espacioXs),
                           Expanded(
@@ -164,7 +145,9 @@ class TarjetaConsulta extends StatelessWidget {
                               lugar,
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
-                              style: AppTheme.textoLugarConsulta,
+                              style: AppTheme.textoLugarConsulta.copyWith(
+                                color: paleta.textoSecundario,
+                              ),
                             ),
                           ),
                         ],

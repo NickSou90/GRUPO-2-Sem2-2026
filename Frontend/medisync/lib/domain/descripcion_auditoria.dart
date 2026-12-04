@@ -3,6 +3,7 @@
 // («Canceló una reserva») y lista los campos modificados. Función pura: sin
 // Flutter, testeable por separado.
 import 'models/registro_auditoria.dart';
+import '../l10n/idioma_app.dart';
 
 /// Campo que cambió en una modificación (valores ya en texto).
 class CambioAuditoria {
@@ -27,37 +28,37 @@ String accionAuditoria(RegistroAuditoria registro) {
     switch (registro.procesoSistema) {
       case 'REGISTRO_PACIENTE':
         return registro.tabla == 'paciente'
-            ? 'Se registró en el sistema'
-            : 'Creó su cuenta de acceso';
+            ? textosActuales.audSeRegistro
+            : textosActuales.audCreoCuenta;
       case 'ACTIVACION_CUENTA':
-        return 'Activó su cuenta';
+        return textosActuales.audActivoCuenta;
     }
   }
 
   switch (registro.tabla) {
     case 'reserva_orden':
-      if (cambioEstado && estadoNuevo == 'CANCELADO') return 'Canceló una reserva';
-      if (cambioEstado && estadoNuevo == 'EMITIDO') return 'Emitió una orden';
+      if (cambioEstado && estadoNuevo == 'CANCELADO') return textosActuales.audCanceloReserva;
+      if (cambioEstado && estadoNuevo == 'EMITIDO') return textosActuales.audEmitioOrden;
     case 'turno_semanal':
       if (cambioEstado && '$estadoNuevo'.startsWith('SUSPENDIDO')) {
-        return 'Suspendió un turno';
+        return textosActuales.audSuspendioTurno;
       }
-      if (cambioEstado && estadoNuevo == 'HABILITADO') return 'Rehabilitó un turno';
+      if (cambioEstado && estadoNuevo == 'HABILITADO') return textosActuales.audRehabilitoTurno;
     case 'usuario':
       if (registro.operacion == OperacionAuditoria.modificacion &&
           antes?['activo'] == true &&
           despues?['activo'] == false) {
-        return 'Dio de baja un usuario';
+        return textosActuales.audDioDeBajaUsuario;
       }
       if (registro.operacion == OperacionAuditoria.modificacion &&
           antes?['activo'] == false &&
           despues?['activo'] == true) {
-        return 'Reactivó un usuario';
+        return textosActuales.audReactivoUsuario;
       }
     case 'pase':
-      if (cambioEstado && estadoNuevo == 'CONSUMIDO') return 'Consumió un pase';
-      if (cambioEstado && estadoNuevo == 'EN_USO') return 'Usó un pase en una reserva';
-      if (cambioEstado && estadoNuevo == 'HABILITADO') return 'Liberó un pase';
+      if (cambioEstado && estadoNuevo == 'CONSUMIDO') return textosActuales.audConsumioPase;
+      if (cambioEstado && estadoNuevo == 'EN_USO') return textosActuales.audUsoPase;
+      if (cambioEstado && estadoNuevo == 'HABILITADO') return textosActuales.audLiberoPase;
   }
 
   // Anuncios: las imágenes de la misma operación vienen como cantidad.
@@ -65,24 +66,22 @@ String accionAuditoria(RegistroAuditoria registro) {
   final quitadas = registro.imagenesQuitadas ?? 0;
   if (registro.tabla == 'anuncio_imagen') {
     if (agregadas > 0 && quitadas == 0) {
-      return 'Agregó ${_imagenes(agregadas)} a un anuncio';
+      return textosActuales.audAgregoImagenes(_imagenes(agregadas));
     }
     if (quitadas > 0 && agregadas == 0) {
-      return 'Quitó ${_imagenes(quitadas)} de un anuncio';
+      return textosActuales.audQuitoImagenes(_imagenes(quitadas));
     }
     if (agregadas > 0 && quitadas > 0) {
-      return 'Cambió las imágenes de un anuncio '
-          '(agregó $agregadas, quitó $quitadas)';
+      return textosActuales.audCambioImagenes(agregadas, quitadas);
     }
   }
   if (registro.tabla == 'anuncio') {
     if (registro.operacion == OperacionAuditoria.alta && agregadas > 0) {
-      return 'Publicó un anuncio con ${_imagenes(agregadas)}';
+      return textosActuales.audPublicoConImagenes(_imagenes(agregadas));
     }
     if (registro.operacion == OperacionAuditoria.modificacion &&
         agregadas + quitadas > 0) {
-      return 'Modificó un anuncio (agregó ${_imagenes(agregadas)}, '
-          'quitó $quitadas)';
+      return textosActuales.audModificoAnuncioImagenes(_imagenes(agregadas), quitadas);
     }
   }
 
@@ -93,13 +92,13 @@ String accionAuditoria(RegistroAuditoria registro) {
     if (_soloCambioLaFoto(registro)) {
       final quito = despues?['foto_perfil'] == 'Sin foto';
       return switch ((propio, quito)) {
-        (true, true) => 'Quitó su foto de perfil',
-        (true, false) => 'Cambió su foto de perfil',
-        (false, true) => 'Quitó la foto de perfil de otro usuario',
-        (false, false) => 'Cambió la foto de perfil de otro usuario',
+        (true, true) => textosActuales.audQuitoSuFoto,
+        (true, false) => textosActuales.audCambioSuFoto,
+        (false, true) => textosActuales.audQuitoFotoOtro,
+        (false, false) => textosActuales.audCambioFotoOtro,
       };
     }
-    return propio ? 'Modificó sus datos' : 'Modificó datos de otro usuario';
+    return propio ? textosActuales.audModificoSusDatos : textosActuales.audModificoDatosOtro;
   }
 
   final acciones = _acciones[registro.tabla];
@@ -111,11 +110,11 @@ String accionAuditoria(RegistroAuditoria registro) {
     };
   }
   final verbo = switch (registro.operacion) {
-    OperacionAuditoria.alta => 'Creó',
-    OperacionAuditoria.modificacion => 'Modificó',
-    OperacionAuditoria.baja => 'Eliminó',
+    OperacionAuditoria.alta => textosActuales.audCreo,
+    OperacionAuditoria.modificacion => textosActuales.audModifico,
+    OperacionAuditoria.baja => textosActuales.audElimino,
   };
-  return '$verbo un registro de ${registro.tabla.replaceAll('_', ' ')}';
+  return textosActuales.audRegistroDe(verbo, registro.tabla.replaceAll('_', ' '));
 }
 
 /// Sobre qué se hizo, con nombre: «Juan Pérez (CI 123)», «Reserva …». Lo
@@ -140,11 +139,11 @@ String autorAuditoria(RegistroAuditoria registro) {
   if (registro.esSistema) {
     final proceso = registro.procesoSistema;
     return proceso == null
-        ? 'Sistema'
-        : 'Sistema · ${_capitalizar(proceso.toLowerCase().replaceAll('_', ' '))}';
+        ? textosActuales.admSistema
+        : textosActuales.audSistemaProceso(_capitalizar(proceso.toLowerCase().replaceAll('_', ' ')));
   }
   return registro.actorNombre ??
-      'Usuario #${registro.usuarioId ?? '?'} (cuenta eliminada)';
+      textosActuales.audUsuarioEliminado(registro.usuarioId ?? '?');
 }
 
 /// Campos que cambiaron en una modificación (sin columnas técnicas). Vacío
@@ -201,30 +200,29 @@ String _valorDe(RegistroAuditoria registro, String campo, Object? valor) {
 }
 
 /// Campo con id de otra fila → (nombre del campo, tipo de referencia).
-const _referencias = <String, (String, String)>{
-  'id_paciente': ('Paciente', 'usuario'),
-  'id_medico': ('Médico', 'usuario'),
-  'id_funcionario': ('Funcionario', 'usuario'),
-  'id_usuario': ('Usuario', 'usuario'),
-  'id_especialidad': ('Especialidad', 'especialidad'),
-  'id_consultorio': ('Consultorio', 'consultorio'),
-  'id_turno': ('Turno', 'turno'),
-  'id_reserva': ('Reserva', 'reserva'),
-  'id_consulta': ('Consulta', 'consulta'),
-  'id_pase': ('Pase', 'pase'),
-  'foto_perfil': ('Foto de perfil', ''),
+Map<String, (String, String)> get _referencias => {
+  'id_paciente': (textosActuales.rolPaciente, 'usuario'),
+  'id_medico': (textosActuales.rolMedico, 'usuario'),
+  'id_funcionario': (textosActuales.rolFuncionario, 'usuario'),
+  'id_usuario': (textosActuales.admUsuario, 'usuario'),
+  'id_especialidad': (textosActuales.comunEspecialidad, 'especialidad'),
+  'id_consultorio': (textosActuales.comunConsultorio, 'consultorio'),
+  'id_turno': (textosActuales.audTurno, 'turno'),
+  'id_reserva': (textosActuales.audReserva, 'reserva'),
+  'id_consulta': (textosActuales.audConsulta, 'consulta'),
+  'id_pase': (textosActuales.audPase, 'pase'),
+  'foto_perfil': (textosActuales.audFotoPerfil, ''),
 };
 
 String _valor(Object? valor) => switch (valor) {
   null => '—',
-  true => 'Sí',
-  false => 'No',
+  true => textosActuales.comunSi,
+  false => textosActuales.comunNo,
   final String texto when texto.isEmpty => '—',
   _ => '$valor',
 };
 
-String _imagenes(int cantidad) =>
-    cantidad == 1 ? '1 imagen' : '$cantidad imágenes';
+String _imagenes(int cantidad) => textosActuales.audImagenes(cantidad);
 
 String _capitalizar(String texto) =>
     texto.isEmpty ? texto : texto[0].toUpperCase() + texto.substring(1);
@@ -246,91 +244,91 @@ const _camposOcultos = {
 };
 
 /// (alta, modificación, baja) por tabla.
-const _acciones = <String, (String, String, String)>{
+Map<String, (String, String, String)> get _acciones => {
   'reserva_orden': (
-    'Creó una reserva',
-    'Modificó una reserva',
-    'Eliminó una reserva',
+    textosActuales.audCreoReserva,
+    textosActuales.audModificoReserva,
+    textosActuales.audEliminoReserva,
   ),
   'consulta': (
-    'Registró una consulta',
-    'Modificó una consulta',
-    'Eliminó una consulta',
+    textosActuales.audRegistroConsulta,
+    textosActuales.audModificoConsulta,
+    textosActuales.audEliminoConsulta,
   ),
-  'pase': ('Otorgó un pase', 'Modificó un pase', 'Eliminó un pase'),
+  'pase': (textosActuales.audOtorgoPase, textosActuales.audModificoPase, textosActuales.audEliminoPase),
   'usuario': (
-    'Dio de alta un usuario',
-    'Modificó datos de un usuario',
-    'Eliminó un usuario',
+    textosActuales.audAltaUsuario,
+    textosActuales.audModificoUsuario,
+    textosActuales.audEliminoUsuario,
   ),
   'paciente': (
-    'Registró un paciente',
-    'Modificó datos de un paciente',
-    'Eliminó un paciente',
+    textosActuales.audRegistroPaciente,
+    textosActuales.audModificoPaciente,
+    textosActuales.audEliminoPaciente,
   ),
   'medico': (
-    'Registró un médico',
-    'Modificó datos de un médico',
-    'Eliminó un médico',
+    textosActuales.audRegistroMedico,
+    textosActuales.audModificoMedico,
+    textosActuales.audEliminoMedico,
   ),
   'funcionario': (
-    'Registró un funcionario',
-    'Modificó datos de un funcionario',
-    'Eliminó un funcionario',
+    textosActuales.audRegistroFuncionario,
+    textosActuales.audModificoFuncionario,
+    textosActuales.audEliminoFuncionario,
   ),
   'administrador': (
-    'Registró un administrador',
-    'Modificó datos de un administrador',
-    'Eliminó un administrador',
+    textosActuales.audRegistroAdministrador,
+    textosActuales.audModificoAdministrador,
+    textosActuales.audEliminoAdministrador,
   ),
   'especialidad': (
-    'Creó una especialidad',
-    'Modificó una especialidad',
-    'Eliminó una especialidad',
+    textosActuales.audCreoEspecialidad,
+    textosActuales.audModificoEspecialidad,
+    textosActuales.audEliminoEspecialidad,
   ),
   'medico_especialidad': (
-    'Asignó una especialidad a un médico',
-    'Modificó la especialidad de un médico',
-    'Quitó una especialidad a un médico',
+    textosActuales.audAsignoEspecialidad,
+    textosActuales.audModificoEspecialidadMedico,
+    textosActuales.audQuitoEspecialidad,
   ),
   'consultorio': (
-    'Creó un consultorio',
-    'Modificó un consultorio',
-    'Eliminó un consultorio',
+    textosActuales.audCreoConsultorio,
+    textosActuales.audModificoConsultorio,
+    textosActuales.audEliminoConsultorio,
   ),
-  'turno_semanal': ('Creó un turno', 'Modificó un turno', 'Eliminó un turno'),
+  'turno_semanal': (textosActuales.audCreoTurno, textosActuales.audModificoTurno, textosActuales.audEliminoTurno),
   'anuncio': (
-    'Publicó un anuncio',
-    'Modificó un anuncio',
-    'Eliminó un anuncio',
+    textosActuales.audPublicoAnuncio,
+    textosActuales.audModificoAnuncio,
+    textosActuales.audEliminoAnuncio,
   ),
   'anuncio_imagen': (
-    'Agregó una imagen a un anuncio',
-    'Modificó una imagen de un anuncio',
-    'Quitó una imagen de un anuncio',
+    textosActuales.audAgregoImagen,
+    textosActuales.audModificoImagen,
+    textosActuales.audQuitoImagen,
   ),
   'antecedente_paciente': (
-    'Agregó una enfermedad o alergia a un paciente',
-    'Modificó una enfermedad o alergia de un paciente',
-    'Quitó una enfermedad o alergia de un paciente',
+    textosActuales.audAgregoAntecedente,
+    textosActuales.audModificoAntecedente,
+    textosActuales.audQuitoAntecedente,
   ),
 };
 
 /// Nombre del objeto afectado por tabla.
-const _objetos = <String, String>{
-  'reserva_orden': 'Reserva',
-  'consulta': 'Consulta',
-  'pase': 'Pase',
-  'usuario': 'Usuario',
-  'paciente': 'Paciente',
-  'medico': 'Médico',
-  'funcionario': 'Funcionario',
-  'administrador': 'Administrador',
-  'especialidad': 'Especialidad',
-  'medico_especialidad': 'Especialidad de médico',
-  'consultorio': 'Consultorio',
-  'turno_semanal': 'Turno',
-  'anuncio': 'Anuncio',
-  'anuncio_imagen': 'Imagen de anuncio',
-  'antecedente_paciente': 'Enfermedad o alergia',
+Map<String, String> get _objetos => {
+  'reserva_orden': textosActuales.audReserva,
+  'consulta': textosActuales.audConsulta,
+  'pase': textosActuales.audPase,
+  'usuario': textosActuales.admUsuario,
+  'paciente': textosActuales.rolPaciente,
+  'medico': textosActuales.rolMedico,
+  'funcionario': textosActuales.rolFuncionario,
+  'administrador': textosActuales.rolAdministrador,
+  'especialidad': textosActuales.comunEspecialidad,
+  'medico_especialidad': textosActuales.audEspecialidadMedico,
+  'consultorio': textosActuales.comunConsultorio,
+  'turno_semanal': textosActuales.audTurno,
+  'anuncio': textosActuales.audAnuncio,
+  'anuncio_imagen': textosActuales.audImagenAnuncio,
+  'antecedente_paciente': textosActuales.audEnfermedadAlergia,
 };

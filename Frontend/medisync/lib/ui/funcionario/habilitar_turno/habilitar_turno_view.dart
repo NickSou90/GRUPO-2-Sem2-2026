@@ -11,6 +11,7 @@ import '../../componentes/banner_mensaje.dart';
 import '../../componentes/pagina_contenido.dart';
 import '../../estilos/app_theme.dart';
 import 'habilitar_turno_view_model.dart';
+import '../../../l10n/idioma_app.dart';
 
 class HabilitarTurnoView extends StatefulWidget {
   const HabilitarTurnoView({super.key, this.repositorio, this.sesion});
@@ -49,10 +50,9 @@ class _HabilitarTurnoViewState extends State<HabilitarTurnoView> {
   Widget build(BuildContext context) => AnimatedBuilder(
     animation: _modelo,
     builder: (context, _) => PaginaContenido(
-      titulo: 'Habilitar turno',
+      titulo: textosActuales.funHabilitarTurno,
       descripcion:
-          'Seleccione un turno suspendido temporalmente. Puede mantener o '
-          'modificar su día y franja horaria semanal.',
+          textosActuales.funHabilitarTurnoExplicacion,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -74,11 +74,11 @@ class _HabilitarTurnoViewState extends State<HabilitarTurnoView> {
               child: OutlinedButton.icon(
                 onPressed: () => unawaited(_modelo.cargar()),
                 icon: const Icon(Icons.refresh),
-                label: const Text('Reintentar'),
+                label: Text(textosActuales.comunReintentar),
               ),
             )
           else if (_modelo.turnos.isEmpty)
-            const Text('No hay turnos suspendidos temporalmente.')
+            Text(textosActuales.funSinTurnosSuspendidos)
           else
             for (final turno in _modelo.turnos)
               Padding(
@@ -178,18 +178,17 @@ class _TurnoSuspendidoCardState extends State<_TurnoSuspendidoCard> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Text(
-            'Turno #${widget.turno.id}',
+            textosActuales.funTurnoNumero(widget.turno.id),
             style: Theme.of(context).textTheme.titleLarge,
           ),
           const SizedBox(height: AppTheme.espacioSm),
           Text(
-            'Consultorio ${widget.turno.consultorioId} · '
-            'Médico ${widget.turno.medicoId}',
+            textosActuales.funConsultorioMedico(widget.turno.consultorioId, widget.turno.medicoId),
           ),
           const SizedBox(height: AppTheme.espacioMd),
           DropdownButtonFormField<DiaSemana>(
             initialValue: _diaSemana,
-            decoration: const InputDecoration(labelText: 'Día semanal'),
+            decoration: InputDecoration(labelText: textosActuales.funDiaSemanal),
             items: [
               for (final dia in DiaSemana.values)
                 DropdownMenuItem(value: dia, child: Text(dia.etiqueta)),
@@ -210,21 +209,20 @@ class _TurnoSuspendidoCardState extends State<_TurnoSuspendidoCard> {
                     ? null
                     : () => _elegirHora(inicio: true),
                 icon: const Icon(Icons.schedule),
-                label: Text('Inicio: ${_textoHora(_horaInicio)}'),
+                label: Text(textosActuales.funInicioDato(_textoHora(_horaInicio))),
               ),
               OutlinedButton.icon(
                 onPressed: widget.bloqueado
                     ? null
                     : () => _elegirHora(inicio: false),
                 icon: const Icon(Icons.schedule),
-                label: Text('Fin: ${_textoHora(_horaFin)}'),
+                label: Text(textosActuales.funFinDato(_textoHora(_horaFin))),
               ),
             ],
           ),
           const SizedBox(height: AppTheme.espacioXs),
           Text(
-            'Las horas deben estar en punto o y media. El backend verificará '
-            'que el médico y el consultorio estén disponibles.',
+            textosActuales.funHorasEnPunto,
             style: AppTheme.textoAyudaCampo,
           ),
           const SizedBox(height: AppTheme.espacioMd),
@@ -240,7 +238,7 @@ class _TurnoSuspendidoCardState extends State<_TurnoSuspendidoCard> {
                     )
                   : const Icon(Icons.event_available_outlined),
               label: Text(
-                widget.habilitando ? 'Habilitando…' : 'Habilitar turno',
+                widget.habilitando ? textosActuales.funHabilitando : textosActuales.funHabilitarTurno,
               ),
             ),
           ),

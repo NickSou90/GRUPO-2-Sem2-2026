@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../estilos/app_theme.dart';
+import '../../l10n/idioma_app.dart';
 
 /// Campo de contraseña con etiqueta obligatoria (asterisco), texto de ayuda
 /// opcional y botón para mostrar u ocultar el texto. Lo comparten el cambio
@@ -67,7 +68,9 @@ class _CampoClaveState extends State<CampoClave> {
             hintText: widget.placeholder,
             prefixIcon: const Icon(Icons.lock_outline),
             suffixIcon: IconButton(
-              tooltip: _oculta ? 'Mostrar contraseña' : 'Ocultar contraseña',
+              tooltip: _oculta
+                  ? context.textos.comunMostrarContrasena
+                  : context.textos.comunOcultarContrasena,
               icon: Icon(
                 _oculta
                     ? Icons.visibility_outlined
@@ -102,7 +105,10 @@ class BotonSecundario extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final estilo = OutlinedButton.styleFrom(
-      foregroundColor: AppTheme.textoBotonSecundario,
+      foregroundColor: AppTheme.colorConPaleta(
+        context,
+        AppTheme.textoBotonSecundario,
+      ),
       side: const BorderSide(color: AppTheme.bordeBotonSecundario),
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(AppTheme.radioCampo),

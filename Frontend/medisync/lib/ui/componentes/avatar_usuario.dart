@@ -5,6 +5,7 @@ import '../../data/repositories/foto_perfil_repo_http.dart';
 import '../../data/services/api_client.dart';
 import '../../data/services/sesion_actual.dart';
 import '../estilos/app_theme.dart';
+import '../../l10n/idioma_app.dart';
 
 /// Iniciales de un nombre («Ana María Prueba» → «AP»): primera letra del
 /// primer y del último término. Vacío si no hay nombre.
@@ -119,7 +120,7 @@ class AvatarPersona extends StatelessWidget {
     final iniciales = inicialesDe(nombre);
     final sinFoto = Center(
       child: iniciales.isEmpty
-          ? Icon(Icons.person_outline, size: radio, color: AppTheme.primario)
+          ? Icon(Icons.person_outline, size: radio, color: AppTheme.paleta(context).primario)
           : Text(
               iniciales,
               style: AppTheme.textoInicialesBarra.copyWith(
@@ -130,8 +131,10 @@ class AvatarPersona extends StatelessWidget {
     final url = this.url;
     return Semantics(
       label: url == null
-          ? (nombre.trim().isEmpty ? 'Sin foto de perfil' : nombre)
-          : 'Foto de perfil${nombre.trim().isEmpty ? '' : ' de $nombre'}',
+          ? (nombre.trim().isEmpty ? context.textos.fotoSinFoto : nombre)
+          : nombre.trim().isEmpty
+          ? context.textos.fotoDePerfil
+          : context.textos.avatarFotoDe(nombre),
       image: true,
       child: ExcludeSemantics(
         child: ClipOval(
@@ -139,7 +142,7 @@ class AvatarPersona extends StatelessWidget {
             key: claveContenedor,
             width: radio * 2,
             height: radio * 2,
-            color: AppTheme.primarioSuave,
+            color: AppTheme.paleta(context).primarioSuave,
             child: url == null
                 ? sinFoto
                 : Image.network(

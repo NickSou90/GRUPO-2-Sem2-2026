@@ -144,7 +144,7 @@ void main() {
       // Contrato fijado por rutas_paciente_movil_test: el portal queda
       // abierto en modo demo (el guard exige sesión REAL inyectada).
       expect(router.routeInformationProvider.value.uri.path, '/paciente');
-      expect(find.text('¿Qué necesita hacer?'), findsOneWidget);
+      expect(find.text('¿Qué necesitas hacer?'), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
 
@@ -170,7 +170,7 @@ void main() {
         router.routeInformationProvider.value.uri.path,
         RutaApp.iniciarSesion.path,
       );
-      expect(find.text('Bienvenido'), findsOneWidget);
+      expect(find.text('Te damos la bienvenida'), findsOneWidget);
       // El guard no toca nada del portal ni de la app: sin guardadas.
       expect(sesionApp.guardadas, isEmpty);
       expect(tester.takeException(), isNull);
@@ -193,7 +193,7 @@ void main() {
         MaterialApp.router(theme: AppTheme.claro, routerConfig: router),
       );
       await tester.pumpAndSettle();
-      expect(find.text('Bienvenido'), findsOneWidget);
+      expect(find.text('Te damos la bienvenida'), findsOneWidget);
 
       router.goNamed(RutaApp.paciente.name);
       await tester.pumpAndSettle();
@@ -226,8 +226,8 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(router.routeInformationProvider.value.uri.path, '/paciente');
-      expect(find.text('¿Qué necesita hacer?'), findsOneWidget);
-      expect(find.text('Bienvenido'), findsNothing);
+      expect(find.text('¿Qué necesitas hacer?'), findsOneWidget);
+      expect(find.text('Te damos la bienvenida'), findsNothing);
       expect(tester.takeException(), isNull);
     });
 
@@ -283,7 +283,7 @@ void main() {
         MaterialApp.router(theme: AppTheme.claro, routerConfig: router),
       );
       await tester.pumpAndSettle();
-      expect(find.text('¿Qué necesita hacer?'), findsOneWidget);
+      expect(find.text('¿Qué necesitas hacer?'), findsOneWidget);
 
       // "Cerrar sesión" del portal (tile, M3) conduce acá sin ser botado
       // por el guard: el login está FUERA del shell.
@@ -293,7 +293,7 @@ void main() {
         router.routeInformationProvider.value.uri.path,
         RutaApp.iniciarSesion.path,
       );
-      expect(find.text('Bienvenido'), findsOneWidget);
+      expect(find.text('Te damos la bienvenida'), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
   });

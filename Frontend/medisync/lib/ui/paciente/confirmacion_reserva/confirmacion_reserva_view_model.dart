@@ -3,6 +3,8 @@
 // deriva los textos del ticket del mock-up. No confiere ninguna llamada de
 // red ni de repositorio: el paquete ya trae nombres resueltos.
 import '../reservar_orden/reservar_orden_view_model.dart';
+import '../../../l10n/idioma_app.dart';
+import '../../../l10n/fechas.dart' show fechaConDia;
 
 class ConfirmacionReservaViewModel {
   const ConfirmacionReservaViewModel(this.datos);
@@ -12,16 +14,17 @@ class ConfirmacionReservaViewModel {
   final DatosConfirmacionReserva? datos;
 
   /// «Código: 74924» — el id del 201 es el código del ticket.
-  String? get textoCodigo => datos == null ? null : 'Código: ${datos!.reserva.id}';
+  String? get textoCodigo => datos == null ? null : textosActuales.pacCodigo(datos!.reserva.id);
 
   /// «Miércoles 11 de noviembre de 2026, 10:15» — el «Día y Hora» del bloque
   /// de detalles (formatos compartidos con la V2; misma trama del resumen).
   String? get textoDiaHora {
     final datos = this.datos;
     if (datos == null) return null;
-    return '${ReservarOrdenViewModel.nombreDia(datos.reserva.fecha)} '
-        '${ReservarOrdenViewModel.fechaLarga(datos.reserva.fecha)}, '
-        '${datos.horaInicioTurno}';
+    return textosActuales.pacFechaYHora(
+      fechaConDia(datos.reserva.fecha),
+      datos.horaInicioTurno,
+    );
   }
 
   /// Etiqueta del estado del contrato (RESERVADO → «Confirmada»).

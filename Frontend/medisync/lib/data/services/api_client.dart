@@ -8,6 +8,8 @@ import 'package:http_parser/http_parser.dart';
 import 'api_error.dart';
 import 'estado_servidor.dart';
 import 'token_provider.dart';
+import '../../l10n/errores_backend.dart';
+import '../../l10n/idioma_app.dart';
 
 class MultipartFormFile {
   const MultipartFormFile({
@@ -355,7 +357,11 @@ class ApiClient {
     final json = _intentarJson(respuesta);
     final mensaje = json == null
         ? _mensajeGenerico(status)
-        : (json['detail'] as String?) ??
+        : traducirErrorBackend(
+                json['codigo'] as String?,
+                json['parametros'] as Map<String, Object?>?,
+              ) ??
+              (json['detail'] as String?) ??
               (json['title'] as String?) ??
               _mensajeGenerico(status);
 
@@ -367,11 +373,11 @@ class ApiClient {
   }
 
   String _mensajeGenerico(int status) {
-    if (status == 401 || status == 403) return 'No se pudo validar la sesión.';
-    if (status == 404) return 'No se encontró el recurso solicitado.';
-    if (status == 409) return 'La operación entra en conflicto.';
-    if (status >= 500) return 'Ocurrió un problema del servidor.';
-    return 'Los datos enviados no son válidos.';
+    if (status == 401 || status == 403) return textosActuales.datSesionNoValidada;
+    if (status == 404) return textosActuales.datRecursoNoEncontrado;
+    if (status == 409) return textosActuales.datConflicto;
+    if (status >= 500) return textosActuales.datProblemaServidor;
+    return textosActuales.datDatosInvalidos;
   }
 
   Map<String, Object?>? _intentarJson(http.Response respuesta) {

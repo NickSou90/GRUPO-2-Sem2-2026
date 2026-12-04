@@ -20,9 +20,9 @@ const _correoPadron = 'lucia.fernandez@example.com';
 
 /// Mensaje EXACTO del padrón del mock (usuarios.js.registrarPaciente).
 const _mensajePadron =
-    'No está habilitado para registrarse. La cédula y el correo deben '
-    'coincidir con el padrón de la institución. Comuníquese con la '
-    'institución para revisar sus datos.';
+    'No estás habilitado para registrarte. La cédula y el correo deben '
+    'coincidir con el padrón de la institución. Comunícate con la '
+    'institución para revisar tus datos.';
 
 /// Sesión que devuelve el fake exitoso (perfil PACIENTE, como el repo mock).
 const _sesionFake = Sesion(
@@ -155,10 +155,10 @@ void main() {
 
       // Logo + títulos de la tarjeta.
       expect(find.byKey(const ValueKey('medisync-logo-auth')), findsOneWidget);
-      expect(find.text('Cree su cuenta'), findsOneWidget);
+      expect(find.text('Crea tu cuenta'), findsOneWidget);
       expect(
         find.text(
-          'Regístrese con la cédula y el correo dados de alta en la institución',
+          'Regístrate con la cédula y el correo dados de alta en la institución',
         ),
         findsOneWidget,
       );
@@ -167,7 +167,7 @@ void main() {
       expect(find.text('Cédula'), findsOneWidget);
       expect(
         find.text(
-          'Complétela, incluido el dígito verificador. Puede usar puntos y guion.',
+          'Complétala, incluido el dígito verificador. Puedes usar puntos y guion.',
         ),
         findsOneWidget,
       );
@@ -177,8 +177,8 @@ void main() {
       expect(find.text('Contraseña'), findsOneWidget);
       expect(find.text('••••••••'), findsOneWidget);
       expect(find.text('Crear cuenta'), findsOneWidget);
-      expect(find.text('¿Ya tiene cuenta?'), findsOneWidget);
-      expect(find.text('Inicie sesión'), findsOneWidget);
+      expect(find.text('¿Ya tienes cuenta?'), findsOneWidget);
+      expect(find.text('Inicia sesión'), findsOneWidget);
       // Auth FUERA del shell: nada de tab bar.
       expect(find.byType(NavigationBar), findsNothing);
       expect(find.byType(BottomNavigationBar), findsNothing);
@@ -201,7 +201,7 @@ void main() {
 
       // El VM validó localmente: mensaje EXACTO del mockup + ni un byte al repo.
       expect(
-        find.text('Por favor, complete todos los campos obligatorios.'),
+        find.text('Completa todos los campos obligatorios.'),
         findsOneWidget,
       );
       expect(find.byType(BannerErrorSesion), findsOneWidget);
@@ -214,7 +214,7 @@ void main() {
       );
       await tester.pumpAndSettle();
       expect(
-        find.text('Por favor, complete todos los campos obligatorios.'),
+        find.text('Completa todos los campos obligatorios.'),
         findsNothing,
       );
       expect(tester.takeException(), isNull);
@@ -366,7 +366,7 @@ void main() {
 
         // ① Cartel verde con el mensaje EXACTO del mock (script.js).
         expect(
-          find.text('¡Cuenta creada con éxito! Redirigiendo...'),
+          find.text('¡Cuenta creada con éxito! Redirigiendo…'),
           findsOneWidget,
         );
         // ② La sesión de registro quedó en SesionActual (§7.5, F4).
@@ -388,7 +388,7 @@ void main() {
           RutaApp.paciente.path,
         );
         expect(find.text('destino-paciente'), findsOneWidget);
-        expect(find.text('Cree su cuenta'), findsNothing);
+        expect(find.text('Crea tu cuenta'), findsNothing);
         expect(tester.takeException(), isNull);
       });
     }
@@ -424,7 +424,7 @@ void main() {
       await tester.pump(); // frame `enviando`
       await tester.pump(const Duration(milliseconds: 10)); // frame `exito`
       expect(
-        find.text('¡Cuenta creada con éxito! Redirigiendo...'),
+        find.text('¡Cuenta creada con éxito! Redirigiendo…'),
         findsOneWidget,
       );
 

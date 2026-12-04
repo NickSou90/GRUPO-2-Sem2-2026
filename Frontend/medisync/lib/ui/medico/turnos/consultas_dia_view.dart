@@ -6,10 +6,11 @@ import '../../componentes/avatar_usuario.dart';
 import '../../componentes/tarjeta.dart';
 import '../../estilos/app_theme.dart';
 import 'agenda_medica.dart';
+import '../../../l10n/idioma_app.dart';
 
 /// «Reservas de ese día» de «Mis turnos»: quién reservó en cada turno del
 /// día elegido, agrupado por turno (franja, especialidad y consultorio).
-/// Es solo de lectura: las consultas se cargan desde «Crear Consulta».
+/// Es solo de lectura: las consultas se cargan desde «Crear consulta».
 class ConsultasDiaView extends StatelessWidget {
   const ConsultasDiaView({
     super.key,
@@ -26,7 +27,7 @@ class ConsultasDiaView extends StatelessWidget {
   /// Abre la historia clínica del paciente de la reserva; null → sin botón.
   final ValueChanged<ReservaOrden>? onVerHistoria;
 
-  static const titulo = 'Reservas de ese día';
+  static String get titulo => textosActuales.medReservasDeEseDia;
 
   static int _porHoraYNumero(ReservaOrden a, ReservaOrden b) {
     final horaA = a.hora;
@@ -60,10 +61,10 @@ class ConsultasDiaView extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         spacing: AppTheme.espacioMd,
         children: [
-          const Text(titulo, style: AppTheme.tituloSeccion),
+          Text(titulo, style: AppTheme.tituloSeccion),
           if (dia == null)
-            const Text(
-              'Seleccione un día para ver quién reservó en cada turno.',
+            Text(
+              textosActuales.medSeleccionaDia,
               style: AppTheme.descripcionPagina,
             )
           else ...[
@@ -73,12 +74,12 @@ class ConsultasDiaView extends StatelessWidget {
               style: AppTheme.descripcionPagina,
             ),
             Text(
-              '$total ${total == 1 ? 'reserva' : 'reservas'} para este día',
+              textosActuales.medReservasDia(total),
               style: AppTheme.textoAyudaCampo,
             ),
             const Divider(),
             if (turnosDelDia.isEmpty)
-              const Text('No tiene turnos este día.')
+              Text(textosActuales.medSinTurnosDia)
             else
               LayoutBuilder(
                 // En paneles muy angostos (teléfonos de 320px) se omite la
@@ -140,12 +141,12 @@ class _GrupoTurno extends StatelessWidget {
       children: [
         Row(
           children: [
-            const Icon(Icons.schedule, size: 18, color: AppTheme.primario),
+             Icon(Icons.schedule, size: 18, color: AppTheme.paleta(context).primario),
             const SizedBox(width: AppTheme.espacioXs),
             Expanded(
               child: Text(
                 [
-                  'Turno ${turno.horaInicio}–${turno.horaFin}',
+                  textosActuales.medTurnoHorario(turno.horaInicio, turno.horaFin),
                   turno.especialidad,
                   turno.consultorio,
                 ].whereType<String>().join(' · '),
@@ -156,16 +157,15 @@ class _GrupoTurno extends StatelessWidget {
               '${reservas.length}',
               style: AppTheme.textoAyudaCampo,
               semanticsLabel:
-                  '${reservas.length} '
-                  '${reservas.length == 1 ? 'reserva' : 'reservas'}',
+                  textosActuales.medReservasCantidad(reservas.length),
             ),
           ],
         ),
         if (reservas.isEmpty)
-          const Padding(
+          Padding(
             padding: EdgeInsets.only(top: AppTheme.espacioXs),
             child: Text(
-              'Nadie reservó en este turno.',
+              textosActuales.medNadieReservo,
               style: AppTheme.textoAyudaCampo,
             ),
           )
@@ -184,18 +184,18 @@ class _GrupoTurno extends StatelessWidget {
                     )
                   : null,
               title: Text(
-                reserva.paciente ?? 'Paciente sin nombre disponible',
+                reserva.paciente ?? textosActuales.medPacienteSinNombre,
                 style: AppTheme.etiquetaCampo,
               ),
               subtitle: Text(
                 [
-                  reserva.hora ?? 'Horario no informado',
-                  'Número ${reserva.numero}',
-                  if (reserva.cedulaPaciente case final ci?) 'CI $ci',
+                  reserva.hora ?? textosActuales.medHorarioNoInformado,
+                  textosActuales.medNumeroDato(reserva.numero),
+                  if (reserva.cedulaPaciente case final ci?) textosActuales.medCiDato(ci),
                 ].join(' · '),
                 style: AppTheme.textoAyudaCampo,
               ),
-              trailing: _acciones(reserva),
+              trailing: _acciones(context, reserva),
             ),
       ],
     );
@@ -204,7 +204,7 @@ class _GrupoTurno extends StatelessWidget {
 
 extension on _GrupoTurno {
   /// Estado de la reserva y, si se puede, el acceso a la historia clínica.
-  Widget? _acciones(ReservaOrden reserva) {
+  Widget? _acciones(BuildContext context, ReservaOrden reserva) {
     final verHistoria = onVerHistoria;
     final insignia = reserva.estado == null
         ? null
@@ -216,9 +216,9 @@ extension on _GrupoTurno {
         ?insignia,
         IconButton(
           key: ValueKey('historia-paciente-${reserva.id}'),
-          tooltip: 'Ver historia clínica',
+          tooltip: textosActuales.medVerHistoriaClinica,
           onPressed: () => verHistoria(reserva),
-          icon: const Icon(Icons.history_edu, color: AppTheme.primario),
+          icon:  Icon(Icons.history_edu, color: AppTheme.paleta(context).primario),
         ),
       ],
     );
@@ -232,17 +232,24 @@ class _InsigniaEstado extends StatelessWidget {
   final bool emitida;
 
   @override
-  Widget build(BuildContext context) => Container(
-    padding: AppTheme.paddingInsigniaContador,
-    decoration: BoxDecoration(
-      color: emitida ? AppTheme.primarioSuave : AppTheme.fondoInsigniaExito,
-      borderRadius: BorderRadius.circular(AppTheme.radioInsignia),
-    ),
-    child: Text(
-      emitida ? 'Orden emitida' : 'Reservada',
-      style: AppTheme.textoEtiquetaEstado.copyWith(
-        color: emitida ? AppTheme.primario : AppTheme.exito,
+  Widget build(BuildContext context) {
+    final esquema = Theme.of(context).colorScheme;
+    return Container(
+      padding: AppTheme.paddingInsigniaContador,
+      decoration: BoxDecoration(
+        color: emitida
+            ? esquema.primaryContainer
+            : esquema.tertiaryContainer,
+        borderRadius: BorderRadius.circular(AppTheme.radioInsignia),
       ),
-    ),
-  );
+      child: Text(
+        emitida ? textosActuales.medOrdenEmitida : textosActuales.medReservada,
+        style: AppTheme.textoEtiquetaEstado.copyWith(
+          color: emitida
+              ? esquema.onPrimaryContainer
+              : esquema.onTertiaryContainer,
+        ),
+      ),
+    );
+  }
 }

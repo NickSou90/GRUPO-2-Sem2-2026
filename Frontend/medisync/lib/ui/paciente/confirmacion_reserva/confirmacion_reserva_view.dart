@@ -16,6 +16,7 @@ import '../../componentes/banner_mensaje.dart';
 import '../../estilos/app_theme.dart';
 import '../reservar_orden/reservar_orden_view_model.dart';
 import 'confirmacion_reserva_view_model.dart';
+import '../../../l10n/idioma_app.dart';
 
 class ConfirmacionReservaView extends StatelessWidget {
   const ConfirmacionReservaView({super.key, this.datos});
@@ -53,12 +54,12 @@ class ConfirmacionReservaView extends StatelessWidget {
             maxWidth: AppTheme.anchoTarjetaModal,
           ),
           child: Material(
-            color: AppTheme.superficie,
+            color: AppTheme.paleta(context).superficie,
             borderRadius: BorderRadius.circular(AppTheme.radioTarjeta),
             child: Container(
               decoration: BoxDecoration(
                 borderRadius: BorderRadius.circular(AppTheme.radioTarjeta),
-                border: Border.all(color: AppTheme.borde),
+                border: Border.all(color: AppTheme.paleta(context).borde),
                 boxShadow: AppTheme.sombraTarjeta,
               ),
               padding: EdgeInsets.all(paddingTarjeta),
@@ -78,14 +79,14 @@ class ConfirmacionReservaView extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const BannerMensaje(
+        BannerMensaje(
           tipo: TipoBanner.informacion,
-          texto: 'No hay datos de la reserva para mostrar.',
+          texto: textosActuales.pacSinDatosReserva,
         ),
         const SizedBox(height: AppTheme.espacioMd),
         OutlinedButton(
           onPressed: () => _nuevaReserva(context),
-          child: const Text('Volver'),
+          child: Text(textosActuales.comunVolver),
         ),
       ],
     );
@@ -108,13 +109,13 @@ class ConfirmacionReservaView extends StatelessWidget {
             ContenedorExito(icono: Icons.check),
             const SizedBox(height: AppTheme.espacioMd),
             Text(
-              '¡Reserva Confirmada!',
+              textosActuales.pacReservaConfirmada,
               style: AppTheme.tituloTarjetaModal,
               textAlign: TextAlign.center,
             ),
             const SizedBox(height: AppTheme.espacioXs),
             Text(
-              'Su consulta médica fue agendada correctamente.',
+              textosActuales.pacReservaConfirmadaDetalle,
               style: AppTheme.subtituloTarjetaModal,
               textAlign: TextAlign.center,
             ),
@@ -127,13 +128,13 @@ class ConfirmacionReservaView extends StatelessWidget {
         if (datos.datosPaciente != null) ...[
           BloqueDatos(
             icono: Icons.person_outline,
-            titulo: 'Datos del Paciente',
+            titulo: textosActuales.pacDatosPaciente,
             pantallasAngostas: pantallasAngostas,
             campos: [
-              CampoInfo('Nombre completo', datos.datosPaciente!.nombre),
-              CampoInfo('Cédula de Identidad', datos.datosPaciente!.cedula),
+              CampoInfo(textosActuales.comunNombreCompleto, datos.datosPaciente!.nombre),
+              CampoInfo(textosActuales.comunCedula, datos.datosPaciente!.cedula),
               CampoInfo(
-                'Email de contacto',
+                textosActuales.pacCorreoContacto,
                 datos.datosPaciente!.correo,
                 anchoCompleto: true,
               ),
@@ -144,58 +145,58 @@ class ConfirmacionReservaView extends StatelessWidget {
         // Bloque: Detalles de la Reserva.
         BloqueDatos(
           icono: Icons.event_available_outlined,
-          titulo: 'Detalles de la Reserva',
+          titulo: textosActuales.pacDetallesReserva,
           pantallasAngostas: pantallasAngostas,
           campos: [
             CampoInfo(
-              'Especialidad',
+              textosActuales.comunEspecialidad,
               datos.nombreEspecialidad ??
                   ConfirmacionReservaViewModel.textoNoResuelto,
             ),
             CampoInfo(
-              'Médico',
+              textosActuales.rolMedico,
               datos.nombreMedico ??
                   ConfirmacionReservaViewModel.textoNoResuelto,
             ),
             CampoInfo(
-              'Día y Hora',
+              textosActuales.pacDiaYHora,
               modelo.textoDiaHora!,
               destacado: true,
             ),
             CampoInfo(
-              'Estado',
+              textosActuales.comunEstado,
               modelo.textoEstado!,
               // El badge del mock viaja como valor; el valor como pill de
               // éxito con texto blanco.
               pill: true,
             ),
             CampoInfo(
-              'Consultorio',
+              textosActuales.comunConsultorio,
               datos.nombreConsultorio ??
                   ConfirmacionReservaViewModel.textoNoResuelto,
             ),
             CampoInfo(
-              'Número de atención',
+              textosActuales.pacNumeroAtencion,
               modelo.textoNumero!,
             ),
           ],
         ),
         const SizedBox(height: AppTheme.espacioMd),
         // Nota informativa (RN-06: 15 minutos, gana el backend).
-        ContenedorNota(texto: 'Guarde este identificador y preséntelo en ventanilla al menos 15 minutos antes de la consulta.'),
+        ContenedorNota(texto: textosActuales.pacGuardaIdentificador),
         const SizedBox(height: AppTheme.espacioLg),
         // Acciones: apiladas en pantallas angostas.
         if (pantallasAngostas) ...[
           OutlinedButton.icon(
             onPressed: () => _nuevaReserva(context),
             icon: const Icon(Icons.add_circle_outline),
-            label: const Text('Nueva Reserva'),
+            label: Text(textosActuales.pacNuevaReserva),
           ),
           const SizedBox(height: AppTheme.espacioSm),
           FilledButton.icon(
             onPressed: () => _irAlInicio(context),
             icon: const Icon(Icons.home_outlined),
-            label: const Text('Ir al Inicio'),
+            label: Text(textosActuales.comunIrAlInicio),
           ),
         ] else
           Row(
@@ -204,7 +205,7 @@ class ConfirmacionReservaView extends StatelessWidget {
                 child: OutlinedButton.icon(
                   onPressed: () => _nuevaReserva(context),
                   icon: const Icon(Icons.add_circle_outline),
-                  label: const Text('Nueva Reserva'),
+                  label: Text(textosActuales.pacNuevaReserva),
                 ),
               ),
               const SizedBox(width: AppTheme.espacioSm),
@@ -212,7 +213,7 @@ class ConfirmacionReservaView extends StatelessWidget {
                 child: FilledButton.icon(
                   onPressed: () => _irAlInicio(context),
                   icon: const Icon(Icons.home_outlined),
-                  label: const Text('Ir al Inicio'),
+                  label: Text(textosActuales.comunIrAlInicio),
                 ),
               ),
             ],
@@ -237,10 +238,10 @@ class ContenedorExito extends StatelessWidget {
       width: 72,
       height: 72,
       decoration: BoxDecoration(
-        color: AppTheme.primarioSuave,
+        color: AppTheme.paleta(context).primarioSuave,
         shape: BoxShape.circle,
       ),
-      child: Icon(icono, size: 44, color: AppTheme.primario),
+      child: Icon(icono, size: 44, color: AppTheme.paleta(context).primario),
     );
   }
 }
@@ -261,19 +262,19 @@ class InsigniaCodigo extends StatelessWidget {
         vertical: AppTheme.espacioSm,
       ),
       decoration: BoxDecoration(
-        color: AppTheme.primarioSuave,
+        color: AppTheme.paleta(context).primarioSuave,
         borderRadius: BorderRadius.circular(AppTheme.radioInsignia),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
           Icon(Icons.confirmation_number_outlined,
-              size: 16, color: AppTheme.primario),
+              size: 16, color: AppTheme.paleta(context).primario),
           const SizedBox(width: AppTheme.espacioXs),
           Flexible(
             child: Text(
               texto,
-              style: AppTheme.textoInsignia.copyWith(color: AppTheme.primario),
+              style: AppTheme.textoInsignia.copyWith(color: AppTheme.paleta(context).primario),
             ),
           ),
         ],
@@ -294,14 +295,18 @@ class ContenedorNota extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(AppTheme.espacioMd),
       decoration: BoxDecoration(
-        color: AppTheme.fondoCaja,
+        color: AppTheme.paleta(context).fondoCaja,
         borderRadius: BorderRadius.circular(AppTheme.radio),
-        border: Border.all(color: AppTheme.borde),
+        border: Border.all(color: AppTheme.paleta(context).borde),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(Icons.info_outlined, size: 20, color: AppTheme.informacion),
+          Icon(
+            Icons.info_outlined,
+            size: 20,
+            color: AppTheme.colorConPaleta(context, AppTheme.informacion),
+          ),
           const SizedBox(width: AppTheme.espacioSm),
           Expanded(
             child: Text(
@@ -356,7 +361,7 @@ class BloqueDatos extends StatelessWidget {
       children: [
         Row(
           children: [
-            Icon(icono, size: 18, color: AppTheme.primario),
+            Icon(icono, size: 18, color: AppTheme.paleta(context).primario),
             const SizedBox(width: AppTheme.espacioSm),
             // Flexible: el título largo nunca desborda en pantallas angostas.
             Expanded(child: Text(titulo, style: AppTheme.tituloSeccion)),
@@ -421,14 +426,14 @@ class CeldaInfo extends StatelessWidget {
                 vertical: 2,
               ),
               decoration: BoxDecoration(
-                color: AppTheme.exito,
+                color: AppTheme.colorConPaleta(context, AppTheme.exito),
                 borderRadius:
                     BorderRadius.circular(AppTheme.radioInsignia),
               ),
               child: Text(
                 campo.valor,
                 style: AppTheme.textoInsignia.copyWith(
-                  color: AppTheme.superficie,
+                  color: AppTheme.paleta(context).superficie,
                   fontWeight: FontWeight.w600,
                 ),
               ),
@@ -437,8 +442,11 @@ class CeldaInfo extends StatelessWidget {
             Text(
               campo.valor,
               style: campo.destacado
-                  ? AppTheme.textoDetalleProximo
-                  : AppTheme.textoBoton.copyWith(color: AppTheme.texto),
+                  ? AppTheme.estiloConPaleta(
+                      context,
+                      AppTheme.textoDetalleProximo,
+                    )
+                  : AppTheme.textoBoton.copyWith(color: AppTheme.paleta(context).texto),
             ),
         ],
       ),

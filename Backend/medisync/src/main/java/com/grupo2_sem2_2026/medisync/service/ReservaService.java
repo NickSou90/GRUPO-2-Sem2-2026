@@ -171,7 +171,7 @@ public class ReservaService {
         turno.setEspecialidad(especialidad);
 
         if (reservaRepository.existeReservaActivaDelPaciente(paciente.getId(), turno.getId(), request.fecha())) {
-            throw new ReservaNoPermitidaException("Ya tiene una reserva para ese turno en esa fecha.");
+            throw new ReservaNoPermitidaException("Ya tienes una reserva para ese turno en esa fecha.");
         }
 
         long reservasActivas = reservaRepository.contarReservasActivas(turno.getId(), request.fecha());
@@ -678,7 +678,7 @@ public class ReservaService {
                     .buscarSinPaseDelMedico(paciente.getId(), medico.getId(), PageRequest.of(0, 1))
                     .stream().findFirst()
                     .orElseThrow(() -> new ConsultaInexistenteException(
-                            "Para otorgar un pase el paciente debe tener una consulta registrada con usted."
+                            "Para otorgar un pase, el paciente debe tener una consulta registrada contigo."
                     ));
             if (!OtorgadorDePases.admitePases(consulta.getReserva().getFecha(), hoy)) {
                 throw new PaseFueraDePlazoException("Solo se pueden otorgar pases hasta "

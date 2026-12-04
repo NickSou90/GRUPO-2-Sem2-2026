@@ -1,0 +1,2816 @@
+{
+  "@@locale": "es",
+  "idiomaAutomatico": "Automático (idioma del dispositivo)",
+  "@idiomaAutomatico": {
+    "description": "Opción del selector de idioma que sigue el idioma del dispositivo."
+  },
+  "idiomaNoGuardado": "No se pudo guardar el idioma.",
+  "@idiomaNoGuardado": {
+    "description": "Aviso cuando falla el guardado de la preferencia de idioma."
+  },
+  "temaCambiarAClaro": "Cambiar a modo claro",
+  "temaCambiarAOscuro": "Cambiar a modo oscuro",
+  "temaModoOscuro": "Modo oscuro",
+  "temaModoClaro": "Modo claro",
+  "temaNoGuardado": "No se pudo guardar el modo de color.",
+  "temaNoCargado": "No se pudo cargar la preferencia de color.",
+  "preferenciasTitulo": "Preferencias",
+  "preferenciasDescripcion": "Elige qué avisos recibes, cómo se ve la aplicación y en qué idioma se muestra.",
+  "preferenciasNotificaciones": "Notificaciones",
+  "preferenciasCargando": "Cargando preferencias",
+  "preferenciasApariencia": "Apariencia",
+  "preferenciasModoOscuroAyuda": "Muestra la aplicación con colores oscuros, más cómodos con poca luz.",
+  "preferenciasIdioma": "Idioma",
+  "preferenciasIdiomaApp": "Idioma de la aplicación",
+  "preferenciasIdiomaAyuda": "Textos de menús, pantallas y avisos. En automático se usa el idioma del dispositivo.",
+  "comunCorreoElectronico": "Correo electrónico",
+  "comunContrasena": "Contraseña",
+  "comunMostrarContrasena": "Mostrar contraseña",
+  "comunOcultarContrasena": "Ocultar contraseña",
+  "comunVerificacionDosPasos": "Verificación en dos pasos",
+  "comunVolver": "Volver",
+  "comunNombre": "Nombre",
+  "comunEnviar": "Enviar",
+  "loginTitulo": "Te damos la bienvenida",
+  "loginAccion": "Iniciar sesión",
+  "loginSubtitulo": "Ingresa tus datos para iniciar sesión",
+  "loginPlaceholderCorreo": "tunombre@dominio.com",
+  "loginOlvidePassword": "¿Olvidaste tu contraseña?",
+  "loginIngresar": "Ingresar",
+  "loginPieRegistro": "¿Todavía no tienes cuenta?",
+  "loginAccionRegistro": "Regístrate",
+  "loginValidacionCorreo": "Ingresa un correo válido.",
+  "loginValidacionClave": "Ingresa una contraseña.",
+  "loginBannerValidacion": "Ingresa tu correo y contraseña para continuar.",
+  "loginErrorServidor": "No es posible iniciar sesión en este momento.",
+  "loginPerfilNoPermitido": "El uso de la aplicación móvil es exclusivo de los pacientes. Para ingresar con este usuario, usa la versión web.",
+  "loginExplicacionCodigo": "Enviamos un código de 6 dígitos a {correo}. Vence en 10 minutos.",
+  "@loginExplicacionCodigo": {
+    "placeholders": {
+      "correo": {
+        "type": "String"
+      }
+    }
+  },
+  "loginEtiquetaCodigo": "Código",
+  "loginVerificar": "Verificar",
+  "loginReenviarCodigo": "Reenviar código",
+  "loginValidacionCodigo": "Ingresa el código de 6 dígitos que te enviamos por correo.",
+  "loginCodigoReenviado": "Te enviamos un código nuevo.",
+  "contactoTitulo": "¡Ponte en contacto con nosotros!",
+  "contactoSubtitulo": "Déjanos tu consulta y te responderemos a la brevedad.",
+  "contactoRotuloDireccion": "DIRECCIÓN",
+  "contactoRotuloTelefonos": "TELÉFONOS",
+  "contactoRotuloCorreo": "CORREO",
+  "contactoCampoMensaje": "Comentario o mensaje",
+  "contactoAyudaNombre": "Tu nombre y apellido",
+  "contactoAyudaCorreo": "nombre@ejemplo.com",
+  "contactoAyudaMensaje": "Cuéntanos en qué podemos ayudarte",
+  "contactoErrorNombre": "Ingresa tu nombre",
+  "contactoErrorCorreoVacio": "Ingresa tu correo electrónico",
+  "contactoErrorCorreoInvalido": "Ingresa un correo electrónico válido",
+  "contactoErrorMensaje": "Escribe tu comentario o mensaje",
+  "contactoEnvioExitoso": "¡Gracias! Recibimos tu mensaje y te enviamos una confirmación a tu correo.",
+  "contactoEnvioFallido": "No pudimos enviar tu mensaje. Inténtalo de nuevo.",
+  "inicioTitulo": "Gestión médica inteligente y conectada",
+  "inicioDescripcion": "Centralizamos la atención al paciente y los flujos de trabajo clínicos para clínicas y hospitales modernos. Súmate a la plataforma líder.",
+  "inicioAntetituloNovedades": "Novedades publicadas",
+  "inicioTituloNovedades": "Últimas novedades",
+  "inicioHistoriasClinicas": "Historias clínicas",
+  "inicioReservarConsultas": "Reservar consultas",
+  "inicioTelemedicina": "Telemedicina",
+  "comunCerrar": "Cerrar",
+  "comunCancelar": "Cancelar",
+  "comunIrAlInicio": "Ir al inicio",
+  "comunLogoMediSync": "Logo de MediSync",
+  "comunCompletaTodosLosCampos": "Completa todos los campos.",
+  "loginPrimeraVez": "¿Primera vez?",
+  "loginCrearCuenta": "Crear cuenta",
+  "loginAccesoRapido": "Acceso rápido de prueba:",
+  "claveNuevaEtiqueta": "Nueva contraseña",
+  "claveNuevaPlaceholder": "Ingresa la nueva contraseña",
+  "claveNuevaConfirmarEtiqueta": "Confirmar nueva contraseña",
+  "claveNuevaConfirmarPlaceholder": "Repite la nueva contraseña",
+  "claveAyudaMinimo": "Mínimo {largo} caracteres.",
+  "@claveAyudaMinimo": {
+    "placeholders": {
+      "largo": {
+        "type": "int"
+      }
+    }
+  },
+  "claveNuevaMuyCorta": "La nueva contraseña debe tener al menos {largo} caracteres.",
+  "@claveNuevaMuyCorta": {
+    "placeholders": {
+      "largo": {
+        "type": "int"
+      }
+    }
+  },
+  "claveMuyCorta": "La contraseña debe tener al menos {largo} caracteres.",
+  "@claveMuyCorta": {
+    "placeholders": {
+      "largo": {
+        "type": "int"
+      }
+    }
+  },
+  "claveNuevaNoCoincide": "La confirmación no coincide con la nueva contraseña.",
+  "claveNoCoincide": "La confirmación no coincide con la contraseña.",
+  "recuperarTitulo": "Recuperar contraseña",
+  "recuperarSubtitulo": "Ingresa el correo de tu cuenta y te enviaremos un enlace para definir una nueva contraseña.",
+  "recuperarEnlaceEnviado": "Si el correo corresponde a una cuenta registrada, te enviamos un enlace para restablecer la contraseña. Revisa tu bandeja de entrada y la carpeta de correo no deseado.",
+  "recuperarVolverALogin": "Volver a iniciar sesión",
+  "recuperarEnviarEnlace": "Enviar enlace",
+  "recuperarErrorCorreo": "Ingresa un correo electrónico válido.",
+  "restablecerTitulo": "Restablecer contraseña",
+  "restablecerSubtitulo": "Define la nueva contraseña de tu cuenta. Por seguridad, se cerrarán todas las sesiones abiertas.",
+  "restablecerExito": "Tu contraseña se restableció correctamente. Ya puedes iniciar sesión con la nueva contraseña.",
+  "restablecerEnlaceInvalido": "El enlace de recuperación es inválido. Solicita uno nuevo desde «¿Olvidaste tu contraseña?».",
+  "activarTitulo": "Activar cuenta",
+  "activarSubtitulo": "Te dieron de alta en MediSync. Define la contraseña con la que vas a iniciar sesión.",
+  "activarExito": "Tu cuenta quedó activada. Ya puedes iniciar sesión con tu correo y la contraseña que definiste.",
+  "activarEnlaceInvalido": "El enlace de activación es inválido. Pídele al administrador que te envíe uno nuevo.",
+  "activarPlaceholderClave": "Ingresa tu contraseña",
+  "activarConfirmarEtiqueta": "Confirmar contraseña",
+  "activarConfirmarPlaceholder": "Repite la contraseña",
+  "comunGuardar": "Guardar",
+  "comunGuardarCambios": "Guardar cambios",
+  "comunReintentar": "Reintentar",
+  "comunEliminar": "Eliminar",
+  "comunOpcional": "Opcional",
+  "comunSinEspecificar": "Sin especificar",
+  "comunApellido": "Apellido",
+  "comunTelefono": "Teléfono",
+  "comunGenero": "Género",
+  "comunDomicilio": "Domicilio",
+  "comunSeleccionaOpcion": "Selecciona una opción",
+  "comunIngresaTuContrasena": "Ingresa tu contraseña.",
+  "comunTuContrasenaActual": "Tu contraseña actual",
+  "comunSesionNoIniciada": "No hay una sesión iniciada. Vuelve a iniciar sesión.",
+  "rolPaciente": "Paciente",
+  "rolMedico": "Médico",
+  "rolFuncionario": "Funcionario",
+  "rolAdministrador": "Administrador",
+  "claveCambiar": "Cambiar contraseña",
+  "claveActualEtiqueta": "Contraseña actual",
+  "claveActualPlaceholder": "Ingresa tu contraseña actual",
+  "claveAyudaMinimoDistinta": "Mínimo {largo} caracteres, distinta de la actual.",
+  "@claveAyudaMinimoDistinta": {
+    "placeholders": {
+      "largo": {
+        "type": "int"
+      }
+    }
+  },
+  "claveNuevaIgualActual": "La nueva contraseña debe ser distinta de la actual.",
+  "claveActualizada": "La contraseña se actualizó correctamente.",
+  "dosPasosEtiqueta": "Código por correo",
+  "dosPasosAyuda": "Al iniciar sesión te pediremos un código que enviamos a tu correo.",
+  "dosPasosActivarTitulo": "Activar verificación en dos pasos",
+  "dosPasosDesactivarTitulo": "Desactivar verificación en dos pasos",
+  "dosPasosActivarExplicacion": "Confirma tu contraseña. Te enviaremos un código a tu correo para comprobar que te llega.",
+  "dosPasosDesactivarExplicacion": "Confirma tu contraseña. Al iniciar sesión ya no te pediremos el código.",
+  "dosPasosActivar": "Activar",
+  "dosPasosDesactivar": "Desactivar",
+  "dosPasosEnviarCodigo": "Enviar código",
+  "dosPasosActivada": "Verificación en dos pasos activada. La próxima vez que inicies sesión te pediremos un código.",
+  "dosPasosDesactivada": "Verificación en dos pasos desactivada.",
+  "fotoSubida": "La foto de perfil se actualizó.",
+  "fotoEliminada": "La foto de perfil se eliminó.",
+  "fotoNoSeLeyo": "No se pudo leer «{archivo}».",
+  "@fotoNoSeLeyo": {
+    "placeholders": {
+      "archivo": {
+        "type": "String"
+      }
+    }
+  },
+  "fotoSelectorFallo": "No se pudo abrir el selector de imágenes.",
+  "fotoSelectorFalloDetalle": "No se pudo abrir el selector de imágenes: {detalle}.",
+  "@fotoSelectorFalloDetalle": {
+    "placeholders": {
+      "detalle": {
+        "type": "String"
+      }
+    }
+  },
+  "fotoEliminarPregunta": "¿Eliminar la foto de perfil?",
+  "fotoEliminarExplicacion": "En su lugar se mostrarán tus iniciales.",
+  "fotoSubiendo": "Subiendo…",
+  "fotoCambiar": "Cambiar foto",
+  "fotoSubir": "Subir foto",
+  "fotoEliminando": "Eliminando…",
+  "fotoDePerfil": "Foto de perfil",
+  "fotoSinFoto": "Sin foto de perfil",
+  "fotoProcesando": "Procesando foto",
+  "perfilTitulo": "Mi perfil",
+  "perfilDescripcion": "Consulta y actualiza tus datos personales.",
+  "perfilCargando": "Cargando perfil",
+  "perfilErrorCarga": "No se pudo cargar el perfil.",
+  "perfilDatosCuenta": "Datos de la cuenta",
+  "perfilDatosCuentaAyuda": "Estos datos los gestiona la institución y no se pueden editar.",
+  "perfilTipoUsuario": "Tipo de usuario",
+  "perfilDatosContacto": "Datos de contacto",
+  "perfilModificar": "Modificar información",
+  "perfilTelefonoEjemplo": "Ej. 099 123 456",
+  "perfilDomicilioEjemplo": "Calle, número, apartamento, ciudad",
+  "perfilGuardado": "Los datos del perfil se guardaron correctamente.",
+  "perfilTelefonoLargo": "El teléfono no puede superar los {largo} caracteres.",
+  "@perfilTelefonoLargo": {
+    "placeholders": {
+      "largo": {
+        "type": "int"
+      }
+    }
+  },
+  "perfilDomicilioLargo": "El domicilio no puede superar los {largo} caracteres.",
+  "@perfilDomicilioLargo": {
+    "placeholders": {
+      "largo": {
+        "type": "int"
+      }
+    }
+  },
+  "correoAvisosTitulo": "Recibir notificaciones por correo electrónico",
+  "correoAvisosAyuda": "Avisos de consultas disponibles, pases y recordatorios. Los correos de acceso y recuperación de cuenta seguirán llegando.",
+  "generoMasculino": "Masculino",
+  "generoFemenino": "Femenino",
+  "generoOtro": "Otro",
+  "comunProximamente": "Próximamente",
+  "comunSesionNoActiva": "No hay una sesión activa.",
+  "novedadesTitulo": "Novedades",
+  "novedadesSubtitulo": "Noticias de la institución.",
+  "novedadesVacio": "No hay novedades institucionales disponibles.",
+  "novedadesLeerMas": "Leer más",
+  "novedadesMesesCortos": "ene,feb,mar,abr,may,jun,jul,ago,sep,oct,nov,dic",
+  "novedadesFechaCorta": "{dia} {mes} {anio}",
+  "@novedadesFechaCorta": {
+    "placeholders": {
+      "dia": {
+        "type": "int"
+      },
+      "mes": {
+        "type": "String"
+      },
+      "anio": {
+        "type": "int"
+      }
+    }
+  },
+  "novedadesSoloFuncionarioPublica": "Solo un funcionario puede publicar anuncios.",
+  "novedadesSinSesionPublicar": "No hay una sesión activa para publicar.",
+  "novedadesSoloFuncionarioEdita": "Solo un funcionario puede editar o eliminar anuncios.",
+  "carruselImagenFallo": "No se pudo cargar una imagen de esta novedad.",
+  "carruselArchivoDe": "Archivo {actual} de {total}",
+  "@carruselArchivoDe": {
+    "placeholders": {
+      "actual": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "carruselAnterior": "Imagen anterior",
+  "carruselSiguiente": "Imagen siguiente",
+  "carruselVideoFallo": "No se pudo reproducir el video.",
+  "carruselPausar": "Pausar video",
+  "carruselReproducir": "Reproducir video",
+  "carruselActivarSonido": "Activar sonido",
+  "carruselSilenciar": "Silenciar",
+  "carruselIrAArchivo": "Ir al archivo {numero}",
+  "@carruselIrAArchivo": {
+    "placeholders": {
+      "numero": {
+        "type": "int"
+      }
+    }
+  },
+  "cuentaSeguridad": "Seguridad",
+  "cuentaSeguridadDescripcion": "Administra tu contraseña y la verificación en dos pasos.",
+  "cuentaContrasenaAyuda": "Usa una contraseña que no uses en otros sitios y no la compartas con nadie. Al cambiarla se cierran las demás sesiones abiertas de tu cuenta.",
+  "cuentaAvisosGuardado": "Tu preferencia de avisos por correo se guardó.",
+  "publicaInicio": "Inicio",
+  "publicaContacto": "Contacto",
+  "publicaAbrirNavegacion": "Abrir navegación",
+  "comunAceptar": "Aceptar",
+  "comunBorrar": "Borrar",
+  "comunCargando": "Cargando",
+  "comunCerrarSesion": "Cerrar sesión",
+  "comunAcceder": "Acceder",
+  "comunVolverArriba": "Volver arriba",
+  "comunPendienteImplementacion": "Esta funcionalidad está pendiente de implementación.",
+  "cuentaVerMiPerfil": "Ver mi perfil",
+  "cuentaAbrirMenu": "Abrir menú de la cuenta",
+  "cuentaConfirmarCierre": "¿Quieres cerrar la sesión?",
+  "avatarFotoDe": "Foto de perfil de {nombre}",
+  "@avatarFotoDe": {
+    "placeholders": {
+      "nombre": {
+        "type": "String"
+      }
+    }
+  },
+  "servidorConectando": "Conectando con el servidor… La primera conexión puede tardar hasta 2 minutos.",
+  "horaSeleccionar": "Seleccionar hora",
+  "notificacionesVacio": "No tienes notificaciones.",
+  "notificacionesError": "No se pudieron cargar las notificaciones.",
+  "notificacionesErrorBorrar": "No se pudo borrar. Inténtalo de nuevo.",
+  "notificacionesBorrarTodas": "Borrar todas",
+  "notificacionesConfirmarBorrarTodas": "¿Borrar todas?",
+  "notificacionesBorrarUna": "Borrar notificación",
+  "notificacionesSinLeer": "{titulo}, {cantidad} sin leer",
+  "@notificacionesSinLeer": {
+    "placeholders": {
+      "titulo": {
+        "type": "String"
+      },
+      "cantidad": {
+        "type": "int"
+      }
+    }
+  },
+  "rutaNoEncontrada": "Página no encontrada",
+  "rutaVolverInicioPublico": "Volver al inicio público",
+  "cierreSesionAvisoServidor": "Se cerró la sesión en este dispositivo, pero el servidor informó: {detalle}",
+  "@cierreSesionAvisoServidor": {
+    "placeholders": {
+      "detalle": {
+        "type": "String"
+      }
+    }
+  },
+  "fechaDias": "Lunes,Martes,Miércoles,Jueves,Viernes,Sábado,Domingo",
+  "fechaMeses": "enero,febrero,marzo,abril,mayo,junio,julio,agosto,septiembre,octubre,noviembre,diciembre",
+  "fechaDiaMes": "{dia} de {mes}",
+  "@fechaDiaMes": {
+    "placeholders": {
+      "dia": {
+        "type": "int"
+      },
+      "mes": {
+        "type": "String"
+      }
+    }
+  },
+  "fechaLarga": "{dia} de {mes} de {anio}",
+  "@fechaLarga": {
+    "placeholders": {
+      "dia": {
+        "type": "int"
+      },
+      "mes": {
+        "type": "String"
+      },
+      "anio": {
+        "type": "int"
+      }
+    }
+  },
+  "fechaConDia": "{dia} {fecha}",
+  "@fechaConDia": {
+    "placeholders": {
+      "dia": {
+        "type": "String"
+      },
+      "fecha": {
+        "type": "String"
+      }
+    }
+  },
+  "pacHorarios": "{cantidad, plural, =1{1 horario} other{{cantidad} horarios}}",
+  "@pacHorarios": {
+    "placeholders": {
+      "cantidad": {
+        "type": "int"
+      }
+    }
+  },
+  "pacHorariosLibres": "{cantidad, plural, =1{1 horario libre} other{{cantidad} horarios libres}}",
+  "@pacHorariosLibres": {
+    "placeholders": {
+      "cantidad": {
+        "type": "int"
+      }
+    }
+  },
+  "pacReservasCantidad": "{cantidad, plural, =1{1 reserva} other{{cantidad} reservas}}",
+  "@pacReservasCantidad": {
+    "placeholders": {
+      "cantidad": {
+        "type": "int"
+      }
+    }
+  },
+  "pacFechaYHora": "{fecha}, {hora}",
+  "@pacFechaYHora": {
+    "placeholders": {
+      "fecha": {
+        "type": "String"
+      },
+      "hora": {
+        "type": "String"
+      }
+    }
+  },
+  "pacPaseVence": "{dias, plural, =0{vence hoy} =1{vence mañana} other{vence en {dias} días}}",
+  "@pacPaseVence": {
+    "placeholders": {
+      "dias": {
+        "type": "int"
+      }
+    }
+  },
+  "pacPasePorVencer": "Tu pase de {especialidad} {cuando} ({fecha}). Si lo necesitas, pide a tu médico que lo renueve.",
+  "@pacPasePorVencer": {
+    "placeholders": {
+      "especialidad": {
+        "type": "String"
+      },
+      "cuando": {
+        "type": "String"
+      },
+      "fecha": {
+        "type": "String"
+      }
+    }
+  },
+  "pacDiaSinPase": "{dia}, no hay pase válido para este turno",
+  "@pacDiaSinPase": {
+    "placeholders": {
+      "dia": {
+        "type": "int"
+      }
+    }
+  },
+  "pacDiaSinCupos": "{dia}, sin cupos disponibles",
+  "@pacDiaSinCupos": {
+    "placeholders": {
+      "dia": {
+        "type": "int"
+      }
+    }
+  },
+  "pacDiaSinTurno": "{dia}, sin turno",
+  "@pacDiaSinTurno": {
+    "placeholders": {
+      "dia": {
+        "type": "int"
+      }
+    }
+  },
+  "pacDiaHorarios": "{dia}, {horarios}",
+  "@pacDiaHorarios": {
+    "placeholders": {
+      "dia": {
+        "type": "int"
+      },
+      "horarios": {
+        "type": "String"
+      }
+    }
+  },
+  "pacVerMisPases": "Ver mis pases",
+  "pacPaseNoRequerido": "Esta especialidad no requiere pase.",
+  "pacPaseRequerido": "Esta especialidad requiere un pase vigente otorgado por tu médico.",
+  "pacPaseSinPase": "Esta especialidad requiere un pase vigente y no tienes uno. Pídeselo a tu médico para poder reservar.",
+  "pacPaseEnUso": "Esta especialidad requiere pase y el tuyo ya lo usa otra reserva activa. Si cancelas esa reserva, el pase vuelve a quedar disponible.",
+  "pacPaseVigenteHasta": "Esta especialidad requiere pase. Tienes uno vigente hasta el {fecha}.",
+  "@pacPaseVigenteHasta": {
+    "placeholders": {
+      "fecha": {
+        "type": "String"
+      }
+    }
+  },
+  "pacPaseVenceAntes": "Esta especialidad requiere pase y el tuyo vence el {fecha}, antes del día elegido. Elige un día hasta esa fecha.",
+  "@pacPaseVenceAntes": {
+    "placeholders": {
+      "fecha": {
+        "type": "String"
+      }
+    }
+  },
+  "pacRequierePase": "requiere pase",
+  "pacTienesPase": "tienes pase",
+  "pacCancelarReserva": "Cancelar reserva",
+  "pacConfirmarCancelacion": "Confirmar cancelación",
+  "pacNoSePuedeCancelar": "No se puede cancelar",
+  "comunEntendido": "Entendido",
+  "pacInicioDescripcion": "Tu espacio de atención y novedades institucionales.",
+  "pacReservarOrden": "Reservar orden",
+  "pacReservarOrdenDescripcion": "Elige especialidad, médico y horario para tu consulta.",
+  "pacHistoriaClinica": "Historia clínica",
+  "pacHistoriaClinicaDescripcion": "Consulta la información de tus consultas realizadas.",
+  "pacReservas": "Reservas",
+  "pacReservasDescripcion": "Revisa tus reservas próximas y pasadas, o cancela una.",
+  "pacMisPases": "Mis pases",
+  "pacMisPasesDescripcion": "Mira tus pases a especialidades y cuándo vencen.",
+  "pacNovedadesDescripcion": "Avisos y novedades de la institución.",
+  "pacPerfilDescripcion": "Consulta y actualiza tus datos personales.",
+  "pacPreferenciasDescripcion": "Avisos, apariencia e idioma.",
+  "pacSeguridadDescripcion": "Contraseña y verificación en dos pasos.",
+  "pacTituloPestana": "Paciente - MediSync",
+  "pacAbrirNavegacion": "Abrir navegación",
+  "pacOrdenCreadas": "Creadas recientemente",
+  "pacOrdenPorFecha": "Por fecha",
+  "pacOrdenAscendente": "Orden ascendente",
+  "pacOrdenDescendente": "Orden descendente",
+  "pacSinDatosReserva": "No hay datos de la reserva para mostrar.",
+  "pacReservaConfirmada": "¡Reserva confirmada!",
+  "pacReservaConfirmadaDetalle": "Tu consulta médica fue agendada correctamente.",
+  "pacDatosPaciente": "Datos del paciente",
+  "comunNombreCompleto": "Nombre completo",
+  "comunCedula": "Cédula de identidad",
+  "pacCorreoContacto": "Correo de contacto",
+  "pacDetallesReserva": "Detalles de la reserva",
+  "comunEspecialidad": "Especialidad",
+  "pacDiaYHora": "Día y hora",
+  "comunEstado": "Estado",
+  "comunConsultorio": "Consultorio",
+  "pacNumeroAtencion": "Número de atención",
+  "pacGuardaIdentificador": "Guarda este identificador y preséntalo en ventanilla al menos 15 minutos antes de la consulta.",
+  "pacNuevaReserva": "Nueva reserva",
+  "pacCodigo": "Código: {id}",
+  "@pacCodigo": {
+    "placeholders": {
+      "id": {
+        "type": "Object"
+      }
+    }
+  },
+  "pacInicioTitulo": "Inicio de paciente",
+  "pacInicioSubtitulo": "Tu espacio de atención y novedades institucionales",
+  "pacProximaConsulta": "Próxima consulta",
+  "pacBuscandoProximaConsulta": "Buscando tu próxima consulta…",
+  "pacSinProximasConsultas": "No hay próximas consultas disponibles.",
+  "pacMedicoDato": "Médico: {medico}",
+  "@pacMedicoDato": {
+    "placeholders": {
+      "medico": {
+        "type": "String"
+      }
+    }
+  },
+  "pacEspecialidadDato": "Especialidad: {especialidad}",
+  "@pacEspecialidadDato": {
+    "placeholders": {
+      "especialidad": {
+        "type": "String"
+      }
+    }
+  },
+  "pacFechaDato": "Fecha: {fecha}",
+  "@pacFechaDato": {
+    "placeholders": {
+      "fecha": {
+        "type": "String"
+      }
+    }
+  },
+  "pacConsultorioDato": "Consultorio: {consultorio}",
+  "@pacConsultorioDato": {
+    "placeholders": {
+      "consultorio": {
+        "type": "String"
+      }
+    }
+  },
+  "pacVerTodasReservas": "Ver todas mis reservas",
+  "pacPasesVigentes": "Pases vigentes",
+  "pacReservasProximas": "Reservas próximas",
+  "pacOrdenesEmitidas": "Órdenes emitidas",
+  "pacConsultasRealizadas": "Consultas realizadas",
+  "pacNovedadesTitulo": "Novedades institucionales",
+  "pacNovedadesSubtitulo": "Avisos, campañas y noticias de la institución.",
+  "pacMisPasesExplicacion": "Los pases los otorga tu médico. Con un pase vigente puedes reservar en las especialidades que lo requieren, hasta su fecha de vencimiento.",
+  "pacSinPases": "Todavía no tienes pases asignados.",
+  "pacCargandoPases": "Cargando pases",
+  "pacPaseVencio": "Venció el {fecha}",
+  "@pacPaseVencio": {
+    "placeholders": {
+      "fecha": {
+        "type": "String"
+      }
+    }
+  },
+  "pacPaseUsado": "Se usó en una orden emitida",
+  "pacPaseEnUsoVence": "Lo usa una reserva activa · vence el {fecha}",
+  "@pacPaseEnUsoVence": {
+    "placeholders": {
+      "fecha": {
+        "type": "String"
+      }
+    }
+  },
+  "pacPaseVenceEl": "Vence el {fecha}",
+  "@pacPaseVenceEl": {
+    "placeholders": {
+      "fecha": {
+        "type": "String"
+      }
+    }
+  },
+  "pacOtorgadoPor": "Otorgado por {medico}",
+  "@pacOtorgadoPor": {
+    "placeholders": {
+      "medico": {
+        "type": "String"
+      }
+    }
+  },
+  "pacErrorCargarPases": "No se pudieron cargar tus pases.",
+  "pacRegistrarse": "Registrarse",
+  "pacCuentaCreada": "Cuenta creada",
+  "pacCuentaCreadaDetalle": "Te registraste con éxito. Para acceder a tu cuenta, inicia sesión con tu correo y contraseña.",
+  "comunListo": "Listo",
+  "pacRegistroIntro": "Completa el formulario para crear tu cuenta.",
+  "pacCedulaAyuda": "Ingresa 7 u 8 dígitos, sin puntos ni guiones.",
+  "pacCedulaInvalida": "Ingresa una cédula de 7 u 8 dígitos.",
+  "pacCorreoInvalido": "Ingresa un correo válido.",
+  "pacClaveMinimo8": "Ingresa al menos 8 caracteres.",
+  "pacConfirmarContrasena": "Confirmar contraseña",
+  "pacConfirmaContrasena": "Confirma tu contraseña.",
+  "pacContrasenasNoCoinciden": "Las contraseñas no coinciden.",
+  "pacCreandoCuenta": "Creando cuenta…",
+  "pacCrearCuenta": "Crear cuenta",
+  "pacRegistroSinConfirmar": "No pudimos confirmar el registro. Verifica tu conexión. Si el problema continúa, contacta a atención al usuario.",
+  "pacRegistroFallo": "No pudimos completar el registro. Contacta a atención al usuario.",
+  "pacSinPaseValido": "No hay pase válido para este turno",
+  "pacMesAnterior": "Mes anterior",
+  "pacMesSiguiente": "Mes siguiente",
+  "pacConCupos": "Con cupos disponibles",
+  "pacSinCupos": "Sin cupos disponibles",
+  "pacSinTurno": "Sin turno",
+  "pacSeleccionarEspecialidad": "Seleccionar especialidad",
+  "pacConsultorioNumero": "Consultorio {id}",
+  "@pacConsultorioNumero": {
+    "placeholders": {
+      "id": {
+        "type": "Object"
+      }
+    }
+  },
+  "pacSinDisponibilidad": "Sin disponibilidad en las próximas cuatro semanas",
+  "pacProximoDisponible": "Próximo disponible: {proximoTexto}",
+  "@pacProximoDisponible": {
+    "placeholders": {
+      "proximoTexto": {
+        "type": "String"
+      }
+    }
+  },
+  "pacSeleccionaConsulta": "Selecciona tu consulta médica",
+  "pacHorariosDisponibles": "Horarios disponibles",
+  "pacFechaHorarioElegidos": "Fecha y horario elegidos",
+  "pacConfirmarReserva": "Confirmar reserva",
+  "pacSinTurnosHabilitados": "No hay turnos habilitados para reservar en este momento.",
+  "pacEligeDiaVerde": "Elige un día en verde para ver sus horarios.",
+  "pacConsultorioSinDefinir": "Consultorio sin definir",
+  "pacSeleccionaParaConfirmar": "Selecciona especialidad, médico y horario para confirmar la reserva.",
+  "pacSinHorariosMedico": "No hay horarios disponibles para este médico en las próximas cuatro semanas.",
+  "pacMedicoNumero": "Médico #{id}",
+  "@pacMedicoNumero": {
+    "placeholders": {
+      "id": {
+        "type": "Object"
+      }
+    }
+  },
+  "pacEspecialidadDesconocida": "Especialidad #?",
+  "pacEspecialidadNumero": "Especialidad #{id}",
+  "@pacEspecialidadNumero": {
+    "placeholders": {
+      "id": {
+        "type": "Object"
+      }
+    }
+  },
+  "pacLimpiarFiltros": "Limpiar filtros",
+  "comunTodas": "Todas",
+  "comunDesde": "Desde",
+  "comunHasta": "Hasta",
+  "pacEtiquetaMedico": "MÉDICO",
+  "pacEtiquetaEspecialidad": "ESPECIALIDAD",
+  "pacEtiquetaConsultorio": "CONSULTORIO",
+  "pacEtiquetaCodigo": "CÓDIGO",
+  "pacEtiquetaNumeroTurno": "NÚMERO EN TURNO",
+  "pacProximas": "Próximas",
+  "pacPasadas": "Pasadas",
+  "pacReservasPasadas": "Reservas pasadas",
+  "pacSinReservasProximas": "Todavía no tienes reservas próximas.",
+  "pacSinReservasProximasDetalle": "Cuando agendes una consulta, la verás aquí.",
+  "pacSinReservasRango": "No hay reservas en el rango seleccionado.",
+  "pacSinReservasRangoDetalle": "Intenta ampliar el rango de fechas o cambiar los filtros.",
+  "pacSinReservasPasadas": "No hay reservas pasadas todavía.",
+  "pacSinReservasPasadasDetalle": "Cuando tus consultas se realicen, aparecerán aquí.",
+  "pacBuscandoReservas": "Buscando tus reservas…",
+  "pacReservasSubtitulo": "Todo el historial de tus consultas ordenadas por fecha, con filtros de especialidad y orden.",
+  "pacReservaCancelada": "La reserva fue cancelada.",
+  "fechaDiasEnFrase": "lunes,martes,miércoles,jueves,viernes,sábado,domingo",
+  "pacFechaHoraTarjeta": "{dia} {fecha}, {hora} h",
+  "@pacFechaHoraTarjeta": {
+    "placeholders": {
+      "dia": {
+        "type": "String"
+      },
+      "fecha": {
+        "type": "String"
+      },
+      "hora": {
+        "type": "String"
+      }
+    }
+  },
+  "pacSufijoHorario": "horario",
+  "pacSufijoHorarios": "horarios",
+  "pacSufijoHorariosLibres": "horarios libres",
+  "pacProximoDisponibleEtiqueta": "Próximo disponible:",
+  "pacConsultasCantidad": "{cantidad, plural, =1{1 consulta} other{{cantidad} consultas}}",
+  "@pacConsultasCantidad": {
+    "placeholders": {
+      "cantidad": {
+        "type": "int"
+      }
+    }
+  },
+  "pacLugarReserva": "{consultorio} · Orden {codigo} · Número {numero}",
+  "@pacLugarReserva": {
+    "placeholders": {
+      "consultorio": {
+        "type": "String"
+      },
+      "codigo": {
+        "type": "String"
+      },
+      "numero": {
+        "type": "Object"
+      }
+    }
+  },
+  "pacSaludo": "Hola, {nombre}",
+  "@pacSaludo": {
+    "placeholders": {
+      "nombre": {
+        "type": "String"
+      }
+    }
+  },
+  "pacTabHistoria": "Historia",
+  "pacCrearNuevaReserva": "Crear nueva reserva",
+  "pacPortal": "Portal del paciente",
+  "pacMisReservas": "Mis reservas",
+  "pacMisReservasDescripcion": "Gestiona tus consultas agendadas y realizadas.",
+  "pacPasesDescripcionCorta": "Pases a especialidades y cuándo vencen.",
+  "pacConsultaAgendada": "Consulta agendada",
+  "pacConsultorioDesconocido": "Consultorio ?",
+  "pacNuevaConsultaRegistrada": "Nueva consulta registrada",
+  "pacSinConsultasRegistradas": "Todavía no hay consultas registradas.",
+  "pacSinConsultasRegistradasDetalle": "Cuando un médico registre los datos de tu consulta, podrás verlos aquí.",
+  "pacMotivoConsulta": "Motivo de la consulta",
+  "pacDiagnostico": "Diagnóstico",
+  "pacTratamientoIndicado": "Tratamiento indicado",
+  "pacInstruccionesSeguimiento": "Instrucciones de seguimiento",
+  "pacOtrosDatos": "Otros datos u observaciones",
+  "pacRealizada": "Realizada",
+  "pacFechaYHoraEtiqueta": "Fecha y hora",
+  "comunFecha": "Fecha",
+  "pacOcultarDetalles": "Ocultar detalles",
+  "pacVerDetalles": "Ver detalles",
+  "pacSinDetallesClinicos": "Sin detalles clínicos registrados.",
+  "pacFechaDesde": "Fecha desde",
+  "pacFechaHasta": "Fecha hasta",
+  "pacCualquierFecha": "Cualquier fecha",
+  "pacBuscarConsultas": "Buscar consultas",
+  "pacEspecialidadMedico": "Especialidad del médico",
+  "pacTodasEspecialidades": "Todas las especialidades",
+  "pacDesdeDato": "Desde: {fecha}",
+  "@pacDesdeDato": {
+    "placeholders": {
+      "fecha": {
+        "type": "String"
+      }
+    }
+  },
+  "pacHastaDato": "Hasta: {fecha}",
+  "@pacHastaDato": {
+    "placeholders": {
+      "fecha": {
+        "type": "String"
+      }
+    }
+  },
+  "pacOrdenarPorFecha": "Ordenar por fecha",
+  "pacMasRecientes": "Más recientes primero",
+  "pacMasAntiguas": "Más antiguas primero",
+  "pacDeMasReciente": "De la más reciente a la más antigua",
+  "pacErrorEspecialidades": "No pudimos cargar las especialidades. Revisa tu conexión e inténtalo de nuevo.",
+  "pacErrorConsultas": "No pudimos cargar tus consultas. Revisa tu conexión e inténtalo de nuevo.",
+  "pacErrorBuscarConsultas": "No pudimos buscar tus consultas. Revisa tu conexión e inténtalo de nuevo.",
+  "pacDetalleConsultaMal": "El detalle de esta consulta no llegó bien.",
+  "pacDemoErrorCredenciales": "Error de credenciales",
+  "pacDemoCuentaSinActivar": "Cuenta sin activar",
+  "pacDemoFallaServicio": "Falla de servicio",
+  "pacSinConsultasAgendadas": "Todavía no tienes consultas agendadas.",
+  "pacTuProximaConsulta": "Tu próxima consulta",
+  "pacQueNecesitas": "¿Qué necesitas hacer?",
+  "pacAgendaConsulta": "Agenda una consulta con uno de nuestros médicos",
+  "pacTuResumen": "Tu resumen",
+  "pacSinNovedades": "No hay novedades institucionales disponibles.",
+  "pacCargandoNovedades": "Cargando novedades",
+  "pacCargandoPerfil": "Cargando perfil",
+  "pacErrorPerfil": "No se pudo cargar el perfil.",
+  "pacDatosCuenta": "Datos de la cuenta",
+  "pacDatosCuentaDetalle": "Estos datos los gestiona la institución y no se pueden editar.",
+  "pacTipoUsuario": "Tipo de usuario",
+  "pacDatosContacto": "Datos de contacto",
+  "pacModificarInformacion": "Modificar información",
+  "pacTelefonoEjemplo": "Ej. 099 123 456",
+  "pacDomicilioEjemplo": "Calle, número, apartamento, ciudad",
+  "pacRecuperarExplicacion": "Ingresa el correo de tu cuenta y te enviaremos un enlace para definir una nueva contraseña.",
+  "pacVolverIniciarSesion": "Volver a iniciar sesión",
+  "pacCorreoEjemplo": "nombre@correo.com",
+  "pacEnviarEnlace": "Enviar enlace",
+  "pacCreaTuCuenta": "Crea tu cuenta",
+  "pacRegistroMovilIntro": "Regístrate con la cédula y el correo dados de alta en la institución",
+  "pacCedula": "Cédula",
+  "pacCedulaMovilAyuda": "Complétala, incluido el dígito verificador. Puedes usar puntos y guion.",
+  "pacCorreoEjemploTuNombre": "tunombre@dominio.com",
+  "pacYaTienesCuenta": "¿Ya tienes cuenta?",
+  "pacIniciaSesion": "Inicia sesión",
+  "pacCuentaCreadaRedirigiendo": "¡Cuenta creada con éxito! Redirigiendo…",
+  "pacCompletaObligatorios": "Completa todos los campos obligatorios.",
+  "pacElegirEspecialidad": "Elegir especialidad",
+  "pacReservaCodigoConfirmada": "Reserva {codigoReserva} confirmada.",
+  "@pacReservaCodigoConfirmada": {
+    "placeholders": {
+      "codigoReserva": {
+        "type": "String"
+      }
+    }
+  },
+  "pacMedicoSeleccionado": "Médico seleccionado",
+  "pacReservaConfirmadaSemantica": "Reserva confirmada",
+  "pacPrefijoCodigo": "Código: #",
+  "pacSinDato": "Sin dato",
+  "pacConfirmada": "Confirmada",
+  "pacNotaVentanilla": "Guarda el código #{codigoReserva} y preséntalo en ventanilla al menos 15 minutos antes de la consulta.",
+  "@pacNotaVentanilla": {
+    "placeholders": {
+      "codigoReserva": {
+        "type": "String"
+      }
+    }
+  },
+  "pacTodasLasFechas": "Todas las fechas",
+  "pacRangoConsulta": "Rango de la consulta",
+  "pacConsultaRealizada": "Consulta realizada",
+  "pacSinConsultasPasadas": "No tienes consultas pasadas todavía.",
+  "pacSinReservasFiltros": "No hay reservas con esos filtros.",
+  "medConsultasCantidad": "{cantidad, plural, =1{1 consulta} other{{cantidad} consultas}}",
+  "@medConsultasCantidad": {
+    "placeholders": {
+      "cantidad": {
+        "type": "int"
+      }
+    }
+  },
+  "medReservasPendientes": "{cantidad, plural, =1{1 reserva pendiente} other{{cantidad} reservas pendientes}}",
+  "@medReservasPendientes": {
+    "placeholders": {
+      "cantidad": {
+        "type": "int"
+      }
+    }
+  },
+  "medPasesCantidad": "{cantidad, plural, =0{Sin pases} =1{1 pase} other{{cantidad} pases}}",
+  "@medPasesCantidad": {
+    "placeholders": {
+      "cantidad": {
+        "type": "int"
+      }
+    }
+  },
+  "medPasesOtorgados": "{cantidad, plural, =1{Se otorgó 1 pase.} other{Se otorgaron {cantidad} pases.}}",
+  "@medPasesOtorgados": {
+    "placeholders": {
+      "cantidad": {
+        "type": "int"
+      }
+    }
+  },
+  "medConsultaRegistradaConPases": "{cantidad, plural, =0{Consulta médica #{id} registrada con éxito.} =1{Consulta médica #{id} registrada con éxito con 1 pase.} other{Consulta médica #{id} registrada con éxito con {cantidad} pases.}}",
+  "@medConsultaRegistradaConPases": {
+    "placeholders": {
+      "id": {
+        "type": "Object"
+      },
+      "cantidad": {
+        "type": "int"
+      }
+    }
+  },
+  "medReservasDia": "{cantidad, plural, =1{1 reserva para este día} other{{cantidad} reservas para este día}}",
+  "@medReservasDia": {
+    "placeholders": {
+      "cantidad": {
+        "type": "int"
+      }
+    }
+  },
+  "medReservasCantidad": "{cantidad, plural, =1{1 reserva} other{{cantidad} reservas}}",
+  "@medReservasCantidad": {
+    "placeholders": {
+      "cantidad": {
+        "type": "int"
+      }
+    }
+  },
+  "medTurnosCantidad": "{cantidad, plural, =1{1 turno} other{{cantidad} turnos}}",
+  "@medTurnosCantidad": {
+    "placeholders": {
+      "cantidad": {
+        "type": "int"
+      }
+    }
+  },
+  "medAgregarALas": "¿Agregar «{nombre}» a las {lista} del paciente?",
+  "@medAgregarALas": {
+    "placeholders": {
+      "nombre": {
+        "type": "String"
+      },
+      "lista": {
+        "type": "String"
+      }
+    }
+  },
+  "medQuitarDeLas": "¿Quitar «{nombre}» de las {lista} del paciente?",
+  "@medQuitarDeLas": {
+    "placeholders": {
+      "nombre": {
+        "type": "String"
+      },
+      "lista": {
+        "type": "String"
+      }
+    }
+  },
+  "medVenceEl": "Vence el {fecha}",
+  "@medVenceEl": {
+    "placeholders": {
+      "fecha": {
+        "type": "String"
+      }
+    }
+  },
+  "medSemanaDel": "Semana del {inicio} al {fin}",
+  "@medSemanaDel": {
+    "placeholders": {
+      "inicio": {
+        "type": "String"
+      },
+      "fin": {
+        "type": "String"
+      }
+    }
+  },
+  "medCedulaDato": "Cédula: {ci}",
+  "@medCedulaDato": {
+    "placeholders": {
+      "ci": {
+        "type": "String"
+      }
+    }
+  },
+  "medConsultaNumero": "Consulta · número {numero}",
+  "@medConsultaNumero": {
+    "placeholders": {
+      "numero": {
+        "type": "Object"
+      }
+    }
+  },
+  "medVolverCrearConsulta": "Volver a «Crear consulta»",
+  "medSinConsultasPaciente": "El paciente no tiene consultas registradas.",
+  "medErrorDetalleConsulta": "No se pudo cargar el detalle de la consulta.",
+  "medDiagnosticoDato": "Diagnóstico: {diagnostico}",
+  "@medDiagnosticoDato": {
+    "placeholders": {
+      "diagnostico": {
+        "type": "String"
+      }
+    }
+  },
+  "medInicioDescripcion": "Módulos y funciones disponibles para médicos.",
+  "medMisTurnos": "Mis turnos",
+  "medMisTurnosDescripcion": "Consulta tu agenda semanal y quién reservó en cada turno.",
+  "medCrearConsulta": "Crear consulta",
+  "medCrearConsultaDescripcion": "Elige un paciente con la orden emitida y registra su consulta.",
+  "medOtorgarPase": "Otorgar pase",
+  "medOtorgarPaseDescripcion": "Otorga un pase a otra especialidad o renueva uno existente.",
+  "medNovedadesDescripcion": "Consulta los avisos y novedades de la institución.",
+  "medPerfilDescripcion": "Consulta y actualiza tu información personal.",
+  "medTituloPestana": "Médico - MediSync",
+  "medCambiosAlConfirmar": "Los cambios se guardan al confirmar la consulta.",
+  "medErrorAntecedentes": "No se pudieron cargar las enfermedades y alergias.",
+  "medEscribeAAgregar": "Escribe la {singular} a agregar.",
+  "@medEscribeAAgregar": {
+    "placeholders": {
+      "singular": {
+        "type": "String"
+      }
+    }
+  },
+  "medMaximoCaracteres": "Admite como máximo {maximo} caracteres.",
+  "@medMaximoCaracteres": {
+    "placeholders": {
+      "maximo": {
+        "type": "int"
+      }
+    }
+  },
+  "medYaEnLista": "Ya está en la lista.",
+  "comunAgregar": "Agregar",
+  "comunQuitar": "Quitar",
+  "medSeAgregaAlConfirmar": "Se agrega al confirmar la consulta",
+  "medSeQuitaAlConfirmar": "Se quita al confirmar la consulta",
+  "comunDeshacer": "Deshacer",
+  "medAgregarSingular": "Agregar {singular}",
+  "@medAgregarSingular": {
+    "placeholders": {
+      "singular": {
+        "type": "String"
+      }
+    }
+  },
+  "medSinConfirmar": "Sin confirmar",
+  "medAgregarPase": "Agregar pase",
+  "medSinEspecialidadesConPase": "No hay más especialidades que requieran pase.",
+  "medIndicaVigencia": "Indica la vigencia del pase (de {minimo} a {maximo} meses).",
+  "@medIndicaVigencia": {
+    "placeholders": {
+      "minimo": {
+        "type": "int"
+      },
+      "maximo": {
+        "type": "int"
+      }
+    }
+  },
+  "medVigenciaInvalida": "La vigencia del pase debe ser de {minimo} a {maximo} meses.",
+  "@medVigenciaInvalida": {
+    "placeholders": {
+      "minimo": {
+        "type": "int"
+      },
+      "maximo": {
+        "type": "int"
+      }
+    }
+  },
+  "medErrorEspecialidades": "No se pudieron cargar las especialidades.",
+  "medSeleccionaEspecialidadPase": "Selecciona la especialidad del pase.",
+  "medPases": "Pases",
+  "medPasesExplicacion": "Agrega los pases que necesite el paciente. Un pase a la especialidad de la consulta es una renovación; a otra, una derivación.",
+  "medConsultaSinPases": "La consulta no tiene pases.",
+  "medNuevoPase": "Nuevo pase",
+  "medAgregarALista": "Agregar a la lista",
+  "medReintentarEspecialidades": "Reintentar especialidades",
+  "medBuscarEspecialidad": "Buscar especialidad",
+  "medSinCoincidenciasEspecialidad": "No hay especialidades que coincidan con la búsqueda.",
+  "medVigenciaPase": "Vigencia del pase",
+  "medVigenciaRango": "Vigencia ({minimo} a {maximo} meses)",
+  "@medVigenciaRango": {
+    "placeholders": {
+      "minimo": {
+        "type": "int"
+      },
+      "maximo": {
+        "type": "int"
+      }
+    }
+  },
+  "medUnMesMenos": "Un mes menos",
+  "medMeses": "Meses",
+  "medUnMesMas": "Un mes más",
+  "medQuitarPase": "Quitar pase",
+  "medCrearConsultaExplicacion": "Reservas de hoy con la orden emitida que todavía no tienen consulta. La consulta se registra el mismo día de la reserva. Elige al paciente para registrarla.",
+  "medSinReservasHoy": "No hay reservas de hoy con la orden emitida pendientes de consulta.",
+  "medSinCoincidenciasPaciente": "Ningún paciente coincide con la búsqueda.",
+  "medHoyNombre": "Hoy · {nombre}",
+  "@medHoyNombre": {
+    "placeholders": {
+      "nombre": {
+        "type": "String"
+      }
+    }
+  },
+  "medAyerNombre": "Ayer · {nombre}",
+  "@medAyerNombre": {
+    "placeholders": {
+      "nombre": {
+        "type": "String"
+      }
+    }
+  },
+  "medBuscarPaciente": "Buscar paciente por nombre o cédula",
+  "medPacienteSinNombre": "Paciente sin nombre disponible",
+  "medCiDato": "CI {ci}",
+  "@medCiDato": {
+    "placeholders": {
+      "ci": {
+        "type": "String"
+      }
+    }
+  },
+  "medHorarioNoInformado": "Horario no informado",
+  "medNumeroDato": "Número {numero}",
+  "@medNumeroDato": {
+    "placeholders": {
+      "numero": {
+        "type": "Object"
+      }
+    }
+  },
+  "medVerHistoriaClinica": "Ver historia clínica",
+  "medEtiquetaHistoria": "MÉDICO · HISTORIA CLÍNICA",
+  "medTodasLasConsultas": "Todas las consultas del paciente, también las de otros médicos.",
+  "medInicioTitulo": "Inicio de médico",
+  "medInicioSubtitulo": "Módulos y funciones disponibles",
+  "medTurnosAsignados": "Turnos asignados",
+  "medTurnosHabilitados": "Turnos habilitados",
+  "medTurnosHoy": "Turnos de hoy",
+  "medReservasActivas": "Reservas activas",
+  "medOtorgarPaseExplicacion": "Consultas que registraste, de la más reciente a la más antigua. Elige una para agregarle pases (hasta {dias} días después de la consulta); los datos de la consulta no se modifican.",
+  "@medOtorgarPaseExplicacion": {
+    "placeholders": {
+      "dias": {
+        "type": "int"
+      }
+    }
+  },
+  "medSinConsultasRegistradas": "Todavía no registraste consultas.",
+  "medSinCoincidenciasFiltro": "Ninguna consulta coincide con el filtro.",
+  "medFechaConsulta": "Fecha de la consulta",
+  "medFiltrarPorFecha": "Filtrar por fecha",
+  "medQuitarFiltroFecha": "Quitar filtro de fecha",
+  "medCargandoPuntos": "Cargando...",
+  "medVerMasConsultas": "Ver más consultas",
+  "medFueraDePlazo": "Fuera de plazo para pases",
+  "medAgregarPasesConsulta": "Agregar pases a la consulta",
+  "medErrorOtorgarPases": "No se pudieron otorgar los pases. Inténtalo de nuevo.",
+  "medVolverOtorgarPase": "Volver a «Otorgar pase»",
+  "medEtiquetaPases": "MÉDICO · PASES",
+  "medDatosNoModificables": "Los datos de la consulta no se pueden modificar; solo puedes agregarle pases.",
+  "medDatosConsulta": "Datos de la consulta",
+  "medPasesOriginados": "Pases que originó la consulta. Puedes agregar más (hasta {dias} días después de la consulta): uno a la especialidad de la consulta es una renovación; a otra, una derivación.",
+  "@medPasesOriginados": {
+    "placeholders": {
+      "dias": {
+        "type": "int"
+      }
+    }
+  },
+  "medPasesOriginadosFueraPlazo": "Pases que originó la consulta. Pasaron más de {dias} días desde la consulta: ya no se le pueden agregar pases.",
+  "@medPasesOriginadosFueraPlazo": {
+    "placeholders": {
+      "dias": {
+        "type": "int"
+      }
+    }
+  },
+  "medOtorgandoPases": "Otorgando pases…",
+  "medConfirmarPases": "Confirmar pases",
+  "medErrorInesperadoRegistrar": "Ocurrió un error inesperado al registrar la consulta: {error}",
+  "@medErrorInesperadoRegistrar": {
+    "placeholders": {
+      "error": {
+        "type": "Object"
+      }
+    }
+  },
+  "comunOcultar": "Ocultar",
+  "comunVer": "Ver",
+  "medContraerHistoria": "Contraer historia clínica",
+  "medExpandirHistoria": "Expandir historia clínica",
+  "medEtiquetaConsulta": "MÉDICO · CONSULTA CLÍNICA",
+  "medRegistrarDatosTitulo": "Registrar datos de consulta médica",
+  "medRegistrarDatosExplicacion": "Registra en la historia clínica del paciente los datos de la consulta realizada e indica diagnóstico, tratamiento y seguimiento.",
+  "medDatosConsultaRealizada": "Datos de la consulta realizada",
+  "medCedulaPacienteObligatoria": "Cédula de identidad del paciente *",
+  "medCedulaEjemplo": "Si la cédula es 1.234.567-8, ingresa: 12345678",
+  "medIngresaCedula": "Ingresa la cédula del paciente",
+  "medCedulaSoloNumeros": "Ingresa la cédula usando solo números, puntos o guion",
+  "medCedulaDigitos": "La cédula debe contener 7 u 8 dígitos numéricos",
+  "medIdReservaObligatorio": "Identificador de la reserva *",
+  "medIdReservaEjemplo": "Ej. 28",
+  "medIngresaIdReserva": "Ingresa el identificador de la reserva",
+  "medIdReservaInvalido": "Ingresa un identificador de reserva válido",
+  "medMotivoObligatorio": "Motivo de la consulta *",
+  "medMotivoAyuda": "Describe el motivo expresado por el paciente o causa de la atención…",
+  "medIngresaMotivo": "Ingresa el motivo de la consulta",
+  "medDiagnosticoObligatorio": "Diagnóstico *",
+  "medDiagnosticoAyuda": "Diagnóstico clínico, hallazgos médicos o impresión diagnóstica…",
+  "medIngresaDiagnostico": "Ingresa el diagnóstico",
+  "medTratamientoObligatorio": "Tratamiento indicado *",
+  "medTratamientoAyuda": "Medicamentos, dosis, pautas terapéuticas o procedimientos a seguir…",
+  "medIngresaTratamiento": "Ingresa el tratamiento indicado",
+  "medSeguimientoObligatorio": "Instrucciones de seguimiento *",
+  "medSeguimientoAyuda": "Pautas de alarma, cuidados complementarios, fecha prevista de próximo control…",
+  "medIngresaSeguimiento": "Ingresa las instrucciones de seguimiento",
+  "medOtrosDatosOpcional": "Otros datos u observaciones (opcional)",
+  "medOtrosDatosAyuda": "Observaciones complementarias, antecedentes relevantes…",
+  "medOtorgado": "Otorgado",
+  "medSeOtorgaAlConfirmar": "Se otorga al confirmar",
+  "medFueraPlazoPases": "Pasaron más de {dias} días desde la consulta: ya no se pueden otorgar pases a partir de ella.",
+  "@medFueraPlazoPases": {
+    "placeholders": {
+      "dias": {
+        "type": "int"
+      }
+    }
+  },
+  "medConsultaRegistrada": "Consulta registrada",
+  "medRegistrandoConsulta": "Registrando consulta…",
+  "medConfirmarRegistrar": "Confirmar y registrar consulta",
+  "comunLimpiar": "Limpiar",
+  "medReservasDeEseDia": "Reservas de ese día",
+  "medSeleccionaDia": "Selecciona un día para ver quién reservó en cada turno.",
+  "medSinTurnosDia": "No tienes turnos este día.",
+  "medTurnoHorario": "Turno {horaInicio}–{horaFin}",
+  "@medTurnoHorario": {
+    "placeholders": {
+      "horaInicio": {
+        "type": "String"
+      },
+      "horaFin": {
+        "type": "String"
+      }
+    }
+  },
+  "medNadieReservo": "Nadie reservó en este turno.",
+  "medOrdenEmitida": "Orden emitida",
+  "medReservada": "Reservada",
+  "medTurnosSemana": "Turnos de la semana",
+  "medSeleccionarSemana": "Seleccionar una semana",
+  "medFechaSemana": "Fecha de la semana",
+  "medFechaInvalida": "Ingresa una fecha válida.",
+  "medFechaNoDisponible": "Selecciona una fecha disponible.",
+  "medSemanaAnterior": "Semana anterior",
+  "medElegirSemana": "Elegir semana",
+  "medSemanaSiguiente": "Semana siguiente",
+  "medEstaSemana": "Esta semana",
+  "medCargandoReservasSemana": "Cargando las reservas de la semana…",
+  "medErrorReservasSemana": "No se pueden calcular las reservas de la semana. Vuelve a intentarlo.",
+  "medSinDiasRango": "No hay días que cumplan el rango de reservas en esta semana.",
+  "medSinTurnosSemana": "No tienes turnos habilitados para esta semana.",
+  "medMisTurnosExplicacion": "Elige un día para ver quién reservó en cada turno. Las consultas se cargan desde «Crear consulta».",
+  "medErrorPacientesTurno": "No se pudieron cargar los pacientes del turno.",
+  "medCantidadesInvalidas": "Ingresa cantidades de reservas válidas.",
+  "medMinimoSuperaMaximo": "El mínimo no puede superar al máximo.",
+  "medReservasPorDia": "Reservas por día",
+  "medReservasPorDiaExplicacion": "Suma las reservas de todos los turnos del día en la semana seleccionada.",
+  "medMinimoReservas": "Mínimo de reservas",
+  "medMaximoReservas": "Máximo de reservas",
+  "medFiltrarDias": "Filtrar días",
+  "medLimpiarFiltro": "Limpiar filtro",
+  "medFiltrosAplicados": "Filtros aplicados:",
+  "medSinFiltrosReservas": "Sin filtros de reservas",
+  "medMinimoDato": "Mínimo: {minimo} reservas/día",
+  "@medMinimoDato": {
+    "placeholders": {
+      "minimo": {
+        "type": "Object"
+      }
+    }
+  },
+  "medMaximoDato": "Máximo: {maximo} reservas/día",
+  "@medMaximoDato": {
+    "placeholders": {
+      "maximo": {
+        "type": "Object"
+      }
+    }
+  },
+  "medReintentarPacientes": "Reintentar pacientes",
+  "medEspecialidades": "Especialidades",
+  "medEspecialidadesExplicacion": "Busca por nombre y consulta si se requiere pase previo.",
+  "medBuscarEspecialidadNombre": "Buscar especialidad por nombre",
+  "medSinEspecialidades": "No hay especialidades disponibles.",
+  "medSinEspecialidadesNombre": "No se encontraron especialidades con ese nombre.",
+  "medRequierePase": "Requiere pase",
+  "medNoRequierePase": "No requiere pase",
+  "medMesesCantidad": "{cantidad, plural, =1{1 mes} other{{cantidad} meses}}",
+  "@medMesesCantidad": {
+    "placeholders": {
+      "cantidad": {
+        "type": "int"
+      }
+    }
+  },
+  "medPaseDetalle": "{tipo} · {meses}Vence el {fecha} · {estado}",
+  "@medPaseDetalle": {
+    "placeholders": {
+      "tipo": {
+        "type": "String"
+      },
+      "meses": {
+        "type": "String"
+      },
+      "fecha": {
+        "type": "String"
+      },
+      "estado": {
+        "type": "String"
+      }
+    }
+  },
+  "medEnfermedades": "Enfermedades",
+  "medEnfermedad": "enfermedad",
+  "medSinEnfermedades": "Sin enfermedades registradas.",
+  "medAlergias": "Alergias",
+  "medAlergia": "alergia",
+  "medSinAlergias": "Sin alergias registradas.",
+  "medRenovacion": "Renovación de especialidad",
+  "medDerivacion": "Derivación a otra especialidad",
+  "medPaseHabilitado": "Habilitado",
+  "medPaseEnUso": "En uso",
+  "medPaseConsumido": "Consumido",
+  "funNumerosAsignaran": "Números que se asignarán:",
+  "funReservasEncontradas": "Reservas de hoy · {mostradas} de {total} {cantidad, plural, =1{reserva encontrada} other{reservas encontradas}}",
+  "@funReservasEncontradas": {
+    "placeholders": {
+      "mostradas": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "funFechaALas": "{fecha} a las {hora}",
+  "@funFechaALas": {
+    "placeholders": {
+      "fecha": {
+        "type": "String"
+      },
+      "hora": {
+        "type": "String"
+      }
+    }
+  },
+  "funReservasSeMantienen": "{cantidad, plural, =1{Se mantiene 1 reserva confirmada. La suspensión comienza después de la última consulta reservada.} other{Se mantienen {cantidad} reservas confirmadas. La suspensión comienza después de la última consulta reservada.}}",
+  "@funReservasSeMantienen": {
+    "placeholders": {
+      "cantidad": {
+        "type": "int"
+      }
+    }
+  },
+  "funNumerosCantidad": "{cantidad, plural, =1{1 número} other{{cantidad} números}}",
+  "@funNumerosCantidad": {
+    "placeholders": {
+      "cantidad": {
+        "type": "int"
+      }
+    }
+  },
+  "funTurnosAtencionCantidad": "{cantidad, plural, =1{1 turno de atención} other{{cantidad} turnos de atención}}",
+  "@funTurnosAtencionCantidad": {
+    "placeholders": {
+      "cantidad": {
+        "type": "int"
+      }
+    }
+  },
+  "funPiso": "Piso {piso}",
+  "@funPiso": {
+    "placeholders": {
+      "piso": {
+        "type": "Object"
+      }
+    }
+  },
+  "funEtiquetaAtencionSemanal": "Funcionario · Atención semanal",
+  "funAltaTurno": "Alta de turno",
+  "funAltaTurnoExplicacion": "Registra un horario de atención que se repetirá cada semana.",
+  "funDatosTurno": "Datos del turno",
+  "funTurnoRegistrado": "Turno registrado",
+  "funDiaSemana": "Día de la semana",
+  "funHoraInicio": "Hora de inicio",
+  "funHoraFin": "Hora de fin",
+  "funSeleccionarDia": "Seleccionar día",
+  "funSeleccionarMedico": "Seleccionar médico",
+  "funSeleccionarConsultorio": "Seleccionar consultorio",
+  "funEspecialidadPrimero": "Selecciona una especialidad primero",
+  "funSinMedicosEspecialidad": "No hay médicos registrados para esta especialidad.",
+  "funSeleccionaDia": "Selecciona el día",
+  "funSeleccionaEspecialidad": "Selecciona la especialidad",
+  "funSeleccionaHora": "Selecciona la hora",
+  "funSeleccionaMedico": "Selecciona el médico",
+  "funSeleccionaConsultorio": "Selecciona el consultorio",
+  "funDarDeAltaTurno": "Dar de alta turno",
+  "funVerTurnosAtencion": "Ver turnos de atención",
+  "funDia": "Día",
+  "funHorario": "Horario",
+  "funNumerosDisponibles": "Números disponibles",
+  "funAltaTurnoInvalido": "Completa los campos, indica un horario de fin posterior al inicio y horas en punto o y media.",
+  "funTurnoDadoDeAlta": "Turno dado de alta. Ya está disponible para reservar órdenes.",
+  "funNumerosDetalle": "(1 cada 30 minutos)",
+  "funInicioDescripcion": "Módulos y funciones disponibles para funcionarios.",
+  "funAltaTurnoDescripcion": "Registra un nuevo turno semanal de atención.",
+  "funSuspenderTurno": "Suspender turno",
+  "funSuspenderTurnoDescripcion": "Suspende temporal o permanentemente un turno semanal.",
+  "funHabilitarTurno": "Habilitar turno",
+  "funHabilitarTurnoDescripcion": "Rehabilita un turno suspendido y, si es necesario, cambia el día o el horario semanal.",
+  "funTurnosPorConsultorio": "Turnos por consultorio",
+  "funTurnosPorConsultorioDescripcion": "Filtra los turnos existentes por consultorio y, opcionalmente, por día de la semana.",
+  "funEmitirOrden": "Emitir orden",
+  "funEmitirOrdenDescripcion": "Emite una orden a partir de una reserva confirmada.",
+  "funPerfilDescripcion": "Información personal disponible.",
+  "funTituloPestana": "Funcionario - MediSync",
+  "funPdfSoloWeb": "La descarga del PDF está disponible en la versión web.",
+  "funCedulaConNumeros": "Ingresa una cédula que contenga números.",
+  "funIdReservaInvalido": "Ingresa un identificador de reserva válido.",
+  "funConfirmarEmision": "Vas a emitir la orden de {paciente} para {especialidad}. Esta acción no se puede deshacer.",
+  "@funConfirmarEmision": {
+    "placeholders": {
+      "paciente": {
+        "type": "String"
+      },
+      "especialidad": {
+        "type": "String"
+      }
+    }
+  },
+  "funOrdenEmitidaPreparando": "Orden emitida. Preparando la descarga del PDF…",
+  "funOrdenEmitidaDescargada": "Orden emitida y PDF descargado.",
+  "funPdfNoPermitido": "La orden se emitió correctamente, pero esta plataforma no permite descargar el PDF: {error}",
+  "@funPdfNoPermitido": {
+    "placeholders": {
+      "error": {
+        "type": "Object"
+      }
+    }
+  },
+  "funPdfNoDescargado": "La orden se emitió correctamente, pero no se pudo descargar el PDF: {error}",
+  "@funPdfNoDescargado": {
+    "placeholders": {
+      "error": {
+        "type": "Object"
+      }
+    }
+  },
+  "funEtiquetaVentanilla": "FUNCIONARIO · ATENCIÓN EN VENTANILLA",
+  "funEmitirOrdenExplicacion": "Busca la reserva del paciente que se presenta en ventanilla y emite su orden de atención.",
+  "funBuscarReservasHoy": "Buscar reservas de hoy",
+  "funIdReserva": "ID de la reserva",
+  "funNombrePaciente": "Nombre del paciente",
+  "funBuscarReservas": "Buscar reservas",
+  "funSinReservasPendientes": "No hay reservas pendientes de emisión que coincidan con la búsqueda.",
+  "funCargarMasReservas": "Cargar más reservas",
+  "funReservaEncontrada": "Reserva encontrada · {identificador}",
+  "@funReservaEncontrada": {
+    "placeholders": {
+      "identificador": {
+        "type": "Object"
+      }
+    }
+  },
+  "funNumero": "Número",
+  "funEmitirDescargar": "Emitir y descargar PDF",
+  "funEmisionExpirada": "Emisión expirada",
+  "funListaParaEmitir": "Lista para emitir",
+  "funExpiroEmision": "Expiró la emisión",
+  "funHabilitarTurnoExplicacion": "Selecciona un turno suspendido temporalmente. Puedes mantener o modificar su día y franja horaria semanal.",
+  "funSinTurnosSuspendidos": "No hay turnos suspendidos temporalmente.",
+  "funTurnoNumero": "Turno #{id}",
+  "@funTurnoNumero": {
+    "placeholders": {
+      "id": {
+        "type": "Object"
+      }
+    }
+  },
+  "funConsultorioMedico": "Consultorio {consultorioId} · Médico {medicoId}",
+  "@funConsultorioMedico": {
+    "placeholders": {
+      "consultorioId": {
+        "type": "Object"
+      },
+      "medicoId": {
+        "type": "Object"
+      }
+    }
+  },
+  "funDiaSemanal": "Día semanal",
+  "funInicioDato": "Inicio: {hora}",
+  "@funInicioDato": {
+    "placeholders": {
+      "hora": {
+        "type": "String"
+      }
+    }
+  },
+  "funFinDato": "Fin: {hora}",
+  "@funFinDato": {
+    "placeholders": {
+      "hora": {
+        "type": "String"
+      }
+    }
+  },
+  "funHorasEnPunto": "Las horas deben estar en punto o y media. El sistema verificará que el médico y el consultorio estén disponibles.",
+  "funHabilitando": "Habilitando…",
+  "funErrorListadoTurnos": "El servidor devolvió un listado de turnos inválido.",
+  "funErrorDatosTurnos": "El servidor devolvió datos de turnos inválidos.",
+  "funHorarioInvalido": "El horario debe tener horas en punto o y media, y la hora de fin debe ser posterior a la de inicio.",
+  "funTurnoHabilitado": "El turno #{turnoId} quedó habilitado.",
+  "@funTurnoHabilitado": {
+    "placeholders": {
+      "turnoId": {
+        "type": "Object"
+      }
+    }
+  },
+  "funErrorRespuestaTurno": "El servidor devolvió una respuesta de turno inválida.",
+  "funInicioTitulo": "Inicio de funcionario",
+  "funConsultorios": "Consultorios",
+  "funTurnosSuspendidos": "Turnos suspendidos",
+  "funOrdenesPorEmitir": "Órdenes por emitir",
+  "funNovedadPublicada": "La novedad se publicó correctamente.",
+  "funNovedadActualizada": "La novedad se actualizó correctamente.",
+  "funEliminarNovedad": "Eliminar novedad",
+  "funConfirmarEliminarNovedad": "¿Quieres eliminar «{titulo}»? Se borrarán también sus imágenes y videos. Esta acción no se puede deshacer.",
+  "@funConfirmarEliminarNovedad": {
+    "placeholders": {
+      "titulo": {
+        "type": "String"
+      }
+    }
+  },
+  "funNovedadEliminada": "La novedad se eliminó correctamente.",
+  "funEditarNovedad": "Editar novedad",
+  "funPublicando": "Publicando…",
+  "funCrearNovedad": "Crear novedad",
+  "funGestionNovedades": "Gestión de novedades institucionales",
+  "funGestionNovedadesExplicacion": "Publica, edita o elimina anuncios de la cartelera institucional.",
+  "funCompletaCampo": "Completa este campo.",
+  "funTextoOArchivo": "Escribe un texto o adjunta al menos una imagen o video.",
+  "funNoSeLeyoArchivo": "No se pudo leer «{name}».",
+  "@funNoSeLeyoArchivo": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "funErrorSeleccionArchivos": "No se pudieron seleccionar los archivos: {message}",
+  "@funErrorSeleccionArchivos": {
+    "placeholders": {
+      "message": {
+        "type": "Object"
+      }
+    }
+  },
+  "funTitulo": "Título",
+  "funTexto": "Texto",
+  "funVideoPublicado": "Video publicado",
+  "funImagenPublicada": "Imagen publicada",
+  "funQuitarVideo": "Quitar video",
+  "funQuitarImagen": "Quitar imagen",
+  "funAgregarArchivos": "Agregar imágenes o videos",
+  "funPublicar": "Publicar",
+  "funReglasArchivos": "Hasta {cantidadMaxima} archivos en total: imágenes JPG, PNG o WEBP (máximo 5 MB cada una) y videos MP4 o WEBM (máximo 50 MB cada uno).",
+  "@funReglasArchivos": {
+    "placeholders": {
+      "cantidadMaxima": {
+        "type": "int"
+      }
+    }
+  },
+  "funFormatosArchivos": "Selecciona imágenes JPG, PNG o WEBP, o videos MP4 o WEBM.",
+  "funVideoMaximo": "Cada video puede pesar hasta 50 MB.",
+  "funImagenMaximo": "Cada imagen puede pesar hasta 5 MB.",
+  "funMaximoArchivos": "La novedad admite hasta {cantidadMaxima} archivos.",
+  "@funMaximoArchivos": {
+    "placeholders": {
+      "cantidadMaxima": {
+        "type": "int"
+      }
+    }
+  },
+  "funMaximoTotal": "Los archivos nuevos no pueden superar los 100 MB en total. Publica los videos de a uno o en otra edición.",
+  "comunConfirmar": "Confirmar",
+  "funTipoSuspension": "Tipo de suspensión",
+  "funTemporal": "Temporal",
+  "funPermanente": "Permanente",
+  "funRevisarSuspension": "Revisar suspensión",
+  "funEntraEnVigor": "Entrará en vigor el {fecha}.",
+  "@funEntraEnVigor": {
+    "placeholders": {
+      "fecha": {
+        "type": "String"
+      }
+    }
+  },
+  "funSinReservasPendientes2": "No hay reservas confirmadas pendientes. La suspensión se aplica de forma inmediata.",
+  "funConfirmarSuspension": "Confirmar suspensión",
+  "funHabilitar": "Habilitar",
+  "funSuspenderExplicacion": "Consulta los turnos semanales y programa una suspensión temporal o permanente.",
+  "funTurnosAtencion": "Turnos de atención",
+  "funBuscarMedicoEspecialidad": "Buscar médico o especialidad",
+  "funEscribeNombre": "Escribe un nombre o especialidad…",
+  "funTodosLosDias": "Todos los días",
+  "funEstadoTurno": "Estado del turno",
+  "funTodosLosEstados": "Todos los estados",
+  "funSinTurnosBusqueda": "No hay turnos que coincidan con tu búsqueda.",
+  "funSuspensionConfirmada": "Suspensión confirmada desde el {fecha}. Las reservas confirmadas se mantienen.",
+  "@funSuspensionConfirmada": {
+    "placeholders": {
+      "fecha": {
+        "type": "String"
+      }
+    }
+  },
+  "funTurnoHabilitadoOk": "Turno habilitado correctamente.",
+  "funTurnosConsultorioExplicacion": "Filtra consultorios por nombre o piso y sus turnos por día de la semana.",
+  "funSinConsultorios": "No hay consultorios disponibles.",
+  "funBuscarConsultorio": "Buscar consultorio",
+  "funNombreUbicacion": "Nombre o ubicación",
+  "funPisoEtiqueta": "Piso",
+  "funTodosLosPisos": "Todos los pisos",
+  "funSinConsultoriosFiltros": "No hay consultorios que coincidan con los filtros.",
+  "funSeleccionaUnConsultorio": "Selecciona un consultorio",
+  "funBuscando": "Buscando…",
+  "funBuscarTurnos": "Buscar turnos",
+  "funSinTurnosFiltros": "No hay turnos para los filtros seleccionados.",
+  "funConsultorioYMedico": "{nombreConsultorio} · Médico: {nombreMedico}",
+  "@funConsultorioYMedico": {
+    "placeholders": {
+      "nombreConsultorio": {
+        "type": "String"
+      },
+      "nombreMedico": {
+        "type": "String"
+      }
+    }
+  },
+  "funEstadoDato": "Estado: {estado}",
+  "@funEstadoDato": {
+    "placeholders": {
+      "estado": {
+        "type": "String"
+      }
+    }
+  },
+  "funCuposDato": "Cupos: {cupos}",
+  "@funCuposDato": {
+    "placeholders": {
+      "cupos": {
+        "type": "Object"
+      }
+    }
+  },
+  "funConsultorioMinuscula": "consultorio {numero}",
+  "@funConsultorioMinuscula": {
+    "placeholders": {
+      "numero": {
+        "type": "Object"
+      }
+    }
+  },
+  "funConsultorioConUbicacion": "Consultorio {numero}{ubicacion}",
+  "@funConsultorioConUbicacion": {
+    "placeholders": {
+      "numero": {
+        "type": "Object"
+      },
+      "ubicacion": {
+        "type": "String"
+      }
+    }
+  },
+  "funConsultorioNumeral": "Consultorio #{id}",
+  "@funConsultorioNumeral": {
+    "placeholders": {
+      "id": {
+        "type": "Object"
+      }
+    }
+  },
+  "funSinEspecialidad": "Sin especialidad",
+  "funErrorListadoConsultorios": "El servidor devolvió un listado de consultorios inválido.",
+  "funErrorDatosConsultorios": "El servidor devolvió datos de consultorios inválidos.",
+  "admAccionesCantidad": "{cantidad, plural, =1{1 acción registrada} other{{cantidad} acciones registradas}}",
+  "@admAccionesCantidad": {
+    "placeholders": {
+      "cantidad": {
+        "type": "int"
+      }
+    }
+  },
+  "admAccionesCorto": "{cantidad, plural, =1{1 acción} other{{cantidad} acciones}}",
+  "@admAccionesCorto": {
+    "placeholders": {
+      "cantidad": {
+        "type": "int"
+      }
+    }
+  },
+  "admConsultoriosEncontrados": "{cantidad, plural, =1{1 consultorio encontrado} other{{cantidad} consultorios encontrados}}",
+  "@admConsultoriosEncontrados": {
+    "placeholders": {
+      "cantidad": {
+        "type": "int"
+      }
+    }
+  },
+  "admEspecialidadesEncontradas": "{cantidad, plural, =1{1 especialidad encontrada} other{{cantidad} especialidades encontradas}}",
+  "@admEspecialidadesEncontradas": {
+    "placeholders": {
+      "cantidad": {
+        "type": "int"
+      }
+    }
+  },
+  "admUsuariosEncontrados": "{cantidad, plural, =1{1 usuario encontrado} other{{cantidad} usuarios encontrados}}",
+  "@admUsuariosEncontrados": {
+    "placeholders": {
+      "cantidad": {
+        "type": "int"
+      }
+    }
+  },
+  "admPlantaBaja": "Planta Baja",
+  "admConfirmarCambioPase": "{activar, select, true{¿Quieres activar el pase previo para {especialidad}? Este cambio solo se aplica a nuevas reservas.} other{¿Quieres desactivar el pase previo para {especialidad}? Este cambio solo se aplica a nuevas reservas.}}",
+  "@admConfirmarCambioPase": {
+    "placeholders": {
+      "especialidad": {
+        "type": "String"
+      }
+    }
+  },
+  "admCambioPaseGuardado": "{requiere, select, true{{especialidad}: requiere pase previo. Cambio guardado; aplica a nuevas reservas.} other{{especialidad}: no requiere pase previo. Cambio guardado; aplica a nuevas reservas.}}",
+  "@admCambioPaseGuardado": {
+    "placeholders": {
+      "especialidad": {
+        "type": "String"
+      }
+    }
+  },
+  "admConsultorioRegistrado": "Consultorio {numero} (piso {piso}) registrado con éxito.",
+  "@admConsultorioRegistrado": {
+    "placeholders": {
+      "numero": {
+        "type": "Object"
+      },
+      "piso": {
+        "type": "Object"
+      }
+    }
+  },
+  "admErrorRegistrarConsultorio": "Ocurrió un error inesperado al registrar el consultorio: {error}",
+  "@admErrorRegistrarConsultorio": {
+    "placeholders": {
+      "error": {
+        "type": "Object"
+      }
+    }
+  },
+  "admAltaIndividual": "Alta individual",
+  "admCargaMasiva": "Carga masiva",
+  "admNumeroConsultorio": "Número de consultorio",
+  "admEjemplo101": "Ej. 101",
+  "admNumeroObligatorio": "El número de consultorio es obligatorio",
+  "admEnteroPositivo": "Ingresa un número entero positivo",
+  "admEjemplo1": "Ej. 1",
+  "admPisoObligatorio": "El piso es obligatorio",
+  "admMayorIgualCero": "Ingresa un número mayor o igual a 0",
+  "admPlantaBajaAyuda": "Usa 0 para planta baja.",
+  "admUbicacion": "Ubicación o referencia",
+  "admUbicacionEjemplo": "Ej.: ala norte, sector B…",
+  "admGuardando": "Guardando...",
+  "admConfirmarAlta": "Confirmar alta",
+  "admImportarCsv": "Importar CSV",
+  "admAltaConsultorios": "Alta de consultorios",
+  "admAltaConsultoriosExplicacion": "Registra nuevos consultorios indicando número y piso.",
+  "admVerListadoConsultorios": "Ver listado de consultorios",
+  "admUltimosConsultorios": "Últimos consultorios registrados",
+  "admSinConsultorios": "Todavía no hay consultorios registrados.",
+  "admEspecialidadRegistrada": "Especialidad \"{nombre}\" registrada con éxito.",
+  "@admEspecialidadRegistrada": {
+    "placeholders": {
+      "nombre": {
+        "type": "String"
+      }
+    }
+  },
+  "admErrorRegistrarEspecialidad": "Ocurrió un error inesperado al registrar la especialidad: {error}",
+  "@admErrorRegistrarEspecialidad": {
+    "placeholders": {
+      "error": {
+        "type": "Object"
+      }
+    }
+  },
+  "admNombreEspecialidad": "Nombre de la especialidad",
+  "admEspecialidadEjemplo": "Ej. Neurología, Traumatología...",
+  "admNombreEspecialidadObligatorio": "El nombre de la especialidad es obligatorio",
+  "admDescripcion": "Descripción",
+  "admDescripcionAyuda": "Breve detalle sobre el alcance de la especialidad médica…",
+  "admRequierePasePregunta": "¿Requiere pase previo?",
+  "admRequierePaseAyuda": "Indica si el paciente necesita una orden o derivación previa para solicitar turno.",
+  "admAltaEspecialidades": "Alta de especialidades médicas",
+  "admAltaEspecialidadesExplicacion": "Selecciona el método de registro para incorporar nuevas especialidades",
+  "admVerListadoEspecialidades": "Ver listado de especialidades",
+  "admUltimasEspecialidades": "Últimas especialidades registradas",
+  "admSinEspecialidades": "Todavía no hay especialidades registradas.",
+  "admRequierePasePrevio": "Requiere pase previo",
+  "admPacienteIncorporado": "Paciente \"{nombre} {apellido}\" incorporado al padrón.",
+  "@admPacienteIncorporado": {
+    "placeholders": {
+      "nombre": {
+        "type": "String"
+      },
+      "apellido": {
+        "type": "String"
+      }
+    }
+  },
+  "admPacienteIncorporadoExito": "Paciente \"{nombre} {apellido}\" incorporado al padrón con éxito.",
+  "@admPacienteIncorporadoExito": {
+    "placeholders": {
+      "nombre": {
+        "type": "String"
+      },
+      "apellido": {
+        "type": "String"
+      }
+    }
+  },
+  "admErrorRegistrarPaciente": "Ocurrió un error inesperado al registrar el paciente: {error}",
+  "@admErrorRegistrarPaciente": {
+    "placeholders": {
+      "error": {
+        "type": "Object"
+      }
+    }
+  },
+  "admCamposObligatorios": "Los campos marcados con * son obligatorios.",
+  "admObligatorio": "Obligatorio",
+  "admCedulaObligatoria": "La cédula es obligatoria",
+  "admCedulaDigitos": "La cédula debe contener 7 u 8 dígitos",
+  "admCorreoEjemplo": "nombre@dominio.com",
+  "admCorreoObligatorio": "El correo es obligatorio",
+  "admCorreoInvalido": "Ingresa un correo válido",
+  "admAltaPacientes": "Alta de pacientes",
+  "admAltaPacientesExplicacion": "Incorpora pacientes al padrón de la institución",
+  "admUltimosPacientes": "Últimos pacientes registrados",
+  "admSinPacientes": "Todavía no hay pacientes registrados.",
+  "admUsuarioRegistrado": "Usuario \"{nombre} {apellido}\" ({texto}) registrado con éxito.",
+  "@admUsuarioRegistrado": {
+    "placeholders": {
+      "nombre": {
+        "type": "String"
+      },
+      "apellido": {
+        "type": "String"
+      },
+      "texto": {
+        "type": "String"
+      }
+    }
+  },
+  "admErrorRegistrarUsuario": "Ocurrió un error inesperado al registrar el usuario: {error}",
+  "@admErrorRegistrarUsuario": {
+    "placeholders": {
+      "error": {
+        "type": "Object"
+      }
+    }
+  },
+  "admDominioInstitucional": "Debe pertenecer al dominio institucional (@matute.uk).",
+  "admPerfilUsuario": "Perfil del usuario",
+  "admPerfilUsuarioAyuda": "Define el rol y los permisos del nuevo usuario dentro del sistema.",
+  "admEspecialidadMedica": "Especialidad médica",
+  "admEspecialidadObligatoriaMedico": "La especialidad es obligatoria para el perfil médico",
+  "admAltaUsuarios": "Alta de usuarios",
+  "admAltaUsuariosExplicacion": "Registra médicos, funcionarios y administradores en el sistema",
+  "admVerListadoUsuarios": "Ver listado de usuarios",
+  "admUltimosUsuarios": "Últimos usuarios registrados",
+  "admSinUsuarios": "Todavía no hay usuarios registrados.",
+  "admDesdeElDia": "Desde el día",
+  "admHastaElDia": "Hasta el día",
+  "admAuditoriaExplicacion": "Acciones de los usuarios sobre el sistema: altas, modificaciones y bajas, de la más reciente a la más antigua.",
+  "admUsuario": "Usuario",
+  "admUsuarioAyuda": "Nombre, apellido o cédula",
+  "admTodos": "Todos",
+  "admSinAcciones": "Todavía no hay acciones registradas.",
+  "admSinAccionesFiltros": "No hay acciones que coincidan con los filtros.",
+  "admCargarMas": "Cargar más",
+  "admQuitarFecha": "Quitar fecha «{etiqueta}»",
+  "@admQuitarFecha": {
+    "placeholders": {
+      "etiqueta": {
+        "type": "String"
+      }
+    }
+  },
+  "admCualquierDia": "Cualquier día",
+  "admSistema": "Sistema",
+  "admRequierePaseMedico": "Requiere pase médico previo",
+  "admSinEspecialidadesDisponibles": "No hay especialidades disponibles",
+  "admSeleccionaEspecialidad": "Selecciona una especialidad",
+  "admGuardadoPendiente": "El guardado está pendiente de integración. Los datos de este formulario no se enviarán.",
+  "admCargaIndividual": "Carga individual",
+  "admSeleccionarCsv": "Seleccionar archivo CSV",
+  "admNingunArchivo": "Ningún archivo seleccionado",
+  "admImportacionPendiente": "Solo se selecciona el archivo. La importación está pendiente de implementación.",
+  "admSeleccionSoloWeb": "La selección de archivos está disponible en la versión web.",
+  "admErrorLeerCsv": "No se pudo leer el archivo CSV seleccionado.",
+  "admErrorSeleccionarCsv": "No se pudo seleccionar el archivo CSV: {message}",
+  "@admErrorSeleccionarCsv": {
+    "placeholders": {
+      "message": {
+        "type": "Object"
+      }
+    }
+  },
+  "admSeleccionaCsvAntes": "Selecciona un archivo CSV antes de importar.",
+  "admCargaMasivaCsv": "Carga masiva mediante archivo CSV",
+  "admColumnasCsv": "El archivo debe incluir las columnas: {columnasEsperadas}",
+  "@admColumnasCsv": {
+    "placeholders": {
+      "columnasEsperadas": {
+        "type": "String"
+      }
+    }
+  },
+  "admReporteCsv": "Procesadas: {totalFilas} · Altas: {filasDadasDeAlta} · Rechazadas: {filasRechazadas}",
+  "@admReporteCsv": {
+    "placeholders": {
+      "totalFilas": {
+        "type": "int"
+      },
+      "filasDadasDeAlta": {
+        "type": "int"
+      },
+      "filasRechazadas": {
+        "type": "int"
+      }
+    }
+  },
+  "admFilaRechazada": "Fila {numeroFila}: {motivo}",
+  "@admFilaRechazada": {
+    "placeholders": {
+      "numeroFila": {
+        "type": "int"
+      },
+      "motivo": {
+        "type": "String"
+      }
+    }
+  },
+  "admTituloPestana": "Administrador - MediSync",
+  "admPacientes": "Pacientes",
+  "admUsuarios": "Usuarios",
+  "admAltas": "Altas",
+  "admEstadisticas": "Estadísticas",
+  "admAuditoria": "Auditoría",
+  "admVerListadoCompleto": "Ver listado completo",
+  "admCargandoPuntos": "Cargando…",
+  "admErrorUltimos": "No se pudieron cargar los últimos registros.",
+  "admMesInicialInvalido": "El mes inicial debe ser anterior o igual al mes final.",
+  "admEstadisticasExplicacion": "Cantidad de reservas por mes. Las reservas canceladas no se incluyen en el conteo.",
+  "admReservasPeriodo": "Reservas en el período",
+  "admReservasPorMes": "Reservas por mes",
+  "admSinMeses": "No hay meses en el período seleccionado.",
+  "admPorcentajes": "Porcentajes",
+  "admSinReservasPeriodo": "No hay reservas en el período.",
+  "admCanceladas": "Canceladas",
+  "admNoCanceladas": "No canceladas",
+  "admCupos": "Cupos",
+  "admSinCupos": "Los turnos no ofrecieron cupos en el período.",
+  "admReservados": "Reservados",
+  "admLibres": "Libres",
+  "admPlataformas": "Plataformas usadas por pacientes",
+  "admSinPacientesPlataforma": "No hay pacientes.",
+  "admSoloWeb": "Solo web",
+  "admSoloApp": "Solo app móvil",
+  "admWebYApp": "Web y app móvil",
+  "admNoUsan": "No usan",
+  "admMes": "Mes",
+  "admAnio": "Año",
+  "admTotalDato": "Total: {total}",
+  "@admTotalDato": {
+    "placeholders": {
+      "total": {
+        "type": "Object"
+      }
+    }
+  },
+  "admInicioTitulo": "Inicio de administrador",
+  "admPacientesRegistrados": "Pacientes registrados",
+  "admConsultoriosActivos": "Consultorios activos",
+  "admUsuariosSistema": "Usuarios del sistema",
+  "admListadoConsultorios": "Listado de consultorios",
+  "admListadoConsultoriosExplicacion": "Consulta y organiza los consultorios por piso, ID o número.",
+  "admBuscarPorId": "Buscar por ID",
+  "admIdConsultorio": "ID del consultorio",
+  "admBuscarPorNumero": "Buscar por número",
+  "admOrdenarPor": "Ordenar por",
+  "admId": "ID",
+  "admOrden": "Orden",
+  "admAscendente": "Ascendente",
+  "admDescendente": "Descendente",
+  "admIdPiso": "ID {id} · Piso {piso}",
+  "@admIdPiso": {
+    "placeholders": {
+      "id": {
+        "type": "Object"
+      },
+      "piso": {
+        "type": "Object"
+      }
+    }
+  },
+  "admConfirmarCambio": "Confirmar cambio",
+  "admListadoEspecialidades": "Listado de especialidades médicas",
+  "admListadoEspecialidadesExplicacion": "Consulta todas las especialidades y modifica si requieren pase previo.",
+  "admAltaEspecialidadesCorto": "Alta de especialidades",
+  "admPasePrevio": "Pase previo",
+  "admBuscarPorNombre": "Buscar por nombre",
+  "admEscribeEspecialidad": "Escribe el nombre de una especialidad…",
+  "admSinEspecialidadesFiltros": "No hay especialidades que coincidan con los filtros.",
+  "admNoRequierePasePrevio": "No requiere pase previo",
+  "admNoEspecificado": "No especificado",
+  "admConfirmarBaja": "Confirmar baja",
+  "admConfirmarBajaTexto": "¿Quieres dar de baja a {nombre}? Si tiene historial, la cuenta se desactiva y se conservan sus datos; si no tiene historial, se elimina el registro y sus datos asociados.",
+  "@admConfirmarBajaTexto": {
+    "placeholders": {
+      "nombre": {
+        "type": "String"
+      }
+    }
+  },
+  "admDarDeBaja": "Dar de baja",
+  "admUsuarioDadoDeBaja": "{nombre} fue dado de baja. Se aplicó la regla RN-09 según su historial.",
+  "@admUsuarioDadoDeBaja": {
+    "placeholders": {
+      "nombre": {
+        "type": "String"
+      }
+    }
+  },
+  "admListadoUsuarios": "Listado de usuarios",
+  "admListadoUsuariosExplicacion": "Consulta y organiza usuarios por género, nombre, cédula, correo y tipo.",
+  "admNombreOApellido": "Nombre o apellido",
+  "admBuscarPorCedula": "Buscar por cédula",
+  "admBuscarPorCorreo": "Buscar por correo",
+  "admTodosLosTipos": "Todos los tipos",
+  "admCorreo": "Correo",
+  "admTipo": "Tipo",
+  "admSinUsuariosDisponibles": "No hay usuarios disponibles.",
+  "admSinUsuariosFiltros": "No hay usuarios que coincidan con los filtros.",
+  "admIdCi": "ID {id} · CI {cedula}",
+  "@admIdCi": {
+    "placeholders": {
+      "id": {
+        "type": "Object"
+      },
+      "cedula": {
+        "type": "String"
+      }
+    }
+  },
+  "admNoPuedesDarteDeBaja": "No puedes dar de baja tu propia cuenta",
+  "admDarDeBajaA": "Dar de baja a {nombre}",
+  "@admDarDeBajaA": {
+    "placeholders": {
+      "nombre": {
+        "type": "String"
+      }
+    }
+  },
+  "admInicioDescripcion": "Módulos y funciones disponibles para administración.",
+  "admAltaConsultoriosDescripcion": "Registra un consultorio indicando su número y el piso en el que se encuentra.",
+  "admAltaEspecialidadesDescripcion": "Incorpora nuevas especialidades de forma individual o masiva.",
+  "admAltaPacientesDescripcion": "Incorpora pacientes al padrón para habilitar su registro.",
+  "admAltaUsuariosDescripcion": "Crea cuentas para administradores, funcionarios y médicos.",
+  "admListadoEspecialidadesDescripcion": "Consulta las especialidades y modifica el requisito de pase previo.",
+  "admListadoUsuariosDescripcion": "Consulta usuarios, combina filtros de género, nombre, cédula y tipo, y ordena los resultados.",
+  "admListadoConsultoriosDescripcion": "Consulta los consultorios por piso, ID y número, y ordena los resultados.",
+  "admEstadisticasDescripcion": "Consulta las cantidades de reservas por mes para un mes o período.",
+  "admRegistroAuditoria": "Registro de auditoría",
+  "admAuditoriaDescripcion": "Consulta las acciones de los usuarios y filtra por fecha, usuario y tipo de usuario.",
+  "admVerNovedades": "Ver novedades",
+  "admTituloConsultorio": "Consultorio {numero} - {piso}",
+  "@admTituloConsultorio": {
+    "placeholders": {
+      "numero": {
+        "type": "int"
+      },
+      "piso": {
+        "type": "String"
+      }
+    }
+  },
+  "audImagenes": "{cantidad, plural, =1{1 imagen} other{{cantidad} imágenes}}",
+  "@audImagenes": {
+    "placeholders": {
+      "cantidad": {
+        "type": "int"
+      }
+    }
+  },
+  "audSeRegistro": "Se registró en el sistema",
+  "audCreoCuenta": "Creó su cuenta de acceso",
+  "audActivoCuenta": "Activó su cuenta",
+  "audCanceloReserva": "Canceló una reserva",
+  "audEmitioOrden": "Emitió una orden",
+  "audSuspendioTurno": "Suspendió un turno",
+  "audRehabilitoTurno": "Rehabilitó un turno",
+  "audDioDeBajaUsuario": "Dio de baja un usuario",
+  "audReactivoUsuario": "Reactivó un usuario",
+  "audConsumioPase": "Consumió un pase",
+  "audUsoPase": "Usó un pase en una reserva",
+  "audLiberoPase": "Liberó un pase",
+  "audAgregoImagenes": "Agregó {imagenes} a un anuncio",
+  "@audAgregoImagenes": {
+    "placeholders": {
+      "imagenes": {
+        "type": "String"
+      }
+    }
+  },
+  "audQuitoImagenes": "Quitó {imagenes} de un anuncio",
+  "@audQuitoImagenes": {
+    "placeholders": {
+      "imagenes": {
+        "type": "String"
+      }
+    }
+  },
+  "audCambioImagenes": "Cambió las imágenes de un anuncio (agregó {agregadas}, quitó {quitadas})",
+  "@audCambioImagenes": {
+    "placeholders": {
+      "agregadas": {
+        "type": "int"
+      },
+      "quitadas": {
+        "type": "int"
+      }
+    }
+  },
+  "audPublicoConImagenes": "Publicó un anuncio con {imagenes}",
+  "@audPublicoConImagenes": {
+    "placeholders": {
+      "imagenes": {
+        "type": "String"
+      }
+    }
+  },
+  "audModificoAnuncioImagenes": "Modificó un anuncio (agregó {imagenes}, quitó {quitadas})",
+  "@audModificoAnuncioImagenes": {
+    "placeholders": {
+      "imagenes": {
+        "type": "String"
+      },
+      "quitadas": {
+        "type": "int"
+      }
+    }
+  },
+  "audQuitoSuFoto": "Quitó su foto de perfil",
+  "audCambioSuFoto": "Cambió su foto de perfil",
+  "audQuitoFotoOtro": "Quitó la foto de perfil de otro usuario",
+  "audCambioFotoOtro": "Cambió la foto de perfil de otro usuario",
+  "audModificoSusDatos": "Modificó sus datos",
+  "audModificoDatosOtro": "Modificó datos de otro usuario",
+  "audCreo": "Creó",
+  "audModifico": "Modificó",
+  "audElimino": "Eliminó",
+  "audRegistroDe": "{verbo} un registro de {tabla}",
+  "@audRegistroDe": {
+    "placeholders": {
+      "verbo": {
+        "type": "String"
+      },
+      "tabla": {
+        "type": "String"
+      }
+    }
+  },
+  "audSistemaProceso": "Sistema · {proceso}",
+  "@audSistemaProceso": {
+    "placeholders": {
+      "proceso": {
+        "type": "String"
+      }
+    }
+  },
+  "audUsuarioEliminado": "Usuario #{id} (cuenta eliminada)",
+  "@audUsuarioEliminado": {
+    "placeholders": {
+      "id": {
+        "type": "Object"
+      }
+    }
+  },
+  "audTurno": "Turno",
+  "audReserva": "Reserva",
+  "audConsulta": "Consulta",
+  "audPase": "Pase",
+  "audFotoPerfil": "Foto de perfil",
+  "comunSi": "Sí",
+  "comunNo": "No",
+  "audCreoReserva": "Creó una reserva",
+  "audModificoReserva": "Modificó una reserva",
+  "audEliminoReserva": "Eliminó una reserva",
+  "audRegistroConsulta": "Registró una consulta",
+  "audModificoConsulta": "Modificó una consulta",
+  "audEliminoConsulta": "Eliminó una consulta",
+  "audOtorgoPase": "Otorgó un pase",
+  "audModificoPase": "Modificó un pase",
+  "audEliminoPase": "Eliminó un pase",
+  "audAltaUsuario": "Dio de alta un usuario",
+  "audModificoUsuario": "Modificó datos de un usuario",
+  "audEliminoUsuario": "Eliminó un usuario",
+  "audRegistroPaciente": "Registró un paciente",
+  "audModificoPaciente": "Modificó datos de un paciente",
+  "audEliminoPaciente": "Eliminó un paciente",
+  "audRegistroMedico": "Registró un médico",
+  "audModificoMedico": "Modificó datos de un médico",
+  "audEliminoMedico": "Eliminó un médico",
+  "audRegistroFuncionario": "Registró un funcionario",
+  "audModificoFuncionario": "Modificó datos de un funcionario",
+  "audEliminoFuncionario": "Eliminó un funcionario",
+  "audRegistroAdministrador": "Registró un administrador",
+  "audModificoAdministrador": "Modificó datos de un administrador",
+  "audEliminoAdministrador": "Eliminó un administrador",
+  "audCreoEspecialidad": "Creó una especialidad",
+  "audModificoEspecialidad": "Modificó una especialidad",
+  "audEliminoEspecialidad": "Eliminó una especialidad",
+  "audAsignoEspecialidad": "Asignó una especialidad a un médico",
+  "audModificoEspecialidadMedico": "Modificó la especialidad de un médico",
+  "audQuitoEspecialidad": "Quitó una especialidad a un médico",
+  "audCreoConsultorio": "Creó un consultorio",
+  "audModificoConsultorio": "Modificó un consultorio",
+  "audEliminoConsultorio": "Eliminó un consultorio",
+  "audCreoTurno": "Creó un turno",
+  "audModificoTurno": "Modificó un turno",
+  "audEliminoTurno": "Eliminó un turno",
+  "audPublicoAnuncio": "Publicó un anuncio",
+  "audModificoAnuncio": "Modificó un anuncio",
+  "audEliminoAnuncio": "Eliminó un anuncio",
+  "audAgregoImagen": "Agregó una imagen a un anuncio",
+  "audModificoImagen": "Modificó una imagen de un anuncio",
+  "audQuitoImagen": "Quitó una imagen de un anuncio",
+  "audAgregoAntecedente": "Agregó una enfermedad o alergia a un paciente",
+  "audModificoAntecedente": "Modificó una enfermedad o alergia de un paciente",
+  "audQuitoAntecedente": "Quitó una enfermedad o alergia de un paciente",
+  "audEspecialidadMedico": "Especialidad de médico",
+  "audAnuncio": "Anuncio",
+  "audImagenAnuncio": "Imagen de anuncio",
+  "audEnfermedadAlergia": "Enfermedad o alergia",
+  "canAntelacion48": "Solo se puede cancelar con al menos 48 horas de antelación a la consulta.",
+  "canYaCancelada": "La reserva ya fue cancelada.",
+  "canOrdenEmitida": "La orden ya fue emitida y no puede cancelarse.",
+  "canExpiro": "La reserva expiró por falta de presentación en término y no puede cancelarse.",
+  "canYaRealizada": "La consulta ya se realizó y no se puede cancelar.",
+  "domConsultaMedica": "Consulta médica",
+  "domNotificacion": "Notificación",
+  "domPaseVigente": "Vigente",
+  "domPaseVencido": "Vencido",
+  "domPaseUtilizado": "Utilizado",
+  "domReservado": "Reservado",
+  "domCancelado": "Cancelado",
+  "domEmitido": "Emitido",
+  "domExpirado": "Expirado",
+  "domCancelada": "Cancelada",
+  "domEmitida": "Emitida",
+  "domExpirada": "Expirada",
+  "domDisponible": "Disponible",
+  "domSuspendidoTemporal": "Suspendido temporalmente",
+  "domSuspendidoPermanente": "Suspendido permanentemente",
+  "domHorarioRango": "{horaInicioCorta} a {horaFinCorta}",
+  "@domHorarioRango": {
+    "placeholders": {
+      "horaInicioCorta": {
+        "type": "String"
+      },
+      "horaFinCorta": {
+        "type": "String"
+      }
+    }
+  },
+  "domFotoFormatos": "JPG, PNG o WEBP · hasta 2 MB",
+  "domFotoObligatoria": "La foto de perfil es obligatoria y no puede estar vacía.",
+  "domFotoPeso": "La foto de perfil puede pesar hasta 2 MB.",
+  "domFotoTipo": "La foto de perfil debe ser una imagen JPG, PNG o WEBP válida.",
+  "datSesionNoValidada": "No se pudo validar la sesión.",
+  "datRecursoNoEncontrado": "No se encontró el recurso solicitado.",
+  "datConflicto": "La operación entra en conflicto.",
+  "datProblemaServidor": "Ocurrió un problema del servidor.",
+  "datDatosInvalidos": "Los datos enviados no son válidos.",
+  "datRegistroSinConfirmar": "No pudimos confirmar el registro. Contacta a atención al usuario antes de volver a intentarlo.",
+  "datRegistroCompletado": "Registro completado para {nombre} {apellido} ({correo}).",
+  "@datRegistroCompletado": {
+    "placeholders": {
+      "nombre": {
+        "type": "String"
+      },
+      "apellido": {
+        "type": "String"
+      },
+      "correo": {
+        "type": "String"
+      }
+    }
+  },
+  "datCuentaCreadaSinSesion": "Tu cuenta se creó, pero no se pudo iniciar sesión. Inicia sesión con tu correo y contraseña.",
+  "datTuCorreo": "tu correo",
+  "errErrorInterno": "Error interno del servidor.",
+  "errSolicitudCamposInvalidos": "La solicitud contiene campos inválidos.",
+  "errCampoInvalido": "El campo '{campo}': {detalle}",
+  "@errCampoInvalido": {
+    "placeholders": {
+      "campo": {
+        "type": "String"
+      },
+      "detalle": {
+        "type": "String"
+      }
+    }
+  },
+  "errJsonInvalido": "El cuerpo de la solicitud no es un JSON válido.",
+  "errParametroInvalido": "El valor del parámetro '{parametro}' no es válido.",
+  "@errParametroInvalido": {
+    "placeholders": {
+      "parametro": {
+        "type": "String"
+      }
+    }
+  },
+  "errParametroFaltante": "Falta el parámetro obligatorio '{parametro}'.",
+  "@errParametroFaltante": {
+    "placeholders": {
+      "parametro": {
+        "type": "String"
+      }
+    }
+  },
+  "errMetodoNoPermitido": "El método {metodo} no está permitido para esta ruta.",
+  "@errMetodoNoPermitido": {
+    "placeholders": {
+      "metodo": {
+        "type": "String"
+      }
+    }
+  },
+  "errArchivoDemasiadoGrande": "Cada archivo puede pesar hasta 50 MB y el envío completo hasta 100 MB.",
+  "errTokenVencido": "El token de sesión está vencido.",
+  "errTokenInvalido": "El token de sesión no es válido.",
+  "errTokenRequerido": "Se requiere un token Bearer válido.",
+  "errRolNoPermitido": "El rol del token no permite esta operación.",
+  "errFallaAutenticacion": "La validación de tokens de Supabase no está configurada (SUPABASE_URL).",
+  "errFallaAlmacenamiento": "No fue posible guardar el archivo (HTTP {status}).",
+  "@errFallaAlmacenamiento": {
+    "placeholders": {
+      "status": {
+        "type": "String"
+      }
+    }
+  },
+  "errFallaCorreo": "Resend rechazó el correo (HTTP {status}): {respuesta}",
+  "@errFallaCorreo": {
+    "placeholders": {
+      "status": {
+        "type": "String"
+      },
+      "respuesta": {
+        "type": "String"
+      }
+    }
+  },
+  "errFallaPush": "El token FCM del dispositivo ya no sirve (código {codigo}): {causa}",
+  "@errFallaPush": {
+    "placeholders": {
+      "codigo": {
+        "type": "String"
+      },
+      "causa": {
+        "type": "String"
+      }
+    }
+  },
+  "errCanalInvalido": "El canal debe ser WEB o MOVIL.",
+  "errPaginaInvalida": "La página debe ser no negativa y el tamaño debe estar entre 1 y {maximo}.",
+  "@errPaginaInvalida": {
+    "placeholders": {
+      "maximo": {
+        "type": "String"
+      }
+    }
+  },
+  "errOrdenInvalido": "El orden debe ser ASC o DESC.",
+  "errTurnoNoCoincide": "El turno del cuerpo debe coincidir con el turno de la ruta.",
+  "errCampoOrdenNoPermitido": "El campo de ordenamiento no está permitido.",
+  "errCsvSoloAdministrador": "Solo un administrador puede importar archivos CSV.",
+  "errCuentaNoActivada": "La cuenta todavía no fue activada. Actívala desde el enlace enviado a tu correo.",
+  "errCredencialesInvalidas": "El correo o la contraseña son incorrectos.",
+  "errCorreoYaRegistrado": "El correo ya está asociado a una cuenta.",
+  "errCuentaYaActivada": "La cuenta ya fue activada: no necesitas un enlace de activación nuevo.",
+  "errClaveIgualActual": "La nueva contraseña debe ser distinta de la actual.",
+  "errClaveInsegura": "La nueva contraseña no cumple los requisitos mínimos de seguridad.",
+  "errReautenticacionRequerida": "Por seguridad, cierra sesión y vuelve a ingresar antes de cambiar la contraseña.",
+  "errSesionInvalida": "La sesión ya no es válida. Vuelve a iniciar sesión.",
+  "errCredencialesObligatorias": "El correo y la contraseña son obligatorios.",
+  "errCuentaDadaDeBaja": "La cuenta fue dada de baja. Comunícate con la institución.",
+  "errCanalNoPermitido": "La aplicación móvil es exclusiva para pacientes. Ingresa desde la web.",
+  "errSinSesionParaCerrar": "No hay una sesión para cerrar.",
+  "errClavesObligatorias": "La contraseña actual y la nueva son obligatorias.",
+  "errClaveActualIncorrecta": "La contraseña actual es incorrecta.",
+  "errCorreoInvalido": "Ingresa un correo electrónico válido.",
+  "errEnlaceRecuperacionInvalido": "El enlace de recuperación es inválido.",
+  "errClaveNuevaObligatoria": "La nueva contraseña es obligatoria.",
+  "errClaveNuevaCorta": "La nueva contraseña debe tener al menos {minimo} caracteres.",
+  "@errClaveNuevaCorta": {
+    "placeholders": {
+      "minimo": {
+        "type": "String"
+      }
+    }
+  },
+  "errEnlaceActivacionInvalido": "El enlace de activación es inválido.",
+  "errEnlaceSinCuenta": "El enlace no corresponde a una cuenta del sistema.",
+  "errSesionCerrada": "La sesión fue cerrada o ya no es válida.",
+  "errSesionCuentaInactiva": "La sesión no corresponde a una cuenta activa.",
+  "errSesionSinDosPasos": "La sesión no completó la verificación en dos pasos.",
+  "errSesionSinUsuario": "La sesión no identifica un usuario válido.",
+  "errSesionPerfilNoAutorizado": "La sesión no tiene un perfil autorizado para esta operación.",
+  "errSesionUsuarioInactivo": "La sesión no corresponde a un usuario activo.",
+  "errUsuarioSesionInexistente": "El usuario de la sesión no existe.",
+  "errAuditoriaTablaInvalida": "La tabla debe ser un nombre en minúsculas, como usuario o reserva_orden.",
+  "errAuditoriaFilaSinTabla": "Para filtrar por fila hay que indicar la tabla.",
+  "errAuditoriaUsuarioInvalido": "El usuario debe ser un id positivo.",
+  "errAuditoriaFilaInvalida": "La fila debe ser un id positivo.",
+  "errFechasInvertidas": "La fecha desde no puede ser posterior a la fecha hasta.",
+  "errAuditoriaBusquedaLarga": "La búsqueda de usuario admite hasta {maximo} caracteres.",
+  "@errAuditoriaBusquedaLarga": {
+    "placeholders": {
+      "maximo": {
+        "type": "String"
+      }
+    }
+  },
+  "errAnuncioDatosObligatorios": "Los datos del anuncio son obligatorios.",
+  "errAnuncioInexistente": "No existe el anuncio {id}.",
+  "@errAnuncioInexistente": {
+    "placeholders": {
+      "id": {
+        "type": "String"
+      }
+    }
+  },
+  "errAnuncioArchivoAjeno": "Alguno de los archivos a eliminar no pertenece al anuncio.",
+  "errAnuncioSoloFuncionario": "Solo un funcionario puede publicar, editar o eliminar anuncios.",
+  "errAnuncioTituloObligatorio": "El título del anuncio es obligatorio.",
+  "errAnuncioTituloLargo": "El título no puede superar los {maximo} caracteres.",
+  "@errAnuncioTituloLargo": {
+    "placeholders": {
+      "maximo": {
+        "type": "String"
+      }
+    }
+  },
+  "errAnuncioVacio": "El anuncio debe tener texto o al menos una imagen o video.",
+  "errAnuncioDemasiadosArchivos": "El anuncio admite hasta {maximo} archivos entre imágenes y videos.",
+  "@errAnuncioDemasiadosArchivos": {
+    "placeholders": {
+      "maximo": {
+        "type": "String"
+      }
+    }
+  },
+  "errAnuncioArchivoIlegible": "No se pudo leer uno de los archivos.",
+  "errAnuncioImagenPesada": "Cada imagen puede pesar hasta 5 MB.",
+  "errAnuncioVideoPesado": "Cada video puede pesar hasta 50 MB.",
+  "errAnuncioFormatoInvalido": "Las imágenes deben ser JPG, PNG o WEBP, y los videos MP4 o WEBM.",
+  "errEspecialidadDatosObligatorios": "El request de alta de especialidad no puede ser nulo",
+  "errEspecialidadNombreObligatorio": "El nombre de la especialidad es obligatorio",
+  "errEspecialidadNombreLargo": "El nombre de la especialidad no puede superar los 100 caracteres",
+  "errEspecialidadDuplicada": "Ya existe una especialidad con el nombre: {nombre}",
+  "@errEspecialidadDuplicada": {
+    "placeholders": {
+      "nombre": {
+        "type": "String"
+      }
+    }
+  },
+  "errEspecialidadPaseObligatorio": "La especialidad y el nuevo valor de pase previo son obligatorios.",
+  "errEspecialidadInexistente": "La especialidad solicitada no existe.",
+  "errEspecialidadPaseSoloAdmin": "Solo un administrador puede configurar el pase previo de una especialidad.",
+  "errPacienteDatosObligatorios": "El request de alta de paciente no puede ser nulo",
+  "errPacienteDuplicado": "Ya existe un paciente con la cédula: {cedula}",
+  "@errPacienteDuplicado": {
+    "placeholders": {
+      "cedula": {
+        "type": "String"
+      }
+    }
+  },
+  "errCorreoDeOtroUsuario": "El correo ya está asociado a otro usuario",
+  "errPacienteOCorreoDuplicado": "Ya existe un paciente con esa cédula o un usuario con ese correo",
+  "errConsultorioDatosObligatorios": "El request de alta de consultorio no puede ser nulo",
+  "errConsultorioNumeroInvalido": "El número de consultorio debe ser un entero positivo",
+  "errConsultorioPisoNegativo": "El piso del consultorio no puede ser negativo",
+  "errConsultorioUbicacionLarga": "La ubicación no puede superar los 100 caracteres",
+  "errConsultorioDuplicado": "Ya existe un consultorio con el número {numero} en el piso {piso}",
+  "@errConsultorioDuplicado": {
+    "placeholders": {
+      "numero": {
+        "type": "String"
+      },
+      "piso": {
+        "type": "String"
+      }
+    }
+  },
+  "errContactoNombreLargo": "El nombre puede tener hasta {maximo} caracteres.",
+  "@errContactoNombreLargo": {
+    "placeholders": {
+      "maximo": {
+        "type": "String"
+      }
+    }
+  },
+  "errContactoMensajeLargo": "El mensaje puede tener hasta {maximo} caracteres.",
+  "@errContactoMensajeLargo": {
+    "placeholders": {
+      "maximo": {
+        "type": "String"
+      }
+    }
+  },
+  "errDemasiadosMensajes": "Se enviaron demasiados mensajes. Inténtalo de nuevo más tarde.",
+  "errCsvObligatorio": "El archivo CSV es obligatorio y no puede estar vacío.",
+  "errCsvExtension": "El archivo seleccionado debe tener extensión .csv.",
+  "errCsvSinEncabezado": "El archivo CSV no contiene encabezado.",
+  "errCsvCodificacion": "El archivo CSV debe estar codificado en UTF-8.",
+  "errCsvIlegible": "No se pudo leer el archivo CSV.",
+  "errCsvEncabezadoInvalido": "El encabezado no coincide con el formato esperado: {columnas}.",
+  "@errCsvEncabezadoInvalido": {
+    "placeholders": {
+      "columnas": {
+        "type": "String"
+      }
+    }
+  },
+  "errCsvComillas": "El CSV contiene caracteres después de un campo entre comillas.",
+  "errDosPasosYaActiva": "La verificación en dos pasos ya está activa.",
+  "errDosPasosNoActiva": "La verificación en dos pasos no está activa.",
+  "errDemasiadosCodigos": "Se enviaron demasiados códigos en la última hora. Espera un rato e inténtalo de nuevo.",
+  "errCodigoDosPasosFaltante": "Ingresa el código de 6 dígitos que te enviamos por correo.",
+  "errCodigoDosPasosVencido": "El código venció o ya no es válido. Pide uno nuevo.",
+  "errClaveFaltante": "Ingresa tu contraseña.",
+  "errClaveIncorrecta": "La contraseña es incorrecta.",
+  "errAnioFueraDeRango": "El año debe estar entre {minimo} y {maximo}.",
+  "@errAnioFueraDeRango": {
+    "placeholders": {
+      "minimo": {
+        "type": "String"
+      },
+      "maximo": {
+        "type": "String"
+      }
+    }
+  },
+  "errFechasObligatorias": "Las fechas desde y hasta son obligatorias.",
+  "errPeriodoFueraDeRango": "El período debe estar entre los años {minimo} y {maximo}.",
+  "@errPeriodoFueraDeRango": {
+    "placeholders": {
+      "minimo": {
+        "type": "String"
+      },
+      "maximo": {
+        "type": "String"
+      }
+    }
+  },
+  "errCedulaNoValidada": "No se pudo validar la cédula de identidad del paciente.",
+  "errReservaInexistente": "La reserva indicada no existe.",
+  "errReservaDeOtroMedico": "La reserva no corresponde a un turno del médico autenticado.",
+  "errReservaDeOtroPaciente": "La reserva no corresponde al paciente indicado.",
+  "errConsultaSinOrden": "Solo se registra la consulta de una reserva con la orden emitida en ventanilla.",
+  "errConsultaNoRealizada": "La consulta de esa reserva todavía no se realizó.",
+  "errConsultaOtroDia": "La consulta solo se puede registrar el mismo día de la reserva.",
+  "errConsultaYaRegistrada": "La reserva ya tiene una consulta registrada.",
+  "errPasesVacios": "Agrega al menos un pase.",
+  "errPacienteConsultaInactivo": "El paciente de la consulta no está activo.",
+  "errConsultaIdObligatorio": "El identificador de la consulta es obligatorio.",
+  "errConsultaInexistente": "La consulta no existe.",
+  "errSoloMedico": "Solo un médico autenticado puede realizar esta operación.",
+  "errSesionSinMedico": "La sesión no identifica un médico válido.",
+  "errSesionMedicoInactivo": "La sesión no corresponde a un médico activo.",
+  "errConsultaDatosObligatorios": "La cédula, la reserva, el motivo, el diagnóstico, el tratamiento y las instrucciones de seguimiento son obligatorios.",
+  "errConsultaCampoLargo": "Cada campo de la consulta admite como máximo {maximo} caracteres.",
+  "@errConsultaCampoLargo": {
+    "placeholders": {
+      "maximo": {
+        "type": "String"
+      }
+    }
+  },
+  "errAntecedentesDemasiados": "Demasiados cambios en las enfermedades o alergias del paciente.",
+  "errAntecedenteVacio": "El nombre de una enfermedad o alergia no puede estar vacío.",
+  "errAntecedenteLargo": "El nombre de una enfermedad o alergia admite como máximo {maximo} caracteres.",
+  "@errAntecedenteLargo": {
+    "placeholders": {
+      "maximo": {
+        "type": "String"
+      }
+    }
+  },
+  "errPacienteIdObligatorio": "El identificador del paciente es obligatorio.",
+  "errHistoriaDeOtroMedico": "Solo puedes consultar la historia clínica de tus pacientes.",
+  "errNotificacionInexistente": "La notificación no existe.",
+  "errPacienteANotificarInexistente": "El paciente a notificar no existe.",
+  "errPaseFueraDePlazo": "Solo se pueden otorgar pases hasta {dias} días después de la consulta.",
+  "@errPaseFueraDePlazo": {
+    "placeholders": {
+      "dias": {
+        "type": "String"
+      }
+    }
+  },
+  "errPaseSinEspecialidad": "Indica la especialidad de cada pase.",
+  "errPaseNoRequerido": "La especialidad {especialidad} no requiere pase.",
+  "@errPaseNoRequerido": {
+    "placeholders": {
+      "especialidad": {
+        "type": "String"
+      }
+    }
+  },
+  "errPaseDuplicado": "Hay más de un pase para la especialidad {especialidad}.",
+  "@errPaseDuplicado": {
+    "placeholders": {
+      "especialidad": {
+        "type": "String"
+      }
+    }
+  },
+  "errPaseVigenciaObligatoria": "La vigencia del pase es obligatoria.",
+  "errPaseVigenciaInvalida": "La vigencia del pase debe ser de {minimo} a {maximo} meses.",
+  "@errPaseVigenciaInvalida": {
+    "placeholders": {
+      "minimo": {
+        "type": "String"
+      },
+      "maximo": {
+        "type": "String"
+      }
+    }
+  },
+  "errPaseSinConsulta": "Para otorgar un pase, el paciente debe tener una consulta registrada contigo.",
+  "errPaseSoloMedico": "Solo un médico autenticado puede otorgar pases.",
+  "errPaseCedulaEspecialidadObligatorias": "La cédula del paciente y la especialidad son obligatorias.",
+  "errSoloPaciente": "Solo un paciente autenticado puede {accion}.",
+  "@errSoloPaciente": {
+    "placeholders": {
+      "accion": {
+        "type": "String"
+      }
+    }
+  },
+  "errSesionSinPaciente": "La sesión no identifica un paciente válido.",
+  "errSoloPacienteActivo": "Solo un paciente con cuenta activa puede {accion}.",
+  "@errSoloPacienteActivo": {
+    "placeholders": {
+      "accion": {
+        "type": "String"
+      }
+    }
+  },
+  "errReservaDatosObligatorios": "El turno, la fecha y la hora son obligatorios.",
+  "errTurnoInexistente": "El turno solicitado no existe.",
+  "errTurnoIncompleto": "El turno no tiene médico y especialidad configurados.",
+  "errEspecialidadTurnoInexistente": "La especialidad del turno ya no existe.",
+  "errReservaDuplicada": "Ya tienes una reserva para ese turno en esa fecha.",
+  "errTurnoSinCupos": "El turno no tiene cupos disponibles para esa fecha.",
+  "errHoraFueraDeGrilla": "La hora indicada no corresponde a la grilla del turno.",
+  "errHoraNoDisponible": "La hora seleccionada ya no está disponible para esa fecha.",
+  "errPaseRequerido": "La especialidad requiere un pase habilitado y vigente.",
+  "errTurnoHoyCerrado": "El turno de hoy ya no admite reservas: no queda tiempo para presentarse en ventanilla.",
+  "errTurnoNoDisponibleFecha": "El turno no está disponible para la fecha indicada.",
+  "errReservaIdObligatorio": "El identificador de la reserva es obligatorio.",
+  "errReservaExpiradaNoCancelable": "La reserva expiró por falta de presentación en término y no puede cancelarse.",
+  "errCancelacionFueraDePlazo": "Solo se puede cancelar con al menos 48 horas de antelación a la consulta.",
+  "errOrdenIdObligatorio": "El identificador de orden es obligatorio.",
+  "errOrdenInexistente": "El identificador no corresponde a una orden válida.",
+  "errOrdenOtroDia": "La orden no corresponde al día de hoy y no puede emitirse.",
+  "errReservaExpirada": "La reserva expiró: no se presentó al menos 15 minutos antes de la consulta.",
+  "errOrdenYaEmitida": "La orden ya fue emitida o la reserva fue cancelada.",
+  "errOrdenTurnoInvalido": "La reserva no tiene un turno válido para emitir la orden.",
+  "errOrdenFueraDePlazo": "La orden no puede emitirse: debe presentarse al menos 15 minutos antes de la consulta.",
+  "errOrdenPaseInexistente": "El pase asociado a la reserva ya no existe.",
+  "errOrdenPaseNoDisponible": "El pase asociado ya no está disponible para esta orden.",
+  "errSoloFuncionario": "Solo un funcionario autenticado puede emitir órdenes.",
+  "errSesionSinFuncionario": "La sesión no identifica un funcionario válido.",
+  "errSoloFuncionarioActivo": "Solo un funcionario activo puede emitir órdenes.",
+  "errConsultorioInexistente": "El consultorio seleccionado no existe.",
+  "errEspecialidadNoAsignada": "La especialidad no está asignada al médico seleccionado.",
+  "errConsultorioOcupado": "El consultorio ya está ocupado en ese día y horario.",
+  "errMedicoOcupado": "El médico ya tiene un turno asignado en ese día y horario.",
+  "errSuspensionTipoObligatorio": "El tipo de suspensión es obligatorio.",
+  "errSuspensionDatosObligatorios": "Turno, tipo, fecha confirmada y huella de reservas de la previsualización son obligatorios.",
+  "errSuspensionReservasCambiaron": "Las reservas cambiaron desde la previsualización. Vuelve a previsualizar la suspensión.",
+  "errSuspensionFechaNoCoincide": "La fecha confirmada no coincide con la fecha de vigencia calculada para las reservas actuales.",
+  "errTurnoYaHabilitado": "El turno ya está habilitado: solo se pueden habilitar turnos suspendidos.",
+  "errHorarioInvertido": "La hora de inicio debe ser anterior a la hora de fin.",
+  "errConsultorioIdObligatorio": "El identificador del consultorio es obligatorio.",
+  "errTurnosVacios": "Indica al menos un turno.",
+  "errDemasiadosTurnos": "Se pueden consultar hasta {maximo} turnos por vez.",
+  "@errDemasiadosTurnos": {
+    "placeholders": {
+      "maximo": {
+        "type": "String"
+      }
+    }
+  },
+  "errAgendaDemasiadosDias": "La agenda abarca como máximo {maximo} días.",
+  "@errAgendaDemasiadosDias": {
+    "placeholders": {
+      "maximo": {
+        "type": "String"
+      }
+    }
+  },
+  "errPacientesTurnoNoAutorizado": "Solo médicos y funcionarios pueden consultar pacientes del turno.",
+  "errFechaObligatoria": "La fecha es obligatoria.",
+  "errPacientesTurnoOtroMedico": "Solo el médico asignado al turno puede consultar sus pacientes.",
+  "errTurnoDatosObligatorios": "Todos los datos del turno son obligatorios.",
+  "errTurnoHorasInvalidas": "Las horas del turno deben caer en punto o y media (00 o 30 minutos).",
+  "errRangoReservasInvalido": "El rango de cantidad de reservas no es válido.",
+  "errMedicoInexistente": "El médico seleccionado no existe.",
+  "errMedicoInactivo": "El usuario seleccionado no es un médico activo.",
+  "errPerfilDatosObligatorios": "Los datos de perfil no pueden ser nulos.",
+  "errPerfilAjeno": "Solo puedes editar tu propio perfil.",
+  "errTelefonoLargo": "El teléfono no puede superar los {maximo} caracteres.",
+  "@errTelefonoLargo": {
+    "placeholders": {
+      "maximo": {
+        "type": "String"
+      }
+    }
+  },
+  "errDomicilioLargo": "El domicilio no puede superar los {maximo} caracteres.",
+  "@errDomicilioLargo": {
+    "placeholders": {
+      "maximo": {
+        "type": "String"
+      }
+    }
+  },
+  "errPreferenciaSoloPacientes": "La preferencia de notificaciones solo corresponde a pacientes.",
+  "errRegistroDatosObligatorios": "Los datos de registro son obligatorios.",
+  "errCedulaNoEnPadron": "La cédula no corresponde a un paciente del padrón.",
+  "errPacienteYaRegistrado": "El paciente ya tiene una cuenta registrada.",
+  "errCedulaOCorreoRegistrado": "La cédula o el correo ya tienen una cuenta registrada.",
+  "errCedulaInvalida": "La cédula debe contener 7 u 8 dígitos.",
+  "errClaveObligatoria": "La contraseña es obligatoria.",
+  "errClaveCorta": "La contraseña debe contener al menos 8 caracteres.",
+  "errAltaDatosObligatorios": "Los datos de alta son obligatorios.",
+  "errPerfilObligatorio": "El perfil es obligatorio.",
+  "errAltaPacientePorPadron": "El alta de pacientes se realiza por el padrón de pacientes.",
+  "errNombreObligatorio": "El nombre es obligatorio.",
+  "errApellidoObligatorio": "El apellido es obligatorio.",
+  "errCorreoFueraDeDominio": "El correo debe pertenecer al dominio institucional {dominio}",
+  "@errCorreoFueraDeDominio": {
+    "placeholders": {
+      "dominio": {
+        "type": "String"
+      }
+    }
+  },
+  "errEspecialidadObligatoriaMedico": "La especialidad es obligatoria para el perfil médico.",
+  "errUsuarioCedulaDuplicada": "Ya existe un usuario con la cédula indicada para ese perfil.",
+  "errUsuarioCorreoDuplicado": "Ya existe un usuario con el correo indicado.",
+  "errUsuarioIdObligatorio": "El ID de usuario es obligatorio.",
+  "errUsuarioInexistente": "El usuario no existe.",
+  "errPacienteActivacionPorSitio": "Los pacientes no se activan por enlace: completan su registro desde el sitio.",
+  "errCuentaYaActiva": "La cuenta ya está activa.",
+  "errCuentaSinAutenticacion": "La cuenta no tiene usuario en el servicio de autenticación: debe darse de baja y volver a darse de alta.",
+  "errBajaPropia": "No puedes darte de baja a ti mismo.",
+  "errFotoObligatoria": "La foto de perfil es obligatoria y no puede estar vacía.",
+  "errFotoPesada": "La foto de perfil puede pesar hasta 2 MB.",
+  "errFotoIlegible": "No se pudo leer la foto de perfil.",
+  "errFotoFormato": "La foto de perfil debe ser una imagen JPG, PNG o WEBP válida.",
+  "errFotoTipoNoCoincide": "El tipo declarado de la foto no coincide con su contenido real.",
+  "datSinConexion": "No se pudo conectar con el servidor."
+}

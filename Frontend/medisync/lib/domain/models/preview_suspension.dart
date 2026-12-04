@@ -8,17 +8,21 @@
 
 import 'turno.dart';
 import 'url_foto.dart';
+import '../../l10n/idioma_app.dart';
 
 /// `EstadoReserva` backend: {RESERVADO, CANCELADO, EMITIDO, EXPIRADO}.
 enum EstadoReserva {
-  RESERVADO('Reservado'),
-  CANCELADO('Cancelado'),
-  EMITIDO('Emitido'),
-  EXPIRADO('Expirado');
+  RESERVADO,
+  CANCELADO,
+  EMITIDO,
+  EXPIRADO;
 
-  const EstadoReserva(this.etiqueta);
-
-  final String etiqueta;
+  String get etiqueta => switch (this) {
+    EstadoReserva.RESERVADO => textosActuales.domReservado,
+    EstadoReserva.CANCELADO => textosActuales.domCancelado,
+    EstadoReserva.EMITIDO => textosActuales.domEmitido,
+    EstadoReserva.EXPIRADO => textosActuales.domExpirado,
+  };
 
   static EstadoReserva desdeJson(String valor) {
     for (final estado in values) {

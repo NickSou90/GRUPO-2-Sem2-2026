@@ -1,4 +1,5 @@
 import '../services/api_client.dart';
+import '../../l10n/idioma_app.dart';
 
 /// Verificación en dos pasos por correo del usuario autenticado (cualquier
 /// perfil). Activarla lleva dos pasos: contraseña → código por correo.
@@ -37,7 +38,7 @@ class DosPasosRepoHttp implements DosPasosRepo {
       cuerpo: {'password': clave},
     );
     final correo = respuesta['correo'];
-    return correo is String ? correo : 'su correo';
+    return correo is String ? correo : textosActuales.datTuCorreo;
   }
 
   @override

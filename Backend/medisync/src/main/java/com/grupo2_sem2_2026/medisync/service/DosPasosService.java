@@ -196,7 +196,7 @@ public class DosPasosService {
         if (codigoRepository.countByUsuarioIdAndCreadoEnAfter(usuario.getId(), ahora.minusHours(1))
                 >= MAX_ENVIOS_POR_HORA) {
             throw new DemasiadosMensajesException(
-                    "Se enviaron demasiados códigos en la última hora. Espere un rato e intente de nuevo.");
+                    "Se enviaron demasiados códigos en la última hora. Espera un rato e inténtalo de nuevo.");
         }
         codigoRepository.borrarAnteriores(usuario.getId(), ahora.minusDays(1));
 
@@ -216,14 +216,14 @@ public class DosPasosService {
     private void verificarCodigo(Usuario usuario, PropositoCodigo proposito, String codigo) {
         String ingresado = codigo == null ? "" : codigo.trim();
         if (!ingresado.matches("\\d{6}")) {
-            throw new CodigoDosPasosInvalidoException("Ingrese el código de 6 dígitos que le enviamos por correo.");
+            throw new CodigoDosPasosInvalidoException("Ingresa el código de 6 dígitos que te enviamos por correo.");
         }
         OffsetDateTime ahora = OffsetDateTime.now(reloj);
         CodigoDosPasos vigente = codigoRepository
                 .findFirstByUsuarioIdAndPropositoOrderByIdDesc(usuario.getId(), proposito)
                 .filter(c -> !c.isUsado() && c.getVenceEn().isAfter(ahora) && c.getIntentos() < MAX_INTENTOS)
                 .orElseThrow(() -> new CodigoDosPasosInvalidoException(
-                        "El código venció o ya no es válido. Pida uno nuevo."));
+                        "El código venció o ya no es válido. Pide uno nuevo."));
 
         boolean coincide = MessageDigest.isEqual(
                 hash(usuario.getId(), ingresado).getBytes(StandardCharsets.US_ASCII),
@@ -233,8 +233,8 @@ public class DosPasosService {
             codigoRepository.save(vigente);
             int restantes = MAX_INTENTOS - vigente.getIntentos();
             throw new CodigoDosPasosInvalidoException(restantes > 0
-                    ? "El código es incorrecto. Le quedan " + restantes + (restantes == 1 ? " intento." : " intentos.")
-                    : "El código es incorrecto y se agotaron los intentos. Pida uno nuevo.");
+                    ? "El código es incorrecto. Te quedan " + restantes + (restantes == 1 ? " intento." : " intentos.")
+                    : "El código es incorrecto y se agotaron los intentos. Pide uno nuevo.");
         }
         vigente.setUsado(true);
         codigoRepository.save(vigente);
@@ -254,7 +254,7 @@ public class DosPasosService {
      */
     private void confirmarPassword(Usuario usuario, String password) {
         if (password == null || password.isBlank()) {
-            throw new DatosInvalidosException("Ingrese su contraseña.");
+            throw new DatosInvalidosException("Ingresa tu contraseña.");
         }
         SesionDTO verificacion;
         try {
@@ -292,7 +292,7 @@ public class DosPasosService {
     static String enmascararCorreo(String correo) {
         int arroba = correo == null ? -1 : correo.indexOf('@');
         if (arroba < 1) {
-            return "su correo";
+            return "tu correo";
         }
         return correo.charAt(0) + "***" + correo.substring(arroba);
     }

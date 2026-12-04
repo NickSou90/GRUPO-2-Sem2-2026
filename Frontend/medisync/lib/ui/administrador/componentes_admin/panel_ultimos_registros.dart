@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../estilos/app_theme.dart';
+import '../../../l10n/idioma_app.dart';
 
 /// Un registro del panel: título, detalle opcional y etiqueta opcional
 /// (p. ej. «Activo», «Médico»).
@@ -91,9 +92,9 @@ class PanelUltimosRegistros extends StatefulWidget {
     this.version = 0,
   });
 
-  static const textoVerListado = 'Ver listado completo';
-  static const textoCargando = 'Cargando…';
-  static const textoError = 'No se pudieron cargar los últimos registros.';
+  static String get textoVerListado => textosActuales.admVerListadoCompleto;
+  static String get textoCargando => textosActuales.admCargandoPuntos;
+  static String get textoError => textosActuales.admErrorUltimos;
 
   final String titulo;
   final Future<List<ItemUltimoRegistro>> Function() cargar;
@@ -158,7 +159,7 @@ class _PanelUltimosRegistrosState extends State<PanelUltimosRegistros> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           for (var i = 0; i < items.length; i++) ...[
-            if (i > 0) const Divider(height: 1, color: AppTheme.borde),
+            if (i > 0)  Divider(height: 1, color: AppTheme.paleta(context).borde),
             _FilaRegistro(item: items[i]),
           ],
         ],
@@ -168,9 +169,9 @@ class _PanelUltimosRegistrosState extends State<PanelUltimosRegistros> {
     return Container(
       key: const ValueKey('panel-ultimos-registros'),
       decoration: BoxDecoration(
-        color: AppTheme.superficie,
+        color: AppTheme.paleta(context).superficie,
         borderRadius: BorderRadius.circular(AppTheme.radioTarjeta),
-        border: Border.all(color: AppTheme.borde),
+        border: Border.all(color: AppTheme.paleta(context).borde),
         boxShadow: AppTheme.sombraTarjeta,
       ),
       clipBehavior: Clip.antiAlias,
@@ -186,31 +187,37 @@ class _PanelUltimosRegistrosState extends State<PanelUltimosRegistros> {
             ),
             child: Text(
               widget.titulo,
-              style: AppTheme.tituloPanelUltimosRegistros,
+              style: AppTheme.estiloConPaleta(
+                context,
+                AppTheme.tituloPanelUltimosRegistros,
+              ),
             ),
           ),
-          const Divider(height: 1, color: AppTheme.borde),
+           Divider(height: 1, color: AppTheme.paleta(context).borde),
           contenido,
-          const Divider(height: 1, color: AppTheme.borde),
+           Divider(height: 1, color: AppTheme.paleta(context).borde),
           Align(
             alignment: Alignment.centerRight,
             child: TextButton(
               key: const ValueKey('panel-ultimos-ver-listado'),
               onPressed: widget.onVerListado,
               style: TextButton.styleFrom(
-                foregroundColor: AppTheme.texto,
+                foregroundColor: AppTheme.paleta(context).texto,
                 padding: const EdgeInsets.symmetric(
                   horizontal: AppTheme.espacioMd,
                   vertical: AppTheme.espacioSm + AppTheme.espacioXs,
                 ),
               ),
-              child: const Row(
+              child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Flexible(
                     child: Text(
                       PanelUltimosRegistros.textoVerListado,
-                      style: AppTheme.enlacePanelUltimosRegistros,
+                      style: AppTheme.estiloConPaleta(
+                        context,
+                        AppTheme.enlacePanelUltimosRegistros,
+                      ),
                     ),
                   ),
                   SizedBox(width: AppTheme.espacioXs),
@@ -242,7 +249,13 @@ class _FilaRegistro extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(item.titulo, style: AppTheme.textoItemUltimoRegistro),
+          Text(
+            item.titulo,
+            style: AppTheme.estiloConPaleta(
+              context,
+              AppTheme.textoItemUltimoRegistro,
+            ),
+          ),
           if (detalle != null && detalle.isNotEmpty) ...[
             const SizedBox(height: AppTheme.espacioXs / 2),
             Text(detalle, style: AppTheme.textoAyudaCampo),
@@ -255,10 +268,16 @@ class _FilaRegistro extends StatelessWidget {
                 vertical: AppTheme.espacioXs / 2,
               ),
               decoration: BoxDecoration(
-                color: AppTheme.verdeAzuladoSuave,
+                color: AppTheme.paleta(context).acentoPublicoSuave,
                 borderRadius: BorderRadius.circular(AppTheme.radioCampo),
               ),
-              child: Text(etiqueta, style: AppTheme.etiquetaUltimoRegistro),
+              child: Text(
+                etiqueta,
+                style: AppTheme.estiloConPaleta(
+                  context,
+                  AppTheme.etiquetaUltimoRegistro,
+                ),
+              ),
             ),
           ],
         ],
@@ -269,7 +288,10 @@ class _FilaRegistro extends StatelessWidget {
 
 /// «Consultorio 104 - Piso 1»; el piso 0 se muestra como «Planta Baja».
 String tituloConsultorio(int numero, int piso) =>
-    'Consultorio $numero - ${piso == 0 ? 'Planta Baja' : 'Piso $piso'}';
+    textosActuales.admTituloConsultorio(
+      numero,
+      piso == 0 ? textosActuales.admPlantaBaja : textosActuales.funPiso(piso),
+    );
 
 /// «ACTIVO» → «Activo» (estado de un usuario tal como lo manda el backend).
 String? estadoLegible(String? estado) {

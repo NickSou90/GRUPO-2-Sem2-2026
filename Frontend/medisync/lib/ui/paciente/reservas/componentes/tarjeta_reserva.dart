@@ -7,6 +7,8 @@ import '../../componentes/boton_cancelar_reserva.dart';
 import '../../movil/presentacion_reserva.dart';
 import '../../movil/reservar_orden/componentes/fechas_es.dart';
 import 'insignia_estado_reserva.dart';
+import '../../../../l10n/idioma_app.dart';
+import '../../../../l10n/fechas.dart' show fechaConDia;
 
 /// «consulta-card» del mockup de Historia Clínica (RF-10 web, plan M2):
 /// tarjeta blanca con borde de página, radio estándar y HUD de hover
@@ -57,7 +59,7 @@ class _TarjetaReservaState extends State<TarjetaReserva> {
     final conHora = fecha.hour != 0 || fecha.minute != 0;
     return conHora
         ? diaYHora(fecha)
-        : '${nombreDiaSemana(fecha)} ${fechaLarga(fecha)}';
+        : fechaConDia(fecha);
   }
 
   /// Precheck de presentación del botón «Cancelar» (RF-09 — SOLO filas con
@@ -75,10 +77,10 @@ class _TarjetaReservaState extends State<TarjetaReserva> {
         duration: const Duration(milliseconds: 200),
         padding: const EdgeInsets.all(AppTheme.espacioLg),
         decoration: BoxDecoration(
-          color: AppTheme.superficie,
+          color: AppTheme.paleta(context).superficie,
           borderRadius: BorderRadius.circular(AppTheme.radio),
           border: Border.all(
-            color: _hover ? AppTheme.primario : AppTheme.borde,
+            color: _hover ? AppTheme.paleta(context).primario : AppTheme.paleta(context).borde,
           ),
           boxShadow: AppTheme.sombraPestanaActiva,
         ),
@@ -98,7 +100,10 @@ class _TarjetaReservaState extends State<TarjetaReserva> {
                     _heading(vista.reserva.fecha),
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
-                    style: AppTheme.textoEspecialidadConsulta,
+                    style: AppTheme.estiloConPaleta(
+                      context,
+                      AppTheme.textoEspecialidadConsulta,
+                    ),
                   ),
                 ),
                 const SizedBox(width: AppTheme.espacioSm),
@@ -127,7 +132,7 @@ class _TarjetaReservaState extends State<TarjetaReserva> {
                   runSpacing: AppTheme.espacioDetallesReserva,
                   children: [
                     _itemDetalle(
-                      'MÉDICO',
+                      textosActuales.pacEtiquetaMedico,
                       vista.medico,
                       itemAncho,
                       avatar: AvatarPersona(
@@ -137,11 +142,11 @@ class _TarjetaReservaState extends State<TarjetaReserva> {
                         radio: AppTheme.radioAvatarListaChico,
                       ),
                     ),
-                    _itemDetalle('ESPECIALIDAD', vista.especialidad, itemAncho),
-                    _itemDetalle('CONSULTORIO', vista.consultorio, itemAncho),
-                    _itemDetalle('CÓDIGO', vista.codigo, itemAncho),
+                    _itemDetalle(textosActuales.pacEtiquetaEspecialidad, vista.especialidad, itemAncho),
+                    _itemDetalle(textosActuales.pacEtiquetaConsultorio, vista.consultorio, itemAncho),
+                    _itemDetalle(textosActuales.pacEtiquetaCodigo, vista.codigo, itemAncho),
                     _itemDetalle(
-                      'NÚMERO EN TURNO',
+                      textosActuales.pacEtiquetaNumeroTurno,
                       '${vista.reserva.numeroEnTurno}',
                       itemAncho,
                     ),
@@ -183,9 +188,9 @@ class _TarjetaReservaState extends State<TarjetaReserva> {
         vertical: AppTheme.espacioSm + 4,
       ),
       decoration: BoxDecoration(
-        color: AppTheme.fondo,
+        color: AppTheme.paleta(context).fondo,
         borderRadius: BorderRadius.circular(AppTheme.radioItemDetalleReserva),
-        border: Border.all(color: AppTheme.borde),
+        border: Border.all(color: AppTheme.paleta(context).borde),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -195,18 +200,33 @@ class _TarjetaReservaState extends State<TarjetaReserva> {
             etiqueta,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: AppTheme.textoDetalleClinicoEtiqueta,
+            style: AppTheme.estiloConPaleta(
+              context,
+              AppTheme.textoDetalleClinicoEtiqueta,
+            ),
           ),
           const SizedBox(height: AppTheme.espacioXs),
           if (avatar == null)
-            Text(valor, style: AppTheme.textoDetalleClinicoValor)
+            Text(
+              valor,
+              style: AppTheme.estiloConPaleta(
+                context,
+                AppTheme.textoDetalleClinicoValor,
+              ),
+            )
           else
             Row(
               children: [
                 avatar,
                 const SizedBox(width: AppTheme.espacioSm),
                 Expanded(
-                  child: Text(valor, style: AppTheme.textoDetalleClinicoValor),
+                  child: Text(
+                    valor,
+                    style: AppTheme.estiloConPaleta(
+                      context,
+                      AppTheme.textoDetalleClinicoValor,
+                    ),
+                  ),
                 ),
               ],
             ),

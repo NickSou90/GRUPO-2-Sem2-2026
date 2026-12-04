@@ -252,7 +252,7 @@ void main() {
         expect(find.text(TextosAltaTurno.bannerValidacion), findsOneWidget);
         expect(
           find.text(
-            'Complete los campos, indique un horario de fin posterior al inicio '
+            'Completa los campos, indica un horario de fin posterior al inicio '
             'y horas en punto o y media.',
           ),
           findsOneWidget,
@@ -321,7 +321,7 @@ void main() {
         // El widget del select no trae el hint: el campo muestra el placeholder
         // del mock «Seleccione una especialidad primero».
         expect(
-          find.text('Seleccione una especialidad primero'),
+          find.text('Selecciona una especialidad primero'),
           findsOneWidget,
         );
       },

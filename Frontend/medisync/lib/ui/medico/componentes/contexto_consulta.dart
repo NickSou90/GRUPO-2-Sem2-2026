@@ -4,10 +4,11 @@ import '../../../domain/models/agenda.dart';
 import '../../componentes/avatar_usuario.dart';
 import '../../componentes/tarjeta.dart';
 import '../../estilos/app_theme.dart';
+import '../../../l10n/idioma_app.dart';
 
 /// Encabezado de la consulta: paciente, número, cédula, fecha y especialidad
 /// en una franja a lo ancho (se acomoda en varias líneas si no entra). Con
-/// [onVolver] lleva al principio el botón para volver a «Crear Consulta».
+/// [onVolver] lleva al principio el botón para volver a «Crear consulta».
 class ContextoConsulta extends StatelessWidget {
   const ContextoConsulta({
     super.key,
@@ -18,7 +19,7 @@ class ContextoConsulta extends StatelessWidget {
 
   final ReservaOrden reserva;
 
-  /// Vuelve a «Crear Consulta»; null con [mostrarVolver] → botón deshabilitado
+  /// Vuelve a «Crear consulta»; null con [mostrarVolver] → botón deshabilitado
   /// (p. ej. mientras se guarda).
   final VoidCallback? onVolver;
   final bool mostrarVolver;
@@ -55,7 +56,7 @@ class ContextoConsulta extends StatelessWidget {
                     Text(reserva.paciente!, style: AppTheme.etiquetaCampo),
                   if (reserva.cedulaPaciente != null)
                     Text(
-                      'Cédula: ${reserva.cedulaPaciente}',
+                      textosActuales.medCedulaDato(reserva.cedulaPaciente!),
                       style: AppTheme.textoAyudaCampo,
                     ),
                 ],
@@ -68,14 +69,14 @@ class ContextoConsulta extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           spacing: AppTheme.espacioSm,
           children: [
-            const Icon(Icons.event_outlined, color: AppTheme.primario),
+             Icon(Icons.event_outlined, color: AppTheme.paleta(context).primario),
             Flexible(
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    'Consulta · número ${reserva.numero}',
+                    textosActuales.medConsultaNumero(reserva.numero),
                     style: AppTheme.etiquetaCampo,
                   ),
                   Text(fecha, style: AppTheme.textoAyudaCampo),
@@ -91,7 +92,7 @@ class ContextoConsulta extends StatelessWidget {
     final volver = TextButton.icon(
       onPressed: onVolver,
       icon: const Icon(Icons.arrow_back),
-      label: const Text('Volver a Crear Consulta'),
+      label: Text(textosActuales.medVolverCrearConsulta),
     );
     return Tarjeta(
       padding: const EdgeInsets.symmetric(
@@ -157,7 +158,7 @@ class _Dato extends StatelessWidget {
     mainAxisSize: MainAxisSize.min,
     spacing: AppTheme.espacioXs,
     children: [
-      Icon(icono, color: AppTheme.primario),
+      Icon(icono, color: AppTheme.paleta(context).primario),
       Flexible(child: Text(texto, style: AppTheme.textoAyudaCampo)),
     ],
   );

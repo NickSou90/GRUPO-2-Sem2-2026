@@ -5,6 +5,7 @@ import '../../../estilos/app_theme.dart';
 import '../../componentes/selector_orden_reservas.dart';
 import '../../movil/reservar_orden/componentes/fechas_es.dart';
 import '../reservas_view_model.dart';
+import '../../../../l10n/idioma_app.dart';
 
 /// Barra de filtros del historial web «Reservas» (RF-10, plan web M3):
 /// aplica SIEMPRE a la pestaña activa. Dropdown de especialidad («Todas» +
@@ -41,7 +42,7 @@ class BarraFiltrosReservas extends StatelessWidget {
   static const claveLimpiar = Key('filtros-reservas-limpiar');
 
   /// Texto de la acción «Limpiar filtros» (mismo copy que la barra móvil).
-  static const textoLimpiar = 'Limpiar filtros';
+  static String get textoLimpiar => textosActuales.pacLimpiarFiltros;
 
   @override
   Widget build(BuildContext context) {
@@ -56,9 +57,9 @@ class BarraFiltrosReservas extends StatelessWidget {
         return Container(
           padding: const EdgeInsets.all(AppTheme.espacioSm),
           decoration: BoxDecoration(
-            color: AppTheme.fondoCaja,
+            color: AppTheme.paleta(context).fondoCaja,
             borderRadius: BorderRadius.circular(AppTheme.radio),
-            border: Border.all(color: AppTheme.borde),
+            border: Border.all(color: AppTheme.paleta(context).borde),
           ),
           child: Column(
             mainAxisSize: MainAxisSize.min,
@@ -92,14 +93,14 @@ class BarraFiltrosReservas extends StatelessWidget {
                       children: [
                         _pillsOrden(),
                         const SizedBox(height: AppTheme.espacioSm),
-                        _botonLimpiar(),
+                        _botonLimpiar(context),
                       ],
                     )
                   : Row(
                       children: [
                         Expanded(child: _pillsOrden()),
                         const SizedBox(width: AppTheme.espacioMd),
-                        _botonLimpiar(),
+                        _botonLimpiar(context),
                       ],
                     ),
             ],
@@ -120,13 +121,13 @@ class BarraFiltrosReservas extends StatelessWidget {
         valor != null && !opciones.any((opcion) => opcion.id == valor);
     return CampoSelector<int?>(
       key: claveEspecialidad,
-      etiqueta: 'Especialidad',
+      etiqueta: textosActuales.comunEspecialidad,
       valor: valor,
       items: [
-        const OpcionSelector<int?>(null, 'Todas'),
+        OpcionSelector<int?>(null, textosActuales.comunTodas),
         for (final opcion in opciones)
           OpcionSelector<int?>(opcion.id, opcion.nombre),
-        if (sinParEnCatalogo) OpcionSelector<int?>(valor, 'Especialidad #$valor'),
+        if (sinParEnCatalogo) OpcionSelector<int?>(valor, textosActuales.pacEspecialidadNumero(valor)),
       ],
       onChanged: opciones.isEmpty
           ? null
@@ -155,18 +156,18 @@ class BarraFiltrosReservas extends StatelessWidget {
             lastDate: model.solapa == VistaReservas.pasadas
                 ? hoy
                 : DateTime(2100),
-            helpText: 'Desde',
+            helpText: textosActuales.comunDesde,
           );
           if (fecha != null) await model.cambiarDesde(fecha);
         },
         child: InputDecorator(
-          decoration: const InputDecoration(
-            labelText: 'Desde',
+          decoration: InputDecoration(
+            labelText: textosActuales.comunDesde,
             prefixIcon: Icon(Icons.calendar_today),
           ),
           child: Text(
             _desdePicker == null
-                ? 'Todas'
+                ? textosActuales.comunTodas
                 : formatearDiaMes(_desdePicker!),
             style: AppTheme.textoCampoBloqueado,
           ),
@@ -193,17 +194,17 @@ class BarraFiltrosReservas extends StatelessWidget {
             lastDate: model.solapa == VistaReservas.pasadas
                 ? hoy
                 : DateTime(2100),
-            helpText: 'Hasta',
+            helpText: textosActuales.comunHasta,
           );
           if (fecha != null) await model.cambiarHasta(fecha);
         },
         child: InputDecorator(
-          decoration: const InputDecoration(
-            labelText: 'Hasta',
+          decoration: InputDecoration(
+            labelText: textosActuales.comunHasta,
             prefixIcon: Icon(Icons.calendar_today),
           ),
           child: Text(
-            _hastaPicker == null ? 'Todas' : formatearDiaMes(_hastaPicker!),
+            _hastaPicker == null ? textosActuales.comunTodas : formatearDiaMes(_hastaPicker!),
             style: AppTheme.textoCampoBloqueado,
           ),
         ),
@@ -230,15 +231,18 @@ class BarraFiltrosReservas extends StatelessWidget {
 
   /// «Limpiar filtros»: habilitado cuando el usuario movió algo (vuelve a
   /// los defaults D2/D3 CON consulta — en web no hay semilla local).
-  Widget _botonLimpiar() {
+  Widget _botonLimpiar(BuildContext context) {
     return OutlinedButton.icon(
       key: claveLimpiar,
       style: OutlinedButton.styleFrom(
-        foregroundColor: AppTheme.textoBotonSecundario,
+        foregroundColor: AppTheme.colorConPaleta(
+          context,
+          AppTheme.textoBotonSecundario,
+        ),
         side: const BorderSide(color: AppTheme.bordeBotonSecundario),
       ),
       icon: const Icon(Icons.filter_alt_off),
-      label: const Text(textoLimpiar, overflow: TextOverflow.ellipsis),
+      label: Text(textoLimpiar, overflow: TextOverflow.ellipsis),
       onPressed: model.hayFiltrosActivos ? model.limpiarFiltros : null,
     );
   }

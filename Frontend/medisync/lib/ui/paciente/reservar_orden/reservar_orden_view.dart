@@ -38,6 +38,7 @@ import 'componentes/especialidad_selector.dart';
 import 'componentes/tarjeta_horarios.dart';
 import 'componentes/tarjeta_medico.dart';
 import 'reservar_orden_view_model.dart';
+import '../../../l10n/idioma_app.dart';
 
 class ReservarOrdenView extends StatefulWidget {
   const ReservarOrdenView({
@@ -45,6 +46,7 @@ class ReservarOrdenView extends StatefulWidget {
     this.repositorio,
     this.sesion,
     this.repositorioPases,
+    this.alCrearReserva,
   });
 
   /// Punto de inyección para los tests (repo demo por defecto vía fábrica).
@@ -58,6 +60,9 @@ class ReservarOrdenView extends StatefulWidget {
   /// la fábrica la alimenta a `TokenProviderSesion`; `null` en tests
   /// aislados → HTTP sin token → `ErrorSesion` (banner del plan §2).
   final SesionActual? sesion;
+
+  /// Refresca el listado compartido después de confirmar una reserva.
+  final Future<void> Function()? alCrearReserva;
 
   @override
   State<ReservarOrdenView> createState() => _ReservarOrdenViewState();
@@ -110,17 +115,16 @@ class _ReservarOrdenViewState extends State<ReservarOrdenView> {
   }
 
   // Transcripción exacta de las etiquetas del mock-up.
-  static const _titulo = 'Reservar Orden';
-  static const _subtitulo = 'Seleccione su consulta médica';
-  static const _etiquetaMedico = 'Médico';
-  static const _etiquetaHorarios = 'Horarios disponibles';
-  static const _etiquetaResumen = 'Fecha y horario elegidos';
-  static const _textoConfirmar = 'Confirmar Reserva';
-  static const _textoSinTurnos =
-      'No hay turnos habilitados para reservar en este momento.';
-  static const _textoReintentar = 'Reintentar';
+  static String get _titulo => textosActuales.pacReservarOrden;
+  static String get _subtitulo => textosActuales.pacSeleccionaConsulta;
+  static String get _etiquetaMedico => textosActuales.rolMedico;
+  static String get _etiquetaHorarios => textosActuales.pacHorariosDisponibles;
+  static String get _etiquetaResumen => textosActuales.pacFechaHorarioElegidos;
+  static String get _textoConfirmar => textosActuales.pacConfirmarReserva;
+  static String get _textoSinTurnos => textosActuales.pacSinTurnosHabilitados;
+  static String get _textoReintentar => textosActuales.comunReintentar;
   static const _claveEspecialidad = 'claveEspecialidadReserva';
-  static const _textoElegirDia = 'Elija un día en verde para ver sus horarios.';
+  static String get _textoElegirDia => textosActuales.pacEligeDiaVerde;
 
   /// Ancla de los horarios del día: al tocar un día la pantalla baja hasta acá.
   final _claveHorariosDia = GlobalKey();
@@ -169,6 +173,8 @@ class _ReservarOrdenViewState extends State<ReservarOrdenView> {
     await _modelo.confirmar();
     final confirmacion = _modelo.confirmacion;
     if (confirmacion == null || !mounted) return;
+    await widget.alCrearReserva?.call();
+    if (!mounted) return;
     _modelo.limpiarConfirmacion();
     await context.pushNamed(
       RutaApp.pacienteReservaConfirmada.name,
@@ -192,12 +198,12 @@ class _ReservarOrdenViewState extends State<ReservarOrdenView> {
             maxWidth: AppTheme.anchoTarjetaModal,
           ),
           child: Material(
-            color: AppTheme.superficie,
+            color: AppTheme.paleta(context).superficie,
             borderRadius: BorderRadius.circular(AppTheme.radioTarjeta),
             child: Container(
               decoration: BoxDecoration(
                 borderRadius: BorderRadius.circular(AppTheme.radioTarjeta),
-                border: Border.all(color: AppTheme.borde),
+                border: Border.all(color: AppTheme.paleta(context).borde),
                 boxShadow: AppTheme.sombraTarjeta,
               ),
               padding: EdgeInsets.all(paddingTarjeta),
@@ -245,7 +251,7 @@ class _ReservarOrdenViewState extends State<ReservarOrdenView> {
                     else if (_modelo.catalogo == null)
                       OutlinedButton(
                         onPressed: _modelo.cargar,
-                        child: const Text(_textoReintentar),
+                        child: Text(_textoReintentar),
                       )
                     else ...[
                       SelectorEspecialidad(
@@ -336,16 +342,16 @@ class _ReservarOrdenViewState extends State<ReservarOrdenView> {
                             width: double.infinity,
                             padding: const EdgeInsets.all(AppTheme.espacioMd),
                             decoration: BoxDecoration(
-                              color: AppTheme.fondoCaja,
+                              color: AppTheme.paleta(context).fondoCaja,
                               borderRadius: BorderRadius.circular(
                                 AppTheme.radio,
                               ),
-                              border: Border.all(color: AppTheme.borde),
+                              border: Border.all(color: AppTheme.paleta(context).borde),
                             ),
                             child: Text(
                               _modelo.textoResumen!,
                               style: AppTheme.textoBoton.copyWith(
-                                color: AppTheme.texto,
+                                color: AppTheme.paleta(context).texto,
                               ),
                             ),
                           ),
@@ -418,10 +424,10 @@ class _ReservarOrdenViewState extends State<ReservarOrdenView> {
                       ? null
                       : ReservarOrdenViewModel.textoProximo(medico.proximo!),
                   consultoriosTexto: medico.consultorios.isEmpty
-                      ? 'Consultorio sin definir'
+                      ? textosActuales.pacConsultorioSinDefinir
                       : medico.consultorios.join(', '),
                   totalHorariosTexto:
-                      '${medico.totalHorarios} ${medico.totalHorarios == 1 ? 'horario' : 'horarios'} libre${medico.totalHorarios == 1 ? '' : 's'}',
+                      textosActuales.pacHorariosLibres(medico.totalHorarios),
                   seleccionada: medico.medicoId == _modelo.medicoId,
                   onSeleccionar: () =>
                       unawaited(_modelo.seleccionarMedico(medico.medicoId)),
@@ -498,13 +504,13 @@ class _Badge extends StatelessWidget {
         vertical: AppTheme.espacioXs + 2,
       ),
       decoration: BoxDecoration(
-        color: AppTheme.primarioSuave,
+        color: AppTheme.paleta(context).primarioSuave,
         borderRadius: BorderRadius.circular(AppTheme.radioInsignia),
       ),
       child: Text(
         texto,
         style: AppTheme.textoInsignia.copyWith(
-          color: AppTheme.texto,
+          color: AppTheme.paleta(context).texto,
           fontWeight: FontWeight.w600,
         ),
       ),

@@ -17,6 +17,7 @@ import '../turnos/agenda_medica.dart';
 import '../componentes/contexto_consulta.dart';
 import '../componentes/lista_historia_clinica.dart';
 import '../componentes/panel_antecedentes.dart';
+import '../../../l10n/idioma_app.dart';
 
 class RegistrarConsultaMedicaView extends StatefulWidget {
   const RegistrarConsultaMedicaView({
@@ -293,12 +294,10 @@ class _RegistrarConsultaMedicaViewState
         }
         _banner = (
           TipoBanner.exito,
-          'Consulta médica #${consulta.id} registrada con éxito'
-              '${switch (pases.length) {
-                0 => '',
-                1 => ' con 1 pase',
-                final n => ' con $n pases',
-              }}.',
+          textosActuales.medConsultaRegistradaConPases(
+            consulta.id,
+            pases.length,
+          ),
         );
       });
       if (widget.onRegistrada case final alRegistrar?) {
@@ -309,7 +308,7 @@ class _RegistrarConsultaMedicaViewState
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(
-              'Consulta médica #${consulta.id} registrada con éxito.',
+              textosActuales.medConsultaRegistradaConPases(consulta.id, 0),
             ),
             backgroundColor: AppTheme.exito,
             behavior: SnackBarBehavior.floating,
@@ -334,7 +333,7 @@ class _RegistrarConsultaMedicaViewState
     } catch (error) {
       if (!mounted) return;
       final mensaje =
-          'Ocurrió un error inesperado al registrar la consulta: $error';
+          textosActuales.medErrorInesperadoRegistrar(error);
       setState(() {
         _banner = (TipoBanner.error, mensaje);
       });
@@ -517,23 +516,23 @@ class _RegistrarConsultaMedicaViewState
         Row(
           spacing: AppTheme.espacioSm,
           children: [
-            const Icon(Icons.history_edu, color: AppTheme.primario),
-            const Expanded(
-              child: Text('Historia clínica', style: AppTheme.tituloSeccion),
+             Icon(Icons.history_edu, color: AppTheme.paleta(context).primario),
+            Expanded(
+              child: Text(textosActuales.pacHistoriaClinica, style: AppTheme.tituloSeccion),
             ),
             if (apilada)
               TextButton(
                 key: const Key('consulta-ver-historia'),
                 onPressed: () =>
                     setState(() => _historiaVisible = !_historiaVisible),
-                child: Text(_historiaVisible ? 'Ocultar' : 'Ver'),
+                child: Text(_historiaVisible ? textosActuales.comunOcultar : textosActuales.comunVer),
               )
             else
               IconButton(
                 key: const Key('consulta-expandir-historia'),
                 tooltip: _historiaExpandida
-                    ? 'Contraer historia clínica'
-                    : 'Expandir historia clínica',
+                    ? textosActuales.medContraerHistoria
+                    : textosActuales.medExpandirHistoria,
                 onPressed: () =>
                     setState(() => _historiaExpandida = !_historiaExpandida),
                 icon: Icon(
@@ -545,8 +544,8 @@ class _RegistrarConsultaMedicaViewState
           ],
         ),
         if (visible) ...[
-          const Text(
-            'Todas las consultas del paciente, también las de otros médicos.',
+          Text(
+            textosActuales.medTodasLasConsultas,
             style: AppTheme.textoAyudaCampo,
           ),
           ListaHistoriaClinica(
@@ -569,17 +568,17 @@ class _RegistrarConsultaMedicaViewState
       spacing: AppTheme.espacioLg,
       children: [
         // Encabezado superior
-        const Column(
+        Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           spacing: AppTheme.espacioXs,
           children: [
-            Text('MÉDICO · CONSULTA CLÍNICA', style: AppTheme.migaCategoria),
+            Text(textosActuales.medEtiquetaConsulta, style: AppTheme.migaCategoria),
             Text(
-              'Registrar datos de consulta médica',
+              textosActuales.medRegistrarDatosTitulo,
               style: AppTheme.tituloPagina,
             ),
             Text(
-              'Registre en la historia clínica del paciente los datos de la consulta realizada e indique diagnóstico, tratamiento y seguimiento.',
+              textosActuales.medRegistrarDatosExplicacion,
               style: AppTheme.descripcionPagina,
             ),
           ],
@@ -601,12 +600,12 @@ class _RegistrarConsultaMedicaViewState
               spacing: AppTheme.espacioLg,
               children: [
                 // Cabecera interna: Título y separador
-                const Column(
+                Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   spacing: AppTheme.espacioMd,
                   children: [
                     Text(
-                      'Datos de la consulta realizada',
+                      textosActuales.medDatosConsultaRealizada,
                       style: AppTheme.tituloSeccion,
                     ),
                     Divider(),
@@ -616,31 +615,31 @@ class _RegistrarConsultaMedicaViewState
                 // En la agenda, la identidad viene de la reserva.
                 if (agenda == null)
                   _buildCampo(
-                    etiqueta: 'Cédula de identidad del paciente *',
+                    etiqueta: textosActuales.medCedulaPacienteObligatoria,
                     focusNode: _cedulaFocusNode,
                     campo: TextFormField(
                       readOnly: _guardando || _registrada,
                       controller: _cedulaController,
                       focusNode: _cedulaFocusNode,
                       keyboardType: TextInputType.number,
-                      decoration: const InputDecoration(
+                      decoration: InputDecoration(
                         hintText:
-                            'Si la cédula es 1.234.567-8, ingresa: 12345678',
+                            textosActuales.medCedulaEjemplo,
                         prefixIcon: Icon(Icons.badge_outlined),
                       ),
                       validator: (val) {
                         if (val == null || val.trim().isEmpty) {
-                          return 'Ingrese la cédula del paciente';
+                          return textosActuales.medIngresaCedula;
                         }
                         if (!RegExp(r'^[0-9.\-\s]+$').hasMatch(val.trim())) {
-                          return 'Ingrese la cédula usando solo números, puntos o guion';
+                          return textosActuales.medCedulaSoloNumeros;
                         }
                         final soloDigitos = val.replaceAll(
                           RegExp(r'[^0-9]'),
                           '',
                         );
                         if (soloDigitos.length < 7 || soloDigitos.length > 8) {
-                          return 'La cédula debe contener 7 u 8 dígitos numéricos';
+                          return textosActuales.medCedulaDigitos;
                         }
                         return null;
                       },
@@ -649,24 +648,24 @@ class _RegistrarConsultaMedicaViewState
 
                 if (agenda == null)
                   _buildCampo(
-                    etiqueta: 'Identificador de la reserva *',
+                    etiqueta: textosActuales.medIdReservaObligatorio,
                     focusNode: _reservaFocusNode,
                     campo: TextFormField(
                       readOnly: _guardando || _registrada,
                       controller: _reservaController,
                       focusNode: _reservaFocusNode,
                       keyboardType: TextInputType.number,
-                      decoration: const InputDecoration(
-                        hintText: 'Ej. 28',
+                      decoration: InputDecoration(
+                        hintText: textosActuales.medIdReservaEjemplo,
                         prefixIcon: Icon(Icons.confirmation_number_outlined),
                       ),
                       validator: (val) {
                         if (val == null || val.trim().isEmpty) {
-                          return 'Ingrese el identificador de la reserva';
+                          return textosActuales.medIngresaIdReserva;
                         }
                         final n = int.tryParse(val.trim());
                         if (n == null || n <= 0) {
-                          return 'Ingrese un identificador de reserva válido';
+                          return textosActuales.medIdReservaInvalido;
                         }
                         return null;
                       },
@@ -675,7 +674,7 @@ class _RegistrarConsultaMedicaViewState
 
                 // Motivo de la consulta
                 _buildCampo(
-                  etiqueta: 'Motivo de la consulta *',
+                  etiqueta: textosActuales.medMotivoObligatorio,
                   focusNode: _motivoFocusNode,
                   campo: TextFormField(
                     readOnly: _guardando || _registrada,
@@ -683,18 +682,18 @@ class _RegistrarConsultaMedicaViewState
                     focusNode: _motivoFocusNode,
                     minLines: 3,
                     maxLines: 4,
-                    decoration: const InputDecoration(
-                      hintText: 'Describa el motivo expresado por el paciente o causa de la atención...',
+                    decoration: InputDecoration(
+                      hintText: textosActuales.medMotivoAyuda,
                     ),
                     validator: (val) => val == null || val.trim().isEmpty
-                        ? 'Ingrese el motivo de la consulta'
+                        ? textosActuales.medIngresaMotivo
                         : null,
                   ),
                 ),
 
                 // Diagnóstico
                 _buildCampo(
-                  etiqueta: 'Diagnóstico *',
+                  etiqueta: textosActuales.medDiagnosticoObligatorio,
                   focusNode: _diagnosticoFocusNode,
                   campo: TextFormField(
                     readOnly: _guardando || _registrada,
@@ -702,18 +701,18 @@ class _RegistrarConsultaMedicaViewState
                     focusNode: _diagnosticoFocusNode,
                     minLines: 3,
                     maxLines: 4,
-                    decoration: const InputDecoration(
-                      hintText: 'Diagnóstico clínico, hallazgos médicos o impresión diagnóstica...',
+                    decoration: InputDecoration(
+                      hintText: textosActuales.medDiagnosticoAyuda,
                     ),
                     validator: (val) => val == null || val.trim().isEmpty
-                        ? 'Ingrese el diagnóstico'
+                        ? textosActuales.medIngresaDiagnostico
                         : null,
                   ),
                 ),
 
                 // Tratamiento indicado
                 _buildCampo(
-                  etiqueta: 'Tratamiento indicado *',
+                  etiqueta: textosActuales.medTratamientoObligatorio,
                   focusNode: _tratamientoFocusNode,
                   campo: TextFormField(
                     readOnly: _guardando || _registrada,
@@ -721,18 +720,18 @@ class _RegistrarConsultaMedicaViewState
                     focusNode: _tratamientoFocusNode,
                     minLines: 3,
                     maxLines: 4,
-                    decoration: const InputDecoration(
-                      hintText: 'Medicamentos, dosis, pautas terapéuticas o procedimientos a seguir...',
+                    decoration: InputDecoration(
+                      hintText: textosActuales.medTratamientoAyuda,
                     ),
                     validator: (val) => val == null || val.trim().isEmpty
-                        ? 'Ingrese el tratamiento indicado'
+                        ? textosActuales.medIngresaTratamiento
                         : null,
                   ),
                 ),
 
                 // Instrucciones de seguimiento
                 _buildCampo(
-                  etiqueta: 'Instrucciones de seguimiento *',
+                  etiqueta: textosActuales.medSeguimientoObligatorio,
                   focusNode: _seguimientoFocusNode,
                   campo: TextFormField(
                     readOnly: _guardando || _registrada,
@@ -740,18 +739,18 @@ class _RegistrarConsultaMedicaViewState
                     focusNode: _seguimientoFocusNode,
                     minLines: 3,
                     maxLines: 4,
-                    decoration: const InputDecoration(
-                      hintText: 'Pautas de alarma, cuidados complementarios, fecha prevista de próximo control...',
+                    decoration: InputDecoration(
+                      hintText: textosActuales.medSeguimientoAyuda,
                     ),
                     validator: (val) => val == null || val.trim().isEmpty
-                        ? 'Ingrese las instrucciones de seguimiento'
+                        ? textosActuales.medIngresaSeguimiento
                         : null,
                   ),
                 ),
 
                 // Otros datos u observaciones (opcional)
                 _buildCampo(
-                  etiqueta: 'Otros datos u observaciones (Opcional)',
+                  etiqueta: textosActuales.medOtrosDatosOpcional,
                   focusNode: _otrosDatosFocusNode,
                   campo: TextFormField(
                     readOnly: _guardando || _registrada,
@@ -759,8 +758,8 @@ class _RegistrarConsultaMedicaViewState
                     focusNode: _otrosDatosFocusNode,
                     minLines: 2,
                     maxLines: 4,
-                    decoration: const InputDecoration(
-                      hintText: 'Observaciones complementarias, antecedentes relevantes...',
+                    decoration: InputDecoration(
+                      hintText: textosActuales.medOtrosDatosAyuda,
                     ),
                   ),
                 ),
@@ -778,13 +777,11 @@ class _RegistrarConsultaMedicaViewState
                         !_registrada &&
                         _admitePases(agenda.reserva),
                     estadoPendientes: _registrada
-                        ? 'Otorgado'
-                        : 'Se otorga al confirmar',
+                        ? textosActuales.medOtorgado
+                        : textosActuales.medSeOtorgaAlConfirmar,
                     descripcion: _admitePases(agenda.reserva)
                         ? null
-                        : 'Pasaron más de $diasParaOtorgarPases '
-                              'días desde la consulta: ya no se '
-                              'pueden otorgar pases a partir de ella.',
+                        : textosActuales.medFueraPlazoPases(diasParaOtorgarPases),
                     especialidades: widget.especialidades,
                     repositorioEspecialidades: widget.repositorioEspecialidades,
                     sesion: widget.sesion,
@@ -802,10 +799,10 @@ class _RegistrarConsultaMedicaViewState
                       icon: const Icon(Icons.check_circle_outline),
                       label: Text(
                         _registrada
-                            ? 'Consulta registrada'
+                            ? textosActuales.medConsultaRegistrada
                             : _guardando
-                            ? 'Registrando consulta...'
-                            : 'Confirmar y registrar consulta',
+                            ? textosActuales.medRegistrandoConsulta
+                            : textosActuales.medConfirmarRegistrar,
                         textAlign: TextAlign.center,
                       ),
                     );
@@ -814,7 +811,7 @@ class _RegistrarConsultaMedicaViewState
                           ? null
                           : () => _limpiar(),
                       icon: const Icon(Icons.cleaning_services_outlined),
-                      label: const Text('Limpiar'),
+                      label: Text(textosActuales.comunLimpiar),
                     );
                     if (espacio.maxWidth < AppTheme.anchoMovil) {
                       return Column(

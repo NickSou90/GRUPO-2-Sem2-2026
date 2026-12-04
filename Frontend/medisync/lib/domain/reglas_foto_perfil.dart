@@ -1,4 +1,5 @@
 import 'dart:typed_data';
+import '../l10n/idioma_app.dart';
 
 /// Reglas de la foto de perfil, espejo de `ValidacionFotoPerfil` del backend.
 ///
@@ -11,13 +12,11 @@ abstract final class ReglasFotoPerfil {
   /// Extensiones que ofrece el selector de archivos.
   static const extensionesPermitidas = ['jpg', 'jpeg', 'png', 'webp'];
 
-  static const textoFormatos = 'JPG, PNG o WEBP · hasta 2 MB';
+  static String get textoFormatos => textosActuales.domFotoFormatos;
 
-  static const errorVacia =
-      'La foto de perfil es obligatoria y no puede estar vacía.';
-  static const errorTamano = 'La foto de perfil puede pesar hasta 2 MB.';
-  static const errorFormato =
-      'La foto de perfil debe ser una imagen JPG, PNG o WEBP válida.';
+  static String get errorVacia => textosActuales.domFotoObligatoria;
+  static String get errorTamano => textosActuales.domFotoPeso;
+  static String get errorFormato => textosActuales.domFotoTipo;
 
   /// Error a mostrar por el tamaño, o `null` si es aceptable. Sirve para
   /// descartar un archivo grande antes de leer sus bytes.

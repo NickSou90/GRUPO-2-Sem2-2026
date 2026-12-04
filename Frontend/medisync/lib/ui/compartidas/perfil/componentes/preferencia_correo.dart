@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/widget_previews.dart';
 
 import '../../../estilos/app_theme.dart';
+import '../../../../l10n/idioma_app.dart';
 
 /// Muestra la preferencia de correo del paciente en lectura o edición.
 class PreferenciaCorreo extends StatelessWidget {
@@ -20,8 +21,8 @@ class PreferenciaCorreo extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.all(AppTheme.espacioMd),
     decoration: BoxDecoration(
-      color: AppTheme.fondoCaja,
-      border: Border.all(color: AppTheme.borde),
+      color: AppTheme.paleta(context).fondoCaja,
+      border: Border.all(color: AppTheme.paleta(context).borde),
       borderRadius: BorderRadius.circular(AppTheme.radio),
     ),
     child: Column(
@@ -29,9 +30,9 @@ class PreferenciaCorreo extends StatelessWidget {
       children: [
         Row(
           children: [
-            const Expanded(
+            Expanded(
               child: Text(
-                'Recibir notificaciones por correo electrónico',
+                context.textos.correoAvisosTitulo,
                 style: AppTheme.etiquetaCampo,
               ),
             ),
@@ -41,14 +42,14 @@ class PreferenciaCorreo extends StatelessWidget {
               value: habilitada,
               thumbColor: WidgetStateProperty.resolveWith(
                 (estados) => estados.contains(WidgetState.disabled)
-                    ? AppTheme.fondoCampoBloqueado
-                    : AppTheme.superficie,
+                    ? AppTheme.paleta(context).fondoControl
+                    : AppTheme.paleta(context).superficie,
               ),
               trackColor: WidgetStateProperty.resolveWith(
                 (estados) => estados.contains(WidgetState.disabled)
                     ? AppTheme.trackInactivo
                     : habilitada
-                    ? AppTheme.primario
+                    ? AppTheme.paleta(context).primario
                     : AppTheme.trackInactivo,
               ),
               trackOutlineColor: const WidgetStatePropertyAll(
@@ -59,9 +60,8 @@ class PreferenciaCorreo extends StatelessWidget {
           ],
         ),
         const SizedBox(height: AppTheme.espacioXs),
-        const Text(
-          'Avisos de consultas disponibles, pases y recordatorios. '
-          'Los correos de acceso y recuperación de cuenta seguirán llegando.',
+        Text(
+          context.textos.correoAvisosAyuda,
           style: AppTheme.textoAyudaCampo,
         ),
       ],

@@ -8,6 +8,7 @@ import '../../../componentes/boton_principal.dart';
 import '../../../componentes/tarjeta.dart';
 import '../../../estilos/app_theme.dart';
 import '../suspender_turno_view_model.dart';
+import '../../../../l10n/idioma_app.dart';
 
 /// Diálogo de suspensión en dos pasos del CU 4.2 (`.suspension-dialogo` del
 /// mock-up, ancho ~680): radios «Temporal»/«Permanente» → «Revisar
@@ -113,10 +114,10 @@ class _DialogoSuspensionState extends State<DialogoSuspension> {
               Row(
                 children: [
                   Expanded(
-                    child: Text('Suspender turno', style: temas.titleLarge),
+                    child: Text(textosActuales.funSuspenderTurno, style: temas.titleLarge),
                   ),
                   IconButton(
-                    tooltip: 'Cerrar',
+                    tooltip: textosActuales.comunCerrar,
                     onPressed: bloqueado ? null : _cancelar,
                     icon: const Icon(Icons.close),
                   ),
@@ -132,7 +133,7 @@ class _DialogoSuspensionState extends State<DialogoSuspension> {
               ),
               const SizedBox(height: AppTheme.espacioLg),
               Text(
-                'Tipo de suspensión',
+                textosActuales.funTipoSuspension,
                 style: temas.bodyMedium?.copyWith(fontWeight: FontWeight.w600),
               ),
               RadioGroup<TipoSuspension>(
@@ -146,12 +147,12 @@ class _DialogoSuspensionState extends State<DialogoSuspension> {
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     RadioListTile<TipoSuspension>(
-                      title: const Text('Temporal'),
+                      title: Text(textosActuales.funTemporal),
                       value: TipoSuspension.TEMPORAL,
                       enabled: bloqueado ? false : null,
                     ),
                     RadioListTile<TipoSuspension>(
-                      title: const Text('Permanente'),
+                      title: Text(textosActuales.funPermanente),
                       value: TipoSuspension.PERMANENTE,
                       enabled: bloqueado ? false : null,
                     ),
@@ -174,11 +175,10 @@ class _DialogoSuspensionState extends State<DialogoSuspension> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Text('Revisar suspensión', style: temas.titleLarge),
+                      Text(textosActuales.funRevisarSuspension, style: temas.titleLarge),
                       const SizedBox(height: AppTheme.espacioSm),
                       Text(
-                        'Entrará en vigor el '
-                        '${formatearFechaTurno(preview.fechaEntradaEnVigor)}.',
+                        textosActuales.funEntraEnVigor(formatearFechaTurno(preview.fechaEntradaEnVigor)),
                         style: temas.bodyLarge?.copyWith(
                           fontWeight: FontWeight.w600,
                         ),
@@ -186,11 +186,10 @@ class _DialogoSuspensionState extends State<DialogoSuspension> {
                       const SizedBox(height: AppTheme.espacioSm),
                       Text(
                         preview.reservasAfectadas.isEmpty
-                            ? 'No hay reservas confirmadas pendientes. La suspensión '
-                                  'se aplica de forma inmediata.'
-                            : 'Se mantienen ${preview.reservasAfectadas.length} '
-                                  'reservas confirmadas. La suspensión comienza '
-                                  'después de la última consulta reservada.',
+                            ? textosActuales.funSinReservasPendientes2
+                            : textosActuales.funReservasSeMantienen(
+                                preview.reservasAfectadas.length,
+                              ),
                         style: temas.bodyMedium,
                       ),
                       if (preview.reservasAfectadas.isNotEmpty) ...[
@@ -236,17 +235,17 @@ class _DialogoSuspensionState extends State<DialogoSuspension> {
                 children: [
                   OutlinedButton(
                     onPressed: bloqueado ? null : _cancelar,
-                    child: const Text('Cancelar'),
+                    child: Text(textosActuales.comunCancelar),
                   ),
                   if (preview == null)
                     BotonPrincipal(
-                      texto: 'Revisar suspensión',
+                      texto: textosActuales.funRevisarSuspension,
                       cargando: viewModel.previsualizando,
                       onPressed: viewModel.previsualizando ? null : _revisar,
                     )
                   else
                     BotonPrincipal(
-                      texto: 'Confirmar suspensión',
+                      texto: textosActuales.funConfirmarSuspension,
                       cargando: viewModel.confirmandoSuspension,
                       onPressed: viewModel.confirmandoSuspension
                           ? null

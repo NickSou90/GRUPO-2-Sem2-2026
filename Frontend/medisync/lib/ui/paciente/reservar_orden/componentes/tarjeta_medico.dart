@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 
 import '../../../componentes/avatar_usuario.dart';
 import '../../../estilos/app_theme.dart';
+import '../../../../l10n/idioma_app.dart';
 
 class TarjetaMedico extends StatelessWidget {
   const TarjetaMedico({
@@ -37,7 +38,7 @@ class TarjetaMedico extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: seleccionada ? AppTheme.primarioSuave : AppTheme.superficie,
+      color: seleccionada ? AppTheme.paleta(context).primarioSuave : AppTheme.paleta(context).superficie,
       borderRadius: BorderRadius.circular(AppTheme.radio),
       child: InkWell(
         onTap: onSeleccionar,
@@ -47,7 +48,7 @@ class TarjetaMedico extends StatelessWidget {
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(AppTheme.radio),
             border: Border.all(
-              color: seleccionada ? AppTheme.primario : AppTheme.borde,
+              color: seleccionada ? AppTheme.paleta(context).primario : AppTheme.paleta(context).borde,
             ),
           ),
           child: Row(
@@ -67,7 +68,7 @@ class TarjetaMedico extends StatelessWidget {
                     Text(
                       nombre,
                       style: AppTheme.textoBoton.copyWith(
-                        color: AppTheme.texto,
+                        color: AppTheme.paleta(context).texto,
                         fontSize: 15,
                       ),
                       maxLines: 2,
@@ -76,11 +77,14 @@ class TarjetaMedico extends StatelessWidget {
                     const SizedBox(height: AppTheme.espacioXs),
                     Text(
                       proximoTexto == null
-                          ? 'Sin disponibilidad en las próximas cuatro semanas'
-                          : 'Próximo disponible: $proximoTexto',
+                          ? textosActuales.pacSinDisponibilidad
+                          : textosActuales.pacProximoDisponible(proximoTexto!),
                       style: proximoTexto == null
                           ? AppTheme.etiquetaOpcional
-                          : AppTheme.textoDetalleProximo,
+                          : AppTheme.estiloConPaleta(
+                              context,
+                              AppTheme.textoDetalleProximo,
+                            ),
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                     ),
@@ -100,7 +104,11 @@ class TarjetaMedico extends StatelessWidget {
               if (seleccionada) ...[
                 const SizedBox(width: AppTheme.espacioSm),
                 // Check del mock sobre la tarjeta elegida (plan §9: exito).
-                Icon(Icons.check_circle, size: 20, color: AppTheme.exito),
+                Icon(
+                  Icons.check_circle,
+                  size: 20,
+                  color: AppTheme.colorConPaleta(context, AppTheme.exito),
+                ),
               ],
             ],
           ),
@@ -122,7 +130,7 @@ class FilaMeta extends StatelessWidget {
   Widget build(BuildContext context) {
     return Row(
       children: [
-        Icon(icono, size: 14, color: AppTheme.textoSecundario),
+        Icon(icono, size: 14, color: AppTheme.paleta(context).textoSecundario),
         const SizedBox(width: AppTheme.espacioXs),
         Flexible(
           child: Text(

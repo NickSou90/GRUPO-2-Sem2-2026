@@ -7,11 +7,13 @@ import '../../../data/services/api_error.dart';
 import '../../../data/services/sesion_actual.dart';
 import '../../../routing/ruta_app.dart';
 import '../../componentes/banner_mensaje.dart';
+import '../../componentes/etiqueta_campo_requerida.dart';
 import '../../estilos/app_theme.dart';
 import '../componentes_admin/formulario_carga_masiva.dart';
 import '../componentes_admin/panel_ultimos_registros.dart';
 import '../componentes_admin/seccion_admin_view.dart';
 import '../navegacion/seccion_admin.dart';
+import '../../../l10n/idioma_app.dart';
 
 enum _MetodoRegistro { individual, masivo }
 
@@ -96,13 +98,13 @@ class _AltaConsultoriosViewState extends State<AltaConsultoriosView> {
           _versionUltimos++;
           _banner = (
             TipoBanner.exito,
-            'Consultorio ${consultorio.numero} (Piso ${consultorio.piso}) registrado con éxito.',
+            textosActuales.admConsultorioRegistrado(consultorio.numero, consultorio.piso),
           );
         });
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(
-              'Consultorio ${consultorio.numero} (Piso ${consultorio.piso}) registrado con éxito.',
+              textosActuales.admConsultorioRegistrado(consultorio.numero, consultorio.piso),
             ),
             backgroundColor: AppTheme.exito,
             behavior: SnackBarBehavior.floating,
@@ -124,7 +126,7 @@ class _AltaConsultoriosViewState extends State<AltaConsultoriosView> {
       } catch (error) {
         if (!mounted) return;
         final mensaje =
-            'Ocurrió un error inesperado al registrar el consultorio: $error';
+            textosActuales.admErrorRegistrarConsultorio(error);
         setState(() {
           _banner = (TipoBanner.error, mensaje);
         });
@@ -151,7 +153,7 @@ class _AltaConsultoriosViewState extends State<AltaConsultoriosView> {
   Widget _selectorMetodo() {
     return Container(
       decoration: BoxDecoration(
-        color: AppTheme.fondoControl,
+        color: AppTheme.paleta(context).fondoControl,
         borderRadius: BorderRadius.circular(AppTheme.radio),
       ),
       padding: const EdgeInsets.all(AppTheme.espacioXs),
@@ -161,14 +163,14 @@ class _AltaConsultoriosViewState extends State<AltaConsultoriosView> {
             child: _opcionMetodo(
               _MetodoRegistro.individual,
               Icons.add_circle_outline,
-              'Alta individual',
+              textosActuales.admAltaIndividual,
             ),
           ),
           Expanded(
             child: _opcionMetodo(
               _MetodoRegistro.masivo,
               Icons.description_outlined,
-              'Carga masiva',
+              textosActuales.admCargaMasiva,
             ),
           ),
         ],
@@ -188,9 +190,9 @@ class _AltaConsultoriosViewState extends State<AltaConsultoriosView> {
           horizontal: AppTheme.espacioSm,
         ),
         decoration: BoxDecoration(
-          color: sel ? AppTheme.superficie : Colors.transparent,
+          color: sel ? AppTheme.paleta(context).superficie : Colors.transparent,
           borderRadius: BorderRadius.circular(AppTheme.radioCampo),
-          border: sel ? Border.all(color: AppTheme.borde) : null,
+          border: sel ? Border.all(color: AppTheme.paleta(context).borde) : null,
           boxShadow: sel ? AppTheme.sombraPestanaActiva : null,
         ),
         child: FittedBox(
@@ -201,13 +203,16 @@ class _AltaConsultoriosViewState extends State<AltaConsultoriosView> {
               Icon(
                 icono,
                 size: 18,
-                color: sel ? AppTheme.primario : AppTheme.textoSecundario,
+                color: sel ? AppTheme.paleta(context).primario : AppTheme.paleta(context).textoSecundario,
               ),
               const SizedBox(width: AppTheme.espacioSm),
               Text(
                 titulo,
                 style: sel
-                    ? AppTheme.textoPestanaActiva
+                    ? AppTheme.estiloConPaleta(
+                        context,
+                        AppTheme.textoPestanaActiva,
+                      )
                     : AppTheme.textoPestanaInactiva,
               ),
             ],
@@ -218,13 +223,13 @@ class _AltaConsultoriosViewState extends State<AltaConsultoriosView> {
   }
 
   Widget _formularioIndividual() {
-    const bordeEstilo = OutlineInputBorder(
+    final bordeEstilo = OutlineInputBorder(
       borderRadius: BorderRadius.all(Radius.circular(AppTheme.radioCampo)),
-      borderSide: BorderSide(color: AppTheme.borde),
+      borderSide: BorderSide(color: AppTheme.paleta(context).borde),
     );
-    const focusBorde = OutlineInputBorder(
+    final focusBorde = OutlineInputBorder(
       borderRadius: BorderRadius.all(Radius.circular(AppTheme.radioCampo)),
-      borderSide: BorderSide(color: AppTheme.primario, width: 1.5),
+      borderSide: BorderSide(color: AppTheme.paleta(context).primario, width: 1.5),
     );
 
     return Form(
@@ -233,30 +238,16 @@ class _AltaConsultoriosViewState extends State<AltaConsultoriosView> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           // Número de consultorio
-          RichText(
-            text: const TextSpan(
-              text: 'Número de consultorio ',
-              style: AppTheme.etiquetaCampo,
-              children: [
-                TextSpan(
-                  text: '*',
-                  style: TextStyle(
-                    color: AppTheme.peligro,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-              ],
-            ),
-          ),
+          EtiquetaCampoRequerida(texto: textosActuales.admNumeroConsultorio),
           const SizedBox(height: AppTheme.espacioSm),
           TextFormField(
             controller: _numeroController,
             keyboardType: TextInputType.number,
-            decoration: const InputDecoration(
-              hintText: 'Ej. 101',
-              hintStyle: TextStyle(color: AppTheme.textoAtenuado, fontSize: 14),
+            decoration:  InputDecoration(
+              hintText: textosActuales.admEjemplo101,
+              hintStyle: TextStyle(color: AppTheme.paleta(context).textoAtenuado, fontSize: 14),
               filled: true,
-              fillColor: AppTheme.superficie,
+              fillColor: AppTheme.paleta(context).superficie,
               contentPadding: EdgeInsets.symmetric(
                 horizontal: AppTheme.espacioMd - 2,
                 vertical: AppTheme.espacioSm + 4,
@@ -267,41 +258,27 @@ class _AltaConsultoriosViewState extends State<AltaConsultoriosView> {
             ),
             validator: (v) {
               if (v == null || v.trim().isEmpty) {
-                return 'El número de consultorio es obligatorio';
+                return textosActuales.admNumeroObligatorio;
               }
               final n = int.tryParse(v.trim());
               if (n == null || n <= 0) {
-                return 'Ingrese un número entero positivo';
+                return textosActuales.admEnteroPositivo;
               }
               return null;
             },
           ),
           const SizedBox(height: AppTheme.espacioLg - 4),
           // Piso
-          RichText(
-            text: const TextSpan(
-              text: 'Piso ',
-              style: AppTheme.etiquetaCampo,
-              children: [
-                TextSpan(
-                  text: '*',
-                  style: TextStyle(
-                    color: AppTheme.peligro,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-              ],
-            ),
-          ),
+          EtiquetaCampoRequerida(texto: textosActuales.funPisoEtiqueta),
           const SizedBox(height: AppTheme.espacioSm),
           TextFormField(
             controller: _pisoController,
             keyboardType: const TextInputType.numberWithOptions(signed: true),
-            decoration: const InputDecoration(
-              hintText: 'Ej. 1',
-              hintStyle: TextStyle(color: AppTheme.textoAtenuado, fontSize: 14),
+            decoration:  InputDecoration(
+              hintText: textosActuales.admEjemplo1,
+              hintStyle: TextStyle(color: AppTheme.paleta(context).textoAtenuado, fontSize: 14),
               filled: true,
-              fillColor: AppTheme.superficie,
+              fillColor: AppTheme.paleta(context).superficie,
               contentPadding: EdgeInsets.symmetric(
                 horizontal: AppTheme.espacioMd - 2,
                 vertical: AppTheme.espacioSm + 4,
@@ -312,41 +289,41 @@ class _AltaConsultoriosViewState extends State<AltaConsultoriosView> {
             ),
             validator: (v) {
               if (v == null || v.trim().isEmpty) {
-                return 'El piso es obligatorio';
+                return textosActuales.admPisoObligatorio;
               }
               final p = int.tryParse(v.trim());
               if (p == null || p < 0) {
-                return 'Ingrese un número mayor o igual a 0';
+                return textosActuales.admMayorIgualCero;
               }
               return null;
             },
           ),
           const SizedBox(height: AppTheme.espacioXs),
-          const Text(
-            'Use 0 para planta baja.',
+          Text(
+            textosActuales.admPlantaBajaAyuda,
             style: AppTheme.textoAyudaCampo,
           ),
           const SizedBox(height: AppTheme.espacioLg - 4),
           // Ubicación
           Row(
-            children: const [
+            children: [
               Expanded(
                 child: Text(
-                  'Ubicación o referencia',
+                  textosActuales.admUbicacion,
                   style: AppTheme.etiquetaCampo,
                 ),
               ),
-              Text('Opcional', style: AppTheme.etiquetaOpcional),
+              Text(textosActuales.comunOpcional, style: AppTheme.etiquetaOpcional),
             ],
           ),
           const SizedBox(height: AppTheme.espacioSm),
           TextFormField(
             controller: _ubicacionController,
-            decoration: const InputDecoration(
-              hintText: 'Ej. Ala Norte, Sector B...',
-              hintStyle: TextStyle(color: AppTheme.textoAtenuado, fontSize: 14),
+            decoration:  InputDecoration(
+              hintText: textosActuales.admUbicacionEjemplo,
+              hintStyle: TextStyle(color: AppTheme.paleta(context).textoAtenuado, fontSize: 14),
               filled: true,
-              fillColor: AppTheme.superficie,
+              fillColor: AppTheme.paleta(context).superficie,
               contentPadding: EdgeInsets.symmetric(
                 horizontal: AppTheme.espacioMd - 2,
                 vertical: AppTheme.espacioSm + 4,
@@ -374,16 +351,19 @@ class _AltaConsultoriosViewState extends State<AltaConsultoriosView> {
     final botonLimpiar = OutlinedButton(
       onPressed: _guardando ? null : () => _limpiar(),
       style: OutlinedButton.styleFrom(
-        foregroundColor: AppTheme.textoBotonSecundario,
-        backgroundColor: AppTheme.superficie,
+        foregroundColor: AppTheme.colorConPaleta(
+          context,
+          AppTheme.textoBotonSecundario,
+        ),
+        backgroundColor: AppTheme.paleta(context).superficie,
         side: const BorderSide(color: AppTheme.bordeBotonSecundario),
         padding: const EdgeInsets.symmetric(vertical: 14),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(AppTheme.radioCampo),
         ),
       ),
-      child: const Text(
-        'Limpiar',
+      child: Text(
+        textosActuales.comunLimpiar,
         style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
       ),
     );
@@ -391,12 +371,12 @@ class _AltaConsultoriosViewState extends State<AltaConsultoriosView> {
     final botonConfirmar = FilledButton.icon(
       onPressed: _guardando ? null : _confirmarAlta,
       icon: _guardando
-          ? const SizedBox(
+          ?  SizedBox(
               width: 18,
               height: 18,
               child: CircularProgressIndicator(
                 strokeWidth: 2,
-                color: AppTheme.superficie,
+                color: AppTheme.paleta(context).superficie,
               ),
             )
           : Icon(
@@ -407,15 +387,15 @@ class _AltaConsultoriosViewState extends State<AltaConsultoriosView> {
             ),
       label: Text(
         _guardando
-            ? 'Guardando...'
+            ? textosActuales.admGuardando
             : (_metodo == _MetodoRegistro.individual
-                  ? 'Confirmar alta'
-                  : 'Importar CSV'),
+                  ? textosActuales.admConfirmarAlta
+                  : textosActuales.admImportarCsv),
         style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
       ),
       style: FilledButton.styleFrom(
-        backgroundColor: AppTheme.primario,
-        foregroundColor: AppTheme.superficie,
+        backgroundColor: AppTheme.paleta(context).primario,
+        foregroundColor: AppTheme.paleta(context).superficie,
         padding: const EdgeInsets.symmetric(vertical: 14),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(AppTheme.radioCampo),
@@ -465,9 +445,9 @@ class _AltaConsultoriosViewState extends State<AltaConsultoriosView> {
               ),
               child: Container(
                 decoration: BoxDecoration(
-                  color: AppTheme.superficie,
+                  color: AppTheme.paleta(context).superficie,
                   borderRadius: BorderRadius.circular(AppTheme.radioTarjeta),
-                  border: Border.all(color: AppTheme.borde),
+                  border: Border.all(color: AppTheme.paleta(context).borde),
                   boxShadow: AppTheme.sombraTarjeta,
                 ),
                 padding: EdgeInsets.symmetric(
@@ -478,14 +458,14 @@ class _AltaConsultoriosViewState extends State<AltaConsultoriosView> {
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    const Text(
-                      'Alta de Consultorios',
+                    Text(
+                      textosActuales.admAltaConsultorios,
                       textAlign: TextAlign.center,
                       style: AppTheme.tituloTarjetaModal,
                     ),
                     const SizedBox(height: AppTheme.espacioXs + 2),
-                    const Text(
-                      'Registre nuevos consultorios indicando número y piso.',
+                    Text(
+                      textosActuales.admAltaConsultoriosExplicacion,
                       textAlign: TextAlign.center,
                       style: AppTheme.subtituloTarjetaModal,
                     ),
@@ -512,10 +492,10 @@ class _AltaConsultoriosViewState extends State<AltaConsultoriosView> {
                           );
                         },
                         style: TextButton.styleFrom(
-                          foregroundColor: AppTheme.primario,
+                          foregroundColor: AppTheme.paleta(context).primario,
                         ),
-                        child: const Text(
-                          'Ver listado de consultorios',
+                        child: Text(
+                          textosActuales.admVerListadoConsultorios,
                           style: TextStyle(
                             fontSize: 13,
                             fontWeight: FontWeight.w500,
@@ -530,8 +510,8 @@ class _AltaConsultoriosViewState extends State<AltaConsultoriosView> {
           },
         ),
         panel: PanelUltimosRegistros(
-          titulo: 'Últimos consultorios registrados',
-          textoVacio: 'Todavía no hay consultorios registrados.',
+          titulo: textosActuales.admUltimosConsultorios,
+          textoVacio: textosActuales.admSinConsultorios,
           version: _versionUltimos,
           onVerListado: () =>
               context.goNamed(RutaApp.adminListadoConsultorios.name),

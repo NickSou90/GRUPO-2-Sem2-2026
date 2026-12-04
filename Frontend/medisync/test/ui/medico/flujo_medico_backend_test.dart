@@ -187,7 +187,7 @@ void main() {
         await agregarPase(tester, 4);
 
         // El borrador (datos y pases) se conserva al salir y volver.
-        await pulsar(tester, find.text('Volver a Crear Consulta'));
+        await pulsar(tester, find.text('Volver a «Crear consulta»'));
         await pulsar(tester, find.text('Paciente de prueba A'));
         expect(find.text('Dato clínico 0'), findsOneWidget);
         expect(find.byKey(const ValueKey('pase-pendiente-4')), findsOneWidget);
@@ -247,7 +247,7 @@ void main() {
         expect(find.byKey(const ValueKey('pase-otorgado-51')), findsOneWidget);
         expect(find.text('Se otorgó 1 pase.'), findsOneWidget);
 
-        await pulsar(tester, find.text('Volver a Otorgar pase'));
+        await pulsar(tester, find.text('Volver a «Otorgar pase»'));
         expect(find.textContaining('2 pases'), findsOneWidget);
         expect(tester.takeException(), isNull);
       },

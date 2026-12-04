@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../componentes/pagina_contenido.dart';
 import '../navegacion/seccion_admin.dart';
+import '../../../l10n/idioma_app.dart';
 
 class SeccionAdminView extends StatelessWidget {
   const SeccionAdminView({
@@ -28,7 +29,7 @@ class SeccionAdminView extends StatelessWidget {
       botonSubir: botonSubir,
       child:
           contenido ??
-          const Text('Esta funcionalidad está pendiente de implementación.'),
+          Text(textosActuales.comunPendienteImplementacion),
     );
   }
 }

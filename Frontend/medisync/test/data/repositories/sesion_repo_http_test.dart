@@ -191,7 +191,7 @@ void main() {
           (p) async => detalleDe(
             403,
             'CuentaSinActivar',
-            'La cuenta todavía no fue activada. Actívela desde el enlace enviado a su correo.',
+            'La cuenta todavía no fue activada. Actívala desde el enlace enviado a tu correo.',
           ),
         ),
       );
@@ -202,7 +202,7 @@ void main() {
       );
       expect(
         error.mensajeDeBackend,
-        'La cuenta todavía no fue activada. Actívela desde el enlace enviado a su correo.',
+        'La cuenta todavía no fue activada. Actívala desde el enlace enviado a tu correo.',
       );
       expect(error.status, 403);
     });

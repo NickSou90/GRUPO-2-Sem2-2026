@@ -400,7 +400,7 @@ void main() {
       final foto = await montarConFoto(
         tester,
         seleccionar: () async =>
-            throw const FotoNoValida(ReglasFotoPerfil.errorTamano),
+            throw FotoNoValida(ReglasFotoPerfil.errorTamano),
       );
 
       await tester.tap(find.byKey(const Key('boton-subir-foto-perfil')));

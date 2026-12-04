@@ -238,7 +238,7 @@ void main() {
         expect(find.byKey(const ValueKey('pase-pendiente-3')), findsNothing);
         expect(agenda.buscarRealizada(42)?.cantidadPases, 2);
 
-        await pulsar(tester, find.text('Volver a Otorgar pase'));
+        await pulsar(tester, find.text('Volver a «Otorgar pase»'));
         expect(
           router.routeInformationProvider.value.uri.path,
           '/medico/otorgar-pase',
@@ -288,7 +288,7 @@ void main() {
 
       // Al volver del detalle la búsqueda sigue puesta.
       await pulsar(tester, find.text('Paciente de prueba A'));
-      await pulsar(tester, find.text('Volver a Otorgar pase'));
+      await pulsar(tester, find.text('Volver a «Otorgar pase»'));
       expect(find.widgetWithText(TextField, 'ana'), findsOneWidget);
       expect(realizadas.pedidos.last.paciente, 'ana');
       expect(realizadas.pedidos.last.fecha, hoy);

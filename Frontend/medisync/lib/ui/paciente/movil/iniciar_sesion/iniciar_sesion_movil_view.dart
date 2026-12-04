@@ -142,7 +142,7 @@ class _IniciarSesionMovilViewState extends State<IniciarSesionMovilView> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppTheme.fondo,
+      backgroundColor: AppTheme.paleta(context).fondo,
       resizeToAvoidBottomInset: true,
       body: SafeArea(
         child: Center(
@@ -221,7 +221,7 @@ class _IniciarSesionMovilViewState extends State<IniciarSesionMovilView> {
     textInputAction: TextInputAction.next,
     onChanged: (_) => _modelo.descartarBanner(),
     autofillHints: const [AutofillHints.email],
-    decoration: const _DecoracionCampo(
+    decoration: _DecoracionCampo(
       placeholder: TextosIniciarSesionMovil.placeholderCorreo,
     ),
     validator: _validarCorreo,
@@ -258,13 +258,16 @@ class _IniciarSesionMovilViewState extends State<IniciarSesionMovilView> {
       ),
       child: ConstrainedBox(
         constraints: const BoxConstraints(minHeight: AppTheme.altoTapMinimo),
-        child: const Padding(
-          padding: EdgeInsets.symmetric(horizontal: AppTheme.espacioXs),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: AppTheme.espacioXs),
           child: Center(
             widthFactor: 1,
             child: Text(
               TextosIniciarSesionMovil.olvidePassword,
-              style: AppTheme.textoEnlacePrimarioMovil,
+              style: AppTheme.estiloConPaleta(
+                context,
+                AppTheme.textoEnlacePrimarioMovil,
+              ),
             ),
           ),
         ),
@@ -290,7 +293,7 @@ class _IniciarSesionMovilViewState extends State<IniciarSesionMovilView> {
           child: Center(
             child: _modelo.ingresando
                 ? const _CargandoIngreso()
-                : const Text(
+                : Text(
                     TextosIniciarSesionMovil.botonIniciarSesion,
                     style: AppTheme.textoBoton,
                   ),
@@ -320,11 +323,16 @@ class _IniciarSesionMovilViewState extends State<IniciarSesionMovilView> {
           borderRadius: BorderRadius.circular(AppTheme.radioCampo),
           // Fachada móvil (cota de pila; el registro apila sobre el login).
           onTap: () => abrirPantallaMovil(context, RutaApp.registrarse),
-          child: const Padding(
-            padding: EdgeInsets.symmetric(horizontal: AppTheme.espacioXs),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(
+              horizontal: AppTheme.espacioXs,
+            ),
             child: Text(
               TextosIniciarSesionMovil.linkCrearCuenta,
-              style: AppTheme.textoEnlacePrimarioMovil,
+              style: AppTheme.estiloConPaleta(
+                context,
+                AppTheme.textoEnlacePrimarioMovil,
+              ),
             ),
           ),
         ),

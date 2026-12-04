@@ -57,7 +57,7 @@ ConsultaClinica consultaHttpVacia() => ConsultaClinica(
   id: '78',
   pacienteId: '',
   medico: 'Médico',
-  especialidad: 'Consulta Médica',
+  especialidad: 'Consulta médica',
   fecha: DateTime(2026, 10, 29),
   traeHora: false,
 );
@@ -102,7 +102,7 @@ void main() {
 
     expect(find.text('Terapia'), findsOneWidget);
     expect(find.text('Realizada'), findsOneWidget);
-    expect(find.text('Fecha y Hora'), findsOneWidget);
+    expect(find.text('Fecha y hora'), findsOneWidget);
     expect(find.text('jueves 29 de octubre, 10:30 h'), findsOneWidget);
     expect(find.text('Médico'), findsOneWidget);
     expect(find.text('Dr. Orlando Fernández'), findsOneWidget);
@@ -243,7 +243,9 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         theme: AppTheme.claro,
-        home: Scaffold(body: Center(child: insigniaRealizada())),
+        home: Scaffold(
+          body: Center(child: insigniaRealizada(AppTheme.claro.colorScheme)),
+        ),
       ),
     );
 
@@ -254,7 +256,7 @@ void main() {
     );
     expect(
       (contenedor.decoration as BoxDecoration).color,
-      AppTheme.fondoInsigniaExito,
+      AppTheme.claro.colorScheme.tertiaryContainer,
     );
     expect(tester.takeException(), isNull);
   });
@@ -268,7 +270,7 @@ void main() {
         await tester.pumpWidget(tarjeteDe(consultaHttpBase()));
 
         expect(find.text('Fecha'), findsOneWidget);
-        expect(find.text('Fecha y Hora'), findsNothing);
+        expect(find.text('Fecha y hora'), findsNothing);
         expect(find.text('jueves 29 de octubre'), findsOneWidget);
         expect(find.text('jueves 29 de octubre, 10:30 h'), findsNothing);
         expect(find.text('jueves 29 de octubre, 00:00 h'), findsNothing);

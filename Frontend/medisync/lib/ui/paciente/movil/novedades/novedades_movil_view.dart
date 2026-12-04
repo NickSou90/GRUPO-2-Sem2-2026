@@ -5,6 +5,7 @@ import '../../../compartidas/novedades/carrusel_medios.dart';
 import '../../../compartidas/novedades/novedades_view_model.dart';
 import '../../../estilos/app_theme.dart';
 import '../componentes/tarjeta_consulta.dart';
+import '../../../../l10n/idioma_app.dart';
 
 /// Pestaña «Novedades» del paciente en móvil (RF-06): la cartelera
 /// institucional completa, con texto, imágenes y videos (mismo contenido que
@@ -18,7 +19,7 @@ class NovedadesMovilView extends StatefulWidget {
 
   final NovedadesViewModel modelo;
 
-  static const textoVacio = 'No hay novedades institucionales disponibles.';
+  static String get textoVacio => textosActuales.pacSinNovedades;
 
   @override
   State<NovedadesMovilView> createState() => _NovedadesMovilViewState();
@@ -44,12 +45,12 @@ class _NovedadesMovilViewState extends State<NovedadesMovilView> {
         final novedades = modelo.novedades;
         final List<Widget> contenido;
         if (novedades.isEmpty && modelo.cargando) {
-          contenido = const [
+          contenido = [
             Padding(
               padding: EdgeInsets.all(AppTheme.espacioLg),
               child: Center(
                 child: CircularProgressIndicator(
-                  semanticsLabel: 'Cargando novedades',
+                  semanticsLabel: textosActuales.pacCargandoNovedades,
                 ),
               ),
             ),
@@ -62,7 +63,7 @@ class _NovedadesMovilViewState extends State<NovedadesMovilView> {
             ),
           ];
         } else if (novedades.isEmpty) {
-          contenido = const [
+          contenido = [
             EstadoNovedadesMovil(texto: NovedadesMovilView.textoVacio),
           ];
         } else {
@@ -112,9 +113,9 @@ class EstadoNovedadesMovil extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.all(AppTheme.espacioLg),
     decoration: BoxDecoration(
-      color: AppTheme.superficie,
+      color: AppTheme.paleta(context).superficie,
       borderRadius: BorderRadius.circular(AppTheme.radio),
-      border: Border.all(color: AppTheme.borde),
+      border: Border.all(color: AppTheme.paleta(context).borde),
     ),
     alignment: Alignment.center,
     child: Column(
@@ -123,7 +124,10 @@ class EstadoNovedadesMovil extends StatelessWidget {
         Text(
           texto,
           textAlign: TextAlign.center,
-          style: AppTheme.textoEstadoVacioMovil,
+          style: AppTheme.estiloConPaleta(
+            context,
+            AppTheme.textoEstadoVacioMovil,
+          ),
         ),
         if (onReintentar != null) ...[
           const SizedBox(height: AppTheme.espacioSm),
@@ -131,7 +135,7 @@ class EstadoNovedadesMovil extends StatelessWidget {
             key: const Key('novedades-movil-reintentar'),
             onPressed: onReintentar,
             icon: const Icon(Icons.refresh),
-            label: const Text('Reintentar'),
+            label: Text(textosActuales.comunReintentar),
           ),
         ],
       ],
@@ -181,9 +185,9 @@ class _TarjetaNovedad extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.all(AppTheme.espacioMd),
     decoration: BoxDecoration(
-      color: AppTheme.superficie,
+      color: AppTheme.paleta(context).superficie,
       borderRadius: BorderRadius.circular(AppTheme.radio),
-      border: Border.all(color: AppTheme.borde),
+      border: Border.all(color: AppTheme.paleta(context).borde),
     ),
     child: ContenidoNovedadMovil(novedad: novedad),
   );

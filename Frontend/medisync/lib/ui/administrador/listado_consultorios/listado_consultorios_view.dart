@@ -8,6 +8,7 @@ import '../../componentes/tarjeta.dart';
 import '../../estilos/app_theme.dart';
 import '../componentes_admin/seccion_admin_view.dart';
 import '../navegacion/seccion_admin.dart';
+import '../../../l10n/idioma_app.dart';
 
 class ListadoConsultoriosView extends StatefulWidget {
   const ListadoConsultoriosView({
@@ -127,12 +128,12 @@ class _ListadoConsultoriosViewState extends State<ListadoConsultoriosView> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Text(
-              'Listado de Consultorios',
+              textosActuales.admListadoConsultorios,
               style: Theme.of(context).textTheme.headlineMedium,
             ),
             const SizedBox(height: AppTheme.espacioXs),
-            const Text(
-              'Consulta y organiza los consultorios por piso, ID o número.',
+            Text(
+              textosActuales.admListadoConsultoriosExplicacion,
               style: AppTheme.descripcionPagina,
             ),
             const SizedBox(height: AppTheme.espacioLg),
@@ -142,16 +143,16 @@ class _ListadoConsultoriosViewState extends State<ListadoConsultoriosView> {
                   key: const ValueKey('filtro-consultorio-piso'),
                   isExpanded: true,
                   initialValue: _piso == null ? 'todos' : '$_piso',
-                  decoration: const InputDecoration(labelText: 'Piso'),
+                  decoration: InputDecoration(labelText: textosActuales.funPisoEtiqueta),
                   items: [
-                    const DropdownMenuItem(
+                    DropdownMenuItem(
                       value: 'todos',
-                      child: Text('Todos los pisos'),
+                      child: Text(textosActuales.funTodosLosPisos),
                     ),
                     for (final piso in pisos)
                       DropdownMenuItem(
                         value: '$piso',
-                        child: Text('Piso $piso'),
+                        child: Text(textosActuales.funPiso(piso)),
                       ),
                   ],
                   onChanged: (valor) =>
@@ -160,9 +161,9 @@ class _ListadoConsultoriosViewState extends State<ListadoConsultoriosView> {
                 final filtroId = TextField(
                   key: const ValueKey('filtro-consultorio-id'),
                   controller: _busquedaIdController,
-                  decoration: const InputDecoration(
-                    labelText: 'Buscar por ID',
-                    hintText: 'ID del consultorio',
+                  decoration: InputDecoration(
+                    labelText: textosActuales.admBuscarPorId,
+                    hintText: textosActuales.admIdConsultorio,
                     prefixIcon: Icon(Icons.tag),
                   ),
                   keyboardType: TextInputType.number,
@@ -171,9 +172,9 @@ class _ListadoConsultoriosViewState extends State<ListadoConsultoriosView> {
                 final filtroNumero = TextField(
                   key: const ValueKey('filtro-consultorio-numero'),
                   controller: _busquedaNumeroController,
-                  decoration: const InputDecoration(
-                    labelText: 'Buscar por número',
-                    hintText: 'Número de consultorio',
+                  decoration: InputDecoration(
+                    labelText: textosActuales.admBuscarPorNumero,
+                    hintText: textosActuales.admNumeroConsultorio,
                     prefixIcon: Icon(Icons.search),
                   ),
                   keyboardType: TextInputType.number,
@@ -210,11 +211,11 @@ class _ListadoConsultoriosViewState extends State<ListadoConsultoriosView> {
                   key: const ValueKey('orden-consultorio-campo'),
                   isExpanded: true,
                   initialValue: _ordenCampo,
-                  decoration: const InputDecoration(labelText: 'Ordenar por'),
-                  items: const [
-                    DropdownMenuItem(value: 'piso', child: Text('Piso')),
-                    DropdownMenuItem(value: 'id', child: Text('ID')),
-                    DropdownMenuItem(value: 'numero', child: Text('Número')),
+                  decoration: InputDecoration(labelText: textosActuales.admOrdenarPor),
+                  items: [
+                    DropdownMenuItem(value: 'piso', child: Text(textosActuales.funPisoEtiqueta)),
+                    DropdownMenuItem(value: 'id', child: Text(textosActuales.admId)),
+                    DropdownMenuItem(value: 'numero', child: Text(textosActuales.funNumero)),
                   ],
                   onChanged: (valor) {
                     if (valor != null) {
@@ -226,10 +227,10 @@ class _ListadoConsultoriosViewState extends State<ListadoConsultoriosView> {
                   key: const ValueKey('orden-consultorio-direccion'),
                   isExpanded: true,
                   initialValue: _ordenAscendente ? 'asc' : 'desc',
-                  decoration: const InputDecoration(labelText: 'Orden'),
-                  items: const [
-                    DropdownMenuItem(value: 'asc', child: Text('Ascendente')),
-                    DropdownMenuItem(value: 'desc', child: Text('Descendente')),
+                  decoration: InputDecoration(labelText: textosActuales.admOrden),
+                  items: [
+                    DropdownMenuItem(value: 'asc', child: Text(textosActuales.admAscendente)),
+                    DropdownMenuItem(value: 'desc', child: Text(textosActuales.admDescendente)),
                   ],
                   onChanged: (valor) {
                     if (valor != null) {
@@ -266,7 +267,7 @@ class _ListadoConsultoriosViewState extends State<ListadoConsultoriosView> {
                         _piso == null
                     ? null
                     : _limpiarFiltros,
-                child: const Text('Limpiar filtros'),
+                child: Text(textosActuales.pacLimpiarFiltros),
               ),
             ),
             if (_error != null) ...[
@@ -284,15 +285,14 @@ class _ListadoConsultoriosViewState extends State<ListadoConsultoriosView> {
                 child: OutlinedButton.icon(
                   onPressed: _cargando ? null : _cargarConsultorios,
                   icon: const Icon(Icons.refresh),
-                  label: const Text('Reintentar'),
+                  label: Text(textosActuales.comunReintentar),
                 ),
               ),
             ],
             if (!_cargando && (_error == null || _consultorios.isNotEmpty)) ...[
               const SizedBox(height: AppTheme.espacioMd),
               Text(
-                '${resultados.length} '
-                '${resultados.length == 1 ? 'consultorio encontrado' : 'consultorios encontrados'}',
+                textosActuales.admConsultoriosEncontrados(resultados.length),
                 style: AppTheme.textoAyudaCampo,
               ),
               const SizedBox(height: AppTheme.espacioSm),
@@ -301,8 +301,8 @@ class _ListadoConsultoriosViewState extends State<ListadoConsultoriosView> {
                   padding: const EdgeInsets.all(AppTheme.espacioMd),
                   child: Text(
                     _consultorios.isEmpty
-                        ? 'No hay consultorios disponibles.'
-                        : 'No hay consultorios que coincidan con los filtros.',
+                        ? textosActuales.funSinConsultorios
+                        : textosActuales.funSinConsultoriosFiltros,
                   ),
                 ),
               for (final consultorio in resultados) ...[
@@ -313,11 +313,11 @@ class _ListadoConsultoriosViewState extends State<ListadoConsultoriosView> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        'Consultorio ${consultorio.numero}',
+                        textosActuales.pacConsultorioNumero(consultorio.numero),
                         style: AppTheme.etiquetaCampo,
                       ),
                       const SizedBox(height: AppTheme.espacioXs),
-                      Text('ID ${consultorio.id} · Piso ${consultorio.piso}'),
+                      Text(textosActuales.admIdPiso(consultorio.id, consultorio.piso)),
                       if (consultorio.ubicacion.isNotEmpty) ...[
                         const SizedBox(height: AppTheme.espacioXs),
                         Text(
@@ -353,7 +353,7 @@ class _AvisoConsultorios extends StatelessWidget {
         border: Border.all(color: color.withValues(alpha: 0.25)),
         borderRadius: BorderRadius.circular(AppTheme.radio),
       ),
-      child: Text(texto, style: TextStyle(color: AppTheme.texto)),
+      child: Text(texto, style: TextStyle(color: AppTheme.paleta(context).texto)),
     );
   }
 }

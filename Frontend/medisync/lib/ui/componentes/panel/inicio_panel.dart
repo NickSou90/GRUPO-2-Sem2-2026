@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../estilos/app_theme.dart';
+import '../../../l10n/idioma_app.dart';
 
 /// Inicio de un panel por rol: título, subtítulo, fila de [indicadores] y
 /// grilla de [modulos] («Acceder →»). Las columnas se adaptan al ancho.
@@ -12,6 +13,7 @@ class InicioPanel extends StatelessWidget {
     required this.subtitulo,
     required this.indicadores,
     required this.modulos,
+    this.accionCabecera,
     this.pie,
   });
 
@@ -19,6 +21,7 @@ class InicioPanel extends StatelessWidget {
   final String subtitulo;
   final List<Widget> indicadores;
   final List<Widget> modulos;
+  final Widget? accionCabecera;
   final Widget? pie;
 
   /// Valor que se muestra mientras carga o si un total no está disponible.
@@ -47,6 +50,7 @@ class InicioPanel extends StatelessWidget {
           ),
           child: LayoutBuilder(
             builder: (context, constraints) {
+              final paleta = AppTheme.paleta(context);
               final ancho = constraints.maxWidth;
               final compacta = ancho < AppTheme.anchoTarjetaCompacta;
               final margen = compacta ? AppTheme.espacioMd : AppTheme.espacioLg;
@@ -70,14 +74,37 @@ class InicioPanel extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    Text(
-                      titulo,
-                      style: compacta
-                          ? AppTheme.tituloContactoCompacto
-                          : AppTheme.tituloInicioAdmin,
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                titulo,
+                                style:
+                                    (compacta
+                                            ? AppTheme.tituloContactoCompacto
+                                            : AppTheme.tituloInicioAdmin)
+                                        .copyWith(color: paleta.texto),
+                              ),
+                              const SizedBox(height: AppTheme.espacioXs),
+                              Text(
+                                subtitulo,
+                                style: AppTheme.subtituloTarjetaModal.copyWith(
+                                  color: paleta.textoSecundario,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        if (accionCabecera != null) ...[
+                          const SizedBox(width: AppTheme.espacioSm),
+                          accionCabecera!,
+                        ],
+                      ],
                     ),
-                    const SizedBox(height: AppTheme.espacioXs),
-                    Text(subtitulo, style: AppTheme.subtituloTarjetaModal),
                     if (indicadores.isNotEmpty) ...[
                       const SizedBox(height: AppTheme.espacioLg),
                       GrillaPanel(
@@ -175,7 +202,7 @@ class IndicadorPanel extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final tocar = onTap;
-    final tarjeta = _tarjeta();
+    final tarjeta = _tarjeta(context);
     return Semantics(
       container: true,
       button: tocar != null,
@@ -199,13 +226,14 @@ class IndicadorPanel extends StatelessWidget {
     );
   }
 
-  Widget _tarjeta() {
+  Widget _tarjeta(BuildContext context) {
+    final paleta = AppTheme.paleta(context);
     return Ink(
       padding: const EdgeInsets.all(AppTheme.espacioSm + AppTheme.espacioXs),
       decoration: BoxDecoration(
-        color: AppTheme.superficie,
+        color: paleta.superficie,
         borderRadius: BorderRadius.circular(AppTheme.radioIndicadorAdmin),
-        border: Border.all(color: AppTheme.borde),
+        border: Border.all(color: paleta.borde),
         boxShadow: AppTheme.sombraTarjeta,
       ),
       child: Row(
@@ -229,19 +257,26 @@ class IndicadorPanel extends StatelessWidget {
                   etiqueta,
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
-                  style: AppTheme.etiquetaIndicadorAdmin,
+                  style: AppTheme.etiquetaIndicadorAdmin.copyWith(
+                    color: paleta.textoSecundario,
+                  ),
                 ),
                 const SizedBox(height: AppTheme.espacioXs / 2),
                 FittedBox(
                   fit: BoxFit.scaleDown,
                   alignment: Alignment.centerLeft,
-                  child: Text(valor, style: AppTheme.valorIndicadorAdmin),
+                  child: Text(
+                    valor,
+                    style: AppTheme.valorIndicadorAdmin.copyWith(
+                      color: paleta.texto,
+                    ),
+                  ),
                 ),
               ],
             ),
           ),
           if (onTap != null)
-            const Icon(Icons.chevron_right, color: AppTheme.textoSecundario),
+            Icon(Icons.chevron_right, color: paleta.textoSecundario),
         ],
       ),
     );
@@ -266,6 +301,7 @@ class TarjetaModuloPanel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final paleta = AppTheme.paleta(context);
     return DecoratedBox(
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(AppTheme.radioIndicadorAdmin),
@@ -274,11 +310,11 @@ class TarjetaModuloPanel extends StatelessWidget {
       child: Card(
         margin: EdgeInsets.zero,
         elevation: 0,
-        color: AppTheme.superficie,
+        color: paleta.superficie,
         clipBehavior: Clip.antiAlias,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(AppTheme.radioIndicadorAdmin),
-          side: const BorderSide(color: AppTheme.borde),
+          side: BorderSide(color: paleta.borde),
         ),
         child: InkWell(
           onTap: onAcceder,
@@ -300,7 +336,7 @@ class TarjetaModuloPanel extends StatelessWidget {
                     ),
                     child: Icon(
                       icono,
-                      color: AppTheme.superficie,
+                      color: AppTheme.paleta(context).superficie,
                       size: AppTheme.iconoTamanoModuloAdmin,
                     ),
                   ),
@@ -309,24 +345,36 @@ class TarjetaModuloPanel extends StatelessWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(titulo, style: AppTheme.tituloModuloAdmin),
+                        Text(
+                          titulo,
+                          style: AppTheme.tituloModuloAdmin.copyWith(
+                            color: paleta.texto,
+                          ),
+                        ),
                         const SizedBox(height: AppTheme.espacioSm),
                         Text(
                           descripcion,
-                          style: AppTheme.descripcionModuloAdmin,
+                          style: AppTheme.descripcionModuloAdmin.copyWith(
+                            color: paleta.textoSecundario,
+                          ),
                         ),
                         const SizedBox(height: AppTheme.espacioMd),
                         // «Acceder» queda al pie: alineado en toda la fila.
                         const Spacer(),
-                        const Row(
+                        Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            Text('Acceder', style: AppTheme.accesoModuloAdmin),
-                            SizedBox(width: AppTheme.espacioXs),
+                            Text(
+                              context.textos.comunAcceder,
+                              style: AppTheme.accesoModuloAdmin.copyWith(
+                                color: paleta.primario,
+                              ),
+                            ),
+                            const SizedBox(width: AppTheme.espacioXs),
                             Icon(
                               Icons.arrow_forward,
                               size: 16,
-                              color: AppTheme.texto,
+                              color: paleta.primario,
                             ),
                           ],
                         ),

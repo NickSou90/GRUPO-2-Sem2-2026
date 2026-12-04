@@ -14,6 +14,7 @@ import '../../../componentes/campo_selector.dart';
 import '../../../estilos/app_theme.dart';
 import '../../componentes/selector_orden_reservas.dart';
 import '../reservar_orden/componentes/fechas_es.dart';
+import '../../../../l10n/idioma_app.dart';
 
 /// Barra de filtros de una solapa de reservas: dropdown de especialidad
 /// («Todas» + [opcionesEspecialidad]; sin catálogo se deshabilita), rango de
@@ -83,7 +84,7 @@ class FiltrosReservasMovil extends StatelessWidget {
 
   /// Texto de la acción «Limpiar filtros» (compartido con el estado vacío
   /// filtrado del panel para que queden consistentes).
-  static const textoLimpiar = 'Limpiar filtros';
+  static String get textoLimpiar => textosActuales.pacLimpiarFiltros;
 
   @override
   Widget build(BuildContext context) {
@@ -91,9 +92,9 @@ class FiltrosReservasMovil extends StatelessWidget {
       key: claveBarra,
       padding: const EdgeInsets.all(AppTheme.espacioSm),
       decoration: BoxDecoration(
-        color: AppTheme.fondoCaja,
+        color: AppTheme.paleta(context).fondoCaja,
         borderRadius: BorderRadius.circular(AppTheme.radio),
-        border: Border.all(color: AppTheme.borde),
+        border: Border.all(color: AppTheme.paleta(context).borde),
       ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -139,14 +140,14 @@ class FiltrosReservasMovil extends StatelessWidget {
         !opcionesEspecialidad.any((opcion) => opcion.id == valor);
     return CampoSelector<int?>(
       key: claveEspecialidad,
-      etiqueta: 'Especialidad',
+      etiqueta: textosActuales.comunEspecialidad,
       valor: valor,
       items: [
-        const OpcionSelector<int?>(null, 'Todas'),
+        OpcionSelector<int?>(null, textosActuales.comunTodas),
         for (final opcion in opcionesEspecialidad)
           OpcionSelector<int?>(opcion.id, opcion.nombre),
         if (sinParEnCatalogo)
-          OpcionSelector<int?>(valor, 'Especialidad #$valor'),
+          OpcionSelector<int?>(valor, textosActuales.pacEspecialidadNumero(valor)),
       ],
       onChanged: opcionesEspecialidad.isEmpty
           ? null
@@ -164,7 +165,7 @@ class FiltrosReservasMovil extends StatelessWidget {
     final hayRango = desde != null && hasta != null;
     final texto = hayRango
         ? '${formatearDiaMes(desde)} – ${formatearDiaMes(hasta)}'
-        : 'Todas las fechas';
+        : textosActuales.pacTodasLasFechas;
     return OutlinedButton.icon(
       key: claveRangoFechas,
       icon: const Icon(Icons.date_range),
@@ -180,7 +181,7 @@ class FiltrosReservasMovil extends StatelessWidget {
               : null,
           firstDate: primera,
           lastDate: ultima,
-          helpText: 'Rango de la consulta',
+          helpText: textosActuales.pacRangoConsulta,
         );
         if (rango == null) return; // cancelado: filtros intactos
         await onAplicar(
@@ -202,7 +203,7 @@ class FiltrosReservasMovil extends StatelessWidget {
     return TextButton.icon(
       key: claveLimpiar,
       icon: const Icon(Icons.filter_alt_off),
-      label: const Text(textoLimpiar),
+      label: Text(textoLimpiar),
       onPressed: hayFiltrosActivos ? () async => onLimpiar() : null,
     );
   }

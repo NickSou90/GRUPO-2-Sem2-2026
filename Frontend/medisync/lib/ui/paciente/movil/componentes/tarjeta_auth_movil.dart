@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../estilos/app_theme.dart';
+import '../../../../l10n/idioma_app.dart';
 
 /// Tarjeta de acceso sin sesión en ancho máx. 414px
 /// (`.msmov-auth-card` del mockup de componentes, F2): superficie blanca con
@@ -40,9 +41,9 @@ class TarjetaAuthMovil extends StatelessWidget {
         width: double.infinity,
         padding: const EdgeInsets.all(AppTheme.espacioLg),
         decoration: BoxDecoration(
-          color: AppTheme.superficie,
+          color: AppTheme.paleta(context).superficie,
           borderRadius: BorderRadius.circular(AppTheme.radioTarjeta),
-          border: Border.all(color: AppTheme.borde),
+          border: Border.all(color: AppTheme.paleta(context).borde),
           boxShadow: AppTheme.sombraTarjeta,
         ),
         child: Column(
@@ -57,7 +58,7 @@ class TarjetaAuthMovil extends StatelessWidget {
                   width: AppTheme.tamanoLogoTarjetaAuth,
                   height: AppTheme.tamanoLogoTarjetaAuth,
                   fit: BoxFit.contain,
-                  semanticLabel: 'Logo de mediSync',
+                  semanticLabel: textosActuales.comunLogoMediSync,
                 ),
               ),
               const SizedBox(height: AppTheme.espacioMd),

@@ -5,25 +5,15 @@ import '../../componentes/tarjeta.dart';
 import '../../estilos/app_theme.dart';
 import 'carrusel_medios.dart';
 import 'novedades_view_model.dart';
+import '../../../l10n/idioma_app.dart';
 
-const _meses = [
-  'ene',
-  'feb',
-  'mar',
-  'abr',
-  'may',
-  'jun',
-  'jul',
-  'ago',
-  'sep',
-  'oct',
-  'nov',
-  'dic',
-];
-
-/// Fecha corta de una novedad, p. ej. «20 nov 2024».
-String fechaCortaNovedad(DateTime fecha) =>
-    '${fecha.day} ${_meses[fecha.month - 1]} ${fecha.year}';
+/// Fecha corta de una novedad en el idioma en uso, p. ej. «20 nov 2024» o
+/// «Nov 20, 2024».
+String fechaCortaNovedad(DateTime fecha) {
+  final textos = textosActuales;
+  final mes = textos.novedadesMesesCortos.split(',')[fecha.month - 1];
+  return textos.novedadesFechaCorta(fecha.day, mes, fecha.year);
+}
 
 /// Novedades de la pantalla pública en tarjetas (imagen, fecha, título,
 /// resumen y «Leer más»): 4 o 3 columnas en escritorio, 2 en anchos medios y 1 en
@@ -73,7 +63,7 @@ class GrillaNovedades extends StatelessWidget {
             TextButton.icon(
               onPressed: modelo!.cargar,
               icon: const Icon(Icons.refresh),
-              label: const Text('Reintentar'),
+              label: Text(context.textos.comunReintentar),
             ),
           ],
         ),
@@ -81,9 +71,7 @@ class GrillaNovedades extends StatelessWidget {
     }
     final novedades = _recientes(modelo?.novedades ?? const <Anuncio>[]);
     if (novedades.isEmpty) {
-      return const Tarjeta(
-        child: Text('No hay novedades institucionales disponibles.'),
-      );
+      return Tarjeta(child: Text(context.textos.novedadesVacio));
     }
 
     return LayoutBuilder(
@@ -143,27 +131,31 @@ class _TarjetaNovedad extends StatelessWidget {
   final Anuncio novedad;
   final ImageProvider Function(String url) proveedorImagen;
 
-  Widget _portadaVacia() => const ColoredBox(
-    color: AppTheme.publicoTealSuave,
-    child: Center(
-      child: Icon(
-        Icons.campaign_outlined,
-        color: AppTheme.publicoTealOscuro,
-        size: AppTheme.ladoIconoModulo,
+  Widget _portadaVacia(BuildContext context) {
+    final paleta = AppTheme.paleta(context);
+    return ColoredBox(
+      color: paleta.acentoPublicoSuave,
+      child: Center(
+        child: Icon(
+          Icons.campaign_outlined,
+          color: paleta.acentoPublicoOscuro,
+          size: AppTheme.ladoIconoModulo,
+        ),
       ),
-    ),
-  );
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
     final fotos = novedad.medios.where((medio) => !medio.esVideo);
     final portada = fotos.isEmpty ? null : fotos.first.url;
+    final paleta = AppTheme.paleta(context);
 
     return Container(
       decoration: BoxDecoration(
-        color: AppTheme.superficie,
+        color: paleta.superficie,
         borderRadius: BorderRadius.circular(AppTheme.radioTarjeta),
-        border: Border.all(color: AppTheme.borde),
+        border: Border.all(color: paleta.borde),
         boxShadow: AppTheme.sombraTarjeta,
       ),
       padding: const EdgeInsets.all(AppTheme.espacioMd),
@@ -175,23 +167,28 @@ class _TarjetaNovedad extends StatelessWidget {
             child: AspectRatio(
               aspectRatio: AppTheme.proporcionMedioNovedad,
               child: portada == null
-                  ? _portadaVacia()
+                  ? _portadaVacia(context)
                   : Image(
                       image: proveedorImagen(portada),
                       fit: BoxFit.cover,
-                      errorBuilder: (context, error, traza) => _portadaVacia(),
+                      errorBuilder: (context, error, traza) =>
+                          _portadaVacia(context),
                     ),
             ),
           ),
           const SizedBox(height: AppTheme.espacioMd),
           Text(
             fechaCortaNovedad(novedad.fechaPublicacion),
-            style: AppTheme.textoFechaNovedad,
+            style: AppTheme.textoFechaNovedad.copyWith(
+              color: paleta.textoSecundario,
+            ),
           ),
           const SizedBox(height: AppTheme.espacioXs),
           Text(
             novedad.titulo,
-            style: AppTheme.tituloTarjetaNovedad,
+            style: AppTheme.tituloTarjetaNovedad.copyWith(
+              color: paleta.texto,
+            ),
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
           ),
@@ -211,12 +208,12 @@ class _TarjetaNovedad extends StatelessWidget {
               onPressed: () => mostrarDetalleNovedad(context, novedad),
               style: TextButton.styleFrom(
                 padding: EdgeInsets.zero,
-                foregroundColor: AppTheme.publicoTealOscuro,
+                foregroundColor: paleta.acentoPublicoOscuro,
                 textStyle: AppTheme.textoBoton,
               ),
               iconAlignment: IconAlignment.end,
               icon: const Icon(Icons.chevron_right),
-              label: const Text('Leer más'),
+              label: Text(context.textos.novedadesLeerMas),
             ),
           ),
         ],
@@ -229,8 +226,10 @@ class _TarjetaNovedad extends StatelessWidget {
 Future<void> mostrarDetalleNovedad(BuildContext context, Anuncio novedad) {
   return showDialog<void>(
     context: context,
-    builder: (dialogContext) => Dialog(
-      backgroundColor: AppTheme.superficie,
+    builder: (dialogContext) {
+      final paleta = AppTheme.paleta(dialogContext);
+      return Dialog(
+      backgroundColor: paleta.superficie,
       insetPadding: const EdgeInsets.all(AppTheme.espacioMd),
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(AppTheme.radioTarjeta),
@@ -250,11 +249,13 @@ Future<void> mostrarDetalleNovedad(BuildContext context, Anuncio novedad) {
                 Expanded(
                   child: Text(
                     novedad.titulo,
-                    style: AppTheme.tituloTarjetaModal,
+                    style: AppTheme.tituloTarjetaModal.copyWith(
+                      color: paleta.texto,
+                    ),
                   ),
                 ),
                 IconButton(
-                  tooltip: 'Cerrar',
+                  tooltip: context.textos.comunCerrar,
                   icon: const Icon(Icons.close),
                   onPressed: () => Navigator.of(dialogContext).pop(),
                 ),
@@ -262,7 +263,9 @@ Future<void> mostrarDetalleNovedad(BuildContext context, Anuncio novedad) {
             ),
             Text(
               fechaCortaNovedad(novedad.fechaPublicacion),
-              style: AppTheme.textoFechaNovedad,
+              style: AppTheme.textoFechaNovedad.copyWith(
+                color: paleta.textoSecundario,
+              ),
             ),
             if (novedad.medios.isNotEmpty) ...[
               const SizedBox(height: AppTheme.espacioMd),
@@ -278,6 +281,7 @@ Future<void> mostrarDetalleNovedad(BuildContext context, Anuncio novedad) {
           ],
         ),
       ),
-    ),
+    );
+    },
   );
 }

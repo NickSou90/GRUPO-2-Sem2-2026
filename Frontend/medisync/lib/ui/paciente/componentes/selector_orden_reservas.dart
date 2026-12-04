@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../domain/models/filtro_historial.dart';
 import '../../estilos/app_theme.dart';
+import '../../../l10n/idioma_app.dart';
 
 /// Control de ORDEN del listado de reservas (pestaña «Reservas», web y
 /// móvil): pills segmentadas para el CRITERIO («Creadas recientemente» /
@@ -44,29 +45,29 @@ class SelectorOrdenReservas extends StatelessWidget {
   static const claveDireccion = Key('orden-reservas-direccion');
 
   /// Texto de la pill de orden por creación.
-  static const textoCreadas = 'Creadas recientemente';
+  static String get textoCreadas => textosActuales.pacOrdenCreadas;
 
   /// Texto de la pill de orden por fecha de la consulta.
-  static const textoFecha = 'Por fecha';
+  static String get textoFecha => textosActuales.pacOrdenPorFecha;
 
   /// Tooltip / etiqueta accesible del botón según la dirección vigente.
   static String textoDireccion(OrdenHistorial direccion) =>
       direccion == OrdenHistorial.ascendente
-      ? 'Orden ascendente'
-      : 'Orden descendente';
+      ? textosActuales.pacOrdenAscendente
+      : textosActuales.pacOrdenDescendente;
 
   @override
   Widget build(BuildContext context) {
     return Row(
       children: [
-        Expanded(child: _pills()),
+        Expanded(child: _pills(context)),
         const SizedBox(width: AppTheme.espacioXs),
-        _botonDireccion(),
+        _botonDireccion(context),
       ],
     );
   }
 
-  Widget _pills() {
+  Widget _pills(BuildContext context) {
     Widget pildora(String etiqueta, CriterioOrdenReservas valor, Key clave) {
       final activa = criterio == valor;
       return Expanded(
@@ -84,7 +85,7 @@ class SelectorOrdenReservas extends StatelessWidget {
               ),
               padding: AppTheme.paddingPillReserva,
               decoration: BoxDecoration(
-                color: activa ? AppTheme.superficie : Colors.transparent,
+                color: activa ? AppTheme.paleta(context).superficie : Colors.transparent,
                 borderRadius: BorderRadius.circular(AppTheme.radioCampo),
               ),
               alignment: Alignment.center,
@@ -95,7 +96,10 @@ class SelectorOrdenReservas extends StatelessWidget {
                   maxLines: 1,
                   textAlign: TextAlign.center,
                   style: activa
-                      ? AppTheme.textoPestanaActiva
+                      ? AppTheme.estiloConPaleta(
+                          context,
+                          AppTheme.textoPestanaActiva,
+                        )
                       : AppTheme.textoPestanaInactiva,
                 ),
               ),
@@ -108,9 +112,9 @@ class SelectorOrdenReservas extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(AppTheme.espacioXs),
       decoration: BoxDecoration(
-        color: AppTheme.fondoControl,
+        color: AppTheme.paleta(context).fondoControl,
         borderRadius: BorderRadius.circular(AppTheme.radioCampo),
-        border: Border.all(color: AppTheme.borde),
+        border: Border.all(color: AppTheme.paleta(context).borde),
       ),
       child: Row(
         children: [
@@ -121,7 +125,7 @@ class SelectorOrdenReservas extends StatelessWidget {
     );
   }
 
-  Widget _botonDireccion() {
+  Widget _botonDireccion(BuildContext context) {
     final ascendente = direccion == OrdenHistorial.ascendente;
     final texto = textoDireccion(direccion);
     return Tooltip(
@@ -133,9 +137,9 @@ class SelectorOrdenReservas extends StatelessWidget {
         child: OutlinedButton(
           key: claveDireccion,
           style: OutlinedButton.styleFrom(
-            foregroundColor: AppTheme.primario,
-            side: const BorderSide(color: AppTheme.borde),
-            backgroundColor: AppTheme.fondoControl,
+            foregroundColor: AppTheme.paleta(context).primario,
+            side:  BorderSide(color: AppTheme.paleta(context).borde),
+            backgroundColor: AppTheme.paleta(context).fondoControl,
             minimumSize: const Size.square(AppTheme.altoTapMinimo),
             padding: EdgeInsets.zero,
             shape: RoundedRectangleBorder(

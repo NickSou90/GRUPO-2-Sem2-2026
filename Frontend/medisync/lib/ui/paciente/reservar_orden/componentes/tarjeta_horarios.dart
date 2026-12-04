@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import '../../../../domain/models/disponibilidad.dart';
 import '../../../estilos/app_theme.dart';
 import '../reservar_orden_view_model.dart';
+import '../../../../l10n/idioma_app.dart';
 
 class PanelHorariosDia extends StatelessWidget {
   const PanelHorariosDia({
@@ -26,9 +27,9 @@ class PanelHorariosDia extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(AppTheme.espacioMd),
       decoration: BoxDecoration(
-        color: AppTheme.fondoCaja,
+        color: AppTheme.paleta(context).fondoCaja,
         borderRadius: BorderRadius.circular(AppTheme.radio),
-        border: Border.all(color: AppTheme.borde),
+        border: Border.all(color: AppTheme.paleta(context).borde),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -46,7 +47,7 @@ class PanelHorariosDia extends StatelessWidget {
                   bottom: AppTheme.espacioXs,
                 ),
                 child: Text(
-                  grupo.consultorio ?? 'Consultorio ${grupo.consultorioId}',
+                  grupo.consultorio ?? textosActuales.pacConsultorioNumero(grupo.consultorioId),
                   style: AppTheme.textoAyudaCampo,
                 ),
               ),
@@ -120,11 +121,11 @@ class ChipHora extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: seleccionado ? AppTheme.primario : AppTheme.superficie,
+      color: seleccionado ? AppTheme.paleta(context).primario : AppTheme.paleta(context).superficie,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(AppTheme.radioCampo),
         side: BorderSide(
-          color: seleccionado ? AppTheme.primario : AppTheme.borde,
+          color: seleccionado ? AppTheme.paleta(context).primario : AppTheme.paleta(context).borde,
         ),
       ),
       child: InkWell(
@@ -138,7 +139,7 @@ class ChipHora extends StatelessWidget {
           child: Text(
             horario.hora,
             style: AppTheme.textoBoton.copyWith(
-              color: seleccionado ? AppTheme.superficie : AppTheme.texto,
+              color: seleccionado ? AppTheme.paleta(context).superficie : AppTheme.paleta(context).texto,
             ),
           ),
         ),

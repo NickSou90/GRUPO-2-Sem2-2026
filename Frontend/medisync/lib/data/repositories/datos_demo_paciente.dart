@@ -1,5 +1,6 @@
 import '../../domain/models/anuncio.dart';
 import '../services/sesion_actual.dart';
+import '../../l10n/idioma_app.dart';
 
 /// Seeds DEMO del paciente para la fase mock (F3): portados del mockup
 /// (`src/turnos.js`) y de los avisos de `src/Novedades/datos.js`. No hay red
@@ -33,7 +34,7 @@ String primeraPalabraDe(String nombre) {
 
 /// Saludo del encabezado del portal con el paciente demo.
 String saludoPacienteDemo() =>
-    'Hola, ${primeraPalabraDe(pacienteDemoNombre)}';
+    textosActuales.pacSaludo(primeraPalabraDe(pacienteDemoNombre));
 
 /// Saludo del encabezado del portal con la sesión real (CU 1.1): usa el
 /// `nombreCompleto` de la sesión cuando existe — con la MISMA semántica
@@ -45,7 +46,7 @@ String saludoPacienteDemo() =>
 String saludoPacienteDe(SesionActual? sesion) {
   final nombre = sesion?.sesion?.nombreCompleto;
   if (nombre == null || nombre.trim().isEmpty) return saludoPacienteDemo();
-  return 'Hola, ${primeraPalabraDe(nombre)}';
+  return textosActuales.pacSaludo(primeraPalabraDe(nombre));
 }
 
 /// Avisos demo de la institución (F3, `Novedades/datos.js`): el portal los
@@ -67,10 +68,10 @@ final List<Anuncio> novedadesDemo = [
   ),
   Anuncio(
     id: 2,
-    titulo: 'Actualice sus datos de contacto',
+    titulo: 'Actualiza tus datos de contacto',
     texto:
-        'Mantenga su teléfono y correo electrónico actualizados para recibir '
-        'los avisos y recordatorios de sus consultas.',
+        'Mantén tu teléfono y correo electrónico actualizados para recibir '
+        'los avisos y recordatorios de tus consultas.',
     fechaPublicacion: DateTime(2026, 10, 1),
   ),
 ];

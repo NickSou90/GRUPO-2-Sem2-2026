@@ -7,6 +7,7 @@ import 'package:medisync/data/services/api_error.dart';
 import 'package:medisync/data/services/sesion_actual.dart';
 import 'package:medisync/domain/models/datos_perfil.dart';
 import 'package:medisync/domain/models/sesion.dart';
+import 'package:medisync/l10n/idioma_app.dart';
 import 'package:medisync/ui/compartidas/cuenta/marco_cuenta.dart';
 import 'package:medisync/ui/compartidas/cuenta/preferencias_view.dart';
 import 'package:medisync/ui/compartidas/cuenta/preferencias_view_model.dart';
@@ -16,6 +17,8 @@ import 'package:medisync/ui/compartidas/perfil/cambiar_password_view.dart';
 import 'package:medisync/ui/compartidas/perfil/componentes/seccion_dos_pasos.dart';
 import 'package:medisync/ui/componentes/pagina_contenido.dart';
 import 'package:medisync/ui/estilos/app_theme.dart';
+import 'package:medisync/ui/estilos/tema_inicio.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 class _CuentaRepoFake implements CuentaRepo {
   @override
@@ -110,13 +113,17 @@ Future<void> _montar(
   WidgetTester tester,
   Widget pantalla, {
   double ancho = 1280,
+  TemaInicioController? tema,
 }) async {
   await tester.binding.setSurfaceSize(Size(ancho, 900));
   addTearDown(() => tester.binding.setSurfaceSize(null));
+  final contenido = Scaffold(body: pantalla);
   await tester.pumpWidget(
     MaterialApp(
       theme: AppTheme.claro,
-      home: Scaffold(body: pantalla),
+      home: tema == null
+          ? contenido
+          : TemaInicioScope(controller: tema, child: contenido),
     ),
   );
   await tester.pumpAndSettle();
@@ -337,29 +344,57 @@ void main() {
       });
     }
 
-    testWidgets('muestra modo oscuro e idioma deshabilitados', (tester) async {
+    testWidgets('sin controladores, tema e idioma quedan deshabilitados', (
+      tester,
+    ) async {
       await _montar(tester, const PreferenciasView());
 
-      expect(find.text(PreferenciasView.titulo), findsOneWidget);
-      expect(find.text(PreferenciasView.avisoProximamente), findsOneWidget);
-      expect(find.text(PreferenciasView.textoProximamente), findsNWidgets(2));
+      expect(find.text('Preferencias'), findsOneWidget);
+      expect(find.text('Próximamente'), findsNothing);
 
+      // Sin controlador del tema el interruptor no tiene a quién avisar.
       final modoOscuro = tester.widget<Switch>(
         find.byKey(PreferenciasView.claveModoOscuro),
       );
       expect(modoOscuro.value, isFalse);
       expect(modoOscuro.onChanged, isNull);
 
-      expect(find.text('Español'), findsOneWidget);
-      final idioma = tester.widget<DropdownButton<IdiomaApp>>(
-        find.byType(DropdownButton<IdiomaApp>),
+      expect(find.text('Automático (idioma del dispositivo)'), findsOneWidget);
+      final idioma = tester.widget<DropdownButton<PreferenciaIdioma>>(
+        find.byType(DropdownButton<PreferenciaIdioma>),
       );
       expect(idioma.onChanged, isNull);
     });
 
+    testWidgets('el interruptor cambia el modo oscuro y lo guarda', (
+      tester,
+    ) async {
+      SharedPreferences.setMockInitialValues({});
+      final tema = TemaInicioController();
+      addTearDown(tema.dispose);
+      await tester.runAsync(tema.cargar);
+      await _montar(tester, const PreferenciasView(), tema: tema);
+
+      Switch interruptor() =>
+          tester.widget<Switch>(find.byKey(PreferenciasView.claveModoOscuro));
+      expect(interruptor().value, isFalse);
+
+      await tester.runAsync(() async {
+        await tester.tap(find.byKey(PreferenciasView.claveModoOscuro));
+        // Deja terminar el guardado en las preferencias locales.
+        await Future<void>.delayed(const Duration(milliseconds: 50));
+      });
+      await tester.pumpAndSettle();
+
+      expect(tema.oscuro, isTrue);
+      expect(interruptor().value, isTrue);
+      final guardadas = await SharedPreferences.getInstance();
+      expect(guardadas.getBool(TemaInicioController.clavePreferencia), isTrue);
+    });
+
     testWidgets('en móvil no repite el título de la cabecera', (tester) async {
       await _montar(tester, const PreferenciasView(movil: true), ancho: 360);
-      expect(find.text(PreferenciasView.titulo), findsNothing);
+      expect(find.text('Preferencias'), findsNothing);
       expect(find.byKey(PreferenciasView.claveModoOscuro), findsOneWidget);
     });
   });

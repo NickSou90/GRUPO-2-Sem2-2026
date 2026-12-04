@@ -89,7 +89,7 @@ void main() {
     test('reglas preventivas', () {
       expect(
         RestablecerPasswordViewModel.validar(nueva: '', confirmacion: ''),
-        'Complete todos los campos.',
+        'Completa todos los campos.',
       );
       expect(
         RestablecerPasswordViewModel.validar(
@@ -135,7 +135,7 @@ void main() {
           find.byType(TextFormField).first,
           'ana@dominio.com',
         );
-        await tester.tap(find.text('¿Olvidó su contraseña?'));
+        await tester.tap(find.text('¿Olvidaste tu contraseña?'));
         await tester.pumpAndSettle();
 
         expect(find.byType(RecuperarPasswordView), findsOneWidget);

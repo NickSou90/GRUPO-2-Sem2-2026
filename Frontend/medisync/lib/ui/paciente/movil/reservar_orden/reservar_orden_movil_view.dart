@@ -26,6 +26,7 @@ import 'componentes/resumen_seleccion_movil.dart';
 import 'componentes/fechas_es.dart';
 import 'reservar_orden_movil_view_model.dart';
 import 'textos_reserva_orden.dart';
+import '../../../../l10n/idioma_app.dart';
 
 /// Wizard «Reservar Orden» móvil (plan móvil 2 §2, M2/M3 — mockup
 /// `Paciente/movil/Reservar_Orden`): dropdown de especialidad, tarjetas de
@@ -53,6 +54,7 @@ class ReservarOrdenMovilView extends StatefulWidget {
     this.repositorio,
     this.pacienteId,
     this.alConfirmar,
+    this.alCrearReserva,
     this.repositorioPases,
   });
 
@@ -70,6 +72,9 @@ class ReservarOrdenMovilView extends StatefulWidget {
   /// Llegante del paquete de confirmación (M4 navega con él); null →
   /// banner de éxito temporal de la vista.
   final void Function(DatosConfirmacionReserva datos)? alConfirmar;
+
+  /// Actualiza los datos del paciente tras crear una reserva.
+  final Future<void> Function()? alCrearReserva;
 
   @override
   State<ReservarOrdenMovilView> createState() => _ReservarOrdenMovilViewState();
@@ -149,6 +154,8 @@ class _ReservarOrdenMovilViewState extends State<ReservarOrdenMovilView> {
     setState(() => _reservaExitosa = null);
     final datos = await _modelo.confirmarReserva();
     if (datos == null || !mounted) return;
+    await widget.alCrearReserva?.call();
+    if (!mounted) return;
     if (widget.alConfirmar != null) {
       widget.alConfirmar!(datos);
       return;
@@ -256,7 +263,7 @@ class _ReservarOrdenMovilViewState extends State<ReservarOrdenMovilView> {
                 onPressed: modelo.enviando || avisoBloqueaReserva(_avisoPase)
                     ? null
                     : _confirmar,
-                child: const Text(TextosReservaOrden.botonConfirmar),
+                child: Text(TextosReservaOrden.botonConfirmar),
               ),
             ),
           ],
@@ -273,7 +280,7 @@ class _ReservarOrdenMovilViewState extends State<ReservarOrdenMovilView> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const Text(
+          Text(
             TextosReservaOrden.etiquetaMedico,
             style: AppTheme.etiquetaCampo,
           ),
@@ -307,9 +314,9 @@ class _ReservarOrdenMovilViewState extends State<ReservarOrdenMovilView> {
         children: [
           Row(
             children: [
-              const Expanded(
+              Expanded(
                 child: Text(
-                  'Horarios disponibles',
+                  textosActuales.pacHorariosDisponibles,
                   style: AppTheme.etiquetaCampo,
                 ),
               ),
@@ -321,7 +328,7 @@ class _ReservarOrdenMovilViewState extends State<ReservarOrdenMovilView> {
                       vertical: AppTheme.espacioXs,
                     ),
                     decoration: BoxDecoration(
-                      color: AppTheme.primarioSuave,
+                      color: AppTheme.paleta(context).primarioSuave,
                       borderRadius: BorderRadius.circular(
                         AppTheme.radioInsignia,
                       ),
@@ -329,7 +336,7 @@ class _ReservarOrdenMovilViewState extends State<ReservarOrdenMovilView> {
                     child: Text(
                       // `formatearReservaTurno` del mockup: «5 de noviembre
                       // de 2026, 10:30».
-                      '${fechaLarga(elegido.fecha)}, ${horaCorta(elegido.fechaHora)}',
+                      textosActuales.pacFechaYHora(fechaLarga(elegido.fecha), horaCorta(elegido.fechaHora)),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: AppTheme.textoInsignia,
@@ -378,7 +385,7 @@ class _ReservarOrdenMovilViewState extends State<ReservarOrdenMovilView> {
                 seleccionar: modelo.elegirHorario,
               )
             else
-              const Text(
+              Text(
                 TextosReservaOrden.elegirDiaCalendario,
                 style: AppTheme.subtituloCabeceraMovil,
               ),

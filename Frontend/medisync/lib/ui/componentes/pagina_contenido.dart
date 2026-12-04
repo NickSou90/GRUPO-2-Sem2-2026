@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../estilos/app_theme.dart';
+import '../../l10n/idioma_app.dart';
 
 class PaginaContenido extends StatefulWidget {
   const PaginaContenido({
@@ -99,7 +100,7 @@ class _PaginaContenidoState extends State<PaginaContenido> {
               child: FloatingActionButton.small(
                 key: const ValueKey('boton-volver-arriba'),
                 heroTag: null,
-                tooltip: 'Volver arriba',
+                tooltip: context.textos.comunVolverArriba,
                 onPressed: _subir,
                 child: const Icon(Icons.arrow_upward),
               ),
@@ -119,6 +120,6 @@ class PaginaProvisional extends StatelessWidget {
   @override
   Widget build(BuildContext context) => PaginaContenido(
     titulo: titulo,
-    child: const Text('Esta funcionalidad está pendiente de implementación.'),
+    child: Text(textosActuales.comunPendienteImplementacion),
   );
 }

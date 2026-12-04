@@ -39,7 +39,7 @@ DateTime relojFijo() => DateTime(2026, 11, 1, 8);
 class _LectorFalso implements ReservaRepo {
   _LectorFalso(this.reservas);
 
-  final List<Reserva> reservas;
+  List<Reserva> reservas;
   final ReservaRepo _contexto = ReservaRepoMock();
 
   @override
@@ -244,6 +244,7 @@ GoRouter _portalRouter({
   required ReservaRepo? repo,
   NovedadesViewModel? novedades,
   PasesPacienteRepo? pases,
+  InicioPacienteMovilViewModel? modelo,
 }) => GoRouter(
   initialLocation: RutaApp.paciente.path,
   routes: [
@@ -258,6 +259,7 @@ GoRouter _portalRouter({
             repositorio: repo,
             novedades: novedades,
             repositorioPases: pases,
+            modelo: modelo,
             // Reloj fijo: la segmentación próximas/pasadas del portal es
             // determinista (ver doc de `relojFijo`); los textos esperados
             // («viernes 6 de noviembre, 10:30 h», «Consultorio 3 · Orden
@@ -305,10 +307,10 @@ void main() {
       await tester.pumpAndSettle();
 
       // Atajo principal (F1 exacto, con calendario).
-      expect(find.text('¿Qué necesita hacer?'), findsOneWidget);
+      expect(find.text('¿Qué necesitas hacer?'), findsOneWidget);
       expect(find.text('Reservar orden'), findsOneWidget);
       expect(
-        find.text('Agende una consulta con uno de nuestros médicos'),
+        find.text('Agenda una consulta con uno de nuestros médicos'),
         findsOneWidget,
       );
       // 3 accesos apilados; «Mi perfil» y «Cerrar sesión» viven en el menú
@@ -328,7 +330,7 @@ void main() {
       expect(novedadesAcceso.dy, greaterThan(historia.dy));
       // Próxima consulta: badge, especialidad, fecha larga y lugar.
       await tester.ensureVisible(find.text('CONSULTA AGENDADA'));
-      expect(find.text('Su próxima consulta'), findsOneWidget);
+      expect(find.text('Tu próxima consulta'), findsOneWidget);
       expect(find.text('CONSULTA AGENDADA'), findsOneWidget);
       expect(find.text('Terapia'), findsOneWidget);
       expect(
@@ -341,16 +343,16 @@ void main() {
       );
       // Orden de las secciones: próxima consulta → ¿qué necesita hacer? →
       // resumen.
-      final yConsulta = tester.getTopLeft(find.text('Su próxima consulta')).dy;
-      final yAcciones = tester.getTopLeft(find.text('¿Qué necesita hacer?')).dy;
-      await tester.ensureVisible(find.text('Su resumen'));
+      final yConsulta = tester.getTopLeft(find.text('Tu próxima consulta')).dy;
+      final yAcciones = tester.getTopLeft(find.text('¿Qué necesitas hacer?')).dy;
+      await tester.ensureVisible(find.text('Tu resumen'));
       expect(
-        tester.getTopLeft(find.text('Su próxima consulta')).dy,
-        lessThan(tester.getTopLeft(find.text('¿Qué necesita hacer?')).dy),
+        tester.getTopLeft(find.text('Tu próxima consulta')).dy,
+        lessThan(tester.getTopLeft(find.text('¿Qué necesitas hacer?')).dy),
       );
       expect(
-        tester.getTopLeft(find.text('¿Qué necesita hacer?')).dy,
-        lessThan(tester.getTopLeft(find.text('Su resumen')).dy),
+        tester.getTopLeft(find.text('¿Qué necesitas hacer?')).dy,
+        lessThan(tester.getTopLeft(find.text('Tu resumen')).dy),
       );
       expect(yConsulta, lessThan(yAcciones));
       // Las novedades ya no van en el inicio (tienen su pestaña y acceso).
@@ -418,15 +420,45 @@ void main() {
 
     Finder valor(String clave, String texto) =>
         find.descendant(of: find.byKey(Key(clave)), matching: find.text(texto));
-    expect(find.text('Su resumen'), findsOneWidget);
+    expect(find.text('Tu resumen'), findsOneWidget);
     // «Cant. Pases» reemplazó a «Próxima consulta».
     expect(find.text('Próxima consulta'), findsNothing);
-    expect(find.text('Cant. Pases'), findsOneWidget);
+    expect(find.text('Pases vigentes'), findsOneWidget);
     expect(valor('indicador-cant-pases', '2'), findsOneWidget);
     expect(valor('indicador-reservas-proximas', '2'), findsOneWidget);
     expect(valor('indicador-ordenes-emitidas', '0'), findsOneWidget);
     // Sin repo de consultas el total queda en «—» (igual que la web).
     expect(valor('indicador-consultas-realizadas', '—'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('el inicio observa el modelo compartido tras una reserva nueva', (
+    tester,
+  ) async {
+    final repo = _LectorFalso([]);
+    final modelo = InicioPacienteMovilViewModel(
+      repositorio: repo,
+      ahora: relojFijo,
+    );
+    final router = _portalRouter(repo: repo, modelo: modelo);
+    addTearDown(router.dispose);
+    addTearDown(modelo.dispose);
+    await tester.pumpWidget(
+      MaterialApp.router(theme: AppTheme.claro, routerConfig: router),
+    );
+    await tester.pumpAndSettle();
+
+    Finder valorReservas(String valor) => find.descendant(
+      of: find.byKey(const Key('indicador-reservas-proximas')),
+      matching: find.text(valor),
+    );
+    expect(valorReservas('0'), findsOneWidget);
+
+    repo.reservas = [_reserva(74921, 2, 10)];
+    await modelo.refrescar();
+    await tester.pumpAndSettle();
+
+    expect(valorReservas('1'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
@@ -439,7 +471,7 @@ void main() {
       MaterialApp.router(theme: AppTheme.claro, routerConfig: router),
     );
     await tester.pumpAndSettle();
-    expect(find.text('Su resumen'), findsOneWidget);
+    expect(find.text('Tu resumen'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
@@ -455,7 +487,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(
-        find.text('Todavía no tiene consultas agendadas.'),
+        find.text('Todavía no tienes consultas agendadas.'),
         findsOneWidget,
         reason:
             'el estado vacío SOLO en el resumen: no hay hoja modal '
@@ -481,7 +513,7 @@ void main() {
       // El portal sigue vivo debajo de la pestaña apilada (pila
       // [Inicio, Reservas]) y no quedó ningún sheet abierto.
       expect(
-        find.text('¿Qué necesita hacer?', skipOffstage: false),
+        find.text('¿Qué necesitas hacer?', skipOffstage: false),
         findsOneWidget,
       );
       expect(find.byType(BottomSheet), findsNothing);
@@ -542,8 +574,8 @@ void main() {
       RutaApp.paciente.path,
     );
     expect(find.text('Vista Reservas (provisional)'), findsNothing);
-    expect(find.text('¿Qué necesita hacer?'), findsOneWidget);
-    expect(tester.element(find.text('¿Qué necesita hacer?')).canPop(), isFalse);
+    expect(find.text('¿Qué necesitas hacer?'), findsOneWidget);
+    expect(tester.element(find.text('¿Qué necesitas hacer?')).canPop(), isFalse);
     expect(tester.takeException(), isNull);
   });
 
@@ -620,7 +652,7 @@ void main() {
         );
         await tester.pumpAndSettle();
 
-        expect(find.text('¿Qué necesita hacer?'), findsOneWidget);
+        expect(find.text('¿Qué necesitas hacer?'), findsOneWidget);
         expect(find.text('Reservar orden'), findsOneWidget);
         expect(tester.takeException(), isNull);
       },

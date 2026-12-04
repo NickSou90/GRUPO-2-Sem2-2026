@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../estilos/app_theme.dart';
 import 'acciones_usuario.dart';
+import '../../l10n/idioma_app.dart';
 
 class OpcionNavegacion {
   const OpcionNavegacion({
@@ -68,8 +69,10 @@ class BarraNavegacion extends StatelessWidget implements PreferredSizeWidget {
   static double anchoTexto(BuildContext context, String texto) {
     final estilo =
         Theme.of(context).textTheme.labelLarge
-            ?.merge(AppTheme.textoNavegacion) ??
-        AppTheme.textoNavegacion;
+            ?.merge(
+              AppTheme.estiloConPaleta(context, AppTheme.textoNavegacion),
+            ) ??
+        AppTheme.estiloConPaleta(context, AppTheme.textoNavegacion);
     final pintor = TextPainter(
       text: TextSpan(text: texto, style: estilo),
       textDirection: Directionality.of(context),
@@ -101,7 +104,7 @@ class BarraNavegacion extends StatelessWidget implements PreferredSizeWidget {
   }
 
   Widget _menuCompacto() => PopupMenuButton<int>(
-    tooltip: 'Abrir navegación',
+    tooltip: textosActuales.publicaAbrirNavegacion,
     icon: const Icon(Icons.menu),
     onSelected: (index) => opciones[index].onSeleccionar?.call(),
     itemBuilder: (context) => [
@@ -110,7 +113,13 @@ class BarraNavegacion extends StatelessWidget implements PreferredSizeWidget {
           value: index,
           enabled: opciones[index].onSeleccionar != null,
           checked: opciones[index].seleccionada,
-          child: Text(opciones[index].texto, style: AppTheme.textoNavegacion),
+          child: Text(
+            opciones[index].texto,
+            style: AppTheme.estiloConPaleta(
+              context,
+              AppTheme.textoNavegacion,
+            ),
+          ),
         ),
     ],
   );
@@ -127,11 +136,14 @@ class BarraNavegacion extends StatelessWidget implements PreferredSizeWidget {
             child: TextButton(
               onPressed: opcion.onSeleccionar,
               style: TextButton.styleFrom(
-                foregroundColor: AppTheme.primario,
+                foregroundColor: AppTheme.paleta(context).primario,
                 backgroundColor: opcion.seleccionada
-                    ? AppTheme.primarioSuave
+                    ? AppTheme.paleta(context).primarioSuave
                     : null,
-                textStyle: AppTheme.textoNavegacion,
+                textStyle: AppTheme.estiloConPaleta(
+                  context,
+                  AppTheme.textoNavegacion,
+                ),
               ),
               child: Semantics(
                 selected: opcion.seleccionada,

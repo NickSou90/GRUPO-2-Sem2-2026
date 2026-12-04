@@ -10,6 +10,7 @@ import '../../../componentes/banner_mensaje.dart';
 import '../../../estilos/app_theme.dart';
 import '../inicio/mis_reservas_movil_view_model.dart';
 import 'panel_reservas.dart';
+import '../../../../l10n/idioma_app.dart';
 
 /// Pestaña «Reservas» del paciente en móvil (RF-10/11 + RF-09, plan móvil
 /// 10 — ETA 2): el LISTADO de reservas a página completa en columna (como
@@ -162,7 +163,7 @@ class _ReservasMovilViewState extends State<ReservasMovilView>
               child: TextButton.icon(
                 onPressed: () => unawaited(_modelo.reintentar()),
                 icon: const Icon(Icons.refresh),
-                label: const Text('Reintentar'),
+                label: Text(textosActuales.comunReintentar),
               ),
             ),
           ],

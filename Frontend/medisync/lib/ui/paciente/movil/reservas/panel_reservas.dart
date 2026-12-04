@@ -13,6 +13,7 @@ import '../componentes/tarjeta_consulta.dart';
 import '../inicio/mis_reservas_movil_view_model.dart';
 import '../presentacion_reserva.dart';
 import 'filtros_reservas_movil.dart';
+import '../../../../l10n/idioma_app.dart';
 
 /// Índice de las solapas del panel (RF-10/11 completa, plan móvil 3).
 enum _SolapaReservas { proximas, pasadas }
@@ -225,7 +226,7 @@ class _PanelReservasState extends State<PanelReservas> {
   String _etiquetaProximas(VistaReserva vista) =>
       vista.reserva.estado == EstadoReserva.CANCELADO
           ? vista.etiquetaEstado
-          : 'Consulta agendada';
+          : textosActuales.pacConsultaAgendada;
 
   /// Solapa «Pasadas» (RF-10 con filtros, plan Móvil 5 §6 M3):
   /// `ListenableBuilder` sobre [MisReservasMovilViewModel]. La barra de
@@ -288,7 +289,7 @@ class _PanelReservasState extends State<PanelReservas> {
                       // RF-10 pasadas = "realizada" (badge verde del token
                       // textoInsigniaConsulta, sin hardcodear) — FIJO para
                       // todas las filas.
-                      etiquetaEstadoDe: (_) => 'Consulta realizada',
+                      etiquetaEstadoDe: (_) => textosActuales.pacConsultaRealizada,
                     ),
             ),
           ],
@@ -391,7 +392,7 @@ class _PanelReservasState extends State<PanelReservas> {
     );
     if (!cancelada || !mounted) return;
     ScaffoldMessenger.maybeOf(context)?.showSnackBar(
-      const SnackBar(content: Text('La reserva fue cancelada.')),
+      SnackBar(content: Text(textosActuales.pacReservaCancelada)),
     );
   }
 
@@ -415,7 +416,7 @@ class _PanelReservasState extends State<PanelReservas> {
             duration: const Duration(milliseconds: 200),
             padding: const EdgeInsets.symmetric(vertical: AppTheme.espacioSm + 2),
             decoration: BoxDecoration(
-              color: activa ? AppTheme.superficie : Colors.transparent,
+              color: activa ? AppTheme.paleta(context).superficie : Colors.transparent,
               borderRadius: BorderRadius.circular(AppTheme.radioCampo),
             ),
             alignment: Alignment.center,
@@ -424,7 +425,10 @@ class _PanelReservasState extends State<PanelReservas> {
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: activa
-                  ? AppTheme.textoPestanaActiva
+                  ? AppTheme.estiloConPaleta(
+                      context,
+                      AppTheme.textoPestanaActiva,
+                    )
                   : AppTheme.textoPestanaInactiva,
             ),
           ),
@@ -435,14 +439,14 @@ class _PanelReservasState extends State<PanelReservas> {
     return Container(
       padding: const EdgeInsets.all(AppTheme.espacioXs),
       decoration: BoxDecoration(
-        color: AppTheme.fondoControl,
+        color: AppTheme.paleta(context).fondoControl,
         borderRadius: BorderRadius.circular(AppTheme.radioCampo),
-        border: Border.all(color: AppTheme.borde),
+        border: Border.all(color: AppTheme.paleta(context).borde),
       ),
       child: Row(
         children: [
-          solapa('Próximas', _SolapaReservas.proximas),
-          solapa('Pasadas', _SolapaReservas.pasadas),
+          solapa(textosActuales.pacProximas, _SolapaReservas.proximas),
+          solapa(textosActuales.pacPasadas, _SolapaReservas.pasadas),
         ],
       ),
     );
@@ -450,7 +454,7 @@ class _PanelReservasState extends State<PanelReservas> {
 
   /// Estado vacío de «Próximas» (texto del plan 0).
   Widget _estadoVacioProximas() => _cajaEstadoVacio(
-    'Todavía no tiene consultas agendadas.',
+    textosActuales.pacSinConsultasAgendadas,
   );
 
   /// Estados vacíos de «Pasadas» DIFERENCIADOS (§6 M3): sin filtros, el
@@ -459,7 +463,7 @@ class _PanelReservasState extends State<PanelReservas> {
   /// vuelve a semilla SIN consulta).
   Widget _estadoVacioPasadas(bool conFiltros) {
     if (!conFiltros) {
-      return _cajaEstadoVacio('No tiene consultas pasadas todavía.');
+      return _cajaEstadoVacio(textosActuales.pacSinConsultasPasadas);
     }
     return _estadoVacioFiltrado(
       claveLimpiar: _claveLimpiarVacio,
@@ -476,25 +480,28 @@ class _PanelReservasState extends State<PanelReservas> {
     return Container(
       padding: const EdgeInsets.all(AppTheme.espacioLg),
       decoration: BoxDecoration(
-        color: AppTheme.superficie,
+        color: AppTheme.paleta(context).superficie,
         borderRadius: BorderRadius.circular(AppTheme.radio),
-        border: Border.all(color: AppTheme.borde),
+        border: Border.all(color: AppTheme.paleta(context).borde),
       ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const Text(
-            'No hay reservas con esos filtros.',
+          Text(
+            textosActuales.pacSinReservasFiltros,
             textAlign: TextAlign.center,
-            style: AppTheme.textoEstadoVacioMovil,
+            style: AppTheme.estiloConPaleta(
+              context,
+              AppTheme.textoEstadoVacioMovil,
+            ),
           ),
           const SizedBox(height: AppTheme.espacioMd),
           Center(
             child: OutlinedButton.icon(
               key: claveLimpiar,
               icon: const Icon(Icons.filter_alt_off),
-              label: const Text(FiltrosReservasMovil.textoLimpiar),
+              label: Text(FiltrosReservasMovil.textoLimpiar),
               onPressed: () async {
                 await onLimpiar();
               },
@@ -509,15 +516,15 @@ class _PanelReservasState extends State<PanelReservas> {
   Widget _cajaEstadoVacio(String texto) => Container(
     padding: const EdgeInsets.all(AppTheme.espacioLg),
     decoration: BoxDecoration(
-      color: AppTheme.superficie,
+      color: AppTheme.paleta(context).superficie,
       borderRadius: BorderRadius.circular(AppTheme.radio),
-      border: Border.all(color: AppTheme.borde),
+      border: Border.all(color: AppTheme.paleta(context).borde),
     ),
     alignment: Alignment.center,
     child: Text(
       texto,
       textAlign: TextAlign.center,
-      style: AppTheme.textoEstadoVacioMovil,
+      style: AppTheme.estiloConPaleta(context, AppTheme.textoEstadoVacioMovil),
     ),
   );
 }
@@ -544,7 +551,7 @@ class _BannerErrorPasadas extends StatelessWidget {
           child: TextButton.icon(
             onPressed: onReintentar,
             icon: const Icon(Icons.refresh),
-            label: const Text('Reintentar'),
+            label: Text(textosActuales.comunReintentar),
           ),
         ),
       ],

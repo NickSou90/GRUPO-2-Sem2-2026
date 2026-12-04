@@ -7,6 +7,7 @@ import '../../estilos/app_theme.dart';
 import '../navegacion/seccion_admin.dart';
 import 'seccion_admin_view.dart';
 import 'selector_csv.dart';
+import '../../../l10n/idioma_app.dart';
 
 class AltaAdmin extends StatefulWidget {
   const AltaAdmin({
@@ -38,17 +39,17 @@ class _AltaAdminState extends State<AltaAdmin> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         if (widget.seccion == SeccionAdmin.altaConsultorios) ...[
-          _campo('Número', tipo: TextInputType.number),
+          _campo(textosActuales.funNumero, tipo: TextInputType.number),
           _campo(
-            'Piso',
+            textosActuales.funPisoEtiqueta,
             tipo: const TextInputType.numberWithOptions(signed: true),
           ),
         ] else if (widget.seccion == SeccionAdmin.altaEspecialidades) ...[
-          _campo('Nombre'),
-          _campo('Descripción'),
+          _campo(textosActuales.comunNombre),
+          _campo(textosActuales.admDescripcion),
           SwitchListTile(
             contentPadding: EdgeInsets.zero,
-            title: const Text('Requiere pase médico previo'),
+            title: Text(textosActuales.admRequierePaseMedico),
             value: _requierePase,
             onChanged: (valor) => setState(() => _requierePase = valor),
           ),
@@ -56,7 +57,7 @@ class _AltaAdminState extends State<AltaAdmin> {
           if (widget.seccion == SeccionAdmin.altaUsuarios) ...[
             DropdownButtonFormField<Perfil>(
               isExpanded: true,
-              decoration: const InputDecoration(labelText: 'Tipo de usuario'),
+              decoration: InputDecoration(labelText: textosActuales.pacTipoUsuario),
               items: [
                 for (final perfil in Perfil.values.where(
                   (item) => item != Perfil.paciente,
@@ -67,15 +68,15 @@ class _AltaAdminState extends State<AltaAdmin> {
             ),
             const SizedBox(height: AppTheme.espacioMd),
           ],
-          _campo('Cédula'),
-          _campo('Nombre'),
-          _campo('Apellido'),
-          _campo('Correo electrónico', tipo: TextInputType.emailAddress),
+          _campo(textosActuales.pacCedula),
+          _campo(textosActuales.comunNombre),
+          _campo(textosActuales.comunApellido),
+          _campo(textosActuales.comunCorreoElectronico, tipo: TextInputType.emailAddress),
           if (_perfil == Perfil.medico)
             DropdownButtonFormField<int>(
               isExpanded: true,
-              decoration: const InputDecoration(
-                labelText: 'Especialidad médica',
+              decoration: InputDecoration(
+                labelText: textosActuales.admEspecialidadMedica,
               ),
               items: [
                 for (final especialidad in widget.especialidades)
@@ -87,14 +88,14 @@ class _AltaAdminState extends State<AltaAdmin> {
               onChanged: widget.especialidades.isEmpty ? null : (_) {},
               hint: Text(
                 widget.especialidades.isEmpty
-                    ? 'No hay especialidades disponibles'
-                    : 'Seleccione una especialidad',
+                    ? textosActuales.admSinEspecialidadesDisponibles
+                    : textosActuales.admSeleccionaEspecialidad,
               ),
             ),
         ],
         const SizedBox(height: AppTheme.espacioMd),
-        const Text(
-          'El guardado está pendiente de integración. Los datos de este formulario no se enviarán.',
+        Text(
+          textosActuales.admGuardadoPendiente,
         ),
       ],
     ),
@@ -112,12 +113,12 @@ class _AltaAdminState extends State<AltaAdmin> {
             runSpacing: AppTheme.espacioSm,
             children: [
               ChoiceChip(
-                label: const Text('Carga individual'),
+                label: Text(textosActuales.admCargaIndividual),
                 selected: !_masiva,
                 onSelected: (_) => setState(() => _masiva = false),
               ),
               ChoiceChip(
-                label: const Text('Carga masiva'),
+                label: Text(textosActuales.admCargaMasiva),
                 selected: _masiva,
                 onSelected: (_) => setState(() => _masiva = true),
               ),
@@ -139,17 +140,17 @@ class _AltaAdminState extends State<AltaAdmin> {
                           })
                         : null,
                     icon: const Icon(Icons.upload_file),
-                    label: const Text('Seleccionar archivo CSV'),
+                    label: Text(textosActuales.admSeleccionarCsv),
                   ),
                   const SizedBox(height: AppTheme.espacioMd),
-                  Text(_archivo ?? 'Ningún archivo seleccionado'),
+                  Text(_archivo ?? textosActuales.admNingunArchivo),
                   const SizedBox(height: AppTheme.espacioSm),
-                  const Text(
-                    'Solo se selecciona el archivo. La importación está pendiente de implementación.',
+                  Text(
+                    textosActuales.admImportacionPendiente,
                   ),
                   if (!seleccionCsvDisponible)
-                    const Text(
-                      'La selección de archivos está disponible en la versión web.',
+                    Text(
+                      textosActuales.admSeleccionSoloWeb,
                     ),
                 ],
               ),

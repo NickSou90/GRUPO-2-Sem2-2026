@@ -11,6 +11,8 @@ import '../../componentes/avatar_usuario.dart';
 import '../../componentes/tarjeta.dart';
 import '../../estilos/app_theme.dart';
 import 'descargador_pdf.dart';
+import '../../../l10n/idioma_app.dart';
+import '../../../l10n/fechas.dart' show fechaLargaTexto;
 
 class EmitirOrdenView extends StatefulWidget {
   const EmitirOrdenView({
@@ -77,7 +79,7 @@ class _EmitirOrdenViewState extends State<EmitirOrdenView> {
     final cedulaIngresada = _cedulaController.text.trim();
     final cedula = cedulaIngresada.replaceAll(RegExp(r'\D'), '');
     if (cedulaIngresada.isNotEmpty && cedula.isEmpty) {
-      setState(() => _error = 'Ingrese una cédula que contenga números.');
+      setState(() => _error = textosActuales.funCedulaConNumeros);
       return;
     }
     final identificadorIngresado = _identificadorController.text.trim();
@@ -86,7 +88,7 @@ class _EmitirOrdenViewState extends State<EmitirOrdenView> {
         : int.tryParse(identificadorIngresado);
     if (identificadorIngresado.isNotEmpty &&
         (identificador == null || identificador <= 0)) {
-      setState(() => _error = 'Ingrese un identificador de reserva válido.');
+      setState(() => _error = textosActuales.funIdReservaInvalido);
       return;
     }
     final pagina = siguientePagina ? _pagina + 1 : 0;
@@ -127,19 +129,18 @@ class _EmitirOrdenViewState extends State<EmitirOrdenView> {
     final confirmar = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Emitir orden'),
+        title: Text(textosActuales.funEmitirOrden),
         content: Text(
-          'Va a emitir la orden de ${reserva.paciente} para '
-          '${reserva.especialidad}. Esta acción no se puede deshacer.',
+          textosActuales.funConfirmarEmision(reserva.paciente, reserva.especialidad),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
-            child: const Text('Cancelar'),
+            child: Text(textosActuales.comunCancelar),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(context, true),
-            child: const Text('Emitir orden'),
+            child: Text(textosActuales.funEmitirOrden),
           ),
         ],
       ),
@@ -159,7 +160,7 @@ class _EmitirOrdenViewState extends State<EmitirOrdenView> {
             .where((item) => item.identificador != orden.reservaId)
             .toList(growable: false);
         if (_totalElementos > 0) _totalElementos--;
-        _mensaje = 'Orden emitida. Preparando la descarga del PDF...';
+        _mensaje = textosActuales.funOrdenEmitidaPreparando;
       });
 
       try {
@@ -168,22 +169,20 @@ class _EmitirOrdenViewState extends State<EmitirOrdenView> {
           orden.pdf,
         );
         if (mounted) {
-          setState(() => _mensaje = 'Orden emitida y PDF descargado.');
+          setState(() => _mensaje = textosActuales.funOrdenEmitidaDescargada);
         }
       } on UnsupportedError catch (error) {
         if (mounted) {
           setState(
             () => _error =
-                'La orden se emitió correctamente, pero esta plataforma no '
-                'permite descargar el PDF: $error',
+                textosActuales.funPdfNoPermitido(error),
           );
         }
       } on Exception catch (error) {
         if (mounted) {
           setState(
             () => _error =
-                'La orden se emitió correctamente, pero no se pudo descargar '
-                'el PDF: $error',
+                textosActuales.funPdfNoDescargado(error),
           );
         }
       }
@@ -207,19 +206,18 @@ class _EmitirOrdenViewState extends State<EmitirOrdenView> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            const Text(
-              'FUNCIONARIO · ATENCIÓN EN VENTANILLA',
+            Text(
+              textosActuales.funEtiquetaVentanilla,
               style: AppTheme.migaCategoria,
             ),
             const SizedBox(height: AppTheme.espacioXs),
             Text(
-              'Emitir orden',
+              textosActuales.funEmitirOrden,
               style: Theme.of(context).textTheme.headlineLarge,
             ),
             const SizedBox(height: AppTheme.espacioSm),
-            const Text(
-              'Busque la reserva del paciente que se presenta en ventanilla y '
-              'emita su orden de atención.',
+            Text(
+              textosActuales.funEmitirOrdenExplicacion,
               style: AppTheme.descripcionPagina,
             ),
             const SizedBox(height: AppTheme.espacioLg),
@@ -249,7 +247,7 @@ class _EmitirOrdenViewState extends State<EmitirOrdenView> {
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text('Buscar reservas de hoy', style: AppTheme.tituloSeccion),
+        Text(textosActuales.funBuscarReservasHoy, style: AppTheme.tituloSeccion),
         const SizedBox(height: AppTheme.espacioMd),
         LayoutBuilder(
           builder: (context, constraints) {
@@ -261,8 +259,8 @@ class _EmitirOrdenViewState extends State<EmitirOrdenView> {
               textInputAction: TextInputAction.search,
               onSubmitted: (_) => _buscar(),
               inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-              decoration: const InputDecoration(
-                labelText: 'ID de la reserva',
+              decoration: InputDecoration(
+                labelText: textosActuales.funIdReserva,
                 prefixIcon: Icon(Icons.confirmation_number_outlined),
               ),
             );
@@ -271,8 +269,8 @@ class _EmitirOrdenViewState extends State<EmitirOrdenView> {
               enabled: !_buscando,
               textInputAction: TextInputAction.search,
               onSubmitted: (_) => _buscar(),
-              decoration: const InputDecoration(
-                labelText: 'Nombre del paciente',
+              decoration: InputDecoration(
+                labelText: textosActuales.funNombrePaciente,
                 prefixIcon: Icon(Icons.person_outline),
               ),
             );
@@ -281,8 +279,8 @@ class _EmitirOrdenViewState extends State<EmitirOrdenView> {
               enabled: !_buscando,
               textInputAction: TextInputAction.search,
               onSubmitted: (_) => _buscar(),
-              decoration: const InputDecoration(
-                labelText: 'Cédula',
+              decoration: InputDecoration(
+                labelText: textosActuales.pacCedula,
                 prefixIcon: Icon(Icons.badge_outlined),
               ),
             );
@@ -291,8 +289,8 @@ class _EmitirOrdenViewState extends State<EmitirOrdenView> {
               enabled: !_buscando,
               textInputAction: TextInputAction.search,
               onSubmitted: (_) => _buscar(),
-              decoration: const InputDecoration(
-                labelText: 'Médico',
+              decoration: InputDecoration(
+                labelText: textosActuales.rolMedico,
                 prefixIcon: Icon(Icons.medical_services_outlined),
               ),
             );
@@ -341,27 +339,28 @@ class _EmitirOrdenViewState extends State<EmitirOrdenView> {
   Widget _botonBuscar() => FilledButton.icon(
     onPressed: _buscando ? null : _buscar,
     icon: const Icon(Icons.search),
-    label: const Text('Buscar reservas'),
+    label: Text(textosActuales.funBuscarReservas),
   );
 
   Widget _resultados() {
     final mostradas = _reservas.length;
-    final plural = mostradas == 1
-        ? 'reserva encontrada'
-        : 'reservas encontradas';
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Text(
-          'Reservas de hoy · $mostradas de $_totalElementos $plural',
+          textosActuales.funReservasEncontradas(
+            mostradas,
+            _totalElementos,
+            mostradas,
+          ),
           style: AppTheme.tituloSeccion,
         ),
         const SizedBox(height: AppTheme.espacioSm),
         if (_reservas.isEmpty && _error == null)
           Tarjeta(
             padding: const EdgeInsets.all(AppTheme.espacioMd),
-            child: const Text(
-              'No hay reservas pendientes de emisión que coincidan con la búsqueda.',
+            child: Text(
+              textosActuales.funSinReservasPendientes,
             ),
           ),
         for (final reserva in _reservas) ...[
@@ -377,7 +376,7 @@ class _EmitirOrdenViewState extends State<EmitirOrdenView> {
           const SizedBox(height: AppTheme.espacioMd),
           OutlinedButton(
             onPressed: _buscando ? null : () => _buscar(siguientePagina: true),
-            child: const Text('Cargar más reservas'),
+            child: Text(textosActuales.funCargarMasReservas),
           ),
         ],
       ],
@@ -410,7 +409,7 @@ class _TarjetaReserva extends StatelessWidget {
             children: [
               Expanded(
                 child: Text(
-                  'Reserva encontrada · ${reserva.identificador}',
+                  textosActuales.funReservaEncontrada(reserva.identificador),
                   style: AppTheme.tituloSeccion,
                 ),
               ),
@@ -423,7 +422,7 @@ class _TarjetaReserva extends StatelessWidget {
               final compacto = constraints.maxWidth < 480;
               final datos = [
                 _DatoReserva(
-                  etiqueta: 'Paciente',
+                  etiqueta: textosActuales.rolPaciente,
                   valor: reserva.paciente,
                   avatar: AvatarPersona(
                     key: const Key('avatar-paciente-orden'),
@@ -433,15 +432,15 @@ class _TarjetaReserva extends StatelessWidget {
                   ),
                 ),
                 _DatoReserva(
-                  etiqueta: 'Cédula',
+                  etiqueta: textosActuales.pacCedula,
                   valor: _formatearCedula(reserva.cedula),
                 ),
                 _DatoReserva(
-                  etiqueta: 'Especialidad',
+                  etiqueta: textosActuales.comunEspecialidad,
                   valor: reserva.especialidad,
                 ),
                 _DatoReserva(
-                  etiqueta: 'Médico',
+                  etiqueta: textosActuales.rolMedico,
                   valor: reserva.medico,
                   avatar: AvatarPersona(
                     key: const Key('avatar-medico-orden'),
@@ -451,14 +450,14 @@ class _TarjetaReserva extends StatelessWidget {
                   ),
                 ),
                 _DatoReserva(
-                  etiqueta: 'Fecha y hora',
+                  etiqueta: textosActuales.pacFechaYHoraEtiqueta,
                   valor: _fechaYHora(reserva.fecha, reserva.hora),
                 ),
                 _DatoReserva(
-                  etiqueta: 'Consultorio',
+                  etiqueta: textosActuales.comunConsultorio,
                   valor: reserva.consultorio,
                 ),
-                _DatoReserva(etiqueta: 'Número', valor: '${reserva.numero}'),
+                _DatoReserva(etiqueta: textosActuales.funNumero, valor: '${reserva.numero}'),
               ];
               if (compacto) {
                 return Column(
@@ -496,7 +495,7 @@ class _TarjetaReserva extends StatelessWidget {
                     )
                   : const Icon(Icons.picture_as_pdf_outlined),
               label: Text(
-                puedeEmitir ? 'Emitir y descargar PDF' : 'Emisión expirada',
+                puedeEmitir ? textosActuales.funEmitirDescargar : textosActuales.funEmisionExpirada,
               ),
             ),
           ),
@@ -553,7 +552,7 @@ class _EstadoReserva extends StatelessWidget {
         ? AppTheme.peligro
         : pendiente
         ? AppTheme.exito
-        : AppTheme.primario;
+        : AppTheme.paleta(context).primario;
     return DecoratedBox(
       decoration: BoxDecoration(
         color: color.withValues(alpha: 0.14),
@@ -566,9 +565,9 @@ class _EstadoReserva extends StatelessWidget {
         ),
         child: Text(
           pendiente
-              ? 'Lista para emitir'
+              ? textosActuales.funListaParaEmitir
               : expirado
-              ? 'Expiró la emisión'
+              ? textosActuales.funExpiroEmision
               : estado,
           style: TextStyle(
             color: color,
@@ -597,7 +596,7 @@ class _Aviso extends StatelessWidget {
         border: Border.all(color: color.withValues(alpha: 0.25)),
         borderRadius: BorderRadius.circular(AppTheme.radio),
       ),
-      child: Text(texto, style: const TextStyle(color: AppTheme.texto)),
+      child: Text(texto, style:  TextStyle(color: AppTheme.paleta(context).texto)),
     );
   }
 }
@@ -616,22 +615,10 @@ String _formatearCedula(String cedula) {
 
 String _fechaYHora(String fecha, String hora) {
   final fechaParseada = DateTime.tryParse(fecha);
-  if (fechaParseada == null) return '$fecha a las $hora';
-  const meses = [
-    'enero',
-    'febrero',
-    'marzo',
-    'abril',
-    'mayo',
-    'junio',
-    'julio',
-    'agosto',
-    'septiembre',
-    'octubre',
-    'noviembre',
-    'diciembre',
-  ];
+  if (fechaParseada == null) return textosActuales.funFechaALas(fecha, hora);
   final horaCorta = hora.length >= 5 ? hora.substring(0, 5) : hora;
-  return '${fechaParseada.day} de ${meses[fechaParseada.month - 1]} de '
-      '${fechaParseada.year} a las $horaCorta';
+  return textosActuales.funFechaALas(
+    fechaLargaTexto(fechaParseada),
+    horaCorta,
+  );
 }

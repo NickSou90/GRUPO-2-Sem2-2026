@@ -11,6 +11,7 @@ import '../../estilos/app_theme.dart';
 import '../componentes_admin/seccion_admin_view.dart';
 import '../navegacion/seccion_admin.dart';
 import 'auditoria_view_model.dart';
+import '../../../l10n/idioma_app.dart';
 
 /// Registro de auditoría del administrador: las acciones que hicieron los
 /// usuarios (altas, modificaciones y bajas), filtrables por fecha, usuario
@@ -63,9 +64,9 @@ class _AuditoriaViewState extends State<AuditoriaView> {
       initialDate: actual ?? hoy,
       firstDate: DateTime(hoy.year - 10),
       lastDate: hoy,
-      helpText: desde ? 'Desde el día' : 'Hasta el día',
-      cancelText: 'Cancelar',
-      confirmText: 'Aceptar',
+      helpText: desde ? textosActuales.admDesdeElDia : textosActuales.admHastaElDia,
+      cancelText: textosActuales.comunCancelar,
+      confirmText: textosActuales.comunAceptar,
     );
     if (elegida == null) return;
     desde ? _modelo.elegirDesde(elegida) : _modelo.elegirHasta(elegida);
@@ -94,9 +95,8 @@ class _AuditoriaViewState extends State<AuditoriaView> {
                 style: Theme.of(context).textTheme.headlineMedium,
               ),
               const SizedBox(height: AppTheme.espacioXs),
-              const Text(
-                'Acciones de los usuarios sobre el sistema: altas, '
-                'modificaciones y bajas, de la más reciente a la más antigua.',
+              Text(
+                textosActuales.admAuditoriaExplicacion,
                 style: AppTheme.descripcionPagina,
               ),
               const SizedBox(height: AppTheme.espacioLg),
@@ -116,9 +116,9 @@ class _AuditoriaViewState extends State<AuditoriaView> {
         final buscador = TextField(
           key: const ValueKey('filtro-auditoria-usuario'),
           controller: _usuarioController,
-          decoration: const InputDecoration(
-            labelText: 'Usuario',
-            hintText: 'Nombre, apellido o cédula',
+          decoration: InputDecoration(
+            labelText: textosActuales.admUsuario,
+            hintText: textosActuales.admUsuarioAyuda,
             prefixIcon: Icon(Icons.search),
           ),
           onChanged: _modelo.cambiarUsuario,
@@ -127,9 +127,9 @@ class _AuditoriaViewState extends State<AuditoriaView> {
           key: const ValueKey('filtro-auditoria-tipo'),
           isExpanded: true,
           initialValue: filtro.tipo?.name ?? 'todos',
-          decoration: const InputDecoration(labelText: 'Tipo de usuario'),
+          decoration: InputDecoration(labelText: textosActuales.pacTipoUsuario),
           items: [
-            const DropdownMenuItem(value: 'todos', child: Text('Todos')),
+            DropdownMenuItem(value: 'todos', child: Text(textosActuales.admTodos)),
             for (final opcion in TipoUsuarioAuditoria.values)
               DropdownMenuItem(value: opcion.name, child: Text(opcion.texto)),
           ],
@@ -141,14 +141,14 @@ class _AuditoriaViewState extends State<AuditoriaView> {
         );
         final desde = _CampoFecha(
           key: const ValueKey('filtro-auditoria-desde'),
-          etiqueta: 'Desde',
+          etiqueta: textosActuales.comunDesde,
           fecha: filtro.desde,
           onElegir: () => _elegirFecha(desde: true),
           onQuitar: () => _modelo.elegirDesde(null),
         );
         final hasta = _CampoFecha(
           key: const ValueKey('filtro-auditoria-hasta'),
-          etiqueta: 'Hasta',
+          etiqueta: textosActuales.comunHasta,
           fecha: filtro.hasta,
           onElegir: () => _elegirFecha(desde: false),
           onQuitar: () => _modelo.elegirHasta(null),
@@ -158,7 +158,7 @@ class _AuditoriaViewState extends State<AuditoriaView> {
           child: TextButton(
             key: const ValueKey('auditoria-limpiar-filtros'),
             onPressed: filtro.vacio ? null : _limpiar,
-            child: const Text('Limpiar filtros'),
+            child: Text(textosActuales.pacLimpiarFiltros),
           ),
         );
 
@@ -218,7 +218,7 @@ class _AuditoriaViewState extends State<AuditoriaView> {
             child: OutlinedButton.icon(
               onPressed: modelo.cargando ? null : modelo.cargar,
               icon: const Icon(Icons.refresh),
-              label: const Text('Reintentar'),
+              label: Text(textosActuales.comunReintentar),
             ),
           ),
         ],
@@ -230,8 +230,7 @@ class _AuditoriaViewState extends State<AuditoriaView> {
       if (!modelo.cargando && (error == null || modelo.registros.isNotEmpty)) ...[
         const SizedBox(height: AppTheme.espacioMd),
         Text(
-          '${modelo.total} '
-          '${modelo.total == 1 ? 'acción registrada' : 'acciones registradas'}',
+          textosActuales.admAccionesCantidad(modelo.total),
           style: AppTheme.textoAyudaCampo,
         ),
         const SizedBox(height: AppTheme.espacioSm),
@@ -240,8 +239,8 @@ class _AuditoriaViewState extends State<AuditoriaView> {
             padding: const EdgeInsets.all(AppTheme.espacioMd),
             child: Text(
               modelo.filtro.vacio
-                  ? 'Todavía no hay acciones registradas.'
-                  : 'No hay acciones que coincidan con los filtros.',
+                  ? textosActuales.admSinAcciones
+                  : textosActuales.admSinAccionesFiltros,
             ),
           ),
         for (final dia in agruparAuditoria(modelo.registros)) ...[
@@ -251,10 +250,19 @@ class _AuditoriaViewState extends State<AuditoriaView> {
             spacing: AppTheme.espacioSm,
             crossAxisAlignment: WrapCrossAlignment.center,
             children: [
-              Text(tituloDiaAuditoria(dia.dia), style: AppTheme.textoDiaAuditoria),
+              Text(
+                tituloDiaAuditoria(dia.dia),
+                style: AppTheme.estiloConPaleta(
+                  context,
+                  AppTheme.textoDiaAuditoria,
+                ),
+              ),
               Text(
                 _cantidad(dia.personas.fold(0, (suma, p) => suma + p.registros.length)),
-                style: AppTheme.textoDatoAutorAuditoria,
+                style: AppTheme.estiloConPaleta(
+                  context,
+                  AppTheme.textoDatoAutorAuditoria,
+                ),
               ),
             ],
           ),
@@ -271,7 +279,7 @@ class _AuditoriaViewState extends State<AuditoriaView> {
                 : OutlinedButton(
                     key: const ValueKey('auditoria-cargar-mas'),
                     onPressed: modelo.cargarMas,
-                    child: const Text('Cargar más'),
+                    child: Text(textosActuales.admCargarMas),
                   ),
           ),
         ],
@@ -308,13 +316,13 @@ class _CampoFecha extends StatelessWidget {
           suffixIcon: valor == null
               ? null
               : IconButton(
-                  tooltip: 'Quitar fecha «$etiqueta»',
+                  tooltip: textosActuales.admQuitarFecha(etiqueta),
                   icon: const Icon(Icons.close),
                   onPressed: onQuitar,
                 ),
         ),
         child: Text(
-          valor == null ? 'Cualquier día' : _dia(valor),
+          valor == null ? textosActuales.admCualquierDia : _dia(valor),
           style: valor == null ? AppTheme.textoAyudaCampo : null,
         ),
       ),
@@ -333,7 +341,7 @@ class _TarjetaPersona extends StatelessWidget {
   Widget build(BuildContext context) {
     final autor = grupo.autor;
     final nombre = autorAuditoria(autor);
-    final perfil = autor.esSistema ? 'Sistema' : autor.actorPerfil?.texto;
+    final perfil = autor.esSistema ? textosActuales.admSistema : autor.actorPerfil?.texto;
     final cedula = autor.actorCedula;
 
     return Tarjeta(
@@ -348,11 +356,11 @@ class _TarjetaPersona extends StatelessWidget {
                 Container(
                   width: AppTheme.radioAvatarAuditoria * 2,
                   height: AppTheme.radioAvatarAuditoria * 2,
-                  decoration: const BoxDecoration(
-                    color: AppTheme.primarioSuave,
+                  decoration:  BoxDecoration(
+                    color: AppTheme.paleta(context).primarioSuave,
                     shape: BoxShape.circle,
                   ),
-                  child: const Icon(Icons.settings_outlined, color: AppTheme.primario),
+                  child:  Icon(Icons.settings_outlined, color: AppTheme.paleta(context).primario),
                 )
               else
                 AvatarPersona(
@@ -368,13 +376,28 @@ class _TarjetaPersona extends StatelessWidget {
                   runSpacing: AppTheme.espacioXs,
                   crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
-                    Text(nombre, style: AppTheme.textoAutorAuditoria),
+                    Text(
+                      nombre,
+                      style: AppTheme.estiloConPaleta(
+                        context,
+                        AppTheme.textoAutorAuditoria,
+                      ),
+                    ),
                     if (cedula != null)
-                      Text('CI $cedula', style: AppTheme.textoDatoAutorAuditoria),
+                      Text(
+                        textosActuales.medCiDato(cedula),
+                        style: AppTheme.estiloConPaleta(
+                          context,
+                          AppTheme.textoDatoAutorAuditoria,
+                        ),
+                      ),
                     if (perfil != null) _Insignia(texto: perfil),
                     Text(
                       _cantidad(grupo.registros.length),
-                      style: AppTheme.textoDatoAutorAuditoria,
+                      style: AppTheme.estiloConPaleta(
+                        context,
+                        AppTheme.textoDatoAutorAuditoria,
+                      ),
                     ),
                   ],
                 ),
@@ -406,14 +429,23 @@ class _FilaRegistro extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final (icono, color) = switch (registro.operacion) {
-      OperacionAuditoria.alta => (Icons.add_circle_outline, AppTheme.exito),
-      OperacionAuditoria.modificacion => (Icons.edit_outlined, AppTheme.primario),
-      OperacionAuditoria.baja => (Icons.remove_circle_outline, AppTheme.peligro),
+      OperacionAuditoria.alta => (
+        Icons.add_circle_outline,
+        AppTheme.colorConPaleta(context, AppTheme.exito),
+      ),
+      OperacionAuditoria.modificacion => (Icons.edit_outlined, AppTheme.paleta(context).primario),
+      OperacionAuditoria.baja => (
+        Icons.remove_circle_outline,
+        AppTheme.colorConPaleta(context, AppTheme.peligro),
+      ),
     };
     final cambios = cambiosAuditoria(registro);
     final hora = SizedBox(
       width: AppTheme.anchoHoraAuditoria,
-      child: Text(horaAuditoria(registro.fecha), style: AppTheme.textoHoraAuditoria),
+      child: Text(
+        horaAuditoria(registro.fecha),
+        style: AppTheme.estiloConPaleta(context, AppTheme.textoHoraAuditoria),
+      ),
     );
     final accion = Row(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -421,14 +453,26 @@ class _FilaRegistro extends StatelessWidget {
         Icon(icono, color: color, size: 22),
         const SizedBox(width: AppTheme.espacioSm),
         Expanded(
-          child: Text(accionAuditoria(registro), style: AppTheme.textoAccionAuditoria),
+          child: Text(
+            accionAuditoria(registro),
+            style: AppTheme.estiloConPaleta(
+              context,
+              AppTheme.textoAccionAuditoria,
+            ),
+          ),
         ),
       ],
     );
     final textoObjeto = objetoAuditoria(registro);
     final objeto = textoObjeto == null
         ? const SizedBox.shrink()
-        : Text(textoObjeto, style: AppTheme.textoObjetoAuditoria);
+        : Text(
+            textoObjeto,
+            style: AppTheme.estiloConPaleta(
+              context,
+              AppTheme.textoObjetoAuditoria,
+            ),
+          );
     final listaCambios = Wrap(
       spacing: AppTheme.espacioSm,
       runSpacing: AppTheme.espacioXs,
@@ -494,13 +538,16 @@ class _Cambio extends StatelessWidget {
         vertical: AppTheme.espacioXs,
       ),
       decoration: BoxDecoration(
-        color: AppTheme.fondoCaja,
-        border: Border.all(color: AppTheme.borde),
+        color: AppTheme.paleta(context).fondoCaja,
+        border: Border.all(color: AppTheme.paleta(context).borde),
         borderRadius: BorderRadius.circular(AppTheme.radioCampo),
       ),
       child: Text.rich(
         TextSpan(
-          style: AppTheme.textoCambioAuditoria,
+          style: AppTheme.estiloConPaleta(
+            context,
+            AppTheme.textoCambioAuditoria,
+          ),
           children: [
             TextSpan(
               text: '${cambio.campo}: ',
@@ -527,15 +574,21 @@ class _Insignia extends StatelessWidget {
         vertical: AppTheme.espacioXs,
       ),
       decoration: BoxDecoration(
-        color: AppTheme.primarioSuave,
+        color: AppTheme.paleta(context).primarioSuave,
         borderRadius: BorderRadius.circular(AppTheme.radioInsignia),
       ),
-      child: Text(texto, style: AppTheme.textoInsigniaAuditoria),
+      child: Text(
+        texto,
+        style: AppTheme.estiloConPaleta(
+          context,
+          AppTheme.textoInsigniaAuditoria,
+        ),
+      ),
     );
   }
 }
 
-String _cantidad(int cantidad) => cantidad == 1 ? '1 acción' : '$cantidad acciones';
+String _cantidad(int cantidad) => textosActuales.admAccionesCorto(cantidad);
 
 class _AvisoError extends StatelessWidget {
   const _AvisoError({required this.texto});
@@ -544,14 +597,29 @@ class _AvisoError extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final tema = Theme.of(context);
+    final oscuro = tema.brightness == Brightness.dark;
     return Container(
       padding: const EdgeInsets.all(AppTheme.espacioMd),
       decoration: BoxDecoration(
-        color: AppTheme.peligro.withValues(alpha: 0.16),
-        border: Border.all(color: AppTheme.peligro.withValues(alpha: 0.25)),
+        color: oscuro
+            ? tema.colorScheme.errorContainer
+            : AppTheme.peligro.withValues(alpha: 0.16),
+        border: Border.all(
+          color: oscuro
+              ? tema.colorScheme.error
+              : AppTheme.peligro.withValues(alpha: 0.25),
+        ),
         borderRadius: BorderRadius.circular(AppTheme.radio),
       ),
-      child: Text(texto, style: const TextStyle(color: AppTheme.texto)),
+      child: Text(
+        texto,
+        style: TextStyle(
+          color: oscuro
+              ? tema.colorScheme.onErrorContainer
+              : AppTheme.paleta(context).texto,
+        ),
+      ),
     );
   }
 }

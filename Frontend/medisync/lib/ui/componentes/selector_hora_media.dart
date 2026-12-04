@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 import '../estilos/app_theme.dart';
+import '../../l10n/idioma_app.dart';
 
 /// Abre el reloj de selección de hora en la grilla de 30 minutos (D-2):
 /// visor «HH : MM», switch AM/PM, esfera analógica (manecilla corta = hora,
@@ -14,7 +15,7 @@ import '../estilos/app_theme.dart';
 Future<TimeOfDay?> mostrarSelectorHoraMedia({
   required BuildContext context,
   TimeOfDay? horaInicial,
-  String titulo = SelectorHoraMedia.tituloPorDefecto,
+  String? titulo,
 }) {
   return showDialog<TimeOfDay>(
     context: context,
@@ -24,15 +25,13 @@ Future<TimeOfDay?> mostrarSelectorHoraMedia({
 
 /// Diálogo con visor «HH : MM», switch AM/PM, esfera y botones de minutos.
 class SelectorHoraMedia extends StatefulWidget {
-  const SelectorHoraMedia({
-    super.key,
-    this.horaInicial,
-    this.titulo = tituloPorDefecto,
-  });
+  /// Sin [titulo], «Seleccionar hora» en el idioma en uso.
+  SelectorHoraMedia({super.key, this.horaInicial, String? titulo})
+    : titulo = titulo ?? tituloPorDefecto;
 
-  static const tituloPorDefecto = 'Seleccionar hora';
-  static const botonCancelar = 'Cancelar';
-  static const botonAceptar = 'Aceptar';
+  static String get tituloPorDefecto => textosActuales.horaSeleccionar;
+  static String get botonCancelar => textosActuales.comunCancelar;
+  static String get botonAceptar => textosActuales.comunAceptar;
   static const textoAm = 'AM';
   static const textoPm = 'PM';
 
@@ -123,14 +122,14 @@ class _SelectorHoraMediaState extends State<SelectorHoraMedia> {
       actions: [
         TextButton(
           onPressed: () => Navigator.of(context).pop(),
-          child: const Text(SelectorHoraMedia.botonCancelar),
+          child: Text(SelectorHoraMedia.botonCancelar),
         ),
         FilledButton(
           key: const Key('selector-hora-aceptar'),
           onPressed: () =>
               Navigator.of(context)
                   .pop(TimeOfDay(hour: _hora, minute: _minuto)),
-          child: const Text(SelectorHoraMedia.botonAceptar),
+          child: Text(SelectorHoraMedia.botonAceptar),
         ),
       ],
     );
@@ -155,7 +154,7 @@ class _SelectorHoraMediaState extends State<SelectorHoraMedia> {
           child: Text(
             ':',
             style: tema.textTheme.displayMedium?.copyWith(
-              color: AppTheme.texto,
+              color: AppTheme.paleta(context).texto,
             ),
           ),
         ),
@@ -181,11 +180,11 @@ class _SelectorHoraMediaState extends State<SelectorHoraMedia> {
       height: 80,
       alignment: Alignment.center,
       decoration: BoxDecoration(
-        color: resaltada ? AppTheme.primarioSuave : AppTheme.fondoControl,
+        color: resaltada ? AppTheme.paleta(context).primarioSuave : AppTheme.paleta(context).fondoControl,
         borderRadius: BorderRadius.circular(AppTheme.radio),
         border: resaltada
             ? Border.all(
-                color: AppTheme.primario,
+                color: AppTheme.paleta(context).primario,
                 width: AppTheme.grosorBordeSeleccion,
               )
             : null,
@@ -193,7 +192,7 @@ class _SelectorHoraMediaState extends State<SelectorHoraMedia> {
       child: Text(
         texto,
         style: tema.textTheme.displayMedium?.copyWith(
-          color: resaltada ? AppTheme.primario : AppTheme.texto,
+          color: resaltada ? AppTheme.paleta(context).primario : AppTheme.paleta(context).texto,
         ),
       ),
     );
@@ -218,7 +217,7 @@ class _SelectorHoraMediaState extends State<SelectorHoraMedia> {
               duration: _duracionCambio,
               style: (tema.textTheme.labelLarge ?? const TextStyle()).copyWith(
                 fontWeight: FontWeight.w600,
-                color: activa ? AppTheme.superficie : AppTheme.textoSecundario,
+                color: activa ? AppTheme.paleta(context).superficie : AppTheme.paleta(context).textoSecundario,
               ),
               child: Text(texto),
             ),
@@ -231,9 +230,9 @@ class _SelectorHoraMediaState extends State<SelectorHoraMedia> {
       width: _anchoSwitch,
       height: _altoSwitch,
       decoration: BoxDecoration(
-        color: AppTheme.fondoControl,
+        color: AppTheme.paleta(context).fondoControl,
         borderRadius: radio,
-        border: Border.all(color: AppTheme.borde),
+        border: Border.all(color: AppTheme.paleta(context).borde),
       ),
       child: Stack(
         children: [
@@ -246,7 +245,7 @@ class _SelectorHoraMediaState extends State<SelectorHoraMedia> {
             width: mitad,
             child: Container(
               decoration: BoxDecoration(
-                color: AppTheme.primario,
+                color: AppTheme.paleta(context).primario,
                 borderRadius: radio,
               ),
             ),
@@ -305,8 +304,8 @@ class _SelectorHoraMediaState extends State<SelectorHoraMedia> {
       child: Container(
         width: _diametro,
         height: _diametro,
-        decoration: const BoxDecoration(
-          color: AppTheme.fondoControl,
+        decoration:  BoxDecoration(
+          color: AppTheme.paleta(context).fondoControl,
           shape: BoxShape.circle,
         ),
         child: Stack(
@@ -327,6 +326,8 @@ class _SelectorHoraMediaState extends State<SelectorHoraMedia> {
                       anguloMinutos: angulos.dy,
                       largoHoras: _largoHoras,
                       largoMinutos: _largoMinutos,
+                      primario: AppTheme.paleta(context).primario,
+                      superficie: AppTheme.paleta(context).superficie,
                     ),
                   ),
                 ),
@@ -354,7 +355,7 @@ class _SelectorHoraMediaState extends State<SelectorHoraMedia> {
           alignment: Alignment.center,
           decoration: BoxDecoration(
             shape: BoxShape.circle,
-            color: seleccionado ? AppTheme.primarioSuave : Colors.transparent,
+            color: seleccionado ? AppTheme.paleta(context).primarioSuave : Colors.transparent,
           ),
           // La esfera rotula como un reloj (12, 1, 2 … 11); el visor
           // muestra la hora real en 24 h (p. ej. PM + 2 → «14»).
@@ -362,7 +363,7 @@ class _SelectorHoraMediaState extends State<SelectorHoraMedia> {
             _rotuloEsfera(hora),
             style: tema.textTheme.bodyLarge?.copyWith(
               fontWeight: seleccionado ? FontWeight.w700 : FontWeight.w400,
-              color: seleccionado ? AppTheme.primario : AppTheme.texto,
+              color: seleccionado ? AppTheme.paleta(context).primario : AppTheme.paleta(context).texto,
             ),
           ),
         ),
@@ -400,7 +401,7 @@ class _SelectorHoraMediaState extends State<SelectorHoraMedia> {
       curve: Curves.easeOut,
       height: _altoBotonMinuto,
       decoration: BoxDecoration(
-        color: seleccionado ? AppTheme.primario : AppTheme.fondoControl,
+        color: seleccionado ? AppTheme.paleta(context).primario : AppTheme.paleta(context).fondoControl,
         borderRadius: radio,
       ),
       // Material transparente encima del fondo: la ola se pinta sobre él.
@@ -408,7 +409,7 @@ class _SelectorHoraMediaState extends State<SelectorHoraMedia> {
         type: MaterialType.transparency,
         child: InkWell(
           borderRadius: radio,
-          splashColor: (seleccionado ? AppTheme.superficie : AppTheme.primario)
+          splashColor: (seleccionado ? AppTheme.paleta(context).superficie : AppTheme.paleta(context).primario)
               .withValues(alpha: 0.3),
           highlightColor: Colors.transparent,
           onTap: () => setState(() => _minuto = minuto),
@@ -420,7 +421,7 @@ class _SelectorHoraMediaState extends State<SelectorHoraMedia> {
                     fontWeight: seleccionado
                         ? FontWeight.w600
                         : FontWeight.w400,
-                    color: seleccionado ? AppTheme.superficie : AppTheme.texto,
+                    color: seleccionado ? AppTheme.paleta(context).superficie : AppTheme.paleta(context).texto,
                   ),
               child: Text(_dosDigitos(minuto)),
             ),
@@ -439,20 +440,24 @@ class _PintorManecillas extends CustomPainter {
     required this.anguloMinutos,
     required this.largoHoras,
     required this.largoMinutos,
+    required this.primario,
+    required this.superficie,
   });
 
   final double anguloHoras;
   final double anguloMinutos;
   final double largoHoras;
   final double largoMinutos;
+  final Color primario;
+  final Color superficie;
 
   @override
   void paint(Canvas canvas, Size size) {
     final centro = size.center(Offset.zero);
     _manecilla(canvas, centro, anguloMinutos, largoMinutos, grosor: 3);
     _manecilla(canvas, centro, anguloHoras, largoHoras, grosor: 6);
-    canvas.drawCircle(centro, 6, Paint()..color = AppTheme.primario);
-    canvas.drawCircle(centro, 2.5, Paint()..color = AppTheme.superficie);
+    canvas.drawCircle(centro, 6, Paint()..color = primario);
+    canvas.drawCircle(centro, 2.5, Paint()..color = superficie);
   }
 
   void _manecilla(
@@ -472,7 +477,7 @@ class _PintorManecillas extends CustomPainter {
       centro,
       baseFlecha,
       Paint()
-        ..color = AppTheme.primario
+        ..color = primario
         ..strokeWidth = grosor
         ..strokeCap = StrokeCap.round,
     );
@@ -487,7 +492,7 @@ class _PintorManecillas extends CustomPainter {
         (baseFlecha - normal * grosor * 1.4).dy,
       )
       ..close();
-    canvas.drawPath(flecha, Paint()..color = AppTheme.primario);
+    canvas.drawPath(flecha, Paint()..color = primario);
   }
 
   @override
@@ -495,5 +500,7 @@ class _PintorManecillas extends CustomPainter {
       anterior.anguloHoras != anguloHoras ||
       anterior.anguloMinutos != anguloMinutos ||
       anterior.largoHoras != largoHoras ||
-      anterior.largoMinutos != largoMinutos;
+      anterior.largoMinutos != largoMinutos ||
+      anterior.primario != primario ||
+      anterior.superficie != superficie;
 }

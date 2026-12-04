@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../compartidas/novedades/grilla_novedades.dart';
 import '../../compartidas/novedades/novedades_view_model.dart';
 import '../../componentes/pagina_contenido.dart';
+import '../../../l10n/idioma_app.dart';
 
 /// «Novedades» del paciente en WEB (sección de la barra superior): la
 /// cartelera institucional en tarjetas (portada, fecha, resumen y «Leer
@@ -15,8 +16,8 @@ class NovedadesPacienteView extends StatefulWidget {
 
   final NovedadesViewModel modelo;
 
-  static const titulo = 'Novedades institucionales';
-  static const descripcion = 'Avisos, campañas y noticias de la institución.';
+  static String get titulo => textosActuales.pacNovedadesTitulo;
+  static String get descripcion => textosActuales.pacNovedadesSubtitulo;
 
   @override
   State<NovedadesPacienteView> createState() => _NovedadesPacienteViewState();

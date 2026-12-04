@@ -4,6 +4,7 @@ import '../services/api_error.dart';
 import '../services/token_provider.dart';
 import 'registro_paciente_repo.dart';
 import 'sesion_repo.dart';
+import '../../l10n/idioma_app.dart';
 
 /// CU 2.1 (plan móvil 1, §5) — interfaz de registro de paciente de la app
 /// móvil. Implementaciones: [RegistroRepoHttp] (backend real) y
@@ -43,9 +44,7 @@ class RegistroRepoHttp implements RegistroRepo {
 
   /// La cuenta quedó creada pero el inicio de sesión automático falló: el
   /// usuario ya puede entrar desde «Iniciar sesión».
-  static const mensajeCuentaCreadaSinSesion =
-      'Su cuenta se creó, pero no se pudo iniciar sesión. '
-      'Inicie sesión con su correo y contraseña.';
+  static String get mensajeCuentaCreadaSinSesion => textosActuales.datCuentaCreadaSinSesion;
 
   /// Inicio de sesión que sigue al alta (CU 1.1).
   final SesionRepo _login;
@@ -68,7 +67,7 @@ class RegistroRepoHttp implements RegistroRepo {
     try {
       return await _login.iniciarSesion(correo: email.trim(), clave: password);
     } on ApiError {
-      throw const ErrorServidor(mensajeCuentaCreadaSinSesion);
+      throw ErrorServidor(mensajeCuentaCreadaSinSesion);
     }
   }
 }

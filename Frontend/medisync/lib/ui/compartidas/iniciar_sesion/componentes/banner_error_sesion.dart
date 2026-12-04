@@ -14,10 +14,14 @@ class BannerErrorSesion extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     // Aparece al enviar el formulario: la pantalla se desplaza hasta él.
-    return MostrarAlAparecer(clave: mensaje, child: _contenido());
+    return MostrarAlAparecer(
+      clave: mensaje,
+      child: _contenido(context),
+    );
   }
 
-  Widget _contenido() {
+  Widget _contenido(BuildContext context) {
+    final esquema = Theme.of(context).colorScheme;
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.symmetric(
@@ -25,12 +29,12 @@ class BannerErrorSesion extends StatelessWidget {
         vertical: AppTheme.espacioSm,
       ),
       decoration: BoxDecoration(
-        color: AppTheme.peligroSuave,
+        color: esquema.errorContainer,
         borderRadius: BorderRadius.circular(AppTheme.radioCampo),
       ),
       child: Text(
         mensaje,
-        style: const TextStyle(fontSize: 13, color: AppTheme.peligro),
+        style: TextStyle(fontSize: 13, color: esquema.onErrorContainer),
       ),
     );
   }

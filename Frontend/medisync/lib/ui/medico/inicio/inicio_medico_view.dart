@@ -6,6 +6,7 @@ import '../../../data/services/sesion_actual.dart';
 import '../../componentes/panel/inicio_panel.dart';
 import '../../estilos/app_theme.dart';
 import '../componentes/navbar_medico.dart';
+import '../../../l10n/idioma_app.dart';
 
 /// Inicio del médico: mismo diseño que los del administrador y el
 /// funcionario, con los totales de sus turnos y reservas, y una tarjeta por
@@ -17,8 +18,8 @@ class InicioMedicoView extends StatefulWidget {
   final ResumenMedicoRepository? repositorio;
   final SesionActual? sesion;
 
-  static const titulo = 'Inicio de médico';
-  static const subtitulo = 'Módulos y funciones disponibles';
+  static String get titulo => textosActuales.medInicioTitulo;
+  static String get subtitulo => textosActuales.medInicioSubtitulo;
 
   @override
   State<InicioMedicoView> createState() => _InicioMedicoViewState();
@@ -62,30 +63,30 @@ class _InicioMedicoViewState extends State<InicioMedicoView> {
       indicadores: [
         IndicadorPanel(
           icono: Icons.calendar_month_outlined,
-          etiqueta: 'Turnos Asignados:',
+          etiqueta: textosActuales.medTurnosAsignados,
           valor: InicioPanel.formatear(resumen?.turnosAsignados),
           fondoIcono: AppTheme.verdeAzuladoSuave,
           colorIcono: AppTheme.verdeAzuladoModuloAdmin,
         ),
         IndicadorPanel(
           icono: Icons.event_available_outlined,
-          etiqueta: 'Turnos Habilitados:',
+          etiqueta: textosActuales.medTurnosHabilitados,
           valor: InicioPanel.formatear(resumen?.turnosHabilitados),
           fondoIcono: AppTheme.verdeAzuladoSuave,
           colorIcono: AppTheme.verdeAzuladoModuloAdmin,
         ),
         IndicadorPanel(
           icono: Icons.today_outlined,
-          etiqueta: 'Turnos de Hoy:',
+          etiqueta: textosActuales.medTurnosHoy,
           valor: InicioPanel.formatear(resumen?.turnosHoy),
-          fondoIcono: AppTheme.fondoControl,
+          fondoIcono: AppTheme.paleta(context).fondoControl,
           colorIcono: AppTheme.azulMarinoModuloAdmin,
         ),
         IndicadorPanel(
           icono: Icons.groups_outlined,
-          etiqueta: 'Reservas Activas:',
+          etiqueta: textosActuales.medReservasActivas,
           valor: InicioPanel.formatear(resumen?.reservasActivas),
-          fondoIcono: AppTheme.fondoControl,
+          fondoIcono: AppTheme.paleta(context).fondoControl,
           colorIcono: AppTheme.azulMarinoModuloAdmin,
         ),
       ],

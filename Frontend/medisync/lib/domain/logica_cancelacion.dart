@@ -10,17 +10,14 @@
 library;
 
 import 'models/reserva.dart';
+import '../l10n/idioma_app.dart';
 
-const String motivoCancelarFueraDePlazo =
-    'Solo se puede cancelar con al menos 48 horas de antelación a la consulta.';
-const String motivoCancelarYaCancelada = 'La reserva ya fue cancelada.';
-const String motivoCancelarOrdenEmitida =
-    'La orden ya fue emitida y no puede cancelarse.';
+String get motivoCancelarFueraDePlazo => textosActuales.canAntelacion48;
+String get motivoCancelarYaCancelada => textosActuales.canYaCancelada;
+String get motivoCancelarOrdenEmitida => textosActuales.canOrdenEmitida;
 /// `detail` exacto del backend (ReservaNoCancelableException de una EXPIRADO).
-const String motivoCancelarExpirada =
-    'La reserva expiró por falta de presentación en término y no puede cancelarse.';
-const String motivoCancelarConsultaPasada =
-    'La consulta ya se realizó y no se puede cancelar.';
+String get motivoCancelarExpirada => textosActuales.canExpiro;
+String get motivoCancelarConsultaPasada => textosActuales.canYaRealizada;
 
 /// [ahora] reloj inyectable para los tests de integración.
 ({bool permitida, String motivo}) evaluarCancelacion(

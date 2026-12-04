@@ -28,6 +28,7 @@ import 'navegacion_movil.dart';
 import '../ui/medico/turnos/agenda_medica.dart';
 import 'ruta_app.dart';
 import 'rutas_roles.dart';
+import '../l10n/idioma_app.dart';
 
 /// Ubicación inicial cuando el app no recibe una explícita.
 ///
@@ -271,10 +272,10 @@ GoRouter crearAppRouter({
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Text('Página no encontrada'),
+              Text(context.textos.rutaNoEncontrada),
               TextButton(
                 onPressed: () => context.goNamed(RutaApp.inicio.name),
-                child: const Text('Volver al inicio público'),
+                child: Text(context.textos.rutaVolverInicioPublico),
               ),
             ],
           ),

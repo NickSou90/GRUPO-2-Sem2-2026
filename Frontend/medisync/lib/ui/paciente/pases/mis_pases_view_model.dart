@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart';
 import '../../../data/repositories/pase_repo.dart';
 import '../../../data/services/api_error.dart';
 import '../../../domain/models/pase_paciente.dart';
+import '../../../l10n/idioma_app.dart';
 
 /// Pases del paciente: los usa la pantalla «Mis pases» (web y móvil) y el
 /// aviso de pase del wizard de reserva.
@@ -23,7 +24,7 @@ class MisPasesViewModel extends ChangeNotifier {
   bool get cargando => _cargando;
   String? get error => _error;
 
-  static const textoErrorGenerico = 'No se pudieron cargar sus pases.';
+  static String get textoErrorGenerico => textosActuales.pacErrorCargarPases;
 
   Future<void> cargar() async {
     _cargando = true;

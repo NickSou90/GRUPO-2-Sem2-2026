@@ -101,27 +101,27 @@ void main() {
       registro: {},
     );
 
-    expect(find.text('¡Reserva Confirmada!'), findsOneWidget);
+    expect(find.text('¡Reserva confirmada!'), findsOneWidget);
     expect(
-      find.text('Su consulta médica fue agendada correctamente.'),
+      find.text('Tu consulta médica fue agendada correctamente.'),
       findsOneWidget,
     );
     expect(find.text('Código: 74924'), findsOneWidget);
     // Bloque del paciente.
-    expect(find.text('Datos del Paciente'), findsOneWidget);
+    expect(find.text('Datos del paciente'), findsOneWidget);
     expect(find.text('Nombre completo'), findsOneWidget);
     expect(find.text('Romina Oliveira'), findsOneWidget);
-    expect(find.text('Cédula de Identidad'), findsOneWidget);
+    expect(find.text('Cédula de identidad'), findsOneWidget);
     expect(find.text('4.821.934-2'), findsOneWidget);
-    expect(find.text('Email de contacto'), findsOneWidget);
+    expect(find.text('Correo de contacto'), findsOneWidget);
     expect(find.text('paciente@medisync.com'), findsOneWidget);
     // Bloque de la reserva.
-    expect(find.text('Detalles de la Reserva'), findsOneWidget);
+    expect(find.text('Detalles de la reserva'), findsOneWidget);
     expect(find.text('Especialidad'), findsOneWidget);
     expect(find.text('Terapia'), findsOneWidget);
     expect(find.text('Médico'), findsOneWidget);
     expect(find.text('Dr. Orlando Fernández'), findsOneWidget);
-    expect(find.text('Día y Hora'), findsOneWidget);
+    expect(find.text('Día y hora'), findsOneWidget);
     expect(find.text('Miércoles 11 de noviembre de 2026, 10:15'), findsOneWidget);
     expect(find.text('Estado'), findsOneWidget);
     expect(find.text('Confirmada'), findsOneWidget);
@@ -129,8 +129,8 @@ void main() {
     expect(find.text('Consultorio 3'), findsOneWidget);
     expect(find.text('Número de atención'), findsOneWidget);
     expect(find.text('3'), findsOneWidget);
-    expect(find.text('Nueva Reserva'), findsOneWidget);
-    expect(find.text('Ir al Inicio'), findsOneWidget);
+    expect(find.text('Nueva reserva'), findsOneWidget);
+    expect(find.text('Ir al inicio'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
@@ -160,10 +160,10 @@ void main() {
     tester,
   ) async {
     await _pump(tester, datos: _paquete(), registro: {});
-    expect(find.text('Datos del Paciente'), findsNothing);
+    expect(find.text('Datos del paciente'), findsNothing);
     expect(find.text('Nombre completo'), findsNothing);
     // El resto del ticket sigue completo.
-    expect(find.text('¡Reserva Confirmada!'), findsOneWidget);
+    expect(find.text('¡Reserva confirmada!'), findsOneWidget);
     expect(find.text('Consultorio 3'), findsOneWidget);
   });
 
@@ -206,7 +206,7 @@ void main() {
     await tester.pumpWidget(MaterialApp.router(routerConfig: router));
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text('Nueva Reserva'));
+    await tester.tap(find.text('Nueva reserva'));
     await tester.pumpAndSettle();
     expect(registro['formulario'], '/paciente/reservar-orden');
     expect(find.text('Destino: formulario de reserva'), findsOneWidget);
@@ -240,7 +240,7 @@ void main() {
     await tester.pumpWidget(MaterialApp.router(routerConfig: router));
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text('Ir al Inicio'));
+    await tester.tap(find.text('Ir al inicio'));
     await tester.pumpAndSettle();
     expect(registro['inicio'], '/paciente');
   });
