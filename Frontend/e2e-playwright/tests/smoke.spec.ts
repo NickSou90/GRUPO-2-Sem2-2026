@@ -10,7 +10,7 @@ test('[smoke] la landing es accesible por semántica', async ({ page }) => {
   await despertarBackend();
   await abrirApp(page);
 
-  await expect(page.getByText('Iniciar Sesión').first()).toBeVisible();
+  await expect(page.getByText('Iniciar sesión', { exact: true }).first()).toBeVisible();
   await expect(page.getByRole('button', { name: 'Ingresar' })).toBeVisible();
 
   console.log(await page.locator('body').ariaSnapshot());
