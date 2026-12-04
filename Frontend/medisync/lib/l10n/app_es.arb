@@ -314,6 +314,7 @@
     }
   },
   "servidorConectando": "Conectando con el servidor… La primera conexión puede tardar hasta 2 minutos.",
+  "servidorCargando": "Cargando… Puede tardar unos segundos.",
   "horaSeleccionar": "Seleccionar hora",
   "notificacionesVacio": "No tienes notificaciones.",
   "notificacionesError": "No se pudieron cargar las notificaciones.",

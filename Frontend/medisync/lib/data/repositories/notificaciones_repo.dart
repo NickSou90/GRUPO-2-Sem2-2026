@@ -54,7 +54,10 @@ class NotificacionesRepoHttp implements NotificacionesRepo {
 
   @override
   Future<int> contarNoLeidas() async {
-    final respuesta = await _api.get('/api/notificaciones/no-leidas');
+    final respuesta = await _api.get(
+      '/api/notificaciones/no-leidas',
+      segundoPlano: true,
+    );
     final cantidad = respuesta['cantidad'];
     if (cantidad is! num) {
       throw const FormatException(

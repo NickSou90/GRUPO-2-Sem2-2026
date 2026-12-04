@@ -208,6 +208,7 @@
   "cuentaConfirmarCierre": "Do you want to sign out?",
   "avatarFotoDe": "{nombre}'s profile photo",
   "servidorConectando": "Connecting to the server… The first connection can take up to 2 minutes.",
+  "servidorCargando": "Loading… This may take a few seconds.",
   "horaSeleccionar": "Select time",
   "notificacionesVacio": "You have no notifications.",
   "notificacionesError": "The notifications could not be loaded.",
