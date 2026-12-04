@@ -3,17 +3,22 @@ import { expect, test } from '@playwright/test';
 import {
   ahoraMontevideo,
   anotar,
-  buscarTurnoE2E,
   cargarMundo,
   fechaCorta,
   fechaDdMmAaaa,
   fechaLarga,
-  horaCorta,
-  minutosDe,
-  type ReservaDTO,
+  type MundoE2E,
   type TurnoDTO,
 } from '../harness/e2e_api';
 import { MUNDO, runId } from '../harness/e2e_env';
+import {
+  aMinutos,
+  esperarHastaPasadaLaMedianoche,
+  type Franja,
+  hhmm,
+  primeraFranjaLibre,
+  quedanHorariosHoy,
+} from '../harness/e2e_reloj';
 import { cambiarARol, escribir, esperarRespuesta, iniciarSesion, irA, nombreAccesible } from '../harness/e2e_ui';
 
 /**
@@ -21,91 +26,65 @@ import { cambiarARol, escribir, esperarRespuesta, iniciarSesion, irA, nombreAcce
  * + CU 3.5.2 Otorgar pase (RF-17). Del presentarse en ventanilla al pase visible
  * en «Mis pases», con descarga real del PDF.
  *
- * Margen de la reserva del día (brief §5.4): 120 min. Solo para depurar fuera de
- * horario se puede bajar con E2E_MARGEN_RESERVA_MINUTOS (mínimo 30: la emisión
- * cierra 15 min antes de la hora reservada).
+ * Corre cualquier día, a cualquier hora y las veces que haga falta (política en
+ * docs/briefs/e2e-cuentas.md):
+ * - La emisión vale solo el día de la reserva y hasta 15 min antes de su hora
+ *   (RN-06): se reserva HOY la primera hora libre a ≥ MARGEN_MIN de ahora.
+ * - El backend admite una reserva por paciente, turno y fecha: si el turno del día
+ *   (T1) ya se usó hoy o no tiene una hora a tiempo, se usa un «turno de corrida»
+ *   de 30 min, que se recicla entre corridas (habilitar con cambios) y se suspende
+ *   al terminar.
+ * - Pasadas las 22:35 no queda ninguna hora de hoy (el último número posible es a
+ *   las 23:00): el test espera solo hasta las 00:00:30.
+ *
+ * E2E_MARGEN_RESERVA_MINUTOS ajusta el margen (mínimo 20: la reserva y la emisión
+ * tienen que pasar antes de `hora − 15 min`).
  */
-const MARGEN_MIN = Math.max(30, Number(process.env.E2E_MARGEN_RESERVA_MINUTOS ?? 120));
+const MARGEN_MIN = Math.max(20, Number(process.env.E2E_MARGEN_RESERVA_MINUTOS ?? 25));
+
+/** Duración de un turno de corrida: un solo número. */
+const DURACION_TURNO_CORRIDA = 30;
+
+let mundoTeardown: MundoE2E | undefined;
+let turnoDeCorrida: TurnoDTO | undefined;
+
+// El turno de corrida vuelve a quedar suspendido (fuera del catálogo del paciente),
+// pase lo que pase en el test.
+test.afterEach(async () => {
+  if (!mundoTeardown || !turnoDeCorrida) return;
+  const id = turnoDeCorrida.id;
+  turnoDeCorrida = undefined;
+  await mundoTeardown.funcionario.suspenderTurno(id, 'PERMANENTE').then(
+    () => anotar(`T3 teardown: turno de corrida #${id} suspendido (queda para reciclar).`),
+    (e: unknown) => anotar(`T3 teardown: no se pudo suspender el turno de corrida #${id}: ${String(e)}`),
+  );
+});
 
 test('[PW2] [e2e] T3 — emisión con PDF, consulta y pase entre roles (CU 3.4.3 · 3.5.1 · 3.5.2)', async ({
   page,
 }, testInfo) => {
   // ---------------------------------------------------------------- arrange (API)
+  if (!quedanHorariosHoy(ahoraMontevideo().minutos, MARGEN_MIN)) {
+    await esperarHastaPasadaLaMedianoche(
+      testInfo,
+      `T3: hoy ya no queda una hora reservable con ${MARGEN_MIN} min de margen (la última es a las 23:00)`,
+    );
+  }
   const mundo = await cargarMundo();
+  mundoTeardown = mundo;
   const hoy = ahoraMontevideo();
   const cedula = MUNDO.paciente.ci;
 
-  // §9.1.2 — turno del día por su identidad completa; fallback self-healing por API.
-  let turnoHoy: TurnoDTO | undefined = await buscarTurnoE2E(mundo, hoy.diaSemana, MUNDO.turnoDelDia.horaInicio);
-  if (!turnoHoy) {
-    turnoHoy = await mundo.funcionario.darAltaTurno({
-      diaSemana: hoy.diaSemana,
-      horaInicio: MUNDO.turnoDelDia.horaInicio,
-      horaFin: MUNDO.turnoDelDia.horaFin,
-      medicoId: mundo.medicoId,
-      especialidadId: mundo.especialidadId,
-      consultorioId: mundo.consultorioId,
-    });
-    anotar(`T3 (self-healing): no había turno del día; se creó por API el #${turnoHoy.id}.`);
-  }
-
-  // Self-healing: una corrida interrumpida pudo dejar la reserva de hoy en RESERVADO
-  // (no se puede cancelar: falta < 48 h, RN-05) → se reutiliza si sigue en plazo.
-  const previas = (await mundo.paciente.misReservas()).filter(
-    (r) => r.turnoId === turnoHoy!.id && r.fecha === hoy.fecha && r.estado !== 'CANCELADO',
-  );
-  // Una reserva ya EMITIDA sin consulta (corrida cortada tras la Fase A) permite
-  // retomar desde la Fase B; con consulta ya registrada no hay forma de repetir hoy.
-  const conConsulta = new Set((await mundo.medico.consultasRealizadas(cedula)).map((c) => c.reservaId));
-  const retomable = (r: (typeof previas)[number]) =>
-    (r.estado === 'RESERVADO' && minutosDe(r.hora ?? '00:00') - hoy.minutos >= 30) ||
-    (r.estado === 'EMITIDO' && !conConsulta.has(r.id));
-  const bloqueante = previas.find((r) => !retomable(r));
-  if (bloqueante) {
-    throw new Error(
-      `[runId ${runId}] El paciente E2E ya tiene la reserva #${bloqueante.id} (${bloqueante.estado}, ${bloqueante.hora}) ` +
-        'en el turno del día de hoy, ya consumida o fuera de plazo, y el backend no admite otra reserva ' +
-        'del mismo turno en la misma fecha. T3 se puede volver a correr mañana.',
-    );
-  }
-
-  // §5.4 — el último número de hoy a ≥ margen de ahora (la agenda no corta las horas pasadas).
-  const [agenda] = await mundo.paciente.agenda(turnoHoy.id, hoy.fecha, hoy.fecha);
-  const libres = (agenda?.dias.find((d) => d.fecha === hoy.fecha)?.horasDisponibles ?? []).map(horaCorta);
-  const candidatas = libres.filter((h) => minutosDe(h) - hoy.minutos >= MARGEN_MIN);
-  if (candidatas.length === 0 && previas.length === 0) {
-    const limite = minutosDe('20:00') - MARGEN_MIN;
-    const hhmm = `${String(Math.floor(limite / 60)).padStart(2, '0')}:${String(limite % 60).padStart(2, '0')}`;
-    throw new Error(
-      `[runId ${runId}] No hay horario del turno del día con ≥ ${MARGEN_MIN / 60} h de antelación: ` +
-        `corré el test antes de las ${hhmm}. (Libres hoy: ${libres.join(', ') || 'ninguno'})`,
-    );
-  }
-  let reservaId: number;
-  let hora: string;
-  let numeroEnTurno: number;
-  let yaEmitida = false;
-  if (previas.length > 0) {
-    reservaId = previas[0].id;
-    hora = horaCorta(previas[0].hora!);
-    numeroEnTurno = previas[0].numeroEnTurno;
-    yaEmitida = previas[0].estado === 'EMITIDO';
-    anotar(
-      `T3 (self-healing): se reutiliza la reserva ${previas[0].estado} #${reservaId} de hoy a las ${hora}` +
-        (yaEmitida ? ' — la Fase A ya se cumplió en una corrida anterior y se omite.' : '.'),
-    );
-  } else {
-    hora = candidatas[candidatas.length - 1];
-    const reserva: ReservaDTO = await mundo.paciente.reservar(turnoHoy.id, hoy.fecha, `${hora}:00`);
-    reservaId = reserva.id;
-    numeroEnTurno = reserva.numeroEnTurno;
-    anotar(`T3: reserva #${reservaId} de hoy ${hoy.fecha} a las ${hora} (número ${numeroEnTurno}).`);
-  }
+  const { turno, hora } = await elegirTurnoYHora(mundo, hoy);
+  const reserva = await mundo.paciente.reservar(turno.id, hoy.fecha, `${hora}:00`);
+  const reservaId = reserva.id;
+  const numeroEnTurno = reserva.numeroEnTurno;
+  anotar(`T3: reserva #${reservaId} de hoy ${hoy.fecha} a las ${hora} en el turno #${turno.id} (número ${numeroEnTurno}).`);
 
   // ---------------------------------------------------------------- Fase A: emitir orden (funcionario)
-  await iniciarSesion(page, yaEmitida ? 'medico' : 'funcionario');
+  await iniciarSesion(page, 'funcionario');
 
-  if (!yaEmitida) await test.step('A — emitir la orden con descarga real del PDF (CU 3.4.3)', async () => {
+  await test.step('A — emitir la orden con descarga real del PDF (CU 3.4.3)', async () => {
     const busquedaInicial = esperarRespuesta(page, 'GET', '/api/reservas/pendientes-emision');
     await irA(page, 'Emitir orden', '/funcionario/emitir-orden');
     await busquedaInicial; // la vista busca sola al cargar: se espera esa respuesta primero
@@ -132,7 +111,7 @@ test('[PW2] [e2e] T3 — emisión con PDF, consulta y pase entre roles (CU 3.4.3
     // El diálogo de confirmación aparece SIEMPRE: se confirma dentro de las esperas.
     const dialogo = page.getByRole('alertdialog');
     await expect(dialogo).toContainText(
-      `Va a emitir la orden de ${MUNDO.paciente.nombre} para ${MUNDO.especialidad}. Esta acción no se puede deshacer.`,
+      `Vas a emitir la orden de ${MUNDO.paciente.nombre} para ${MUNDO.especialidad}. Esta acción no se puede deshacer.`,
     );
     await dialogo.getByRole('button', { name: 'Emitir orden' }).click();
     const respEmision = await emision;
@@ -154,14 +133,14 @@ test('[PW2] [e2e] T3 — emisión con PDF, consulta y pase entre roles (CU 3.4.3
   });
 
   // ---------------------------------------------------------------- Fase B: consulta + pase (médico)
-  if (!yaEmitida) await cambiarARol(page, 'medico');
+  await cambiarARol(page, 'medico');
   let consultaId = 0;
 
-  await test.step('B — la reserva emitida aparece en «Crear Consulta»', async () => {
+  await test.step('B — la reserva emitida aparece en «Crear consulta»', async () => {
     const pendientes = esperarRespuesta(page, 'GET', '/api/consultas/pendientes', 200);
-    await irA(page, 'Crear Consulta', '/medico/crear-consulta');
+    await irA(page, 'Crear consulta', '/medico/crear-consulta');
     await pendientes;
-    await expect(page.getByText('Crear Consulta', { exact: true }).first()).toBeVisible();
+    await expect(page.getByText('Crear consulta', { exact: true }).first()).toBeVisible();
     // La fila es un botón: «Hoy · <Día> d/m/aaaa <paciente> CI <ci> · HH:mm · Número n · <esp> · Consultorio N».
     const fila = page.getByRole('button', {
       name: new RegExp(
@@ -185,10 +164,10 @@ test('[PW2] [e2e] T3 — emisión con PDF, consulta y pase entre roles (CU 3.4.3
     // La etiqueta «… *» es un nodo aparte del campo (deuda de a11y: no está asociada);
     // el campo se expone con su hint (registrar_consulta_medica_view.dart).
     const campos: [string, string][] = [
-      ['Motivo de la consulta *', 'Describa el motivo expresado por el paciente o causa de la atención...'],
-      ['Diagnóstico *', 'Diagnóstico clínico, hallazgos médicos o impresión diagnóstica...'],
-      ['Tratamiento indicado *', 'Medicamentos, dosis, pautas terapéuticas o procedimientos a seguir...'],
-      ['Instrucciones de seguimiento *', 'Pautas de alarma, cuidados complementarios, fecha prevista de próximo control...'],
+      ['Motivo de la consulta *', 'Describe el motivo expresado por el paciente o causa de la atención…'],
+      ['Diagnóstico *', 'Diagnóstico clínico, hallazgos médicos o impresión diagnóstica…'],
+      ['Tratamiento indicado *', 'Medicamentos, dosis, pautas terapéuticas o procedimientos a seguir…'],
+      ['Instrucciones de seguimiento *', 'Pautas de alarma, cuidados complementarios, fecha prevista de próximo control…'],
     ];
     // Al escribir, el hint desaparece y el campo se queda sin nombre; además la sección
     // de antecedentes carga después y agrega campos. Por eso cada campo se ubica como
@@ -262,3 +241,102 @@ test('[PW2] [e2e] T3 — emisión con PDF, consulta y pase entre roles (CU 3.4.3
     );
   });
 });
+
+// ------------------------------------------------------------------ elección de turno y hora
+
+/** Franja del turno del día de T1: queda reservada aunque T1 todavía no lo haya creado. */
+const FRANJA_TURNO_DEL_DIA: Franja = {
+  inicio: aMinutos(MUNDO.turnoDelDia.horaInicio),
+  fin: aMinutos(MUNDO.turnoDelDia.horaFin),
+};
+
+const franjaDe = (t: TurnoDTO): Franja => ({ inicio: aMinutos(t.horaInicio), fin: aMinutos(t.horaFin) });
+
+/**
+ * Turno y hora para reservar HOY, a ≥ MARGEN_MIN de ahora:
+ * 1. un turno HABILITADO de hoy del médico E2E (el del día de T1 o uno de corrida)
+ *    con una hora libre a tiempo, en el que el paciente todavía no reservó hoy;
+ * 2. si no hay, un turno de corrida de 30 min en la primera franja libre de hoy:
+ *    se recicla uno suspendido (habilitar con cambios de día y franja) o, si todos
+ *    se usaron hoy, se crea uno nuevo.
+ * El turno VIERNES del mundo no se usa (es de PW1 y de T2). Tampoco se repite una
+ * hora en la que el paciente ya tenga reserva hoy, para que la fila del médico en
+ * «Crear consulta» sea única.
+ */
+async function elegirTurnoYHora(m: MundoE2E, hoy: ReturnType<typeof ahoraMontevideo>) {
+  // El backend no deja superponer turnos del mismo médico ni del mismo consultorio,
+  // en NINGÚN estado (también cuentan los suspendidos).
+  const delMundo = (await m.funcionario.turnosTodos()).filter(
+    (t) => t.medicoId === m.medicoId || t.consultorioId === m.consultorioId,
+  );
+  const esTurnoViernes = (t: TurnoDTO) =>
+    t.medicoId === m.medicoId &&
+    t.diaSemana === MUNDO.turnoViernes.diaSemana &&
+    t.horaInicio === MUNDO.turnoViernes.horaInicio;
+  const propio = (t: TurnoDTO) =>
+    t.medicoId === m.medicoId &&
+    t.especialidadId === m.especialidadId &&
+    t.consultorioId === m.consultorioId &&
+    !esTurnoViernes(t);
+  const esDeCorrida = (t: TurnoDTO) => propio(t) && aMinutos(t.horaFin) - aMinutos(t.horaInicio) === DURACION_TURNO_CORRIDA;
+
+  const misReservasDeHoy = (await m.paciente.misReservas()).filter(
+    (r) => r.fecha === hoy.fecha && r.estado !== 'CANCELADO',
+  );
+  const usadosHoy = new Set(misReservasDeHoy.map((r) => r.turnoId));
+  const horasTomadas = new Set(misReservasDeHoy.filter((r) => r.hora).map((r) => aMinutos(r.hora!)));
+  const desde = hoy.minutos + MARGEN_MIN;
+
+  // 1. Turno habilitado de hoy con una hora libre a tiempo.
+  const habilitadosDeHoy = delMundo
+    .filter((t) => propio(t) && t.estado === 'HABILITADO' && t.diaSemana === hoy.diaSemana && !usadosHoy.has(t.id))
+    .sort((a, b) => aMinutos(a.horaInicio) - aMinutos(b.horaInicio));
+  for (const t of habilitadosDeHoy) {
+    const [agenda] = await m.paciente.agenda(t.id, hoy.fecha, hoy.fecha);
+    const libre = (agenda?.dias.find((d) => d.fecha === hoy.fecha)?.horasDisponibles ?? [])
+      .map(aMinutos)
+      .sort((a, b) => a - b)
+      .find((h) => h >= desde && !horasTomadas.has(h));
+    if (libre !== undefined) {
+      if (esDeCorrida(t)) turnoDeCorrida = t;
+      return { turno: t, hora: hhmm(libre) };
+    }
+  }
+
+  // 2. Turno de corrida en la primera franja libre de hoy.
+  const reciclable = delMundo
+    .filter((t) => esDeCorrida(t) && !usadosHoy.has(t.id))
+    .sort((a, b) => Number(a.estado === 'HABILITADO') - Number(b.estado === 'HABILITADO'))[0];
+  const ocupadas = [
+    FRANJA_TURNO_DEL_DIA,
+    ...delMundo.filter((t) => t.diaSemana === hoy.diaSemana && t.id !== reciclable?.id).map(franjaDe),
+  ];
+  const inicio = primeraFranjaLibre(desde, ocupadas, horasTomadas);
+  if (inicio === undefined) {
+    throw new Error(
+      `[runId ${runId}] No queda hoy una franja libre a ≥ ${MARGEN_MIN} min para un turno de corrida: ` +
+        `las corridas anteriores de hoy ya usaron las que quedaban hasta las 23:00. ` +
+        `Vuelve a correr T3 después de las 00:00.`,
+    );
+  }
+  const franja = {
+    diaSemana: hoy.diaSemana,
+    horaInicio: `${hhmm(inicio)}:00`,
+    horaFin: `${hhmm(inicio + DURACION_TURNO_CORRIDA)}:00`,
+  };
+  if (reciclable) {
+    // Solo se habilita (y se mueve) un turno suspendido.
+    if (reciclable.estado === 'HABILITADO') await m.funcionario.suspenderTurno(reciclable.id, 'PERMANENTE');
+    turnoDeCorrida = await m.funcionario.habilitarTurno(reciclable.id, franja);
+    anotar(`T3: turno de corrida #${reciclable.id} reciclado a ${hoy.diaSemana} ${hhmm(inicio)}.`);
+  } else {
+    turnoDeCorrida = await m.funcionario.darAltaTurno({
+      ...franja,
+      medicoId: m.medicoId,
+      especialidadId: m.especialidadId,
+      consultorioId: m.consultorioId,
+    });
+    anotar(`T3: turno de corrida #${turnoDeCorrida.id} creado para ${hoy.diaSemana} ${hhmm(inicio)}.`);
+  }
+  return { turno: turnoDeCorrida, hora: hhmm(inicio) };
+}

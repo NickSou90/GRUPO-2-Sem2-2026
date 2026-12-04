@@ -122,10 +122,10 @@ class ReservaSupabaseIntegrationTest {
         long reservasAntes = contarReservasDelTurno();
         SesionDTO sesion = new SesionDTO(TOKEN_PRUEBA, null, pacienteId.toString(), null, null, Perfil.PACIENTE);
 
-        ReservaDTO response = reservaService.reservarOrden(
+        ReservaDTO response = AutenticacionDePrueba.como(sesion, () -> reservaService.reservarOrden(
                 sesion,
                 new ReservaRequest(turnoId, fecha, horaDelTurno())
-        );
+        ));
 
         Paciente paciente = assertInstanceOf(
                 Paciente.class,
@@ -396,6 +396,10 @@ class ReservaSupabaseIntegrationTest {
             Runnable prepararFixture
     ) {
         transactionTemplate.executeWithoutResult(status -> {
+            // la auditoría (V5) rechaza escrituras sin actor: la preparación es del sistema
+            // (local a la transacción; el service fija después su propio actor)
+            jdbcTemplate.queryForObject(
+                    "select set_config('app.actor_sistema', 'FIXTURE_TEST', true)", String.class);
             prepararFixture.run();
             long reservasAntes = contarReservasDelTurno();
 

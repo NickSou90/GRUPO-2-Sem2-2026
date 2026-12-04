@@ -63,26 +63,52 @@ solo reservas **emitidas de hoy**. Por eso existe un turno E2E del **día corrie
 - **Franja:** 14:00–20:30 (13 números). Comparte médico y consultorio con el turno VIERNES
   sin solaparse.
 - **Creación:** la crea PW2 T1 **por UI**, porque ese es el CU 3.4.1 bajo test. Si ya
-  existe, T1 solo verifica el listado.
-- **Fallback:** si T3 corre solo y el turno no existe, lo crea por API y lo anota en el
-  reporte.
+  existe, T1 solo verifica el listado (si quedó suspendido, lo habilita por API).
 - **Acumulación:** con los días se juntan hasta 7 turnos «del día», uno por día de la
   semana. Son estado del mundo E2E y se reconocen por el nombre del médico. La base E2E es
-  desechable por diseño.
-- **Una corrida completa de T3 por día:** el backend admite una sola reserva por paciente,
-  turno y fecha. Una vez que T3 registró la consulta de hoy, otra corrida el mismo día
-  falla rápido con un mensaje que lo explica. Si la corrida se cortó después de emitir la
-  orden, se retoma desde la consulta del médico.
-- **Horario:** T3 necesita una hora del turno a 2 h o más de distancia. El último número
-  es a las 20:00, así que hay que correrlo **antes de las 18:00** (hora de Montevideo).
+  desechable por diseño. Como son del mismo médico y especialidad que el turno VIERNES,
+  T2 no exige que la tarjeta del médico desaparezca del catálogo: exige que el próximo
+  viernes no ofrezca ninguno de los horarios del turno VIERNES.
+
+## Cuándo corre cada spec (cualquier día, cualquier hora)
+
+Ningún spec depende del día de la semana. Lo que impone el reloj:
+
+- **Medianoche:** cada spec fija «hoy» al arrancar. Si no llega a terminar antes de las
+  00:00, espera a que pase (como mucho unos minutos) en vez de cruzarla a mitad de camino.
+- **T3 reserva para hoy** la primera hora libre a ≥ 25 min de ahora (RN-06: la reserva y la
+  emisión tienen que pasar antes de `hora − 15 min`). Usa el turno del día si tiene una hora
+  a tiempo y el paciente no reservó en él hoy. Si no, usa un **turno de corrida** (ver abajo).
+- **T3 se puede repetir el mismo día**, porque cada corrida usa un turno en el que el
+  paciente todavía no tiene reserva hoy (el backend admite una sola por paciente, turno y
+  fecha).
+- **Entre las 22:35 y las 00:00** no hay ninguna hora de hoy que llegue a emitirse: los
+  turnos van en punto o y media y terminan a más tardar 23:30, así que el último número del
+  día es a las 23:00. T3 espera solo hasta las 00:00:30 y sigue.
+- `E2E_MARGEN_RESERVA_MINUTOS` cambia el margen de 25 min (mínimo 20).
+
+### Turnos de corrida
+
+Son turnos de **30 min (un número)** del médico E2E, en la especialidad y el consultorio E2E.
+T3 los ubica en la primera media hora libre de hoy, fuera del turno VIERNES y de la franja
+del turno del día (que queda reservada para T1 aunque todavía no exista).
+
+- **Reciclaje:** el backend no deja superponer turnos del mismo médico o consultorio en
+  ningún estado (también cuentan los suspendidos), ni borrar turnos. Por eso T3 no crea uno
+  nuevo por corrida: toma uno suspendido en el que el paciente no reservó hoy y lo habilita
+  con cambios de día y franja (RF-22). Solo crea uno si todos se usaron hoy.
+- **Al terminar** (también si el test falla), T3 lo suspende de forma permanente: queda
+  fuera del catálogo del paciente y listo para reciclar.
+- **Cantidad:** tantos como corridas de T3 haya habido en un mismo día, como máximo.
 
 ## Datos residuales
 
 | Spec | Qué queda en la base | Estado |
 |---|---|---|
 | PW2 T1 | Turno del día | `HABILITADO` (se reutiliza) |
-| PW2 T2 | Una reserva en el turno VIERNES (último día de la agenda) | `RESERVADO`; la próxima corrida la cancela en la limpieza inicial |
+| PW2 T2 | Una reserva cancelada en el turno VIERNES | `CANCELADO` (el teardown la cancela). Si una corrida se corta antes, la próxima la cancela en la limpieza inicial |
 | PW2 T3 | Reserva de hoy, consulta y pase a Cardiología | `EMITIDO` / consulta / pase `HABILITADO`. No hay DELETE de consultas ni pases. Mientras el pase siga vigente, cada corrida lo **renueva**: el backend conserva el mismo id y actualiza el vencimiento y la consulta (`OtorgadorDePases`). No se acumulan pases |
+| PW2 T3 | Turno de corrida | `SUSPENDIDO_PERMANENTE` (se recicla en la próxima corrida) |
 
 Los textos libres que persisten (los 4 campos de la consulta) llevan el sello `runId` de
 la corrida. Cada spec imprime en el log los IDs que dejó (`[E2E runId …]`).

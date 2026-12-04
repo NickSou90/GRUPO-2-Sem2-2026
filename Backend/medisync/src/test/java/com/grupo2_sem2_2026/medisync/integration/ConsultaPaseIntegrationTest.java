@@ -66,6 +66,9 @@ class ConsultaPaseIntegrationTest {
     }
 
     private void escenario() {
+        // la auditoría (V5) rechaza escrituras sin actor: los datos de prueba son del sistema.
+        // Es local a la transacción; las llamadas a los services fijan su propio actor.
+        jdbc.queryForObject("select set_config('app.actor_sistema', 'FIXTURE_TEST', true)", String.class);
         Map<String, Object> turno = jdbc.queryForMap(
                 "select id, id_medico, id_especialidad from public.turno_semanal order by id limit 1");
         long turnoId = (Long) turno.get("id");

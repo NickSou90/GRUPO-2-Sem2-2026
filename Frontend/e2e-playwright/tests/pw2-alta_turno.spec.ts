@@ -7,6 +7,7 @@ import {
   type TurnoDTO,
 } from '../harness/e2e_api';
 import { MUNDO, runId } from '../harness/e2e_env';
+import { evitarCruzarLaMedianoche } from '../harness/e2e_reloj';
 import {
   elegirOpcion,
   elegirHora,
@@ -19,15 +20,27 @@ import {
 
 /**
  * PW2 T1 — CU 3.4.1 Alta de turno (RF-20, CRÍTICO).
- * La funcionaria E2E crea por UI el «turno del día» (día de hoy, 14:00–20:30) que
- * usa T3. Idempotente: si ya existe, solo verifica que aparece en el listado.
+ * La funcionaria E2E crea por UI el «turno del día» (día de hoy, 14:00–20:30), que
+ * T3 usa cuando tiene una hora a tiempo. Idempotente: si ya existe, solo verifica
+ * que aparece en el listado. Corre cualquier día y a cualquier hora (la franja no
+ * depende de la hora actual; solo se evita cruzar la medianoche).
  */
-test('[PW2] [e2e] T1 — alta del turno del día por UI (CU 3.4.1)', async ({ page }) => {
+test('[PW2] [e2e] T1 — alta del turno del día por UI (CU 3.4.1)', async ({ page }, testInfo) => {
   // ---------------------------------------------------------------- arrange (API)
+  await evitarCruzarLaMedianoche(testInfo, 3);
   const mundo = await cargarMundo();
   const hoy = ahoraMontevideo();
   const { horaInicio, horaFin } = MUNDO.turnoDelDia;
-  const previo = await buscarTurnoE2E(mundo, hoy.diaSemana, horaInicio);
+  let previo = await buscarTurnoE2E(mundo, hoy.diaSemana, horaInicio, [
+    'HABILITADO',
+    'SUSPENDIDO_TEMPORAL',
+    'SUSPENDIDO_PERMANENTE',
+  ]);
+  if (previo && previo.estado !== 'HABILITADO') {
+    // Self-healing: un turno suspendido igual ocupa la franja (el alta daría 409).
+    previo = await mundo.funcionario.habilitarTurno(previo.id);
+    anotar(`T1 (self-healing): el turno del día #${previo.id} estaba suspendido; se habilitó por API.`);
+  }
   const crear = !previo;
   anotar(
     crear
