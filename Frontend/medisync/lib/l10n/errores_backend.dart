@@ -66,6 +66,7 @@ String? traducirErrorBackend(String? codigo, Map<String, Object?>? parametros) {
     'AUDITORIA_TABLA_INVALIDA' => t.errAuditoriaTablaInvalida,
     'AUDITORIA_FILA_SIN_TABLA' => t.errAuditoriaFilaSinTabla,
     'AUDITORIA_USUARIO_INVALIDO' => t.errAuditoriaUsuarioInvalido,
+    'ACCESOS_PACIENTE_INVALIDO' => t.errAccesosPacienteInvalido,
     'AUDITORIA_FILA_INVALIDA' => t.errAuditoriaFilaInvalida,
     'FECHAS_INVERTIDAS' => t.errFechasInvertidas,
     'AUDITORIA_BUSQUEDA_LARGA' => t.errAuditoriaBusquedaLarga(p('maximo')),

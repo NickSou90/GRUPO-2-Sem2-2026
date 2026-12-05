@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
 
+import '../../../../data/repositories/accesos_historia_clinica_repo.dart';
 import '../../../../data/repositories/consultas_repo.dart';
 import '../../../../data/repositories/datos_demo_paciente.dart';
 import '../../../../domain/models/filtro_historia_clinica.dart';
 import '../../../estilos/app_theme.dart';
 import '../../../componentes/campo_selector.dart';
+import 'componentes/accesos_mi_historia.dart';
 import 'componentes/alerta_nueva_consulta.dart';
 import 'componentes/estado_vacio_consultas.dart';
 import 'componentes/tarjeta_consulta_historia.dart';
@@ -39,7 +41,11 @@ class HistoriaClinicaMovilView extends StatefulWidget {
     this.repositorio,
     this.pacienteId,
     this.mostrarEncabezadoPagina = false,
+    this.repositorioAccesos,
   });
+
+  /// Quién vio la historia (V19). `null` (demo/tests) no muestra el botón.
+  final AccesosHistoriaClinicaRepository? repositorioAccesos;
 
   /// Fuente de consultas del paciente (RF-12/13/35, plan Móvil 7 §2.4/B1):
   /// la instancia del shell (`consultasHistoria`). null → el default del
@@ -166,6 +172,10 @@ class _HistoriaClinicaMovilViewState extends State<HistoriaClinicaMovilView> {
                     style: AppTheme.descripcionPagina,
                   ),
                   const SizedBox(height: AppTheme.espacioLg),
+                ],
+                if (widget.repositorioAccesos case final accesos?) ...[
+                  BotonAccesosMiHistoria(repositorio: accesos),
+                  const SizedBox(height: AppTheme.espacioSm),
                 ],
                 // Contrato error/lista (revisión del plan 3): el banner se
                 // muestra ENCIMA del contenido y NO lo reemplaza — la alerta,

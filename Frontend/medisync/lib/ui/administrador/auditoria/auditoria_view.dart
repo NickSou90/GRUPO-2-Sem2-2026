@@ -1,25 +1,41 @@
 import 'package:flutter/material.dart';
 
+import '../../../data/repositories/accesos_historia_clinica_repo.dart';
 import '../../../data/repositories/auditoria_repo.dart';
+import '../../../data/services/api_client.dart';
 import '../../../data/services/sesion_actual.dart';
 import '../../../domain/agrupacion_auditoria.dart';
 import '../../../domain/descripcion_auditoria.dart';
 import '../../../domain/models/registro_auditoria.dart';
 import '../../componentes/avatar_usuario.dart';
+import '../../compartidas/accesos_historia/fila_acceso_historia.dart';
 import '../../componentes/tarjeta.dart';
 import '../../estilos/app_theme.dart';
 import '../componentes_admin/seccion_admin_view.dart';
 import '../navegacion/seccion_admin.dart';
+import 'accesos_historia_clinica_view_model.dart';
 import 'auditoria_view_model.dart';
 import '../../../l10n/idioma_app.dart';
 
+part 'accesos_historia_clinica_panel.dart';
+
 /// Registro de auditoría del administrador: las acciones que hicieron los
 /// usuarios (altas, modificaciones y bajas), filtrables por fecha, usuario
-/// y tipo de usuario.
+/// y tipo de usuario. Una segunda pestaña muestra los accesos a historias
+/// clínicas (V19): quién las leyó y los intentos denegados.
 class AuditoriaView extends StatefulWidget {
-  const AuditoriaView({super.key, this.repositorio, this.sesion, this.modelo});
+  const AuditoriaView({
+    super.key,
+    this.repositorio,
+    this.sesion,
+    this.modelo,
+    this.repositorioAccesos,
+  });
 
   final AuditoriaRepository? repositorio;
+
+  /// Fuente de la pestaña de accesos; por defecto, HTTP con [sesion].
+  final AccesosHistoriaClinicaRepository? repositorioAccesos;
   final SesionActual? sesion;
 
   /// Inyección para tests; por defecto se crea con [repositorio].
@@ -33,6 +49,9 @@ class _AuditoriaViewState extends State<AuditoriaView> {
   late final AuditoriaViewModel _modelo;
   late final bool _modeloPropio;
   final _usuarioController = TextEditingController();
+
+  /// Pestaña de accesos a historias clínicas (en vez de la de cambios).
+  bool _verAccesos = false;
 
   @override
   void initState() {
@@ -96,12 +115,44 @@ class _AuditoriaViewState extends State<AuditoriaView> {
               ),
               const SizedBox(height: AppTheme.espacioXs),
               Text(
-                textosActuales.admAuditoriaExplicacion,
+                _verAccesos
+                    ? textosActuales.admAccesosExplicacion
+                    : textosActuales.admAuditoriaExplicacion,
                 style: AppTheme.descripcionPagina,
               ),
+              const SizedBox(height: AppTheme.espacioMd),
+              Align(
+                alignment: Alignment.centerLeft,
+                child: SegmentedButton<bool>(
+                  key: const ValueKey('auditoria-pestanas'),
+                  showSelectedIcon: false,
+                  segments: [
+                    ButtonSegment(
+                      value: false,
+                      icon: const Icon(Icons.history_outlined),
+                      label: Text(textosActuales.admAuditoriaCambios),
+                    ),
+                    ButtonSegment(
+                      value: true,
+                      icon: const Icon(Icons.visibility_outlined),
+                      label: Text(textosActuales.admAuditoriaAccesos),
+                    ),
+                  ],
+                  selected: {_verAccesos},
+                  onSelectionChanged: (seleccion) =>
+                      setState(() => _verAccesos = seleccion.first),
+                ),
+              ),
               const SizedBox(height: AppTheme.espacioLg),
-              _filtros(),
-              ..._resultados(),
+              if (_verAccesos)
+                AccesosHistoriaClinicaPanel(
+                  repositorio: widget.repositorioAccesos,
+                  sesion: widget.sesion,
+                )
+              else ...[
+                _filtros(),
+                ..._resultados(),
+              ],
             ],
           ),
         ),
