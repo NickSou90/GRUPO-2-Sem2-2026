@@ -72,7 +72,7 @@ void main() {
         await tester.tap(menu);
         await tester.pumpAndSettle();
         await tester.tap(
-          find.widgetWithText(CheckedPopupMenuItem<int>, 'Inicio'),
+          find.widgetWithText(CheckedPopupMenuItem<Object>, 'Inicio'),
         );
       } else {
         await tester.tap(find.text('Inicio'));

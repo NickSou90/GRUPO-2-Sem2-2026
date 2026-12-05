@@ -3,6 +3,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:medisync/app.dart';
 import 'package:medisync/l10n/idioma_app.dart';
 import 'package:medisync/routing/ruta_app.dart';
+import 'package:medisync/ui/compartidas/componentes/navbar_publica.dart';
+import 'package:medisync/ui/compartidas/componentes/selector_idioma_inicio.dart';
 import 'package:medisync/ui/compartidas/cuenta/preferencias_view.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -185,5 +187,55 @@ void main() {
     expect(idioma.preferencia, PreferenciaIdioma.ingles);
     expect(find.text('Appearance'), findsOneWidget);
     expect(find.text('Apariencia'), findsNothing);
+  });
+
+  testWidgets('el botón de idioma de la barra pública cambia a English', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({});
+    await tester.binding.setSurfaceSize(const Size(1280, 900));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+
+    await tester.pumpWidget(MediSyncApp(ubicacionInicial: RutaApp.inicio.path));
+    await tester.pumpAndSettle();
+    expect(find.text('Contacto'), findsOneWidget);
+
+    await tester.tap(find.byKey(SelectorIdiomaInicio.clave));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('English'));
+    await tester.pumpAndSettle();
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 50)),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Contact'), findsOneWidget);
+    expect(find.text('Contacto'), findsNothing);
+    final preferencias = await SharedPreferences.getInstance();
+    expect(preferencias.getString(IdiomaController.clavePreferencia), 'en');
+  });
+
+  testWidgets('en pantalla angosta el idioma está en el menú hamburguesa', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({});
+    await tester.binding.setSurfaceSize(const Size(320, 700));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+
+    await tester.pumpWidget(MediSyncApp(ubicacionInicial: RutaApp.inicio.path));
+    await tester.pumpAndSettle();
+    expect(find.byKey(SelectorIdiomaInicio.clave), findsNothing);
+
+    await tester.tap(find.byKey(NavbarPublica.claveMenuCompacto));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('English'));
+    await tester.pumpAndSettle();
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 50)),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Contact'), findsOneWidget);
+    expect(tester.takeException(), isNull);
   });
 }
