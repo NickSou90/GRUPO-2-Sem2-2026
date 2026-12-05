@@ -4199,6 +4199,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get errAuditoriaFilaInvalida => 'The row must be a positive id.';
 
   @override
+  String get errAccesosPacienteInvalido => 'The patient must be a positive id.';
+
+  @override
   String get errFechasInvertidas =>
       'The from date can\'t be after the to date.';
 
@@ -4961,4 +4964,81 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get privSecConsentimientoTexto =>
       'By accepting, you give your express consent for the institution to process your data, including health data, for the purposes described in this policy.';
+
+  @override
+  String get admAuditoriaCambios => 'Changes';
+
+  @override
+  String get admAuditoriaAccesos => 'Medical record access';
+
+  @override
+  String get admAccesosExplicacion =>
+      'Every time a doctor or staff member opens a medical record, its illnesses and allergies, or a consultation\'s details, it\'s logged, even if the system denied it. Patients reading their own record aren\'t logged.';
+
+  @override
+  String get admAccesosCedula => 'Patient\'s ID number';
+
+  @override
+  String get admAccesosCedulaAyuda => '7 or 8 digits, no dots or dash';
+
+  @override
+  String get admAccesosResultado => 'Result';
+
+  @override
+  String get admAccesosPermitidos => 'Allowed';
+
+  @override
+  String get admAccesosDenegados => 'Denied';
+
+  @override
+  String admAccesosCantidad(int cantidad) {
+    String _temp0 = intl.Intl.pluralLogic(
+      cantidad,
+      locale: localeName,
+      other: '$cantidad accesses logged',
+      one: '1 access logged',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get admSinAccesos => 'No accesses have been logged yet.';
+
+  @override
+  String get admSinAccesosFiltros => 'No accesses match these filters.';
+
+  @override
+  String get accesoPermitido => 'Allowed';
+
+  @override
+  String get accesoDenegado => 'Denied';
+
+  @override
+  String get accesoRecursoHistoria => 'Medical record';
+
+  @override
+  String get accesoRecursoAntecedentes => 'Illnesses and allergies';
+
+  @override
+  String accesoRecursoConsulta(int id) {
+    return 'Consultation #$id';
+  }
+
+  @override
+  String accesoUsuarioEliminado(int id) {
+    return 'Deleted user (id $id)';
+  }
+
+  @override
+  String get accesoPacienteDesconocido => 'Unknown patient';
+
+  @override
+  String get pacQuienVioMiHistoria => 'Who viewed my medical record';
+
+  @override
+  String get pacQuienVioExplicacion =>
+      'Doctors and staff who opened your medical record, your illnesses and allergies, or a consultation\'s details.';
+
+  @override
+  String get pacSinAccesos => 'Nobody else has viewed your medical record yet.';
 }

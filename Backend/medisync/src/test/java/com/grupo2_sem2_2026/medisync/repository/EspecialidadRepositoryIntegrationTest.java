@@ -25,7 +25,13 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-@DataJpaTest(properties = "spring.jpa.hibernate.ddl-auto=validate")
+// La auditoría (V5) rechaza escrituras sin actor. Este test escribe en transacciones propias
+// (REQUIRES_NEW, hilos), así que cada conexión del pool del test arranca con el actor de sistema.
+// Sin el aspecto de auditoría en el slice, nadie lo pisa; @DirtiesContext descarta el pool al final.
+@DataJpaTest(properties = {
+        "spring.jpa.hibernate.ddl-auto=validate",
+        "spring.datasource.hikari.connection-init-sql=select set_config('app.actor_sistema', 'FIXTURE_TEST', false)"
+})
 @AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
 @EnabledIfSystemProperty(named = "medisync.integration", matches = "true")
 @DirtiesContext(classMode = DirtiesContext.ClassMode.AFTER_CLASS) // libera el pool: Supabase limita las conexiones

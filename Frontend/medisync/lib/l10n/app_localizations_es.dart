@@ -4233,6 +4233,10 @@ class AppLocalizationsEs extends AppLocalizations {
   String get errAuditoriaFilaInvalida => 'La fila debe ser un id positivo.';
 
   @override
+  String get errAccesosPacienteInvalido =>
+      'El paciente debe ser un id positivo.';
+
+  @override
   String get errFechasInvertidas =>
       'La fecha desde no puede ser posterior a la fecha hasta.';
 
@@ -5008,4 +5012,81 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get privSecConsentimientoTexto =>
       'Al aceptar das tu consentimiento expreso para que la institución trate tus datos, incluidos los de salud, con los fines descritos en esta política.';
+
+  @override
+  String get admAuditoriaCambios => 'Cambios';
+
+  @override
+  String get admAuditoriaAccesos => 'Accesos a historias clínicas';
+
+  @override
+  String get admAccesosExplicacion =>
+      'Cada vez que un médico o funcionario abre una historia clínica, sus enfermedades y alergias o el detalle de una consulta, queda registrado, incluso si el sistema se lo negó. Las lecturas del propio paciente no se registran.';
+
+  @override
+  String get admAccesosCedula => 'Cédula del paciente';
+
+  @override
+  String get admAccesosCedulaAyuda => '7 u 8 dígitos, sin puntos ni guion';
+
+  @override
+  String get admAccesosResultado => 'Resultado';
+
+  @override
+  String get admAccesosPermitidos => 'Permitidos';
+
+  @override
+  String get admAccesosDenegados => 'Denegados';
+
+  @override
+  String admAccesosCantidad(int cantidad) {
+    String _temp0 = intl.Intl.pluralLogic(
+      cantidad,
+      locale: localeName,
+      other: '$cantidad accesos registrados',
+      one: '1 acceso registrado',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get admSinAccesos => 'Todavía no hay accesos registrados.';
+
+  @override
+  String get admSinAccesosFiltros => 'No hay accesos con estos filtros.';
+
+  @override
+  String get accesoPermitido => 'Permitido';
+
+  @override
+  String get accesoDenegado => 'Denegado';
+
+  @override
+  String get accesoRecursoHistoria => 'Historia clínica';
+
+  @override
+  String get accesoRecursoAntecedentes => 'Enfermedades y alergias';
+
+  @override
+  String accesoRecursoConsulta(int id) {
+    return 'Consulta n.º $id';
+  }
+
+  @override
+  String accesoUsuarioEliminado(int id) {
+    return 'Usuario eliminado (id $id)';
+  }
+
+  @override
+  String get accesoPacienteDesconocido => 'Paciente desconocido';
+
+  @override
+  String get pacQuienVioMiHistoria => 'Quién vio mi historia clínica';
+
+  @override
+  String get pacQuienVioExplicacion =>
+      'Médicos y funcionarios que abrieron tu historia clínica, tus enfermedades y alergias o el detalle de una consulta.';
+
+  @override
+  String get pacSinAccesos => 'Nadie más consultó tu historia clínica todavía.';
 }

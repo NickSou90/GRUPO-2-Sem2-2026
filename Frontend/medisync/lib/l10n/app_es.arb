@@ -2460,6 +2460,7 @@
   "errAuditoriaFilaSinTabla": "Para filtrar por fila hay que indicar la tabla.",
   "errAuditoriaUsuarioInvalido": "El usuario debe ser un id positivo.",
   "errAuditoriaFilaInvalida": "La fila debe ser un id positivo.",
+  "errAccesosPacienteInvalido": "El paciente debe ser un id positivo.",
   "errFechasInvertidas": "La fecha desde no puede ser posterior a la fecha hasta.",
   "errAuditoriaBusquedaLarga": "La búsqueda de usuario admite hasta {maximo} caracteres.",
   "@errAuditoriaBusquedaLarga": {
@@ -2846,5 +2847,47 @@
   "privSecCambiosTitulo": "9. Cambios en esta política",
   "privSecCambiosTexto": "Si la política cambia, te pediremos que vuelvas a leerla y aceptarla la próxima vez que ingreses.",
   "privSecConsentimientoTitulo": "10. Tu consentimiento",
-  "privSecConsentimientoTexto": "Al aceptar das tu consentimiento expreso para que la institución trate tus datos, incluidos los de salud, con los fines descritos en esta política."
+  "privSecConsentimientoTexto": "Al aceptar das tu consentimiento expreso para que la institución trate tus datos, incluidos los de salud, con los fines descritos en esta política.",
+  "admAuditoriaCambios": "Cambios",
+  "admAuditoriaAccesos": "Accesos a historias clínicas",
+  "admAccesosExplicacion": "Cada vez que un médico o funcionario abre una historia clínica, sus enfermedades y alergias o el detalle de una consulta, queda registrado, incluso si el sistema se lo negó. Las lecturas del propio paciente no se registran.",
+  "admAccesosCedula": "Cédula del paciente",
+  "admAccesosCedulaAyuda": "7 u 8 dígitos, sin puntos ni guion",
+  "admAccesosResultado": "Resultado",
+  "admAccesosPermitidos": "Permitidos",
+  "admAccesosDenegados": "Denegados",
+  "admAccesosCantidad": "{cantidad, plural, =1{1 acceso registrado} other{{cantidad} accesos registrados}}",
+  "@admAccesosCantidad": {
+    "placeholders": {
+      "cantidad": {
+        "type": "int"
+      }
+    }
+  },
+  "admSinAccesos": "Todavía no hay accesos registrados.",
+  "admSinAccesosFiltros": "No hay accesos con estos filtros.",
+  "accesoPermitido": "Permitido",
+  "accesoDenegado": "Denegado",
+  "accesoRecursoHistoria": "Historia clínica",
+  "accesoRecursoAntecedentes": "Enfermedades y alergias",
+  "accesoRecursoConsulta": "Consulta n.º {id}",
+  "@accesoRecursoConsulta": {
+    "placeholders": {
+      "id": {
+        "type": "int"
+      }
+    }
+  },
+  "accesoUsuarioEliminado": "Usuario eliminado (id {id})",
+  "@accesoUsuarioEliminado": {
+    "placeholders": {
+      "id": {
+        "type": "int"
+      }
+    }
+  },
+  "accesoPacienteDesconocido": "Paciente desconocido",
+  "pacQuienVioMiHistoria": "Quién vio mi historia clínica",
+  "pacQuienVioExplicacion": "Médicos y funcionarios que abrieron tu historia clínica, tus enfermedades y alergias o el detalle de una consulta.",
+  "pacSinAccesos": "Nadie más consultó tu historia clínica todavía."
 }

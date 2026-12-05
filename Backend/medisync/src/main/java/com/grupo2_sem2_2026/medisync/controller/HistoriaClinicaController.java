@@ -19,7 +19,16 @@ import com.grupo2_sem2_2026.medisync.dto.RegistrarConsultaRequest;
 import com.grupo2_sem2_2026.medisync.dto.ReservaParaConsultaDTO;
 import com.grupo2_sem2_2026.medisync.dto.SesionDTO;
 import java.util.List;
+import com.grupo2_sem2_2026.medisync.dto.AccesoHistoriaClinicaDTO;
+import com.grupo2_sem2_2026.medisync.dto.FiltroAccesosHistoriaClinica;
+import com.grupo2_sem2_2026.medisync.exception.ConsultaInexistenteException;
+import com.grupo2_sem2_2026.medisync.model.RecursoHistoriaClinica;
 import com.grupo2_sem2_2026.medisync.service.HistoriaClinicaService;
+import com.grupo2_sem2_2026.medisync.service.RegistroAccesosHistoriaClinicaService;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.security.access.AccessDeniedException;
+import java.util.function.Supplier;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -34,10 +43,15 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 public class HistoriaClinicaController {
 
-    private final HistoriaClinicaService historiaClinicaService;
+    private static final Logger log = LoggerFactory.getLogger(HistoriaClinicaController.class);
 
-    public HistoriaClinicaController(HistoriaClinicaService historiaClinicaService) {
+    private final HistoriaClinicaService historiaClinicaService;
+    private final RegistroAccesosHistoriaClinicaService registroAccesos;
+
+    public HistoriaClinicaController(HistoriaClinicaService historiaClinicaService,
+                                     RegistroAccesosHistoriaClinicaService registroAccesos) {
         this.historiaClinicaService = historiaClinicaService;
+        this.registroAccesos = registroAccesos;
     }
 
     /** RF-16 — CU 5.1 Registrar datos de consulta médica. */
@@ -139,11 +153,12 @@ public class HistoriaClinicaController {
             @RequestParam(defaultValue = "0") int pagina,
             @RequestParam(defaultValue = "20") int tamano
     ) {
-        Page<ConsultaResumenDTO> resultado = historiaClinicaService.listarHistoriaClinicaDePaciente(
-                sesion,
-                new FiltroHistoriaClinica(especialidadId, desde, hasta, ParametrosListado.direccion(orden), pacienteId),
-                ParametrosListado.paginacion(pagina, tamano)
-        );
+        Page<ConsultaResumenDTO> resultado = leerYRegistrar(sesion, RecursoHistoriaClinica.HISTORIA, pacienteId, null,
+                () -> historiaClinicaService.listarHistoriaClinicaDePaciente(
+                        sesion,
+                        new FiltroHistoriaClinica(especialidadId, desde, hasta, ParametrosListado.direccion(orden), pacienteId),
+                        ParametrosListado.paginacion(pagina, tamano)
+                ));
         return new PagedResponse<>(
                 resultado.getContent(), resultado.getNumber(), resultado.getSize(), resultado.getTotalElements()
         );
@@ -158,7 +173,8 @@ public class HistoriaClinicaController {
             @AuthenticationPrincipal SesionDTO sesion,
             @PathVariable Long pacienteId
     ) {
-        return historiaClinicaService.obtenerAntecedentes(sesion, pacienteId);
+        return leerYRegistrar(sesion, RecursoHistoriaClinica.ANTECEDENTES, pacienteId, null,
+                () -> historiaClinicaService.obtenerAntecedentes(sesion, pacienteId));
     }
 
     /** RF-13 y RF-14: detalle de una consulta, para su paciente o para un médico habilitado. */
@@ -167,7 +183,77 @@ public class HistoriaClinicaController {
             @AuthenticationPrincipal SesionDTO sesion,
             @PathVariable Long id
     ) {
-        return historiaClinicaService.obtenerDetalleConsulta(sesion, id);
+        return leerYRegistrar(sesion, RecursoHistoriaClinica.CONSULTA, null, id,
+                () -> historiaClinicaService.obtenerDetalleConsulta(sesion, id));
+    }
+
+    /**
+     * Registro de accesos (V19), para el administrador: quién leyó qué historia clínica y los
+     * intentos denegados, lo más reciente primero. Filtros opcionales: pacienteId, usuarioId (quién
+     * leyó), pacienteCi (cédula), permitido (true/false) y desde/hasta (fechas ISO inclusivas, hora de Uruguay).
+     */
+    @GetMapping("/api/historia-clinica/accesos")
+    public PagedResponse<AccesoHistoriaClinicaDTO> listarAccesos(
+            @RequestParam(required = false) Long pacienteId,
+            @RequestParam(required = false) String pacienteCi,
+            @RequestParam(required = false) Long usuarioId,
+            @RequestParam(required = false) Boolean permitido,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate desde,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate hasta,
+            @RequestParam(defaultValue = "0") int pagina,
+            @RequestParam(defaultValue = "20") int tamano
+    ) {
+        Page<AccesoHistoriaClinicaDTO> resultado = registroAccesos.listar(
+                new FiltroAccesosHistoriaClinica(pacienteId, usuarioId, permitido, desde, hasta),
+                pacienteCi,
+                ParametrosListado.paginacion(pagina, tamano)
+        );
+        return new PagedResponse<>(
+                resultado.getContent(), resultado.getNumber(), resultado.getSize(), resultado.getTotalElements()
+        );
+    }
+
+    /** Quién consultó la historia clínica del paciente autenticado (solo accesos concedidos). */
+    @GetMapping("/api/historia-clinica/mia/accesos")
+    public PagedResponse<AccesoHistoriaClinicaDTO> listarAccesosAMiHistoria(
+            @AuthenticationPrincipal SesionDTO sesion,
+            @RequestParam(defaultValue = "0") int pagina,
+            @RequestParam(defaultValue = "20") int tamano
+    ) {
+        Page<AccesoHistoriaClinicaDTO> resultado =
+                registroAccesos.listarDelPaciente(sesion, ParametrosListado.paginacion(pagina, tamano));
+        return new PagedResponse<>(
+                resultado.getContent(), resultado.getNumber(), resultado.getSize(), resultado.getTotalElements()
+        );
+    }
+
+    /**
+     * Hace la lectura y después la registra (V19): concedida si respondió, denegada si el servicio
+     * la rechazó por no corresponderle al usuario. Se registra fuera de la transacción de la
+     * lectura (ver {@link RegistroAccesosHistoriaClinicaService}).
+     */
+    private <T> T leerYRegistrar(SesionDTO sesion, RecursoHistoriaClinica recurso, Long pacienteId, Long consultaId,
+                                 Supplier<T> lectura) {
+        T resultado;
+        try {
+            resultado = lectura.get();
+        } catch (AccessDeniedException | ConsultaInexistenteException denegada) {
+            registrarAcceso(sesion, recurso, pacienteId, consultaId, false);
+            throw denegada;
+        }
+        registrarAcceso(sesion, recurso, pacienteId, consultaId, true);
+        return resultado;
+    }
+
+    /** Un error al registrar no cambia la respuesta de la lectura, que ya se resolvió. */
+    private void registrarAcceso(SesionDTO sesion, RecursoHistoriaClinica recurso, Long pacienteId, Long consultaId,
+                                 boolean permitido) {
+        try {
+            registroAccesos.registrar(sesion, recurso, pacienteId, consultaId, permitido);
+        } catch (RuntimeException falla) {
+            log.error("No se pudo registrar el acceso a la historia clínica (usuario {}, recurso {}): {}",
+                    sesion == null ? null : sesion.usuarioId(), recurso, falla.getMessage());
+        }
     }
 
 }

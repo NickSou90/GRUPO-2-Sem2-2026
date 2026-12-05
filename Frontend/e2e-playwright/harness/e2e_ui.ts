@@ -67,13 +67,13 @@ export async function iniciarSesion(page: Page, rol: Rol) {
 
 /**
  * RF-02 por UI: menú de la cuenta (avatar + nombre ▾) → «Cerrar sesión» → diálogo
- * «¿Desea cerrar la sesión?» → botón «Cerrar sesión». El backend revoca el token.
+ * «¿Quieres cerrar la sesión?» → botón «Cerrar sesión». El backend revoca el token.
  */
 export async function cerrarSesion(page: Page) {
   await page.getByRole('button', { name: /^Abrir menú de la cuenta/ }).click();
   await page.getByRole('button', { name: 'Cerrar sesión', exact: true }).click();
   const dialogo = page.getByRole('alertdialog');
-  await expect(dialogo.getByText('¿Desea cerrar la sesión?')).toBeVisible();
+  await expect(dialogo.getByText('¿Quieres cerrar la sesión?')).toBeVisible();
   const logout = esperarRespuesta(page, 'POST', '/api/auth/logout');
   await dialogo.getByRole('button', { name: 'Cerrar sesión' }).click();
   await logout;
@@ -216,7 +216,7 @@ export async function tarjetaTurno(page: Page, medico: string, fragmento: string
   await escribir(page, page.getByRole('textbox', { name: 'Buscar médico o especialidad' }), medico);
   const tarjetas = page.getByRole('img', { name: new RegExp(`${escaparRegex(medico)} — `) });
   await expect(tarjetas.first()).toBeVisible();
-  await expect(page.getByText(/turno\(s\) de atención/)).toBeVisible();
+  await expect(page.getByText(/\d+ turnos? de atención/)).toBeVisible();
   const nombres = await tarjetas.evaluateAll((els) => els.map((e) => e.getAttribute('aria-label') ?? ''));
   const indice = nombres.findIndex((n) => n.includes(fragmento));
   if (indice < 0) {

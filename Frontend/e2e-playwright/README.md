@@ -14,10 +14,12 @@ harness/
   e2e_env.ts           lee el entorno (falla con mensaje en español) y los datos del mundo E2E
   e2e_api.ts           cliente HTTP por rol (arrange/teardown), wake-up y utilidades de fecha
   e2e_ui.ts            login/logout por UI, navegación, campos, desplegables y selector de hora
+  e2e_reloj.ts         reglas de reloj: franja de los turnos de corrida y esperas de medianoche
 scripts/
   provisionar-mundo-e2e.mts   provisión idempotente del mundo E2E
 tests/
   smoke.spec.ts                    M0: la landing expone su árbol de semántica
+  reloj.spec.ts                    reglas de e2e_reloj.ts con horas simuladas (sin navegador ni backend)
   pw2-alta_turno.spec.ts           PW2 T1 — CU 3.4.1 Alta de turno (RF-20)
   pw2-ciclo_turno_roles.spec.ts    PW2 T2 — CU 3.4.2 Suspender (RF-21) + Habilitar (RF-22) + RN-11
   pw2-orden_consulta_pase.spec.ts  PW2 T3 — CU 3.4.3 Emitir orden (RF-23) + CU 3.5.1 (RF-16) + CU 3.5.2 (RF-17)
@@ -82,8 +84,14 @@ Si el backend no usa el origen por defecto, agregá `http://localhost:3000` a
 
 ## Cuándo correr cada spec
 
-- **T1 y T2** se pueden correr a cualquier hora y repetir.
-- **T3** necesita correrse **antes de las 18:00** (hora de Montevideo), y se puede
-  completar **una vez por día** (ver `e2e-cuentas.md`). Solo para depurar fuera de horario
-  se puede bajar el margen: `E2E_MARGEN_RESERVA_MINUTOS=60 npx playwright test tests/pw2-orden_consulta_pase.spec.ts`
-  (mínimo 30).
+Todos los specs corren **cualquier día de la semana, a cualquier hora**, y se pueden
+repetir el mismo día (la política completa está en `docs/briefs/e2e-cuentas.md`). Las
+únicas esperas son automáticas y cortas:
+
+- Si un spec no llega a terminar antes de las 00:00, espera a que pase la medianoche
+  (como mucho unos minutos) para no cambiar de «hoy» a mitad de camino.
+- **T3** reserva para hoy la primera hora libre a ≥ 25 min. Entre las 22:35 y las 00:00
+  no queda ninguna (el último número posible del día es a las 23:00), así que espera hasta
+  las 00:00:30. El margen se ajusta con `E2E_MARGEN_RESERVA_MINUTOS` (mínimo 20).
+
+`tests/reloj.spec.ts` prueba esas reglas con horas simuladas (no usa navegador ni backend).

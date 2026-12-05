@@ -7068,6 +7068,12 @@ abstract class AppLocalizations {
   /// **'La fila debe ser un id positivo.'**
   String get errAuditoriaFilaInvalida;
 
+  /// No description provided for @errAccesosPacienteInvalido.
+  ///
+  /// In es, this message translates to:
+  /// **'El paciente debe ser un id positivo.'**
+  String get errAccesosPacienteInvalido;
+
   /// No description provided for @errFechasInvertidas.
   ///
   /// In es, this message translates to:
@@ -8261,6 +8267,132 @@ abstract class AppLocalizations {
   /// In es, this message translates to:
   /// **'Al aceptar das tu consentimiento expreso para que la institución trate tus datos, incluidos los de salud, con los fines descritos en esta política.'**
   String get privSecConsentimientoTexto;
+
+  /// No description provided for @admAuditoriaCambios.
+  ///
+  /// In es, this message translates to:
+  /// **'Cambios'**
+  String get admAuditoriaCambios;
+
+  /// No description provided for @admAuditoriaAccesos.
+  ///
+  /// In es, this message translates to:
+  /// **'Accesos a historias clínicas'**
+  String get admAuditoriaAccesos;
+
+  /// No description provided for @admAccesosExplicacion.
+  ///
+  /// In es, this message translates to:
+  /// **'Cada vez que un médico o funcionario abre una historia clínica, sus enfermedades y alergias o el detalle de una consulta, queda registrado, incluso si el sistema se lo negó. Las lecturas del propio paciente no se registran.'**
+  String get admAccesosExplicacion;
+
+  /// No description provided for @admAccesosCedula.
+  ///
+  /// In es, this message translates to:
+  /// **'Cédula del paciente'**
+  String get admAccesosCedula;
+
+  /// No description provided for @admAccesosCedulaAyuda.
+  ///
+  /// In es, this message translates to:
+  /// **'7 u 8 dígitos, sin puntos ni guion'**
+  String get admAccesosCedulaAyuda;
+
+  /// No description provided for @admAccesosResultado.
+  ///
+  /// In es, this message translates to:
+  /// **'Resultado'**
+  String get admAccesosResultado;
+
+  /// No description provided for @admAccesosPermitidos.
+  ///
+  /// In es, this message translates to:
+  /// **'Permitidos'**
+  String get admAccesosPermitidos;
+
+  /// No description provided for @admAccesosDenegados.
+  ///
+  /// In es, this message translates to:
+  /// **'Denegados'**
+  String get admAccesosDenegados;
+
+  /// No description provided for @admAccesosCantidad.
+  ///
+  /// In es, this message translates to:
+  /// **'{cantidad, plural, =1{1 acceso registrado} other{{cantidad} accesos registrados}}'**
+  String admAccesosCantidad(int cantidad);
+
+  /// No description provided for @admSinAccesos.
+  ///
+  /// In es, this message translates to:
+  /// **'Todavía no hay accesos registrados.'**
+  String get admSinAccesos;
+
+  /// No description provided for @admSinAccesosFiltros.
+  ///
+  /// In es, this message translates to:
+  /// **'No hay accesos con estos filtros.'**
+  String get admSinAccesosFiltros;
+
+  /// No description provided for @accesoPermitido.
+  ///
+  /// In es, this message translates to:
+  /// **'Permitido'**
+  String get accesoPermitido;
+
+  /// No description provided for @accesoDenegado.
+  ///
+  /// In es, this message translates to:
+  /// **'Denegado'**
+  String get accesoDenegado;
+
+  /// No description provided for @accesoRecursoHistoria.
+  ///
+  /// In es, this message translates to:
+  /// **'Historia clínica'**
+  String get accesoRecursoHistoria;
+
+  /// No description provided for @accesoRecursoAntecedentes.
+  ///
+  /// In es, this message translates to:
+  /// **'Enfermedades y alergias'**
+  String get accesoRecursoAntecedentes;
+
+  /// No description provided for @accesoRecursoConsulta.
+  ///
+  /// In es, this message translates to:
+  /// **'Consulta n.º {id}'**
+  String accesoRecursoConsulta(int id);
+
+  /// No description provided for @accesoUsuarioEliminado.
+  ///
+  /// In es, this message translates to:
+  /// **'Usuario eliminado (id {id})'**
+  String accesoUsuarioEliminado(int id);
+
+  /// No description provided for @accesoPacienteDesconocido.
+  ///
+  /// In es, this message translates to:
+  /// **'Paciente desconocido'**
+  String get accesoPacienteDesconocido;
+
+  /// No description provided for @pacQuienVioMiHistoria.
+  ///
+  /// In es, this message translates to:
+  /// **'Quién vio mi historia clínica'**
+  String get pacQuienVioMiHistoria;
+
+  /// No description provided for @pacQuienVioExplicacion.
+  ///
+  /// In es, this message translates to:
+  /// **'Médicos y funcionarios que abrieron tu historia clínica, tus enfermedades y alergias o el detalle de una consulta.'**
+  String get pacQuienVioExplicacion;
+
+  /// No description provided for @pacSinAccesos.
+  ///
+  /// In es, this message translates to:
+  /// **'Nadie más consultó tu historia clínica todavía.'**
+  String get pacSinAccesos;
 }
 
 class _AppLocalizationsDelegate

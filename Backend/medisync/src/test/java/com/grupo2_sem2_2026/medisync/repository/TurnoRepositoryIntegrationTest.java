@@ -20,6 +20,7 @@ import com.grupo2_sem2_2026.medisync.exception.DatosInvalidosException;
 import com.grupo2_sem2_2026.medisync.exception.SolapamientoTurnoException;
 import com.grupo2_sem2_2026.medisync.exception.TurnoInexistenteException;
 import com.grupo2_sem2_2026.medisync.integration.PdfGenerator;
+import com.grupo2_sem2_2026.medisync.integration.SupabaseStorageIntegration;
 import com.grupo2_sem2_2026.medisync.service.CatalogoService;
 import com.grupo2_sem2_2026.medisync.service.NotificacionService;
 import com.grupo2_sem2_2026.medisync.service.ReservaService;
@@ -27,6 +28,8 @@ import com.grupo2_sem2_2026.medisync.service.TurnoService;
 import com.grupo2_sem2_2026.medisync.dto.ReservaRequest;
 import com.grupo2_sem2_2026.medisync.repository.ReservaRepository;
 import com.grupo2_sem2_2026.medisync.repository.UsuarioRepository;
+import jakarta.persistence.EntityManager;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.test.annotation.DirtiesContext;
 import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
@@ -90,6 +93,21 @@ class TurnoRepositoryIntegrationTest {
 
     @MockitoBean
     private PdfGenerator pdfGenerator;
+
+    @MockitoBean
+    private SupabaseStorageIntegration supabaseStorageIntegration;
+
+    @Autowired
+    private EntityManager entityManager;
+
+    @BeforeEach
+    void fijarActorDeAuditoria() {
+        // La auditoría (V5) rechaza escrituras sin actor, y este slice no carga el aspecto que
+        // lo fija en los services: los datos y las llamadas del test son del sistema. Es local a
+        // la transacción del test, que se revierte al final.
+        entityManager.createNativeQuery("select set_config('app.actor_sistema', 'FIXTURE_TEST', true)")
+                .getSingleResult();
+    }
 
     @Test
     void queriesDeTurnosSeValidanYEjecutanContraPostgresSinModificarDatos() {

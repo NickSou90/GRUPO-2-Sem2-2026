@@ -5,6 +5,7 @@ import {
   buscarTurnoE2E,
   cargarMundo,
   diaSemanaDe,
+  ErrorBackend,
   fechaConDia,
   fechaLarga,
   horaCorta,
@@ -12,6 +13,7 @@ import {
   type MundoE2E,
 } from '../harness/e2e_api';
 import { MUNDO, runId } from '../harness/e2e_env';
+import { aMinutos, evitarCruzarLaMedianoche, hhmm } from '../harness/e2e_reloj';
 import {
   cambiarARol,
   elegirOpcion,
@@ -30,12 +32,32 @@ import {
  * consulta reservada).
  */
 
+/** Duración máxima del spec, para no cruzar la medianoche a mitad de camino. */
+const DURACION_MAX_MIN = 6;
+
+/** Horas que ofrece el turno VIERNES del mundo (09:00–11:30). */
+const HORAS_TURNO_VIERNES: string[] = [];
+for (let h = aMinutos(MUNDO.turnoViernes.horaInicio); h < aMinutos(MUNDO.turnoViernes.horaFin); h += 30) {
+  HORAS_TURNO_VIERNES.push(hhmm(h));
+}
+
 let mundo: MundoE2E | undefined;
 let turnoId: number | undefined;
+let reservaDelTest: number | undefined;
 
-// Teardown garantizado (brief §8.1.3): pase lo que pase, el turno VIERNES vuelve a HABILITADO.
+// Teardown garantizado (brief §8.1.3): pase lo que pase, el turno VIERNES vuelve a
+// HABILITADO. La reserva del paso ⑤ (a semanas de distancia: cancelable, RN-05)
+// también se cancela, para que la próxima corrida arranque sin reservas.
 test.afterEach(async () => {
   if (!mundo || !turnoId) return;
+  if (reservaDelTest !== undefined) {
+    const id = reservaDelTest;
+    await mundo.paciente.cancelarReserva(id).then(
+      () => anotar(`T2 teardown: reserva #${id} cancelada por API.`),
+      (e: unknown) => anotar(`T2 teardown: no se pudo cancelar la reserva #${id}: ${String(e)}`),
+    );
+    reservaDelTest = undefined;
+  }
   const habilitado = (await mundo.funcionario.turnosPorEstado('HABILITADO')).some((t) => t.id === turnoId);
   if (!habilitado) {
     await mundo.funcionario.habilitarTurno(turnoId);
@@ -43,8 +65,9 @@ test.afterEach(async () => {
   }
 });
 
-test('[PW2] [e2e] T2 — ciclo de suspensión entre roles con RN-11 (CU 3.4.2 · RF-22)', async ({ page }) => {
+test('[PW2] [e2e] T2 — ciclo de suspensión entre roles con RN-11 (CU 3.4.2 · RF-22)', async ({ page }, testInfo) => {
   // ---------------------------------------------------------------- arrange (API)
+  await evitarCruzarLaMedianoche(testInfo, DURACION_MAX_MIN);
   mundo = await cargarMundo();
   const m = mundo;
   const hoy = ahoraMontevideo();
@@ -62,17 +85,28 @@ test('[PW2] [e2e] T2 — ciclo de suspensión entre roles con RN-11 (CU 3.4.2 ·
     anotar(`T2 (self-healing): el turno #${turno.id} estaba ${turno.estado}; se habilitó por API.`);
   }
 
-  // Limpieza inicial: reservas vivas del paciente en el turno (corridas anteriores).
+  // Limpieza inicial: reservas vivas del paciente en el turno (corridas cortadas de
+  // PW1 o de T2). El paso ② necesita el turno sin reservas pendientes.
   for (const r of await m.paciente.misReservas()) {
-    if (r.turnoId === turno.id && r.estado === 'RESERVADO' && r.fecha >= hoy.fecha) {
+    if (r.turnoId !== turno.id || r.estado !== 'RESERVADO' || r.fecha < hoy.fecha) continue;
+    try {
       await m.paciente.cancelarReserva(r.id);
       anotar(`T2 limpieza inicial: reserva #${r.id} (${r.fecha}) cancelada por API.`);
+    } catch (e) {
+      if (!(e instanceof ErrorBackend && e.status === 409)) throw e;
+      // RN-05: faltan menos de 48 h. Solo pasa si una corrida cortada dejó la reserva
+      // y nadie corrió los E2E durante semanas.
+      throw new Error(
+        `[runId ${runId}] La reserva #${r.id} del turno VIERNES (${r.fecha}) quedó de una corrida cortada y ` +
+          `ya no se puede cancelar (faltan menos de 48 h). T2 necesita el turno sin reservas: ` +
+          `vuelve a correrlo después del ${r.fecha}.`,
+      );
     }
   }
 
   // ¿El médico tiene otros turnos habilitados de la misma especialidad? (p. ej. el
   // «turno del día» de T1). Si los tiene, su tarjeta sigue en el catálogo aunque el
-  // turno VIERNES esté suspendido: lo que debe desaparecer son los días viernes.
+  // turno VIERNES esté suspendido: lo que tiene que desaparecer son sus horarios.
   const otrosTurnos = (await m.funcionario.turnosPorEstado('HABILITADO')).filter(
     (t) => t.medicoId === m.medicoId && t.id !== turno.id && t.especialidadId === m.especialidadId,
   );
@@ -154,17 +188,18 @@ test('[PW2] [e2e] T2 — ciclo de suspensión entre roles con RN-11 (CU 3.4.2 ·
     await expect(page.getByText(`${fechaConDia(fechaReserva)}, ${horaReserva}`).first()).toBeVisible();
 
     const reservar = esperarRespuesta(page, 'POST', /\/api\/reservas$/);
-    await page.getByRole('button', { name: 'Confirmar Reserva' }).click();
+    await page.getByRole('button', { name: 'Confirmar reserva' }).click();
     const resp = await reservar;
     expect(resp.status(), `[runId ${runId}] POST /api/reservas debía responder 201`).toBe(201);
     reservaId = ((await resp.json()) as { id: number }).id;
+    reservaDelTest = reservaId;
     // La confirmación se muestra en la misma ruta del wizard (el código actual no
     // navega a /paciente/reserva-confirmada).
-    await expect(page.getByText('¡Reserva Confirmada!')).toBeVisible();
+    await expect(page.getByText('¡Reserva confirmada!')).toBeVisible();
     await expect(page.getByText(`Código: ${reservaId}`)).toBeVisible();
     await expect(page.getByText(`${fechaConDia(fechaReserva)}, ${horaReserva}`).first()).toBeVisible();
     await expect(page.getByText('Confirmada', { exact: true }).first()).toBeVisible();
-    anotar(`T2: reserva #${reservaId} del ${fechaReserva} ${horaReserva} (queda RESERVADO; se cancela en la próxima corrida).`);
+    anotar(`T2: reserva #${reservaId} del ${fechaReserva} ${horaReserva} (el teardown la cancela).`);
   });
 
   // ---------------------------------------------------------------- 6. suspensión con reserva (RN-11)
@@ -182,7 +217,7 @@ test('[PW2] [e2e] T2 — ciclo de suspensión entre roles con RN-11 (CU 3.4.2 ·
     expect(preview.fechaEntradaEnVigor > fechaReserva, 'la vigencia debe ser posterior a la última reserva').toBe(true);
     expect(preview.fechaEntradaEnVigor > hoy.fecha).toBe(true);
     expect(textoDialogo).toContain(
-      'Se mantienen 1 reservas confirmadas. La suspensión comienza después de la última consulta reservada.',
+      'Se mantiene 1 reserva confirmada. La suspensión comienza después de la última consulta reservada.',
     );
     // Fila de la reserva: «<número> · <paciente> · <cédula> · <estado>» (el código
     // muestra el estado como «Reservado»).
@@ -223,20 +258,36 @@ async function abrirCatalogo(page: Page) {
   return page.getByRole('button', { name: new RegExp(`^${MUNDO.medico.nombre} `) });
 }
 
-/** Assert ②: el turno VIERNES suspendido no aparece en el catálogo del paciente. */
+/**
+ * Assert ②: el catálogo del paciente ya no ofrece el turno VIERNES suspendido.
+ * - Sin otros turnos habilitados del médico: su tarjeta desaparece.
+ * - Con otros (p. ej. el turno del día de T1, que cae un viernes si T1 corrió un
+ *   viernes): la tarjeta sigue, y el próximo viernes no tiene ninguno de los
+ *   horarios del turno VIERNES (09:00–11:30), tenga o no horarios de otros turnos.
+ */
 async function afirmarViernesFueraDelCatalogo(page: Page, otrosTurnos: number, viernes: string, dia: number) {
   const tarjeta = await abrirCatalogo(page);
   if (otrosTurnos === 0) {
     await expect(tarjeta).toHaveCount(0);
     return;
   }
-  // El médico tiene otros turnos habilitados (p. ej. el del día de T1): la tarjeta
-  // sigue, pero los viernes del turno suspendido quedan «sin turno».
   await expect(tarjeta).toBeVisible();
   await tarjeta.click();
   await irAlMesDe(page, viernes);
-  await expect(page.getByText(`${dia}, sin turno`, { exact: true })).toBeVisible();
-  await expect(page.getByRole('button', { name: new RegExp(`^${dia}, \\d+ horarios?$`) })).toHaveCount(0);
+  const conHorarios = page.getByRole('button', { name: new RegExp(`^${dia}, \\d+ horarios?$`) });
+  const sinHorarios = page.getByText(new RegExp(`^${dia}, sin `));
+  await expect(conHorarios.or(sinHorarios).first()).toBeVisible();
+  if ((await conHorarios.count()) === 0) return; // «sin turno» / «sin cupos»: nada que ofrecer
+
+  // El viernes tiene horarios de OTRO turno: se abren y ninguno es del turno VIERNES.
+  const panel = page.getByText(new RegExp(`^${fechaConDia(viernes)} · \\d+ horarios?$`));
+  await expect(async () => {
+    if (!(await panel.isVisible())) await conHorarios.click();
+    await expect(panel).toBeVisible({ timeout: 5_000 });
+  }, `Tocar el viernes ${viernes} no abrió sus horarios.`).toPass({ timeout: 30_000 });
+  for (const hora of HORAS_TURNO_VIERNES) {
+    await expect(page.getByRole('button', { name: hora, exact: true }), `el ${viernes} no debía ofrecer las ${hora}`).toHaveCount(0);
+  }
 }
 
 /** Diálogo de suspensión: radio «Temporal» (default) → «Revisar suspensión». */

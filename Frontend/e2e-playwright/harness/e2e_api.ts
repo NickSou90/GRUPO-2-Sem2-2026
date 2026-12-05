@@ -178,12 +178,25 @@ export class ClienteApi {
 
   // ------------------------------------------------------------ turnos
 
+  /** Todos los turnos en un estado (recorre las páginas: el backend admite hasta 100 por página). */
   async turnosPorEstado(estado: EstadoTurno): Promise<TurnoDTO[]> {
-    const pagina = await this.pedir<PagedResponse<TurnoDTO>>(
-      'GET',
-      `/turnos/todos?estado=${estado}&tamano=100&orden=id,asc`,
+    const turnos: TurnoDTO[] = [];
+    for (let numero = 0; ; numero++) {
+      const pagina = await this.pedir<PagedResponse<TurnoDTO>>(
+        'GET',
+        `/turnos/todos?estado=${estado}&pagina=${numero}&tamano=100&orden=id,asc`,
+      );
+      turnos.push(...pagina.contenido);
+      if (pagina.contenido.length < 100) return turnos;
+    }
+  }
+
+  /** Todos los turnos, en cualquier estado. */
+  async turnosTodos(): Promise<TurnoDTO[]> {
+    const porEstado = await Promise.all(
+      (['HABILITADO', 'SUSPENDIDO_TEMPORAL', 'SUSPENDIDO_PERMANENTE'] as const).map((e) => this.turnosPorEstado(e)),
     );
-    return pagina.contenido;
+    return porEstado.flat();
   }
 
   async turnosHabilitados(): Promise<TurnoDTO[]> {
@@ -209,15 +222,34 @@ export class ClienteApi {
     return this.pedir<TurnoDTO>('POST', '/turnos', { body: datos, esperado: [201], paso: 'Alta de turno por API' });
   }
 
-  previsualizarSuspension(turnoId: number) {
+  previsualizarSuspension(turnoId: number, tipo: 'TEMPORAL' | 'PERMANENTE' = 'TEMPORAL') {
     return this.pedir<PreviewSuspensionDTO>('POST', `/turnos/${turnoId}/suspension/previsualizar`, {
-      bodyCrudo: '"TEMPORAL"',
+      bodyCrudo: `"${tipo}"`,
     });
   }
 
-  /** RF-22 por API: body omitido = sin cambios de horario. */
-  habilitarTurno(turnoId: number) {
+  /** RF-21 por API: previsualiza y confirma con la fecha y la huella del preview. */
+  async suspenderTurno(turnoId: number, tipo: 'TEMPORAL' | 'PERMANENTE') {
+    const preview = await this.previsualizarSuspension(turnoId, tipo);
+    return this.pedir<TurnoDTO>('POST', `/turnos/${turnoId}/suspension/confirmar`, {
+      body: {
+        turnoId,
+        tipo,
+        fechaEnVigorConfirmada: preview.fechaEntradaEnVigor,
+        huellaReservasConfirmadas: preview.huellaReservasConfirmadas,
+      },
+      esperado: [200],
+      paso: `Suspender (${tipo}) el turno #${turnoId}`,
+    });
+  }
+
+  /**
+   * RF-22 por API. Sin `cambios` (body omitido) conserva día y franja; con `cambios`
+   * mueve el turno (el backend revalida que no se superponga con otro).
+   */
+  habilitarTurno(turnoId: number, cambios?: { diaSemana: DiaSemana; horaInicio: string; horaFin: string }) {
     return this.pedir<TurnoDTO>('POST', `/turnos/${turnoId}/habilitacion`, {
+      body: cambios,
       esperado: [200],
       paso: `Habilitar turno #${turnoId}`,
     });
@@ -302,7 +334,13 @@ const ZONA = 'America/Montevideo';
 const DIAS: DiaSemana[] = ['DOMINGO', 'LUNES', 'MARTES', 'MIERCOLES', 'JUEVES', 'VIERNES', 'SABADO'];
 
 /** Fecha y hora actuales en Montevideo (el reloj del backend). */
-export function ahoraMontevideo(): { fecha: string; hora: string; minutos: number; diaSemana: DiaSemana } {
+export function ahoraMontevideo(): {
+  fecha: string;
+  hora: string;
+  minutos: number;
+  segundos: number;
+  diaSemana: DiaSemana;
+} {
   const partes = Object.fromEntries(
     new Intl.DateTimeFormat('en-CA', {
       timeZone: ZONA,
@@ -311,6 +349,7 @@ export function ahoraMontevideo(): { fecha: string; hora: string; minutos: numbe
       day: '2-digit',
       hour: '2-digit',
       minute: '2-digit',
+      second: '2-digit',
       hourCycle: 'h23',
     })
       .formatToParts(new Date())
@@ -321,6 +360,7 @@ export function ahoraMontevideo(): { fecha: string; hora: string; minutos: numbe
     fecha,
     hora: `${partes.hour}:${partes.minute}`,
     minutos: Number(partes.hour) * 60 + Number(partes.minute),
+    segundos: Number(partes.second),
     diaSemana: diaSemanaDe(fecha),
   };
 }

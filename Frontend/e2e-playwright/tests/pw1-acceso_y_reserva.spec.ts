@@ -11,6 +11,7 @@ import {
   type MundoE2E,
 } from '../harness/e2e_api';
 import { MUNDO, runId } from '../harness/e2e_env';
+import { evitarCruzarLaMedianoche } from '../harness/e2e_reloj';
 import { abrirApp, elegirOpcion, esperarRespuesta, iniciarSesion, irA, irAlMesDe } from '../harness/e2e_ui';
 
 /**
@@ -57,6 +58,7 @@ test('[PW1] [e2e] T1 — el paciente inicia sesión, reserva y cancela (CU 1.1 �
   testInfo.annotations.push({ type: 'runId', description: runId });
 
   // ---------------------------------------------------------------- arrange (API, §7.1)
+  await evitarCruzarLaMedianoche(testInfo, 3); // «hoy» se fija acá y define la agenda
   mundo = await cargarMundo();
   const m = mundo;
   const hoy = ahoraMontevideo();

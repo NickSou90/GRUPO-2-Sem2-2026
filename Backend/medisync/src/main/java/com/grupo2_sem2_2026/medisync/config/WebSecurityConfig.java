@@ -140,6 +140,9 @@ public class WebSecurityConfig {
                 .requestMatchers(HttpMethod.GET, API_PREFIX + "/consultas/*").hasAnyRole("MEDICO", "PACIENTE")
                 // historia clínica
                 .requestMatchers(HttpMethod.GET, API_PREFIX + "/historia-clinica/mia").hasRole("PACIENTE")
+                // registro de accesos (V19): el paciente ve quién consultó su historia; el administrador, todo
+                .requestMatchers(HttpMethod.GET, API_PREFIX + "/historia-clinica/mia/accesos").hasRole("PACIENTE")
+                .requestMatchers(HttpMethod.GET, API_PREFIX + "/historia-clinica/accesos").hasRole("ADMINISTRADOR")
                 .requestMatchers(HttpMethod.GET, API_PREFIX + "/historia-clinica/pacientes/*").hasRole("MEDICO")
                 .requestMatchers(HttpMethod.GET, API_PREFIX + "/historia-clinica/pacientes/*/antecedentes").hasRole("MEDICO")
                 // anuncios
