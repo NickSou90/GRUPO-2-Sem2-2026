@@ -214,6 +214,32 @@ class AuditoriaTriggerIntegrationTest {
                 + "where tgrelid = 'public.auditoria'::regclass and not tgisinternal", Integer.class));
     }
 
+    @Test
+    void antecedentesNoCopianElNombreDeLaEnfermedadOAlergia() {
+        long paciente = nuevoUsuario("39900005", "PACIENTE");
+        comoSistema("PRUEBA", () -> jdbc.update("insert into paciente (id) values (?)", paciente));
+        jdbc.update("delete from public.auditoria");
+
+        long id = comoUsuario(actor, () -> jdbc.queryForObject("insert into antecedente_paciente "
+                + "(id_paciente, tipo, nombre) values (?, 'ENFERMEDAD', 'Diabetes') returning id", Long.class, paciente));
+        comoUsuario(actor, () -> jdbc.update("update antecedente_paciente set nombre = 'Diabetes tipo 2' where id = ?", id));
+        comoUsuario(actor, () -> jdbc.update("delete from antecedente_paciente where id = ?", id));
+
+        List<Map<String, Object>> filas = jdbc.queryForList("select * from public.auditoria order by id");
+        assertEquals(List.of("INSERT", "UPDATE", "DELETE"), filas.stream().map(f -> f.get("operacion")).toList());
+        for (Map<String, Object> fila : filas) {
+            assertEquals("antecedente_paciente", fila.get("tabla"));
+            assertEquals(actor, fila.get("usuario_id"));
+            for (String columna : List.of("datos_anteriores", "datos_nuevos")) {
+                if (fila.get(columna) != null) {
+                    assertNull(jsonDe(fila, columna, "nombre"), "la auditoría no debe guardar el antecedente");
+                }
+            }
+        }
+        assertEquals("ENFERMEDAD", jsonDe(filas.get(0), "datos_nuevos", "tipo"));
+        assertEquals(paciente, Long.parseLong(jsonDe(filas.get(0), "datos_nuevos", "id_paciente")));
+    }
+
     // ------------------------------------------------- conexión reutilizada
 
     @Test
