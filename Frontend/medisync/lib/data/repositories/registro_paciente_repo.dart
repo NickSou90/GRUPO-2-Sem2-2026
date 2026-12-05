@@ -28,6 +28,9 @@ class RegistroPacienteRepositoryHttp implements RegistroPacienteRepository {
         'ci': cedula.trim(),
         'email': email.trim(),
         'password': password,
+        // Las dos pantallas de registro solo llaman acá con la casilla de la
+        // política de privacidad marcada (el backend rechaza el alta sin ella).
+        'aceptaPrivacidad': true,
       },
     );
     final usuarioId = respuesta['usuarioId'];

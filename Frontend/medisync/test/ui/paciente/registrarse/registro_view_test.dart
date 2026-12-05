@@ -47,6 +47,10 @@ Future<void> completar(WidgetTester tester) async {
   await tester.enterText(campos.at(1), 'paciente@example.com');
   await tester.enterText(campos.at(2), 'clave-segura');
   await tester.enterText(campos.at(3), 'clave-segura');
+  final casilla = find.byKey(const ValueKey('casilla-politica-privacidad'));
+  await tester.ensureVisible(casilla);
+  await tester.tap(casilla);
+  await tester.pump();
 }
 
 Future<void> enviar(WidgetTester tester) async {
@@ -75,6 +79,7 @@ void main() {
               'ci': '12345678',
               'email': 'paciente@example.com',
               'password': 'clave-segura',
+              'aceptaPrivacidad': true,
             });
             if (llamadas == 1) return pendiente.future;
             return respuesta(201, {

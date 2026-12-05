@@ -138,9 +138,22 @@ Future<void> _completarFormulario(
   await tester.pump();
 }
 
+/// Marca la casilla de la política de privacidad (sin ella el botón queda
+/// deshabilitado).
+Future<void> _aceptarPrivacidad(WidgetTester tester) async {
+  final casilla = find.byKey(const ValueKey('casilla-politica-privacidad'));
+  if (tester.widget<Checkbox>(casilla).value == true) return;
+  await tester.ensureVisible(casilla);
+  await tester.pump();
+  await tester.tap(casilla);
+  await tester.pump();
+}
+
 /// Toca el botón "Crear cuenta" llevándolo a la vista primero (la auth card
-/// puede desbordar la pantalla de prueba en el eje Y).
+/// puede desbordar la pantalla de prueba en el eje Y). Antes acepta la
+/// política de privacidad.
 Future<void> _tocarCrearCuenta(WidgetTester tester) async {
+  await _aceptarPrivacidad(tester);
   await tester.ensureVisible(
     find.byKey(const ValueKey('boton-crear-cuenta')),
   );
@@ -444,6 +457,22 @@ void main() {
     /// fija el botón en 48px de altura NO debe aplastar al `Text` (sus glifos
     /// se pintarían pegados al tope de la caja y quedarían ~7px arriba del
     /// medio del botón). El `Center` del botón le devuelve su altura natural.
+    testWidgets('sin aceptar la política de privacidad no se puede crear '
+        'la cuenta', (tester) async {
+      final repo = _RegistroRepoFalso();
+      await tester.pumpWidget(_app(repositorio: repo));
+      await _completarFormulario(tester);
+
+      FilledButton boton() => tester.widget<FilledButton>(
+            find.byKey(const ValueKey('boton-crear-cuenta')),
+          );
+      expect(boton().onPressed, isNull);
+
+      await _aceptarPrivacidad(tester);
+      expect(boton().onPressed, isNotNull);
+      expect(repo.llamadas, 0);
+    });
+
     testWidgets('el rótulo del botón primario queda centrado verticalmente', (
       tester,
     ) async {

@@ -4900,6 +4900,120 @@ class AppLocalizationsEs extends AppLocalizations {
   String get datSinConexion => 'No se pudo conectar con el servidor.';
 
   @override
+  String get errPrivacidadNoAceptada =>
+      'Para registrarte debes aceptar la política de privacidad.';
+
+  @override
+  String get privTitulo => 'Política de privacidad';
+
+  @override
+  String privVigenteDesde(String fecha) {
+    return 'Vigente desde el $fecha';
+  }
+
+  @override
+  String get privAceptoLa => 'Leí y acepto la';
+
+  @override
+  String get privEnlace => 'política de privacidad';
+
+  @override
+  String get privDebesAceptar =>
+      'Para crear tu cuenta debes aceptar la política de privacidad.';
+
+  @override
+  String get privAvisoTitulo => 'Política de privacidad';
+
+  @override
+  String get privAvisoTexto =>
+      'Para seguir usando MediSync necesitamos que leas y aceptes nuestra política de privacidad. Explica qué datos tuyos guardamos, quién puede verlos y cuáles son tus derechos.';
+
+  @override
+  String get privLeer => 'Leer la política';
+
+  @override
+  String get privAcepto => 'Acepto';
+
+  @override
+  String get privErrorAceptar =>
+      'No se pudo guardar tu aceptación. Intenta de nuevo.';
+
+  @override
+  String get privIntro =>
+      'Esta política explica cómo se tratan tus datos personales en MediSync, según la Ley 18.331 de Protección de Datos Personales y la Ley 18.335 de Derechos de los Pacientes de Uruguay.';
+
+  @override
+  String get privSecResponsableTitulo => '1. Quién es responsable de tus datos';
+
+  @override
+  String get privSecResponsableTexto =>
+      'La institución de salud que te atiende es la responsable de tus datos. MediSync es el sistema con el que gestiona tus reservas, turnos e historia clínica. Puedes comunicarte con la institución desde el formulario de Contacto.';
+
+  @override
+  String get privSecDatosTitulo => '2. Qué datos guardamos';
+
+  @override
+  String get privSecDatosTexto =>
+      '• Identificación y contacto: cédula, nombre, correo, teléfono, domicilio, género, fecha de nacimiento y foto de perfil.\n• Tu agenda: reservas, turnos, órdenes y pases.\n• Tu historia clínica: motivo de cada consulta, diagnóstico, tratamiento, indicaciones, enfermedades y alergias. Son datos de salud, que la ley considera sensibles.\n• Datos de seguridad: sesiones, códigos de verificación y el identificador de tu dispositivo para las notificaciones.';
+
+  @override
+  String get privSecFinesTitulo => '3. Para qué los usamos';
+
+  @override
+  String get privSecFinesTexto =>
+      'Para atenderte: agendar tus consultas, emitir tus órdenes y llevar tu historia clínica. También para avisarte de tus consultas y pases, proteger tu cuenta y elaborar estadísticas internas que no te identifican. No usamos tus datos para publicidad ni los vendemos.';
+
+  @override
+  String get privSecAccesoTitulo => '4. Quién puede verlos';
+
+  @override
+  String get privSecAccesoTexto =>
+      '• Tú ves todos tus datos y tu historia clínica.\n• Un médico solo ve tu historia clínica si tienes o tuviste una reserva con él.\n• Los funcionarios gestionan turnos y órdenes y no ven tu historia clínica.\n• Los administradores gestionan el sistema y no ven tu historia clínica.\nQueda registrado cada vez que alguien que no eres tú consulta tu historia clínica.';
+
+  @override
+  String get privSecExteriorTitulo =>
+      '5. Servicios que usamos y datos fuera de Uruguay';
+
+  @override
+  String get privSecExteriorTexto =>
+      'Para funcionar, MediSync usa estos servicios, todos en Estados Unidos: Supabase (base de datos y cuentas), Render (servidor), Resend (correos), Firebase de Google (notificaciones en el celular) y GitHub (copias de seguridad cifradas). Al aceptar esta política autorizas que tus datos se guarden y procesen en esos servicios, con las garantías que exige la ley uruguaya.';
+
+  @override
+  String get privSecConservacionTitulo => '6. Cuánto tiempo los conservamos';
+
+  @override
+  String get privSecConservacionTexto =>
+      'La historia clínica se conserva aunque des de baja tu cuenta, porque la normativa de salud obliga a conservarla. El resto de tus datos se mantiene mientras tengas cuenta en la institución.';
+
+  @override
+  String get privSecDerechosTitulo => '7. Tus derechos';
+
+  @override
+  String get privSecDerechosTexto =>
+      'Puedes pedir acceso, rectificación, actualización o supresión de tus datos. Tu historia clínica la ves siempre desde la app, y tu teléfono, domicilio y género los editas en tu perfil. Para todo lo demás escribe por el formulario de Contacto: la institución tiene cinco días hábiles para responder. La historia clínica no se puede suprimir, por la obligación de conservarla. Si no quedas conforme, puedes reclamar ante la Unidad Reguladora y de Control de Datos Personales (URCDP).';
+
+  @override
+  String get privSecSeguridadTitulo => '8. Cómo protegemos tus datos';
+
+  @override
+  String get privSecSeguridadTexto =>
+      'Tu contraseña se guarda cifrada y nadie puede verla. Puedes activar la verificación en dos pasos. Toda la comunicación viaja cifrada, la base de datos no es accesible desde Internet y las copias de seguridad se guardan cifradas.';
+
+  @override
+  String get privSecCambiosTitulo => '9. Cambios en esta política';
+
+  @override
+  String get privSecCambiosTexto =>
+      'Si la política cambia, te pediremos que vuelvas a leerla y aceptarla la próxima vez que ingreses.';
+
+  @override
+  String get privSecConsentimientoTitulo => '10. Tu consentimiento';
+
+  @override
+  String get privSecConsentimientoTexto =>
+      'Al aceptar das tu consentimiento expreso para que la institución trate tus datos, incluidos los de salud, con los fines descritos en esta política.';
+
+  @override
   String get admAuditoriaCambios => 'Cambios';
 
   @override

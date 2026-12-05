@@ -84,6 +84,8 @@ import '../ui/paciente/reservas/reservas_view.dart';
 import '../ui/paciente/reservas/reservas_view_model.dart';
 import '../domain/models/sesion.dart';
 import '../data/repositories/accesos_historia_clinica_repo.dart';
+import '../data/repositories/privacidad_repo.dart';
+import '../ui/compartidas/privacidad/politica_privacidad.dart';
 import 'navegacion_movil.dart';
 import 'ruta_app.dart';
 
@@ -659,6 +661,9 @@ ShellRoute crearRutasPaciente(
   // Pases del paciente («Mis pases» y aviso de pase del wizard); los tests
   // inyectan su fake, el app real usa el HTTP con la sesión.
   PasesPacienteRepo? repositorioPases,
+  // Política de privacidad (Ley 18.331): los tests inyectan su fake; el app
+  // real lo arma con la sesión al entrar al portal.
+  PrivacidadRepo? repositorioPrivacidad,
 }) {
   final PasesPacienteRepo pases =
       repositorioPases ?? crearPasesPacienteRepo(sesion);
@@ -754,18 +759,31 @@ ShellRoute crearRutasPaciente(
                   destino == RutaApp.pacienteReservarOrden)
           ? RutaApp.pacienteReservas
           : destino;
-      return seleccionarShellPaciente(
-        context,
-        movil: esClienteMovil,
-        seccionActual: _seccionPacienteDe(destinoTab),
-        // destinoTab (mapeado) decide cabecera/pestaña activa; el destino
-        // SIN mapear gobierna el FAB (con el wizard o la confirmación
-        // encima del stack la pantalla real NO es la pestaña).
-        destinoActual: destinoTab,
-        destinoReal: destino,
+      // Un paciente con cuenta anterior a la política vigente la acepta antes
+      // de usar el portal; la clave reinicia la consulta si cambia de cuenta.
+      return AvisoPoliticaPrivacidad(
+        key: ValueKey('privacidad-${sesion?.sesion?.usuarioId}'),
         sesion: sesion,
-        repositorioSesion: repositorioSesion,
-        child: nav,
+        repositorio: repositorioPrivacidad,
+        alCerrarSesion: () => _cerrarSesion(
+          context,
+          sesion,
+          repositorioSesion,
+          destino: esClienteMovil ? RutaApp.iniciarSesion : RutaApp.inicio,
+        ),
+        child: seleccionarShellPaciente(
+          context,
+          movil: esClienteMovil,
+          seccionActual: _seccionPacienteDe(destinoTab),
+          // destinoTab (mapeado) decide cabecera/pestaña activa; el destino
+          // SIN mapear gobierna el FAB (con el wizard o la confirmación
+          // encima del stack la pantalla real NO es la pestaña).
+          destinoActual: destinoTab,
+          destinoReal: destino,
+          sesion: sesion,
+          repositorioSesion: repositorioSesion,
+          child: nav,
+        ),
       );
     },
     routes: [

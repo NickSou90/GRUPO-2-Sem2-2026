@@ -95,6 +95,9 @@ public class WebSecurityConfig {
                 .requestMatchers(HttpMethod.PUT, API_PREFIX + "/usuarios/*").authenticated()
                 .requestMatchers(HttpMethod.DELETE, API_PREFIX + "/usuarios/*").hasRole("ADMINISTRADOR")
                 // pacientes
+                // política de privacidad del paciente (V20): antes de GET /pacientes/*, que es del personal
+                .requestMatchers(HttpMethod.GET, API_PREFIX + "/pacientes/privacidad").hasRole("PACIENTE")
+                .requestMatchers(HttpMethod.POST, API_PREFIX + "/pacientes/privacidad/aceptacion").hasRole("PACIENTE")
                 // alta en el padrón: único actor del CU 3.2 es el administrador
                 .requestMatchers(HttpMethod.POST, API_PREFIX + "/pacientes").hasRole("ADMINISTRADOR")
                 .requestMatchers(HttpMethod.GET, API_PREFIX + "/pacientes").hasAnyRole("ADMINISTRADOR", "FUNCIONARIO", "MEDICO")

@@ -126,6 +126,22 @@ void main() {
       expect(resultado, findsNothing);
       await tester.enterText(campos.at(3), 'prueba123');
 
+      // Sin aceptar la política de privacidad no se envía (Ley 18.331).
+      await enviar();
+      expect(
+        find.text(
+          'Para crear tu cuenta debes aceptar la política de privacidad.',
+        ),
+        findsOneWidget,
+      );
+      expect(resultado, findsNothing);
+      expect(repo.cedula, isNull);
+
+      final casilla = find.byKey(const ValueKey('casilla-politica-privacidad'));
+      await tester.ensureVisible(casilla);
+      await tester.tap(casilla);
+      await tester.pump();
+
       await enviar();
       expect(resultado, findsOneWidget);
       expect(repo.cedula, '12345678');
