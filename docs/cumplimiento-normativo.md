@@ -119,11 +119,9 @@ Que los servidores estén en EE.UU. no cambia la ley aplicable: los datos son de
 - **Supresión:** la hace el administrador con la baja de usuario (punto 4). Si hay historia clínica, se conserva por obligación legal y se le explica al paciente.
 
 - **Cómo pedir el resto:** la política ([#152](https://github.com/NickSou90/GRUPO-2-Sem2-2026/pull/152)) indica que se pide por el formulario de Contacto, que la institución tiene cinco días hábiles para responder, que la historia clínica no se puede suprimir y que se puede reclamar ante la URCDP.
-- **Quién vio su historia:** con el ajuste D ([#151](https://github.com/NickSou90/GRUPO-2-Sem2-2026/pull/151)) el paciente puede consultar qué médicos abrieron su historia clínica y cuándo (`GET /api/historia-clinica/mia/accesos`).
+- **Quién vio su historia:** con el ajuste D ([#151](https://github.com/NickSou90/GRUPO-2-Sem2-2026/pull/151)) el paciente ve en *Historia clínica* → **Quién vio mi historia clínica** qué médicos o funcionarios la abrieron y cuándo.
 
-**Qué falta.**
-- Pantalla en la app para que el paciente vea esos accesos (el endpoint ya está).
-- Opcional: un botón para descargar la historia clínica (copia).
+**Qué falta.** Opcional: un botón para descargar la historia clínica (copia).
 
 ### 6. Seguridad de los datos
 
@@ -159,7 +157,9 @@ Para `consulta` se omiten a propósito motivo, diagnóstico, tratamiento e indic
 - **Las enfermedades y alergias quedaban copiadas en la auditoría.** El trigger de `antecedente_paciente` (V14) no omitía la columna `nombre`. El ajuste **A** ([#150](https://github.com/NickSou90/GRUPO-2-Sem2-2026/pull/150), migración V18) la omite desde ahora y la borra de los registros que ya existían; queda quién agregó o quitó un antecedente y cuándo, sin decir cuál.
 - **No se registraban las lecturas.** El ajuste **D** ([#151](https://github.com/NickSou90/GRUPO-2-Sem2-2026/pull/151), migración V19) guarda en `acceso_historia_clinica` cada vez que un médico o funcionario abre una historia clínica, los antecedentes o una consulta: quién, con qué perfil, de qué paciente, cuándo y **si se le permitió o se le negó**. Las lecturas del propio paciente no se registran. El administrador lo consulta con filtros en `GET /api/historia-clinica/accesos` y el paciente ve los suyos ([docs/api/accesos-historia-clinica.md](api/accesos-historia-clinica.md)).
 
-**Qué falta.** Las pantallas de la app para consultar los accesos (administrador y paciente); los endpoints ya están.
+En la app, el administrador lo ve en *Registro de auditoría* → pestaña **Accesos a historias clínicas**, con filtros por cédula del paciente, resultado y fechas.
+
+**Qué falta.** Nada en el código.
 
 ### 8. Backups
 
@@ -231,12 +231,10 @@ Estas no se resuelven con código: le tocan al centro de salud que use el sistem
 | A | Migración V18: la auditoría deja de copiar el nombre de enfermedades y alergias, y se quita de los registros existentes | Punto 7 | [#150](https://github.com/NickSou90/GRUPO-2-Sem2-2026/pull/150) |
 | B | Backup diario cifrado con AES-256 y clave en el secret `BACKUP_PASSPHRASE` | Punto 8 | [#149](https://github.com/NickSou90/GRUPO-2-Sem2-2026/pull/149) — **no mergear** hasta cargar el secret |
 | C | ~~Correos y push sin la especialidad~~: **descartado**, ver la decisión del punto 9 | — | — |
-| D | Migración V19: registro de cada lectura de historia clínica (quién, cuándo, qué paciente, permitida o negada), consulta para el administrador y para el paciente | Puntos 3, 5 y 7 | [#151](https://github.com/NickSou90/GRUPO-2-Sem2-2026/pull/151) |
+| D | Migración V19: registro de cada lectura de historia clínica (quién, cuándo, qué paciente, permitida o negada), pantallas para el administrador (pestaña en la auditoría) y para el paciente | Puntos 3, 5 y 7 | [#151](https://github.com/NickSou90/GRUPO-2-Sem2-2026/pull/151) |
 | E | Migración V20: política de privacidad (es/en), casilla en el registro, aviso al entrar para cuentas anteriores, versión y fecha de aceptación guardadas | Puntos 1, 2, 5 y 10 | [#152](https://github.com/NickSou90/GRUPO-2-Sem2-2026/pull/152) |
 
 **Orden de merge:** #150 → #151 → #152, por las migraciones V18 → V19 → V20 (Flyway rechaza una migración con número menor que la última aplicada). #149 es independiente, pero el texto de la política ya habla de backups cifrados y del registro de accesos, así que conviene que #149 y #151 entren antes o junto con #152.
-
-**Pendiente después de los PRs:** pantallas de la app para ver los accesos a la historia clínica (administrador y paciente).
 
 Lo de las secciones 10 (confirmar proveedores), 11 (protocolo) y 12 queda documentado acá y corresponde a la institución.
 
