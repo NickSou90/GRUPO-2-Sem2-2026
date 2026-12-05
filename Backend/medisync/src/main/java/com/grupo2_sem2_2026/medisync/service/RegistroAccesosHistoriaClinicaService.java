@@ -103,10 +103,36 @@ public class RegistroAccesosHistoriaClinicaService {
      */
     @Transactional(readOnly = true)
     public Page<AccesoHistoriaClinicaDTO> listar(FiltroAccesosHistoriaClinica filtro, Pageable pageable) {
+        return listar(filtro, null, pageable);
+    }
+
+    /**
+     * Igual que {@link #listar(FiltroAccesosHistoriaClinica, Pageable)}, filtrando además por la
+     * cédula del paciente (lo que el administrador conoce; el id es interno). Una cédula que no
+     * está en el padrón, o que no coincide con {@code pacienteId}, devuelve una página vacía.
+     *
+     * @throws DatosInvalidosException además, si la cédula no tiene 7 u 8 dígitos
+     */
+    @Transactional(readOnly = true)
+    public Page<AccesoHistoriaClinicaDTO> listar(FiltroAccesosHistoriaClinica filtro, String pacienteCi,
+                                                 Pageable pageable) {
         FiltroAccesosHistoriaClinica criterios = filtro == null
                 ? new FiltroAccesosHistoriaClinica(null, null, null, null, null) : filtro;
         validar(criterios);
-        return conNombres(accesoRepository.buscar(criterios, ordenado(pageable)));
+        Pageable orden = ordenado(pageable);
+        String cedula = pacienteCi == null ? "" : pacienteCi.trim();
+        if (!cedula.isEmpty()) {
+            if (!cedula.matches("\\d{7,8}")) {
+                throw new DatosInvalidosException("La cédula debe contener 7 u 8 dígitos.");
+            }
+            Long pacienteId = usuarioRepository.buscarPacientePorCi(cedula).map(Paciente::getId).orElse(null);
+            if (pacienteId == null || (criterios.pacienteId() != null && !criterios.pacienteId().equals(pacienteId))) {
+                return Page.empty(orden);
+            }
+            criterios = new FiltroAccesosHistoriaClinica(pacienteId, criterios.usuarioId(), criterios.permitido(),
+                    criterios.desde(), criterios.hasta());
+        }
+        return conNombres(accesoRepository.buscar(criterios, orden));
     }
 
     /**

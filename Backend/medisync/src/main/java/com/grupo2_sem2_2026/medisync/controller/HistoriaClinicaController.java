@@ -190,11 +190,12 @@ public class HistoriaClinicaController {
     /**
      * Registro de accesos (V19), para el administrador: quién leyó qué historia clínica y los
      * intentos denegados, lo más reciente primero. Filtros opcionales: pacienteId, usuarioId (quién
-     * leyó), permitido (true/false) y desde/hasta (fechas ISO inclusivas, hora de Uruguay).
+     * leyó), pacienteCi (cédula), permitido (true/false) y desde/hasta (fechas ISO inclusivas, hora de Uruguay).
      */
     @GetMapping("/api/historia-clinica/accesos")
     public PagedResponse<AccesoHistoriaClinicaDTO> listarAccesos(
             @RequestParam(required = false) Long pacienteId,
+            @RequestParam(required = false) String pacienteCi,
             @RequestParam(required = false) Long usuarioId,
             @RequestParam(required = false) Boolean permitido,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate desde,
@@ -204,6 +205,7 @@ public class HistoriaClinicaController {
     ) {
         Page<AccesoHistoriaClinicaDTO> resultado = registroAccesos.listar(
                 new FiltroAccesosHistoriaClinica(pacienteId, usuarioId, permitido, desde, hasta),
+                pacienteCi,
                 ParametrosListado.paginacion(pagina, tamano)
         );
         return new PagedResponse<>(

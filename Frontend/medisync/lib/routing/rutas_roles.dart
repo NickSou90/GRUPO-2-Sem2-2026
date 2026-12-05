@@ -83,6 +83,7 @@ import '../ui/paciente/reservar_orden/reservar_orden_view_model.dart';
 import '../ui/paciente/reservas/reservas_view.dart';
 import '../ui/paciente/reservas/reservas_view_model.dart';
 import '../domain/models/sesion.dart';
+import '../data/repositories/accesos_historia_clinica_repo.dart';
 import 'navegacion_movil.dart';
 import 'ruta_app.dart';
 
@@ -528,6 +529,7 @@ Widget vistaDeSeccionPaciente(
     movil: movil,
     repositorio: consultasHistoria,
     pacienteId: pacienteId,
+    sesion: sesion,
   ),
   // Área de la cuenta (menú del avatar): Mi perfil (RF-05), Preferencias y
   // Seguridad (RF-03 + verificación en dos pasos). Móvil usa sus vistas de
@@ -593,10 +595,13 @@ Widget vistaHistoriaClinicaPaciente({
   required bool movil,
   ConsultasRepo? repositorio,
   String? pacienteId,
+  SesionActual? sesion,
 }) => HistoriaClinicaMovilView(
   repositorio: repositorio,
   pacienteId: pacienteId,
   mostrarEncabezadoPagina: !movil,
+  // Quién vio la historia (V19); sin sesión real (demo/tests) no se muestra.
+  repositorioAccesos: crearAccesosHistoriaClinicaRepository(sesion),
 );
 
 /// §2.5 del plan móvil 1 (M3): guard del portal del paciente.

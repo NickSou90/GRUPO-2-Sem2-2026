@@ -29,6 +29,7 @@ Parámetros opcionales:
 | Parámetro | Tipo | Filtra por |
 |---|---|---|
 | `pacienteId` | número | Dueño de la historia |
+| `pacienteCi` | texto (7 u 8 dígitos) | Dueño de la historia, por cédula. Si no está en el padrón (o no coincide con `pacienteId`) la respuesta viene vacía |
 | `usuarioId` | número | Quién la leyó |
 | `permitido` | `true` / `false` | Accesos concedidos o intentos denegados |
 | `desde`, `hasta` | fecha ISO (`2026-12-01`) | Días inclusivos, en hora de Uruguay |
@@ -62,10 +63,15 @@ Respuesta (lo más reciente primero):
 - `usuarioNombre` o `pacienteNombre` vienen en `null` si ese usuario ya fue borrado. El id se conserva.
 - `pacienteId` viene en `null` solo cuando se pidió una consulta que no existe.
 - `consultaId` solo viene con `recurso = CONSULTA`.
-- Errores: `400` si un id no es positivo o `desde` es posterior a `hasta`; `401` sin sesión; `403` con otro perfil.
+- Errores: `400` si un id no es positivo, la cédula no tiene 7 u 8 dígitos o `desde` es posterior a `hasta`; `401` sin sesión; `403` con otro perfil.
 
 ## Listado para el paciente
 
 `GET /api/historia-clinica/mia/accesos` · solo **PACIENTE**
 
 Quién consultó la historia clínica del paciente autenticado. Devuelve **solo los accesos concedidos**: los intentos denegados no vieron nada y los revisa el administrador. Acepta `pagina` y `tamano`, y la respuesta tiene el mismo formato que el listado del administrador.
+
+## En la app
+
+- **Administrador:** *Registro de auditoría* → pestaña **Accesos a historias clínicas**. Filtra por cédula del paciente, resultado (permitidos o denegados) y fechas.
+- **Paciente:** en *Historia clínica*, el botón **Quién vio mi historia clínica** abre la lista de quién la consultó.

@@ -3,6 +3,7 @@ package com.grupo2_sem2_2026.medisync.repository;
 import com.grupo2_sem2_2026.medisync.dto.AccesoHistoriaClinicaDTO;
 import com.grupo2_sem2_2026.medisync.dto.FiltroAccesosHistoriaClinica;
 import com.grupo2_sem2_2026.medisync.dto.SesionDTO;
+import com.grupo2_sem2_2026.medisync.exception.DatosInvalidosException;
 import com.grupo2_sem2_2026.medisync.model.Perfil;
 import com.grupo2_sem2_2026.medisync.model.RecursoHistoriaClinica;
 import com.grupo2_sem2_2026.medisync.service.RegistroAccesosHistoriaClinicaService;
@@ -119,6 +120,26 @@ class AccesoHistoriaClinicaIntegrationTest {
 
         assertEquals(1, accesos.size());
         assertEquals(RecursoHistoriaClinica.HISTORIA, accesos.get(0).recurso());
+    }
+
+    @Test
+    void elAdministradorFiltraPorLaCedulaDelPaciente() {
+        registro.registrar(sesionMedico, RecursoHistoriaClinica.HISTORIA, paciente, null, true);
+        long otro = nuevoUsuario("39800003", "Luis", "Gómez", "PACIENTE");
+        jdbc.update("insert into paciente (id, registrado) values (?, true)", otro);
+        registro.registrar(sesionMedico, RecursoHistoriaClinica.HISTORIA, otro, null, true);
+
+        List<AccesoHistoriaClinicaDTO> accesos = registro.listar(
+                null, " 39800002 ", PageRequest.of(0, 20)).getContent();
+
+        assertEquals(1, accesos.size());
+        assertEquals("Ana Pérez", accesos.get(0).pacienteNombre());
+        // cédula fuera del padrón, o que no coincide con el id pedido: nada
+        assertEquals(0, registro.listar(null, "1234567", PageRequest.of(0, 20)).getTotalElements());
+        assertEquals(0, registro.listar(new FiltroAccesosHistoriaClinica(otro, null, null, null, null),
+                "39800002", PageRequest.of(0, 20)).getTotalElements());
+        assertThrows(DatosInvalidosException.class,
+                () -> registro.listar(null, "12a", PageRequest.of(0, 20)));
     }
 
     @Test

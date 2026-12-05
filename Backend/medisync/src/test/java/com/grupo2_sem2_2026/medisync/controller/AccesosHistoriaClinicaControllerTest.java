@@ -134,10 +134,11 @@ class AccesosHistoriaClinicaControllerTest {
 
     @Test
     void elAdministradorListaLosAccesosConFiltros() throws Exception {
-        when(registroAccesos.listar(any(), any())).thenReturn(pagina(acceso(false)));
+        when(registroAccesos.listar(any(), any(), any())).thenReturn(pagina(acceso(false)));
 
         mockMvc.perform(get("/api/historia-clinica/accesos")
                         .param("pacienteId", "42")
+                        .param("pacienteCi", "10000004")
                         .param("permitido", "false")
                         .param("desde", "2026-12-01")
                         .with(authentication(sesion(ADMIN, "ADMINISTRADOR"))))
@@ -148,7 +149,7 @@ class AccesosHistoriaClinicaControllerTest {
                 .andExpect(jsonPath("$.totalElementos").value(1));
 
         ArgumentCaptor<FiltroAccesosHistoriaClinica> filtro = ArgumentCaptor.forClass(FiltroAccesosHistoriaClinica.class);
-        verify(registroAccesos).listar(filtro.capture(), any());
+        verify(registroAccesos).listar(filtro.capture(), eq("10000004"), any());
         assertEquals(new FiltroAccesosHistoriaClinica(42L, null, false, LocalDate.of(2026, 12, 1), null),
                 filtro.getValue());
     }
