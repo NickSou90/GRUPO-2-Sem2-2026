@@ -262,5 +262,35 @@ void main() {
       await tester.pump();
       expect(find.text(AvisoConexionServidor.textoCargando), findsNothing);
     });
+
+    testWidgets('es un recuadro abajo a la izquierda que no bloquea los toques', (tester) async {
+      final estado = EstadoServidor(cliente: MockClient((p) async => http.Response('[]', 200)));
+      var toques = 0;
+      await tester.pumpWidget(
+        MaterialApp(
+          home: AvisoConexionServidor(
+            estado: estado,
+            child: SizedBox.expand(
+              child: GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: () => toques++,
+              ),
+            ),
+          ),
+        ),
+      );
+
+      estado.conectando.value = true;
+      await tester.pump();
+      final aviso = find.text(AvisoConexionServidor.texto);
+      final tamanioPantalla = tester.view.physicalSize / tester.view.devicePixelRatio;
+      final recuadro = tester.getRect(aviso);
+      expect(recuadro.left, lessThan(tamanioPantalla.width / 2));
+      expect(recuadro.top, greaterThan(tamanioPantalla.height / 2));
+      expect(recuadro.width, lessThanOrEqualTo(AvisoConexionServidor.anchoMaximo));
+
+      await tester.tap(aviso, warnIfMissed: false);
+      expect(toques, 1);
+    });
   });
 }
