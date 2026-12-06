@@ -10,7 +10,6 @@ import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
-import jakarta.persistence.OneToOne;
 import jakarta.persistence.Table;
 import lombok.Getter;
 import lombok.Setter;
@@ -63,7 +62,4 @@ public class ReservaOrden {
     @Column(nullable = false, columnDefinition = "character varying")
     @Enumerated(EnumType.STRING)
     private EstadoReserva estado = EstadoReserva.RESERVADO;
-
-    @OneToOne(mappedBy = "reserva", fetch = FetchType.LAZY)
-    private Consulta consulta;
 }
