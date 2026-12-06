@@ -4,6 +4,7 @@ import '../../componentes/barra_navegacion.dart';
 import '../../estilos/app_theme.dart';
 import '../../estilos/tema_inicio.dart';
 import '../../../l10n/idioma_app.dart';
+import 'selector_idioma_inicio.dart';
 
 enum SeccionPublica {
   inicio,
@@ -35,6 +36,8 @@ class NavbarPublica extends StatelessWidget implements PreferredSizeWidget {
 
   static String get textoContacto => textosActuales.publicaContacto;
   static String get avisoPendiente => textosActuales.comunProximamente;
+
+  static const claveMenuCompacto = ValueKey('navbar-publica-menu-compacto');
 
   /// Margen de seguridad ante diferencias de métricas entre plataformas.
   static const _holgura = AppTheme.espacioMd;
@@ -127,25 +130,48 @@ class NavbarPublica extends StatelessWidget implements PreferredSizeWidget {
     );
   }
 
-  Widget _menuCompacto(BuildContext context) => PopupMenuButton<int>(
-    tooltip: context.textos.publicaAbrirNavegacion,
-    icon: Icon(Icons.menu, color: AppTheme.paleta(context).texto),
-    onSelected: (indice) => onSeleccionar?.call(SeccionPublica.values[indice]),
-    itemBuilder: (context) => [
-      for (var i = 0; i < SeccionPublica.values.length; i++)
-        CheckedPopupMenuItem<int>(
-          value: i,
-          enabled: onSeleccionar != null,
-          checked: SeccionPublica.values[i] == seccionActual,
-          child: Text(
-            SeccionPublica.values[i].texto,
-            style: AppTheme.textoNavegacionPublica.copyWith(
-              color: AppTheme.paleta(context).texto,
-            ),
+  /// Menú hamburguesa de pantallas angostas: secciones y, debajo, el idioma
+  /// (en la barra no entra un botón más).
+  Widget _menuCompacto(BuildContext context) {
+    final idioma = IdiomaScope.maybeOf(context);
+    final idiomaActual = idioma?.preferencia ?? PreferenciaIdioma.automatico;
+    final estilo = AppTheme.textoNavegacionPublica.copyWith(
+      color: AppTheme.paleta(context).texto,
+    );
+    return PopupMenuButton<Object>(
+      key: claveMenuCompacto,
+      tooltip: context.textos.publicaAbrirNavegacion,
+      icon: Icon(Icons.menu, color: AppTheme.paleta(context).texto),
+      onSelected: (valor) {
+        if (valor is SeccionPublica) {
+          onSeleccionar?.call(valor);
+        } else if (valor is PreferenciaIdioma && idioma != null) {
+          SelectorIdiomaInicio.cambiarConAviso(context, idioma, valor);
+        }
+      },
+      itemBuilder: (context) => [
+        for (final seccion in SeccionPublica.values)
+          CheckedPopupMenuItem<Object>(
+            value: seccion,
+            enabled: onSeleccionar != null,
+            checked: seccion == seccionActual,
+            child: Text(seccion.texto, style: estilo),
           ),
-        ),
-    ],
-  );
+        if (idioma != null) ...[
+          const PopupMenuDivider(),
+          for (final opcion in PreferenciaIdioma.values)
+            CheckedPopupMenuItem<Object>(
+              value: opcion,
+              checked: opcion == idiomaActual,
+              child: Text(
+                opcion.nombrePropio ?? context.textos.idiomaAutomatico,
+                style: estilo,
+              ),
+            ),
+        ],
+      ],
+    );
+  }
 
   Widget _pildora(BuildContext context) {
     final paleta = AppTheme.paleta(context);
@@ -202,7 +228,7 @@ class NavbarPublica extends StatelessWidget implements PreferredSizeWidget {
                             AppTheme.anchoLogoBarraPublica +
                             _anchoEnlaces(context) +
                             AppTheme.paddingEnlaceBarraPublica +
-                            AppTheme.altoTapMinimo +
+                            AppTheme.altoTapMinimo * 2 +
                             AppTheme.paddingEnlaceBarraPublica +
                             _anchoPildora(context) +
                             _holgura;
@@ -240,6 +266,7 @@ class NavbarPublica extends StatelessWidget implements PreferredSizeWidget {
                             const SizedBox(
                               width: AppTheme.paddingEnlaceBarraPublica,
                             ),
+                            if (extendida) const SelectorIdiomaInicio(),
                             const SelectorTemaInicio(compacto: true),
                             _pildora(context),
                           ],

@@ -552,7 +552,8 @@ void main() {
           closeTo(
             (AppTheme.paddingEnlaceBarraPublica * 2 +
                     AppTheme.paddingPildoraBarraPublica +
-                    kMinInteractiveDimension) *
+                    // Botones de idioma y de modo oscuro.
+                    kMinInteractiveDimension * 2) *
                 escala,
             0.5,
           ),
@@ -573,7 +574,7 @@ void main() {
       // En el menú compacto se pulsa el ítem; extendida, el botón de texto.
       final compacta = menu.evaluate().isNotEmpty;
       Finder opcion(String texto) => compacta
-          ? find.widgetWithText(CheckedPopupMenuItem<int>, texto)
+          ? find.widgetWithText(CheckedPopupMenuItem<Object>, texto)
           : find.text(texto);
       expect(novedades.hitTestable(), findsNothing);
       if (menu.evaluate().isNotEmpty) {
@@ -706,7 +707,7 @@ void main() {
           await tester.tap(menu);
           await tester.pumpAndSettle();
           await tester.tap(
-            find.widgetWithText(CheckedPopupMenuItem<int>, texto),
+            find.widgetWithText(CheckedPopupMenuItem<Object>, texto),
           );
         } else {
           await tester.tap(find.text(texto));
