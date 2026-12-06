@@ -65,6 +65,19 @@ sumaba ~120 ms de ida y vuelta entre continentes.
 - El backup diario usa su propio secret (`SUPABASE_DB_URL`, ver [backups.md](backups.md)): al cambiar
   de proyecto hay que actualizarlo también.
 
+## Backend: arranque de la JVM
+
+El `Dockerfile` fija `JAVA_OPTS="-XX:MaxRAMPercentage=75 -XX:TieredStopAtLevel=1"`:
+
+- `MaxRAMPercentage=75`: la JVM usa como máximo el 75 % de los 512 MB del plan gratis.
+- `TieredStopAtLevel=1`: solo el compilador JIT rápido (C1). Con 0,1 CPU, el optimizador C2 dejaba
+  la app unas 2,5 veces más lenta durante los primeros minutos tras cada arranque. Medido el
+  2026-12-06: ahora calienta en segundos y los pedidos quedan en ~200 ms, que es la red
+  Uruguay ↔ Virginia.
+
+No hace falta cargar `JAVA_OPTS` en Render. Si se carga, reemplaza el valor completo del
+`Dockerfile`, así que tiene que incluir las dos opciones.
+
 ## Backend: variables que dependen del front
 
 En el Web Service del backend, una vez creado el Static Site:

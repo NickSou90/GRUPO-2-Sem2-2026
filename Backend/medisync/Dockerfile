@@ -23,8 +23,11 @@ RUN groupadd --system medisync && useradd --system --gid medisync medisync
 COPY --from=build /app/target/medisync-*.jar app.jar
 USER medisync
 
-# El plan gratis de Render tiene 512 MB: la JVM usa como máximo el 75 % de la memoria del contenedor
-ENV JAVA_OPTS="-XX:MaxRAMPercentage=75"
+# El plan gratis de Render tiene 512 MB: la JVM usa como máximo el 75 % de la memoria del contenedor.
+# TieredStopAtLevel=1: solo el compilador JIT rápido (C1). Con 0,1 CPU el optimizador C2 le quita
+# procesador a los pedidos varios minutos después de cada arranque; sin él la app calienta en segundos.
+# Una variable JAVA_OPTS en Render reemplaza esta línea entera.
+ENV JAVA_OPTS="-XX:MaxRAMPercentage=75 -XX:TieredStopAtLevel=1"
 
 # Render indica el puerto en PORT; en local se usa 8080
 EXPOSE 8080
