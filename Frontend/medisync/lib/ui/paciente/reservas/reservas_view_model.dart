@@ -4,6 +4,7 @@ import '../../../data/repositories/crear_reserva_repo.dart';
 import '../../../data/repositories/datos_demo_paciente.dart';
 import '../../../data/repositories/reserva_repo.dart';
 import '../../../data/services/api_error.dart';
+import '../../../data/services/pedido_anticipado.dart';
 import '../../../domain/models/catalogo_reserva.dart';
 import '../../../domain/models/disponibilidad.dart';
 import '../../../domain/models/filtro_historial.dart';
@@ -234,8 +235,11 @@ final Map<VistaReservas, _Servido> _servidos = {};
     _cargando = true;
     _error = null; // banner limpio al arrancar (mismo criterio de _consultar)
     _notificar();
-    await _cargarContexto();
-    await _consultar(_filtroCompuesto());
+    // El contexto y el historial se piden a la vez; el listado se arma
+    // recién con los dos (ver `contexto` en _consultar).
+    final contexto = _cargarContexto();
+    await _consultar(_filtroCompuesto(), contexto: contexto);
+    await contexto;
   }
 
   /// Contexto de la agenda (D5): catálogo + turnos del MISMO repo. Acces
@@ -244,9 +248,15 @@ final Map<VistaReservas, _Servido> _servidos = {};
   /// deshabilita — el listado NO se rompe (mismo criterio que el portal
   /// móvil).
   Future<void> _cargarContexto() async {
+    final pedidoCatalogo = pedidoAnticipado(
+      () => _repositorio.cargarCatalogo(),
+    );
+    final pedidoTurnos = pedidoAnticipado(
+      () => _repositorio.listarTurnosHabilitados(),
+    );
     try {
-      _catalogo = await _repositorio.cargarCatalogo();
-      _turnos = await _repositorio.listarTurnosHabilitados();
+      _catalogo = await pedidoCatalogo;
+      _turnos = await pedidoTurnos;
     } on ApiError catch (_) {
       _catalogo = null;
       _turnos = const [];
@@ -410,9 +420,14 @@ final Map<VistaReservas, _Servido> _servidos = {};
   /// consulta en vuelo de OTRA composición queda huérfana (época
   /// adelante, mismo guard H1: ninguna página fantasma pisa el estado
   /// restaurado). [reintentar] pasa [forzar] y consulta SIEMPRE.
+  ///
+  /// [contexto]: carga de catálogo y turnos lanzada junto con esta consulta
+  /// (desde [cargar]); se espera antes de armar el listado, que la necesita
+  /// para los nombres.
   Future<void> _consultar(
     FiltroHistorialReservas filtro, {
     bool forzar = false,
+    Future<void>? contexto,
   }) async {
     // Aviso de éxito de la cancelación (RF-09): toda consulta nueva lo
     // limpia («se limpia en la próxima consulta»).
@@ -443,6 +458,7 @@ final Map<VistaReservas, _Servido> _servidos = {};
         pacienteId,
         filtros: filtro,
       );
+      if (contexto != null) await contexto;
       if (!vigente()) return; // época abandonada: descartar SIN notificar
       // Sin re-segmentación ni re-sort (D2/D5): la lista del repo ya viene
       // con el corte y el orden que pidió la query.

@@ -20,6 +20,7 @@ import '../../domain/models/reserva.dart';
 import '../../domain/models/turno.dart'; // DiaSemana — enums del contrato
 import '../../domain/models/url_foto.dart';
 import '../services/api_client.dart';
+import '../services/pedido_anticipado.dart';
 import 'reserva_repo.dart';
 import '../../l10n/idioma_app.dart';
 
@@ -46,18 +47,25 @@ class ReservaRepoHttp implements ReservaRepo {
     // 7.1 — ambos son Spring Pageable: `?page=0&size=100&sort=id` (literal;
     // la convención `pagina/tamano/orden` es SOLO de /api/turnos). No hay
     // precheck de pase: el veredicto lo da el 409 del POST.
-    final especialidades = await _todasLasPaginas(
-      '/api/especialidades',
-      clavePagina: 'page',
-      claveTamano: 'size',
-      queryExtra: const {'sort': 'id'},
+    // Los dos listados son independientes: se piden a la vez.
+    final pedidoEspecialidades = pedidoAnticipado(
+      () => _todasLasPaginas(
+        '/api/especialidades',
+        clavePagina: 'page',
+        claveTamano: 'size',
+        queryExtra: const {'sort': 'id'},
+      ),
     );
-    final consultorios = await _todasLasPaginas(
-      '/api/consultorios',
-      clavePagina: 'page',
-      claveTamano: 'size',
-      queryExtra: const {'sort': 'id'},
+    final pedidoConsultorios = pedidoAnticipado(
+      () => _todasLasPaginas(
+        '/api/consultorios',
+        clavePagina: 'page',
+        claveTamano: 'size',
+        queryExtra: const {'sort': 'id'},
+      ),
     );
+    final especialidades = await pedidoEspecialidades;
+    final consultorios = await pedidoConsultorios;
     // Dedup defensiva por id (§7.1) SIN romper el orden estable de llegada.
     final especialidadesUnicas = <int, ReferenciaEspecialidad>{};
     for (final json in especialidades) {
