@@ -4,6 +4,7 @@ import '../../../../data/repositories/crear_reserva_repo.dart';
 import '../../../../data/repositories/datos_demo_paciente.dart';
 import '../../../../data/repositories/reserva_repo.dart';
 import '../../../../data/services/api_error.dart';
+import '../../../../data/services/pedido_anticipado.dart';
 import '../../../../domain/models/catalogo_reserva.dart';
 import '../../../../domain/models/disponibilidad.dart';
 import '../../../../domain/models/reserva.dart';
@@ -145,9 +146,16 @@ class ReservarOrdenMovilViewModel extends ChangeNotifier {
     _cargandoDisponibilidad = true;
     _especialidades = const [];
     _notificar();
+    // Catálogo y turnos son independientes: se lanzan juntos.
+    final pedidoCatalogo = pedidoAnticipado(
+      () => _repositorio.cargarCatalogo(),
+    );
+    final pedidoTurnos = pedidoAnticipado(
+      () => _repositorio.listarTurnosHabilitados(),
+    );
     try {
-      _catalogo = await _repositorio.cargarCatalogo();
-      _turnos = await _repositorio.listarTurnosHabilitados();
+      _catalogo = await pedidoCatalogo;
+      _turnos = await pedidoTurnos;
       _especialidades = List.unmodifiable(_nombresEspecialidadDeTurnos());
     } on ApiError catch (error) {
       // Sin catálogo/turnos la cascada queda vacía: banner (el mimo del

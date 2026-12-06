@@ -533,7 +533,11 @@ void main() {
         1,
         reason: 'la ola intentó el origen y falló en la primera ruta',
       );
-      expect(backend.llamadasConsultorios, 0);
+      expect(
+        backend.llamadasConsultorios,
+        1,
+        reason: 'especialidades y consultorios se piden a la vez',
+      );
       expect(
         await almacen.leer(claveCache),
         sobreViejoJson,
@@ -571,8 +575,8 @@ void main() {
       expect(backend.llamadasEspecialidades, 1);
       expect(
         backend.llamadasConsultorios,
-        0,
-        reason: 'la primera ruta falló: la segunda ni se intenta',
+        1,
+        reason: 'especialidades y consultorios se piden a la vez',
       );
     });
   });

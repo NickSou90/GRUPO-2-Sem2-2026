@@ -310,6 +310,30 @@ void main() {
     );
 
     test(
+      'el historial se pide sin esperar al catálogo, y el listado se arma '
+      'recién cuando llegaron los dos',
+      () async {
+        final catalogoEnVuelo = Completer<CatalogoReserva>();
+        final repo = _RepoFalso(resultado: historialCompleto)
+          ..catalogoPendiente = catalogoEnVuelo;
+        final sut = _vm(repo);
+
+        final carga = sut.cargar();
+        await pumpEventQueue();
+        expect(repo.llamadasHistorial, 1,
+            reason: 'el historial salió con el catálogo todavía en vuelo');
+        expect(sut.reservas, isEmpty,
+            reason: 'sin contexto todavía no se arma el listado');
+
+        catalogoEnVuelo.complete(catalogoDemo);
+        await carga;
+
+        expect(ids(sut.reservas), [8, 6, 5]);
+        expect(sut.cargando, isFalse);
+      },
+    );
+
+    test(
       'mapeo a `VistaReserva` con nombres del contexto (turno, D5) y el '
       'orden ENTREGADO por el repo (sin re-sort)',
       () async {

@@ -16,6 +16,7 @@ import 'package:flutter/material.dart';
 
 import '../../../data/repositories/reserva_repo.dart';
 import '../../../data/services/api_error.dart';
+import '../../../data/services/pedido_anticipado.dart';
 import '../../../domain/models/catalogo_reserva.dart';
 import '../../../domain/models/disponibilidad.dart';
 import '../../../domain/models/reserva.dart';
@@ -211,9 +212,14 @@ class ReservarOrdenViewModel extends ChangeNotifier {
     _estado = EstadoReservar.cargando;
     _banner = null;
     _aviso();
+    // Catálogo y turnos son independientes: se lanzan juntos.
+    final pedidoCatalogo = pedidoAnticipado(() => _repo.cargarCatalogo());
+    final pedidoTurnos = pedidoAnticipado(
+      () => _repo.listarTurnosHabilitados(),
+    );
     try {
-      final catalogo = await _repo.cargarCatalogo();
-      final turnos = await _repo.listarTurnosHabilitados();
+      final catalogo = await pedidoCatalogo;
+      final turnos = await pedidoTurnos;
       _catalogo = catalogo;
       _turnos = turnos;
       _estado = especialidadesConTurnos.isEmpty

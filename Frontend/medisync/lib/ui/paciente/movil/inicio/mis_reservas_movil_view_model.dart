@@ -4,6 +4,7 @@ import '../../../../data/repositories/crear_reserva_repo.dart';
 import '../../../../data/repositories/datos_demo_paciente.dart';
 import '../../../../data/repositories/reserva_repo.dart';
 import '../../../../data/services/api_error.dart';
+import '../../../../data/services/pedido_anticipado.dart';
 import '../../../../domain/models/catalogo_reserva.dart';
 import '../../../../domain/models/disponibilidad.dart';
 import '../../../../domain/models/filtro_historial.dart';
@@ -422,15 +423,24 @@ class MisReservasMovilViewModel extends ChangeNotifier {
     _cargandoInicial = true;
     _errorInicial = null;
     _notificar();
+    // Historial y contexto son independientes: se lanzan juntos y se esperan
+    // en el mismo orden de antes (ver pedidoAnticipado).
+    final pedidoHistorial = pedidoAnticipado(
+      () => _repositorio.obtenerReservasPaciente(pacienteId),
+    );
+    final pedidoCatalogo = _contextoCargado
+        ? null
+        : pedidoAnticipado(() => _repositorio.cargarCatalogo());
+    final pedidoTurnos = _contextoCargado
+        ? null
+        : pedidoAnticipado(() => _repositorio.listarTurnosHabilitados());
     try {
-      final historial = await _repositorio.obtenerReservasPaciente(pacienteId);
+      final historial = await pedidoHistorial;
       if (epoca != _epoca) return; // época abandonada: descartar SIN notificar
-      if (!_contextoCargado) {
+      if (pedidoCatalogo != null && pedidoTurnos != null) {
         try {
-          _contextoCatalogo = await _repositorio.cargarCatalogo();
-          _contextoTurnos = List.unmodifiable(
-            await _repositorio.listarTurnosHabilitados(),
-          );
+          _contextoCatalogo = await pedidoCatalogo;
+          _contextoTurnos = List.unmodifiable(await pedidoTurnos);
           _contextoCargado = true;
         } on ApiError catch (_) {
           // El contexto es ACCESORIO de la presentación: sin él las vistas

@@ -4,6 +4,7 @@ import '../../../../data/repositories/crear_reserva_repo.dart';
 import '../../../../data/repositories/datos_demo_paciente.dart';
 import '../../../../data/repositories/reserva_repo.dart';
 import '../../../../data/services/api_error.dart';
+import '../../../../data/services/pedido_anticipado.dart';
 import '../../../../domain/models/anuncio.dart';
 import '../../../../domain/models/catalogo_reserva.dart';
 import '../../../../domain/models/disponibilidad.dart';
@@ -185,9 +186,20 @@ class InicioPacienteMovilViewModel extends ChangeNotifier {
   Future<void> cargar() async {
     _cargando = true;
     _notificar();
+    // Los tres pedidos son independientes: se lanzan juntos y se esperan
+    // en el mismo orden de antes (ver pedidoAnticipado).
+    final pedidoHistorial = pedidoAnticipado(
+      () => _repositorio.obtenerReservasPaciente(pacienteId),
+    );
+    final pedidoCatalogo = pedidoAnticipado(
+      () => _repositorio.cargarCatalogo(),
+    );
+    final pedidoTurnos = pedidoAnticipado(
+      () => _repositorio.listarTurnosHabilitados(),
+    );
     var historial = const <Reserva>[];
     try {
-      historial = await _repositorio.obtenerReservasPaciente(pacienteId);
+      historial = await pedidoHistorial;
     } on ApiError catch (_) {
       // Sin historial (401/403/5xx/conexión): columnas de próximas/pasadas
       // con sus estados vacíos del mockup.
@@ -195,8 +207,8 @@ class InicioPacienteMovilViewModel extends ChangeNotifier {
     }
     try {
       // Contexto para las presentaciones (nombres del catálogo + turnos).
-      _catalogo = await _repositorio.cargarCatalogo();
-      _turnos = await _repositorio.listarTurnosHabilitados();
+      _catalogo = await pedidoCatalogo;
+      _turnos = await pedidoTurnos;
     } on ApiError catch (_) {
       // El contexto es ACCESORIO de la presentación: sin él la vista cae a
       // los fallbacks `#<id>` en vez de romper el portal (deuda de error de
