@@ -223,7 +223,19 @@ void main() {
         (p) async => throw const SocketException('sin conexión'),
       ));
 
-      await falloEsperado(() => cliente.get('/api/turnos'), ErrorConexion);
+      final error = await falloEsperado(() => cliente.get('/api/turnos'), ErrorConexion);
+      expect(error.mensajeDeBackend, 'No se pudo conectar con el servidor.');
+      expect((error as ErrorConexion).causa, contains('sin conexión'));
+    });
+
+    test('ClientException (web) → mensaje amable, no el texto técnico', () async {
+      final cliente = clienteCon(MockClient(
+        (p) async => throw http.ClientException('Failed to fetch'),
+      ));
+
+      final error = await falloEsperado(() => cliente.get('/api/turnos'), ErrorConexion);
+      expect(error.mensajeDeBackend, 'No se pudo conectar con el servidor.');
+      expect(error.mensajeDeBackend, isNot(contains('ClientException')));
     });
 
     test('timeout → ErrorConexion', () async {
