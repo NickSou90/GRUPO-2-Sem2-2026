@@ -2,12 +2,15 @@ import 'package:flutter/material.dart';
 
 import '../../data/services/estado_servidor.dart';
 import '../estilos/app_theme.dart';
-import 'banner_mensaje.dart';
 import '../../l10n/idioma_app.dart';
 
 /// Muestra sobre cualquier pantalla el aviso de que el servidor se está
 /// despertando, o de que un pedido está tardando (ver [EstadoServidor]).
 /// Se monta una sola vez, en el `builder` de `MaterialApp.router`.
+///
+/// Es un recuadro chico abajo a la izquierda (los botones flotantes de la app
+/// van abajo a la derecha) que no recibe toques, para no tapar el menú ni las
+/// acciones de la pantalla mientras está visible.
 class AvisoConexionServidor extends StatelessWidget {
   const AvisoConexionServidor({super.key, required this.child, this.estado});
 
@@ -19,6 +22,10 @@ class AvisoConexionServidor extends StatelessWidget {
   static String get texto => textosActuales.servidorConectando;
 
   static String get textoCargando => textosActuales.servidorCargando;
+
+  /// Ancho máximo del recuadro; el texto largo de "Conectando" pasa a dos
+  /// líneas en lugar de ocupar todo el ancho.
+  static const anchoMaximo = 340.0;
 
   @override
   Widget build(BuildContext context) {
@@ -37,17 +44,15 @@ class AvisoConexionServidor extends StatelessWidget {
                 : (servidor.cargando.value ? textoCargando : null);
             if (mensaje == null) return const SizedBox.shrink();
             return Positioned(
-              top: 0,
               left: 0,
-              right: 0,
+              bottom: 0,
               child: SafeArea(
                 child: Padding(
-                  padding: const EdgeInsets.all(AppTheme.espacioSm),
-                  child: Semantics(
-                    liveRegion: true,
-                    child: BannerMensaje(
-                      tipo: TipoBanner.informacion,
-                      texto: mensaje,
+                  padding: const EdgeInsets.all(AppTheme.espacioMd),
+                  child: IgnorePointer(
+                    child: Semantics(
+                      liveRegion: true,
+                      child: _RecuadroAviso(texto: mensaje),
                     ),
                   ),
                 ),
@@ -56,6 +61,56 @@ class AvisoConexionServidor extends StatelessWidget {
           },
         ),
       ],
+    );
+  }
+}
+
+/// Recuadro compacto con un indicador de progreso y el texto del aviso.
+class _RecuadroAviso extends StatelessWidget {
+  const _RecuadroAviso({required this.texto});
+
+  final String texto;
+
+  @override
+  Widget build(BuildContext context) {
+    final esquema = Theme.of(context).colorScheme;
+    final frente = esquema.onSecondaryContainer;
+    return ConstrainedBox(
+      constraints: const BoxConstraints(
+        maxWidth: AvisoConexionServidor.anchoMaximo,
+      ),
+      child: Material(
+        color: esquema.secondaryContainer,
+        elevation: 3,
+        borderRadius: BorderRadius.circular(AppTheme.radioCampo),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(
+            horizontal: AppTheme.espacioMd,
+            vertical: AppTheme.espacioSm + 2,
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              SizedBox.square(
+                dimension: 16,
+                child: CircularProgressIndicator(
+                  strokeWidth: 2,
+                  color: frente,
+                ),
+              ),
+              const SizedBox(width: AppTheme.espacioSm + 4),
+              Flexible(
+                child: Text(
+                  texto,
+                  style: Theme.of(
+                    context,
+                  ).textTheme.bodySmall?.copyWith(color: frente),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }
