@@ -25,7 +25,7 @@ class AvisoConexionServidor extends StatelessWidget {
 
   /// Ancho máximo del recuadro; el texto largo de "Conectando" pasa a dos
   /// líneas en lugar de ocupar todo el ancho.
-  static const anchoMaximo = 340.0;
+  static const anchoMaximo = 420.0;
 
   @override
   Widget build(BuildContext context) {
@@ -81,20 +81,20 @@ class _RecuadroAviso extends StatelessWidget {
       ),
       child: Material(
         color: esquema.secondaryContainer,
-        elevation: 3,
+        elevation: 6,
         borderRadius: BorderRadius.circular(AppTheme.radioCampo),
         child: Padding(
           padding: const EdgeInsets.symmetric(
-            horizontal: AppTheme.espacioMd,
-            vertical: AppTheme.espacioSm + 2,
+            horizontal: AppTheme.espacioMd + 4,
+            vertical: AppTheme.espacioSm + 6,
           ),
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
               SizedBox.square(
-                dimension: 16,
+                dimension: 20,
                 child: CircularProgressIndicator(
-                  strokeWidth: 2,
+                  strokeWidth: 2.5,
                   color: frente,
                 ),
               ),
@@ -102,9 +102,8 @@ class _RecuadroAviso extends StatelessWidget {
               Flexible(
                 child: Text(
                   texto,
-                  style: Theme.of(
-                    context,
-                  ).textTheme.bodySmall?.copyWith(color: frente),
+                  style: Theme.of(context).textTheme.bodyMedium
+                      ?.copyWith(color: frente, fontWeight: FontWeight.w500),
                 ),
               ),
             ],
