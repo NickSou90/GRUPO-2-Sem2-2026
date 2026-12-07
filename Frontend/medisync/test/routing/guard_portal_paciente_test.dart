@@ -48,9 +48,9 @@ class _NovedadesVacias implements AnuncioRepository {
 /// `esClienteMovil` es `const` (host de pruebas: kIsWeb == false → móvil);
 /// `guardPortalPaciente` recibe `clienteMovil` como parámetro con la
 /// constante por default, igual que `seleccionarShellPaciente` (plan 0).
-/// El lado `clienteMovil: false` (WEB) se prueba con la función pura: el
-/// guard nunca activa en web (upstream: la web no registra rutas de login
-/// y el shell no recibe sesión → 0 cambios web).
+/// El lado `clienteMovil: false` (WEB) se prueba con la función pura: sin
+/// sesión iniciada (p. ej. después de recargar la página) o con otro
+/// perfil, la web vuelve al portal público, donde está el pop-up de login.
 class _SesionActualEspia extends SesionActual {
   final guardadas = <Sesion>[];
 
@@ -80,16 +80,29 @@ void main() {
       );
     });
 
-    test('WEB nunca redirige: el guard es solo del cliente móvil', () {
-      // Sesión REAL (también vacía y con otro perfil): en web no actúa.
+    test('WEB sin sesión iniciada u otro perfil → portal público (/)', () {
+      // Sesión REAL vacía: pasa al recargar la página (vive en memoria).
       final vacia = SesionActual();
       addTearDown(vacia.dispose);
-      expect(guardPortalPaciente(sesion: vacia, clienteMovil: false), isNull);
+      expect(
+        guardPortalPaciente(sesion: vacia, clienteMovil: false),
+        RutaApp.inicio.path,
+      );
 
       final medico = SesionActual();
       addTearDown(medico.dispose);
       medico.guardar(_sesion(Perfil.MEDICO));
-      expect(guardPortalPaciente(sesion: medico, clienteMovil: false), isNull);
+      expect(
+        guardPortalPaciente(sesion: medico, clienteMovil: false),
+        RutaApp.inicio.path,
+      );
+    });
+
+    test('WEB con sesión PACIENTE → sin redirección', () {
+      final paciente = SesionActual();
+      addTearDown(paciente.dispose);
+      paciente.guardar(_sesion(Perfil.PACIENTE));
+      expect(guardPortalPaciente(sesion: paciente, clienteMovil: false), isNull);
     });
 
     test('Móvil con SesionActual vacía → /iniciar-sesion', () {
