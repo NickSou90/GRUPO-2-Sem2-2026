@@ -167,13 +167,15 @@ export async function elegirHora(page: Page, campo: string, hora: number, minuto
   const angulo = (2 * Math.PI * (hora % 12)) / 12;
   const x = caja.x + (128 + 104 * Math.sin(angulo)) * escala;
   const y = caja.y + (128 - 104 * Math.cos(angulo)) * escala;
-  // Un click sobre el nodo semántico llega como «tap» sin posición (marca siempre
-  // el 6): un arrastre corto sobre la marca entra como gesto de puntero real.
-  await page.mouse.move(x, y);
+  // Un click (aunque lleve posición) llega a Flutter como «tap» sin posición
+  // (marca siempre el 6). Un arrastre largo con recorrido real entra como
+  // gesto pan con posiciones correctas: baja desde el centro de la esfera y
+  // recorre hasta la marca elegida en muchos pasos.
+  await page.mouse.move(caja.x + caja.width / 2, caja.y + caja.height / 2);
   await page.mouse.down();
-  await page.mouse.move(x + 2, y + 1, { steps: 3 });
-  await page.mouse.move(x, y, { steps: 3 });
+  await page.mouse.move(x, y, { steps: 20 });
   await page.mouse.up();
+  await expect(dialogo).toContainText(new RegExp(`${hh}\\s*:\\s*\\d{2}`), { timeout: 5_000 });
   await dialogo.getByRole('button', { name: mm, exact: true }).click();
   await expect(dialogo).toContainText(new RegExp(`${hh}\\s*:\\s*${mm}`));
   await dialogo.getByRole('button', { name: 'Aceptar' }).click();
