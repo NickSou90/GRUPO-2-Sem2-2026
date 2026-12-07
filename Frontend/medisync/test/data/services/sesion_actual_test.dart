@@ -138,4 +138,35 @@ void main() {
       expect(await provider.obtenerToken(), isNull);
     });
   });
+
+  group('SesionActual · alCambiarDeSesion', () {
+    test('avisa al iniciar, al cambiar de cuenta y al cerrar sesión', () {
+      final sesionActual = SesionActual();
+      addTearDown(sesionActual.dispose);
+      var avisos = 0;
+      sesionActual.alCambiarDeSesion(() => avisos++);
+
+      sesionActual.guardar(_sesionDePrueba);
+      expect(avisos, 1);
+      sesionActual.limpiar();
+      expect(avisos, 2);
+      sesionActual.guardar(_otra);
+      expect(avisos, 3);
+    });
+
+    test('no avisa por la foto de perfil ni si la sesión no cambió', () {
+      final sesionActual = SesionActual()..guardar(_sesionDePrueba);
+      addTearDown(sesionActual.dispose);
+      var avisos = 0;
+      sesionActual.alCambiarDeSesion(() => avisos++);
+
+      sesionActual.asignarFotoPerfil('https://fotos/perfil.png');
+      sesionActual.asignarFotoPerfil(null);
+      expect(avisos, 0);
+
+      sesionActual.limpiar();
+      sesionActual.limpiar(); // ya estaba cerrada
+      expect(avisos, 1);
+    });
+  });
 }

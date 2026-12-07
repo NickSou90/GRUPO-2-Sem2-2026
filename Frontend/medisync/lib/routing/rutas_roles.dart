@@ -737,6 +737,13 @@ ShellRoute crearRutasPaciente(
         novedades: novedades,
         pacienteId: pacienteIdDelShell() ?? pacienteDemoId,
       );
+  // Los dos VM viven con el router, no con la sesión: cuando se cierra o se
+  // inicia sesión vuelven a su estado inicial, para que el siguiente usuario
+  // no vea los datos (ni el error) de la sesión anterior.
+  sesion?.alCambiarDeSesion(() {
+    modeloReservas.reiniciar();
+    modeloPortal.reiniciar();
+  });
   // M1.4 (plan Móvil 4 §2.1): la agenda del wizard es la CASCADA del repo
   // — `listarTurnosHabilitados`/`horariosDeTurno` del mock recalculan la
   // ocupación VIVA en cada selección (revisión F1), así que el adapter

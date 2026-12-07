@@ -70,6 +70,10 @@ class InicioPacienteMovilViewModel extends ChangeNotifier {
 
   bool _cargando = true;
   bool _cargadoUnaVez = false;
+
+  /// Sube en cada [reiniciar]: una carga que empezó antes descarta su
+  /// resultado en vez de pisar el estado de la sesión nueva.
+  int _generacion = 0;
   List<VistaReserva> _proximas = const [];
   List<VistaReserva> _pasadas = const [];
   List<TurnoReservable> _turnos = const [];
@@ -184,6 +188,7 @@ class InicioPacienteMovilViewModel extends ChangeNotifier {
   /// `_cargadoUnaVez`, el flag que frena los remontajes de `montar()`
   /// (D10-portal).
   Future<void> cargar() async {
+    final generacion = _generacion;
     _cargando = true;
     _notificar();
     // Los tres pedidos son independientes: se lanzan juntos y se esperan
@@ -214,9 +219,24 @@ class InicioPacienteMovilViewModel extends ChangeNotifier {
       // los fallbacks `#<id>` en vez de romper el portal (deuda de error de
       // portal específica de la fase de conexión).
     }
+    if (generacion != _generacion) return; // de una sesión anterior
     _segmentar(historial);
     _cargando = false;
     _cargadoUnaVez = true;
+    _notificar();
+  }
+
+  /// Vuelve al estado de recién creado. Lo llama el shell cuando cambia la
+  /// sesión: el VM vive con el router y, sin esto, el siguiente usuario
+  /// vería el resumen de la sesión anterior. El próximo [montar] consulta.
+  void reiniciar() {
+    _generacion++;
+    _cargando = true;
+    _cargadoUnaVez = false;
+    _proximas = const [];
+    _pasadas = const [];
+    _turnos = const [];
+    _catalogo = null;
     _notificar();
   }
 

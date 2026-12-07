@@ -933,6 +933,69 @@ void main() {
       expect(sut.reservas.length, historialCompleto.length);
     });
   });
+
+  group('reiniciar (cambio de sesión): el VM del shell vuelve a cero', () {
+    test(
+      'el error de una consulta sin sesión no queda para la sesión nueva: '
+      'el próximo montar consulta de nuevo',
+      () async {
+        final repo = _RepoFalso()
+          ..rechazo = const ErrorSesion()
+          ..resultado = [reserva(8, fechaFutura, EstadoReserva.RESERVADO)];
+        final sut = _vm(repo);
+        await sut.montar();
+        expect(sut.error, 'No se pudo validar la sesión.');
+
+        // Inicia sesión: el shell reinicia el VM y el banner desaparece.
+        repo.rechazo = null;
+        sut.reiniciar();
+        expect(sut.error, isNull);
+        expect(repo.llamadasHistorial, 1, reason: 'reiniciar no consulta');
+
+        await sut.montar();
+        expect(repo.llamadasHistorial, 2);
+        expect(sut.error, isNull);
+        expect(ids(sut.reservas), [8]);
+
+        // Volver a la pestaña con la sesión ya servida no reconsulta.
+        await sut.montar();
+        expect(repo.llamadasHistorial, 2);
+      },
+    );
+
+    test('borra el listado, los filtros y la solapa del usuario anterior',
+        () async {
+      final repo = _RepoFalso(resultado: historialCompleto);
+      final sut = _vm(repo);
+      await sut.cargar();
+      await sut.cambiarSolapa(VistaReservas.pasadas);
+      await sut.cambiarEspecialidad(9);
+      expect(sut.reservas, isNotEmpty);
+
+      sut.reiniciar();
+
+      expect(sut.reservas, isEmpty);
+      expect(sut.solapa, VistaReservas.proximas);
+      expect(sut.especialidadSeleccionada, isNull);
+      expect(sut.hayFiltrosActivos, isFalse);
+      expect(sut.cargando, isFalse);
+    });
+
+    test('una consulta de la sesión anterior que llega tarde se descarta',
+        () async {
+      final lenta = Completer<List<Reserva>>();
+      final repo = _RepoFalso(pendiente: lenta);
+      final sut = _vm(repo);
+      final enVuelo = sut.cargar();
+
+      sut.reiniciar();
+      lenta.complete([reserva(8, fechaFutura, EstadoReserva.RESERVADO)]);
+      await enVuelo;
+
+      expect(sut.reservas, isEmpty, reason: 'datos de la sesión anterior');
+      expect(sut.cargando, isFalse);
+    });
+  });
 }
 
 /// Historial completo de prueba (lo que entrega el repo en el orden dado).
