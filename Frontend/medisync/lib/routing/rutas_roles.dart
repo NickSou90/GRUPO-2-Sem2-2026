@@ -617,16 +617,20 @@ Widget vistaHistoriaClinicaPaciente({
 ///   * cliente MÓVIL con `SesionActual` vacía → redirige a `/iniciar-sesion`
 ///     (permite iniciar sesión-demo de nuevo después de un logout; el login
 ///     está FUERA del shell y el guard no lo alcanza).
-///   * cliente MÓVIL con sesión de otro perfil → `/` (portal público del
-///     upstream; el guard móvil no bota shells que no son del paciente y la
-///     WEB guarda 0 cambios: no llega sesión al shell y entonces nunca activa).
+///   * WEB con `SesionActual` vacía → `/` (portal público, donde está el
+///     pop-up de inicio de sesión). Pasa sobre todo al recargar la página:
+///     la sesión vive en memoria y se pierde, y sin este guard el portal del
+///     paciente quedaba abierto con todas sus consultas fallando.
+///   * sesión de otro perfil (móvil o web) → `/` (portal público).
 String? guardPortalPaciente({
   required SesionActual? sesion,
   bool clienteMovil = esClienteMovil,
 }) {
-  if (!clienteMovil || sesion == null) return null; // modo demo/test
+  if (sesion == null) return null; // modo demo/test
   final sesionIniciada = sesion.sesion;
-  if (sesionIniciada == null) return RutaApp.iniciarSesion.path;
+  if (sesionIniciada == null) {
+    return clienteMovil ? RutaApp.iniciarSesion.path : RutaApp.inicio.path;
+  }
   if (sesionIniciada.perfil != Perfil.PACIENTE) return RutaApp.inicio.path;
   return null;
 }
