@@ -8,6 +8,8 @@
 // incluso tras un `ApiError` asimilado por la carga. La cara móvil NO
 // cambia: sigue llamando `cargar()` directo con SU propio VM (los tests
 // del móvil cubren esa entrada en `test/ui/paciente/movil/`).
+import 'dart:async';
+
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:medisync/data/repositories/reserva_repo.dart';
@@ -36,6 +38,9 @@ class _RepoContado implements ReservaRepo {
   /// Lecturas del historial contadas (la métrica del montaje compartido).
   int llamadasHistorial = 0;
 
+  /// Si no es null, la PRÓXIMA lectura del historial espera este futuro.
+  Completer<List<Reserva>>? pendiente;
+
   final ReservaRepo _contexto = ReservaRepoMock();
 
   @override
@@ -43,6 +48,11 @@ class _RepoContado implements ReservaRepo {
     llamadasHistorial++;
     final error = rechazo;
     if (error != null) throw error;
+    final futuro = pendiente;
+    if (futuro != null) {
+      pendiente = null;
+      return futuro.future;
+    }
     return List.unmodifiable(reservas);
   }
 
@@ -234,6 +244,54 @@ void main() {
 
       expect(repo.llamadasHistorial, 2);
       expect(vm.reservasProximas, hasLength(4));
+    },
+  );
+
+  test(
+    'reiniciar (cambio de sesión) borra el resumen y el próximo montar '
+    'vuelve a consultar',
+    () async {
+      final repo = _RepoContado([_reserva(74921, 2, 10)]);
+      final vm = InicioPacienteMovilViewModel(
+        repositorio: repo,
+        ahora: () => _ahoraFija,
+      );
+      addTearDown(vm.dispose);
+      await vm.montar();
+      expect(vm.proximaConsulta, isNotNull);
+
+      repo.reservas = const [];
+      vm.reiniciar();
+      expect(vm.proximaConsulta, isNull, reason: 'datos del usuario anterior');
+      expect(repo.llamadasHistorial, 1, reason: 'reiniciar no consulta');
+
+      await vm.montar();
+      expect(repo.llamadasHistorial, 2);
+      expect(vm.proximaConsulta, isNull);
+      expect(vm.cargando, isFalse);
+    },
+  );
+
+  test(
+    'una carga de la sesión anterior que llega después de reiniciar se '
+    'descarta',
+    () async {
+      final lenta = Completer<List<Reserva>>();
+      final repo = _RepoContado(const [])..pendiente = lenta;
+      final vm = InicioPacienteMovilViewModel(
+        repositorio: repo,
+        ahora: () => _ahoraFija,
+      );
+      addTearDown(vm.dispose);
+      final enVuelo = vm.montar();
+
+      vm.reiniciar();
+      lenta.complete([_reserva(74921, 2, 10)]);
+      await enVuelo;
+
+      expect(vm.proximaConsulta, isNull);
+      await vm.montar();
+      expect(repo.llamadasHistorial, 2, reason: 'la sesión nueva sí consulta');
     },
   );
 }

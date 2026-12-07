@@ -110,6 +110,14 @@ class ReservasViewModel extends ChangeNotifier {
 /// token y la respuesta huérfana se descarta entera al resolver.
 int _epoca = 0;
 
+/// Época en la que se llamó a [reiniciar] por última vez: mientras
+/// `_epoca` sea igual, el VM no consultó nada para la sesión actual.
+int _epocaDelReinicio = 0;
+
+/// true si el VM todavía no consultó para la sesión actual (recién creado
+/// o recién reiniciado).
+bool get _sinConsultar => _epoca == _epocaDelReinicio;
+
 /// Filtro compuesto YA SERVIDO por solapa (D10): filtro + listado +
 /// banner de error de la última consulta aplicada EN ESA SOLAPA. Máximo
 /// un slot por solapa (dos en total y las solapas son un enum cerrado):
@@ -212,8 +220,32 @@ final Map<VistaReservas, _Servido> _servidos = {};
   ///     reconsulta: el solapa activa, filtros, lista o banner quedan tal
   ///     cual servidos (regresar a la pestaña = 0 llamadas al repo).
   Future<void> montar() {
-    if (_epoca > 0) return Future<void>.value();
+    if (!_sinConsultar) return Future<void>.value();
     return cargar();
+  }
+
+  /// Vuelve al estado de recién creado. Lo llama el shell cuando cambia la
+  /// sesión (cierre o inicio de sesión): el VM vive con el router, así que
+  /// sin esto el siguiente usuario vería el listado, los filtros o el error
+  /// de la sesión anterior (p. ej. «No se pudo validar la sesión» de una
+  /// consulta hecha sin sesión) hasta tocar «Reintentar». Las consultas en
+  /// vuelo quedan abandonadas por la época y el próximo [montar] consulta.
+  void reiniciar() {
+    _epocaDelReinicio = ++_epoca;
+    _solapa = VistaReservas.proximas;
+    _especialidad = null;
+    _desdeCustom = null;
+    _hastaCustom = null;
+    _ordenElegido = null;
+    _criterioElegido = null;
+    _reservas = const [];
+    _turnos = const [];
+    _catalogo = null;
+    _cargando = false;
+    _error = null;
+    _avisoExito = null;
+    _servidos.clear();
+    _notificar();
   }
 
   /// Montaje: contexto de nombres (accesorio) + PRIMERA consulta con el
@@ -346,7 +378,7 @@ final Map<VistaReservas, _Servido> _servidos = {};
   /// creación de una reserva. Si la pestaña aún no se montó, carga también
   /// el contexto que necesitan las tarjetas.
   Future<void> refrescar() async {
-    if (_epoca == 0) {
+    if (_sinConsultar) {
       await cargar();
       return;
     }

@@ -50,6 +50,18 @@ class SesionActual extends ChangeNotifier {
     _accionesAntesDeCerrar.add(accion);
   }
 
+  /// Llama a [accion] cada vez que se inicia o se cierra sesión. Los demás
+  /// avisos de este objeto (p. ej. la foto de perfil) no la disparan. Sirve
+  /// para el estado que vive más que una sesión, como los VM del shell.
+  void alCambiarDeSesion(VoidCallback accion) {
+    var conocida = _sesion;
+    addListener(() {
+      if (identical(_sesion, conocida)) return;
+      conocida = _sesion;
+      accion();
+    });
+  }
+
   /// Corre las acciones registradas con la sesión actual. Ninguna falla
   /// bloquea el cierre: los errores se descartan.
   Future<void> prepararCierre() async {
