@@ -96,6 +96,8 @@ ShellRoute crearRutasAdmin(
   SesionActual? sesion,
   SesionRepo? repositorioSesion,
 }) => ShellRoute(
+  redirect: (context, state) =>
+      guardPortalPersonal(sesion: sesion, perfil: Perfil.ADMINISTRADOR),
   pageBuilder: (context, state, child) => NoTransitionPage<void>(
     key: state.pageKey,
     child: AdminShell(
@@ -635,6 +637,24 @@ String? guardPortalPaciente({
   return null;
 }
 
+/// Guard de los portales del personal (administrador, funcionario y médico)
+/// en la WEB: sin sesión iniciada o con otro perfil → `/` (portal público,
+/// donde está el pop-up de inicio de sesión). Pasa sobre todo al recargar
+/// la página: la sesión vive en memoria y se pierde, y el panel quedaba
+/// abierto con todas sus consultas fallando.
+///
+/// Sin [sesion] (modo demo y tests) no redirige. En el cliente MÓVIL
+/// tampoco: la app móvil es del paciente y no navega a estos portales.
+String? guardPortalPersonal({
+  required SesionActual? sesion,
+  required Perfil perfil,
+  bool clienteMovil = esClienteMovil,
+}) {
+  if (clienteMovil || sesion == null) return null;
+  if (sesion.sesion?.perfil != perfil) return RutaApp.inicio.path;
+  return null;
+}
+
 /// Redirect de la ruta de la pestaña «Reservas» (plan móvil 10, ETA 2):
 /// la pestaña nueva es EXCLUSIVA del cliente móvil. En ESCRITORIO
 /// `/paciente/reservas` aterriza en la pestaña web de siempre
@@ -885,6 +905,8 @@ ShellRoute crearRutasFuncionario(
   SesionRepo? repositorioSesion,
   TurnoRepo? repositorioTurnos,
 ) => ShellRoute(
+  redirect: (context, state) =>
+      guardPortalPersonal(sesion: sesion, perfil: Perfil.FUNCIONARIO),
   builder: (context, state, child) => FuncionarioShell(
     seccionActual: SeccionFuncionario.values.firstWhere(
       (item) => item.ruta.name == state.topRoute?.name,
@@ -958,6 +980,8 @@ ShellRoute crearRutasMedico(
         repositorioPases: PaseRepositoryHttp(api),
       );
   return ShellRoute(
+    redirect: (context, state) =>
+        guardPortalPersonal(sesion: sesion, perfil: Perfil.MEDICO),
     // Mismo marco que los paneles de administrador y funcionario.
     builder: (context, state, child) => MarcoPanel(
       appBar: NavbarMedico(
