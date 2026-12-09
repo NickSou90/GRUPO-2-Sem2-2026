@@ -248,7 +248,10 @@ class _AltaTurnoViewState extends State<AltaTurnoView> {
                     etiqueta: _etiquetaConsultorio,
                     items: [
                       for (final consultorio in datos.consultorios)
-                        OpcionSelector(consultorio.id, consultorio.texto),
+                        OpcionSelector(
+                          consultorio.id,
+                          _textoConsultorio(consultorio),
+                        ),
                     ],
                     onChanged: bloqueado ? null : (id) => setState(() {}),
                     textoVacio: _placeholderConsultorio,
@@ -335,6 +338,17 @@ class _AltaTurnoViewState extends State<AltaTurnoView> {
       ayuda: conEspecialidad && medicos.isEmpty ? _ayudaMedicoVacio : null,
       validator: (valor) => valor == null ? _mensajeMedico : null,
     );
+  }
+
+  /// Texto de cada opción del select de consultorio: «Consultorio N · Piso
+  /// P». El número solo NO distingue consultorios que comparten número en
+  /// pisos distintos, así que el piso viaja siempre que el backend lo
+  /// reporte (mismo formato que la pantalla «Turnos por consultorio»).
+  String _textoConsultorio(Referencia consultorio) {
+    final piso = consultorio.piso;
+    return piso == null
+        ? consultorio.texto
+        : '${consultorio.texto} · ${textosActuales.funPiso(piso)}';
   }
 
   /// Línea informativa de solo lectura con el cupo automático calculado por
@@ -443,7 +457,12 @@ class _AltaTurnoViewState extends State<AltaTurnoView> {
               medico?.texto ?? '—',
             ),
             _par(context, _resumenEspecialidad, especialidad?.texto ?? '—'),
-            _par(context, _resumenConsultorio, consultorio?.texto ?? '—'),
+            _par(
+              context,
+              _resumenConsultorio,
+              // Mismo texto que el select: «Consultorio N · Piso P».
+              consultorio == null ? '—' : _textoConsultorio(consultorio),
+            ),
             _par(context, _resumenNumeros, '${turno.capacidadMaxima}'),
             const SizedBox(height: AppTheme.espacioMd),
             OutlinedButton(
