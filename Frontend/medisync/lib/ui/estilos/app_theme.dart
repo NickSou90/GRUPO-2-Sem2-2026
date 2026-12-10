@@ -460,7 +460,13 @@ abstract final class AppTheme {
           fontWeight: FontWeight.w600,
           color: texto,
         ),
-        titleMedium: tituloSeccion,
+        // `titleMedium` CON color explícito (simetría con el tema oscuro,
+        // que define `paleta.texto`): el DropdownButton renderiza el valor
+        // seleccionado y los ítems del menú con DefaultTextStyle(titleMedium)
+        // — un TextStyle sin color pinta BLANCO (fallback del TextSpan) y
+        // en claro quedaba invisible sobre el campo (fix texto selectores
+        // móvil: filtros de listados, selección de idioma, perfil…).
+        titleMedium: tituloSeccion.copyWith(color: texto),
         bodyLarge: const TextStyle(fontSize: 16, color: texto, height: 1.6),
         bodyMedium: const TextStyle(
           fontSize: 14,

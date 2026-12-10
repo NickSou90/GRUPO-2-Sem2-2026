@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -413,6 +415,99 @@ void main() {
         await tester.pumpAndSettle();
         expect(tester.takeException(), isNull);
       },
+    );
+  });
+
+  // — Fix visual oscuro: etiquetas/valores de Fecha y Médico legibles —
+  // Sin `estiloConPaleta` los tokens crudos (textoSecundario 0xFF607797 y
+  // texto 0xFF19314F, los de MODO CLARO) quedaban ilegibles sobre la
+  // superficie oscura. Con el remapeo: etiquetas = gris claro secundario
+  // de la paleta oscura y valores = texto principal del modo oscuro.
+  Color? colorEfectivo(WidgetTester tester, Finder finder) {
+    final widget = tester.widget<Text>(finder);
+    return widget.style?.color ??
+        DefaultTextStyle.of(tester.element(finder)).style.color;
+  }
+
+  double contraste(Color a, Color b) {
+    double luminancia(Color c) {
+      double canal(double v) =>
+          v <= 0.03928
+          ? v / 12.92
+          : math.pow((v + 0.055) / 1.055, 2.4).toDouble();
+      return 0.2126 * canal(c.r) +
+          0.7152 * canal(c.g) +
+          0.0722 * canal(c.b);
+    }
+
+    final l1 = luminancia(a);
+    final l2 = luminancia(b);
+    return (l1 > l2 ? l1 + 0.05 : l2 + 0.05) /
+        (l1 > l2 ? l2 + 0.05 : l1 + 0.05);
+  }
+
+  testWidgets('modo oscuro: los VALORES de fecha y médico usan el texto '
+      'principal de la paleta oscura (legibles)', (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.temaInicio(oscuro: true),
+        home: Scaffold(
+          body: SingleChildScrollView(
+            child: TarjetaConsultaHistoria(consulta: consultaLlena()),
+          ),
+        ),
+      ),
+    );
+    for (final finder in [
+      find.text('jueves 29 de octubre, 10:30 h').first,
+      find.text('Dr. Orlando Fernández').first,
+    ]) {
+      final color = colorEfectivo(tester, finder);
+      expect(color, PaletaInicio.oscura.texto);
+      expect(
+        contraste(color!, PaletaInicio.oscura.superficie),
+        greaterThanOrEqualTo(4.5),
+      );
+    }
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('modo oscuro: las ETIQUETAS «Fecha y hora»/«Médico» usan el '
+      'gris claro secundario de la paleta oscura', (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.temaInicio(oscuro: true),
+        home: Scaffold(
+          body: SingleChildScrollView(
+            child: TarjetaConsultaHistoria(consulta: consultaLlena()),
+          ),
+        ),
+      ),
+    );
+    for (final finder in [
+      find.text('Fecha y hora').first,
+      find.text('Médico').first,
+    ]) {
+      final color = colorEfectivo(tester, finder);
+      expect(color, PaletaInicio.oscura.textoSecundario);
+      expect(
+        contraste(color!, PaletaInicio.oscura.superficie),
+        greaterThanOrEqualTo(4.5),
+      );
+    }
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('modo claro: los tokens quedan SIN remapeo (no-op, sin regresión)',
+      (tester) async {
+    await tester.pumpWidget(tarjeteDe(consultaLlena()));
+    expect(
+      colorEfectivo(tester, find.text('jueves 29 de octubre, 10:30 h').first),
+      AppTheme.texto,
+    );
+    expect(
+      colorEfectivo(tester, find.text('Fecha y hora').first),
+      AppTheme.textoSecundario,
     );
   });
 }

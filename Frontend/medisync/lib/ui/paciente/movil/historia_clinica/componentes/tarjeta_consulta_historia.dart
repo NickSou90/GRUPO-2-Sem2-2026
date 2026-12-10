@@ -214,9 +214,17 @@ class _TarjetaConsultaHistoriaState extends State<TarjetaConsultaHistoria> {
                         children: [
                           // §5.2: «Fecha y Hora» (demo, hora real) vs
                           // «Fecha» (HTTP, LocalDate — sin hora inventada).
+                          // `estiloConPaleta` (regla de la casa, igual que
+                          // la especialidad arriba): en OSCURO remapea el
+                          // token a `paleta.textoSecundario` (gris claro
+                          // 0xFFB1BED0, legible sobre la superficie oscura)
+                          // — crudo quedaba el 0xFF607797 de claro, ilegible.
                           Text(
                             consulta.traeHora ? textosActuales.pacFechaYHoraEtiqueta : textosActuales.comunFecha,
-                            style: AppTheme.textoEtiquetaInformacion,
+                            style: AppTheme.estiloConPaleta(
+                              context,
+                              AppTheme.textoEtiquetaInformacion,
+                            ),
                           ),
                           Text(
                             // Misma leyenda de fecha larga; con HTTP se
@@ -228,7 +236,13 @@ class _TarjetaConsultaHistoriaState extends State<TarjetaConsultaHistoria> {
                                 : TarjetaConsultaHistoria._fechaSinHora(
                                     consulta.fecha,
                                   ),
-                            style: AppTheme.textoValorInformacion,
+                            // En OSCURO: `paleta.texto` 0xFFEAF1F8 (texto
+                            // principal del modo oscuro — el gris más claro
+                            // en uso); en claro es no-op (remapeo solo dark).
+                            style: AppTheme.estiloConPaleta(
+                              context,
+                              AppTheme.textoValorInformacion,
+                            ),
                           ),
                         ],
                       ),
@@ -238,9 +252,13 @@ class _TarjetaConsultaHistoriaState extends State<TarjetaConsultaHistoria> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
+                          // Mismo remapeo de paleta que la etiqueta Fecha.
                           Text(
                             textosActuales.rolMedico,
-                            style: AppTheme.textoEtiquetaInformacion,
+                            style: AppTheme.estiloConPaleta(
+                              context,
+                              AppTheme.textoEtiquetaInformacion,
+                            ),
                           ),
                           Row(
                             children: [
@@ -258,7 +276,11 @@ class _TarjetaConsultaHistoriaState extends State<TarjetaConsultaHistoria> {
                                   consulta.medico,
                                   maxLines: 2,
                                   overflow: TextOverflow.ellipsis,
-                                  style: AppTheme.textoValorInformacion,
+                                  // Mismo remapeo que el valor de la fecha.
+                                  style: AppTheme.estiloConPaleta(
+                                    context,
+                                    AppTheme.textoValorInformacion,
+                                  ),
                                 ),
                               ),
                             ],
