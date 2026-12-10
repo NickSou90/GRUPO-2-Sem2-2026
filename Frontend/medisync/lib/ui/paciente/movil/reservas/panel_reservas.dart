@@ -130,6 +130,11 @@ class _PanelReservasState extends State<PanelReservas> {
     super.dispose();
   }
 
+  /// Fix visual móvil (listado de reservas): las solapas quedan FIJAS
+  /// arriba y el CUERPO de cada solapa (filtros + banner + lista) es un
+  /// `CustomScrollView` — TODA la vista scrollea: los filtros NO están
+  /// clavados (antes tapaban más de media pantalla a 320/375px); se
+  /// esconden pasivamente al scrollear y el listado ocupa el resto.
   @override
   Widget build(BuildContext context) {
     return Column(
@@ -182,35 +187,40 @@ class _PanelReservasState extends State<PanelReservas> {
         }
         final visibles = vm.proximasVisibles(proximas);
         final hoy = DateTime.now();
-        return Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
+        // Todo el cuerpo scrollea (fix visual móvil): la barra de filtros
+        // es un sliver más y se esconde pasivamente al scrollear.
+        return CustomScrollView(
+          slivers: [
             // Misma barra que «Pasadas», pero LOCAL: filtra y ordena la
             // lista de próximas ya cargada (sin consulta al repo).
-            FiltrosReservasMovil(
-              filtros: vm.filtrosProximas,
-              criterio: vm.criterioProximas,
-              direccion: vm.direccionProximas,
-              opcionesEspecialidad: vm.opcionesEspecialidad,
-              hayFiltrosActivos: vm.hayFiltrosProximasActivos,
-              onAplicar: (filtros) async => vm.aplicarFiltrosProximas(filtros),
-              onCriterio: vm.cambiarCriterioProximas,
-              onLimpiar: () async => vm.limpiarFiltrosProximas(),
-              primeraFecha: DateTime(hoy.year, hoy.month, hoy.day),
+            SliverToBoxAdapter(
+              child: FiltrosReservasMovil(
+                filtros: vm.filtrosProximas,
+                criterio: vm.criterioProximas,
+                direccion: vm.direccionProximas,
+                opcionesEspecialidad: vm.opcionesEspecialidad,
+                hayFiltrosActivos: vm.hayFiltrosProximasActivos,
+                onAplicar: (filtros) async =>
+                    vm.aplicarFiltrosProximas(filtros),
+                onCriterio: vm.cambiarCriterioProximas,
+                onLimpiar: () async => vm.limpiarFiltrosProximas(),
+                primeraFecha: DateTime(hoy.year, hoy.month, hoy.day),
+              ),
             ),
-            const SizedBox(height: AppTheme.espacioMd),
-            Flexible(
-              fit: FlexFit.loose,
-              child: visibles.isEmpty
-                  ? (proximas.isEmpty
-                        ? _estadoVacioProximas()
-                        : _estadoVacioFiltrado(
-                            claveLimpiar: _claveLimpiarVacioProximas,
-                            onLimpiar: () async => vm.limpiarFiltrosProximas(),
-                          ))
-                  : _listaDe(visibles, etiquetaEstadoDe: _etiquetaProximas),
+            const SliverToBoxAdapter(
+              child: SizedBox(height: AppTheme.espacioMd),
             ),
+            if (visibles.isEmpty)
+              SliverToBoxAdapter(
+                child: proximas.isEmpty
+                    ? _estadoVacioProximas()
+                    : _estadoVacioFiltrado(
+                        claveLimpiar: _claveLimpiarVacioProximas,
+                        onLimpiar: () async => vm.limpiarFiltrosProximas(),
+                      ),
+              )
+            else
+              _listaDe(visibles, etiquetaEstadoDe: _etiquetaProximas),
           ],
         );
       },
@@ -241,57 +251,65 @@ class _PanelReservasState extends State<PanelReservas> {
       listenable: _modeloPasadas,
       builder: (context, _) {
         final vm = _modeloPasadas;
-        return Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
+        // Todo el cuerpo scrollea (fix visual móvil): la barra de filtros,
+        // el banner y la lista viven en UN mismo `CustomScrollView` —
+        // scrolleando se ven más reservas y los filtros se esconden solos.
+        return CustomScrollView(
+          slivers: [
             // Barra de filtros: dropdown de especialidad, rango de fechas,
             // orden (mini-pills) y limpiar — según el estado del VM.
-            FiltrosReservasMovil(
-              filtros: vm.filtros,
-              criterio: vm.criterioPasadas,
-              direccion: vm.direccionPasadas,
-              opcionesEspecialidad: vm.opcionesEspecialidad,
-              hayFiltrosActivos: vm.hayFiltrosActivos,
-              onAplicar: vm.aplicarFiltros,
-              onCriterio: vm.cambiarCriterioPasadas,
-              onLimpiar: vm.limpiarFiltros,
+            SliverToBoxAdapter(
+              child: FiltrosReservasMovil(
+                filtros: vm.filtros,
+                criterio: vm.criterioPasadas,
+                direccion: vm.direccionPasadas,
+                opcionesEspecialidad: vm.opcionesEspecialidad,
+                hayFiltrosActivos: vm.hayFiltrosActivos,
+                onAplicar: vm.aplicarFiltros,
+                onCriterio: vm.cambiarCriterioPasadas,
+                onLimpiar: vm.limpiarFiltros,
+              ),
             ),
-            const SizedBox(height: AppTheme.espacioMd),
+            const SliverToBoxAdapter(
+              child: SizedBox(height: AppTheme.espacioMd),
+            ),
             // Contrato error/lista (F5/F6): el banner se muestra ENCIMA del
             // contenido y NO lo reemplaza.
             if (vm.error case final mensaje?) ...[
-              _BannerErrorPasadas(
-                mensaje: mensaje,
-                onReintentar: () async {
-                  await vm.reintentar();
-                },
+              SliverToBoxAdapter(
+                child: _BannerErrorPasadas(
+                  mensaje: mensaje,
+                  onReintentar: () async {
+                    await vm.reintentar();
+                  },
+                ),
               ),
-              const SizedBox(height: AppTheme.espacioMd),
+              const SliverToBoxAdapter(
+                child: SizedBox(height: AppTheme.espacioMd),
+              ),
             ],
             // Progreso SOLO durante la consulta con filtros activos (§5.3);
             // la apertura y el limpiado son locales y nunca muestran carga.
             if (vm.cargando)
-              const Padding(
-                padding: EdgeInsets.only(bottom: AppTheme.espacioMd),
-                child: LinearProgressIndicator(),
+              const SliverToBoxAdapter(
+                child: Padding(
+                  padding: EdgeInsets.only(bottom: AppTheme.espacioMd),
+                  child: LinearProgressIndicator(),
+                ),
               ),
-            // La lista vive en un Flexible INTERNO: le queda el alto que
-            // sobra tras la barra/banner y el `shrinkWrap` la acota al
-            // máximo disponible (cero overflow del RenderFlex — AGENTS
-            // regla 5, también a 320px de alto chico).
-            Flexible(
-              fit: FlexFit.loose,
-              child: vm.pasadas.isEmpty
-                  ? _estadoVacioPasadas(vm.hayFiltrosActivos)
-                  : _listaDe(
-                      vm.pasadas,
-                      // RF-10 pasadas = "realizada" (badge verde del token
-                      // textoInsigniaConsulta, sin hardcodear) — FIJO para
-                      // todas las filas.
-                      etiquetaEstadoDe: (_) => textosActuales.pacConsultaRealizada,
-                    ),
-            ),
+            // Estados vacíos (normal y filtrado) y lista, TODOS como
+            // slivers del mismo scroll: cero RenderFlex overflow a 320px
+            // de alto chico (AGENTS regla 5) y lazy con [SliverList].
+            if (vm.pasadas.isEmpty)
+              SliverToBoxAdapter(child: _estadoVacioPasadas(vm.hayFiltrosActivos))
+            else
+              _listaDe(
+                vm.pasadas,
+                // RF-10 pasadas = "realizada" (badge verde del token
+                // textoInsigniaConsulta, sin hardcodear) — FIJO para
+                // todas las filas.
+                etiquetaEstadoDe: (_) => textosActuales.pacConsultaRealizada,
+              ),
           ],
         );
       },
@@ -309,13 +327,17 @@ class _PanelReservasState extends State<PanelReservas> {
   /// El badge es POR FILA ([etiquetaEstadoDe]): las solapas deciden —
   /// «Próximas» evalúa el estado real de la fila (hallazgo revisión #1,
   /// §7.2/D2) y «Pasadas» mantiene su literal fijo.
+  ///
+  /// Fix visual móvil: antes era un `ListView(shrinkWrap)` dentro de un
+  /// `Flexible` (la lista scrolleaba sola, con los filtros clavados
+  /// encima); ahora devuelve un SLIVER de [SliverList] para vivir dentro
+  /// del `CustomScrollView` de la solapa — lazy igual que antes y las
+  /// filas conservan las mismas keys.
   Widget _listaDe(
     List<VistaReserva> vistas, {
     required String Function(VistaReserva vista) etiquetaEstadoDe,
-  }) => ListView(
-        shrinkWrap: true,
-        primary: false,
-        children: [
+  }) => SliverList(
+        delegate: SliverChildListDelegate([
           for (final (indice, vista) in vistas.indexed)
             Padding(
               padding: EdgeInsets.only(
@@ -333,7 +355,7 @@ class _PanelReservasState extends State<PanelReservas> {
                 pie: _pieCancelarReserva(vista, _modeloPasadas),
               ),
             ),
-        ],
+        ]),
       );
 
   /// Pie de cancelación de UNA fila (RF-09, §6 M3): precheck de
