@@ -201,7 +201,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get inicioDescripcion =>
-      'We bring patient care and clinical workflows together for modern clinics and hospitals. Join the leading platform.';
+      'We bring patient care and clinical workflows together for modern clinics and hospitals.';
 
   @override
   String get inicioAntetituloNovedades => 'Published news';
@@ -214,9 +214,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get inicioReservarConsultas => 'Book appointments';
-
-  @override
-  String get inicioTelemedicina => 'Telemedicine';
 
   @override
   String get comunCerrar => 'Close';

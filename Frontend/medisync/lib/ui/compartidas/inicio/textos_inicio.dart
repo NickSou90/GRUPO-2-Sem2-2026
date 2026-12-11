@@ -16,6 +16,5 @@ abstract final class TextosInicio {
   static List<(IconData, String)> get descriptores => [
     (Icons.assignment_outlined, textosActuales.inicioHistoriasClinicas),
     (Icons.calendar_today_outlined, textosActuales.inicioReservarConsultas),
-    (Icons.forum_outlined, textosActuales.inicioTelemedicina),
   ];
 }

@@ -204,7 +204,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get inicioDescripcion =>
-      'Centralizamos la atención al paciente y los flujos de trabajo clínicos para clínicas y hospitales modernos. Súmate a la plataforma líder.';
+      'Centralizamos la atención al paciente y los flujos de trabajo clínicos para clínicas y hospitales modernos.';
 
   @override
   String get inicioAntetituloNovedades => 'Novedades publicadas';
@@ -217,9 +217,6 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get inicioReservarConsultas => 'Reservar consultas';
-
-  @override
-  String get inicioTelemedicina => 'Telemedicina';
 
   @override
   String get comunCerrar => 'Cerrar';
