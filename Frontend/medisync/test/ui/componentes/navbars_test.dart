@@ -944,7 +944,6 @@ void main() {
     for (final texto in [
       'Historias clínicas',
       'Reservar consultas',
-      'Telemedicina',
     ]) {
       expect(find.text(texto), findsOneWidget);
       expect(

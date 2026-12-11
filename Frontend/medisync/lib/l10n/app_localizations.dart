@@ -461,7 +461,7 @@ abstract class AppLocalizations {
   /// No description provided for @inicioDescripcion.
   ///
   /// In es, this message translates to:
-  /// **'Centralizamos la atención al paciente y los flujos de trabajo clínicos para clínicas y hospitales modernos. Súmate a la plataforma líder.'**
+  /// **'Centralizamos la atención al paciente y los flujos de trabajo clínicos para clínicas y hospitales modernos.'**
   String get inicioDescripcion;
 
   /// No description provided for @inicioAntetituloNovedades.
@@ -487,12 +487,6 @@ abstract class AppLocalizations {
   /// In es, this message translates to:
   /// **'Reservar consultas'**
   String get inicioReservarConsultas;
-
-  /// No description provided for @inicioTelemedicina.
-  ///
-  /// In es, this message translates to:
-  /// **'Telemedicina'**
-  String get inicioTelemedicina;
 
   /// No description provided for @comunCerrar.
   ///
