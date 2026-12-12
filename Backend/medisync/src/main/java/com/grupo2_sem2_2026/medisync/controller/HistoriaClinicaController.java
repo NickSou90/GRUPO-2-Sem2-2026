@@ -74,20 +74,24 @@ public class HistoriaClinicaController {
     }
 
     /**
-     * CU 5.2 — «Otorgar pase»: consultas registradas por el médico autenticado, de la más
-     * reciente a la más vieja. {@code paciente} busca por nombre o cédula; {@code fecha}
-     * (ISO) deja solo las de ese día.
+     * CU 5.2 — «Otorgar pase»: consultas registradas por el médico autenticado.
+     * {@code paciente} busca por nombre o cédula; {@code fecha} (ISO) deja solo las de ese día;
+     * {@code orden} es {@code fecha} o {@code paciente}, con {@code ,asc} o {@code ,desc}
+     * (por defecto, de la más reciente a la más vieja).
      */
     @GetMapping("/api/consultas/realizadas")
     public PagedResponse<ConsultaRealizadaDTO> listarConsultasRealizadas(
             @AuthenticationPrincipal SesionDTO sesion,
             @RequestParam(required = false) String paciente,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate fecha,
+            @RequestParam(required = false) String orden,
             @RequestParam(defaultValue = "0") int pagina,
             @RequestParam(defaultValue = "20") int tamano
     ) {
         Page<ConsultaRealizadaDTO> resultado = historiaClinicaService.listarConsultasRealizadas(
-                sesion, paciente, fecha, ParametrosListado.paginacion(pagina, tamano));
+                sesion, paciente, fecha,
+                ParametrosListado.paginacion(pagina, tamano)
+                        .withSort(ParametrosListado.ordenConsultasRealizadas(orden)));
         return new PagedResponse<>(
                 resultado.getContent(), resultado.getNumber(), resultado.getSize(), resultado.getTotalElements()
         );

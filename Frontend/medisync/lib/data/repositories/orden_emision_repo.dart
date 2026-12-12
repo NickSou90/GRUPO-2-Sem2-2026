@@ -14,12 +14,27 @@ class PaginaReservasEmision {
   final int totalElementos;
 }
 
+/// Criterios para ordenar las reservas pendientes de emisión.
+enum OrdenReservasEmision {
+  hora('hora,numero'),
+  paciente('paciente.nombre,paciente.apellido,hora'),
+  medico('turno.medico.nombre,turno.medico.apellido,hora');
+
+  const OrdenReservasEmision(this.propiedades);
+
+  /// Propiedades del `sort` de Spring, en orden de prioridad.
+  final String propiedades;
+}
+
 abstract interface class OrdenEmisionRepository {
+  /// Por defecto, por hora de la más temprana a la más tarde.
   Future<PaginaReservasEmision> buscarReservas({
     int? identificador,
     String? nombre,
     String? cedula,
     String? medico,
+    OrdenReservasEmision orden = OrdenReservasEmision.hora,
+    bool ascendente = true,
     required int pagina,
   });
 
@@ -39,6 +54,8 @@ class OrdenEmisionRepositoryHttp implements OrdenEmisionRepository {
     String? nombre,
     String? cedula,
     String? medico,
+    OrdenReservasEmision orden = OrdenReservasEmision.hora,
+    bool ascendente = true,
     required int pagina,
   }) async {
     final respuesta = await _api.get(
@@ -50,7 +67,7 @@ class OrdenEmisionRepositoryHttp implements OrdenEmisionRepository {
         if (medico != null && medico.trim().isNotEmpty) 'medico': medico.trim(),
         'page': '$pagina',
         'size': '$_tamanoPagina',
-        'sort': 'hora,asc',
+        'sort': '${orden.propiedades},${ascendente ? 'asc' : 'desc'}',
       },
     );
     final contenido = respuesta['contenido'];

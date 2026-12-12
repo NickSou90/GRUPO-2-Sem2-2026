@@ -153,6 +153,64 @@ class _EspecialidadRepoFake implements EspecialidadRepository {
 }
 
 void main() {
+  testWidgets('ordena los días por fecha o por cantidad de reservas', (
+    tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(1280, 1400));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    final seleccion = SeleccionAgendaMedica(fecha: DateTime(2026, 11, 2));
+    addTearDown(seleccion.dispose);
+    lectura.TurnoSemanal turno(int id, String dia) => lectura.TurnoSemanal(
+      id: id,
+      medicoId: 17,
+      diaSemana: dia,
+      horaInicio: '09:00',
+      horaFin: '12:00',
+      estado: lectura.EstadoTurno.habilitado,
+    );
+    final reservas = [
+      for (var i = 0; i < 2; i++)
+        lectura.ReservaOrden(
+          id: 200 + i,
+          turnoId: 72,
+          fecha: DateTime(2026, 11, 3),
+          numero: i + 1,
+          paciente: 'Paciente de prueba $i',
+        ),
+    ];
+    Future<void> mostrar(OrdenDiasAgenda orden, bool ascendente) =>
+        tester.pumpWidget(
+          MaterialApp(
+            theme: AppTheme.claro,
+            home: Scaffold(
+              body: ListadoTurnosView(
+                medicoId: 17,
+                turnos: [turno(71, 'LUNES'), turno(72, 'MARTES')],
+                reservas: reservas,
+                seleccion: seleccion,
+                ordenDias: orden,
+                ordenAscendente: ascendente,
+              ),
+            ),
+          ),
+        );
+    double alto(String dia) =>
+        tester.getTopLeft(find.widgetWithText(ListTile, dia)).dy;
+
+    await mostrar(OrdenDiasAgenda.fecha, true);
+    await tester.pumpAndSettle();
+    expect(alto('Lunes 2/11/2026'), lessThan(alto('Martes 3/11/2026')));
+
+    await mostrar(OrdenDiasAgenda.reservas, false);
+    await tester.pumpAndSettle();
+    expect(alto('Martes 3/11/2026'), lessThan(alto('Lunes 2/11/2026')));
+
+    await mostrar(OrdenDiasAgenda.fecha, false);
+    await tester.pumpAndSettle();
+    expect(alto('Martes 3/11/2026'), lessThan(alto('Lunes 2/11/2026')));
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets(
     'Máximo 3 excluye el miércoles con 4 consultas repartidas entre 3 turnos',
     (tester) async {

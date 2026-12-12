@@ -10,6 +10,7 @@ import '../../../domain/models/turno.dart';
 import '../../componentes/avatar_usuario.dart';
 import '../../componentes/banner_mensaje.dart';
 import '../../componentes/pagina_contenido.dart';
+import '../../componentes/selector_orden.dart';
 import '../../estilos/app_theme.dart';
 import 'turnos_consultorio_view_model.dart';
 import '../../../l10n/idioma_app.dart';
@@ -145,6 +146,22 @@ class _TurnosConsultorioViewState extends State<TurnosConsultorioView> {
                           ? null
                           : DiaSemana.desdeJson(valor),
                     ),
+            ),
+            const SizedBox(height: AppTheme.espacioMd),
+            SelectorOrden(
+              clave: 'orden-turnos-consultorio',
+              campos: {
+                OrdenTurnosConsultorio.dia.name: textosActuales.funDia,
+                OrdenTurnosConsultorio.medico.name: textosActuales.rolMedico,
+                OrdenTurnosConsultorio.especialidad.name:
+                    textosActuales.comunEspecialidad,
+              },
+              campo: _modelo.orden.name,
+              ascendente: _modelo.ascendente,
+              onCambio: (campo, ascendente) => _modelo.ordenar(
+                OrdenTurnosConsultorio.values.byName(campo),
+                ascendente,
+              ),
             ),
             const SizedBox(height: AppTheme.espacioMd),
             Align(

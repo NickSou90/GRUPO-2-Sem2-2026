@@ -24,6 +24,8 @@ import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
@@ -39,6 +41,7 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
@@ -176,6 +179,41 @@ class HistoriaClinicaDelMedicoControllerTest {
 
         verify(historiaClinicaService).listarConsultasRealizadas(
                 eq(MEDICO), eq("ana"), eq(LocalDate.of(2026, 11, 2)), eq(PageRequest.of(1, 10)));
+    }
+
+    @Test
+    void elMedicoOrdenaSusConsultasRealizadasPorPacienteOPorFecha() throws Exception {
+        when(historiaClinicaService.listarConsultasRealizadas(any(), any(), any(), any()))
+                .thenReturn(new PageImpl<>(List.of(), PageRequest.of(0, 20), 0));
+        Sort recientesPrimero = Sort.by(Sort.Direction.DESC, "reserva.fecha", "reserva.hora", "id");
+
+        mockMvc.perform(get("/api/consultas/realizadas")
+                        .param("orden", "paciente,desc")
+                        .with(authentication(sesion(MEDICO, "MEDICO"))))
+                .andExpect(status().isOk());
+        mockMvc.perform(get("/api/consultas/realizadas")
+                        .param("orden", "fecha")
+                        .with(authentication(sesion(MEDICO, "MEDICO"))))
+                .andExpect(status().isOk());
+
+        ArgumentCaptor<Pageable> paginas = ArgumentCaptor.forClass(Pageable.class);
+        verify(historiaClinicaService, times(2)).listarConsultasRealizadas(
+                eq(MEDICO), eq(null), eq(null), paginas.capture());
+        assertEquals(Sort.by(Sort.Direction.DESC, "reserva.paciente.nombre", "reserva.paciente.apellido")
+                .and(recientesPrimero), paginas.getAllValues().get(0).getSort());
+        assertEquals(Sort.by(Sort.Direction.ASC, "reserva.fecha", "reserva.hora", "id"),
+                paginas.getAllValues().get(1).getSort());
+    }
+
+    @Test
+    void unOrdenDeConsultasRealizadasNoPermitidoDa400() throws Exception {
+        for (String orden : List.of("diagnostico", "fecha,arriba", "fecha,asc,id")) {
+            mockMvc.perform(get("/api/consultas/realizadas")
+                            .param("orden", orden)
+                            .with(authentication(sesion(MEDICO, "MEDICO"))))
+                    .andExpect(status().isBadRequest());
+        }
+        verifyNoInteractions(historiaClinicaService);
     }
 
     @Test

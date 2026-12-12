@@ -4,6 +4,7 @@ import 'package:medisync/data/repositories/turno_repo.dart';
 import 'package:medisync/domain/models/preview_suspension.dart';
 import 'package:medisync/domain/models/turno.dart';
 import 'package:medisync/ui/funcionario/turnos_consultorio/turnos_consultorio_view.dart';
+import 'package:medisync/ui/funcionario/turnos_consultorio/turnos_consultorio_view_model.dart';
 
 Turno _turno({required int id, required String dia}) => Turno.fromJson({
   'id': id,
@@ -166,5 +167,65 @@ void main() {
 
     expect(find.text('Consultorio 4 · Ala Norte · Piso 2'), findsOneWidget);
     expect(find.text('Consultorio 3 · Piso 1'), findsNothing);
+  });
+
+  test('ordena los turnos por día y hora, por médico o por especialidad', () async {
+    final repo = _TurnoRepoFake();
+    repo.turnos
+      ..clear()
+      ..addAll([
+        Turno.fromJson({
+          'id': 61,
+          'diaSemana': 'MARTES',
+          'horaInicio': '08:00:00',
+          'horaFin': '10:00:00',
+          'medicoId': 17,
+          'especialidadId': 4,
+          'consultorioId': 2,
+          'capacidadMaxima': 6,
+          'estado': 'HABILITADO',
+        }),
+        Turno.fromJson({
+          'id': 62,
+          'diaSemana': 'LUNES',
+          'horaInicio': '14:00:00',
+          'horaFin': '16:00:00',
+          'medicoId': 18,
+          'especialidadId': 5,
+          'consultorioId': 2,
+          'capacidadMaxima': 6,
+          'estado': 'HABILITADO',
+        }),
+        Turno.fromJson({
+          'id': 63,
+          'diaSemana': 'LUNES',
+          'horaInicio': '09:00:00',
+          'horaFin': '11:00:00',
+          'medicoId': 17,
+          'especialidadId': 4,
+          'consultorioId': 2,
+          'capacidadMaxima': 6,
+          'estado': 'HABILITADO',
+        }),
+      ]);
+    final modelo = TurnosConsultorioViewModel(repo);
+    addTearDown(modelo.dispose);
+    await modelo.cargarConsultorios();
+    modelo.seleccionarConsultorio(2);
+    await modelo.buscar();
+    List<int> ids() => [for (final turno in modelo.turnos) turno.id];
+
+    // Por defecto: día y hora, de lunes a domingo.
+    expect(ids(), [63, 62, 61]);
+    modelo.ordenar(OrdenTurnosConsultorio.dia, false);
+    expect(ids(), [61, 62, 63]);
+    // «Ana Pérez» (17) antes que el médico sin nombre en el catálogo (18).
+    modelo.ordenar(OrdenTurnosConsultorio.medico, true);
+    expect(ids(), [63, 61, 62]);
+    modelo.ordenar(OrdenTurnosConsultorio.especialidad, false);
+    expect(ids().first, 62);
+    // El filtro por día se mantiene al ordenar.
+    modelo.seleccionarDia(DiaSemana.LUNES);
+    expect(ids(), [62, 63]);
   });
 }

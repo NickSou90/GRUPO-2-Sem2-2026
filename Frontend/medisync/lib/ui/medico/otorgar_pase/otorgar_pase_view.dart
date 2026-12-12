@@ -8,14 +8,16 @@ import '../../../domain/models/pase_consulta.dart';
 import '../../../domain/models/turno.dart' show DiaSemana;
 import '../../componentes/avatar_usuario.dart';
 import '../../componentes/pagina_contenido.dart';
+import '../../componentes/selector_orden.dart';
 import '../../componentes/tarjeta.dart';
 import '../../estilos/app_theme.dart';
 import '../turnos/agenda_medica.dart';
 import '../../../l10n/idioma_app.dart';
 
-/// «Otorgar pase» del médico (CU 5.2): las consultas que registró, de la más
-/// reciente a la más vieja, con filtro por paciente (nombre o cédula) y por
-/// fecha. Al elegir una se abre su detalle para agregarle pases.
+/// «Otorgar pase» del médico (CU 5.2): las consultas que registró, con filtro
+/// por paciente (nombre o cédula) y por fecha, y orden por fecha (por defecto,
+/// de la más reciente a la más vieja) o por paciente. Al elegir una se abre
+/// su detalle para agregarle pases.
 ///
 /// La lista y el filtro quedan en [agenda] para que la ruta del detalle
 /// encuentre la consulta y, al volver, se conserve la búsqueda.
@@ -92,6 +94,8 @@ class _OtorgarPaseViewState extends State<OtorgarPaseView> {
       final resultado = await widget.repositorio.listar(
         paciente: _agenda.busquedaRealizadas,
         fecha: _agenda.fechaRealizadas,
+        orden: _agenda.ordenRealizadas,
+        ascendente: _agenda.realizadasAscendente,
         pagina: pagina,
       );
       if (!mounted || pedido != _pedido) return;
@@ -145,6 +149,12 @@ class _OtorgarPaseViewState extends State<OtorgarPaseView> {
     _cargar();
   }
 
+  void _cambiarOrden(String campo, bool ascendente) {
+    _agenda.ordenRealizadas = OrdenConsultasRealizadas.values.byName(campo);
+    _agenda.realizadasAscendente = ascendente;
+    _cargar();
+  }
+
   String _etiquetaDia(DateTime fecha) {
     final ahora = widget.hoy ?? DateTime.now();
     final hoy = DateTime(ahora.year, ahora.month, ahora.day);
@@ -195,18 +205,35 @@ class _OtorgarPaseViewState extends State<OtorgarPaseView> {
             ),
         ],
       );
+      final orden = SelectorOrden(
+        clave: 'otorgar-pase-orden',
+        campos: {
+          OrdenConsultasRealizadas.fecha.name: textosActuales.comunFecha,
+          OrdenConsultasRealizadas.paciente.name: textosActuales.rolPaciente,
+        },
+        campo: _agenda.ordenRealizadas.name,
+        ascendente: _agenda.realizadasAscendente,
+        onCambio: _cambiarOrden,
+      );
       if (espacio.maxWidth < AppTheme.anchoMovil) {
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           spacing: AppTheme.espacioSm,
-          children: [buscador, filtroFecha],
+          children: [buscador, filtroFecha, orden],
         );
       }
-      return Row(
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         spacing: AppTheme.espacioMd,
         children: [
-          Expanded(child: buscador),
-          filtroFecha,
+          Row(
+            spacing: AppTheme.espacioMd,
+            children: [
+              Expanded(child: buscador),
+              filtroFecha,
+            ],
+          ),
+          orden,
         ],
       );
     },
@@ -248,9 +275,13 @@ class _OtorgarPaseViewState extends State<OtorgarPaseView> {
         ),
       );
     }
-    final porDia = <DateTime, List<ConsultaRealizada>>{};
+    // Por fecha se agrupan por día; por paciente, una sola lista con la
+    // fecha en cada fila (los días no quedan juntos).
+    final porPaciente =
+        _agenda.ordenRealizadas == OrdenConsultasRealizadas.paciente;
+    final porDia = <DateTime?, List<ConsultaRealizada>>{};
     for (final consulta in consultas) {
-      porDia.putIfAbsent(consulta.fecha, () => []).add(consulta);
+      porDia.putIfAbsent(porPaciente ? null : consulta.fecha, () => []).add(consulta);
     }
     final total = _agenda.totalRealizadas;
     return Column(
@@ -268,12 +299,15 @@ class _OtorgarPaseViewState extends State<OtorgarPaseView> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Text(_etiquetaDia(dia), style: AppTheme.tituloSeccion),
-                const SizedBox(height: AppTheme.espacioSm),
+                if (dia != null) ...[
+                  Text(_etiquetaDia(dia), style: AppTheme.tituloSeccion),
+                  const SizedBox(height: AppTheme.espacioSm),
+                ],
                 for (final (i, consulta) in delDia.indexed) ...[
                   if (i > 0) const Divider(height: 1),
                   _FilaConsulta(
                     consulta: consulta,
+                    fecha: dia == null ? _etiquetaDia(consulta.fecha) : null,
                     onTap: () => widget.onSeleccionar(consulta),
                   ),
                 ],
@@ -306,10 +340,17 @@ class _OtorgarPaseViewState extends State<OtorgarPaseView> {
 }
 
 class _FilaConsulta extends StatelessWidget {
-  const _FilaConsulta({required this.consulta, required this.onTap});
+  const _FilaConsulta({
+    required this.consulta,
+    required this.onTap,
+    this.fecha,
+  });
 
   final ConsultaRealizada consulta;
   final VoidCallback onTap;
+
+  /// Día de la consulta, cuando la lista no está agrupada por día.
+  final String? fecha;
 
   @override
   Widget build(BuildContext context) => LayoutBuilder(
@@ -331,6 +372,7 @@ class _FilaConsulta extends StatelessWidget {
         subtitle: Text(
           [
             textosActuales.medCiDato(consulta.cedulaPaciente),
+            ?fecha,
             ?consulta.hora,
             consulta.especialidad,
             textosActuales.medPasesCantidad(pases),

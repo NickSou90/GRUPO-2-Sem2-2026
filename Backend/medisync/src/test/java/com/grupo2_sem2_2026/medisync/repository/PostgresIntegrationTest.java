@@ -300,6 +300,24 @@ class PostgresIntegrationTest {
     }
 
     @Test
+    void consultasRealizadasDelMedicoSeOrdenanPorFechaOPorPaciente() {
+        long medico = jdbc.queryForObject(
+                "select id_medico from turno_semanal where id = ?", Long.class, turno("LUNES"));
+
+        // por fecha, de la más vieja a la más reciente
+        assertEquals(List.of(consultaR02, consultaDeB, consultaR04, consultaR09),
+                realizadasOrdenadas(medico, orden(Sort.Direction.ASC, "reserva.fecha", "reserva.hora", "id")));
+        // por paciente (nombre y apellido) y, dentro de cada paciente, de la más reciente a la más vieja
+        Sort recientesPrimero = orden(Sort.Direction.DESC, "reserva.fecha", "reserva.hora", "id");
+        assertEquals(List.of(consultaR09, consultaR04, consultaR02, consultaDeB),
+                realizadasOrdenadas(medico, orden(Sort.Direction.ASC, "reserva.paciente.nombre",
+                        "reserva.paciente.apellido").and(recientesPrimero)));
+        assertEquals(List.of(consultaDeB, consultaR09, consultaR04, consultaR02),
+                realizadasOrdenadas(medico, orden(Sort.Direction.DESC, "reserva.paciente.nombre",
+                        "reserva.paciente.apellido").and(recientesPrimero)));
+    }
+
+    @Test
     void crearConsultaListaSoloLasEmitidasDelDiaSinConsulta() {
         long medico = jdbc.queryForObject(
                 "select id_medico from turno_semanal where id = ?", Long.class, turno("LUNES"));
@@ -331,6 +349,30 @@ class PostgresIntegrationTest {
     private List<Long> realizadas(long medico, String paciente, LocalDate dia) {
         return consultaRepository.buscarRealizadasDelMedico(medico, paciente, dia,
                         PageRequest.of(0, 50, orden(Sort.Direction.DESC, "reserva.fecha", "reserva.hora", "id")))
+                .map(Consulta::getId).getContent();
+    }
+
+    @Test
+    void pendientesDeEmisionSeOrdenanPorPacienteOPorMedico() {
+        // Los órdenes que manda la pantalla «Emitir orden» en el parámetro sort.
+        Sort porPacienteDesc = orden(Sort.Direction.DESC, "paciente.nombre", "paciente.apellido", "hora");
+        Sort porPacienteAsc = orden(Sort.Direction.ASC, "paciente.nombre", "paciente.apellido", "hora");
+        Sort porMedico = orden(Sort.Direction.ASC, "turno.medico.nombre", "turno.medico.apellido", "hora");
+
+        assertEquals(List.of(reservaDeB, r02), pendientesDel(NOV_02, porPacienteDesc));
+        assertEquals(List.of(r02, reservaDeB), pendientesDel(NOV_02, porPacienteAsc));
+        assertEquals(2, pendientesDel(NOV_02, porMedico).size());
+    }
+
+    private List<Long> pendientesDel(LocalDate fecha, Sort orden) {
+        return reservaRepository.buscarPendientesDeEmision(fecha, null, null, null, null, PageRequest.of(0, 50, orden))
+                .map(ReservaOrden::getId).getContent().stream()
+                .filter(id -> id == r02 || id == reservaDeB)
+                .toList();
+    }
+
+    private List<Long> realizadasOrdenadas(long medico, Sort orden) {
+        return consultaRepository.buscarRealizadasDelMedico(medico, null, null, PageRequest.of(0, 50, orden))
                 .map(Consulta::getId).getContent();
     }
 

@@ -13,6 +13,9 @@ import 'consultas_dia_view.dart';
 import 'turnos_asignados_view.dart';
 import '../../../l10n/idioma_app.dart';
 
+/// Criterios para ordenar los días de «Mis turnos».
+enum OrdenDiasAgenda { fecha, reservas }
+
 class ListadoTurnosView extends StatefulWidget {
   const ListadoTurnosView({
     super.key,
@@ -22,6 +25,8 @@ class ListadoTurnosView extends StatefulWidget {
     this.controlesAgenda,
     this.minimoConsultas,
     this.maximoConsultas,
+    this.ordenDias = OrdenDiasAgenda.fecha,
+    this.ordenAscendente = true,
     this.consultasDisponibles = true,
     this.cargandoConsultas = false,
     this.repositorio,
@@ -44,6 +49,10 @@ class ListadoTurnosView extends StatefulWidget {
   final Widget? controlesAgenda;
   final int? minimoConsultas;
   final int? maximoConsultas;
+
+  /// Orden de los días de la semana: por fecha o por cantidad de reservas.
+  final OrdenDiasAgenda ordenDias;
+  final bool ordenAscendente;
   final bool consultasDisponibles;
   final bool cargandoConsultas;
   final TurnoRepo? repositorio;
@@ -278,7 +287,19 @@ class _ListadoTurnosViewState extends State<ListadoTurnosView> {
                       cantidad >= widget.minimoConsultas!) &&
                   (widget.maximoConsultas == null ||
                       cantidad <= widget.maximoConsultas!);
-            }).toList();
+            }).toList()
+              ..sort((a, b) {
+                final porCampo = switch (widget.ordenDias) {
+                  OrdenDiasAgenda.fecha => a.compareTo(b),
+                  OrdenDiasAgenda.reservas =>
+                    consultasPorDia[a]!.compareTo(consultasPorDia[b]!),
+                };
+                if (porCampo != 0) {
+                  return widget.ordenAscendente ? porCampo : -porCampo;
+                }
+                // Empates por cantidad: en el orden de la semana.
+                return a.compareTo(b);
+              });
             final seleccionado = dias
                 .where((d) => d == _seleccion.diaSeleccionado)
                 .firstOrNull;

@@ -3,6 +3,7 @@ package com.grupo2_sem2_2026.medisync.controller;
 import com.grupo2_sem2_2026.medisync.exception.DatosInvalidosException;
 import com.grupo2_sem2_2026.medisync.model.DireccionOrden;
 import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
 
 /** Validación común de los parámetros de los listados paginados del paciente (RF-10 y RF-12). */
 final class ParametrosListado {
@@ -31,5 +32,33 @@ final class ParametrosListado {
         } catch (IllegalArgumentException exception) {
             throw new DatosInvalidosException("El orden debe ser ASC o DESC.");
         }
+    }
+
+    /**
+     * Orden de las consultas realizadas del médico (CU 5.2): {@code fecha} o {@code paciente},
+     * con {@code ,asc} o {@code ,desc} (por defecto {@code asc}). Vacío devuelve un orden sin
+     * criterios, y el servicio aplica el suyo. Los empates se resuelven por fecha y hora.
+     */
+    static Sort ordenConsultasRealizadas(String orden) {
+        if (orden == null || orden.isBlank()) {
+            return Sort.unsorted();
+        }
+        String[] partes = orden.trim().split(",", -1);
+        if (partes.length > 2) {
+            throw new DatosInvalidosException("El campo de ordenamiento no está permitido.");
+        }
+        Sort.Direction direccion;
+        try {
+            direccion = partes.length == 2 ? Sort.Direction.fromString(partes[1].trim()) : Sort.Direction.ASC;
+        } catch (IllegalArgumentException exception) {
+            throw new DatosInvalidosException("La dirección de orden debe ser asc o desc.");
+        }
+        Sort porFecha = Sort.by(direccion, "reserva.fecha", "reserva.hora", "id");
+        return switch (partes[0].trim()) {
+            case "fecha" -> porFecha;
+            case "paciente" -> Sort.by(direccion, "reserva.paciente.nombre", "reserva.paciente.apellido")
+                    .and(Sort.by(Sort.Direction.DESC, "reserva.fecha", "reserva.hora", "id"));
+            default -> throw new DatosInvalidosException("El campo de ordenamiento no está permitido.");
+        };
     }
 }

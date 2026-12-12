@@ -42,6 +42,8 @@ class AgendaMedica {
   int totalRealizadas = 0;
   String busquedaRealizadas = '';
   DateTime? fechaRealizadas;
+  OrdenConsultasRealizadas ordenRealizadas = OrdenConsultasRealizadas.fecha;
+  bool realizadasAscendente = false;
 
   /// La consulta [consultaId] de «Otorgar pase»; null si no está en la lista.
   ConsultaRealizada? buscarRealizada(int? consultaId) {
@@ -121,6 +123,8 @@ class AgendaMedica {
     totalRealizadas = 0;
     busquedaRealizadas = '';
     fechaRealizadas = null;
+    ordenRealizadas = OrdenConsultasRealizadas.fecha;
+    realizadasAscendente = false;
   }
 }
 

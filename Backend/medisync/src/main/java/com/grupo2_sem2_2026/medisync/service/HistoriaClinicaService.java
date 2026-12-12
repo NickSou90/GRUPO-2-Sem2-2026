@@ -187,9 +187,10 @@ public class HistoriaClinicaService {
     }
 
     /**
-     * CU 5.2 — «Otorgar pase»: consultas registradas por el médico autenticado, de la más
-     * reciente a la más vieja. {@code paciente} filtra por nombre o cédula y {@code dia}, por la
-     * fecha de la consulta; en {@code null} o vacíos no filtran.
+     * CU 5.2 — «Otorgar pase»: consultas registradas por el médico autenticado.
+     * {@code paciente} filtra por nombre o cédula y {@code dia}, por la fecha de la consulta;
+     * en {@code null} o vacíos no filtran. El orden es el del {@link Pageable}; si no trae
+     * ninguno, de la más reciente a la más vieja.
      *
      * @throws AccesoNoAutorizadoException la sesión no es de un médico activo
      */
@@ -198,8 +199,10 @@ public class HistoriaClinicaService {
                                                                Pageable pageable) {
         Medico medico = medicoDeLaSesion(sesion);
         Pageable base = pageable == null ? PageRequest.of(0, 20) : pageable;
-        Pageable ordenado = PageRequest.of(base.getPageNumber(), base.getPageSize(),
-                Sort.by(Sort.Direction.DESC, "reserva.fecha", "reserva.hora", "id"));
+        Sort orden = base.getSort().isSorted()
+                ? base.getSort()
+                : Sort.by(Sort.Direction.DESC, "reserva.fecha", "reserva.hora", "id");
+        Pageable ordenado = PageRequest.of(base.getPageNumber(), base.getPageSize(), orden);
         Page<Consulta> pagina = consultaRepository.buscarRealizadasDelMedico(medico.getId(), paciente, dia, ordenado);
         Map<Long, Long> cantidadPases = new HashMap<>();
         if (!pagina.isEmpty()) {

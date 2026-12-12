@@ -71,13 +71,19 @@ typedef PaginaConsultasRealizadas = ({
   int total,
 });
 
-/// «Otorgar pase» (CU 5.2): consultas que registró el médico de la sesión,
-/// de la más reciente a la más vieja (`GET /api/consultas/realizadas`).
+/// Criterios para ordenar las consultas realizadas (los que acepta el backend).
+enum OrdenConsultasRealizadas { fecha, paciente }
+
+/// «Otorgar pase» (CU 5.2): consultas que registró el médico de la sesión
+/// (`GET /api/consultas/realizadas`).
 abstract interface class ConsultasRealizadasRepository {
-  /// [paciente] busca por nombre o cédula; [fecha], las de ese día.
+  /// [paciente] busca por nombre o cédula; [fecha], las de ese día. Por
+  /// defecto, de la más reciente a la más vieja.
   Future<PaginaConsultasRealizadas> listar({
     String? paciente,
     DateTime? fecha,
+    OrdenConsultasRealizadas orden = OrdenConsultasRealizadas.fecha,
+    bool ascendente = false,
     int pagina = 0,
   });
 }
@@ -94,6 +100,8 @@ class ConsultasRealizadasRepositoryHttp
   Future<PaginaConsultasRealizadas> listar({
     String? paciente,
     DateTime? fecha,
+    OrdenConsultasRealizadas orden = OrdenConsultasRealizadas.fecha,
+    bool ascendente = false,
     int pagina = 0,
   }) async {
     final texto = paciente?.trim() ?? '';
@@ -102,6 +110,7 @@ class ConsultasRealizadasRepositoryHttp
       query: {
         if (texto.isNotEmpty) 'paciente': texto,
         if (fecha != null) 'fecha': fechaIso(fecha),
+        'orden': '${orden.name},${ascendente ? 'asc' : 'desc'}',
         'pagina': '$pagina',
         'tamano': '$tamanoPagina',
       },

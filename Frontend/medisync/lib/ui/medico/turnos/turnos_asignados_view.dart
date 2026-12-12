@@ -14,6 +14,7 @@ import 'agenda_medica.dart';
 import 'listado_turnos_view.dart';
 import '../../../domain/models/turno.dart';
 import '../../componentes/pagina_contenido.dart';
+import '../../componentes/selector_orden.dart';
 import '../../componentes/tarjeta.dart';
 import '../../estilos/app_theme.dart';
 import '../../../l10n/idioma_app.dart';
@@ -64,7 +65,13 @@ class _TurnosAsignadosViewState extends State<TurnosAsignadosView> {
   String? _errorFiltro;
   int? _minimoAplicado;
   int? _maximoAplicado;
+  OrdenDiasAgenda _ordenDias = OrdenDiasAgenda.fecha;
+  bool _diasAscendente = true;
   String _busquedaEspecialidad = '';
+  // null: todas; true: solo las que requieren pase; false: las que no.
+  bool? _filtroPaseEspecialidad;
+  String _ordenEspecialidades = 'nombre';
+  bool _especialidadesAscendente = true;
   // La sección «Especialidades» arranca plegada: solo el título.
   bool _especialidadesExpandidas = false;
   bool _cargandoPacientes = false;
@@ -268,9 +275,24 @@ class _TurnosAsignadosViewState extends State<TurnosAsignadosView> {
     final especialidadesFiltradas = _especialidades
         .where(
           (especialidad) =>
-              contieneBusqueda(especialidad.nombre, _busquedaEspecialidad),
+              contieneBusqueda(especialidad.nombre, _busquedaEspecialidad) &&
+              (_filtroPaseEspecialidad == null ||
+                  especialidad.requierePase == _filtroPaseEspecialidad),
         )
-        .toList(growable: false);
+        .toList()
+      ..sort((a, b) {
+        if (_ordenEspecialidades == 'pase') {
+          final porPase = (a.requierePase ? 1 : 0).compareTo(
+            b.requierePase ? 1 : 0,
+          );
+          if (porPase != 0) {
+            return _especialidadesAscendente ? porPase : -porPase;
+          }
+          return compararSinTildes(a.nombre, b.nombre);
+        }
+        final porNombre = compararSinTildes(a.nombre, b.nombre);
+        return _especialidadesAscendente ? porNombre : -porNombre;
+      });
 
     return PaginaContenido(
       titulo: textosActuales.medMisTurnos,
@@ -286,6 +308,8 @@ class _TurnosAsignadosViewState extends State<TurnosAsignadosView> {
             controlesAgenda: _construirFiltroConsultas(),
             minimoConsultas: _minimoAplicado,
             maximoConsultas: _maximoAplicado,
+            ordenDias: _ordenDias,
+            ordenAscendente: _diasAscendente,
             consultasDisponibles: _consultasDisponibles,
             cargandoConsultas: _cargandoTurnos || _cargandoPacientes,
             onVerHistoria: widget.onVerHistoria,
@@ -363,6 +387,20 @@ class _TurnosAsignadosViewState extends State<TurnosAsignadosView> {
             if (_maximoAplicado != null)
               Chip(label: Text(textosActuales.medMaximoDato(_maximoAplicado!))),
           ],
+        ),
+        const SizedBox(height: AppTheme.espacioMd),
+        SelectorOrden(
+          clave: 'orden-dias-medico',
+          campos: {
+            OrdenDiasAgenda.fecha.name: textosActuales.funDia,
+            OrdenDiasAgenda.reservas.name: textosActuales.pacReservas,
+          },
+          campo: _ordenDias.name,
+          ascendente: _diasAscendente,
+          onCambio: (campo, ascendente) => setState(() {
+            _ordenDias = OrdenDiasAgenda.values.byName(campo);
+            _diasAscendente = ascendente;
+          }),
         ),
         if (_errorFiltro != null) ...[
           const SizedBox(height: AppTheme.espacioMd),
@@ -464,6 +502,52 @@ class _TurnosAsignadosViewState extends State<TurnosAsignadosView> {
           labelText: textosActuales.medBuscarEspecialidadNombre,
         ),
         onChanged: (valor) => setState(() => _busquedaEspecialidad = valor),
+      ),
+      const SizedBox(height: AppTheme.espacioMd),
+      DropdownButtonFormField<String>(
+        key: const ValueKey('filtro-pase-especialidades-medico'),
+        isExpanded: true,
+        initialValue: switch (_filtroPaseEspecialidad) {
+          null => 'todas',
+          true => 'con',
+          false => 'sin',
+        },
+        decoration: InputDecoration(labelText: textosActuales.admPasePrevio),
+        items: [
+          DropdownMenuItem(
+            value: 'todas',
+            child: Text(textosActuales.pacTodasEspecialidades),
+          ),
+          DropdownMenuItem(
+            value: 'con',
+            child: Text(textosActuales.medRequierePase),
+          ),
+          DropdownMenuItem(
+            value: 'sin',
+            child: Text(textosActuales.medNoRequierePase),
+          ),
+        ],
+        onChanged: (valor) => setState(
+          () => _filtroPaseEspecialidad = switch (valor) {
+            'con' => true,
+            'sin' => false,
+            _ => null,
+          },
+        ),
+      ),
+      const SizedBox(height: AppTheme.espacioMd),
+      SelectorOrden(
+        clave: 'orden-especialidades-medico',
+        campos: {
+          'nombre': textosActuales.comunNombre,
+          'pase': textosActuales.admPasePrevio,
+        },
+        campo: _ordenEspecialidades,
+        ascendente: _especialidadesAscendente,
+        onCambio: (campo, ascendente) => setState(() {
+          _ordenEspecialidades = campo;
+          _especialidadesAscendente = ascendente;
+        }),
       ),
       const SizedBox(height: AppTheme.espacioSm),
       if (_errorEspecialidades != null) ...[

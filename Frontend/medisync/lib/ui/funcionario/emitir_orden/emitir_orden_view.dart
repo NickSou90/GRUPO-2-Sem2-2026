@@ -8,6 +8,7 @@ import '../../../data/services/api_error.dart';
 import '../../../data/services/sesion_actual.dart';
 import '../../../domain/models/orden_emision.dart';
 import '../../componentes/avatar_usuario.dart';
+import '../../componentes/selector_orden.dart';
 import '../../componentes/tarjeta.dart';
 import '../../estilos/app_theme.dart';
 import 'descargador_pdf.dart';
@@ -47,6 +48,8 @@ class _EmitirOrdenViewState extends State<EmitirOrdenView> {
   final _emisionesEnCurso = <int>{};
   int _pagina = 0;
   int _totalElementos = 0;
+  OrdenReservasEmision _orden = OrdenReservasEmision.hora;
+  bool _ascendente = true;
   bool _buscando = false;
   String? _error;
   String? _mensaje;
@@ -107,6 +110,8 @@ class _EmitirOrdenViewState extends State<EmitirOrdenView> {
         nombre: _nombreController.text,
         cedula: cedula,
         medico: _medicoController.text,
+        orden: _orden,
+        ascendente: _ascendente,
         pagina: pagina,
       );
       if (!mounted) return;
@@ -332,9 +337,29 @@ class _EmitirOrdenViewState extends State<EmitirOrdenView> {
             );
           },
         ),
+        const SizedBox(height: AppTheme.espacioMd),
+        SelectorOrden(
+          clave: 'emitir-orden-orden',
+          campos: {
+            OrdenReservasEmision.hora.name: textosActuales.funHorario,
+            OrdenReservasEmision.paciente.name: textosActuales.rolPaciente,
+            OrdenReservasEmision.medico.name: textosActuales.rolMedico,
+          },
+          campo: _orden.name,
+          ascendente: _ascendente,
+          onCambio: _cambiarOrden,
+        ),
       ],
     ),
   );
+
+  void _cambiarOrden(String campo, bool ascendente) {
+    setState(() {
+      _orden = OrdenReservasEmision.values.byName(campo);
+      _ascendente = ascendente;
+    });
+    _buscar();
+  }
 
   Widget _botonBuscar() => FilledButton.icon(
     onPressed: _buscando ? null : _buscar,

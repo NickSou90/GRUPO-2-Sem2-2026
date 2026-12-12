@@ -258,6 +258,21 @@ class HistoriaClinicaDelMedicoTest {
     }
 
     @Test
+    void lasConsultasRealizadasRespetanElOrdenPedido() {
+        prepararMedico();
+        when(consultaRepository.buscarRealizadasDelMedico(eq(MEDICO_ID), any(), any(), any()))
+                .thenReturn(new PageImpl<>(List.of(), PageRequest.of(1, 10), 0));
+        Sort porPaciente = Sort.by(Sort.Direction.ASC, "reserva.paciente.nombre", "reserva.paciente.apellido");
+
+        historiaClinicaService.listarConsultasRealizadas(sesionMedico(), null, null,
+                PageRequest.of(1, 10, porPaciente));
+
+        ArgumentCaptor<Pageable> pagina = ArgumentCaptor.forClass(Pageable.class);
+        verify(consultaRepository).buscarRealizadasDelMedico(any(), any(), any(), pagina.capture());
+        assertEquals(PageRequest.of(1, 10, porPaciente), pagina.getValue());
+    }
+
+    @Test
     void agregaPasesASuConsultaSinTocarLosDatosClinicos() {
         prepararMedico();
         Medico yo = new Medico();

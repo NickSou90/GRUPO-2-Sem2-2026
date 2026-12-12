@@ -6,6 +6,9 @@ import '../../../domain/busqueda_texto.dart';
 import '../../../domain/models/turno.dart';
 import '../../../l10n/idioma_app.dart';
 
+/// Criterios para ordenar los turnos de un consultorio.
+enum OrdenTurnosConsultorio { dia, medico, especialidad }
+
 class TurnosConsultorioViewModel extends ChangeNotifier {
   TurnosConsultorioViewModel(this._repo);
 
@@ -23,6 +26,8 @@ class TurnosConsultorioViewModel extends ChangeNotifier {
   List<Turno> _turnos = const [];
   int? _consultorioId;
   DiaSemana? _diaSemana;
+  OrdenTurnosConsultorio _orden = OrdenTurnosConsultorio.dia;
+  bool _ascendente = true;
   String? _error;
   bool _busquedaRealizada = false;
 
@@ -61,6 +66,8 @@ class TurnosConsultorioViewModel extends ChangeNotifier {
   List<Turno> get turnos => _turnos;
   int? get consultorioId => _consultorioId;
   DiaSemana? get diaSemana => _diaSemana;
+  OrdenTurnosConsultorio get orden => _orden;
+  bool get ascendente => _ascendente;
   String? get error => _error;
   bool get busquedaRealizada => _busquedaRealizada;
 
@@ -207,10 +214,43 @@ class TurnosConsultorioViewModel extends ChangeNotifier {
     }
   }
 
+  void ordenar(OrdenTurnosConsultorio orden, bool ascendente) {
+    _orden = orden;
+    _ascendente = ascendente;
+    if (_busquedaRealizada) {
+      _aplicarFiltroDia();
+    }
+    _aviso();
+  }
+
   void _aplicarFiltroDia() {
     final dia = _diaSemana;
-    _turnos = dia == null
-        ? _todosTurnos
-        : _todosTurnos.where((turno) => turno.diaSemana == dia).toList();
+    _turnos =
+        (dia == null
+              ? [..._todosTurnos]
+              : _todosTurnos.where((turno) => turno.diaSemana == dia).toList())
+          ..sort(_comparar);
+  }
+
+  int _comparar(Turno a, Turno b) {
+    final porCampo = switch (_orden) {
+      OrdenTurnosConsultorio.dia => 0,
+      OrdenTurnosConsultorio.medico => compararSinTildes(
+        nombreMedico(a.medicoId),
+        nombreMedico(b.medicoId),
+      ),
+      OrdenTurnosConsultorio.especialidad => compararSinTildes(
+        nombreEspecialidad(a.especialidadId),
+        nombreEspecialidad(b.especialidadId),
+      ),
+    };
+    if (porCampo != 0) return _ascendente ? porCampo : -porCampo;
+    // Por día y hora (también como desempate de los otros criterios).
+    final porDia = a.diaSemana.index.compareTo(b.diaSemana.index);
+    final porHora = porDia != 0 ? porDia : a.horaInicio.compareTo(b.horaInicio);
+    final porDiaYHora = porHora != 0 ? porHora : a.id.compareTo(b.id);
+    return _orden == OrdenTurnosConsultorio.dia && !_ascendente
+        ? -porDiaYHora
+        : porDiaYHora;
   }
 }

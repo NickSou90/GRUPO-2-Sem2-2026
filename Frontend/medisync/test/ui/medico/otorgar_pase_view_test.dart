@@ -53,16 +53,33 @@ class _RealizadasFalsas implements ConsultasRealizadasRepository {
   _RealizadasFalsas(this.paginas);
 
   final List<List<ConsultaRealizada>> paginas;
-  final pedidos = <({String? paciente, DateTime? fecha, int pagina})>[];
+  final pedidos =
+      <
+        ({
+          String? paciente,
+          DateTime? fecha,
+          OrdenConsultasRealizadas orden,
+          bool ascendente,
+          int pagina,
+        })
+      >[];
   Object? error;
 
   @override
   Future<PaginaConsultasRealizadas> listar({
     String? paciente,
     DateTime? fecha,
+    OrdenConsultasRealizadas orden = OrdenConsultasRealizadas.fecha,
+    bool ascendente = false,
     int pagina = 0,
   }) async {
-    pedidos.add((paciente: paciente, fecha: fecha, pagina: pagina));
+    pedidos.add((
+      paciente: paciente,
+      fecha: fecha,
+      orden: orden,
+      ascendente: ascendente,
+      pagina: pagina,
+    ));
     final falla = error;
     if (falla != null) {
       error = null;
@@ -299,6 +316,60 @@ void main() {
       expect(tester.takeException(), isNull);
     },
   );
+
+  testWidgets('Ordena por paciente o por fecha y pide el orden al servidor', (
+    tester,
+  ) async {
+    final realizadas = _RealizadasFalsas([
+      [
+        consultaDePrueba(),
+        consultaDePrueba(
+          id: 43,
+          paciente: 'Paciente de prueba B',
+          fecha: DateTime(2026, 10, 30),
+        ),
+      ],
+    ]);
+    final agenda = AgendaMedica();
+    addTearDown(agenda.seleccion.dispose);
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.claro,
+        home: Scaffold(
+          body: SingleChildScrollView(
+            child: OtorgarPaseView(
+              agenda: agenda,
+              repositorio: realizadas,
+              onSeleccionar: (_) {},
+              hoy: DateTime(2026, 11, 2),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    // Por defecto: por fecha, de la más reciente a la más vieja, agrupadas por día.
+    expect(realizadas.pedidos.last.orden, OrdenConsultasRealizadas.fecha);
+    expect(realizadas.pedidos.last.ascendente, isFalse);
+    expect(find.textContaining('Hoy ·'), findsOneWidget);
+
+    await pulsar(tester, find.byKey(const ValueKey('otorgar-pase-orden-campo')));
+    await pulsar(tester, find.text('Paciente').last);
+    expect(realizadas.pedidos.last.orden, OrdenConsultasRealizadas.paciente);
+    expect(agenda.ordenRealizadas, OrdenConsultasRealizadas.paciente);
+    // Sin grupos por día: la fecha va en cada fila, junto a la hora.
+    expect(find.textContaining(RegExp(r'^Hoy · ')), findsNothing);
+    expect(find.textContaining(RegExp(r'· Hoy · .* · 09:30')), findsOneWidget);
+
+    await pulsar(
+      tester,
+      find.byKey(const ValueKey('otorgar-pase-orden-direccion')),
+    );
+    await pulsar(tester, find.text('Ascendente').last);
+    expect(realizadas.pedidos.last.ascendente, isTrue);
+    expect(realizadas.pedidos.last.orden, OrdenConsultasRealizadas.paciente);
+    expect(tester.takeException(), isNull);
+  });
 
   testWidgets('Pide la página siguiente con «Ver más consultas»', (
     tester,

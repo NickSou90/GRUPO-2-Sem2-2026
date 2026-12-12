@@ -34,7 +34,14 @@ class _OrdenEmisionRepositoryFake implements OrdenEmisionRepository {
   final List<ReservaParaEmision> reservas;
   final busquedas =
       <
-        ({int? identificador, String? nombre, String? cedula, String? medico})
+        ({
+          int? identificador,
+          String? nombre,
+          String? cedula,
+          String? medico,
+          OrdenReservasEmision orden,
+          bool ascendente,
+        })
       >[];
 
   @override
@@ -43,6 +50,8 @@ class _OrdenEmisionRepositoryFake implements OrdenEmisionRepository {
     String? nombre,
     String? cedula,
     String? medico,
+    OrdenReservasEmision orden = OrdenReservasEmision.hora,
+    bool ascendente = true,
     required int pagina,
   }) async {
     busquedas.add((
@@ -50,6 +59,8 @@ class _OrdenEmisionRepositoryFake implements OrdenEmisionRepository {
       nombre: nombre,
       cedula: cedula,
       medico: medico,
+      orden: orden,
+      ascendente: ascendente,
     ));
     return PaginaReservasEmision(
       reservas: pagina == 0 ? reservas : const [],
@@ -77,6 +88,51 @@ void main() {
     expect(
       reserva.puedeEmitirseEn(limite.add(const Duration(seconds: 1))),
       isFalse,
+    );
+  });
+
+  testWidgets('cambiar el orden vuelve a buscar con el criterio elegido', (
+    tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(1280, 1600));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    final repositorio = _OrdenEmisionRepositoryFake();
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.claro,
+        home: Scaffold(body: EmitirOrdenView(repositorio: repositorio)),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(repositorio.busquedas.last.orden, OrdenReservasEmision.hora);
+    expect(repositorio.busquedas.last.ascendente, isTrue);
+
+    await tester.tap(find.byKey(const ValueKey('emitir-orden-orden-campo')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Médico').last);
+    await tester.pumpAndSettle();
+    expect(repositorio.busquedas.last.orden, OrdenReservasEmision.medico);
+
+    await tester.tap(
+      find.byKey(const ValueKey('emitir-orden-orden-direccion')),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Descendente').last);
+    await tester.pumpAndSettle();
+    expect(repositorio.busquedas.last.orden, OrdenReservasEmision.medico);
+    expect(repositorio.busquedas.last.ascendente, isFalse);
+    expect(tester.takeException(), isNull);
+  });
+
+  test('el repositorio HTTP manda el orden como sort de Spring', () {
+    expect(OrdenReservasEmision.hora.propiedades, 'hora,numero');
+    expect(
+      OrdenReservasEmision.paciente.propiedades,
+      'paciente.nombre,paciente.apellido,hora',
+    );
+    expect(
+      OrdenReservasEmision.medico.propiedades,
+      'turno.medico.nombre,turno.medico.apellido,hora',
     );
   });
 
@@ -173,6 +229,8 @@ void main() {
       nombre: 'Romina',
       cedula: '48219342',
       medico: 'Orlando',
+      orden: OrdenReservasEmision.hora,
+      ascendente: true,
     ));
 
     await tester.ensureVisible(find.text('Emitir y descargar PDF'));

@@ -201,6 +201,7 @@ void main() {
       expect(solicitud.url.queryParameters, {
         'paciente': 'ana',
         'fecha': '2026-11-02',
+        'orden': 'fecha,desc',
         'pagina': '1',
         'tamano': '20',
       });
@@ -228,8 +229,31 @@ void main() {
 
       final pagina = await ConsultasRealizadasRepositoryHttp(api).listar();
 
-      expect(solicitud.url.queryParameters, {'pagina': '0', 'tamano': '20'});
+      expect(solicitud.url.queryParameters, {
+        'orden': 'fecha,desc',
+        'pagina': '0',
+        'tamano': '20',
+      });
       expect(pagina.consultas, isEmpty);
+    });
+
+    test('manda el orden elegido', () async {
+      late http.Request solicitud;
+      final api = _api((request) async {
+        solicitud = request;
+        return http.Response(
+          jsonEncode({'contenido': [], 'totalElementos': 0}),
+          200,
+          headers: _json,
+        );
+      });
+
+      await ConsultasRealizadasRepositoryHttp(api).listar(
+        orden: OrdenConsultasRealizadas.paciente,
+        ascendente: true,
+      );
+
+      expect(solicitud.url.queryParameters['orden'], 'paciente,asc');
     });
 
     test('una respuesta sin contenido es inválida', () async {
